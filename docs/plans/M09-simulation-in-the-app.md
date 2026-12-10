@@ -63,9 +63,9 @@ Task T00 checks each row against merged code; differences are absorbed in the ad
 | To | Part | Contract |
 |---|---|---|
 | M10 | Run lifecycle state `paused { why: 'ruling' }` and event `rulingRequested` reserved in the table; order catalogue (`OrderKindSpec` registry) for fire orders; UI event descriptor table (`ui-events.ts`) gains rows; ground-truth view is the umpire's view; the right panel slot under the event inspector | Add rows and union members; the reducer's existing transitions and the event record size (32 bytes) do not change |
-| M11 | `ViewPolicy` (which views may be selected, lock flag); `clearView()` and the view epoch; the leak harness (`e2e/leak/*`: memory inventory, canary scan, window-channel recorder); the order validation by side | M11 adds the handover lock and must extend the canary scan to the scenario store, which at M9 still holds every side's plan (screen discipline, section 13 R8) |
+| M11 | The `SimHost` port (2.4, 7.2), which M11's `UtilitySimHost` implements for red-cell runs in the utility process; `ViewPolicy` (which views may be selected, lock flag); `clearView()` and the view epoch; the leak harness (`e2e/leak/*`: memory inventory, canary scan, window-channel recorder); the order validation by side | M11 adds the handover lock and must extend the canary scan to the scenario store, which at M9 still holds every side's plan (screen discipline, section 13 R8) |
 | M12 | Run folders beside the scenario, `session.jsonl`, the catalogue run list, the view buffer format and projectors (a replay worker can publish through `SlotPublisher` unchanged), the event descriptor table and `EventTail` decoder, the leak harness | M12 adds backward scrubbing; M9's slider shows only forward "run to" |
-| M13 | Sim memory classes (section 3.4); the rule that an interactive run and a batch do not run at the same time unless memory allows; command script v2 (`atTick`); run id rule v2 | Batch workers keep M8's own memory in the utility process |
+| M13 | Sim memory classes (section 3.4); the rule that an interactive run and a batch do not run at the same time unless memory allows; M8's command script (`atTick`) and run id rule `RUNID-V1` (M8 3.1, 3.2) | Batch workers keep M8's own memory in the utility process |
 | M14 | The 30-minute nightly soak loop (PERF-BLD-08) and the `sim-helper` worker entry in the packaged archive | |
 
 ### 1.6 Changes against the build plan and earlier plans, and why
@@ -75,18 +75,19 @@ Nothing in the build plan's M9 section is dropped.
 | # | Change | Why | Source |
 |---|---|---|---|
 | 1 | **The simulation runs in its own `WebAssembly.Memory`**, created by the sim worker, never posted to the window. The terrain memory keeps terrain only; M7's store at `0x01C0_0000` in the terrain memory moves into the sim memory, and that reservation is asserted zero from M9 | Settles M7 R3. The window holds the terrain memory (M2: it creates it, submits jobs and uploads rasters from views on it), so any truth inside it is readable by the window. Departs from WASM-12 "one memory per process"; the price is one copy of the run's terrain window at run start (section 4.8) | Shared 3.4; SIM-PER-03; R3 C6; ADR in 9.2 |
-| 2 | **The display moves out of the sim memory into a per-view buffer** (`viewBuf`, a plain SAB from the sim worker) with M7's `sim.ctrl` and `sim.display` formats, plus a selection card and an event ring. M8's layout v3 kept `sim.ctrl` and `sim.display` inside the sim reservation; those two regions stay in layout v3 but are no longer written by the app, so the layout hash and M8's goldens do not change | The window may map only what a view may show; one buffer, cleared on every view switch, is the whole channel | R3 SIM-KRN-04, SIM-PER-03; M7 change 3 |
+| 2 | **The display moves out of the sim memory into a per-view buffer** (`viewBuf`, a plain SAB from the sim worker) with M7's `sim.ctrl` and `sim.display` formats, plus a selection card and an event ring. M8's layout v5 keeps `sim.ctrl` and `sim.display` inside the sim reservation for headless hosts (M8 3.8, the final layout table); those two regions stay in the layout but are never written by the app, so the layout hash and M8's goldens do not change | The window may map only what a view may show; one buffer, cleared on every view switch, is the whole channel | R3 SIM-KRN-04, SIM-PER-03; M7 change 3 |
 | 3 | Walk helpers become dedicated `sim-helper` workers attached to the sim memory, not terrain workers | Terrain workers hold the terrain memory only; helpers must hold the sim memory | M8 4.8.4 |
 | 4 | M7's promised command ring is built as a renderer-written ring in a second SAB (`cmdBuf`); transport (play, pause, speed, view) stays on messages | Orders are drained before every tick without an event-loop yield, which bounds latency at 60x; transport is rare and already handled by M7's yield rule | PERF-MEM-04; M7 1.5 |
 | 5 | Events reach the window through a single-writer ring in `viewBuf`, drained once per frame, not through messages | Zero messages per tick; batching per frame by construction; drop rules by class | PERF-MEM-04, -07; R2 M9 row |
-| 6 | Engine additions, each named: `MOVE-JOIN-V1` (a mid-run path joins from the guide's current point); `order/follow-path` without `path` changes only the formation | Mid-run "Move to" and "Change formation" need defined semantics; M8 covered only plan legs from tick 0. Adding a named assumption changes `engine.named`, so M8's goldens are regenerated once with a written reason | M8 4.7; STD-TEST-06 |
-| 7 | Command script v2 for the CLI: lines `{ atTick, cmd }`; `tools sim:commands-from-run` extracts them from a run's input records | M8's script carries `notBeforeMs` only, so a UI order at tick T cannot be replayed with issue tick T; the app-equals-CLI golden needs it | M8 3.2, 7.4 |
-| 8 | Run id rule v2: interactive and branch runs, and CLI runs with a command script, take the first 16 hex digits of the manifest digest plus 16 random hex digits; plain CLI runs keep M8's rule | M8's manifest does not include commands, so two interactive runs with the same inputs and different orders would share a folder | M8 3.1 |
+| 6 | Engine additions `MOVE-JOIN-V1` (a mid-run path joins from the guide's current point) and the formation-only `order/follow-path` without `path`: **built at M8** (M8 4.7, reconcile pass 10 December 2026), so they are in `engine.named` from M8's first golden; M9 issues them from the order menu | Mid-run "Move to" and "Change formation" need defined semantics; folding them into M8 avoids regenerating M8's goldens | M8 4.7; STD-TEST-06 |
+| 7 | The CLI command script with `{ atTick, cmd }` lines is **M8's command script v1** (M8 3.2); M9 adds `tools sim:commands-from-run`, which extracts it from a run's input records | A UI order at tick T must replay with issue tick T; the app-equals-CLI golden needs it | M8 3.2, 7.4 |
+| 8 | The run id rule with a random part for interactive, branch and scripted CLI runs is **M8's `RUNID-V1`** (M8 3.1); M9 uses it | The manifest does not include commands, so two interactive runs with the same inputs and different orders would share a folder | M8 3.1 |
 | 9 | The inspector shows detections (hits), not every draw; misses stay in the log | Dense first ticks produce tens of thousands of `det/draw` lines (M8 R4); the inspector is for people | 4.5; owner question 6 |
 | 10 | The time slider in a live run shows elapsed time and sets a forward "run to" target; looking back starts at M12 | Looking back needs the replay reader over the track (M12); restoring live state would discard the future | Build plan M12 |
 | 11 | Added budgets: view switch, order acknowledgement, run start, worker overhead per tick, messages per second, React commits; a 30-minute nightly soak from M9 | PA-1; PERF-BLD-08 | Section 5 |
 | 12 | No database migration. `0006_runs` already has `mode`, `status`, `origin`; M9 adds handlers and the side filter (DB-23) | R5 section 11, M9 row "none" | DB-58 |
 | 13 | The order menu lists only orders the engine supports at M9 (move, follow route, formation, posture, halt, resume, end run); the mock-up's fire and drill items arrive with M10 and M11 through the order catalogue | No engagement exists at M9 | Mock-up "Simulation: real time" |
+| 14 | **New `SimHost` port** (2.4, 7.2; reconcile pass, 10 December 2026): window code talks to the run only through `SimHost`; M9 ships `WorkerSimHost`, M11 adds `UtilitySimHost` for red-cell runs. A new agreed interface, so it is an owner question (13.3 question 7) | Not in the build plan; lets M11 move red-cell runs without changing window code | README point 7 |
 
 Effect on size: the build plan sizes M9 as L. Items 1 to 3 add about 10 % [E]; the milestone stays L.
 
@@ -98,14 +99,14 @@ Effect on size: the build plan sizes M9 as L. Items 1 to 3 add about 10 % [E]; t
 
 | Unit | Role in M9 | New or changed |
 |---|---|---|
-| `domain` | View buffer layout descriptor and reader (`view-regions.layout.ts`), command ring codec, UI event descriptor table, command script v2 schema, run id rule v2, `SessionLineV1` | Changed |
+| `domain` | View buffer layout descriptor and reader (`view-regions.layout.ts`), command ring codec, UI event descriptor table, `SessionLineV1` (the command script schema and the run id rule are M8's) | Changed |
 | `terrain` | `PeerMemoryTileSource`: a `TileSource` link that copies a resident tile from another memory | Changed (one file) |
-| `sim` | Truth and side projectors, view switch, UI event mapper, command ring reader as a `CommandSource`, the app pacing loop (speed controller), window channel guard, `MOVE-JOIN-V1`, sim memory factory, helper host | Changed |
+| `sim` | Truth and side projectors, view switch, UI event mapper, command ring reader as a `CommandSource`, the app pacing loop (speed controller), window channel guard, sim memory factory, helper host (`MOVE-JOIN-V1` is M8's) | Changed |
 | `crates/*` | None. The kernels are unchanged; they are instantiated on a second memory | Unchanged |
 | `app` main process | `main/run/run-session.ts` (registry, current view per window), `main/run/fs-run-sink.ts` (factored from M8's utility runner), sink port, catalogue run handlers with the view filter | Changed |
 | `app` workers | `workers/sim.worker.ts` (extended), `workers/sim-helper.worker.ts` (new) | Changed |
 | `app` renderer (FSD) | `shared/worker-client` (sim client, rings, view source), `entities/run` (lifecycle reducer and session store), `features/issue-order`, `features/control-time`, `features/switch-view`, `widgets/event-inspector`, `widgets/time-slider` (extended), `widgets/map-canvas` (track styling, order ghosts), `pages/simulate` | Changed |
-| `tools` | `sim:commands-from-run`; `sim:run --commands` reads v2; leak and frame benchmarks | Changed |
+| `tools` | `sim:commands-from-run` (writes M8's command script v1); leak and frame benchmarks | Changed |
 
 FSD placement: the lifecycle reducer is an entity because the Simulate page, the Review page (M12) and the umpire flow (M10) all read it (STD-FSD-05). `features/control-time` was promised by M7 for the second consumer, which is this page. Features do not import features (STD-FSD-06): the page composes them.
 
@@ -139,9 +140,9 @@ Helpers: `clamp(physicalCores − 3, 0, 2)`. Helper count changes no byte (M8 4.
 **Decision (ADR "Sim memory separate from the terrain memory").**
 
 1. The sim worker creates `simMemory = new WebAssembly.Memory({ initial: P, maximum: P, shared: true })` with P pages from the class table in 3.4. It is never passed to `postMessage` towards the window, never stored in a module the window imports, and never wrapped in a view that crosses to the window.
-2. The sim memory uses M8's layout v3 unchanged, so the same generated offsets, kernels and snapshots work in the app, the CLI and the utility process (which already had their own memory). Only the sim worker and its helpers instantiate the kernel module on it, each helper with its own stack block (WASM-13).
+2. The sim memory uses M8's layout unchanged (v5 at M9, v6 from M10; M8 3.8), so the same generated offsets, kernels and snapshots work in the app, the CLI and the utility process (which already had their own memory). Only the sim worker and its helpers instantiate the kernel module on it, each helper with its own stack block (WASM-13).
 3. Terrain for the run is copied into the sim memory's tile pool from the terrain memory where resident, else read from the pack (section 4.8). The sim worker writes nothing into the terrain memory except pin counts during that copy.
-4. The window holds exactly three shared objects: the terrain memory, `viewBuf` (built in the worker, holds only what the current view may show) and `cmdBuf` (orders the window wrote). The terrain memory's old sim reservation (`0x01C0_0000`, 32 MiB under v3) is never written after M9; checked builds assert it is zero at every run start and end.
+4. The window holds exactly three shared objects: the terrain memory, `viewBuf` (built in the worker, holds only what the current view may show) and `cmdBuf` (orders the window wrote). The terrain memory's old sim reservation (`0x01C0_0000`, 32 MiB from layout v5) is never written after M9; checked builds assert it is zero at every run start and end.
 5. Everything that leaves the sim worker for the window passes one function, `WindowChannel.post` (section 7.3), which refuses any payload holding a `WebAssembly.Memory`, a SAB other than `viewBuf`, or a view over one (SIM-PER-03, one choke point).
 6. Helpers are created by the window through `createWorkerClient` (M0's single door) but receive the sim memory from the sim worker over a `MessagePort` the window transferred and never reads. A helper posts nothing to the window except `ready` and fault codes.
 
@@ -151,14 +152,17 @@ Helpers: `clamp(physicalCores − 3, 0, 2)`. Helper count changes no byte (M8 4.
 
 | Port | Purpose | App adapter (sim worker) | Node and test adapter |
 |---|---|---|---|
-| `CommandSource` (M8) | Commands due before the next tick | `RingCommandSource` over `cmdBuf` | M8 script reader, v2 lines; arrays |
+| `CommandSource` (M8) | Commands due before the next tick | `RingCommandSource` over `cmdBuf` | M8 script reader (command script v1); arrays |
 | `RunSink` (M8) | Objects, chain lines, run files, back-pressure | `PortRunSink` over the sink `MessagePort` to main | M8 fs sink; in-memory |
 | `ViewSink` | Receive committed state and records for one view | `ViewPublisher` (projector + `SlotPublisher` + event mapper) over `viewBuf` | Recording sink (captures every byte for P2) |
 | `WallClockPort`, `SleepPort` (M7) | Pacing only | `performance.timeOrigin + performance.now()`; `Atomics.wait` on `WAKE` | Fake clock |
 | `TerrainImport` | Fill the sim memory's pool for the run window | `PeerMemoryTileSource` then the M2 file chain | File chain only |
 | `HelperPool` (M8 `VisHelperPool`) | Walk helpers | `sim-helper` workers over ports | `worker_threads`; none |
+| `SimHost` (window side, 7.2) | Where the run executes: commands in, events and view frames out; the window's `SimClient` is built on it | `WorkerSimHost`: the renderer-side sim worker of this plan, with `viewBuf` and `cmdBuf` as SABs | `UtilitySimHost` (M11 red cell): the run in the Electron utility process, reached over a `MessagePort` that main transfers; in-memory (tests) |
 
 The kernel still reads no clock (SIM-KRN-11). `postMessage` is banned in `sim/src/worker/**` outside `window-channel.ts` and `helper-host.ts` (lint, section 9.1).
+
+**Two hosts, one window contract.** Window code (`SimClient`, `ViewSource`, `CommandRingWriter`, the run reducer) depends only on `SimHost` and never on where the simulation runs. M9 builds `WorkerSimHost`. M11 adds `UtilitySimHost` for red-cell runs, in which main replaces the renderer at every handover (M11 2.2 and 7.4): a SharedArrayBuffer cannot cross processes, so that adapter copies each transferred side frame into a window-owned buffer in the `viewBuf` layout and sends `CommandRingWriter.push` records as port messages in the same encoding as the ring. The memory rule of 2.3 holds for both: the window never holds a simulation memory, and in the utility-process host it holds no simulation object at all.
 
 ### 2.5 Module map
 
@@ -171,8 +175,7 @@ packages/domain/src/
   ring/command-codec.ts               encodeCommand / decodeCommand (binary, bounds-checked)
   ring/event-ring.ts                  EventRingWriter / EventRingReader (PERF-MEM-04)
   run/ui-events.ts                    UI event descriptor table (PERF-FLY-04)
-  run/command-script.ts               CommandScriptLineV2 (Zod), canonical writer
-  run/run-id.ts                       runIdV2()
+  run/command-script.ts               + canonical writer for sim:commands-from-run (CommandScriptLineV1 is M8's)
   run/session-line.ts                 SessionLineV1 (session.jsonl)
 packages/terrain/src/
   cache/peer-memory-source.ts         PeerMemoryTileSource
@@ -189,7 +192,6 @@ packages/sim/src/
   worker/window-channel.ts            WindowChannel.post, assertWindowSafe
   worker/helper-host.ts               helper attach over MessagePort
   worker/run-host.ts                  run session in the worker: start, transport, view, finish
-  movement/join.ts                    MOVE-JOIN-V1
 packages/app/src/
   main/run/run-session.ts             RunSessionRegistry: sinkId, runId, webContents, view
   main/run/fs-run-sink.ts             factored from main/utility/sim-runner.ts
@@ -213,7 +215,7 @@ packages/app/src/
 packages/tools/src/cli/sim-commands-from-run.ts
 e2e/leak/{inventory.ts, canary-scan.ts, window-recorder.ts}
 fixtures/scenarios/F-canary.scn                     canary entities for the leak tests
-fixtures/commands/m9-app-session.jsonl              command script v2 for golden G1
+fixtures/commands/m9-app-session.jsonl              command script v1 (M8 3.2) for golden G1
 ```
 
 ### 2.6 Data flow
@@ -338,9 +340,9 @@ Rules: a record enters a side view only if bit s of its `vis` is set and the des
 
 ### 3.4 Sim memory
 
-Layout v3 (M8 3.8) unchanged; M2's control header fields `tilePoolOffset`, `tilePoolBlocks`, `workHeapOffset`, `workHeapPages` describe the sizes per memory. The class follows the terrain memory class chosen at start (M2 5.2):
+M8's layout (v5 at M9, v6 from M10; M8 3.8, the final layout table) unchanged; M2's control header fields `tilePoolOffset`, `tilePoolBlocks`, `workHeapOffset`, `workHeapPages` describe the sizes per memory. The class follows the terrain memory class chosen at start (M2 5.2):
 
-| Class | Fixed (v3) | Tile pool | Work heap | Marker page | Total | Pages |
+| Class | Fixed (v5, v6) | Tile pool | Work heap | Marker page | Total | Pages |
 |---|---|---|---|---|---|---|
 | small | 60 MiB | 128 MiB | 32 MiB | 64 KiB | 220 MiB + 64 KiB | 3,521 |
 | target | 60 MiB | 256 MiB | 64 MiB | 64 KiB | 380 MiB + 64 KiB | 6,081 |
@@ -353,29 +355,21 @@ Layout v3 (M8 3.8) unchanged; M2's control header fields `tilePoolOffset`, `tile
 ```
 <dir>/<name>.scn/ or <name>.scnz     scenario bundle (M3), never modified by a run
 <dir>/<name>.runs/                    created on the first run of that scenario
-  objects/<aa>/<sha256>.{log,trk,snp,bind}.gz|json   M8 object store, shared by every run of the scenario
+  objects/<aa>/<sha256>.{log,trk,snp,bind}.gz|json   M8 object store (GZM-V1 members), shared by every run of the scenario
+  objects/<aa>/<contentHash>.scn.zip                 M8: the bundle as run; main writes it from the saved bundle before tick 0
   runs/<runId>/run.json, chain.jsonl, summary.json, meta.json   M8
   runs/<runId>/session.jsonl          M9: transport and view changes; advisory, under no digest
 ```
 
 An unsaved or built-in scenario cannot start a run: the page asks the planner to save first. Runs compile from the saved bundle bytes, so the manifest's `scenario.contentHash` names exactly what was simulated; unsaved edits block the start with "Save to run the current version". The catalogue links runs to the scenario by `inputs.scenario.uid`, not by folder name.
 
-**Run id v2** (`domain/src/run/run-id.ts`): `runId = hex(manifestDigest)[0..16] ‖ hex(r)` where r is 64 random bits from `crypto.getRandomValues` (window) or `node:crypto` (CLI), for `origin` `app` and `branch` and for CLI runs given `--commands`; plain CLI runs keep M8's rule (first 32 hex of the manifest digest). The run id is in no digest.
+**Run id** (M8 3.1, `RUNID-V1`, folded into M8 from this plan's former "run id v2"): app runs take its random form, `runId = hex(manifestDigest)[0..16] ‖ hex(r)` with r from `crypto.getRandomValues`; the rule covers `origin` `app` and `branch` and CLI runs given `--commands`. The run id is in no digest.
 
 **`session.jsonl`** (canonical lines, appended by main): `{"kind":"pause","tick":120,"value":1,"wallMs":…}` with kind one of `start`, `play`, `pause`, `speed`, `mode`, `turn`, `run-to`, `view`, `end`. It lets Review (M12) show where the planner paused or switched views; it carries view ids, so M12 reads it under its own view filter. `RunMetaV1` gets `origin: 'app'` and `mode` = the mode at start.
 
-### 3.6 Command script v2
+### 3.6 Command script (M8's v1)
 
-```ts
-// domain/src/run/command-script.ts
-export const CommandScriptLineV2 = z.strictObject({
-  v: z.literal(2),
-  atTick: z.int().min(0).max(345_600),          // the command is submitted when this is the next tick to start
-  cmd: CommandInput,                            // M8 3.3, unchanged
-});
-```
-
-A v1 line (a bare `CommandInput`) reads as `atTick: 0`. Lines are sorted by (`atTick`, `cmd.side`, `cmd.sourceSeq`). `tools sim:commands-from-run <runDir>` writes one v2 line per `cmd/issued` input record with `source: 'ui'` (`atTick` = `issuedTick`); plan commands are not extracted because the compiler issues them again.
+The schema, `CommandScriptLineV1 { v: 1, atTick, cmd }`, and its ordering rule are M8's (M8 3.2; folded there from this plan's former "command script v2", so there is one version). M9 adds only the extractor: `tools sim:commands-from-run <runDir>` writes one line per `cmd/issued` input record with `source: 'ui'` (`atTick` = `issuedTick`); plan commands are not extracted because the compiler issues them again.
 
 ### 3.7 Sink port messages (sim worker and main process)
 
@@ -386,7 +380,7 @@ A v1 line (a bare `CommandInput`) reads as `atTick: 0`. Lines are sorted by (`at
 | worker → main | `{ op: 5, viewId, epoch }` view changed; `{ op: 6, status }` finished | Main updates `RunSessionRegistry` |
 | main → worker | `{ op: 101, bytes }` credit; `{ op: 102, code }` fault; `{ op: 103 }` closed | In-flight cap 16 MiB (PERF-IO-05) |
 
-Main gzips each object at level 1 as one member on the libuv pool, writes a temporary file and renames it, appends the chain line and calls `fsync` at segment close (M8 3.1, 3.4). Every message is checked by a Zod schema in main (STD-SEC-06); the port is the only channel and carries no path.
+Main gzips each object at level 1 as `GZM-V1` members (M8 3.1) on the libuv pool, writes a temporary file and renames it, appends the chain line and calls `fsync` at segment close (M8 3.1, 3.4). Every message is checked by a Zod schema in main (STD-SEC-06); the port is the only channel and carries no path.
 
 ### 3.8 Database
 
@@ -411,11 +405,11 @@ The run indexer (M8) inserts the row with `status = 'running'` when `run.json` a
 |---|---|---|
 | `viewBuf` layout | `VIEW_LAYOUT_HASH` | New descriptor; attach refuses a mismatch |
 | `cmdBuf` layout | its hash | Same |
-| Sim memory layout | v3 (M8) | Unchanged; `sim.ctrl` and `sim.display` inside it are unused in the app |
+| Sim memory layout | v5 (M8 3.8; v6 from M10) | Unchanged; `sim.ctrl` and `sim.display` inside it are unused in the app |
 | UI event table | 1 | Rows are additive; a meaning change is a new `uiType` |
-| Command script | 2 | v1 lines still read |
+| Command script | 1 (M8) | Unchanged |
 | `session.jsonl` | 1 | Advisory |
-| Engine | `simVersion` | `MOVE-JOIN-V1` added to `engine.named`; M8 goldens regenerated once with a written reason |
+| Engine | `simVersion` | Unchanged: `MOVE-JOIN-V1` is in `engine.named` from M8 |
 
 ---
 
@@ -433,7 +427,7 @@ No new Rust kernel. Everything below is TypeScript in the sim worker or the wind
 | 4.6 Lifecycle reducer | window | state, event → state, effects | O(1) | Never invents a tick |
 | 4.7 Turns | sim worker | turn length → stop tick | O(1) | Display and pacing only |
 | 4.8 Terrain import | sim worker | page table → tiles in the sim pool | O(tiles) | Tile bytes are the same from either source |
-| 4.10 `MOVE-JOIN-V1` | sim (engine) | guide point, path → joined path | O(1) | Integer, logged through `cmd/*` records |
+| 4.10 `MOVE-JOIN-V1` (M8's) | sim (engine) | guide point, path → joined path | O(1) | Integer, logged through `cmd/*` records |
 
 ### 4.1 Pacing loop and speed controller (`sim/src/app/pacing-loop.ts`)
 
@@ -554,9 +548,9 @@ Determinism: a tile's bytes are a pure function of the pack, patches and tables 
 
 Recorded bytes are a function of the manifest inputs and the input records (M8, SIM-LOG-01). The app differs from the CLI only in adapters: `RingCommandSource` against the script reader (both call `submit`), `PortRunSink` against the fs sink (neither writes records), `ViewSink` (reads committed state and the encoded arena only), pacing (calls `step()` with no argument), and the hasher (M0 known-answer suite). Hence a run's digest equals `sim:verify` of its folder, and equals `sim:run --commands` with the script `sim:commands-from-run` extracts (G1, G2). Speed, pauses, turns, view switches and selection touch no recorded byte (P5).
 
-### 4.10 `MOVE-JOIN-V1` (`sim/src/movement/join.ts`)
+### 4.10 `MOVE-JOIN-V1` (built at M8)
 
-When an `order/follow-path` becomes effective for unit u (row `effects.apply`), with guide point g and path vertices v0 … vn in millimetres: if `|g − v0| ≤ cellMm` replace v0 by g, else prepend g. The join chord g→v0 is checked with M7's `chordIsClear` for the unit's movement class; if blocked, `cmd/refused` with `order.join-blocked` and the previous order stays. A follow-path without a path keeps the active path and changes only `formationId` (`order.no-active-path` if none). Lengths use `isqrt53`; example [A]: g = (0, 0), v0 = (3,000, 4,000) mm on 1 m cells: prepend, join length 5,000 mm. Listed in `docs/assumptions/sim.md` and in `engine.named`.
+Defined and built in M8 section 4.7 (`sim/src/movement/join.ts`), together with the formation-only follow-path; folded there at the reconcile pass (10 December 2026) so M8's goldens already include it. M9's "Move to" and "Change formation" orders issue `order/follow-path` with and without a path; the refusal codes `order.join-blocked` and `order.no-active-path` appear in the order acknowledgement.
 
 ---
 
@@ -683,6 +677,17 @@ export interface ViewSource {
 }
 export type ViewId = Brand<number, 'ViewId'>;            // 0 ground truth, 1 + side
 export interface ViewPolicy { readonly allowed: readonly ViewId[]; readonly locked: boolean }   // M11 sets locked
+// sim-host.ts: the port behind SimClient (section 2.4); WorkerSimHost here, UtilitySimHost in M11
+export interface SimHost {
+  /** The view the window reads: the worker's viewBuf SAB, or a window-owned copy fed by side frames. */
+  readonly view: ViewBufferView;
+  readonly orders: CommandRingWriter;
+  /** Lifecycle and control messages of 7.1; the utility host forwards only those main allows for the port's side. */
+  send(msg: WindowToSim): void;
+  onMessage(handler: (msg: SimToWindow) => void): () => void;
+  close(): Promise<void>;
+}
+export function createSimClient(host: SimHost): SimClient;
 ```
 
 ### 7.3 Sim side (`@scope/sim/worker`; nothing here is exported from `@scope/sim`'s index)
@@ -711,7 +716,7 @@ export function effectiveTickOf(issuedTick: number, delayMs: number, notBeforeMs
 // domain
 export function decodeCommand(ring: Int32Array, at: number, bounds: RunBounds): Result<DecodedCommand, CommandRefusal>;
 export function attachViewBuffer(sab: SharedArrayBuffer): Result<ViewBufferView, AttachError>;
-export function runIdV2(manifestDigest: Uint8Array, random64: Uint8Array): string;
+// runId(manifestDigest, random64) is M8's (RUNID-V1, M8 3.1)
 ```
 
 ### 7.4 Run entity (`app/src/renderer/entities/run/`)
@@ -733,8 +738,8 @@ export const runStore: StoreApi<RunSession>;   // Zustand vanilla: state, spec, 
 
 ### 7.6 Commands
 
-- `pnpm tools sim:commands-from-run <runDir> [--out file.jsonl]`: writes the v2 script of a run's UI orders. Exit 0, or 2 if the run folder fails `sim:verify`'s object checks.
-- `pnpm tools sim:run … --commands <file>` reads v1 and v2 lines (3.6).
+- `pnpm tools sim:commands-from-run <runDir> [--out file.jsonl]`: writes the command script (M8 v1) of a run's UI orders. Exit 0, or 2 if the run folder fails `sim:verify`'s object checks.
+- `pnpm tools sim:run … --commands <file>` reads M8's command script (M8 3.2; 3.6 here).
 
 ---
 
@@ -795,8 +800,8 @@ Strings are ICU messages in `shared/i18n/locales/{en,el}/simulate.json`; the eve
 
 - **README.md**: `sim/src/app` (the app host: what may differ from the CLI and why it cannot change a digest), `sim/src/display` (projectors and the view rule), `domain/src/ring`, `app/src/main/run`, and each new slice (`entities/run`, `features/issue-order`, `features/control-time`, `features/switch-view`, `widgets/event-inspector`, `pages/simulate`).
 - **AGENTS.md** updates: `packages/sim/AGENTS.md` ("done" includes the leak suite E3, E4, P1, P2 and G1; ask the owner before adding anything to a window-bound message or a ring record); `packages/app/AGENTS.md` (never pass the sim memory or a view over it to the window; run the leak suite after touching `shared/worker-client`).
-- **Docs**: `docs/formats/view-buffer.md`, `command-ring.md`, `ui-events.md`, `command-script-v2.md`; `docs/assumptions/sim.md` (+ `MOVE-JOIN-V1`, `VIEW-AFFIL-V1`); `docs/demos/m9.md`.
-- **Decision records**: sim memory separate from the terrain memory (section 2.3); per-view buffer cleared on every switch; command ring for orders and messages for transport; events by ring with two drop classes; run id v2; command script v2; `MOVE-JOIN-V1`.
+- **Docs**: `docs/formats/view-buffer.md`, `command-ring.md`, `ui-events.md`; `docs/assumptions/sim.md` (+ `VIEW-AFFIL-V1`; `MOVE-JOIN-V1` and the command script page come from M8); `docs/demos/m9.md`.
+- **Decision records**: sim memory separate from the terrain memory (section 2.3); per-view buffer cleared on every switch; command ring for orders and messages for transport; events by ring with two drop classes (the run id rule, command script and `MOVE-JOIN-V1` are recorded at M8).
 
 ### 9.3 Example of a well-commented hot path (`packages/sim/src/worker/window-channel.ts`)
 
@@ -851,6 +856,8 @@ The guard is also unit-tested with a deliberately leaky message for each reason 
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 50 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Fixtures: F-platoon, F-company, F-1000-typical, F-1000-dense (M3, M8), and **F-canary**: F-platoon plus four opposing entities that side 0 never detects (outside every sensor range, held by `order/halt`), with stable ids `0x7E57_0001` to `0x7E57_0004` and positions chosen as distinctive 32-bit millimetre values inside the pack.
 
 ### 10.1 Unit tests with expected values
@@ -861,9 +868,9 @@ Fixtures: F-platoon, F-company, F-1000-typical, F-1000-dense (M3, M8), and **F-c
 | U2 | `effectiveTickOf(10, 2500, 0, 1000)`; `(10, 0, 0, 1000)`; `(10, 0, 30000, 1000)` | 13; 11; 30 |
 | U3 | Command codec: 0, 1 and 4,096 vertices; record at the wrap point | Round trip equal; pad record written; 4,097 vertices refused `cmd.too-long` |
 | U4 | Speed controller with a fake clock, tick cost 30 ms, 60x requested | Achieved 33x ± 1 [A: 1,000 / 30], so `SPEED_ACH_Q8` ≈ 8,533; compute flag set; tick count equals sim time / tick length, none skipped |
-| U5 | `MOVE-JOIN-V1`: g = (0, 0), v0 = (3,000, 4,000) mm; g within one cell of v0 | Prepend, join 5,000 mm; replace v0 |
+| U5 | `MOVE-JOIN-V1` (M8's) through the app order path: g = (0, 0), v0 = (3,000, 4,000) mm; g within one cell of v0 | Prepend, join 5,000 mm; replace v0 |
 | U6 | `assertWindowSafe` on a Memory, a foreign SAB, an `Int32Array` over the sim memory, the view buffer | Three throws naming the reason; the view buffer passes |
-| U7 | Run id v2 | 32 hex; first 16 equal the manifest digest's |
+| U7 | Run id of an app run (M8 `RUNID-V1`, random form) | 32 hex; first 16 equal the manifest digest's |
 | U8 | Event mapper: `run/start` with 50 entities in side view 0 owning 34 | Side record f0 = 34; truth record f0 = 50 |
 
 ### 10.2 Property and model-based tests (fast-check; fixed seed in pull requests, fresh nightly)
@@ -881,7 +888,7 @@ Fixtures: F-platoon, F-company, F-1000-typical, F-1000-dense (M3, M8), and **F-c
 - **G1** Scripted app session on F-platoon (seed `00000000000000a1`, 900 ticks, turn stops at 120 and 300; Halt at 120; Move to a fixed grid point at 300; then Max with a view switch every 50 ticks): run digest equals the committed golden produced by `sim:run --commands fixtures/commands/m9-app-session.jsonl`. The test first checks that the app planned the same path as the fixture.
 - **G2** A free 60x session: the run folder passes `sim:verify`, and `sim:run` with the script from `sim:commands-from-run` gives the same digest.
 - **G3** Terrain import with the peer link disabled gives the same digest.
-- The M8 digest matrix runs with the regenerated goldens (`MOVE-JOIN-V1`), both kernel sets.
+- The M8 digest matrix runs with M8's goldens (which include `MOVE-JOIN-V1` since M8), both kernel sets.
 
 ### 10.4 End-to-end (packaged app; mouse project and touch project)
 
@@ -918,14 +925,14 @@ No new dependency, network use or file type outside the run folder. The offline 
 | T00 | Check 1.4 against merged code; record differences | — |
 | T01 | Sim memory factory, classes, kernel and helper attach; rehearsal moved onto it; zero assertion on the old reservation | T00 |
 | T02 | `PeerMemoryTileSource`, run terrain import, G3 | T01 |
-| T03 | View buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules | T00 |
+| T03 | `SimHost` port and `WorkerSimHost` (7.2); view buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules | T00 |
 | T04 | Projectors, `ViewPublisher`, selection card; P1, P3 | T01, T03 |
 | T05 | Event ring, UI event table, mapper, drain hint; P6 | T03 |
 | T06 | Command ring, codec, `RingCommandSource`, acks; U1 to U3 | T03 |
 | T07 | Pacing loop and speed controller; P5 | T04 to T06 |
-| T08 | `MOVE-JOIN-V1`, formation-only follow-path, golden regeneration | T00 |
+| T08 | "Move to" and "Change formation" orders over M8's `MOVE-JOIN-V1` and formation-only follow-path (no golden regeneration) | T00 |
 | T09 | Main: run session, fs sink, sink port, catalogue handlers; P4 | T00 |
-| T10 | Command script v2, `sim:commands-from-run`, run id v2; G1, G2 | T06, T08, T09 |
+| T10 | `sim:commands-from-run` over M8's command script and run id rule; G1, G2 | T06, T08, T09 |
 | **Checkpoint** | Leak suite P1 to P4 and the digest goldens green before interface work | T01 to T10 |
 | T11 | Run lifecycle reducer and store; P7 | T07 |
 | T12 | `features/control-time`, `switch-view`, `issue-order` | T11 |
@@ -950,7 +957,7 @@ One owner review stop at the end (size L; PA-10 does not apply).
 | R3 | Main-thread stalls from inspector commits | Low, medium | Throttle to 2 Hz; smaller overscan |
 | R4 | CDP inventory unavailable in Electron Playwright [U] | Medium, low | Ledger fallback (E4) plus the canary scan |
 | R5 | Sink credits delayed while the worker waits | Low, low | Yield at least every 50 ms; 16 MiB cap |
-| R6 | Golden churn from `MOVE-JOIN-V1` | Certain, low | One regeneration with a written reason |
+| R6 | Golden churn from `MOVE-JOIN-V1` | Retired: built at M8, so M8's goldens include it (reconcile pass, 10 December 2026) | None needed |
 | R7 | Planners expect to scrub back during a run | Medium, low | Clear text on the slider; M12 |
 | R8 | The window's scenario store still holds every side's plan | Certain at M9 | Screen discipline as the accuracy file allows; handed to M11 for red-cell mode |
 | R9 | Timing side channel (tick cost, achieved factor) in side views | Certain, low | Accepted on one machine (R3); listed in the assumptions panel |
@@ -967,6 +974,7 @@ One owner review stop at the end (size L; PA-10 does not apply).
 4. Default run length: last plan leg plus 30 minutes, tick 1 s?
 5. Should the inspector show detection misses on request, or never (this plan: never; they stay in the log)?
 6. Before M11, should a setting lock the window to one side's picture?
+7. Accept the `SimHost` port (2.4, 7.2) as the interface M11's utility-process host implements (added by the reconcile pass, 10 December 2026)?
 
 ---
 

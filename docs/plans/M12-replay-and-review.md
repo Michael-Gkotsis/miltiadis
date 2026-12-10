@@ -42,9 +42,9 @@ Nothing in the build plan's M12 section is dropped.
 | # | Change | Why | Source |
 |---|---|---|---|
 | 1 | "Replay reader over track and log index" becomes a reader over M8's content-addressed `TRK1` and log objects plus one binary sidecar per run, `replay.idx` (`RIX1`), which is outside every digest and rebuildable | SIM-LOG-08 puts the per-tick seek table in a binary sidecar; R5 D2 keeps it out of SQLite | SIM-LOG-08; DB-06; R5 D2 |
-| 2 | M8's sink writes each object as several gzip members (`GZM-V1`: one member per 64-tick block, member sizes in a header extra field) instead of one member | One member cannot be read from the middle; per-block members make a block one ranged read and one inflate. Names and digests cover uncompressed bytes, so nothing digested changes | Shared 3.3 (codec may change); PERF-IO-02, -04 |
-| 3 | The runner stores the scenario bundle it ran as a content-addressed object `<contentHash>.scn.zip` | Branching and `sim:verify` must not depend on an editable bundle that may have changed since the run | SIM-LOG-07 pitfall; DB-03 |
-| 4 | Run summary v2 carries the key events; run manifest v2 adds `lineage` outside the digested `inputs` | Catalogue rebuild never scans logs (R5 D10); a branch keeps the parent's inputs, so no new input reproduces the parent's digest | R5 D10; SIM-LOG-07 test |
+| 2 | Objects are several gzip members (`GZM-V1`: one member per 64-tick block, member sizes in a header extra field) instead of one member. **Built at M8** (M8 3.1, reconcile pass 10 December 2026): M8's sink and M9's writer write members from the start; M12 adds the block reader | One member cannot be read from the middle; per-block members make a block one ranged read and one inflate. Names and digests cover uncompressed bytes, so nothing digested changes | Shared 3.3 (codec may change); PERF-IO-02, -04 |
+| 3 | The runner stores the scenario bundle it ran as a content-addressed object `<contentHash>.scn.zip` (**built at M8**, M8 3.1; M12 reads it for branching) | Branching and `sim:verify` must not depend on an editable bundle that may have changed since the run | SIM-LOG-07 pitfall; DB-03 |
+| 4 | The run summary carries the key events and the run manifest carries `lineage` outside the digested `inputs`. The fields are **defined at M8** (M8 3.2, 3.7) and filled here, so M12 adds no summary or manifest version (final numbers: M8 3.11; v2 of both is M10's) | Catalogue rebuild never scans logs (R5 D10); a branch keeps the parent's inputs, so no new input reproduces the parent's digest | R5 D10; SIM-LOG-07 test |
 | 5 | A branch continues as a live run on the Simulate page (M9), paused at the branch tick, and by default inherits the parent's later orders | A branch needs new orders; inheriting makes "no new input gives the parent's digest" testable | Build plan demo; SIM-LOG-07 |
 | 6 | Clip export renders frames from replay deterministically (not real-time capture), encodes VP9 in WebM through WebCodecs, and muxes with an in-house WebM writer; H.264 only when a run-time check passes and the owner enables it | Reproducible frames; VP9 is royalty-free and bundled; Mediabunny is MPL-2.0, outside the licence allow-list | SIM-REC-05, -06; STD-DEP-03, -04 |
 | 7 | Report export produces a PDF through M6's print pipeline plus canonical `report.json` and a key-event CSV | M6 hands on its print port; machine-readable output diffs cleanly (SIM-LOG-10) | M6 1.5; SIM-LOG-10 |
@@ -82,11 +82,11 @@ Effect on size: the build plan says L. Items 2, 3, 6 and 9 add about 10 % [E].
 
 | Unit | Role in M12 | New or changed |
 |---|---|---|
-| `domain` | `RIX1` codec; `GZM-V1` header codec; run notes schema and note operations; summary v2, manifest v2, lineage and branch-id rule; upcaster registry; key-event type registry; filter specification; report and clip schemas; frame-time arithmetic; compatibility check | Changed |
+| `domain` | `RIX1` codec; run notes schema and note operations; branch-id rule; upcaster registry (the `GZM-V1` codec, `KeyEventTupleV1` and `BranchLineageV1` are M8's); key-event type registry; filter specification; report and clip schemas; frame-time arithmetic; compatibility check | Changed |
 | `sim` | Replay reader (track decoder, log reader, record table, block cache, facts), replay projector, replay host in the sim worker, index writer and rebuilder, key-event extractor and queries, branch preparation and parent command source, replay probe for tests | Changed |
 | `terrain` | None (plan overlay uses M7's mask path) | Unchanged |
 | `crates/*` | None: track decoding is TypeScript plus native inflate (R4 kernel table: "It is the implementation") | Unchanged |
-| `app` | Main: `~runs` mount, review service, notes store, indexer v2, GZM writer, clip file writer. Renderer: `pages/review`, five feature slices, `widgets/time-slider` lanes, event inspector data source, map-canvas overlays, `shared/video`, `shared/worker-client/replay-client.ts`, `MapAdapter.beginFixedRender` | Changed |
+| `app` | Main: `~runs` mount, review service, notes store, indexer v2, clip file writer (the GZM writer is M8's). Renderer: `pages/review`, five feature slices, `widgets/time-slider` lanes, event inspector data source, map-canvas overlays, `shared/video`, `shared/worker-client/replay-client.ts`, `MapAdapter.beginFixedRender` | Changed |
 | `tools` | `replay:*`, `run:branch`, `review:key-events`, `fixtures:s9000`, benchmarks | Changed |
 
 FSD slices (STD-FSD-03 "pages first"; a slice moves down a layer only when a second consumer exists): `pages/review` (new); `features/scrub-timeline`, `features/filter-events`, `features/annotate-run`, `features/branch-run`, `features/export-review` (new; the build plan names the first and last); `entities/run` (M9, extended with the review read model and notes); `widgets/time-slider` (M7, gains lanes and flags; widgets cannot import widgets, so the timeline is not a second widget); `widgets/event-inspector` (M9, gains a review row source); `widgets/map-canvas` (plan overlay, trails, annotations, key-event markers); `shared/video` (new segment: encoder wrapper, codec probe, WebM muxer, compositor).
@@ -120,11 +120,8 @@ On four cores this is shared decision 3.5's plan unchanged: the review mode reus
 
 ```
 packages/domain/src/
-  run/gzip-members.ts          GZM-V1: gzip header with the 'TK' extra field; parse and emit (no deflate here)
   run/replay-index.ts          RIX1 encode/decode: header, sections, views (section 3.3)
-  run/run-summary.ts           + RunSummaryV2 (key events, rule id), upcast V1 -> V2
-  run/run-manifest.ts          + RunManifestV2 (lineage), upcast V1 -> V2
-  run/lineage.ts               BranchLineageV1, branchRunId (BRANCHID-V1)
+  run/lineage.ts               + branchRunId (BRANCHID-V1); BranchLineageV1 is M8's
   run/run-notes.ts             RunNotesV1, NoteOp, applyNoteOps, canonical writer
   run/upcast.ts                upcaster registry by (type, v) (SIM-LOG-05); empty chains at v1
   review/key-event-types.ts    KEY_EVENT_TYPES registry, lanes, KEYEV-V1 parameters
@@ -152,7 +149,6 @@ packages/app/src/
   main/protocol/run-range.ts           ~runs mount, path allow-list, ranges
   main/review/review-service.ts        review:* channels, view state, branch folders
   main/review/notes-store.ts           apply ops, atomic save, journal
-  main/storage/gzm-writer.ts           GZM-V1 object writer used by M9's run writer and the utility runner
   main/storage/indexers/run-indexer.ts v2 (key events, notes, lineage)
   main/review/clip-file-writer.ts      streamed writes of encoded chunks to the chosen file
   renderer/pages/review/{ui,model,index.ts}
@@ -171,7 +167,7 @@ packages/tools/src/cli/
 
 ### 2.5 Data flow
 
-**Record (M8 runner, extended).** After each tick, besides encoding the log, `index-writer.ts` appends the tick row and one record-table row per record from the same binary arena, and `extract.ts` feeds key events. At segment close the GZM writer stores each object as members (section 3.2). At finish the runner writes `replay.idx`, `summary.json` v2 and, at start, the `.scn.zip` object.
+**Record (M8 runner, extended).** After each tick, besides encoding the log, `index-writer.ts` appends the tick row and one record-table row per record from the same binary arena, and `extract.ts` feeds key events. At segment close M8's GZM writer stores each object as members (section 3.2). At finish the runner writes `replay.idx` and fills the summary's key-event and index fields (M8 3.7); M8's runner already stored the `.scn.zip` object at start.
 
 **Open.** The Review page asks main for the run (`review:open`, an opaque catalogue item id). Main resolves the run store root, mounts it, reads `run.json`, `summary.json`, `notes.json` and the `replay.idx` header, filters key events and notes for the window's view (DB-23), and answers with the mount id and the filtered facts. The renderer posts `replay-open` to the sim worker, which reads the index sections it needs, fetches the first block, publishes tick 0 and answers `replay-ready`. Plan-overlay preparation and the record-table load continue in the background.
 
@@ -187,27 +183,29 @@ packages/tools/src/cli/
 
 ## 3. Data design
 
-All binary files are little-endian; all text files are canonical (M3 section 3.1: UTF-8, LF, final newline, integers only, keys in UTF-16 code-unit order). Nothing added here is under a run digest: `replay.idx`, `notes.json`, summary v2, `lineage` and exports are derived or user data (SIM-LOG-08, SIM-LOG-10).
+All binary files are little-endian; all text files are canonical (M3 section 3.1: UTF-8, LF, final newline, integers only, keys in UTF-16 code-unit order). Nothing added here is under a run digest: `replay.idx`, `notes.json`, the summary's key events, `lineage` and exports are derived or user data (SIM-LOG-08, SIM-LOG-10).
 
 ### 3.1 Run folder after M12
 
 ```
 <store>/                                   M9 keeps one store beside each scenario (assumed, M9: "<scenario>.runs/")
-  objects/<aa>/<sha256>.log.gz             M8; now GZM-V1 members (section 3.2)
+  objects/<aa>/<sha256>.log.gz             M8; GZM-V1 members (section 3.2)
   objects/<aa>/<sha256>.trk.gz             M8; GZM-V1, one member per block
   objects/<aa>/<sha256>.snp.gz             M8; GZM-V1, one member
-  objects/<aa>/<contentHash>.scn.zip       NEW: the scenario bundle as run (M3 canonical zip, content-class files only)
-  runs/<runId>/run.json                    M8; v2 when the run is a branch (section 3.6)
+  objects/<aa>/<contentHash>.scn.zip       M8: the scenario bundle as run (M3 canonical zip, content-class files only)
+  runs/<runId>/run.json                    M8; `lineage` set when the run is a branch (section 3.6)
   runs/<runId>/chain.jsonl                 M8
-  runs/<runId>/summary.json                v2 (section 3.5)
+  runs/<runId>/summary.json                M8; key events and index filled here (section 3.5)
   runs/<runId>/meta.json                   M8
   runs/<runId>/replay.idx                  NEW: RIX1 seek and query sidecar (section 3.3)
   runs/<runId>/notes.json                  NEW: bookmarks and annotations (section 3.4); absent until the first note
 ```
 
-The `.scn.zip` object is named by M3's scenario content hash (SHA-256 over the sorted list of content-class file digests), not by the SHA-256 of the zip bytes, because zip container bytes are not part of M3's byte-stability promise. A reader recomputes the content hash from the unpacked files and refuses a mismatch. It is written once per distinct content hash, by the runner, before tick 0.
+The `.scn.zip` object is named by M3's scenario content hash (SHA-256 over the sorted list of content-class file digests), not by the SHA-256 of the zip bytes, because zip container bytes are not part of M3's byte-stability promise. A reader recomputes the content hash from the unpacked files and refuses a mismatch. It is written once per distinct content hash, by the runner, before tick 0 (M8 3.1).
 
 ### 3.2 `GZM-V1`: gzip members with a part table
+
+Built at M8 (M8 3.1: codec in `domain/src/run/gzip-members.ts`, writer in M8's sink and M9's run writer); the byte table below is the format's definition, kept here beside the reader that depends on it.
 
 Each object is split at writer-chosen boundaries into parts; each part is one gzip member (RFC 1952). Concatenated, the members inflate to exactly the object's bytes, so any multi-member gzip reader still works and the object name (SHA-256 of the uncompressed bytes) is unchanged.
 
@@ -235,7 +233,7 @@ Each object is split at writer-chosen boundaries into parts; each part is one gz
 | 18 | 2 | n = part count (1 to 8,191) |
 | 20 | `8 n` | per part j: `memberBytes u32` (whole member: header, deflate body, 8-byte trailer), `rawBytes u32` |
 
-Members 1 to n − 1 have FLG = 0 and a 10-byte header. The writer deflates parts 1 to n − 1 first, then part 0, whose own `memberBytes` is `20 + 8 n + deflateLen + 8`. Member j starts at `Σ memberBytes[0..j−1]`. Compression is `deflate-raw` level 1 (as M8), CRC-32 by `zlib.crc32`. A reader that finds no `TK` field treats the object as one part (objects written before M12; section 4.1). `docs/formats/gzm-v1.md` documents it; `sim:dump --members` prints the table.
+Members 1 to n − 1 have FLG = 0 and a 10-byte header. The writer deflates parts 1 to n − 1 first, then part 0, whose own `memberBytes` is `20 + 8 n + deflateLen + 8`. Member j starts at `Σ memberBytes[0..j−1]`. Compression is `deflate-raw` level 1 (as M8), CRC-32 by `zlib.crc32`. A reader that finds no `TK` field treats the object as one part (any single-member object, such as one written by an external tool; section 4.1). `docs/formats/gzm-v1.md` documents it; `sim:dump --members` prints the table.
 
 ### 3.3 `replay.idx` (`RIX1`)
 
@@ -316,31 +314,16 @@ The renderer never writes the file. It sends operations; main applies them to th
 
 `ReplayFilterV1` (Specification as data, STD-PAT-12): `{ types: string[] | null, lanes: LaneId[] | null, sides: number[] | null, subjects: number[] | null, tickRange: [number, number] | null, keyOnly: boolean, text: string | null }`; `compileFilter` turns it once into a predicate over record-table rows (section 4.7).
 
-### 3.5 Run summary v2 and key-event types
+### 3.5 Run summary key events and key-event types
+
+The summary fields `keyEvents` (`KeyEventTupleV1[]`, at most 20,000), `keyEventRule`, `lineage` and `index` are defined at M8 (M8 3.7, folded there at the reconcile pass, 10 December 2026), so M12 adds no summary version; v2 of the summary is M10's (M8 3.11). M12 fills them: `keyEventRule = ['KEYEV-V1', 1]`, `index = { version: 1, bytes }`.
 
 ```ts
-// domain/src/run/run-summary.ts
-export const KeyEventTupleV1 = z.tuple([
-  Count,                                   // seq of the record that produced it
-  Count,                                   // tick
-  z.string().max(48),                      // key-event type key, for example 'contact.first'
-  z.int().min(-1).max(3),                  // side concerned, -1 none
-  z.int().min(0).max(15),                  // vis mask, from the record's envelope (0 = umpire only)
-  z.int().nullable(),                      // subject: entity stable id (umpire rows) or 0x8000_0000 | local track id
-  z.int().nullable(), z.int().nullable(),  // x, y in grid mm, or null
-  z.int(),                                 // aux (type-specific, for example lateness ms)
-]);
-export const RunSummaryV2 = RunSummaryV1.extend({
-  schemaVersion: z.literal(2),
-  keyEvents: z.array(KeyEventTupleV1).max(20_000),
-  keyEventRule: z.tuple([z.literal('KEYEV-V1'), z.int()]),
-  lineage: z.strictObject({ parentRunId: Hex32, branchTick: Count }).nullable(),
-  index: z.strictObject({ version: z.literal(1), bytes: Count }),
-});
-export function upcastSummary(s: RunSummaryV1 | RunSummaryV2): RunSummaryV2;   // v1: keyEvents [], rule ['KEYEV-V1', 0]
+// domain/src/run/run-summary.ts (M12 addition)
+export function withKeyEvents(s: RunSummary, ev: KeyEventTupleV1[], idx: { version: 1; bytes: number }): RunSummary;
 ```
 
-A v1 summary (runs made before M12) is upgraded by main after the first index build, atomically, because the summary is derived data. Key-event types are a registry in `domain/src/review/key-event-types.ts`; M12 ships generic types only:
+A summary with `keyEventRule: null` (runs made before M12) is filled by main after the first index build and rewritten atomically, because the summary is derived data. Key-event types are a registry in `domain/src/review/key-event-types.ts`; M12 ships generic types only:
 
 | Key | Produced from | Lane | Vis |
 |---|---|---|---|
@@ -355,25 +338,13 @@ A v1 summary (runs made before M12) is upgraded by main after the first index bu
 
 Thresholds belong to `KEYEV-V1` and are listed in `docs/assumptions/review.md`; a change is a new version and the index rebuilds. Lanes: `orders`, `movement`, `detections`, `engagements`, `decisions`, `comms`, `other` (the mock-up's rows); M10 and M11 assign their own types to lanes. User flags are notes with `seq` set; the timeline merges them with key events, and they are indexed in `run_note`, not in `run_key_event`.
 
-### 3.6 Manifest v2, lineage and branch identity
+### 3.6 Manifest lineage and branch identity
 
-```ts
-// domain/src/run/lineage.ts
-export const BranchLineageV1 = z.strictObject({
-  parentRunId: Hex32, parentManifestDigest: Hex64, parentRunDigest: Hex64.nullable(),   // null if the parent was incomplete
-  branchTick: Count, snapshotTick: Count,                // snapshotTick = 64 * floor(branchTick / 64)
-  sharedSegments: Count,                                 // k = floor(branchTick / 256): segments 0..k-1 are the parent's objects
-  sharedChainHex: Hex64,                                 // h(k - 1); the manifest digest when k = 0
-  inherit: z.strictObject({ mode: z.enum(['all', 'none', 'all-except']), units: z.array(Count).max(4_096) }),
-  uiSourceSeqBase: Count,                                // first sourceSeq for new UI commands (parent max + 1)
-});
-// domain/src/run/run-manifest.ts
-export const RunManifestV2 = RunManifestV1.extend({ schemaVersion: z.literal(2), lineage: BranchLineageV1.nullable() });
-```
+`BranchLineageV1` and the manifest's `lineage` field (outside the digested `inputs`, `null` except for branches) are defined at M8 (M8 3.2, folded there at the reconcile pass), so M12 adds no manifest version; v2 of the manifest is M10's (M8 3.11). M12 defines what the fields mean and sets them: `snapshotTick = 64 × floor(branchTick / 64)`; `sharedSegments = k = floor(branchTick / 256)`, segments 0 to k − 1 being the parent's objects; `sharedChainHex = h(k − 1)`, or the manifest digest when k = 0; `inherit` selects which of the parent's later orders the branch keeps; `uiSourceSeqBase` is the parent's largest `sourceSeq` plus 1.
 
 `inputs` is copied from the parent unchanged, so `manifestDigest`, `h(-1)` and the shared chain values are the parent's, and a branch with no new input and `inherit: 'all'` has the parent's run digest (SIM-LOG-07 test). `lineage`, like `provenance`, is outside the digest; it is informative, and `sim:verify` checks it against the chain.
 
-**`BRANCHID-V1`.** M8 derives `runId` from the manifest digest, which a branch shares with its parent, so a branch takes `runId = hex(SHA-256("TKBRANCH\x01" ‖ parentRunId(16 bytes) ‖ u32le(branchTick) ‖ u32le(n)))[0..32]`, where n is 1 plus the number of existing branch folders of that parent at that tick (main checks the folder and increments n until it is free). If M9 defines a rule for repeated interactive runs with equal inputs, M12 uses that rule instead (section 13.2).
+**`BRANCHID-V1`** (pending the owner question in `README.md` on `RUNID-V1` versus `BRANCHID-V1`). M8 derives `runId` from the manifest digest, which a branch shares with its parent, so a branch takes `runId = hex(SHA-256("TKBRANCH\x01" ‖ parentRunId(16 bytes) ‖ u32le(branchTick) ‖ u32le(n)))[0..32]`, where n is 1 plus the number of existing branch folders of that parent at that tick (main checks the folder and increments n until it is free). If M9 defines a rule for repeated interactive runs with equal inputs, M12 uses that rule instead (section 13.2). Such a rule now exists as M8's `RUNID-V1` (folded from M9), whose random form covers `origin: 'branch'`; which rule branches use is an open question in the README until the owner decides.
 
 ### 3.7 Report and clip records
 
@@ -446,11 +417,11 @@ R5 measured the first query at 0.2 ms and notes by tick at 59 µs (DB-33 queries
 
 | Thing | Version | Rule |
 |---|---|---|
-| `GZM-V1` | 1 | Reader accepts single-member objects as one part |
+| `GZM-V1` | 1 (M8) | Reader accepts single-member objects as one part |
 | `RIX1` | 1 | Derived; a reader that finds an unknown version rebuilds |
 | `run-notes` | 1 | Zod strict; newer refused (STD-SCHEMA-02) |
-| `run-summary` | 2 | v1 upcast on read; rewritten by main after indexing |
-| `run-manifest` | 2 for branches | v1 read as v2 with `lineage: null`; `inputs` unchanged |
+| `run-summary` | Unchanged (v1 M8, v2 M10; M8 3.11) | Key-event and index fields filled; rewritten by main after indexing |
+| `run-manifest` | Unchanged (v1 M8, v2 M10; M8 3.11) | `lineage` set for branches; `inputs` unchanged |
 | `KEYEV-V1` | 1 | Thresholds and rules; a change rebuilds indexes and summaries |
 | `BRANCHID-V1` | 1 | Not under any digest |
 | `aar-report`, `clip-spec` | 1 | Export records |
@@ -685,7 +656,7 @@ export interface PreparedBranch {
 | `review:setView` | `{ view }` | `{ ok }`; main updates its own run-view state (assumed, M9) |
 | `review:notes:apply` | `{ runId, ops: NoteOp[] (≤ 64) }` | `{ notes (filtered) }` or `note.vis-forbidden` |
 | `review:keyEvents:list`, `review:notes:search`, `review:runsWithEvent` | Section 3.8 parameters | Rows, view-filtered in main |
-| `review:branch:create` | `{ parentRunId, branchTick, inherit }` | `{ childFolderToken, childRunId }` (main creates the folder and `run.json` v2) |
+| `review:branch:create` | `{ parentRunId, branchTick, inherit }` | `{ childFolderToken, childRunId }` (main creates the folder and `run.json`, M10's v2 with `lineage` set) |
 | `review:report:export` | `{ html, report: AarReportV1, csv, images: PNG bytes[] }` | `{ saved: boolean }` (save dialog in main; the renderer never sees a path) |
 | `review:clip:begin` / `:chunk` / `:end` / `:abort` | `{ spec }` / `{ token, offset, bytes ≤ 1 MiB }` / `{ token, sha256 }` | `{ token }` / `{ ok }` / `{ saved }` |
 | `review:regenerate` | `{ batchRunRef }` | `{ itemId }` after the utility process re-runs it with `record: 'full'` |
@@ -839,6 +810,8 @@ export function decodeAt(v: TrackBlockView, k: number, out: ReplayRows): number 
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 60 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Fixtures: F-platoon, F-company, F-1000-typical (M3); S-9000 and S-9000-platoon (section 5.1); frozen M8 `TRK1`, `SNP1` and log fixtures; a single-member legacy run; generated small runs (fast-check, at most 50 entities, 300 ticks).
 
 ### 10.1 Unit tests with expected values
@@ -890,9 +863,9 @@ New surface: the `~runs/<mountId>/` mount (read-only; `run-range.ts` allows only
 
 | # | Task | Depends on |
 |---|---|---|
-| 1 | GZM-V1 in `domain` and the main-side writer; M8 sink and M9 writer switch to members; legacy single-member read | M8, M9 |
+| 1 | Member-wise block reads over M8's `GZM-V1` objects (codec and writers built at M8); single-member read kept for objects without the `TK` field | M8, M9 |
 | 2 | `.scn.zip` object at run start; `sim:verify` reads it | M8 |
-| 3 | `RIX1` codec, index writer in `record.emit`, rebuild, `replay:index`; summary v2 and manifest v2 upcasts | 1 |
+| 3 | `RIX1` codec, index writer in `record.emit`, rebuild, `replay:index`; filling the summary's key-event and index fields, setting manifest `lineage` (fields defined at M8) | 1 |
 | 4 | Track decoder, block cache, `RunByteSource` adapters, `replay:frame`; unit tests against `sim:dump` | 1 |
 | 5 | Replay probe and `replay:check`; S-9000 fixtures | 3, 4 |
 | 6 | `KEYEV-V1` extractor, key-event registry and queries; `review:key-events` | 3 |
@@ -935,7 +908,7 @@ The milestone ends with the owner's review (rules for every milestone); task 14 
 | M9 | Main holds the run-view state per window and filters catalogue IPC by it (DB-23) | M12 adds `review:setView` as the source of that state (section 7.4) |
 | M9 | Side projectors use side-local ids, a generic symbol for tracks and DIM for stale ones; display flag bit 7 is free | M12's projector implements the same rules; another free bit is chosen |
 | M9 | The run lifecycle can start in `paused` from a restored simulation at tick B | M12 adds that entry to M9's reducer with a model-based test |
-| M9 | A run id rule for interactive runs with equal inputs | `BRANCHID-V1` (section 3.6) |
+| M9 | A run id rule for interactive runs with equal inputs | Now defined: M8's `RUNID-V1` (M8 3.1) gives `origin: 'branch'` the random form. Whether `BRANCHID-V1` (section 3.6) is retired or kept for branches is an open question in the README (reconcile pass, 10 December 2026) |
 | M10 | `0007_review` with R5's `event_type`, `run_key_event`, `run_note` as written | M12 applies the same DDL as `0007_review` if M10 has not |
 | M10 | Log descriptors gain `key`, `lane`, and optionally `fact` for display-relevant state; overrides are logged with author and reason | M12 adds the descriptor fields (code only, no format change); without `fact` the map shows track state only |
 | M11 | Opposing COA records and a handover guard for red-cell runs | Review opens red-cell runs in umpire view only behind a confirmation dialog |
@@ -947,7 +920,7 @@ The milestone ends with the owner's review (rules for every milestone); task 14 
 
 ### 13.4 Open questions for the owner
 
-1. Accept gzip members (GZM-V1) as a writer change to M8, with objects and digests unchanged?
+1. Accept gzip members (GZM-V1) as a writer change to M8, with objects and digests unchanged? (The reconcile pass of 10 December 2026 folded it into M8 3.1; the owner confirms at M8's review stop A.)
 2. Should a branch inherit the parent's later orders by default (`all`), as proposed?
 3. Enable H.264 export at all, given the licence position, or ship VP9 and AV1 only?
 4. Accept `KEYEV-V1`'s generic thresholds (late by 2 min, held 60 s) as a named assumption?

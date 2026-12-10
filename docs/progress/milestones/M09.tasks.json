@@ -32,7 +32,7 @@
     },
     {
       "id": "M09-T03",
-      "title": "View buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
+      "title": "`SimHost` port and `WorkerSimHost` (7.2); view buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
       "needs": "T00",
       "status": "todo",
       "kind": "task",
@@ -72,7 +72,7 @@
     },
     {
       "id": "M09-T08",
-      "title": "`MOVE-JOIN-V1`, formation-only follow-path, golden regeneration",
+      "title": "\"Move to\" and \"Change formation\" orders over M8's `MOVE-JOIN-V1` and formation-only follow-path (no golden regeneration)",
       "needs": "T00",
       "status": "todo",
       "kind": "task",
@@ -88,7 +88,7 @@
     },
     {
       "id": "M09-T10",
-      "title": "Command script v2, `sim:commands-from-run`, run id v2; G1, G2",
+      "title": "`sim:commands-from-run` over M8's command script and run id rule; G1, G2",
       "needs": "T06, T08, T09",
       "status": "todo",
       "kind": "task",

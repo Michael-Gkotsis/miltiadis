@@ -124,7 +124,7 @@ packages/terrain/src/
   mobility/passable.ts              MobilityService.passable() over cost tiles
 packages/app/src/
   main/storage/tactic-store.ts      folder and zip read, atomic save, media mount (reuses bundle-store.ts and zip.ts)
-  main/storage/indexer/tactic-indexer.ts
+  main/storage/indexers/tactic-indexer.ts
   main/storage/migrations/0009_tactics.sql
   main/storage/maintenance.ts       weekly integrity, backup rotation, rebuild on request
   main/capture/capture-writer.ts    temp file per capture, chunk append, finalise (remux), discard
@@ -150,7 +150,7 @@ packages/app/e2e/specs/  tactic-record-apply.spec.ts  tactics-library.spec.ts  c
 packages/app/e2e/soak/   soak.spec.ts (not in pull-request CI)
 ```
 
-M3 names the indexer folder `main/storage/indexer/` and M8 `indexers/`; this plan uses M3's name and T01 makes the two agree.
+All indexers live in `main/storage/indexers/` (the name M1, M2, M8 and later plans use; M3, M4 and M6 were aligned to it in the reconcile pass of 10 December 2026).
 
 ### 2.4 Ports
 
@@ -384,7 +384,7 @@ CREATE TABLE tactic_run (                 -- [I] runs a tactic was recorded from
 
 M8 fixed run digests at 32 bytes, so the indexer writes only 32-byte digests; the `IN (16,32)` check is R5's and stays, because a migration is never edited after release (DB-39). `tag` rows that no item uses any longer are deleted by the indexer in the same transaction (`DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM item_tag WHERE item_tag.tag_pk = tag.tag_pk)`), so the tag list never shows a dead tag.
 
-**Tactic indexer, version 1** (`main/storage/indexer/tactic-indexer.ts`). Reads `manifest.json` only (DB-03). One `BEGIN IMMEDIATE` per file (DB-18): `item` (kind `tactic`, uid, `content_hash` = `contentHash`, name, `sort_name` = `foldText(name)`, description, extent of the source anchors as `*_e7`), `tactic`, `tactic_anchor` (one row per anchor), `tag` and `item_tag`, `tactic_run`, and `search_fts` at rowid `item_pk * 2` with folded `title` = name, `body` = description plus anchor and unit labels, `tags` = folded tags joined by spaces (M0 convention). A manifest that fails its schema gets an `index_problem` row; a newer schema version gets status `newer_schema` (DB-41). `index_state` records `tactic` at version 1. M6's drill templates stay `template` rows of kind `battle_drill`; the library reads them, M14 does not copy them.
+**Tactic indexer, version 1** (`main/storage/indexers/tactic-indexer.ts`). Reads `manifest.json` only (DB-03). One `BEGIN IMMEDIATE` per file (DB-18): `item` (kind `tactic`, uid, `content_hash` = `contentHash`, name, `sort_name` = `foldText(name)`, description, extent of the source anchors as `*_e7`), `tactic`, `tactic_anchor` (one row per anchor), `tag` and `item_tag`, `tactic_run`, and `search_fts` at rowid `item_pk * 2` with folded `title` = name, `body` = description plus anchor and unit labels, `tags` = folded tags joined by spaces (M0 convention). A manifest that fails its schema gets an `index_problem` row; a newer schema version gets status `newer_schema` (DB-41). `index_state` records `tactic` at version 1. M6's drill templates stay `template` rows of kind `battle_drill`; the library reads them, M14 does not copy them.
 
 **Named queries** (DB-44, constant SQL, typed rows):
 
@@ -851,6 +851,8 @@ export function transformPointE8(t: Transform, anchor: number, p: LatLonE8): Res
 ---
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 40 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Names are sentences (STD-TEST-03); no retries except one for end-to-end in CI (STD-TEST-11).
 
 | Id | Test | Expected |
@@ -959,7 +961,7 @@ M9: the Simulate page, 60x runs in the renderer worker and their budgets. M10, M
 ### 13.3 Open questions for the owner
 
 1. Code-signing certificate (Windows) and the OpenPGP key for Linux sums: who holds them, and when?
-2. Supported Windows and Linux versions for the clean-install test; deb, AppImage or both (M0 question 8).
+2. Deb, AppImage or both (M0 question 8). *Supported Windows and Linux versions answered 10 December 2026 (Gate 0, shared decision 2.9): Windows 10 21H2 and 22H2 (including Enterprise LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later LTS, x64; the clean-install VMs are those of section 4.12 (Windows 10 22H2, Windows 11, Ubuntu 22.04).*
 3. H.264: is the licence position accepted, so MP4 can be offered where the system provides it?
 4. Is microphone narration wanted, and should recordings ever leave the tactic folder?
 5. Which machine, and which days, for the certification and the 8-hour soak?

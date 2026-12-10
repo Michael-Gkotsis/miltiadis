@@ -65,7 +65,7 @@ The owner added map import after this plan was written. Part 1 (PDF and raster s
 | `.aux.xml`, GeoPDF in the app, thin plate spline | Read through the tokenizer; GeoPDF measure dictionaries to control points; `tps` added to `ModelId` | IMPT-33, -41, -45 |
 | Scenario overlays | Bundle v2 gains one optional content file `map/overlays.json` (sheet references: pack uid, sheet id, sheet content hash, role, opacity in whole percent, order, visibility; integers, CPF-1, sorted by order) and, when the person chooses "Embed sheets", content entries `map/sheets/<sheetId>/sheet.json` and `raster.pmtiles` within M3's limits; a missing sheet never blocks opening; the manifest limit arithmetic of section 3.2 gains 1 file plus 2 per embedded sheet | IMPT-80 to -82 |
 
-Effort about 30 to 40 developer-days [E], which this plan's work breakdown gains as tasks T25 to T30 (after T17 and T18, which they need) at the T00 reconciliation, with an owner stop on the scenario-overlay format before T30. The terrain pack manifest and every analysis result are unaffected (IMPT-84).
+Effort about 30 to 40 developer-days [E], listed in this plan's work breakdown as tasks T25 to T30 (section 12; after T17 and T18, which they need), with an owner stop on the scenario-overlay format before T30. The terrain pack manifest and every analysis result are unaffected (IMPT-84).
 
 ## 2. Architecture
 
@@ -128,7 +128,7 @@ packages/symbology/src/
 packages/app/src/
   ipc-contract/exchange.ts
   main/ipc/exchange-handlers.ts      dialogs, limits, KMZ through main/storage/zip.ts
-  main/storage/indexer/scenario-indexer.ts   version 2
+  main/storage/indexers/scenario-indexer.ts  version 2
   workers/exchange.worker.ts         thin shell over @scope/domain/exchange
   renderer/
     pages/plan/                      layout: palette and phases (left), map and matrix (centre), detail (right)
@@ -962,6 +962,8 @@ function segmentsMeet(ax: number, ay: number, bx: number, by: number,
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 70 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 ### 10.1 Unit tests with expected values
 
 | Id | Test | Expected |
@@ -1009,7 +1011,7 @@ function segmentsMeet(ax: number, ay: number, bx: number, by: number,
 
 - **Golden.** `m4-plan-session.jsonl` on F-platoon (fixed uid): two COAs, 24 graphics placed by grid reference, vertex moves, four phases, 27 tasks, two decision points, a branch, a duplicate, an import of `sample.geojson`, a delete and its undo. `pnpm tools scenario replay` yields the committed bundle byte for byte on Node 24, Node 26 and the Electron renderer; its three exports equal their goldens.
 - **End-to-end, each by mouse and by touch** (two Playwright projects). E-1 draw a phase line and an objective, drag a vertex, fill a three-phase matrix (build plan). E-2 the golden session by keyboard and MGRS entry, saved: bytes equal the golden. E-3 create a DP with the mock-up trigger and a branch; filter the matrix by the branch. E-4 duplicate a COA, change it, open the COA page: two cards with different graphics. E-5 import the Google Earth KMZ, map one feature to a checkpoint, undo the import in one step. E-6 export all three formats; the files equal the goldens. E-7 every E-1 action without dragging (typed and menu paths). E-8 switch to Greek: palette, matrix, trigger sentences, labels on the map. E-9 the zero-request test with the symbology and exchange workers running. E-10 F-company and F-plan load together and render.
-- **Coverage spec** (`pnpm coverage:2525e`): CI fails if the committed CSV or generated catalogue differs from a fresh run. **Mutation:** `domain` 95 % lines, 90 % branches; Stryker on `graphic/validity`, `exchange/coords`, `exchange/xml` (STD-TEST-08). **Benchmarks:** sections 5.1 and 5.4.
+- **Coverage spec** (`pnpm coverage:2525e`): CI fails if the committed CSV or generated catalogue differs from a fresh run. **Coverage and mutation:** coverage per `test-strategy.md` C3 (replaces the STD-TEST-09 floors: changed lines covered, safety floor of 80 % lines on `domain`); Stryker on `graphic/validity`, `exchange/coords`, `exchange/xml` (STD-TEST-08). **Benchmarks:** sections 5.1 and 5.4.
 
 | Spike (first tasks) | Pass criterion | Fallback |
 |---|---|---|
@@ -1036,7 +1038,7 @@ One branch `milestone/m4`, one pull request, one owner review at the end (build 
 
 | Task | Content | Needs | Proves |
 |---|---|---|---|
-| T00 | Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol); record differences | | |
+| T00 | Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol) and with M1's Addition A1 code that T25 to T30 build on; record differences | | |
 | T01 | **Coverage first** (build plan risk): spike M4-S1, the `mil-sym.ts` facade, `coverage.ts`, `pnpm coverage:2525e`, the coverage CSV and `catalogue.generated.ts`; owner question 1 sent with the table | T00 | Coverage table |
 | T02 | Spikes M4-S2 to M4-S4 as tests; spike report | T01 | |
 | T03 | Plan and graphic schemas, catalogue, `validate.ts`, builders and arbitraries; frozen v1 fixture copied | T01 | TR-2 |
@@ -1060,7 +1062,18 @@ One branch `milestone/m4`, one pull request, one owner review at the end (build 
 | T21 | Greek for every namespace; glossary additions; missing-key check | T12 to T18 | E-8 |
 | T22 | End-to-end suites in both input modes; accessibility checks | T12 to T21 | E-1 to E-10 |
 | T23 | Baseline on the reference machine; budget entries; counters | T11, T22 | Section 5 |
-| T24 | READMEs, AGENTS files, format pages, ADR-0040 to ADR-0049, demo script; owner review | all | Documentation checks |
+| T24 | READMEs, AGENTS files, format pages, the ten decision records of section 9 (working numbers 0040 to 0049, final numbers in merge order), demo script; owner review | all | Documentation checks |
+
+**Addition A1, part 2 (section 1.6).** These tasks build on what M1 now owns (shared decisions 3.10): the import window (`app/src/import-host/`) and `features/import-map-sheet` and `features/georeference`; main's `main/import/` pick, sniff and single-use `~import/<token>` mount; the atomic sheet store (`main/sheets/sheet-store.ts`, temporary file, `fsync`, rename, index last); `MapSheetV1` and `SheetIndexV1` in `domain/src/schemas/map-sheet.ts`; `domain/georef`; the PMTiles header and directory code in `domain/pmtiles`; the transverse Mercator with its ellipsoid parameter; `geotiff` 3.0.5 in the app; and `UserText` in `domain/src/schemas/text.ts`. None of these is rebuilt here. T25 to T30 run after T17 and T18 and before T24, which also documents them.
+
+| Task | Content | Needs | Proves |
+|---|---|---|---|
+| T25 | SVG sheets: subset reader on `exchange/xml.ts` (DOCTYPE rejected) to a display list, drawn with `Path2D` on an `OffscreenCanvas` in the exchange worker; a `SheetSource` of kind `svg` in M1's import pipeline (IMPT-34) | T17, T18, M1 T32 | SVG fixtures render to golden pixels; hostile SVG fuzz; the browser's SVG engine never receives the file (STD-SEC-09) |
+| T26 | "Convert to editable graphics" within this plan's import limits (5,000 features, 500,000 vertices), georeferenced through M1's `domain/georef` fit; one `graphic/import` command; source enum `'svg-sheet'` (IMPT-35, -83) | T25, T06 | Import undo is one step; limits refuse with a reason |
+| T27 | `.cdr` and `.odg` converted to PDF by a LibreOffice or Inkscape the user installed, run by main under IMPT-72 (no shell, fresh profile, reduced environment, timeout, minimum version), then M1's PDF path through the `~import/<token>` mount; the export guide when no converter is found (IMPT-21, -72) | M1 T32 | Converter-absent and timeout paths; nothing bundled (licence report) |
+| T28 | Tile sets and cut sheets: XYZ and TMS folders, MBTiles read in a utility process with SQLite's untrusted-file settings, PMTiles read through `domain/pmtiles`; equal-image folders assembled as one image; output written by M1's sheet store (IMPT-50, -51, -76) | T27 | Hostile MBTiles and PMTiles fixtures refused; output sheet verifies |
+| T29 | `.aux.xml` through the tokenizer; GeoPDF measure dictionaries to control points; thin plate spline `tps` added to `ModelId` in `domain/georef`, with sheet grids through M1's ellipsoid-parameter transverse Mercator (IMPT-33, -41, -45). **Owner stop:** the scenario-overlay format of T30 | T25, M1 T28 | `tps` known-answer and leave-one-out tests; GeoPDF fixture gives the expected points |
+| T30 | Scenario overlays: bundle v2's optional `map/overlays.json` and "Embed sheets" entries `map/sheets/<sheetId>/sheet.json` and `raster.pmtiles`; manifest limit arithmetic gains 1 file plus 2 per embedded sheet; a missing sheet never blocks opening; titles as `UserText` (IMPT-80 to -82) | T04, T29 and the owner stop | Round trip with and without embedded sheets; content hash unchanged when overlays are absent |
 
 ## 13. Risks, open questions and fallbacks
 
@@ -1102,7 +1115,7 @@ The mil-sym-ts-web multipoint entry point, its output format, its point limits a
 7. The zero-request test and the licence report pass with flatbush admitted.
 8. No translation key is missing in English or Greek; the glossary report lists the new provisional terms.
 9. Deleting `catalogue.db` and restarting rebuilds the same rows, including `scenario_coa`.
-10. Spike report for M4-S1 to M4-S4 filed with any fallback taken; ADR-0040 to ADR-0049 merged.
+10. Spike report for M4-S1 to M4-S4 filed with any fallback taken; the ten decision records of section 9 merged with their merge-order numbers (working numbers 0040 to 0049).
 
 **Demo script (`docs/demos/m4.md`).**
 

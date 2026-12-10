@@ -16,7 +16,7 @@
     },
     {
       "id": "M07-T01",
-      "title": "Layout descriptor for the sim regions, generated TypeScript and Rust, `sk_store_checksum`, attach tests",
+      "title": "Layout descriptor for the sim regions (layout v4, M8 3.8), generated TypeScript and Rust, `sk_store_checksum`, attach tests",
       "needs": "T00",
       "status": "todo",
       "kind": "task",

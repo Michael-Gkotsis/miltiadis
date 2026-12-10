@@ -54,11 +54,12 @@ Nothing in the build plan's M8 section is dropped.
 | 8 | The visibility pair table is made a pure cache by defining the schedule's semantics over a 4-tick position history kept in the snapshot | Snapshots stay small (about 150 KB, not 5 MB, at 1,000 entities) and "caches off equals caches on" becomes provable | Section 4.8.5; SIM-LOG-06 |
 | 9 | "Entity renumbering" test is slot and insertion-order permutation with ids fixed; relabelling ids is a nightly statistical test | Ids key random streams | Shared 3.2; R3 C7, SIM-KRN-10 |
 | 10 | Log text is generated from fixed binary per-tick records after the tick, never inside it | Zero-allocation tick; 50 times cheaper than `JSON.stringify` [P] | PERF-IO-01; IMP-10 |
-| 11 | Shared memory layout v3: the sim reservation grows from 4 MiB to 32 MiB; the tile pool moves from 32 MiB to 60 MiB | Pair tables, bit matrix and grids live where the Rust service can read them | WASM-12; M2 section 3.5 |
+| 11 | Shared memory layout v5 (section 3.8 holds the final table and the version history): the sim reservation grows from 4 MiB to 32 MiB; the tile pool moves from 32 MiB to 60 MiB | Pair tables, bit matrix and grids live where the Rust service can read them | WASM-12; M2 section 3.5 |
 | 12 | Assumption hash v2 fills M3's empty `engine` and `modules` members | M3 section 3.5 reserved them for M8 | DB-29 |
 | 13 | Added: a minimal "Engine check" in M0's About and diagnostics dialog that runs the platoon fixture in the sim worker and the utility process and shows both digests | The demo says "run it in the app shell and compare again"; M8 has no screen | Build plan demo line |
-| 14 | Named limitations, each a versioned assumption: mobility conditions fixed at run start (`MOVE-COND-V1`); one terrain level per run (`VIS-LEVEL-V1`); one light band for the run area per sim minute (`COND-LIGHT-V1`); a held track stays fresh while in sight (`PERC-REFRESH-V1`) | Each keeps the tick synchronous and integer-only; each is visible in the assumptions list | Sections 4.7 to 4.10 |
+| 14 | Named limitations, each a versioned assumption: mobility conditions fixed at run start (`MOVE-COND-V1`); one terrain level per run (`VIS-LEVEL-V1`); one light band for the run area per sim minute (`COND-LIGHT-V1`); a held track stays fresh while in sight (`PERC-REFRESH-V1`); a mid-run path joins from the guide's current point (`MOVE-JOIN-V1`, from M9) | Each keeps the tick synchronous and integer-only; each is visible in the assumptions list | Sections 4.7 to 4.10 |
 | 15 | Budgets the build plan does not state are added: run start, snapshot, restore, segment flush | PA-1 | Section 5 |
+| 16 | Format changes that M9, M10, M12 and M13 asked of M8 are built here once (reconcile pass, 10 December 2026): command script with `atTick` and the run id rule with its random form (M9); `MOVE-JOIN-V1` (M9); `GZM-V1` gzip members and the scenario bundle stored with the run (M12); key-event, lineage and index fields in the summary and `lineage` in the manifest (M12); binding overrides and `batchRef` (M13); `resetForReplication`, tick observers and a relocatable sim base (M13); a snapshot section registry with ids reserved for M10 and M11. Format versions are assigned in build order (section 3.11) | Each run format is revised at most once more (by M10, which adds adjudication content M8 cannot know), not four times; the later plans keep only their own behaviour | README points 2 and 3 |
 
 Effect on size: the build plan calls M8 XL. Items 5, 8, 11 and 13 add about 10 % [E], close to R4's 10 to 15 % for Rust twins.
 
@@ -76,11 +77,11 @@ Effect on size: the build plan calls M8 XL. Items 5, 8, 11 and 13 add about 10 %
 
 | To | Part |
 |---|---|
-| M9 | `createSimulation` facade, command submission, run sink with back-pressure, filtered display through M7's projector, `vis` masks on every record |
-| M10 | Model contract, registry, binding, draw function, effects wheel, schedule rows to extend, `0006_runs` tables |
-| M11 | Side pictures and `SideView`; the schedule row "rules" is inserted in the intent phase |
-| M12 | Track, snapshot and chain formats, content-addressed objects, `sk_vis_rebuild` for restores |
-| M13 | Batch mode, warm reset by snapshot image, `sk_threefry4x32_fill`, run seed rule |
+| M9 | `createSimulation` facade, command submission, run sink with back-pressure, filtered display through M7's projector, `vis` masks on every record; command script v1 with `atTick`, run id rule `RUNID-V1`, `MOVE-JOIN-V1` |
+| M10 | Model contract, registry, binding, draw function, effects wheel, schedule rows to extend, `0006_runs` tables; the formats it raises to v2 (spec, manifest, summary, `SNP1`) and layout v6 (section 3.11) |
+| M11 | Side pictures and `SideView`; the schedule row "rules" is inserted in the intent phase; snapshot section id 14 reserved |
+| M12 | Track, snapshot and chain formats, content-addressed objects in `GZM-V1` members, the stored scenario bundle, `BranchLineageV1` and the summary's key-event, lineage and index fields, `sk_vis_rebuild` for restores |
+| M13 | Batch mode, `resetForReplication`, `TickObserver`, relocatable `simBase`, binding overrides and `batchRef`, `sk_threefry4x32_fill`, run seed rule |
 
 ---
 
@@ -90,7 +91,7 @@ Effect on size: the build plan calls M8 XL. Items 5, 8, 11 and 13 add about 10 %
 
 | Unit | Role in M8 | New or changed |
 |---|---|---|
-| `domain` | Run formats: manifest, log envelope and record types, canonical record encoder, segment chain, track codec, snapshot codec, summary; random purposes registry; assumption hash v2; layout schema v3 with column tags | Changed |
+| `domain` | Run formats: manifest, log envelope and record types, canonical record encoder, segment chain, track codec, snapshot codec, summary; random purposes registry; assumption hash v2; layout schema v5 with column tags (section 3.8) | Changed |
 | `terrain` | `prepareRunTerrain` (choose level, load and pin the operating window, derive cost and concealment tiles once) | Changed (one module) |
 | `sim` | Simulation schedule and systems, command queue, effects wheel, Threefry, draw function, model API and registry, placeholder detection module, movement, visibility facade and TypeScript twin, perception, log, track and snapshot writers, runner core, every-pair reference | Changed (most of M8) |
 | `crates/sk-core` | Visibility service (grids, teams, cull, merge, walk, finish, rebuild), Threefry | Changed |
@@ -110,7 +111,7 @@ No new FSD slice: the engine check is a button inside M0's existing diagnostics 
 | Electron renderer | Sim worker (M7's) | `run-headless` for the engine check: same runner core, digest only (`sha256-wasm`), no files |
 | Electron utility process | Main | Same runner core as the CLI (`sim-runner.ts`); its own memory and terrain service (WASM-13: a compiled module cannot cross processes) |
 
-On a 4-core machine the CLI uses one sim thread plus up to two walk helpers, never more than cores minus one (shared 3.5). Walk helpers write fixed slots, so their number changes no result (section 4.8.4).
+On a 4-core machine the CLI uses one sim thread plus up to two walk helpers, never more than cores minus one (shared 3.5). Cores are physical cores: the reference machine (AMD Ryzen 7 3700U, shared 3.5) reports 8 SMT threads but counts as 4 cores, so sim plus two helpers is its ceiling. Walk helpers write fixed slots, so their number changes no result (section 4.8.4).
 
 ### 2.3 Ports (STD-PAT-06, STD-PAT-15)
 
@@ -131,7 +132,11 @@ The kernel reads no clock (SIM-KRN-11). `crypto`, `performance`, `Date` and `fs`
 packages/domain/src/
   run/run-spec.ts                 RunSpecV1 (CLI and app input), Zod
   run/run-manifest.ts             RunManifestV1: inputs (digested) + provenance (not)
-  run/run-summary.ts              RunSummaryV1, RunMetaV1
+  run/run-summary.ts              RunSummaryV1 (with KeyEventTupleV1), RunMetaV1
+  run/lineage.ts                  BranchLineageV1 (filled by M12)
+  run/command-script.ts           CommandScriptLineV1 { v, atTick, cmd }
+  run/run-id.ts                   RUNID-V1
+  run/gzip-members.ts             GZM-V1 header codec (part table; no deflate here)
   run/log-types.ts                record type descriptors (type, v, kind, fields, vis rule)
   run/log-encoder.ts              fixed binary record -> canonical JSONL bytes (generated per type)
   run/chain.ts                    segment digests, chain step, ChainLineV1
@@ -140,7 +145,7 @@ packages/domain/src/
   run/object-store.ts             content-address names: objects/<2 hex>/<64 hex>.<ext>
   rng/purposes.ts                 PURPOSES table: id, name, owner slot, subject meaning
   assumption/assumption-v2.ts     AssumptionDocV2, assumptionHashV2
-  layout/sim-regions.layout.ts    v3: + columns, tags, sim.types, sim.vis regions
+  layout/sim-regions.layout.ts    layout v5: + columns, tags, sim.types, sim.vis regions; base relative (simBase)
 packages/terrain/src/
   run/prepare-run-terrain.ts      VIS-LEVEL-V1, pin window, derive cost/cc tiles
 packages/sim/src/
@@ -158,6 +163,7 @@ packages/sim/src/
   movement/pace.ts                cell pace from cost tile, slope and type cap
   movement/cell-walk.ts           integer grid traversal with crossing times
   movement/guide.ts, movement/compile-path.ts
+  movement/join.ts                MOVE-JOIN-V1 (section 4.7)
   visibility/vis-service.ts       facade; VisKernels selection
   visibility/vis-ts/*.ts          TypeScript twin of sk_vis_* (same offsets)
   detection/opportunity.ts        stage 1 and 2 record; rate to threshold (ENG-RATE-V1)
@@ -166,8 +172,8 @@ packages/sim/src/
   perception/side-view.ts         SideView (not exported from the package index)
   record/record-arena.ts          per-tick fixed binary records
   record/log-writer.ts, record/track-writer.ts, record/snapshot-writer.ts, record/digest.ts
-  runner/run-core.ts              createSimulation facade; batch, full, digest-only modes
-  runner/restore.ts
+  runner/run-core.ts              createSimulation facade; batch, full, digest-only modes; TickObserver calls; resetForReplication
+  runner/restore.ts               restore, buildResetImage
   testing/vis-every-pair.ts       naive reference (SIM-VV-05)
   testing/reference-sim.ts        objects, all pairs, no caches (SIM-VV-05)
   testing/contract-kit.ts         M8 subset of SIM-MOD-04
@@ -188,7 +194,7 @@ packages/app/src/main/storage/migrations/0006_runs.sql
 
 **Tick.** `step()` runs the schedule (section 4.1). Systems append fixed binary records to the per-tick record arena in schedule order and ascending stable id. Commit writes state for t + 1.
 
-**After the tick.** The log encoder turns the arena into canonical JSONL bytes in the current segment buffer; the track writer appends rows; at every 64th tick the snapshot writer serialises state. At every 256th tick the segment closes: each object is hashed uncompressed, gzipped as one member, handed to `RunSink`, and the chain advances (section 4.11). If the sink's queue is full, the CLI waits; nothing is dropped.
+**After the tick.** The log encoder turns the arena into canonical JSONL bytes in the current segment buffer; the track writer appends rows; at every 64th tick the snapshot writer serialises state. At every 256th tick the segment closes: each object is hashed uncompressed, gzipped as `GZM-V1` members (section 3.1), handed to `RunSink`, and the chain advances (section 4.11). If the sink's queue is full, the CLI waits; nothing is dropped.
 
 **End.** The last partial segment closes, `summary.json` is written, and the run digest is printed. `sim:verify` re-simulates from `run.json` and the input records and compares chains.
 
@@ -202,9 +208,10 @@ All files are little-endian where binary, canonical where text (M3 section 3.1: 
 
 ```
 <out>/
-  objects/<aa>/<sha256 hex>.log.gz   one log segment: canonical JSONL, one gzip member (shared 3.3)
-  objects/<aa>/<sha256 hex>.trk.gz   one track segment of one stream (section 3.5)
-  objects/<aa>/<sha256 hex>.snp.gz   one snapshot (section 3.6)
+  objects/<aa>/<sha256 hex>.log.gz   one log segment: canonical JSONL, GZM-V1 gzip members, one per 64-tick block (shared 3.3; below)
+  objects/<aa>/<sha256 hex>.trk.gz   one track segment of one stream (section 3.5); GZM-V1, part 0 header and block table, one part per block
+  objects/<aa>/<sha256 hex>.snp.gz   one snapshot (section 3.6); GZM-V1, one part
+  objects/<aa>/<contentHash>.scn.zip the scenario bundle as run (M3 canonical zip, content-class files), written once before tick 0
   runs/<runId>/run.json              manifest, CPF-1 (section 3.2)
   runs/<runId>/chain.jsonl           one line per closed segment (section 3.4)
   runs/<runId>/summary.json          written at the end (section 3.7); the catalogue reads only this, run.json and meta.json
@@ -212,7 +219,13 @@ All files are little-endian where binary, canonical where text (M3 section 3.1: 
   runs/<runId>/ticks.h32             verification runs only: u32 state hash per tick (SIM-LOG-04)
 ```
 
-The object name is the SHA-256 of the **uncompressed** bytes, so an object written twice is one file and a branch (M12) lists its parent's objects. A writer that finds an existing object decompresses and compares it in checked builds and skips it otherwise. Deleting a run never deletes objects; `tools sim:gc <out>` removes objects no `chain.jsonl` lists (SIM-LOG-07 pitfall). `runId` is the first 32 hex digits of the manifest digest: the same inputs give the same id, which is what a deterministic engine promises.
+The object name is the SHA-256 of the **uncompressed** bytes, so an object written twice is one file and a branch (M12) lists its parent's objects. A writer that finds an existing object decompresses and compares it in checked builds and skips it otherwise. Deleting a run never deletes objects; `tools sim:gc <out>` removes objects no `chain.jsonl` lists (SIM-LOG-07 pitfall).
+
+**Run id, `RUNID-V1`** (`domain/src/run/run-id.ts`; folded from M9's "run id v2"). A CLI run without a command script: `runId` is the first 32 hex digits of the manifest digest, so the same inputs give the same id, which is what a deterministic engine promises. A run with `origin` `app` or `branch`, and a CLI run given a command script: `runId = hex(manifestDigest)[0..16] ‖ hex(r)`, r 64 random bits from `crypto.getRandomValues` or `node:crypto`, because the manifest does not include commands and two such runs with equal inputs must not share a folder. The run id is in no digest. (M12's `BRANCHID-V1` for branches: see M12 3.6 and the README open questions.)
+
+**Scenario object.** Before tick 0 the runner stores the bundle it compiled as `<contentHash>.scn.zip`, named by M3's scenario content hash (not by the zip bytes, which M3 does not promise to keep stable); a reader recomputes the content hash from the unpacked files and refuses a mismatch. `sim:verify` and branching (M12) read it, never the editable bundle. `sim:gc` keeps it while any `run.json` names its hash.
+
+**`GZM-V1` objects** (`domain/src/run/gzip-members.ts`; folded from M12, which owns its reader side). Each object is split into parts, each part one gzip member (RFC 1952); concatenated, the members inflate to exactly the object's bytes, so the name (SHA-256 of the uncompressed bytes) and every digest are unchanged and any multi-member gzip reader still works. Parts: log segment, 4 at the first byte of ticks `256 i + 64 j`; `TRK1`, part 0 the header and block table, parts 1 to 4 one block each; `SNP1`, one part. Member 0 carries a fixed 10-byte header with FLG `0x04` and an extra field `TK` holding GZM version 1, the part count n (1 to 8,191) and per part `memberBytes u32`, `rawBytes u32`; the byte table is M12 3.2, which `docs/formats/gzm-v1.md` documents from M8. Compression is deflate level 1, as before. A reader that finds no `TK` field treats the object as one part.
 
 ### 3.2 Run spec and manifest
 
@@ -229,8 +242,17 @@ export const RunSpecV1 = z.strictObject({
   visibilitySchedule: z.enum(['VIS-SCHED-V1', 'VIS-SCHED-EVERY']),
   conditions: z.strictObject({ weatherVisM: z.int().min(0).max(100_000) }),   // 0 = not limited; placeholder input
   record: z.enum(['full', 'log-only']),                    // log-only is the batch mode of M13
-  commandsPath: z.string().max(1024).nullable(),           // JSONL of CommandInput (section 3.3)
+  commandsPath: z.string().max(1024).nullable(),           // command script v1, JSONL of CommandScriptLineV1 (below)
   terrainBudgetMiB: z.int().min(32).max(1024),
+  bindingOverrides: z.array(z.tuple([AsciiKey, AsciiKey, AsciiKey, z.int()])).max(512),   // [table, row, col, valueScaled]; sorted, unique; [] by default (M13)
+  batchRef: z.strictObject({ batchId: Hex32, runIndex: z.int().min(0) }).nullable(),     // goes to meta.json only (M13)
+});
+
+// domain/src/run/command-script.ts: command script v1 (M9's "v2" folded in; there is no earlier form)
+export const CommandScriptLineV1 = z.strictObject({
+  v: z.literal(1),
+  atTick: z.int().min(0).max(345_600),          // submitted when this is the next tick to start
+  cmd: CommandInput,                            // section 3.3
 });
 
 // domain/src/run/run-manifest.ts
@@ -242,7 +264,7 @@ export const RunInputsV1 = z.strictObject({
   clock: z.strictObject({ tickMs: z.int(), startUtcS: UtcS, endTick: z.int() }),
   seed: z.strictObject({ batchSeedHex: Hex16, replication: z.int(), runSeedHex: Hex16, rule: z.literal('RUNSEED-V1') }),
   engine: z.strictObject({ simVersion: z.string(), scheduleHash: Hex64, layoutHash: z.int(),
-    formats: z.strictObject({ log: z.literal(1), track: z.literal(1), snapshot: z.literal(1),
+    formats: z.strictObject({ log: z.literal(1), track: z.literal(1), snapshot: z.int().min(1),   // SNP1 version written: 1 at M8, 2 from M10, 3 from M11
       segmentTicks: z.literal(256), keyframeTicks: z.literal(64), snapshotTicks: z.literal(64) }),
     eventSchema: z.array(z.tuple([z.string(), z.int()])) }),       // [type, v], sorted
   assumptions: z.strictObject({ hash: Hex64, named: z.array(z.tuple([z.string(), z.int()])),   // [id, version], sorted
@@ -259,10 +281,25 @@ export const RunManifestV1 = z.strictObject({
   provenance: z.strictObject({                             // NOT digested: differs by host, equal results
     kernelSet: z.enum(['wasm', 'ts']), kernelHash: Hex64, abiVersion: z.int(),
     toolsVersion: z.string(), runtime: z.string(), os: z.string() }),
+  lineage: BranchLineageV1.nullable(),                     // NOT digested; null except for branches (M12 3.6)
+});
+
+// domain/src/run/lineage.ts: schema built at M8; meaning and the branch procedure are M12's (M12 3.6, 4.9)
+export const BranchLineageV1 = z.strictObject({
+  parentRunId: Hex32, parentManifestDigest: Hex64, parentRunDigest: Hex64.nullable(),   // null if the parent was incomplete
+  branchTick: Count, snapshotTick: Count,                // snapshotTick = 64 * floor(branchTick / 64)
+  sharedSegments: Count,                                 // k = floor(branchTick / 256): segments 0..k-1 are the parent's objects
+  sharedChainHex: Hex64,                                 // h(k - 1); the manifest digest when k = 0
+  inherit: z.strictObject({ mode: z.enum(['all', 'none', 'all-except']), units: z.array(Count).max(4_096) }),
+  uiSourceSeqBase: Count,                                // first sourceSeq for new UI commands (parent max + 1)
 });
 ```
 
-`provenance` is the only part of `run.json` outside the digest, and the reason is stated in its schema description: the digest matrix requires equal digests across kernel sets and hosts (WASM-24), while IMP-21 requires the kernel hash in the manifest. The full binding list is written as the object `objects/<aa>/<hash>.bind.json` (canonical) so that `inputs.bindings.hash` can be checked; M10's assumptions panel reads it.
+**Command script v1.** Lines are sorted by (`atTick`, `cmd.side`, `cmd.sourceSeq`); the runner submits a line when `atTick` is the next tick to start, so a UI order issued at tick T replays with issue tick T. `notBeforeMs` inside `cmd` keeps its meaning (a delay on top). M9 adds `tools sim:commands-from-run`, which writes these lines from a run's `cmd/issued` input records.
+
+**Binding overrides** enter the binding step after table resolution and before range checks; an override outside the row's declared range is refused (`bind.override-out-of-range`). They change `inputs.bindings.hash` and the assumption hash, so they are digested. M8 builds and tests the step; M13 is the first user (sensitivity points).
+
+`provenance` and `lineage` are the only parts of `run.json` outside the digest, and the reason is stated in its schema description: the digest matrix requires equal digests across kernel sets and hosts (WASM-24), while IMP-21 requires the kernel hash in the manifest. The full binding list is written as the object `objects/<aa>/<hash>.bind.json` (canonical) so that `inputs.bindings.hash` can be checked; M10's assumptions panel reads it.
 
 ### 3.3 Log records
 
@@ -357,6 +394,8 @@ Header, 128 bytes: magic "SNP1"; `u16` version 1; `u16` reserved; `u32` tick; `u
 
 Caches are absent by design: grids, teams, pair table, bit matrix, cursors and derived stream keys are rebuilt on restore. Size at 1,000 entities [E]: about 150 KB; 141 per 9,000-tick run, about 21 MB before compression, in line with R3's 28 MB.
 
+**Section registry and versions.** Section ids are a registry in `snapshot-codec.ts`, reserved now so later milestones add sections without renumbering: 10 to 13 adjudication (M10: version 2), 14 rule and drill state (M11: version 3), 15 and up unassigned. The header version is the highest section set written; a reader of version n reads every version up to n, treats a section of a later milestone that is absent as "that subsystem absent", and refuses a version above n. A frozen fixture per version is kept forever.
+
 ### 3.7 Summary and meta
 
 ```ts
@@ -370,26 +409,69 @@ export const RunSummaryV1 = z.strictObject({
   pack: z.strictObject({ uid: z.string(), contentHash: Hex64 }),
   assumptionHash: Hex64, seedHex: Hex16, placeholder: z.boolean(),
   modules: z.array(z.tuple([z.string(), z.string(), z.string(), z.enum(['placeholder', 'supplied'])])),
-  keyEvents: z.array(z.never()).max(0),                    // filled from M12
+  keyEvents: z.array(KeyEventTupleV1).max(20_000),         // [] until M12's extractor runs (M12 3.5)
+  keyEventRule: z.tuple([z.string(), z.int()]).nullable(), // e.g. ['KEYEV-V1', 1]; null = not extracted yet
+  lineage: z.strictObject({ parentRunId: Hex32, branchTick: Count }).nullable(),   // null except for branches (M12)
+  index: z.strictObject({ version: z.int().min(1), bytes: Count }).nullable(),    // replay.idx (M12 RIX1); null until built
 });
+export const KeyEventTupleV1 = z.tuple([
+  Count,                                   // seq of the record that produced it
+  Count,                                   // tick
+  z.string().max(48),                      // key-event type key, for example 'contact.first' (types: M12 3.5)
+  z.int().min(-1).max(3),                  // side concerned, -1 none
+  z.int().min(0).max(15),                  // vis mask, from the record's envelope (0 = umpire only)
+  z.int().nullable(),                      // subject: entity stable id (umpire rows) or 0x8000_0000 | local track id
+  z.int().nullable(), z.int().nullable(),  // x, y in grid mm, or null
+  z.int(),                                 // aux (type-specific, for example lateness ms)
+]);
 export const RunMetaV1 = z.strictObject({ kind: z.literal('run-meta'), schemaVersion: z.literal(1),
   startedAtMs: z.int(), wallMs: z.int().nullable(), origin: z.enum(['app', 'cli', 'batch', 'branch']),
-  mode: z.enum(['realtime', 'turn', 'headless']), appVersion: z.string() });
+  mode: z.enum(['realtime', 'turn', 'headless']), appVersion: z.string(),
+  batchRef: z.strictObject({ batchId: Hex32, runIndex: z.int().min(0) }).nullable() });   // from the spec (M13)
 ```
 
-The summary carries everything the `run` row needs (DB-03, R5 D10), so rebuilding the catalogue never opens a log or a track.
+The summary carries everything the `run` row needs (DB-03, R5 D10), so rebuilding the catalogue never opens a log or a track. The summary is derived data under no digest: M8 writes `keyEvents: []`, `keyEventRule: null`, `index: null`, and `lineage` for branches; M12 fills key events and the index and rewrites the file atomically, without a version change.
 
-### 3.8 Shared memory layout v3
+### 3.8 Shared memory layout v5 (and the final layout table)
+
+From M8 on this section owns the shared memory layout. Every other plan cites this table for offsets and layout versions (reconciled 10 December 2026, README point 1). Each version is valid for the milestone that ships it; the header's `layoutVersion` and `layoutHash` change together, and attach refuses any mismatch (PERF-MEM-01).
+
+**Version history, in build order.**
+
+| `layoutVersion` | Milestone | Change | Kernel ABI |
+|---|---|---|---|
+| 1 | M0 (3.8) | Hand-written 8 MiB spike layout | 1 |
+| 2 | M2 (3.5) | Generated layout: control 1 MiB at `0x0010_0000`, worker blocks 8 × 2 MiB at `0x0020_0000`, tables 10 MiB at `0x0120_0000`, 4 MiB sim reservation at `0x01C0_0000` (empty), tile pool at `0x0200_0000`; fixed part 32 MiB | 2 |
+| 3 | M5 (3.9) | Tables region gains the 16 mobility table blocks after the block table; worker counter slots 32 to 47. No offset moves | 3 |
+| 4 | M7 (3.4) | `sim.store` (229,440 B) at reservation offset 0, absolute `0x01C0_0000`; rest of the 4 MiB free. `sim.ctrl` and `sim.display` stay in M7's display buffer, outside the Wasm memory | 3, unless M7 raises it for its `sk_store_checksum` export (M7 does not say; README open questions) |
+| 5 | M8 (this section) | Sim reservation 32 MiB; tile pool moves to `0x03C0_0000`; fixed part 60 MiB; `sim.store` grows to 385,088 B in place; regions below | 4 |
+| 6 | M10 (3.7) | `sim.adj` in the reserved megabyte at reservation offset 31 MiB; `hookMask` column in `sim.store`'s reserved block; `VisParams` fields | 5 |
+
+M9 keeps the version and puts it in a separate sim memory (M9 3.4); M11 and M12 change no region. M13's batch memory is the **batch arrangement** of the current version: the same regions, W sim reservations at `simBase(i) = 0x01C0_0000 + i × 0x0200_0000`, then the batch control block, tile pool and work heap (M13 3.9); its descriptor has its own `layoutHash`, so a batch memory and an interactive memory can never attach to each other's kernels.
+
+**Final absolute layout (v6, from M10; v5 is the same without `sim.adj`).** One memory; offsets of the fixed part are generated, the pool and heap sizes come from the memory class (M2 5.2, M9 3.4):
+
+| Offset | Size | Region | Since |
+|---|---|---|---|
+| `0x0000_0000` | 1 MiB | Module static data and default stack | v1 |
+| `0x0010_0000` | 1 MiB | Control: header (bytes 0 to 15 as M0), cancel epochs, job board, extent table, job parameters | v2 |
+| `0x0020_0000` | 16 MiB | Worker blocks 0 to 7, 2 MiB each | v2 |
+| `0x0120_0000` | 10 MiB | Tables: page table, tile metadata, block table, mobility table blocks (v3) | v2, v3 |
+| `0x01C0_0000` | 32 MiB | Sim reservation (relative table below); 4 MiB in v2 to v4 | v2, v5 |
+| `0x03C0_0000` | N × 512 KiB | Tile pool (`0x0200_0000` in v2 to v4) | v5 |
+| after the pool | H × 64 KiB | Work heap | v2 |
+
+In the terrain memory of the app from M9 on, the reservation is present and asserted zero (M9 2.3); the run uses the sim memory.
 
 The layout schema gains a tag per column: `const` (set at load), `state` (committed; in snapshots and the state hash), `intent` (written in the intent phase, cleared before commit), `cache` (pure; rebuilt on restore). The generator emits the snapshot column list from the tags, so a new state column cannot be forgotten in a snapshot (SIM-LOG-06, the Factorio lesson).
 
-**Regions.** The sim reservation at `0x01C0_0000` grows from 4 MiB to 32 MiB; the tile pool moves from `0x0200_0000` to `0x03C0_0000` (M2 section 3.5; the fixed part becomes 60 MiB). Offsets are relative to the reservation:
+**Regions.** The sim reservation at `0x01C0_0000` grows from 4 MiB to 32 MiB; the tile pool moves from `0x0200_0000` to `0x03C0_0000` (M2 section 3.5; the fixed part becomes 60 MiB). `sim.store` stays at reservation offset 0, where M7 put it, and grows in place. Offsets are relative to the reservation base (`simBase`, `0x01C0_0000` unless M13 relocates it, section 7.1):
 
 | Offset | Size | Region | Writer |
 |---|---|---|---|
-| 0 | 256 B | `sim.ctrl` (M7) | As M7; words 48 to 63 become `OPS[16..31]` |
-| 256 | 385,088 B | `sim.store` v2 (M7 + columns below) | Systems |
-| 385,344 | 246,016 B | `sim.display` (M7) | Projector |
+| 0 | 385,088 B | `sim.store` v2 (M7 + columns below) | Systems |
+| 385,088 | 256 B | `sim.ctrl` (M7 format): headless hosts (CLI, utility process, tests) only; the app uses M7's display buffer and, from M9, the view buffer | As M7; words 48 to 63 become `OPS[16..31]` |
+| 385,344 | 246,016 B | `sim.display` (M7 format): headless hosts only, as `sim.ctrl` | Projector |
 | 631,360 | 65,536 B | `sim.types`: 1,024 types × 64 B | Run start |
 | 696,896 | 4,096 B | `VisParams` and run constants | Sim thread |
 | 1 MiB | 1 MiB | Grids, teams, id order | `sk_vis_prepare` |
@@ -398,7 +480,7 @@ The layout schema gains a tag per column: `const` (set at load), `state` (commit
 | 5 MiB | 2 MiB | Due list: `u32 × 2^19` | `sk_vis_prepare` |
 | 7 MiB | 12 MiB | Pair table, generation 0: `2^19 × 24 B` | Prepare, walk, finish |
 | 19 MiB | 12 MiB | Pair table, generation 1 | Same |
-| 31 MiB | 1 MiB | Reserved | |
+| 31 MiB | 1 MiB | Reserved in v5; `sim.adj` from v6 (M10 3.7) | |
 
 **Columns appended to `sim.store`** (capacity 4,096; all offsets multiples of 64; M7's reserved `u8` block at 213,056 holds the four `u8` columns; a new reserved block of 16,384 bytes ends the region):
 
@@ -511,13 +593,32 @@ CREATE INDEX run_manifest ON run(manifest_digest);
 | Thing | Version | Rule |
 |---|---|---|
 | `run-spec`, `run-manifest`, `run-summary`, `run-meta` | 1 | Zod strict; newer refused (STD-SCHEMA-02) |
+| Command script | 1 | `{ v, atTick, cmd }` lines |
+| Run id rule | `RUNID-V1` | In no digest |
+| `GZM-V1` | 1 | Reader accepts a single-member object as one part |
 | Log format; each event type's `v` | 1 | Additive within a version; a meaning change is a new type; upcasters from M12 (SIM-LOG-05) |
 | `TRK1`, `SNP1` | 1 | A frozen fixture per released version, kept forever |
-| Layout | v3 (hash) | Any change refuses attach; snapshots name the hash |
+| Layout | v5 (hash) | Any change refuses attach; snapshots name the hash |
 | Schedule | schedule hash | In `simVersion = sim/<semver>+sched.<12 hex>` |
 | Assumption document | 2 | v1 kept for scenarios |
 | Kernel ABI | 4 | Attach refuses a mismatch |
 | Catalogue | `0006_runs` | Forward-only (DB-39) |
+
+**Final run-format versions, in build order** (reconciled 10 December 2026; this table is the one reference, the later plans cite it). A later milestone that only fills fields M8 defined does not change a version.
+
+| Format | v1 | v2 | v3 | Fields M8 defines that later milestones fill, without a version change |
+|---|---|---|---|---|
+| Run spec | M8 | M10: `adjudication` | | `bindingOverrides`, `batchRef` (M13) |
+| Run manifest | M8 | M10: `inputs.adjudication` | | `lineage` (M12) |
+| Run summary | M8 | M10: `adjudication`, `nOverrides` | | `keyEvents`, `keyEventRule`, `lineage`, `index` (M12) |
+| Run meta | M8 | | | `batchRef` (M13) |
+| `SNP1` | M8: sections 1 to 9 | M10: sections 10 to 13 | M11: section 14 | |
+| Command script | M8 (`atTick`) | | | |
+| Run id rule | M8 `RUNID-V1` | | | |
+| `GZM-V1` | M8 | | | Reader side (block reads) M12 |
+| Assumption document | M3 | M8 | M10 | |
+| Layout | M0 | M2 | M5 | v4 M7, v5 M8, v6 M10 (section 3.8) |
+| Kernel ABI | M0 | M2 | M5 | 4 M8, 5 M10 |
 
 ---
 
@@ -623,6 +724,8 @@ This is SIM-MOD-01 with one change: output goes to a caller-owned object, so a m
 
 **Closed-form check** [A]: flat, uniform surface, Tobler flat pace 7,148 tu per metre (M5), 1,000 m on 1 m cells: arrival at 714.8 s plus at most 1,000 tu of piece rounding, so within [714.8, 714.9] s at every tick length.
 
+**`MOVE-JOIN-V1`** (`movement/join.ts`; folded from M9 so it is in `engine.named` from M8's first golden and M9 regenerates nothing). When an `order/follow-path` becomes effective for unit u (row `effects.apply`), with guide point g and path vertices v0 … vn in millimetres: if `|g − v0| ≤ cellMm` replace v0 by g, else prepend g. The join chord g→v0 is checked with M7's `chordIsClear` for the unit's movement class; if blocked, `cmd/refused` with `order.join-blocked` and the previous order stays. A follow-path without a path keeps the active path and changes only `formationId` (`order.no-active-path` if none). Lengths use `isqrt53`; example [A]: g = (0, 0), v0 = (3,000, 4,000) mm on 1 m cells: prepend, join length 5,000 mm. Listed in `docs/assumptions/sim.md`.
+
 ### 4.8 Visibility service (Rust `sk-core::vis`, TypeScript twin `sim/src/visibility/vis-ts`)
 
 One call per tick from `vis.service`: `sk_vis_tick(ctx, params)`, which runs prepare, walk and finish in one thread. The three stages are also exported separately so walk helpers can share the work (4.8.4). Inputs are the store columns, `sim.types`, crossings, the previous pair generation and pinned terrain; outputs are the next pair generation, the matrix and counters. All iteration is in ascending stable id through the id-order column; no result depends on slots.
@@ -669,7 +772,7 @@ One call per tick from `vis.service`: `sk_vis_tick(ctx, params)`, which runs pre
 
 ### 4.11 Digest and runner
 
-`record.emit` hands the arena to the encoder; bytes accumulate in the segment buffer (log), the four track builders and the snapshot buffer. At segment close each object is hashed whole and uncompressed with the host's `Hasher` (CLI and utility: `sha256-node`, about 1,250 MB/s [P]; renderer worker: `sha256-wasm` through `createSha256(compressWasm)`, synchronous, about 200 MB/s [E from P]), then gzipped (level 1, one member) by the sink. Hashing per run [A]: F-platoon about 12 MB in total, 10 ms in Node; F-1000-typical 9,000 ticks about 120 MB, 0.1 s in Node and 0.6 s in a worker, under 0.1 ms per tick either way. In verification runs a 32-bit multiply-xor state hash over the `state` columns in id order is written per tick to `ticks.h32`, so `sim:diff` names the first differing tick (SIM-VV-06).
+`record.emit` hands the arena to the encoder; bytes accumulate in the segment buffer (log), the four track builders and the snapshot buffer. At segment close each object is hashed whole and uncompressed with the host's `Hasher` (CLI and utility: `sha256-node`, about 1,250 MB/s [P]; renderer worker: `sha256-wasm` through `createSha256(compressWasm)`, synchronous, about 200 MB/s [E from P]), then gzipped (level 1, `GZM-V1` members, section 3.1) by the sink. Hashing per run [A]: F-platoon about 12 MB in total, 10 ms in Node; F-1000-typical 9,000 ticks about 120 MB, 0.1 s in Node and 0.6 s in a worker, under 0.1 ms per tick either way. In verification runs a 32-bit multiply-xor state hash over the `state` columns in id order is written per tick to `ticks.h32`, so `sim:diff` names the first differing tick (SIM-VV-06).
 
 `run-core.ts` is the same in every host: parse spec, compile, bind, `prepareRunTerrain`, `createSimulation`, loop `step()` until `endTick` or `run/stop`, finish. Modes: `full` (files), `log-only` (log objects only; M13's batch mode), `digest-only` (full records, sink keeps digests only; the renderer worker). `sim:verify` re-runs from `run.json` and the `input` records of the log alone and compares chains (SIM-LOG-01).
 
@@ -683,13 +786,15 @@ Runs a fixture at 1,000, 500 and 250 ms (SIM-KRN-08). Deterministic measures, on
 
 ### 5.1 Budgets added to `budgets.json` (M0 format, `since: "M8"`)
 
+**Reference machine.** Every `ref-machine` gate below is measured on the owner's machine (shared 3.5; owner's `lscpu`, `free`, `lspci`, 10 December 2026): AMD Ryzen 7 3700U, 4 physical cores and 8 threads, a 15 W laptop chip; integrated Radeon Vega 10; about 14 GiB of RAM visible to the system; Pop!_OS 22.04. Thread counts count physical cores, not SMT threads. Memory budgets stay at the 8 GB target of shared 3.5, not at the 14 GiB this machine has, so a run that passes here also fits the 8 GB floor; gated measurements force the target memory class (M2 5.2), which the class picker would otherwise raise to large on this machine.
+
 | Id | Fixture | Budget | Gate |
 |---|---|---|---|
 | `sim.tick.f1000-typical.p50` / `.p99` | F-1000-typical, ticks 100 to 1,100 | 5 ms / 15 ms | ref-machine |
 | `sim.tick.f1000-dense.p50` | F-1000-dense, 120 ticks, sim thread plus 2 walk helpers | 100 ms | ref-machine |
 | `sim.tick.f1000-dense.1t.p50` | Same, one thread | recorded, not gated | ref-machine |
 | `sim.run.f-platoon.full` | F-platoon, 9,000 ticks, `full`, CLI | 3.6 s | ref-machine |
-| `sim.tick.f-platoon.log-only.mean` | F-platoon, `log-only` | 0.20 ms (4 cores), 0.33 ms (6 cores); recorded at M8, gated at M13 | ref-machine |
+| `sim.tick.f-platoon.log-only.mean` | F-platoon, `log-only` | 0.20 ms (4 cores), 0.33 ms (6 cores); measured at M8 on the reference machine (4 physical cores) and reported against M13's 0.16 ms figure for three workers; gated at M13; a miss goes to the owner as a decision | ref-machine |
 | `sim.start.f1000-typical` | Compile, bind, pin (warm tile cache) | 1.5 s [E] | ref-machine |
 | `sim.snapshot.f1000` / `sim.restore.f1000` | Take; restore without rebuild | 1 ms / 5 ms [E] | ref-machine |
 | `sim.rebuild.f1000-dense` | `sk_vis_rebuild` | 300 ms [E] | ref-machine |
@@ -738,7 +843,7 @@ PERF-SPA-01 to -05, IMP-09, -11, -12 (visibility); PERF-DOD-05 and IMP-10 (zero 
 | Dirty flag (STD-PAT-19) | `visTick` gates re-walks | Stationary pairs cost nothing | Recheck by time budget (banned, PERF-SPA-05) |
 | Spatial grid (STD-PAT-20) | Coarse and fine grids | Linear, allocation-free | Tree indexes in `sim` (PERF-SPA-01) |
 | Ports, facade (STD-PAT-06, -10, -15) | `createSimulation`, `RunSink`, `PinnedTerrain` | Same core in four hosts | Service locators |
-| Observer (STD-PAT-05) | Not used inside the tick | Listener order would become a result | |
+| Observer (STD-PAT-05) | `TickObserver` after `record.emit`, read-only views (built for M13's measures) | Measures read committed state without a hook in any system | Inside the tick: listener order would become a result |
 
 ---
 
@@ -751,8 +856,19 @@ export interface SimulationDeps {
   readonly memory: WebAssembly.Memory; readonly kernels: KernelSet; readonly vis: VisKernels;
   readonly terrain: PinnedTerrain; readonly hasher: HasherFactory; readonly sink: RunSink;
   readonly helpers?: VisHelperPool; readonly checked: boolean;
+  /** Read-only, called after record.emit of each tick and at the end; cannot change results (M13 measures). */
+  readonly observers?: readonly TickObserver[];
+  /** Base of this run's sim reservation; default 0x01C0_0000. Every generated sim offset is relative to it (M13 batch). */
+  readonly simBase?: number;
+}
+export interface TickObserver {
+  /** After record.emit of tick t; views are read-only and valid only during the call. */
+  onTick(t: number, view: CommittedTickView): void;
+  onEnd(endTick: number, endCode: number, view: CommittedTickView): void;
 }
 export function createSimulation(run: CompiledRun, deps: SimulationDeps): Result<Simulation, RunSetupError>;
+/** Image taken right after createSimulation, before tick 0: const and state columns, sim.types, wheel, perception, counters, inputs with seed blank. */
+export function buildResetImage(sim: Simulation): ResetImage;
 export interface Simulation {
   readonly manifest: RunManifestV1; readonly manifestDigest: Uint8Array;
   /** Assigns `issuedTick` (the first tick not yet started) and returns it; never reads a clock. */
@@ -761,6 +877,10 @@ export interface Simulation {
   readonly tick: number;
   snapshot(): Uint8Array;                    // SNP1 of the current state
   restore(snp: Uint8Array): Result<void, RestoreError>;   // then sk_vis_rebuild
+  /** Copies the image into the reservation, zeroes intent and cache columns, VisParams counters and both pair-table
+   *  generations, clears arena, address guard, segment buffer and hasher, reseeds by RUNSEED-V1 for `replication`.
+   *  INVARIANT: the const and state hash then equals a fresh createSimulation's; asserted in checked builds. */
+  resetForReplication(image: ResetImage, replication: number): Result<void, RestoreError>;
   finish(code: 'end-tick' | 'stop-command' | 'error'): Promise<RunResult>;   // { runDigest, summary }
   counters(): Readonly<SimCounters>;
 }
@@ -842,7 +962,7 @@ No screen (build plan). One developer addition: an "Engine check" button in M0's
 - **README.md**: `sim/src/visibility`, `sim/src/perception` (states the no-leak rule and what it may import), `sim/src/perception-bridge`, `sim/src/models` (how to write a module: contract, purity, draws, units), `sim/src/record`, `crates/sk-core/src/vis`.
 - **AGENTS.md** updates: `packages/sim/AGENTS.md` (run `pnpm tools sim:digest-matrix` before merging any engine change; "done" includes parity, counter gates, the GC gate and an unchanged digest or a written reason; ask the owner before changing any `MOVE-*`, `VIS-*`, `PERC-*`, `COND-*` or `ENG-*` assumption or any placeholder value); `crates/AGENTS.md` (vis kernel: no allocator, fixed slots, parity with `vis-ts`).
 - **Docs**: `docs/formats/run-folder.md`, `run-log.md`, `track-trk1.md`, `snapshot-snp1.md`, `chain.md`; `docs/assumptions/sim.md`; `docs/studies/step-size-M8.md`; `docs/demos/m8.md`.
-- **Decision records** (MADR, numbered at merge): log stays canonical JSONL text (settles SIM-OWN-02 against "binary"); SHA-256 chain and content-addressed objects; Threefry-4x32-20 and the address layout; `VIS-SCHED-V1` (PA-6); the pair table as a pure cache over a four-tick history; kernel hash in `provenance`; layout v3; module output by out-parameter; which hasher each host uses.
+- **Decision records** (MADR, numbered at merge): log stays canonical JSONL text (settles SIM-OWN-02 against "binary"); SHA-256 chain and content-addressed objects; Threefry-4x32-20 and the address layout; `VIS-SCHED-V1` (PA-6); the pair table as a pure cache over a four-tick history; kernel hash in `provenance`; layout v5 and the final layout table; formats built once for M9 to M13; module output by out-parameter; which hasher each host uses.
 
 ### 9.3 Example of a well-commented hot path (`packages/sim/src/rng/draw.ts`)
 
@@ -919,7 +1039,7 @@ The Rust side follows the same rules; its export headers carry the contract:
 ```rust
 /// Walks due pairs `[from, to)` of the current tick and writes each result into the pair's own slot.
 ///
-/// UNITS: positions mm; heights cm; `vis_ms` ms. Pairs are 24-byte records (layout v3, `PairRec`).
+/// UNITS: positions mm; heights cm; `vis_ms` ms. Pairs are 24-byte records (layout v5, `PairRec`).
 /// THREAD: any attached worker; each call owns a disjoint range, and slots are fixed by pair index,
 ///   so the number of helpers cannot change a byte (performance file section 5).
 /// ASSUMPTION(VIS-SUBTICK-V1), ASSUMPTION(TER-SAMPLE-V1), ASSUMPTION(TER-CURV-V1).
@@ -932,6 +1052,8 @@ pub unsafe extern "C" fn sk_vis_walk(ctx: u32, params: u32, from: u32, to: u32) 
 ---
 
 ## 10. Test plan
+
+**Test allowance** (`test-strategy.md` section 7): up to 120 new tests across all layers and no end-to-end journeys (the one Playwright test of 10.5 exceeds this: it needs reserve released by the owner, or redundant tests removed first). `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request.
 
 Fixtures: F-platoon, F-company, F-1000-typical, F-1000-dense (M3), plus analytic scenes built from M2's flat, ridge and wall terrains and fast-check generators of small scenarios (at most 50 entities, 200 ticks).
 
@@ -952,6 +1074,7 @@ Fixtures: F-platoon, F-company, F-1000-typical, F-1000-dense (M3), plus analytic
 | Track codec: delta 32,767 and 32,768 mm; heading 65,535 → 1 | Second uses an escape; heading delta 2 |
 | Canonical round trip | `canon(parse(canon(x))) === canon(x)` |
 | Chain: flip one byte in segment k | Chain values differ from k on, none before |
+| Formats folded from M9, M12, M13 (one case each): `MOVE-JOIN-V1` g = (0, 0), v0 = (3,000, 4,000) mm; `RUNID-V1` random form; `GZM-V1` round trip of 0, 1 and 70,000-byte parts; binding override out of range; `resetForReplication` then run equals a fresh run | Prepend, join 5,000 mm; 32 hex, first 16 equal the manifest digest's; concatenated inflate equals the object and `memberBytes` sums to the file size; `bind.override-out-of-range`; identical digest |
 
 ### 10.2 Property, metamorphic and model-based tests (fast-check, fixed seed in pull requests, fresh nightly)
 
@@ -959,11 +1082,13 @@ Slot and insertion permutation gives an identical digest (SIM-KRN-10); relabelle
 
 ### 10.3 Parity and differential
 
+Kernel sets (`test-strategy.md` C4): apart from the parity tests below and the digest matrix of 10.4, kernel tests run on the Wasm set only; the TypeScript set is covered by one parity test per kernel over the property generators and by the start-up self-test.
+
 `vis-ts` against Wasm on 1,000 generated cases per pull request (pair tables, matrix, counters byte-equal); nightly fuzz (IMP-02). The fast engine against `testing/reference-sim.ts` on fixtures up to 50 entities with `VIS-SCHED-EVERY`: identical logs (SIM-VV-05). `VIS-SCHED-V1` against the every-pair reference on F-platoon and F-1000-typical: mismatched pair-ticks and first-visibility delay reported, not gated (PA-6). Contract kit subset on the placeholder module plus four broken modules (hidden counter, undeclared input read, undeclared purpose, call-order dependence), each rejected.
 
 ### 10.4 Golden and digest matrix
 
-One digest per fixture and model version: F-platoon 9,000 ticks at 1,000 ms and 900 ticks at 500 and 250 ms; F-company 900; F-1000-typical 600; F-1000-dense 120. Matrix: {Node 24, Node 26, Electron renderer worker, Electron utility process} × {Windows, Linux} × {`--kernels=ts`, `wasm`}, plus Node 24 `--jitless` (SIM-VV-06). Pull requests run F-platoon 900 ticks on Node 24 and the Electron worker on Linux with both kernel sets; the full matrix runs nightly and at the milestone exit. Each golden stores the run digest, segment digests and the `ticks.h32` file.
+One digest per fixture and model version: F-platoon 9,000 ticks at 1,000 ms and 900 ticks at 500 and 250 ms; F-company 900; F-1000-typical 600; F-1000-dense 120. Matrix: {Node 24, Node 26, Electron renderer worker, Electron utility process} × {Windows, Linux} × {`--kernels=ts`, `wasm`}, plus Node 24 `--jitless` (SIM-VV-06). Pull requests that touch engine paths, and every push to `main`, run the full matrix as a required check; other pull requests run F-platoon 900 ticks on two runtimes, Node 24 and the Electron utility process (`test-strategy.md` section 5, C6). The full matrix also runs nightly and at the milestone exit. Each golden stores the run digest, segment digests and the `ticks.h32` file.
 
 ### 10.5 Catalogue, benchmarks, milestone rule
 
@@ -981,13 +1106,13 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 
 | # | Task | Depends on |
 |---|---|---|
-| 1 | Layout v3: tags, appended columns, `sim.types`, vis regions; generator, both languages; attach refusal test | M7 |
-| 2 | Formats in `domain`: spec, manifest, log types and encoder, chain, `TRK1`, `SNP1`, summary, object store; dump tool; frozen fixtures | 1 |
+| 1 | Layout v5: tags, appended columns, `sim.types`, vis regions, `simBase`-relative offsets; generator, both languages; attach refusal test | M7 |
+| 2 | Formats in `domain`: spec (with binding overrides, `batchRef`), manifest (with `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures | 1 |
 | 3 | Threefry in TypeScript and Rust, KATs re-read from Random123, purposes, run seed, address guard, `rng:kat` | 1 |
 | 4 | Kernel: `schedule.sim.ts`, command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore | 2, 3 |
 | 5 | Model API, registry and `models:hash`, binding, contract kit subset, placeholder module and tables | 3 |
-| 6 | Movement: path compile, pace walk, cell walk, member intents, closed-form tests; `prepareRunTerrain` | 4 |
-| 7 | Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; F-platoon golden without visibility | 4, 6 |
+| 6 | Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain` | 4 |
+| 7 | Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; tick observers, `buildResetImage`, `resetForReplication`; F-platoon golden without visibility | 4, 6 |
 | **Stop A** | **Owner review (PA-10): formats final, deterministic headless runs, movement, delays, digest on Node 24 and 26** | 1 to 7 |
 | 8 | Visibility in TypeScript (`vis-ts`) and the every-pair reference; equality under `VIS-SCHED-EVERY` | 7 |
 | 9 | Visibility in Rust (`sk_vis_*`), parity suite, nightly fuzz entry | 8 |
@@ -1009,8 +1134,8 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 
 | # | Risk | Likelihood, impact | Fallback |
 |---|---|---|---|
-| R1 | Dense tick misses 100 ms even with helpers (performance file risk 1) | Medium, high | In order: range-dependent level for rays over 1 km (as M2 `TER-BANDS-V1`); `VIS-SCHED-V2` with period 8 beyond 1 km; stationary-observer raster (IMP-25, M10); otherwise state the shortfall at exit as the build plan allows |
-| R2 | Batch-mode platoon tick above 0.20 ms on 4 cores | Medium, medium | Measured at M8, gated at M13; same levers as R1, plus fewer sub-tick samples by a higher `subtickMinCells` (a new assumption version) |
+| R1 | Dense tick misses 100 ms even with helpers (performance file risk 1) | Medium, high | In order: range-dependent level for rays over 1 km (as M2 `TER-BANDS-V1`); `VIS-SCHED-V2` with period 8 beyond 1 km; stationary-observer raster (IMP-25, M10); otherwise state the measured shortfall at exit as the build plan allows, as an owner decision; the gate is not relaxed by this plan |
+| R2 | Batch-mode platoon tick above 0.20 ms on 4 cores | Medium, medium | Measured at M8 on the reference machine (Ryzen 7 3700U, 4 physical cores), gated at M13; same levers as R1, plus fewer sub-tick samples by a higher `subtickMinCells` (a new assumption version); a miss after the levers goes to the owner as a decision, never a silent relaxation |
 | R3 | `fd/exp` or V8 differences across Node 24, 26 and Chromium 156 | Low, high | `fd/exp` uses exact operations only; the matrix finds it; fallback: integer exponential table for `ENG-RATE-V1` |
 | R4 | Log volume in dense first ticks (tens of thousands of `det/draw` lines) | Medium, low | Gzip; if a run exceeds 1 GB, a compact draw record type (`det/draws` with arrays per observer) as `v` 2 |
 | R5 | Pinned window too large for the budget | Low, medium | `VIS-LEVEL-V1` picks a coarser level and the manifest says so |
@@ -1027,7 +1152,7 @@ Threefry-4x32 KATs against the Random123 file; R4's walk timings on Electron 45 
 
 ### 13.4 Open questions for the owner
 
-1. May the dense 100 ms gate use two walk helpers (three threads), as section 5.1 proposes?
+1. May the dense 100 ms gate use two walk helpers (three threads), as section 5.1 proposes? On the reference machine that is three of its four physical cores (SMT threads are not counted).
 2. Accept `VIS-SCHED-V1`'s bands and periods as the default named assumption?
 3. Accept `PERC-REFRESH-V1` (a held track stays fresh in sight) as an engine placeholder until a module slot replaces it at M10?
 4. Where should weather visibility come from: a scenario field (scenario v5 at M11) or the run spec as now?

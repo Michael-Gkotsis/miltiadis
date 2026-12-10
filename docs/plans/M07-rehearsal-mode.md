@@ -347,7 +347,7 @@ Declared ranges (asserted at compile, STD-TS-14): a leg lasts at most 2^26 ms (1
 
 ### 3.4 Shared memory layout (byte by byte)
 
-Three regions are added to the layout descriptor (`domain/src/layout/sim-regions.layout.ts`). The generator (IMP-03, M2's `gen-layout.ts`) emits `sim-regions.gen.ts`, `crates/sk-core/src/sim_layout_gen.rs` and the layout hash that both languages check at attach (PERF-MEM-01, WASM-11). All multi-byte values are little-endian; the app calls M0's `assertLittleEndian()` at start (SIM-DET-08). Capacity is fixed at 4,096 entities and never grows (WASM-14); a plan with more is refused at load with a `UserError`.
+Three regions are added to the layout descriptor (`domain/src/layout/sim-regions.layout.ts`), which makes it **layout version 4** (M2 is 2, M5 is 3); the version history and the final table are in M8 section 3.8, where `sim.store` keeps reservation offset 0 and grows in place, and the reservation grows to 32 MiB in v5. The generator (IMP-03, M2's `gen-layout.ts`) emits `sim-regions.gen.ts`, `crates/sk-core/src/sim_layout_gen.rs` and the layout hash that both languages check at attach (PERF-MEM-01, WASM-11). All multi-byte values are little-endian; the app calls M0's `assertLittleEndian()` at start (SIM-DET-08). Capacity is fixed at 4,096 entities and never grows (WASM-14); a plan with more is refused at load with a `UserError`.
 
 | Region | Lives in | Absolute offset | Size | Who maps it |
 |---|---|---|---|---|
@@ -1043,6 +1043,8 @@ export function moveIntent(ctx: SystemCtx, w: RehearsalWorld): void {
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 50 new tests across all layers, of which up to 2 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 2 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 ### 10.1 Unit tests with expected values [A]
 
 Fixture F-flat: every cell passable, 1 m cells, a straight route due north of 1,000 m with one route leg whose estimate is 1,000 s minimum (1 m/s), tick 1 s, one team of four in `fmn.wedge.team` (fictional slots).
@@ -1118,7 +1120,7 @@ No new dependency, IPC channel, network access or file type outside the bundle. 
 | Task | Content | Depends on |
 |---|---|---|
 | T00 | Check section 1.4 against the merged M0 to M6 code; record differences in the adapter's README | — |
-| T01 | Layout descriptor for the sim regions, generated TypeScript and Rust, `sk_store_checksum`, attach tests | T00 |
+| T01 | Layout descriptor for the sim regions (layout v4, M8 3.8), generated TypeScript and Rust, `sk_store_checksum`, attach tests | T00 |
 | T02 | Entity store, handles, `loadRows`, id order | T01 |
 | T03 | Clock, schedule types, validator, canonical bytes and hash | T00 |
 | T04 | Kernel shell, sinks, counters, GC gate harness | T02, T03 |

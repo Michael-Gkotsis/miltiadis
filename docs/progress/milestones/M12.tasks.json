@@ -8,7 +8,7 @@
   "tasks": [
     {
       "id": "M12-T01",
-      "title": "GZM-V1 in `domain` and the main-side writer; M8 sink and M9 writer switch to members; legacy single-member read",
+      "title": "Member-wise block reads over M8's `GZM-V1` objects (codec and writers built at M8); single-member read kept for objects without the `TK` field",
       "needs": "M8, M9",
       "status": "todo",
       "kind": "task",
@@ -24,7 +24,7 @@
     },
     {
       "id": "M12-T03",
-      "title": "`RIX1` codec, index writer in `record.emit`, rebuild, `replay:index`; summary v2 and manifest v2 upcasts",
+      "title": "`RIX1` codec, index writer in `record.emit`, rebuild, `replay:index`; filling the summary's key-event and index fields, setting manifest `lineage` (fields defined at M8)",
       "needs": "1",
       "status": "todo",
       "kind": "task",

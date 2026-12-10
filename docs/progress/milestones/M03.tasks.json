@@ -192,7 +192,7 @@
     },
     {
       "id": "M03-T23",
-      "title": "READMEs, AGENTS files, format documents, ADR-0030 to ADR-0039, the demo script",
+      "title": "READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script",
       "needs": "all",
       "status": "todo",
       "kind": "task",
@@ -264,7 +264,7 @@
     },
     {
       "id": "M03-X10",
-      "text": "The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; ADR-0030 to ADR-0039 are merged, and ADR-0035 holds the numbers of both symbol paths.",
+      "text": "The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; the ten decision records of section 9 are merged with their merge-order numbers, and the symbol path record (working number ADR-0035) holds the numbers of both symbol paths.",
       "passes": false,
       "evidence": []
     }

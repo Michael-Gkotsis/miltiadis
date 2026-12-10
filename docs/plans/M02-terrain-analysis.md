@@ -79,7 +79,7 @@ Nothing in the build plan's M2 section is dropped.
 | M5 | "Route scratch region of 128 MB" claimed with a lock word | **Changes.** It becomes a lease from the work heap (section 3.6). On the 8 GB class the heap is 416 MiB and is shared with viewshed windows and cached layers |
 | M5 | `DisplayLayerPort` in `app:shared/map-adapter`, CPU path at M2 | Provided (section 7.5) |
 | M6 | `KernelSet` with `losBatch`, `viewshedR2Sector`, `viewshedR3`; required target height as `int16` centimetres; `cancelEpoch`; in-memory layer cache; `0003_cache` | Provided; the R3 method is `viewshedR3Rows`. Azimuth limits exist on R2 and R3, and `tk_classify_clearance` exists, so M6 adds no kernel. M6's `crates/terrain-core` must read `crates/tk-core` (M0 name) |
-| M7 | Arena factory, layout generator, integer square root, `atan2` to a binary angle, pool and client | Provided. The path is `domain/src/det-math/` (M0 name), not `domain/detmath`. A 4 MiB region is reserved for the sim regions M7 defines; M8 structures above that lease from the work heap |
+| M7 | Arena factory, layout generator, integer square root, `atan2` to a binary angle, pool and client | Provided. The path is `domain/src/det-math/` (M0 name), not `domain/detmath`. A 4 MiB region is reserved for the sim regions M7 defines; M8 grows it to 32 MiB in layout v5 (M8 section 3.8, the final layout table) |
 | M0 | `terrain/src/kernels/memory-plan.ts`, 384 KiB worker blocks, ABI of the spike | **Replaced** by the generated layout version 2 (2 MiB worker blocks). The header keeps its first 16 bytes, as M0 requires |
 
 ---
@@ -161,10 +161,10 @@ crates/kernels-check/{tests/*.rs,vectors/*.kcap}
 packages/app/src/
   workers/terrain.worker.ts            thin entry: builds ports, calls @scope/terrain/worker
   ipc-contract/terrain-patch.ts        channel declarations
-  main/terrain/patch-store.ts          temp file, fsync, rename; the only writer of patch files
-  main/ipc/handlers/terrain-patch.ts
+  main/terrain/patch-store.ts          temp file, fsync, rename (M1's sheet-store pattern); the only writer of patch files
+  main/ipc/handlers/terrain-patch.ts   pick through M1's main/import/{pick,token-mount,sniff}.ts; no mount of its own
   main/storage/migrations/0003_cache.sql
-  main/catalogue/pack-indexer.ts       (assumed, M1) version 2
+  main/storage/indexers/terrain-pack.ts  (M1's file) version 2
   renderer/…                           slices of section 2.1
 
 packages/tools/src/
@@ -213,7 +213,7 @@ In Node (tools, tests, the batch process at M13) the same pool runs on `worker_t
 3. **Sight line.** `features/line-of-sight` sends a request; one worker pins the tiles along the ray, runs `tk_los_batch` on the tile slots (no window), unpins, and posts a 16-byte result.
 4. **Viewshed.** `features/viewshed` sends a request tagged with a stream and an epoch. Phase 1 builds a preview at a coarse level. Phase 2 materialises the window and runs sectors, which workers claim one at a time from the job board. The renderer reads the done-mask each frame and uploads finished rows to the overlay texture. A newer request on the same stream bumps the epoch; stale jobs stop at the next chunk.
 5. **Cache.** Before step 4 the service derives the content key. A hit returns the stored raster handle and runs no kernel.
-6. **Patch import.** A worker parses the GeoTIFF (read by range through a temporary `app://` root), quantises, tiles and compresses it, and sends tile payloads to main, which writes the patch file atomically. The page-table words of the touched tiles are reset, cached layers that overlap are invalidated, and open overlays recompute.
+6. **Patch import.** A worker parses the GeoTIFF (read by range through M1's single-use `app://bundle/~import/<token>/` mount), quantises, tiles and compresses it, and sends tile payloads to main, which writes the patch file atomically by M1's store pattern (temporary file, `fsync`, rename, then the index). The page-table words of the touched tiles are reset, cached layers that overlap are invalidated, and open overlays recompute.
 
 ---
 
@@ -366,6 +366,8 @@ SHA-256 over: the ASCII bytes `TGS1-content\n`; header bytes 8 to 55; then for e
 
 ### 3.5 Shared memory layout, version 2
 
+This is the layout as M2 ships it. Later versions (v3 M5, v4 M7, v5 M8, v6 M10) and the final table are in M8 section 3.8, which owns the layout from M8 on; the offsets below stay valid up to v4, and from v5 the sim reservation is 32 MiB and the tile pool starts at `0x03C0_0000`.
+
 One `WebAssembly.Memory`, `shared: true`, `initial` equal to `maximum` (WASM-12, -14). Offsets of fixed regions are generated from `domain/src/layout/terrain-regions.layout.ts` into `terrain-regions.gen.ts` and `crates/tk-core/src/layout_gen.rs`, with one hash that both languages check at attach (IMP-03; PERF-MEM-01). Sizes of the two large regions depend on the memory class (section 5.2) and are read from the header.
 
 | Offset | Size | Region | Writer |
@@ -488,7 +490,7 @@ CREATE INDEX cache_lru ON cache_entry(last_used_at_ms) WHERE pinned = 0;
 
 Pack indexer version 2 (DB-19, DB-58): fills `terrain_pack.acquired_on` and `terrain_layer.vertical_error_mm` and `acquired_on`; writes a `terrain_layer` row per grid layer (`format = 'gridstore'`) and per patch layer (`layer_key = 'patch.<patchId>.elevation'`); sets `finest_cell_mm` to the finest native cell, patches included. Raising the indexer version in `index_state` re-reads existing packs in the background.
 
-**Cross-reference: map sheets (M1 Addition A1, shared decisions 3.10).** M1 now adds imported map sheets beside a pack (`<pack>/sheets/`, or `<userData>/map-sheets/<packId>/`) and indexes each as a `terrain_layer` row with `layer_key = 'sheet.<sheetId>'` and `format = 'pmtiles'`. Indexer version 2 keeps those rows, and `finest_cell_mm` ignores them: sheets are display-only and never enter the grid store, the tile source chain, the effective terrain hash or any kernel. M1 also introduces the single-use `app://bundle/~import/<token>/` mount and the atomic store pattern; the GeoTIFF patch import of section 4.16 reuses that mount instead of adding its own, and `geotiff` 3.0.5 is already a run-time dependency of the app (M1's import window) when M2 adds it to the terrain worker bundle. The "Elevation source" section of the layers panel stays separate from M1's "Map sheets" section.
+**Cross-reference: map sheets (M1 Addition A1, shared decisions 3.10).** M1 now adds imported map sheets beside a pack (`<pack>/sheets/`, or `<userData>/map-sheets/<packId>/`) and indexes each as a `terrain_layer` row with `layer_key = 'sheet.<sheetId>'` and `format = 'pmtiles'`. Indexer version 2 keeps those rows, and `finest_cell_mm` ignores them: sheets are display-only and never enter the grid store, the tile source chain, the effective terrain hash or any kernel. M1 also introduces the single-use `app://bundle/~import/<token>/` mount and the atomic store pattern; the GeoTIFF patch import of section 4.16 reuses that mount instead of adding its own, and `geotiff` 3.0.5 is already a run-time dependency of the app (M1's import window) when M2 adds it to the terrain worker bundle. The "Elevation source" section of the layers panel stays separate from M1's "Map sheets" section. Sections 2.2, 2.5, 4.16 and 11 were updated to this state in the reconcile pass of 10 December 2026.
 
 New setting keys (M0 registry, per machine):
 
@@ -705,6 +707,8 @@ The memory tier maps a key (section 3.8) to a work-heap lease, least recently us
 4. **Seam.** For every footprint boundary cell, offset = patch ground − base ground (bilinear) there. Mean, root mean square, 95th percentile and maximum go into `patch.json` and the dialog. A mean above twice the base's vertical error raises a warning that the datums may differ.
 5. **Write** through `PatchStorePort`; then reset and invalidate as in 4.15.
 
+**What M1 already provides (Addition A1, shared decisions 3.10).** The file is picked, sniffed and mounted by M1's `main/import/` (`pick.ts`, `sniff.ts`, `token-mount.ts`): single-use token, read-only, unmounted at commit, cancel or after 10 minutes; `terrain-patch:pick` is a thin channel over it. `patch-store.ts` follows M1's sheet-store pattern (temporary file, `fsync`, rename, index last). `geotiff` 3.0.5 is already a run-time dependency of the app (M1's import window); M2 adds it to the terrain worker bundle with the limits of section 11. The check and the seam work in the pack's UTM grid and need no projection; where M2 calls M1's transverse Mercator (the UTM-to-map mesh of the analysis layer), it passes the WGS 84 ellipsoid, since M1 T28 gave the function an ellipsoid parameter. Patches are elevation only and are never map sheets: they are not read by the import window and not written to `domain/pmtiles`.
+
 ### 4.17 Self-test, fallback, capture
 
 At the first attach in a process the Wasm set runs `tk_selftest` cases: curvature vectors, a sight-line batch and an R2 run on a generated 64 × 64 terrain, a slope tile, one embedded compressed tile, a pyramid step and the stack canary, each compared with a committed digest (about 50 ms [E]; WASM-24 item 5). On any failure the pool uses the TypeScript set, writes a `kernel.selftest` diagnostics record, and the interface shows which set is active (IMP-01). A `WebAssembly.RuntimeError` in a kernel call retries that job on the TypeScript set; three faults in a session switch the session over. With `diagnostics.captureKernelFaults` on, or in a development build, the call is saved as a `.kcap` file; a parity miss in tests always saves one.
@@ -739,7 +743,7 @@ The memory class is chosen once from the M0 hardware profile (`memory.totalBytes
 | target | 6 to 12 GB | 1,472 MiB | 1,024 MiB, 2,048 blocks | 416 MiB |
 | large | 12 GB or more | 2,496 MiB | 1,920 MiB | 544 MiB |
 
-Each is 32 MiB fixed plus pool plus heap [A]. The target class matches shared decisions 3.5 (terrain cache 1.0 to 1.2 GB, 0.3 GB for overlays and scratch) and stays far below the 4 GiB limit of a 32-bit memory, so Memory64 is not needed (WASM-15).
+Each is 32 MiB fixed plus pool plus heap [A]; from layout v5 (M8 section 3.8) the fixed part is 60 MiB and each total is 28 MiB larger, pool and heap unchanged. The target class matches shared decisions 3.5 (terrain cache 1.0 to 1.2 GB, 0.3 GB for overlays and scratch) and stays far below the 4 GiB limit of a 32-bit memory, so Memory64 is not needed (WASM-15).
 
 How 2.8 GB of tiles fit a 1,024 MiB pool [A]: the pool is a window on the pack, 38 % of the worked case.
 
@@ -1146,7 +1150,9 @@ export function pinResident(t: SharedTables, page: PageIndex): number {
 
 ## 10. Test plan
 
-Names follow STD-TEST-03. Unit, property, parity and golden tests get no retries (STD-TEST-11). Values marked [C] were computed for this plan by a throwaway script that follows section 4 exactly; [A] by hand. Every kernel test runs on both kernel sets.
+**Test allowance** (`test-strategy.md` section 7): up to 120 new tests across all layers, of which up to 4 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 4 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
+Names follow STD-TEST-03. Unit, property, parity and golden tests get no retries (STD-TEST-11). Values marked [C] were computed for this plan by a throwaway script that follows section 4 exactly; [A] by hand. Kernel tests run on the Wasm set, the one that ships; the TypeScript set is covered by the parity test of 10.3 and by the start-up self-test (`test-strategy.md` C4).
 
 **Fixtures** (generated by code, fictional, STD-TEST-12):
 
@@ -1187,7 +1193,7 @@ Names follow STD-TEST-03. Unit, property, parity and golden tests get no retries
 
 ### 10.2 Property and metamorphic tests
 
-fast-check, about 1,000 cases each from integer seeds, both kernel sets (STD-TEST-04, -05):
+fast-check from integer seeds, 100 cases each on pull requests and 10,000 nightly, on the Wasm set; the parity test of 10.3 runs the same generators through both sets (STD-TEST-04, -05; `test-strategy.md` C4, C8):
 
 | Test | Relation |
 |---|---|
@@ -1207,10 +1213,10 @@ fast-check, about 1,000 cases each from integer seeds, both kernel sets (STD-TES
 
 ### 10.3 Parity, golden and fuzz
 
-- **Shared vectors** (WASM-24 item 1): `crates/kernels-check/vectors/*.kcap`, at least five per export, including the 2^53 bounds of section 4. Read by Vitest for both sets and by `cargo test` natively.
-- **Parity on every pull request** (item 2): each property case above runs both sets over two copies of one memory image and compares output bytes and counters.
+- **Shared vectors** (WASM-24 item 1): `crates/kernels-check/vectors/*.kcap`, at least five per export, including the 2^53 bounds of section 4. Read by one Vitest test per kernel on the Wasm set (`test-strategy.md` C4) and by `cargo test` natively.
+- **Parity on every pull request** (item 2): one parity test per kernel (`test-strategy.md` C4); each property case above runs both sets over two copies of one memory image and compares output bytes and counters.
 - **Nightly fuzz** (IMP-02): `kernel:fuzz --minutes 45` on Windows and Linux with fresh seeds; a failure stores the shrunk case as a new vector.
-- **Golden viewshed digest** (build plan): SHA-256 of the R2 and R3 rasters for five fixed observers on `fixture-analytic` and a 2,048-cell window of `T-synth-20k`, equal on Node 24, Node 26, an Electron worker and the utility process, on Windows and Linux, with both kernel sets and with `--jitless` (STD-TEST-07).
+- **Golden viewshed digest** (build plan): SHA-256 of the R2 and R3 rasters for five fixed observers on `fixture-analytic` and a 2,048-cell window of `T-synth-20k`, equal on Node 24, Node 26, an Electron worker and the utility process, on Windows and Linux, with both kernel sets and with `--jitless` (STD-TEST-07). The full matrix runs on pull requests that touch engine paths and on `main`; other pull requests run Node 24 and the utility process (`test-strategy.md` C6).
 - **Golden files**: the content hash of `fixture-analytic`; `layout:check`; the trig-table and CORDIC hashes; the generated format pages.
 - **De-optimisation check** (PERF-MSR-07) on the TypeScript kernels, and **Stryker** weekly on `kernels/ts` and the integer half of `det-math` (STD-TEST-08).
 
@@ -1243,7 +1249,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 | Import a patch | Three steps; the seam report; the viewshed over the mound recomputes and its summary changes; the patch is listed |
 | Refused patch | The wrong-zone file shows the `gdalwarp` command with a copy button |
 | Keyboard only | `L`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
-| Kernel set | With `terrain.kernelSet` = `ts` every flow above passes and the overlay says so |
+| Kernel set | One journey runs with `terrain.kernelSet` = `ts` and passes, and the overlay says so; the other flows are not repeated on `ts` (`test-strategy.md` C9) |
 | Offline | Zero non-local requests and zero `csp.violation` while a viewshed, a profile and an import run |
 
 ### 10.6 Benchmarks
@@ -1258,7 +1264,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 |---|---|---|
 | Grid files and patches from other machines (STD-SEC-09) | A hostile header, index or compressed stream | Parsed only in sandboxed terrain workers. Header limits (frame at most 65,536 cells a side, 10 levels, `tileCount` equal to the frame's count); index entries bounded by the data region; our inflater bounds every read and write and stops at the slot size; CRC on first load. Tests in section 10.4 |
 | Range service gains `.tgs` files (M1's `pack-range.ts`) | Reading files the pack does not name | M1 serves only manifest-named flat file names. M2 extends the allow-list to the files named in `grid.layers[].file` and in `patches/index.json`, each matching `^(grid\|patches/p\d{4})/(elevation\|surface\|canopy\|landcover)\.tgs$`; `.tgs` is served as `application/octet-stream`; M1's one-range, 8 MiB cap stays (the largest read is a tile index, under 1 MiB at the largest frame [A]). Test: `../`, absolute paths and unlisted `.tgs` files give 404 |
-| GeoTIFF import | A hostile TIFF; the renderer naming a path | Main owns the dialog and mounts the one file read-only at `app://bundle/~import/<token>/`; the token is single-use and unmounted at commit, abort or after 10 minutes. `geotiff` 3.0.5 runs in a terrain worker (no Node access) with limits: 4 GiB file, 65,536 pixels a side, one band, the four codecs of section 4.16. BigTIFF and JPEG are refused with the `gdal_translate` command |
+| GeoTIFF import | A hostile TIFF; the renderer naming a path | Main owns the dialog and mounts the one file read-only at `app://bundle/~import/<token>/` through M1's `main/import/token-mount.ts`; the token is single-use and unmounted at commit, abort or after 10 minutes. `geotiff` 3.0.5 runs in a terrain worker (no Node access) with limits: 4 GiB file, 65,536 pixels a side, one band, the four codecs of section 4.16. BigTIFF and JPEG are refused with the `gdal_translate` command |
 | Patch store in main | A write outside the pack; a torn file | The renderer sends bytes, never a path. Main writes a temporary file, `fsync`, re-reads the headers and content hash, renames, then updates `patches/index.json` the same way. Patch ids come from main's counter. Channels are Zod-checked with sender checks (STD-SEC-06) |
 | Kernel capture files | Terrain bytes leaving the machine | Written only to `<userData>/diagnostics/kcap/`, at most 20 files and 200 MB; excluded from M0's diagnostics export unless the person ticks "Include kernel captures", beside a sentence saying they contain terrain data |
 | Shared memory across workers | A worker overwriting another's region | Same-origin workers only (cross-origin isolation, M0); generated layout; per-worker stack canaries checked after each call in checked builds (WASM-13) |
@@ -1268,7 +1274,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 
 **Offline proof.** M0's zero-request test runs while a viewshed, a profile and a patch import run (section 10.5).
 
-**Supply chain.** `geotiff` 3.0.5 moves from `tools` into the terrain worker bundle; its dependency tree and the codecs it pulls in are checked and listed in the licence report [U]. The shipped crates still have zero third-party dependencies: the inflater and CRC are our own. A Zstandard decoder enters only if T09 adopts it, and then it is vendored, licence-checked by `cargo-deny`, and allowed only if it needs no global allocator. No other run-time dependency is added.
+**Supply chain.** `geotiff` 3.0.5 is already a run-time dependency of the app since M1 (the import window, M1 section 11); M2 adds it to the terrain worker bundle; its dependency tree and the codecs it pulls in are checked and listed in the licence report [U]. The shipped crates still have zero third-party dependencies: the inflater and CRC are our own. A Zstandard decoder enters only if T09 adopts it, and then it is vendored, licence-checked by `cargo-deny`, and allowed only if it needs no global allocator. No other run-time dependency is added.
 
 ---
 
