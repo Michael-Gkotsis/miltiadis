@@ -6,3 +6,6 @@ out/
 .env.*
 .claude/settings.local.json
 CLAUDE.local.md
+docs/design/design-system/out/
+docs/design/mockups/build/
+__pycache__/
