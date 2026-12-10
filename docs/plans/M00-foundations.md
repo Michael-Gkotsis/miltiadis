@@ -4,7 +4,7 @@ Written 9 December 2026. This plan follows `tech-plans/00-shared-decisions.md` (
 
 Evidence labels used in this plan: **[E]** an estimate to be replaced by a measurement in this milestone; **[U]** a fact taken from the research files that nobody has verified on Electron 45, on Windows, or on the owner's machine. Every [U] item is covered by a spike in section 10.4 with a pass criterion and a fallback.
 
-The npm scope is written `@scope/` throughout. The real scope is open question 1 in section 13.
+The npm scope is `@miltiadis`, the application id `gr.miltiadis.app` and the database `application_id` 0x4D4C5444 ("MLTD"), all set by shared decision 2.10 (review D4). Changes made after the foundation review of 10 December 2026 (`docs/reviews/2026-12-10-foundation/`) are listed in section 1.4, rows 16 onwards, each with its review item id.
 
 ---
 
@@ -32,7 +32,8 @@ The build plan's goal is kept word for word: **every rule in the design is a fai
 | 12 | Build manifest with the kernel module hash | IMP-21 |
 | 13 | Comment standard, README, `AGENTS.md`, `CLAUDE.md` and decision-record set-up for the whole project | Shared decisions section 4; STD-CMT; STD-REPO-03 |
 | 14 | Internationalisation (i18n) with ICU MessageFormat from the first string | Shared decisions 3.8; STD-I18N-01 |
-| 15 | Continuous integration (CI) on Windows and Linux running `pnpm check`: an `ubuntu-22.04` runner (the Linux floor, shared decision 2.9) and a Windows x64 runner | Build plan rules for every milestone; STD-REPO-04; shared decision 2.9 |
+| 15 | Continuous integration (CI) on Windows and Linux running `pnpm check`: Linux jobs in an `ubuntu:22.04` container pinned by digest on the `ubuntu-24.04` runner (the Linux floor), Windows jobs on `windows-2022`; triggers, job graph, caches and tiers of section 11.6 | Build plan rules for every milestone; STD-REPO-04; shared decisions 2.9 and 2.10; review D2, D3 |
+| 16 | Design tokens from one Design Tokens Community Group file, generated to CSS and TypeScript; Inter and JetBrains Mono bundled with a glyph test | Shared decisions 2.10 (themes) and 3.8; review U2, U10 |
 
 ### 1.3 Out of scope
 
@@ -42,7 +43,7 @@ The build plan's goal is kept word for word: **every rule in the design is a fai
 - The catalogue indexer, library folders and search. M0 creates the tables of `0001_foundation` and uses only `setting` (DB-58).
 - GPU analysis layers and the GPU toggle (M5). M0 only probes and records.
 - Greek translations of product screens (M3). M0 fixes the message format and proves Greek plural handling with a test locale.
-- Code signing. The thin installer is unsigned at M0 (open question 4).
+- Code signing. The thin installer is unsigned at M0 and stays unsigned until the signing route of M14 question 1 is set (shared decision 2.10; open question 4).
 - Model content for engagement outcomes. It belongs to the owner and is outside every plan.
 
 ### 1.4 Changes against the approved build plan
@@ -63,9 +64,25 @@ Nothing in the build plan's M0 section is dropped. The table lists every differe
 | 10 | Offline test: "zero non-local requests" | The check observes the process from outside (Chromium's network log on both systems, a network namespace on Linux) as well as from inside | A request filter inside the app cannot see all Chromium traffic (R1 finding 11) |
 | 11 | No statement on graphics hardware | Minimum: hardware WebGL2. Software WebGL gives a warning state; no WebGL2 gives a blocking message. The CI launcher alone passes `--enable-unsafe-swiftshader` | Chromium no longer falls back to software WebGL on Linux (R4 finding D9; shared decisions 3.5) |
 | 12 | Strings "externalised from M0" | Also: the message format is fixed at M0 as ICU MessageFormat | The format must be fixed before the first string is written (R1 finding 6) |
-| 13 | Versions table | Adds Rust 1.100.1, `cargo-deny` 0.22.3, `cargo-about` 0.9.3, Zustand 5.1.0, `babel-plugin-react-compiler` 1.0.0. Other added tools are pinned at their task and marked "not in the verified table" | WASM-01, WASM-40, STD-REACT-01, -04 |
+| 13 | Versions table | Adds Rust 1.100.1, `cargo-deny` 0.22.3, `cargo-about` 0.9.3, Zustand 5.1.0, `babel-plugin-react-compiler` 1.0.0, `react-aria-components` 1.23.0 (the version on 10 December 2026; the real pin is set at T16 under the release-age rule). Other added tools are pinned at their task and marked "not in the verified table" | WASM-01, WASM-40, STD-REACT-01, -04; shared decision 2.11 |
 | 14 | Screens: "None; the shell of the Map workspace" | The shell, plus two developer surfaces that are not in the approved mock-ups: the performance overlay (hidden by default) and a small "About and diagnostics" dialog | IMP-18, IMP-20, IMP-21. The demo step "run the hardware probe and read its report" needs a place to start it. Open question 6 asks the owner to confirm |
 | 15 | Budgets in `03-performance.md` | Restated for 4 to 6 cores and 8 GB as estimates; replaced by measurements when the probe runs on the owner's machine | Shared decisions 3.5 |
+| 16 | CI on both systems, no design given | Section 11.6: triggers per branch and tier, a build-once job graph, caches, runner images (`ubuntu:22.04` container pinned by digest on `ubuntu-24.04`; `windows-2022`), installers only on the full tier, `ci-ratio` and the offline build on `main` and nightly, the public-repository workflow rules and a workflow lint. T02 rewritten; new exit item on the 10-minute tier | Review D2, D3; shared decision 2.10 |
+| 17 | Names open (npm scope, installer identity, database id) | `@miltiadis`, `gr.miltiadis.app` with the user-data folder `Miltiadis`, `application_id` 0x4D4C5444 ("MLTD") in T01, T15 and T17; open question 1 closed | Review D4; shared decision 2.10 |
+| 18 | Not covered | `pnpm check:changed` defined (section 7.9) and created in T01; one `ci/setup.sh` for CI and agent environments; T01 extends the root `AGENTS.md` that the pre-M0 pull request created | Review D8, D16 |
+| 19 | Not covered | Release-age rule: each dependency is pinned to its newest version at least 7 days old on the day of its task; real pins go in the task evidence and ADR-0031 | Review D10; shared decisions 6.1 |
+| 20 | Decision texts open | ADR-0001 to ADR-0016 come from `docs/decisions/sources/design-proposal-2026-12-09.md`, ADR-0017 to ADR-0026 from `docs/decisions/sources/amendments-PA-1-to-PA-10.md`, all accepted. Open questions 1, 3 and 7 closed | Review D5, D17; shared decisions 2.10, 2.11 |
+| 21 | Base components with no library | Built on React Aria Components (section 8). Spike S-11 adds a React Aria dialog and popover under `style-src 'self'`. The entry-chunk budget is re-checked with the library (section 5.1) | Review U1, D6; shared decisions 2.11, 3.8 |
+| 22 | `Banner` and `ProgressBar` in `shared/ui` | `Callout` (the design-system name) replaces `Banner`; `ProgressBar` stays and is added to the design-system component list, because `Meter` is a value in a range, not progress | Review U6 |
+| 23 | `app/styles/tokens.css` with no source | New task T31: `docs/design/tokens/tokens.json` (Design Tokens Community Group format, primitive and semantic layers, dark theme now, day and night slots), the `pnpm tools tokens` generator, a stale-output check in CI, `tokens.py` reads the JSON | Review U2, U7; shared decisions 2.10, 3.8 |
+| 24 | No fonts named | T19 bundles Inter (variable) and JetBrains Mono as WOFF2 with pinned versions and OFL notices, and adds the glyph-coverage test over the locale files | Review U10; shared decision 3.8 |
+| 25 | Probe: isolation, buffers, workers, ranged reads, graphics | Adds four kernel probe loops (sight-line walk, A* expansion, Threefry, record encode) and a 5-minute, 3-worker sustained run on mains power; the report publishes a derating factor against the cloud-VM figures of R2 and R4 | Review S1, N1 |
+| 26 | `ref-machine` gates with no procedure | Two gate modes (shared decisions 6.1); `docs/runbooks/reference-machine.md` written in T25; owner stop A after T29; Windows timings reported, not gated, until M14 | Review D7 |
+| 27 | Redundancy report with no mutation tool installed | T25 pins Stryker under the release-age rule and spike S-21 proves its Vitest runner with Vitest 5; fallback: per-test coverage with Vitest | Review D13 |
+| 28 | S-06 proves drag and pinch | S-06 also proves long press; section 8 follows the input contract of shared decisions 6.3 | Review U11 |
+| 29 | S-01 to S-03 in T21 | S-01 and S-03 run at T13, S-02 at T16, through a small spike launcher; T18 moves them into the Playwright spike suite. Electron 45 facts recorded in section 11.1 | Review part D, no-regret list |
+| 30 | No rule for test fixtures | Shared decisions 6.4 applies from M0: `fixtures.lock.json` and its check in T25 | Review A12 |
+| 31 | Test budget by count only | `tests/budget.json` also carries total seconds per layer and per tier (`test-strategy.md` Rule 4) | Review D15 |
 
 ---
 
@@ -90,7 +107,9 @@ Nothing in the build plan's M0 section is dropped. The table lists every differe
   packages/
     domain/  terrain/  sim/  symbology/  app/  tools/
   vendor/cargo/     output of `cargo vendor` (dev-dependencies only), committed
-  ci/               workflow definitions, pinned tool versions and checksums
+  .github/workflows/  the CI workflows of section 11.6
+  ci/               setup.sh (CI and agent environments), pinned tool versions, container digest, checksums
+  tests/            budget.json (test budget), fixtures.lock.json (shared decisions 6.4)
   docs/
     INDEX.md  glossary.md
     standards/      comments.md, typescript.md, rust.md, review-checklist.md
@@ -99,6 +118,8 @@ Nothing in the build plan's M0 section is dropped. The table lists every differe
     spikes/         M0-spike-report.md and the per-system JSON reports
     demos/          M0-demo.md
     performance/    budgets-restated-M0.md
+    runbooks/       reference-machine.md (section 5.5)
+    design/tokens/  tokens.json, the one token source (section 8, T31)
 ```
 
 The cargo workspace sits beside the pnpm packages, so the build plan's rule of six packages stands (shared decisions 3.1).
@@ -107,12 +128,12 @@ The cargo workspace sits beside the pnpm packages, so the build plan's rule of s
 
 | Package | Runs in | Holds at M0 | May import |
 |---|---|---|---|
-| `@scope/domain` | Every runtime | Brands, `Result`, error classes, byte helpers, the `Hasher` port and the TypeScript SHA-256, the exact-`Math` module, the `Settings` port, Zod schemas for the files in section 3 | Zod only |
-| `@scope/terrain` | Web Worker, Node, utility process | The kernel module loader, the spike memory layout, the kernel self-test. Sub-path `@scope/terrain/kernels` | `domain` |
-| `@scope/sim` | Web Worker, Node, utility process | The Wasm-backed `Hasher` adapter and its parity test | `domain`, `terrain` |
-| `@scope/symbology` | Web Worker | Skeleton only: entry file, README, `AGENTS.md` | `domain` |
-| `@scope/app` | Electron main, preload, renderer, workers, utility process | The shell: sections 2.4 and 2.5 | `domain`; types from engines anywhere; engine run-time code only in `workers/` and `main/probe/` |
-| `@scope/tools` | Node 24 and 26 | Benchmark harness and gate, kernel build and module checks, local ESLint rules, licence report, offline test, documentation checks, release checks | Everything except `app` |
+| `@miltiadis/domain` | Every runtime | Brands, `Result`, error classes, byte helpers, the `Hasher` port and the TypeScript SHA-256, the exact-`Math` module, the `Settings` port, Zod schemas for the files in section 3 | Zod only |
+| `@miltiadis/terrain` | Web Worker, Node, utility process | The kernel module loader, the spike memory layout, the kernel self-test. Sub-path `@miltiadis/terrain/kernels` | `domain` |
+| `@miltiadis/sim` | Web Worker, Node, utility process | The Wasm-backed `Hasher` adapter and its parity test; the four kernel probe loops of section 4.9 (sub-path `@miltiadis/sim/probe-loops`) | `domain`, `terrain` |
+| `@miltiadis/symbology` | Web Worker | Skeleton only: entry file, README, `AGENTS.md` | `domain` |
+| `@miltiadis/app` | Electron main, preload, renderer, workers, utility process | The shell: sections 2.4 and 2.5 | `domain`; types from engines anywhere; engine run-time code only in `workers/` and `main/probe/` |
+| `@miltiadis/tools` | Node 24 and 26 | Benchmark harness and gate, kernel build and module checks, local ESLint rules, licence report, offline test, documentation checks, release checks | Everything except `app` |
 
 `domain` imports nothing from a database, the DOM or Node (shared decisions 3.1). Feature-Sliced Design (FSD) v2.1 governs only `packages/app/src/renderer/` (STD-FSD-08).
 
@@ -155,13 +176,14 @@ Engine packages.
 | `packages/domain/src/det-math/exact.ts` | The only module in engines that touches `Math`; re-exports the 12 exact members with contracts |
 | `packages/domain/src/ports/settings.ts` | The `Settings` port (DB-46) |
 | `packages/domain/src/schemas/*.ts` | Zod schemas; a sub-project with `isolatedDeclarations` off (STD-TS-12) |
-| `packages/domain/src/testing/` | Sub-path `@scope/domain/testing`: seeded integer generator, builders, the throwing-`Math` guard |
+| `packages/domain/src/testing/` | Sub-path `@miltiadis/domain/testing`: seeded integer generator, builders, the throwing-`Math` guard |
 | `packages/terrain/src/kernels/abi.generated.ts` | `GENERATED:` from `crates/kernels-wasm/abi.json` |
 | `packages/terrain/src/kernels/wasm-types.d.ts` | Minimal ambient `WebAssembly` types (engines compile without the `dom` lib) |
 | `packages/terrain/src/kernels/memory-plan.ts` | The spike memory layout of section 3.8 |
 | `packages/terrain/src/kernels/load.ts` | `compileKernels`, `instantiateKernels` |
 | `packages/terrain/src/kernels/self-test.ts` | Known answers run at attach (the seed of IMP-01) |
 | `packages/sim/src/digest/sha256-wasm.ts` | `Hasher` over the `sk_sha256_compress` export |
+| `packages/sim/src/probe-loops/sight-line.ts`, `astar.ts`, `threefry.ts`, `record-encode.ts` | Measurement loops for the hardware probe (section 4.9). Not kernels; the real kernels of M2, M5 and M8 replace them in the probe |
 
 `packages/app`.
 
@@ -184,7 +206,7 @@ Engine packages.
 | `src/ipc-contract/define-channel.ts`, `errors.ts`, `app.ts`, `settings.ts`, `diagnostics.ts`, `probe.ts`, `perf.ts`, `index.ts` | Channel declarations with Zod schemas |
 | `src/workers/probe.worker.ts`, `gpu-probe.worker.ts` | Worker entry files |
 | `src/renderer/index.html`, `main.tsx` | Renderer entry; the first import sets Zod to `jitless` |
-| `src/renderer/app/` | `App.tsx`, `providers/`, `map-host/` (the one map instance, STD-FSD-10), `styles/` |
+| `src/renderer/app/` | `App.tsx`, `providers/`, `map-host/` (the one map instance, STD-FSD-10), `styles/` (`tokens.css`, generated; `fonts/` with the WOFF2 files and their notices) |
 | `src/renderer/pages/plan/` | The Plan page: the map region and nothing else |
 | `src/renderer/widgets/map-canvas/`, `perf-overlay/`, `diagnostics-panel/` | Section 8 |
 | `src/renderer/shared/api/` | The only code that touches the preload bridge |
@@ -192,7 +214,7 @@ Engine packages.
 | `src/renderer/shared/worker-client/` | The only code that creates workers |
 | `src/renderer/shared/perf/` | Counter block, frame ring, `span()` helper |
 | `src/renderer/shared/gpu-probe/` | WebGPU probe client and result type |
-| `src/renderer/shared/i18n/`, `config/`, `lib/`, `ui/` | Messages, tokens and constants, formatters, base components |
+| `src/renderer/shared/i18n/`, `config/`, `lib/`, `ui/` | Messages, constants, formatters, base components on React Aria Components; `ui/tokens.ts` (generated) for map, canvas and print colours |
 | `e2e/playwright.config.ts`, `e2e/fixtures/`, `e2e/specs/` | End-to-end and spike suites |
 
 `packages/tools`.
@@ -209,6 +231,9 @@ Engine packages.
 | `src/offline/zero-request.ts`, `netlog-scan.ts`, `linux-netns.sh`, `windows-audit.ps1` | Section 10.6 |
 | `src/docs/gen-index.ts`, `check-adr-links.ts`, `check-readmes.ts` | Documentation checks (STD-CMT-07, -16, -17) |
 | `src/release/build-manifest.ts`, `check-fuses.ts`, `smoke.ts` | Release artefact checks |
+| `src/tokens/generate.ts` | `pnpm tools tokens [--check]`: `tokens.json` to `tokens.css` and `tokens.ts` (T31) |
+| `src/tests/test-budget.ts`, `fixtures-lock.ts` | The test-budget gate (`test-strategy.md` C2) and the fixture lock check (shared decisions 6.4) |
+| `src/ci/workflow-lint.ts`, `ci-times.ts` | The public-repository workflow rules and the tier timing report (section 11.6) |
 
 ### 2.6 Ports and adapters at M0
 
@@ -290,6 +315,20 @@ export const HardwareProfile = z.strictObject({
   startup: z.strictObject({ coldFirstMapFrameMs: z.number(), secondMs: z.number().nullable(), thirdMs: z.number().nullable() }),
   frame: z.strictObject({ emptyMapP50Ms: z.number(), emptyMapP95Ms: z.number(), emptyMapP99Ms: z.number() }),
   calibration: z.strictObject({ arithmeticNsPerOp: z.number(), memoryWalkNsPerOp: z.number() }),
+  power: z.strictObject({ onBatteryAtStart: z.boolean(), onBatteryAtEnd: z.boolean() }),   // Electron powerMonitor
+  kernelLoops: z.strictObject({                  // one worker, section 4.9; checksum asserted in every loop
+    sightLineNsPerStep: z.number(), astarNsPerExpansion: z.number(),
+    threefryNsPerBlock: z.number(), recordEncodeNsPerRecord: z.number(),
+  }),
+  sustained: z.discriminatedUnion('status', [
+    z.strictObject({ status: z.literal('not-run'), reason: z.enum(['quick-mode', 'on-battery', 'cancelled']) }),
+    z.strictObject({
+      status: z.literal('done'), workers: z.literal(3), seconds: z.literal(300),
+      windowOpsPerS: z.array(z.number()).length(30),   // all three workers together, one value per 10 s window
+      perWorkerLastMinuteOpsPerS: z.number(),         // minutes 4 to 5, divided by 3
+      singleSustainedOpsPerS: z.number(),             // one worker alone for 60 s after the 3-worker run
+    }),
+  ]),
   storage: z.strictObject({ sqliteVersion: z.string(), fts5: z.boolean(), rtree: z.boolean(), walOk: z.boolean() }),
 });
 ```
@@ -407,7 +446,7 @@ A stored value that fails its schema is replaced by the default and reported as 
 
 One file, `<userData>/catalogue/catalogue.db`, a rebuildable index plus the few records with no file of their own (shared decisions 3.6). The folder is created owner-only on Linux (mode 0700, file 0600; DB-53). A small file `install-id` beside it holds the same random id as `meta.install_id` (DB-55).
 
-The DDL below is R5's `0001_foundation.sql` as executed in R5's probe on SQLite 3.54.1 inside Electron 45.7.0. Two adaptations: the runner sets `PRAGMA application_id = 1414546225` (0x54504331, ASCII "TPC1") in the same transaction (DB-39), and the comment block names this plan. Table classes: [L] local truth, [I] index rebuildable from files, [C] cache accounting (DB-04).
+The DDL below is R5's `0001_foundation.sql` as executed in R5's probe on SQLite 3.54.1 inside Electron 45.7.0. Two adaptations: the runner sets `PRAGMA application_id = 1296847940` (0x4D4C5444, ASCII "MLTD", shared decision 2.10) in the same transaction (DB-39); the value is fixed now and never changes after the first release, and the comment block names this plan. Table classes: [L] local truth, [I] index rebuildable from files, [C] cache accounting (DB-04).
 
 ```sql
 -- 0001_foundation (M0). See tech-plans/M00-foundations.md section 3.7 and R5 section 4.
@@ -638,7 +677,7 @@ DETERMINISM: additions wrap by `wrapping_add` in Rust (overflow checks stay on, 
 
 ### 4.3 Exact `Math` and the throwing guard
 
-`domain/src/det-math/exact.ts` re-exports the 12 members that ECMAScript defines exactly (`abs`, `sign`, `min`, `max`, `floor`, `ceil`, `round`, `trunc`, `fround`, `imul`, `clz32`, `sqrt`), each with a one-line contract. Lint allows `Math.<member>` only for those names and bans `**`, `**=`, computed access and any aliasing of `Math` (SIM-DET-02 and its pitfall). Lint sees syntax only, so the Vitest set-up file of `domain`, `terrain` and `sim` installs `installThrowingMath()` from `@scope/domain/testing`: every other `Math` member is replaced by a function that throws `InvariantError('det.math.banned')`. Integer square root, CORDIC and the angle tables are M1 and M2 work.
+`domain/src/det-math/exact.ts` re-exports the 12 members that ECMAScript defines exactly (`abs`, `sign`, `min`, `max`, `floor`, `ceil`, `round`, `trunc`, `fround`, `imul`, `clz32`, `sqrt`), each with a one-line contract. Lint allows `Math.<member>` only for those names and bans `**`, `**=`, computed access and any aliasing of `Math` (SIM-DET-02 and its pitfall). Lint sees syntax only, so the Vitest set-up file of `domain`, `terrain` and `sim` installs `installThrowingMath()` from `@miltiadis/domain/testing`: every other `Math` member is replaced by a function that throws `InvariantError('det.math.banned')`. Integer square root, CORDIC and the angle tables are M1 and M2 work.
 
 ### 4.4 Kernel attach and self-test
 
@@ -680,7 +719,7 @@ This is STD-SEC-03 plus `'wasm-unsafe-eval'`, which allows WebAssembly compilati
 ### 4.7 Database open, migrate and fingerprint
 
 1. Create the folder; open through the driver with the constructor options and pragmas of DB-17, and the limits of DB-52.
-2. `application_id` is 0 (new file) or 1414546225; anything else is a foreign file: rename it and start again (section 3.7).
+2. `application_id` is 0 (new file) or 1296847940 ("MLTD"); anything else is a foreign file: rename it and start again (section 3.7).
 3. Read `user_version`. If it is above the newest known migration, the file comes from a newer app: open nothing, keep the file, and run with in-memory defaults for this session (DB-43).
 4. For each pending migration: `BEGIN IMMEDIATE`; the SQL text; `PRAGMA user_version = N`; insert into `schema_migration`; `COMMIT` (DB-39).
 5. `PRAGMA foreign_key_check`; `PRAGMA quick_check`; compute the schema fingerprint and compare it with the constant for this version.
@@ -692,8 +731,10 @@ The fingerprint is the SHA-256 of `type, name, tbl_name, sql` from `sqlite_schem
 - **Calibration** (`calibrate.ts`): two loops, each run for 200 ms after a 50 ms warm-up. Arithmetic: a multiply-xor chain with `Math.imul`. Memory walk: a stride of 4,099 words over a 64 MiB `Int32Array`. Both report nanoseconds per operation (PERF-MSR-02).
 - **Timing** (`harness.ts`): one benchmark per process, 5 processes, tinybench inside each; the value is the median of the per-process medians (PERF-MSR-01). The output checksum is asserted in every process.
 - **`ref-machine` gate:** value against `budget` by `compare`, and against the committed baseline for the same `hardwareProfileId` with tolerance `regress`.
-- **`ci-ratio` gate:** base and head builds run alternately, 10 pairs. `r` is the ratio of medians. A bootstrap of 2,000 resamples, drawn with the seeded integer generator from `@scope/domain/testing`, gives a 95 % interval. The gate fails only when `r > 1 + regress` and the interval's lower bound is above 1.05 (PERF-MSR-02; STD-TEST-13).
+- **`ci-ratio` gate:** base and head builds run alternately, 10 pairs. `r` is the ratio of medians. A bootstrap of 2,000 resamples, drawn with the seeded integer generator from `@miltiadis/domain/testing`, gives a 95 % interval. The gate fails only when `r > 1 + regress` and the interval's lower bound is above 1.05 (PERF-MSR-02; STD-TEST-13).
 - **`counter` gate:** exact comparison (`eq`) or a ceiling (`max`, used for byte sizes). Zero tolerance on any machine (PERF-MSR-03).
+- **Where each gate runs.** `counter` gates run in every CI tier on both systems. `ci-ratio` runs on every push to `main` and nightly (section 11.6), because 10 alternating pairs of 5 processes do not fit the 10-minute tier. `ref-machine` gates run only on the reference machine.
+- **Gate modes** (shared decisions 6.1; review D7). *Off the reference machine* (`pnpm bench:gate`, the default and the CI mode): `counter` and `ci-ratio` rows gate, and every `ref-machine` row prints "not evaluated" with its value, if any, beside it. *On the reference machine* (`pnpm bench --ref`, then `pnpm bench:gate --ref`): every row gates. `--ref` refuses to run unless the current hardware profile id equals the committed reference profile, so a run elsewhere can never count as a reference run. In both modes a budget id with no result fails, except a `ref-machine` row off the reference machine. *Windows* timings are reported in the table and never gate until M14, because no Windows reference machine exists; the owner confirms this at stop A after T29 (open question 9). Counter gates gate on Windows as everywhere.
 
 ### 4.9 Probe procedures
 
@@ -705,6 +746,10 @@ The fingerprint is the SHA-256 of `type, name, tbl_name, sql` from `sqlite_schem
 | Ranged read | A 64 MiB seeded file under `~probe`. One sequential read; then 200 ranges of 64 KiB at seeded offsets, every byte checked against the generator. The file sits in the system file cache, so this measures the handler path, not the disk; the report says so |
 | Empty-map frame | 600 animation-frame intervals during a scripted pan, kept in a preallocated `Float32Array` ring (PERF-MSR-04) |
 | Cold start | Process creation time to the `first-map-frame` mark, for three consecutive launches (PERF-BLD-02) |
+| Kernel probe loops | Four loops in `@miltiadis/sim/probe-loops`, each with the inner-loop shape of the R2 and R4 probe scripts and a fixed seeded input, run in the probe worker for 3 s each after a 0.5 s warm-up (2 s in quick mode): **sight-line walk** (a Bresenham walk over a seeded 4,096 by 4,096 `Uint16Array` height grid keeping the steepest slope, ns per step); **A\* expansion** (a binary-heap open list with 16 neighbours on a seeded 1,024 by 1,024 cost grid, ns per expanded node); **Threefry** (Threefry-4x32-20 batch fill into a preallocated `Uint32Array`, ns per 4-word block; the three published known answers are checked first); **record encode** (a fixed 32-byte little-endian record written into a preallocated buffer through a `DataView`, ns per record). Each loop folds its output into a checksum that is asserted, so no loop can be optimised away (PERF-MSR-01). The loops are integer-only and follow the engine rules (SIM-DET-02) |
+| Sustained run | Full mode only, on mains power: the probe reads `powerMonitor.isOnBatteryPower()` at start and end and records `not-run` with `on-battery` otherwise. Three Web Workers (the reference machine's batch worker count, section 5.2) run the four loops round-robin for 300 s; throughput of all three together is kept per 10 s window (30 values). Then one worker runs alone for 60 s: the sustained single-thread baseline (review S1). The run can be cancelled from the dialog. Total probe time in full mode is about 8 minutes [E]; quick mode skips this row |
+
+**Derating factor** (review S1). Every throughput figure that later plans quote from R2, R3 and R4 is a probe on a 4-core cloud VM with Node 22, not on the 15 W reference chip. `probe:report` computes one factor from the same loops: for each loop, the per-worker time per operation in minutes 4 to 5 of the 3-worker sustained run on the reference machine, divided by the single-worker time per operation on a cloud VM; the factor is the geometric mean over the four loops. The cloud-VM value is the median of the last five nightly quick-mode probes (at least three) on the CI Linux runner (a GitHub-hosted cloud VM, the same class as the research machines); the report also lists the research figures for the same loop shapes where R2 and R4 give them. A factor of 1.3 means a cloud-VM figure of 1.0 ms becomes 1.3 ms on the reference machine under sustained load. The report also gives the sustain loss alone (the 3-worker per-worker rate against the single-worker loop rate) and the single-thread baseline. It then lists the probe-based figures of M5, M8, M9 and M13 multiplied by the factor, for the owner's review at stop A; restating those plans is decided there and at M8 stop A (review S1).
 
 ### 4.10 Graphics class and the WebGPU probe
 
@@ -731,8 +776,11 @@ Graphics class: request a WebGL2 context with `failIfMajorPerformanceCaveat: tru
 | `storage.open-and-migrate` | p50, ms | 50 | ref-machine | Estimate |
 | `ipc.settings-get.roundtrip` | p95, ms | 2 | ref-machine | Estimate |
 | `probe.buffer.*`, `probe.ranged-read.*`, `probe.workers.knee` | value | none (recorded) | ref-machine | Build plan: recorded, then budgets are restated |
+| `probe.loops.*`, `probe.sustained.*`, `probe.derating` | value | none (recorded) | ref-machine | Review S1: recorded at M0; the factor restates later estimates |
 
 Cold-start arithmetic [E, all terms to be measured]: process start to `ready` 400 ms; window and renderer process 250 ms; entry chunk and React mount 200 ms; MapLibre chunk load and compile 250 ms on a first start, less with the code cache; WebGL2 context and first frame 150 ms. Sum 1,250 ms against 3,000 ms. The database thread starts in parallel and is not on this path. The kernel module is not loaded at start (IMP-22).
+
+Entry-chunk arithmetic with React Aria Components [E, minified bytes, measured at T16 by the counter gate]: React and React DOM 195 KB; i18next, react-i18next and the ICU plugin 100 KB; shell, stores, the bridge client and the Zod schemas the shell parses 60 KB; the React Aria parts the shell shows at start (`Button`, `Switch`, `VisuallyHidden` and the shared press, focus and hover code) 35 KB. Sum about 390 KB against 450,000 bytes, a margin of about 60 KB. The budget still holds on this estimate because the parts that pull in React Aria's overlay and focus-scope code (`Dialog`, `Modal`, `Popover`, `ProgressBar`) are used only in the About and diagnostics dialog, which loads as its own chunk on first open, like the overlay. The budget is not raised for the library. If the measurement at T16 passes 450,000 bytes, the next steps are: move more of the shell behind lazy chunks, then the owner decides; the budget stays until then.
 
 ### 5.2 Restating the budgets for the owner's machine
 
@@ -748,7 +796,7 @@ Cold-start arithmetic [E, all terms to be measured]: process start to `ready` 40
 
 The first two columns of arithmetic match shared decisions 3.5. If the probe on the owner's machine gives a lower buffer ceiling or knee, the report shows the changed rows and the owner signs the restated table (PA-1).
 
-**The reference machine is the 4-core column** (shared decisions 2.9 and 3.5: AMD Ryzen 7 3700U, 4 physical cores and 8 SMT threads, integrated Radeon Vega 10, about 14 GiB visible, Pop!_OS 22.04). Every rule above counts physical cores; on an SMT machine `logical` in the terrain worker rule is read as `physicalCores` where it is known, so the reference machine gets 1 terrain worker and 3 batch workers, not the 5 and 7 its thread count would give. The terrain cache cap and the resident target stay at the 8 GB figures (1.2 GiB, 3.3 GB) although `0.15 x total memory` would allow more there. The probe's worker-scaling curve on this machine is recorded up to 8 workers so the SMT gain is visible; it does not raise any worker count. The 4-core batch gate (0.20 ms per tick at full efficiency, 0.16 ms at 0.8) is first measured at M8 on this machine; if it misses after the levers of M8 and M13, it returns to the owner as a decision and is not relaxed.
+**The reference machine is the 4-core column** (shared decisions 2.9 and 3.5: AMD Ryzen 7 3700U, 4 physical cores and 8 SMT threads, integrated Radeon Vega 10, about 14 GiB visible, Pop!_OS 22.04). Every rule above counts physical cores; on an SMT machine `logical` in the terrain worker rule is read as `physicalCores` where it is known, so the reference machine gets 1 terrain worker and 3 batch workers, not the 5 and 7 its thread count would give. The terrain cache cap and the resident target stay at the 8 GB figures (1.2 GiB, 3.3 GB) although `0.15 x total memory` would allow more there. The probe's worker-scaling curve on this machine is recorded up to 8 workers so the SMT gain is visible; it does not raise any worker count. The 4-core batch gate (0.20 ms per tick at full efficiency, 0.16 ms at 0.8) is first measured at M8 on this machine; if it misses after the levers of M8 and M13, it returns to the owner as a decision and is not relaxed. The derating factor of section 4.9 gives the owner a first view of it at M0, before the M8 formats freeze (review S1).
 
 ### 5.3 Patterns applied
 
@@ -797,7 +845,9 @@ export interface BenchCase {
 }
 ```
 
-`pnpm bench [filter]` runs the registry and writes one `bench-result` file. Node cases run in child processes. Renderer and utility cases are driven through Playwright against the end-to-end flavour and read their numbers from the frame ring and counter block. `pnpm bench:gate` applies section 4.8 and prints a Markdown table (id, value, budget, baseline, verdict) that CI posts into the pull request. A budget id with no result, or a result with no budget id, fails the gate, so a benchmark cannot be dropped quietly.
+`pnpm bench [filter]` runs the registry and writes one `bench-result` file. Node cases run in child processes. Renderer and utility cases are driven through Playwright against the end-to-end flavour and read their numbers from the frame ring and counter block. `pnpm bench:gate` applies section 4.8 and prints a Markdown table (id, value, budget, baseline, verdict) that CI posts into the pull request. A budget id with no result, or a result with no budget id, fails the gate, so a benchmark cannot be dropped quietly; the only exception is a `ref-machine` row off the reference machine, which prints "not evaluated" (gate modes, section 4.8).
+
+**Reference-machine runbook** (`docs/runbooks/reference-machine.md`, written at T25 and followed at T29; review D7). It lists: the toolchain and how `ci/setup.sh` installs it on Pop!_OS 22.04; the machine state before a run (mains power, other applications closed, the power profile named in the runbook, a 5-minute idle); the commands (`pnpm package:e2e`, the full probe, started from the About and diagnostics dialog, `pnpm bench --ref`, `pnpm bench:gate --ref`); where the results go (`hardware-profile.json` and `baselines/M0.<machine>.json` committed through a pull request with the gate table in its description); and how the owner runs it alone or with the agent through Remote Control (shared decision 2.9). A reference run is evidence only when its files are committed and the gate table is attached. If the owner accepts the reference machine as an on-demand self-hosted runner (open question 9), the runbook gains the runner set-up and the evidence becomes a CI run link.
 
 ### 5.6 Operation counters
 
@@ -825,14 +875,14 @@ Each use is named in the module header as `Pattern: <name>` (STD-PAT-00).
 | State (STD-PAT-04) | Probe run (`idle`, `running`, `done`, `failed`) and graphics state (`ok`, `software`, `blocked`) as unions with a pure `transition` function | Illegal combinations cannot be represented | Overlay visibility is a flag |
 | Observer (STD-PAT-05) | The `settings:changed` event; store subscriptions | Many readers, one writer | Never inside a kernel |
 | Arena (STD-PAT-09) | Per-worker scratch arena; the frame ring | No allocation in measured loops | Not for interface objects |
-| Builder (STD-PAT-14) | `aHardwareProfile()`, `aBenchResult()` in `@scope/domain/testing` | Short tests | Never in production code |
+| Builder (STD-PAT-14) | `aHardwareProfile()`, `aBenchResult()` in `@miltiadis/domain/testing` | Short tests | Never in production code |
 | Command, Memento, event sourcing, structure-of-arrays, double buffer | Not at M0 | Nothing is undoable or simulated yet | They arrive at M3, M7 and M8 |
 
 ---
 
 ## 7. Interfaces
 
-### 7.1 `@scope/domain`
+### 7.1 `@miltiadis/domain`
 
 ```ts
 export type Brand<T, B extends string> = T & { readonly __brand: B };
@@ -858,9 +908,9 @@ export interface Settings {
 }
 ```
 
-Sub-path `@scope/domain/testing`: `seededInts(seed)`, `installThrowingMath()`, the builders, `createMemorySettings()`.
+Sub-path `@miltiadis/domain/testing`: `seededInts(seed)`, `installThrowingMath()`, the builders, `createMemorySettings()`.
 
-### 7.2 `@scope/terrain/kernels`
+### 7.2 `@miltiadis/terrain/kernels`
 
 ```ts
 export const SPIKE_LAYOUT: { readonly pages: 128; readonly headerOffset: 0x100000; /* ... section 3.8 */ };
@@ -879,7 +929,7 @@ export interface SelfTestResult { readonly ok: boolean; readonly failedStep: 'ch
 export function runSelfTest(k: KernelInstance): SelfTestResult;
 ```
 
-`@scope/sim` exports `createWasmHasherFactory(k: KernelInstance): HasherFactory`.
+`@miltiadis/sim` exports `createWasmHasherFactory(k: KernelInstance): HasherFactory`.
 
 ### 7.3 Wasm exports (`crates/kernels-wasm/abi.json`, ABI version 1)
 
@@ -996,16 +1046,21 @@ M1 extends this interface with sources and layers. Nothing outside `shared/map-a
 
 | Command | Does |
 |---|---|
-| `pnpm check` | In order: format check; `tsc --build`; ESLint; Steiger; `cargo fmt --check`; `cargo clippy -- -D warnings`; `cargo deny check`; `pnpm kernels:build`; `cargo test`; Vitest (unit, property, parity, lint fixtures, type tests); documentation checks; licence report; counter gates. The same steps run in CI (STD-REPO-04) |
+| `pnpm check` | In order: format check; `tsc --build`; ESLint; Steiger; `cargo fmt --check`; `cargo clippy -- -D warnings`; `cargo deny check`; `pnpm kernels:build`; `cargo test`; Vitest (unit, property, parity, lint fixtures, type tests); documentation checks; `tools tokens --check`; workflow lint; fixture lock check; test-budget gate; licence report; counter gates. The same steps run in CI, split into parallel jobs (section 11.6; STD-REPO-04) |
+| `pnpm check:changed` | The local tier (`test-strategy.md` section 5; review D8). Format check and ESLint on changed files; `tsc --build` (incremental); `vitest run --changed` against the merge base, which runs the unit, property (100 runs, fixed seed) and contract tests of the changed packages and their dependants; `cargo clippy` and `cargo test` only when `crates/` changed; `tools tokens --check` only when `tokens.json` changed. Budget 90 s on the reference machine. The Stop hook runs it; it never replaces `pnpm check` before a push |
 | `pnpm kernels:build` | `cargo build --release --locked --offline --target wasm32-unknown-unknown`, module checks, ABI generation, copy into `packages/terrain/dist/kernels/` |
 | `pnpm dev`, `pnpm build` | electron-vite development server; production build of main, preload, renderer and workers |
 | `pnpm package`, `pnpm package:e2e` | Thin installer and unpacked folder, release flavour or end-to-end flavour |
 | `pnpm test:e2e --project=mouse\|touch`, `pnpm test:spikes` | Playwright against the end-to-end flavour; the spike suite writes the spike report |
-| `pnpm bench [filter]`, `pnpm bench:gate` | Section 5.5 |
+| `pnpm bench [filter] [--ref]`, `pnpm bench:gate [--ref]` | Section 5.5; the two gate modes of section 4.8 |
+| `pnpm spike <id>` | Runs one spike through the small launcher of T13 (S-01 to S-03 before Playwright exists) and writes its per-system record (section 3.10) |
 | `pnpm tools probe:report <file>` | Markdown report and the restated budget table |
 | `pnpm tools offline <artefact>` | Zero-request test (section 10.6) |
 | `pnpm tools licences`, `docs:index`, `docs:check`, `release:check-fuses <artefact>`, `release:smoke <artefact>` | Licence report; documentation index and link checks; fuse read-back; smoke start that waits for `READY` |
 | `pnpm golden:update` | The only way a golden file changes (STD-TEST-06) |
+| `pnpm tools tokens [--check]` | Generates `tokens.css` and `tokens.ts` from `docs/design/tokens/tokens.json`; `--check` fails on stale output (T31) |
+| `pnpm tools test-budget`, `fixtures:check` | Test counts and total seconds against `tests/budget.json`; every committed fixture listed in `fixtures.lock.json` with its hash (shared decisions 6.4) |
+| `pnpm tools workflow-lint`, `ci-times [--runs 10]` | The public-repository workflow rules; p50 and p95 wall time per tier and per job over the last runs (section 11.6) |
 
 ---
 
@@ -1018,16 +1073,30 @@ M1 extends this interface with sources and layers. Nothing outside `shared/map-a
 | Map shell | `pages/plan`, `widgets/map-canvas`, `app/map-host` | One MapLibre canvas with an empty style (background colour only) | Always |
 | Performance overlay | `widgets/perf-overlay` | Frame p50, p95, p99 and count over 16.7 ms; cross-origin isolation; graphics class; WebGPU status; active kernel set and self-test result; counter slots. Later milestones add rows | `Ctrl+Alt+P`, or a switch in the dialog; persisted as `dev.overlay.visible` |
 | About and diagnostics | `widgets/diagnostics-panel` | Build manifest (version, commit, kernel hash, fuses), runtime versions, "Run hardware probe" with progress and a summary of the result, "Export diagnostics" | `Ctrl+Alt+D`, or a tap on the version label |
-| Software-graphics warning | `app/map-host` | A dismissible banner: the map runs without hardware acceleration and will be slow | Graphics class `software` |
-| No-graphics message | `app/map-host` | A blocking message in place of the map, naming the requirement (hardware WebGL2) and offering "Export diagnostics" | Graphics class `none` |
+| Software-graphics warning | `app/map-host` | A dismissible `Callout` (tone `warning`, `role="status"`): the map runs without hardware acceleration and will be slow | Graphics class `software` |
+| No-graphics message | `app/map-host` | A blocking `Callout` (tone `danger`, `role="alert"`) in place of the map, naming the requirement (hardware WebGL2) and offering "Export diagnostics" | Graphics class `none` |
 
-**Base components** (`shared/ui`): `Button`, `IconButton`, `Dialog`, `Banner`, `Switch`, `ProgressBar`, `VisuallyHidden`. Every interactive element is at least 44 by 44 CSS pixels through one token, `--size-target-min` (STD-A11Y-02). Styling is CSS Modules with custom-property tokens in `app/styles/tokens.css`; no inline styles, because the policy has no `'unsafe-inline'`.
+**Base components** (`shared/ui`), built on React Aria Components for behaviour, with our own tokens and CSS Modules for the look (shared decisions 2.11 and 3.8; review U1, D6). Each is our own source, one folder per component, following the design-system guideline of the same name in `docs/design/design-system/`.
+
+| Component | React Aria part | Note |
+|---|---|---|
+| `Button` | `Button` | Press by mouse, keyboard and touch through `usePress` |
+| `IconButton` | `Button` with `aria-label` | Shows a visible text label on touch input; no tooltip is relied on (shared decisions 6.3) |
+| `Dialog` | `Modal`, `Dialog`, `Heading` | Focus trap and restore; closes by `Esc`, its close button and a tap outside (`isDismissable`) |
+| `Callout` | none (hand-built, `role="note"`, `"status"` or `"alert"`) | The design-system name; replaces the plan's earlier `Banner` |
+| `Switch` | `Switch` | The overlay switch |
+| `ProgressBar` | `ProgressBar` | Probe progress. Not in the design system yet; T16 adds its guideline to the design-system list, because `Meter` shows a value in a range, not progress (review U6) |
+| `VisuallyHidden` | `VisuallyHidden` | |
+
+`Popover` is used only by spike S-11 at M0. Context menus at M1 use `MenuTrigger trigger="contextMenu"` (mouse, keyboard and long press). Tree and grid stay on TanStack Virtual with hand-built roles (shared decisions 2.11). Every interactive element is at least 44 by 44 CSS pixels through one token, `--size-target-min` (STD-A11Y-02). Styling is CSS Modules with custom-property tokens in `app/styles/tokens.css`; no inline style attributes in our code, because the policy has no `'unsafe-inline'`. React Aria's own inline styles are set through the style object and are allowed; the `<style>` element that `usePress` injects is the one known conflict, and spike S-11 settles it.
+
+**Tokens and fonts** (shared decisions 3.8; review U2, U10). One token source, `docs/design/tokens/tokens.json` in the Design Tokens Community Group format, with a primitive layer (raw colours, sizes, durations) and a semantic layer (`surface`, `accent`, `line-control`, `switch-off`, ...) that refers to it. The dark theme is filled now; the day theme (M3) and the dimmed night map style (M2) are named, empty slots (shared decision 2.10), so a theme is a data change. `pnpm tools tokens` writes `app/styles/tokens.css` (custom properties per theme under `[data-theme]`, type styles as custom properties, not global classes) and `shared/ui/tokens.ts` (typed values for MapLibre styles, canvas and print, which cannot read custom properties). Both files start with a `GENERATED:` line, and `--check` fails CI when either is stale. `docs/design/design-system/tokens.py` loads the same JSON, so the design generators and the app read one file. Inter (variable) and JetBrains Mono are bundled as WOFF2 under `app/styles/fonts/` (the policy allows `font-src 'self'` only). JetBrains Mono has no Greek Extended glyphs, so the monospace stack is `JetBrains Mono, Inter` and Greek text in monospace falls back to Inter.
 
 **State** (STD-REACT-03, -04; PERF-UI-01). Zustand 5.1.0 vanilla stores, read with `useSyncExternalStore` through selectors: `settingsStore` (`shared/config`, filled from the `Settings` adapter and updated on `settings:changed`), `graphicsStore` (`app/map-host/model`), `probeStore` (`widgets/diagnostics-panel/model`, the state machine of section 6). The overlay's numbers are not in any store: one animation-frame callback in `shared/perf` reads the frame ring and counter block and writes text nodes. No component uses `useMemo`, `useCallback` or `React.memo` (STD-REACT-02).
 
-**Mouse and touch.** On the empty map: drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom (MapLibre's handlers through the adapter). The full gesture set, the long-press menu and the measuring tools are M1. Nothing is shown on hover only. Both developer surfaces open by keyboard and by a tap; the dialog closes by `Esc`, by its close button and by a tap outside it.
+**Mouse and touch.** The input contract of shared decisions 6.3 applies from M0 (review U11): the map region sets `touch-action: none` and pans and pinches through MapLibre's handlers; page visual zoom is locked; Chromium's own long-press menu and text selection are off outside text fields; a device with any touch point is treated as touch-capable; the minimum window is 1280 by 720 CSS pixels. On the empty map: drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom (MapLibre's handlers through the adapter). Spike S-06 proves long press at M0; the long-press menu itself, the full gesture set and the measuring tools are M1. Nothing is shown on hover only. Both developer surfaces open by keyboard and by a tap; the dialog closes by `Esc`, by its close button and by a tap outside it.
 
-**Languages.** i18next 27.2.11 and react-i18next 18.0.3 with the ICU plugin (pinned at task T19 after the peer-range check of spike S-19). Resources are imported JSON; no HTTP back end is installed. Keys are typed from the `en` files, so a wrong key is a compile error (STD-I18N-02). The `lang` attribute of the document follows `ui.locale`. Numbers and dates in the interface use cached `Intl` formatters in `shared/lib`; engines never format (STD-I18N-05). A lint rule (`i18next/no-literal-string`, pinned at T19) fails on a literal string in JSX.
+**Languages.** i18next 27.2.11 and react-i18next 18.0.3 with the ICU plugin (pinned at task T19 after the peer-range check of spike S-19). Resources are imported JSON; no HTTP back end is installed. Keys are typed from the `en` files, so a wrong key is a compile error (STD-I18N-02). The `lang` attribute of the document follows `ui.locale`. Numbers and dates in the interface use cached `Intl` formatters in `shared/lib`; engines never format (STD-I18N-05). A lint rule (`i18next/no-literal-string`, pinned at T19) fails on a literal string in JSX. One unit test reads every locale file and checks that each character has a glyph in Inter, and each character of a monospace role has one in the stack `JetBrains Mono, Inter`; it names the first missing character and its file (review U10). Text in a language other than the interface's carries its own `lang` attribute (shared decisions 3.8; enforced from M3).
 
 **Accessibility** (STD-A11Y-01 to -03). Target: WCAG 2.2 level AA with the enhanced target size. The dialog traps focus, restores it on close and has a labelled title. The map container has `role="application"` and a translated label. The overlay is `aria-hidden`, because it is a developer display that changes four times a second. The blocking message is an `alert`. Colour pairs in the tokens meet 4.5:1. `prefers-reduced-motion` turns off the scripted pan easing outside benchmarks. The end-to-end suite runs axe-core on the shell and on the dialog.
 
@@ -1092,7 +1161,7 @@ The rule rejects any other upper-case word followed by a colon at the start of a
 
 ### 9.3 Templates, in full
 
-**Root `AGENTS.md`.**
+**Root `AGENTS.md`.** The file exists before M0: the pre-M0 pull request created it with the session routine and the delivery rules (review D16). T01 extends it with the sections below and keeps what is there; where the two overlap, the existing text is kept and the section below is merged into it.
 
 ```md
 # Instructions for coding agents (repository root)
@@ -1102,7 +1171,9 @@ It is a planning and analysis aid. Do not describe it or its features as a game.
 
 ## Commands (run from the repository root)
 - Everything a pull request needs: `pnpm check`
-- One package's tests: `pnpm --filter @scope/<package> test`
+- Fast local check of what changed (run by the Stop hook): `pnpm check:changed`
+- Set up a new machine or agent environment: `bash ci/setup.sh`
+- One package's tests: `pnpm --filter @miltiadis/<package> test`
 - Rust kernels: `pnpm kernels:build` (needs the toolchain in `rust-toolchain.toml`)
 - End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`
@@ -1149,7 +1220,7 @@ It is a planning and analysis aid. Do not describe it or its features as a game.
 **Package `README.md`** (at most 60 lines, STD-CMT-16):
 
 ```md
-# @scope/<package>
+# @miltiadis/<package>
 <One sentence: what it is for.>
 
 ## Runs in
@@ -1293,13 +1364,13 @@ pub unsafe extern "C" fn sk_sha256_compress(ctx: u32, state: u32, data: u32, n_b
 
 | Records | Content |
 |---|---|
-| ADR-0001 to ADR-0016 | One per design decision DR-1 to DR-16, same number, each with its Confirmation line (STD-REPO-03). The texts come from the design proposal, which this plan's sources quote only in part (open question 7) |
-| ADR-0017 to ADR-0026 | One per amendment PA-1 to PA-10, in order, status `accepted` or `rejected` as the owner decided |
+| ADR-0001 to ADR-0016 | One per design decision DR-1 to DR-16, same number, status `accepted`, each with its Confirmation line (STD-REPO-03). The texts come from `docs/decisions/sources/design-proposal-2026-12-09.md`, the exported design proposal the owner approved on 9 December 2026 (review D5). Where a later shared decision differs (for example DR-14, replaced by Rust kernels from day one), the record says so and points at the superseding record |
+| ADR-0017 to ADR-0026 | One per amendment PA-1 to PA-10, in order, all `accepted` (owner, 9 December 2026), from `docs/decisions/sources/amendments-PA-1-to-PA-10.md`: the amendment id and title, "Accepted, 9 December 2026, owner", and a pointer to the build-plan section (shared decision 2.11) |
 | ADR-0027 | Compute policy: the CPU is the target; Rust leaf kernels in one Wasm module with a raw interface over one shared memory; WebGPU optional and display-only; minimum graphics is hardware WebGL2. Supersedes the "TypeScript first" part of ADR-0014 |
 | ADR-0028 | Catalogue database: `node:sqlite` behind `SqlDriver`, one worker thread in main, files stay the truth |
 | ADR-0029 | Comment and documentation standard: two channels, the tag vocabulary, `AGENTS.md` with `CLAUDE.md` imports |
 | ADR-0030 | Security shell: one origin `app://bundle`, the policy of section 4.6, fuses, two build flavours that differ by one fuse |
-| ADR-0031 | Toolchain and conventions: TypeScript 7 to compile and 6 for lint (dated, to be superseded when typescript-eslint supports the new API), ICU messages, Zustand vanilla stores, React Compiler, SHA-256 behind the `Hasher` port |
+| ADR-0031 | Toolchain and conventions: TypeScript 7 to compile and 6 for lint (dated, to be superseded when typescript-eslint supports the new API), ICU messages, Zustand vanilla stores, React Compiler, React Aria Components for UI behaviour, SHA-256 behind the `Hasher` port, the release-age rule with the real pins of M0 (shared decisions 6.1) |
 
 A spike whose fallback is taken gets its own record, numbered when it merges. M3's plan already uses ADR-0032, so M0 keeps to 0031 and below; later numbers are allocated in merge order.
 
@@ -1318,6 +1389,8 @@ A spike whose fallback is taken gets its own record, numbered when it merges. M3
 Test names are sentences (STD-TEST-03). Unit, property, golden and parity tests get no retries; end-to-end tests get one in CI (STD-TEST-11). The build plan lists no property tests for M0; the four in section 10.1 are additions.
 
 **Test allowance** (`test-strategy.md` section 7): up to 120 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The specs in 10.5 are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
+**Test layout and fixtures.** Unit and property tests sit beside their code; end-to-end and spike suites under `packages/app/e2e/`; lint fixtures under `packages/tools/eslint-plugin-local/fixtures/`. `tests/budget.json` holds the ceilings and the total seconds per layer and per tier (`test-strategy.md` Rule 4; review D15). Fixtures follow shared decisions 6.4 (review A12): small fixtures, under 1 MB each, are committed from their source bytes, never from the project-folder copies, whose image and SVG files carry an added C2PA manifest; each is listed in `tests/fixtures.lock.json` (path, bytes, SHA-256, URL, licence, tier), and `pnpm tools fixtures:check` fails on an unlisted file or a wrong hash. Large fixtures are never committed; `pnpm fixtures:fetch` (M1) downloads them by URL and hash, and only the nightly, milestone and benchmark tiers use them, so pull-request CI stays offline. Every M0 fixture is code-built or a small committed file; none is fetched.
 
 ### 10.1 Unit, contract and property tests
 
@@ -1338,7 +1411,7 @@ Test names are sentences (STD-TEST-03). Unit, property, golden and parity tests 
 | Type tests | Brands do not mix; `SettingValue<K>` follows the key; `IpcReply` infers the response (STD-TEST-17) |
 | Documentation checks | A link to a missing record fails; a package without `README.md`, `AGENTS.md` or `CLAUDE.md` fails; a stale `docs/INDEX.md` fails |
 
-Coverage from M0 follows `test-strategy.md` change C3, which replaces the STD-TEST-09 floors: hot paths gate on mutation score (80 % target, fail under 70 %, STD-TEST-08) and on coverage of changed lines; package coverage is a report, with a safety floor of 80 % lines on `domain`, `terrain` and `sim`.
+Coverage from M0 follows `test-strategy.md` change C3, which replaces the STD-TEST-09 floors: hot paths gate on mutation score (80 % target, fail under 70 %, STD-TEST-08) and on coverage of changed lines; package coverage is a report, with a safety floor of 80 % lines on `domain`, `terrain` and `sim`. Mutation testing uses Stryker with its Vitest runner, pinned at T25 under the release-age rule (10.1.1 was current on 10 December 2026). Spike S-21 proves that runner with Vitest 5 before anything depends on it; if it fails, the T30 redundancy report uses the fallback of S-21 and says so (review D13).
 
 ### 10.2 Language tests
 
@@ -1370,21 +1443,23 @@ Parity (WASM-24): `sha256.parity.test.ts` runs 1,000 seeded inputs of 0 to 8,191
 
 `pnpm test:spikes` runs these against the end-to-end flavour on both systems and writes the spike report (section 3.10). Each has a pass criterion and a fallback; a fallback taken is recorded in a decision record.
 
-After M0 the spikes are not kept as permanent tests (`test-strategy.md` C7). S-01, S-02, S-04, S-08, S-11, S-12, S-17 and S-18 become **platform canaries**: they run nightly, on `main` and the milestone pull request, and on any Electron, Node or Rust upgrade, and count against the 8 canaries of the test budget. The other twelve are answered once in the spike report, their answer is recorded in a decision record, and they are deleted.
+After M0 the spikes are not kept as permanent tests (`test-strategy.md` C7). S-01, S-02, S-04, S-08, S-11, S-12, S-17 and S-18 become **platform canaries**: they run nightly, on `main` and the milestone pull request, and on any Electron, Node or Rust upgrade, and count against the 8 canaries of the test budget. The other thirteen (S-21 included) are answered once in the spike report, their answer is recorded in a decision record, and they are deleted.
+
+**When the spikes run.** S-01 and S-03 run at T13 and S-02 at T16 (review part D, no-regret list), because they need only the scheme handler, a page and one or two workers. Until Playwright arrives at T18 they run through `pnpm spike <id>`, a small launcher that starts the development build with a spike page, waits for the page's result and writes the per-system record of section 3.10, on both systems in CI. T18 wraps the same pages in the Playwright spike suite without changing their criteria. Their answers, which shape M2, M7 and M13, so arrive in the second week instead of the fifth. S-21 runs in Node at T25, outside `pnpm test:spikes`.
 
 | Id | Proves | Pass criterion | Fallback |
 |---|---|---|---|
 | S-01 | Isolation under `app://` (PA-2) | `crossOriginIsolated` is true in the window and in a worker; `SharedArrayBuffer` constructs in both | `app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer')` [U]. Cost: isolated-only APIs such as `measureUserAgentSpecificMemory` are lost. If that also fails, serve from a loopback HTTP server bound to 127.0.0.1 with the same headers (a larger security review) |
 | S-02 | Shared memory between window, worker and a second worker | A `WebAssembly.Memory` posted to two workers; `Atomics.add` from both sums exactly; `Atomics.wait` works in a worker | Plain `SharedArrayBuffer` for data plus one copy into each instance's memory (kernel speed is lost; decide with the owner) |
-| S-03 | Ranged reads through `app://` | 200 seeded ranges return 206 with correct bytes; p95 recorded | One file per tile (build plan), or a `MessagePort` stream from main |
+| S-03 | Ranged reads through `app://` | 200 seeded ranges return 206 with correct bytes; p95 recorded. Also recorded, not gated: the same reads through `protocol.registerSource()`, experimental in Electron 45, which serves a scheme from disk without a JavaScript handler | One file per tile (build plan), or a `MessagePort` stream from main |
 | S-04 | `worker_threads` inside a utility process | 3 threads attach to one shared Wasm memory, pass the self-test and exit cleanly | One utility process per batch worker, each with its own terrain copy (memory cost; restate the batch plan) |
 | S-05 | Buffer ceiling and behaviour at the limit | Largest single, largest total and largest Wasm memory recorded; the limit is an exception. On Windows, the commit question of WASM-14 is answered | A crash at the limit: the app never allocates above 75 % of the recorded size. Commit charged on reserve: size the arena at the probe's cap (already the plan) |
-| S-06 | Touch injection | `Input.dispatchTouchEvent` through a DevTools protocol session pans the map by the dragged distance within 2 pixels; a two-finger pinch changes zoom | (a) `webContents.debugger.sendCommand` from the test's main-process handle; (b) synthetic `TouchEvent` and `PointerEvent` objects dispatched in the page, which test our handlers but not Chromium's gesture pipeline |
+| S-06 | Touch injection, and the input contract (shared decisions 6.3) | `Input.dispatchTouchEvent` through a DevTools protocol session pans the map by the dragged distance within 2 pixels; a two-finger pinch changes zoom; a React Aria `Button` fires `onPress` once on a tap; a long press of 800 ms on a test element with `MenuTrigger trigger="contextMenu"` opens its menu, and Chromium shows neither its own context menu nor a text selection (review U11) | (a) `webContents.debugger.sendCommand` from the test's main-process handle; (b) synthetic `TouchEvent` and `PointerEvent` objects dispatched in the page, which test our handlers but not Chromium's gesture pipeline |
 | S-07 | The shared-memory module builds on stable Rust 1.100.1 | `+atomics` build succeeds on both systems; imports are exactly `env.memory`, shared; a memory with a smaller maximum than the declared one is accepted | Target `wasm32-wasip1-threads` (WASM-05 option B). Never nightly |
 | S-08 | Private stacks (WASM-13) | 3 workers x 10,000 rounds of `tk_stack_probe` at depth 24: zero mismatches, canaries intact. Control run with the stack pointer left unset: mismatches above zero, which proves the test can see the fault | None is acceptable: without this the design does not hold. Escalate; interim is one Wasm worker at a time |
 | S-09 | Wasm loading in the renderer | `compileStreaming` through `app://` succeeds under the policy; the module posted to a Web Worker instantiates there | `WebAssembly.compile` on fetched bytes; compile once per worker (milliseconds, WASM-51) |
 | S-10 | Positional file read into the shared memory on Node 24 | `FileHandle.read` into a view of the Wasm memory returns the right bytes in the utility process | Read into a private buffer and copy (one extra copy of compressed bytes) |
-| S-11 | MapLibre 6, React and Zod under the strict policy | Empty map renders with `worker-src 'self'` and `style-src 'self'`; zero `csp.violation` records; Zod parses in `jitless` mode | Add the narrowest source proven necessary (for example `blob:` in `worker-src`), recorded in ADR-0030's successor. Never `'unsafe-eval'` and never inline script |
+| S-11 | MapLibre 6, React, React Aria and Zod under the strict policy | Empty map renders with `worker-src 'self'` and `style-src 'self'`; Zod parses in `jitless` mode; a React Aria `Dialog` in a `Modal` and a `Popover` open, trap and restore focus, and close by `Esc`, in the React Compiler build; the `<style>` element that `usePress` injects is either not created or not needed; zero `csp.violation` records in the whole run (review U1, D6) | Add the narrowest source proven necessary (for example `blob:` in `worker-src`), recorded in ADR-0030's successor. Never `'unsafe-eval'`, never `'unsafe-inline'` and never inline script. For the `usePress` style element, in order: (a) put its rule in our own stylesheet and add the SHA-256 hash of the element's exact text to `style-src` (CSP hash source), with a test that recomputes the hash from the pinned library version; (b) a recorded pnpm patch that removes the injection, with the rule in our stylesheet |
 | S-12 | `node:sqlite` (DB-13) | The six points of DB-13 in main, the database thread, the utility process and a thread inside it, in the packaged app with fuses set; versions recorded | better-sqlite3 13.x behind the same port (DB-11) |
 | S-13 | Code cache for `app://` | First, second and third cold start recorded; the third is not slower than the first | None needed. If no gain is seen, record it and keep the flags |
 | S-14 | WebGPU probe | A valid `GpuProbe` on both systems; a software adapter is reported as `unavailable` with reason `software-adapter` | The record is `unavailable`; nothing depends on it before M5 |
@@ -1394,6 +1469,7 @@ After M0 the spikes are not kept as permanent tests (`test-strategy.md` C7). S-0
 | S-18 | Offline observation and offline build | The Chromium network log shows no DNS query and no socket outside loopback during a 60 s session; the Linux run inside an empty network namespace reaches `READY`; `pnpm install --offline` and `cargo build --offline` succeed with the network off; `cargo deny` runs against a vendored advisory database | Windows firewall rule with drop logging (`windows-audit.ps1`) if the network log is unavailable in a release build; advisories checked in a separate, networked, non-blocking job |
 | S-19 | ICU messages | The ICU plugin accepts i18next 27.2.11; the three Greek expectations of section 10.2 hold | `intl-messageformat` behind the same `shared/i18n` wrapper; message files are unchanged |
 | S-20 | Mechanical module checks (WASM-22) | The check rejects a deliberately wrong module of each kind: an extra import, a missing export, a relaxed-SIMD instruction | Our own section parser in `check-module.ts` (imports, exports, a scan for the relaxed-SIMD opcode range) if no pinned validator can restrict features |
+| S-21 | Stryker's Vitest runner with Vitest 5 (R1 section 11: not verified) | The pinned Stryker and its Vitest runner run on `domain` with Vitest 5 and per-test coverage; a planted surviving mutant is reported as `Survived`; the report lists, per mutant, the tests that cover it; a run on `domain` finishes within 10 minutes on the CI Linux runner | Per-test coverage with Vitest: each test of a hot path runs alone with V8 coverage, and the redundancy report flags a test that covers no line of the code it names and two tests with identical covered lines. Weaker than mutants (it cannot show that a test can fail), and the report says so. The mutation-score gate of `test-strategy.md` C3 is not dropped: a failed S-21 goes to the owner at stop A with the options found (another Stryker version that works, or a runner change) |
 
 ### 10.5 End-to-end, by mouse and by touch
 
@@ -1405,7 +1481,7 @@ M0 has three journeys (owner decision, 10 December 2026: the five earlier specs 
 |---|---|
 | `startup.journey` | Launch 1, Linux CI without the SwiftShader switch: the blocking graphics message. Launch 2, with the switch: the warning banner; the window opens with a map canvas of non-zero size; `crossOriginIsolated` is true in the window and in a worker; `csp.violation` and `net.blocked` counts are zero; `READY <ms>` is printed; axe-core finds no violation; the overlay toggles by key and by the switch. Launch 3: the overlay setting survived the restart |
 | `map-input.journey` | Mouse: a 200-pixel drag to the right lowers the centre longitude; arrow keys pan. Touch: a touch drag does the same (the build plan's test); a pinch changes zoom |
-| `diagnostics.journey` | The dialog opens by `Ctrl+Alt+D` and by a tap on the version label; the probe runs in quick mode (buffers capped at 512 MiB on CI) and its profile passes the schema; the export writes a zip with the listed entries; axe-core passes |
+| `diagnostics.journey` | The dialog opens by `Ctrl+Alt+D` and by a tap on the version label; the probe runs in quick mode (buffers capped at 512 MiB on CI, kernel probe loops 2 s each, no sustained run) and its profile passes the schema; the export writes a zip with the listed entries; axe-core passes |
 
 ### 10.6 Offline zero-request test
 
@@ -1446,13 +1522,17 @@ Every budget of section 5.1 has a case in the registry. The baseline `baselines/
 
 Files from other machines are not opened at M0, so STD-SEC-09 starts to bite at M1.
 
+**Electron 45 facts that bind M0** (Electron 45.0 release notes, read by the foundation review on 10 December 2026). Sandboxed preloads no longer have `Buffer`, `events` or `timers`: the preload uses only `contextBridge` and `ipcRenderer`, passes bytes as `Uint8Array`, and the preload unit test fails if it imports any of the three. Files inside the ASAR archive open only through `fs`: the kernel module is read with `fs` in main and the utility process, and S-17 confirms the read with no temporary extraction.
+
 ### 11.2 Fuses and build flavours
 
 Release flavour: `runAsNode` off; `enableNodeOptionsEnvironmentVariable` off; `enableNodeCliInspectArguments` off; `enableEmbeddedAsarIntegrityValidation` on; `onlyLoadAppFromAsar` on; `grantFileProtocolExtraPrivileges` off; `enableCookieEncryption` on; `loadBrowserProcessSpecificV8Snapshot` off; `wasmTrapHandlers` on (STD-SEC-10). The end-to-end flavour turns `enableNodeCliInspectArguments` on and changes nothing else. `devTools` is false in both. ASAR integrity is not checked on Linux; the release notes say so (R1 finding 2). The thin installer is NSIS for Windows x64 and AppImage for Linux x64 from electron-builder 26.18.0; final formats are an M14 decision (open question 8).
 
 ### 11.3 pnpm hardening
 
-`pnpm-workspace.yaml` carries the settings of STD-DEP-01 exactly: `minimumReleaseAge: 10080`, `blockExoticSubdeps: true`, `strictDepBuilds: true`, `allowBuilds: { electron: true }`, `trustPolicy: no-downgrade`, `savePrefix: ''`. Also: `packageManager: pnpm@12.28.0` in `package.json`; one catalog so each dependency has one version; `--frozen-lockfile` in CI; internal packages are `workspace:*` with an `exports` map that lists every entry point. Each new dependency has an admission note in its pull request (STD-DEP-03). `domain`, `terrain` and `sim` have no run-time dependency except Zod in `domain`.
+`pnpm-workspace.yaml` carries the settings of STD-DEP-01 exactly: `minimumReleaseAge: 10080`, `blockExoticSubdeps: true`, `strictDepBuilds: true`, `allowBuilds: { electron: true }`, `trustPolicy: no-downgrade`, `savePrefix: ''`. Also: `packageManager: pnpm@12.28.0` in `package.json`; one catalog so each dependency has one version; `--frozen-lockfile` in CI; internal packages are `workspace:*` with an `exports` map that lists every entry point. Each new dependency has an admission note in its pull request (STD-DEP-03).
+
+**Release-age rule** (shared decisions 6.1; review D10). Each dependency is pinned to its newest version that is at least 7 days old on the day of the task that adds it; `minimumReleaseAge` enforces the same rule at install. No exclusions. Several versions in the verified table were younger than 7 days on 10 December 2026 (for example Electron 45.7.0, Vite 8.4.2, typescript-eslint 8.75.0, MapLibre 6.21.0, i18next 27.2.11), so the real pin may be one patch or minor release older than the table; the task's evidence and ADR-0031 record every real pin and the date it was chosen. `domain`, `terrain` and `sim` have no run-time dependency except Zod in `domain`.
 
 ### 11.4 Cargo supply chain
 
@@ -1460,50 +1540,97 @@ Release flavour: `runAsNode` off; `enableNodeOptionsEnvironmentVariable` off; `e
 
 ### 11.5 Licence report and offline build
 
-`pnpm tools licences` merges the pnpm licence list with cargo-about 0.9.3 output, fails on any licence outside the allow-list, and writes `THIRD-PARTY-NOTICES.txt`, which the installer ships (STD-DEP-04). The software bill of materials (STD-DEP-05) is M14 work. One CI job proves the offline build (STD-DEP-02): it restores the archived pnpm store and the mirrored Electron and electron-builder binaries, then runs `pnpm install --offline --frozen-lockfile`, `pnpm kernels:build` and `pnpm package` with the network off (on Linux, inside an empty network namespace). CI actions are pinned by commit hash and tokens are read-only (STD-REPO-04).
+`pnpm tools licences` merges the pnpm licence list with cargo-about 0.9.3 output, fails on any licence outside the allow-list, and writes `THIRD-PARTY-NOTICES.txt`, which the installer ships (STD-DEP-04). The lists are those of shared decision 2.10: shipped code uses the STD-DEP-04 list plus `Zlib`; development-only tools may also use the licences named in `tools/licences/dev-allow.json` and never reach the installer; fonts use OFL-1.1 with their notices shipped.
+
+Admission notes added by the review: `react-aria-components` and its `@react-aria/*`, `@react-stately/*` and `@internationalized/*` packages are Apache-2.0, inside the shipped list (to be confirmed from the lockfile at T16, with every transitive licence in the report). Inter and JetBrains Mono are OFL-1.1, shipped with their notices from T19. Stryker and its Vitest runner are development-only (T25). The software bill of materials (STD-DEP-05) is M14 work. One CI job proves the offline build (STD-DEP-02): it restores the archived pnpm store and the mirrored Electron and electron-builder binaries, then runs `pnpm install --offline --frozen-lockfile`, `pnpm kernels:build` and `pnpm package` with the network off (on Linux, inside an empty network namespace). CI actions are pinned by commit hash and tokens are read-only (STD-REPO-04).
+
+### 11.6 Continuous integration (review D2, D3)
+
+GitHub Actions on GitHub-hosted runners in the public repository (shared decision 2.10). Workflows live in `.github/workflows/`; `ci/` holds `setup.sh`, the pinned tool versions, the container digest and checksums. T02 writes the workflows and the static jobs; each later task adds its own job to the graph below in the same commit as the code it checks.
+
+**Runners** (shared decision 2.10). Linux jobs run on `ubuntu-24.04` inside an `ubuntu:22.04` container pinned by digest (`ci/images.json`), so the Linux floor of decision 2.9 is kept after the `ubuntu-22.04` runner image is removed on 17 April 2027. Windows jobs run on `windows-2022`. Never a `-latest` label. A digest or image change is its own pull request that says why. The container starts bare: `ci/setup.sh` installs the pinned Node versions, pnpm (from `packageManager`), rustup with `rust-toolchain.toml`, and the system libraries Electron and Xvfb need from `ci/apt-packages.txt`. The runner size (CPU count and memory) is read at T02 and recorded in the T02 evidence; the arithmetic below assumes at least 2 cores per job [U].
+
+**`ci/setup.sh`** (T01; review D16). One script for CI and for agent environments, run under bash on both systems (Git Bash on Windows). It installs or checks each pinned tool, prints the versions, exits non-zero on a mismatch, and installs the local commit hook that runs commitlint. Running it twice changes nothing.
+
+**Triggers and tiers.**
+
+| Event | Tier | Runs |
+|---|---|---|
+| Push to `milestone/**` | Pull-request tier, the 10-minute tier (`test-strategy.md` section 5) | Every task push. A `concurrency` group per branch cancels a superseded run. These runs report the required checks on the pull request's head commit |
+| `pull_request` to `main` | Pull-request tier, only for pull requests from forks, after the owner approves the run | Same jobs, read-only token, no secrets. A branch of this repository is not tested twice |
+| Label `ci:full` on the pull request, or `workflow_dispatch` with `tier: full` | Full tier, 25 minutes | At every review stop and before a milestone pull request merges: everything on the pull-request tier plus the full digest matrix, every journey by mouse and by touch on both systems, the platform canaries, installers |
+| Push to `main` | Full tier, plus `ci-ratio` against the first parent and the offline build job | After every merge |
+| Schedule, nightly (02:00 UTC) | Nightly | Fresh property seeds at 10,000 runs, Stryker incremental, full journeys on Windows, platform canaries, `ci-ratio` against the previous nightly, the offline build job, the quick-mode probe on the Linux runner (section 4.9), large fixtures through `pnpm fixtures:fetch` from M1 |
+| Schedule, weekly (Sunday 03:00 UTC) | Weekly | Full Stryker on the hot paths, the redundancy report, the 20 slowest tests, the networked `cargo deny` advisories job (S-18) |
+
+The engine path filter of `test-strategy.md` section 5 adds the full digest matrix to a pull-request-tier run when engine paths, schemas, toolchain files or the lockfile change.
+
+**Job graph.** Each system builds once and fans out by artefact. Jobs that need no build start at once.
+
+```
+Linux (container)                          Windows (windows-2022)
+  static ─────────────┐                      static-and-unit
+  unit-linux          │                      build-windows ── smoke-windows (3 journeys, goldens)
+  build-linux ──┬── e2e-linux [shard 1..n]
+                ├── release-linux (fuse check, smoke, offline test, goldens on the utility process)
+                └── (full tier) installers, digest matrix, touch on every journey
+  gates (counter gates, test-budget, bench table) ◄── all of the above
+```
+
+`static` runs format, `tsc --build`, ESLint, Steiger, `cargo fmt`, Clippy, `cargo deny`, documentation checks, `tools tokens --check`, `workflow-lint`, `fixtures:check` and the tasks-file `--check` of the delivery generator. `unit-linux` runs `pnpm kernels:build` (cached) and Vitest. `build-linux` runs `pnpm kernels:build`, the electron-vite build and electron-builder `--dir` for both flavours, and uploads one artefact. E2E shards download it; they never rebuild. M0 has one shard; `test-strategy.md` section 5 plans four from M6.
+
+**Unpacked or installer.** The pull-request tier builds unpacked folders only (release and end-to-end flavours). Installers (NSIS, AppImage) are built on the full tier, on `main` and nightly, and attached to the run; the milestone pull request links them.
+
+**Caches** (`actions/cache`, pinned by hash). The pnpm store, keyed on the system and the hash of `pnpm-lock.yaml`; the rustup toolchain, keyed on `rust-toolchain.toml`; the cargo `target/` folder, keyed on the toolchain, `Cargo.lock` and the hash of `crates/**`, with a restore key on the toolchain alone; the Electron and electron-builder binaries, keyed on their versions; the `.deb` files of `ci/apt-packages.txt`. Caches are saved only on pushes to `main` and `milestone/**`. The offline build job restores no cache: it uses the archived store and mirrored binaries, checked by hash (section 11.5).
+
+**Public-repository rules** (shared decision 2.10; review P1). Every workflow starts with `permissions: read-all`, and a job widens only what it needs (posting the gate table needs `pull-requests: write`, and only on events from this repository). No workflow triggered by `pull_request` reads a secret; at M0 no workflow needs any secret. No workflow uses `pull_request_target` with a checkout of fork code. Every action is pinned by full commit hash, with its version in a comment. `actions/checkout` runs with `persist-credentials: false`. Outside contributors' runs wait for the owner's approval (a repository setting, the owner's action). `pnpm tools workflow-lint` checks the first five rules, the runner labels and the container digest on every pull request, with a failing fixture for each (STD-TEST-15).
+
+**Timing.** Arithmetic for the 10-minute tier at M0 [E]: on Linux, container start, cache restore and `pnpm install --offline --frozen-lockfile` about 90 s; kernel build from cache 30 s; electron-vite build 40 s; two unpacked flavours 40 s; artefact upload 15 s; so the fan-out starts at about 215 s. The e2e shard adds 60 s for download and set-up and about 80 s for the three journeys with the touch-tagged runs, ending at about 355 s. On Windows, set-up 120 s, build 180 s, three smoke journeys and goldens 120 s, about 420 s. Both fit within 600 s with margin; as one serial Windows job the same work would be 9 to 13 minutes (review D3). `pnpm tools ci-times --runs 10` reads the last runs of the pull-request tier through `gh run list` and prints p50 and p95 per job and per tier; exit item 12 uses it. `pnpm check` time is also recorded per step (R-15). The arithmetic at the M14 ceilings is in `test-strategy.md` section 5.
 
 ---
 
 ## 12. Work breakdown
 
-One branch `milestone/m0`, one pull request, built as the commit series below. Each task ends with `pnpm check` green on both systems. "Needs" lists the tasks that must be merged first. Tools outside the verified versions table are pinned, with an admission note, in the task that first uses them.
+One branch `milestone/m0`, one pull request, built as the commit series below. A task is done when `pnpm check` is green locally and the CI run for its pushed commit is green on both systems; the evidence records the CI run link (shared decisions 6.1; review D16). "Needs" lists the tasks that must be merged first. T31 (design tokens, added by the foundation review) takes the next free number so that no existing task number changes; it sits in the table where it runs, beside T13 to T15. Tools outside the verified versions table are pinned, with an admission note, in the task that first uses them.
 
 | Task | Content | Needs |
 |---|---|---|
-| T01 | Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` skeleton | |
-| T02 | Formatter and commitlint pinned; CI on an `ubuntu-22.04` runner and a Windows x64 runner running `pnpm check`, runner images pinned by name (never `ubuntu-latest`), actions pinned by hash (shared decision 2.9) | T01 |
+| T01 | Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons under the `@miltiadis` scope with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` and `pnpm check:changed` skeletons (section 7.9), `ci/setup.sh`; every dependency pinned under the release-age rule with the real pins in the evidence (section 11.3); the root `AGENTS.md` extended per section 9.3 | |
+| T02 | Formatter and commitlint pinned; CI per section 11.6: workflows for the pull-request tier, full tier, `main`, nightly and weekly; Linux jobs in the `ubuntu:22.04` container pinned by digest on `ubuntu-24.04`, Windows jobs on `windows-2022`; the static jobs, caches, `concurrency` groups, the public-repository rules and `pnpm tools workflow-lint`, `ci-times` (shared decision 2.10) | T01 |
 | T03 | ESLint flat config on TypeScript 6 beside the TypeScript 7 build; typescript-eslint presets; spike S-16 (compiler part) | T01 |
 | T04 | `eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, and the guard-tag rule (exactly one guard tag per test; strict Vitest tags; `test-strategy.md` C1), each with fixtures | T03 |
 | T05 | Comment standard: `comment-tags`, `module-header`, TSDoc and JSDoc rules; `docs/standards/`; every `README.md`, `AGENTS.md`, `CLAUDE.md`; documentation checks and `docs/INDEX.md` | T04 |
-| T06 | Decision records ADR-0001 to ADR-0031 | T05 |
+| T06 | Decision records ADR-0001 to ADR-0031: 0001 to 0016 from `docs/decisions/sources/design-proposal-2026-12-09.md`, 0017 to 0026 from `docs/decisions/sources/amendments-PA-1-to-PA-10.md`, all accepted (section 9.5) | T05 |
 | T07 | `domain` core: brands, `Result`, errors, bytes, `det-math/exact.ts`, the throwing guard, the testing sub-path, type tests | T04 |
 | T08 | `domain` hash: the `Hasher` port, the TypeScript SHA-256, `sha256.json`, known-answer tests | T07 |
 | T09 | `domain` schemas sub-project: every schema of section 3; `docs/formats/`; S-16 (`isolatedDeclarations` part) | T07 |
 | T10 | Rust: `rust-toolchain.toml`, cargo workspace, four crates, Clippy and rustfmt configuration, `deny.toml`, `cargo vendor` with `proptest` pinned here, cargo-deny and cargo-about, native tests | T02 |
 | T11 | Kernel build: target flags, `pnpm kernels:build`, `check-module.ts`, `gen-abi.ts`; spikes S-07 and S-20 | T10 |
 | T12 | `terrain/kernels` (memory plan, loader, self-test) and the Wasm hasher in `sim`; parity tests; S-08 on Node worker threads | T08, T11 |
-| T13 | Electron shell: electron-vite project, main composition root, window options, the scheme and its handler, lock-down, unit tests | T04 |
+| T13 | Electron shell: electron-vite project, main composition root, window options, the scheme and its handler, lock-down, unit tests; the `pnpm spike` launcher; spikes S-01 and S-03 | T04 |
 | T14 | IPC: `define-channel`, `register`, sender check, preload, `shared/api`, contract test | T13, T09 |
-| T15 | Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository; spike S-12 | T14 |
-| T16 | Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check, base components; spike S-11 | T14 |
-| T17 | Packaging: electron-builder configuration, fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17 | T16 |
-| T18 | Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `startup.journey` (shell and graphics steps), `map-input.journey` | T17 |
-| T19 | Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale | T16 |
+| T15 | Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository, `application_id` 0x4D4C5444 ("MLTD"); spike S-12 | T14 |
+| T31 | Design tokens: `docs/design/tokens/tokens.json` (Design Tokens Community Group format; primitive and semantic layers; dark theme filled, day and night slots empty) converted from `tokens.py`'s current values; `pnpm tools tokens` writing `app/styles/tokens.css` and `shared/ui/tokens.ts`; `--check` in `pnpm check` and CI; `docs/design/design-system/tokens.py` loads the JSON and the design build output is unchanged (section 8) | T02 |
+| T16 | Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check; `react-aria-components` pinned under the release-age rule and the seven base components of section 8 built on it, `ProgressBar` added to the design-system list; spikes S-02 and S-11 | T14, T31 |
+| T17 | Packaging: electron-builder configuration (`appId` `gr.miltiadis.app`, `productName` `Miltiadis`, so the user-data folder is `Miltiadis`; unsigned), fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17 | T16 |
+| T18 | Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 (with long press) and S-15; S-01 to S-03 moved into the spike suite; `startup.journey` (shell and graphics steps), `map-input.journey` | T17 |
+| T19 | Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale; Inter (variable) and JetBrains Mono bundled as WOFF2 with pinned versions, hashes and OFL notices, the monospace fallback stack, and the glyph-coverage test over the locale files (section 8) | T16 |
 | T20 | Diagnostics: closed event union, rotating writer, top-level error handlers in every runtime (STD-ERR-02), export bundle | T15 |
-| T21 | Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-01 to S-05, S-08 (Web Workers), S-09, S-10 | T12, T18 |
-| T22 | Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.journey` | T20, T21 |
+| T21 | Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-04, S-05, S-08 (Web Workers), S-09, S-10 | T12, T18 |
+| T22 | Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; the four kernel probe loops in `@miltiadis/sim/probe-loops`, the 5-minute, 3-worker sustained run on mains power and the derating factor in the report (section 4.9); `diagnostics.journey` | T20, T21 |
 | T23 | `shared/perf` (counter block, frame ring, `span`), the overlay widget, overlay steps in `startup.journey` | T16 |
 | T24 | GPU probe worker; spike S-14 | T21 |
-| T25 | Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1; beside it `tests/budget.json` and the `pnpm tools test-budget` gate (`test-strategy.md` C2) | T12, T23 |
+| T25 | Benchmark harness: registry, calibration, statistics, `budgets.json`, gate with the two gate modes (section 4.8), the cases of section 5.1; `docs/runbooks/reference-machine.md`; beside it `tests/budget.json` with counts and total seconds per layer and per tier, the `pnpm tools test-budget` gate (`test-strategy.md` C2) and `fixtures:check` (shared decisions 6.4); Stryker pinned under the release-age rule and spike S-21 | T12, T23 |
 | T26 | Offline test in three layers, static checks, the offline build job; spike S-18 | T17 |
 | T27 | Licence report over pnpm and cargo; notices file in the installer | T10, T17 |
 | T28 | Code-cache measurement (S-13) and cold-start tuning against the budget | T25 |
-| T29 | Spike report on both systems; a decision record for every fallback taken; probe on the reference machine; restated budgets; baseline committed | T21 to T28 |
-| T30 | Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other twelve spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11) | T29 |
+| T29 | Spike report on both systems; a decision record for every fallback taken; the full probe on the reference machine by the runbook, with the derating factor; `pnpm bench --ref` and `bench:gate --ref`; restated budgets; baseline committed | T21 to T28 |
+| **Stop A** | **Owner review: the probe report and derating factor, the restated budgets, the spike report and every fallback taken, the Windows gating rule and the reference-machine route (open question 9)** | T29 |
+| T30 | Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other thirteen spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11) | T29, StopA |
 
-**Critical path:** T01, T03, T04, T13, T14, T16, T17, T18, T21, T29. The Rust tasks (T10 to T12) and the storage task (T15) run beside it. **Review stops:** the build plan sets one, at the end of the milestone. This plan adds an internal checkpoint after T21: if S-01, S-07, S-08 or S-12 has taken a fallback, the owner is told at once and before T22 starts, because those four change later milestones.
+**Critical path:** T01, T03, T04, T13, T14, T16, T17, T18, T21, T29, Stop A. The Rust tasks (T10 to T12), the storage task (T15) and the token task (T31) run beside it. **Review stops:** the build plan sets one, at the end of the milestone. This plan adds stop A after T29, an owner stop, because the reference-machine numbers and the gate rules need the owner (review D7), and an internal checkpoint after T21: if S-01, S-07, S-08 or S-12 has taken a fallback, the owner is told at once and before T22 starts, because those four change later milestones. S-01 now answers at T13, so its part of that checkpoint comes earlier.
 
-**Effort** [E]: 23 to 30 working days for one engineer. Of that, the Rust tasks are 4 to 6 days (WASM-42) and the storage task 2 to 3. This is why the size moved from M to L.
+**Effort** [E]: 26 to 34 working days for one engineer. Of that, the Rust tasks are 4 to 6 days (WASM-42) and the storage task 2 to 3. This is why the size moved from M to L. The foundation review added about 3 to 4 days: the CI design in T02 (1 to 1.5), the token task T31 (1), fonts and the glyph test (0.5), the probe loops and sustained run (0.5, review N1), the Stryker spike and the runbook (0.5).
 
 ---
 
@@ -1530,21 +1657,26 @@ Every [U] item has a spike in section 10.4; this table lists the risks that coul
 | R-13 | The GreekArmy standards differ from this set-up | Unknown | Medium | The build tool and lint set-up are easiest to change now; ADR-0031 is written to be superseded |
 | R-14 | The linker's `--max-memory` fixes the memory size at build time, while M2 sizes the arena from the hardware profile | Low | Medium | Import matching should accept a memory whose maximum is at or below the declared one, so M2 can declare 4 GiB and pass less. S-07 tests exactly this. If it fails, build two or three fixed sizes of the module |
 | R-15 | Guard rails slow daily work (lint time, two compilers, Rust build) | Medium | Low | `pnpm check` time is recorded per step in CI from T02; a step above 60 s gets a cache or is moved to a second stage |
+| R-16 | React Aria's injected `<style>` element breaks the strict policy, or the library pushes the entry chunk over 450,000 bytes | Medium | Low | S-11's two ordered fallbacks; the dialog chunk stays lazy (section 5.1). Never `'unsafe-inline'`; the budget is not raised |
+| R-17 | The 10-minute tier does not hold as the suite grows | Medium | Medium | Build once and fan out (section 11.6); more e2e shards; the total-seconds ceilings of `tests/budget.json` fail first, so the cause is named (`test-strategy.md` section 5) |
+| R-18 | Stryker's Vitest runner does not work with Vitest 5 | Medium | Low | S-21: per-test coverage for the redundancy report; the mutation gate question goes to the owner at stop A |
+| R-19 | The reference laptop throttles under sustained load more than the estimates allow | Medium | High | This is what the sustained run measures. The derating factor goes to the owner at stop A and to M8 stop A; no budget is relaxed by the agent (review S1) |
 
 ### 13.2 Not verified
 
-Beyond the [U] items already tied to spikes: the names of the lint rules pinned at T05 and T19; the Chromium network-log switch in a release build; the exact package names of the TypeScript 6 alias; the option names of electron-builder for the two flavours; MADR 4.0.0 front-matter field names. Each is settled in the task that first needs it, and the result is written into the relevant standard page. All probe figures quoted from the research came from Linux with Node 22 and Rust 1.97, not from Electron 45, Windows or the owner's machine.
+Beyond the [U] items already tied to spikes: the names of the lint rules pinned at T05 and T19; the Chromium network-log switch in a release build; the exact package names of the TypeScript 6 alias; the option names of electron-builder for the two flavours; MADR 4.0.0 front-matter field names. Each is settled in the task that first needs it, and the result is written into the relevant standard page. All probe figures quoted from the research came from Linux with Node 22 and Rust 1.97, not from Electron 45, Windows or the owner's machine; the derating factor of section 4.9 replaces this caveat with a measured ratio. Also not verified: the CPU count of GitHub-hosted runners for this public repository (read at T02), the minified size of the React Aria parts in section 5.1, and the exact text of the `usePress` style element (S-11).
 
 ### 13.3 Open questions for the owner
 
-1. **Names.** *Application name answered 10 December 2026 (Gate 0): Miltiadis.* Still open: the npm scope (written `@scope/` here) and the installer identity. The database `application_id` "TPC1" is a placeholder until then; it must be fixed before the first release and never after.
+1. **Names.** *Answered 10 December 2026 (Gate 0 and shared decision 2.10):* application name Miltiadis; npm scope `@miltiadis`; application id `gr.miltiadis.app`, installer identity and user-data folder `Miltiadis`; database `application_id` 0x4D4C5444 ("MLTD"), fixed now and never changed after the first release.
 2. **Reference machine.** *Answered 10 December 2026 (Gate 0, shared decisions 2.9 and 3.5):* the owner's AMD Ryzen 7 3700U laptop (4 cores, 8 threads, integrated Radeon Vega 10, about 14 GiB, Pop!_OS 22.04); the owner runs the probe, guided by the agent or through Remote Control; supported systems are Windows 10 21H2 and 22H2 (including Enterprise LTSC 2021) and Windows 11, and Ubuntu 22.04 LTS and later LTS releases, x64 only; integrated graphics assumed, hardware WebGL2 the floor.
-3. **CI service.** Which service hosts CI, and whether a self-hosted runner with a GPU is possible (it decides S-15 and how often frame gates can run). *Partly answered 10 December 2026:* runners are Windows x64 and `ubuntu-22.04` (shared decision 2.9); the service and a GPU runner are still open.
-4. **Code signing.** The thin installer is unsigned at M0. When will a Windows certificate exist, and is an unsigned build acceptable for the owner's own machines until M14?
+3. **CI service.** *Answered 10 December 2026 (shared decision 2.10):* GitHub Actions on GitHub-hosted runners in the public repository; Linux jobs in an `ubuntu:22.04` container pinned by digest on `ubuntu-24.04`, Windows jobs on `windows-2022` (section 11.6). Whether the reference machine also serves as a runner is open question 9.
+4. **Code signing.** *Answered in part 10 December 2026 (shared decision 2.10):* builds stay unsigned until the signing route of M14 question 1 is set (review L12). Still open: the route itself (the review's default is an offline build with a separate networked sign-and-timestamp step, a public certificate or the organisation's own PKI chosen by M1).
 5. **GreekArmy standards.** When can that project be read (build plan question 6)? Until then electron-vite and electron-builder are provisional.
 6. **Developer surfaces.** Confirm the performance overlay and the "About and diagnostics" dialog, which are not in the approved mock-ups, and their shortcuts.
-7. **Decision texts.** The records ADR-0001 to ADR-0026 mirror DR-1 to DR-16 and PA-1 to PA-10. This plan's sources quote the design decisions only in part, so the proposal text is needed, together with the owner's accept or decline on each amendment.
+7. **Decision texts.** *Answered 10 December 2026 (shared decision 2.11, review D5):* the approved design proposal is exported to `docs/decisions/sources/design-proposal-2026-12-09.md`, and PA-1 to PA-10 were all accepted on 9 December 2026 (`docs/decisions/sources/amendments-PA-1-to-PA-10.md`). T06 needs no further owner input.
 8. **Linux package format** (AppImage, deb or both). *The oldest distribution was answered 10 December 2026 (Gate 0): Ubuntu 22.04 LTS, x64 (shared decision 2.9).* The package format stays open (M14 proposes both).
+9. **Reference-machine route and Windows gating** (review D7; asked at stop A). (a) May the reference laptop serve as an on-demand self-hosted runner, so that a reference run is a CI run with a link? The review's default is yes. Because the repository is public, that runner would take only `workflow_dispatch` jobs started by the owner on `main` and `milestone/**`, never a pull-request event, and would be registered only for the length of a run. It would also answer the GPU-runner part of the earlier question 3 for S-15 and the frame gates. Until the owner answers, reference runs follow the runbook by hand (section 5.5). (b) Windows timings are reported, not gated, until M14 (shared decisions 6.1, review default); the owner confirms this or names a Windows reference machine.
 
 ---
 
@@ -1558,11 +1690,15 @@ The build plan's exit is "all checks green on both systems; spike report filed; 
 - [ ] The golden SHA-256 value is equal on Node 24, Node 26, the Electron worker and the utility process, on both systems, for the TypeScript and Wasm implementations.
 - [ ] The offline zero-request test passes in all three layers; the offline build job passes.
 - [ ] `release:check-fuses` passes on the release artefact; the end-to-end artefact differs by one fuse; `release:smoke` prints `READY`.
-- [ ] Spikes S-01 to S-20 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.
+- [ ] Spikes S-01 to S-21 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.
 - [ ] The hardware probe has run on the reference machine; `hardware-profile.json` is committed as a baseline; `budgets-restated-M0.md` is generated and signed by the owner (PA-1).
-- [ ] Baseline `M0.<machine>.json` is committed; `pnpm bench:gate` passes against `budgets.json`; cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).
+- [ ] Baseline `M0.<machine>.json` is committed; `pnpm bench:gate --ref` passes against `budgets.json` on the reference machine and `pnpm bench:gate` passes in CI (section 4.8); cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).
 - [ ] ADR-0001 to ADR-0031 exist; every package has `README.md`, `AGENTS.md` and `CLAUDE.md`; `docs/INDEX.md` is current; the thin installers for both systems are attached to the pull request.
 - [ ] The review checklist of STD-REPO-05 is filled in on the pull request.
+- [ ] The 10-minute tier (the pull-request tier of section 11.6) has a p50 wall time within 10 minutes over the last 10 runs on `milestone/m0`, read by `pnpm tools ci-times --runs 10`; `pnpm tools workflow-lint` passes (read-all permissions, actions pinned by hash, no `pull_request_target`, no secrets on pull-request events, pinned runner images).
+- [ ] `docs/design/tokens/tokens.json` is the one token source; `pnpm tools tokens --check` passes in CI and fails on a stale `tokens.css` or `tokens.ts` (shown by its failing fixture); `tokens.py` reads the JSON and the design build output is unchanged by the switch.
+- [ ] Inter and JetBrains Mono are bundled as WOFF2 with pinned versions and OFL notices in `THIRD-PARTY-NOTICES.txt`; the glyph-coverage test passes over every locale file.
+- [ ] The reference-machine probe includes the four kernel probe loops and the 5-minute, 3-worker sustained run on mains power; `budgets-restated-M0.md` publishes the derating factor against the cloud-VM figures; the owner has reviewed it at stop A.
 
 **Demo script** (`docs/demos/M0-demo.md`; about 20 minutes).
 
@@ -1570,8 +1706,8 @@ The build plan's exit is "all checks green on both systems; spike report filed; 
 2. Do the same for a comment: write `// PERF: faster` with no benchmark id and show the lint error.
 3. Install the thin installer on the target machine. Disconnect the network. Start the app: the empty map appears; drag it by mouse and by touch.
 4. Open "About and diagnostics" (`Ctrl+Alt+D`, or tap the version label). Read the version, the commit, the kernel hash and the fuse list.
-5. Press "Run hardware probe". When it ends, read the summary: isolation, buffer ceiling, worker knee, ranged-read speed, graphics class, WebGPU status.
+5. Press "Run hardware probe". When it ends, read the summary: isolation, buffer ceiling, worker knee, ranged-read speed, graphics class, WebGPU status, the kernel probe loops and the sustained run.
 6. Show the overlay (`Ctrl+Alt+P`): frame times and the kernel self-test result.
 7. Press "Export diagnostics", open the zip and read `README.txt` and one log line, to see that nothing but counts, sizes and codes is recorded.
-8. On the development machine run `pnpm tools probe:report <exported profile>` and read the restated budget table together. Agree the table, or list what must change before M1 and M2 start.
+8. On the development machine run `pnpm tools probe:report <exported profile>` and read the restated budget table and the derating factor together. Agree the table, or list what must change before M1 and M2 start.
 

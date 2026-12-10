@@ -4,159 +4,244 @@
   "plan": "docs/plans/M08-headless-simulation-core.md",
   "branch": "milestone/m8",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M08-T01",
       "title": "Layout v5: tags, appended columns, `sim.types`, vis regions, `simBase`-relative offsets; generator, both languages; attach refusal test",
-      "needs": "M7",
-      "status": "todo",
+      "needs": [
+        "M07-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T02",
       "title": "Formats in `domain`: spec (with binding overrides, `batchRef`), manifest (with `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M08-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T03",
       "title": "Threefry in TypeScript and Rust, KATs re-read from Random123, purposes, run seed, address guard, `rng:kat`",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M08-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T04",
       "title": "Kernel: `schedule.sim.ts`, command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore",
-      "needs": "2, 3",
-      "status": "todo",
+      "needs": [
+        "M08-T02",
+        "M08-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T05",
       "title": "Model API, registry and `models:hash`, binding, contract kit subset, placeholder module and tables",
-      "needs": "3",
-      "status": "todo",
+      "needs": [
+        "M08-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T06",
       "title": "Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain`",
-      "needs": "4",
-      "status": "todo",
+      "needs": [
+        "M08-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T07",
       "title": "Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; tick observers, `buildResetImage`, `resetForReplication`; F-platoon golden without visibility",
-      "needs": "4, 6",
-      "status": "todo",
+      "needs": [
+        "M08-T04",
+        "M08-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-StopA",
       "title": "REVIEW STOP: Owner review (PA-10): formats final, deterministic headless runs, movement, delays, digest on Node 24 and 26",
-      "needs": "1 to 7",
-      "status": "todo",
+      "needs": [
+        "M08-T01",
+        "M08-T02",
+        "M08-T03",
+        "M08-T04",
+        "M08-T05",
+        "M08-T06",
+        "M08-T07"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M08-T08",
       "title": "Visibility in TypeScript (`vis-ts`) and the every-pair reference; equality under `VIS-SCHED-EVERY`",
-      "needs": "7",
-      "status": "todo",
+      "needs": [
+        "M08-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T09",
       "title": "Visibility in Rust (`sk_vis_*`), parity suite, nightly fuzz entry",
-      "needs": "8",
-      "status": "todo",
+      "needs": [
+        "M08-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T10",
       "title": "Walk helpers, purity rebuild (`sk_vis_rebuild`), caches-off test",
-      "needs": "9",
-      "status": "todo",
+      "needs": [
+        "M08-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T11",
       "title": "Detection opportunity, rate conversion, draws, `det/draw`",
-      "needs": "5, 8",
-      "status": "todo",
+      "needs": [
+        "M08-T05",
+        "M08-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T12",
       "title": "Perception bridge, side pictures, ageing, side streams, lint rule, the four perception tests",
-      "needs": "11",
-      "status": "todo",
+      "needs": [
+        "M08-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T13",
       "title": "`0006_runs` and the run indexer",
-      "needs": "2",
-      "status": "todo",
+      "needs": [
+        "M08-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T14",
       "title": "Electron worker `run-headless`, utility process runner, Engine check, `sim:digest-matrix`",
-      "needs": "7, 12",
-      "status": "todo",
+      "needs": [
+        "M08-T07",
+        "M08-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T15",
       "title": "Benchmarks, counters, GC gate; tuning; dense measurement with helpers",
-      "needs": "10, 12",
-      "status": "todo",
+      "needs": [
+        "M08-T10",
+        "M08-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T16",
       "title": "Step-size study and report; schedule fidelity report",
-      "needs": "12",
-      "status": "todo",
+      "needs": [
+        "M08-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M08-T17",
       "title": "Docs, decision records, demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M08-T01",
+        "M08-T02",
+        "M08-T03",
+        "M08-T04",
+        "M08-T05",
+        "M08-T06",
+        "M08-T07",
+        "M08-StopA",
+        "M08-T08",
+        "M08-T09",
+        "M08-T10",
+        "M08-T11",
+        "M08-T12",
+        "M08-T13",
+        "M08-T14",
+        "M08-T15",
+        "M08-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M08-StopB",
-      "title": "REVIEW STOP: Owner review: visibility schedule and its measured loss, perception tests, digest matrix, gates or stated shortfall",
-      "needs": "8 to 17",
-      "status": "todo",
+      "id": "M08-Close",
+      "title": "MILESTONE CLOSE (plan row StopB): Owner review: visibility schedule and its measured loss, perception tests, digest matrix, gates or stated shortfall",
+      "needs": [
+        "M08-T01",
+        "M08-T02",
+        "M08-T03",
+        "M08-T04",
+        "M08-T05",
+        "M08-T06",
+        "M08-T07",
+        "M08-StopA",
+        "M08-T08",
+        "M08-T09",
+        "M08-T10",
+        "M08-T11",
+        "M08-T12",
+        "M08-T13",
+        "M08-T14",
+        "M08-T15",
+        "M08-T16",
+        "M08-T17"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

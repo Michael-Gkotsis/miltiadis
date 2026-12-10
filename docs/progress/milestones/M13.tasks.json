@@ -4,143 +4,219 @@
   "plan": "docs/plans/M13-batch-runs-and-analytics.md",
   "branch": "milestone/m13",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M13-T01",
       "title": "`domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates; dump commands; frozen fixtures",
-      "needs": "M8",
-      "status": "todo",
+      "needs": [
+        "M08-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T02",
       "title": "Batch host over M8's observers, relocatable `simBase`, `buildResetImage` and `resetForReplication` (built at M8): W reservations, per-point images, reset-completeness check per run",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M13-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T03",
       "title": "Measure collectors and polygon test; equality with log-and-track recomputation",
-      "needs": "2",
-      "status": "todo",
+      "needs": [
+        "M13-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T04",
       "title": "Batch memory layout, control block, `prepareBatchTerrain` with mobility variants",
-      "needs": "2",
-      "status": "todo",
+      "needs": [
+        "M13-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T05",
       "title": "Coordinator, worker loop, `@scope/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests",
-      "needs": "3, 4",
-      "status": "todo",
+      "needs": [
+        "M13-T03",
+        "M13-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T06",
       "title": "Designs (paired, nested, OAT, Morris with dummy, LHS), `DESIGN-RNG-V1`, `batch:design`",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M13-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T07",
       "title": "Stop rule, reduction, histograms, heatmap blocks, batch digest, log-only digest of regenerated runs",
-      "needs": "5",
-      "status": "todo",
+      "needs": [
+        "M13-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-StopA",
       "title": "REVIEW STOP: Owner review: formats, determinism (identity, app and Node), measure set, measured per-tick cost against the 4-core gate and the lever chosen",
-      "needs": "1 to 7",
-      "status": "todo",
+      "needs": [
+        "M13-T01",
+        "M13-T02",
+        "M13-T03",
+        "M13-T04",
+        "M13-T05",
+        "M13-T06",
+        "M13-T07"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M13-T08",
       "title": "`@scope/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M13-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T09",
       "title": "Utility process host, batch service, IPC, `app://` route, `0008_batch`, indexer",
-      "needs": "5, 7",
-      "status": "todo",
+      "needs": [
+        "M13-T05",
+        "M13-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T10",
       "title": "Stats worker, `BatchFigure`, chart kit with table views",
-      "needs": "8",
-      "status": "todo",
+      "needs": [
+        "M13-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T11",
       "title": "Pages and widgets: Monte Carlo batch, Run statistics, Compare, Sensitivity, result matrix, capability-row rank; Greek",
-      "needs": "9, 10",
-      "status": "todo",
+      "needs": [
+        "M13-T09",
+        "M13-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T12",
       "title": "Heatmap layer kind and shader",
-      "needs": "7, 10",
-      "status": "todo",
+      "needs": [
+        "M13-T07",
+        "M13-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T13",
       "title": "Open-run flow to M12; Run statistics by verified re-simulation",
-      "needs": "9",
-      "status": "todo",
+      "needs": [
+        "M13-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T14",
       "title": "Benchmarks, scaling, gates, tuning (levers of 13.1 R1 if needed)",
-      "needs": "7",
-      "status": "todo",
+      "needs": [
+        "M13-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M13-T15",
       "title": "Export (PDF report through M6, CSV), end-to-end tests, docs, decision records, demo",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M13-T01",
+        "M13-T02",
+        "M13-T03",
+        "M13-T04",
+        "M13-T05",
+        "M13-T06",
+        "M13-T07",
+        "M13-StopA",
+        "M13-T08",
+        "M13-T09",
+        "M13-T10",
+        "M13-T11",
+        "M13-T12",
+        "M13-T13",
+        "M13-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M13-StopB",
-      "title": "REVIEW STOP: Owner review: screens and wording, statistics report, gates or stated shortfall",
-      "needs": "8 to 15",
-      "status": "todo",
+      "id": "M13-Close",
+      "title": "MILESTONE CLOSE (plan row StopB): Owner review: screens and wording, statistics report, gates or stated shortfall",
+      "needs": [
+        "M13-T01",
+        "M13-T02",
+        "M13-T03",
+        "M13-T04",
+        "M13-T05",
+        "M13-T06",
+        "M13-T07",
+        "M13-StopA",
+        "M13-T08",
+        "M13-T09",
+        "M13-T10",
+        "M13-T11",
+        "M13-T12",
+        "M13-T13",
+        "M13-T14",
+        "M13-T15"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

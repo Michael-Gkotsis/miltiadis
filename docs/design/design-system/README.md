@@ -16,7 +16,7 @@ A dark, dense interface for planning, rehearsing, simulating and reviewing plato
 - Be honest about data. Any screen or product that uses placeholder or model values says so: "38 placeholder values in use", "Model output, not a prediction", "113 of 115 values are placeholders." Use the `warning` Chip or Callout for it.
 - Military abbreviations as written in orders, unexpanded where planners expect them: SBF, ORP, OBJ, PL, DP1, LD, MG, EN, COA, H-hour. Unit names short: "2nd Sqd", "1st Sqd · EN MG".
 - Two languages, English and Greek, from the same strings. Labels must fit in Greek (about 30% longer); tabs and buttons truncate never, wrap or scroll instead.
-- Numbers: decimal comma and space for thousands (`1 500 m`, `0,35`), dates DD/MM/YYYY, 24-hour time, ranges in metres, grids in MGRS. Times relative to H-hour are written `H−00:08` with a true minus sign.
+- Numbers (shared decisions 2.10): ranges, distances, grid references, mils, bearings and scales never use a group separator (`1500 m`, `6400 mils`, `1:25000`); the decimal mark follows the language (Greek `0,35`, English `0.35`); other counts follow `Intl` for the language. Dates DD/MM/YYYY, 24-hour time, ranges in metres, grids in MGRS. Times relative to H-hour are written `H−00:08` with a true minus sign.
 - The product name is Miltiadis (the mockups show `[PROJECT NAME]`). Other placeholders stay in brackets: `[BANNER TEXT]`. Scenario names and terrain in samples are fictional (Exercise IRON LANTERN, hill IRON, Kria stream, village VALTOS).
 
 ## Visual foundations

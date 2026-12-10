@@ -4,151 +4,232 @@
   "plan": "docs/plans/M10-adjudication-machinery.md",
   "branch": "milestone/m10",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M10-T01",
       "title": "`domain` schemas: slot list, state definitions, proposal, ops, ruling, vectors, validation log, module pack; record types; purposes 3 and 4; run spec, manifest, summary v2 with upcasters; assumption document v3; fixture files",
-      "needs": "M8",
-      "status": "todo",
+      "needs": [
+        "M08-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T02",
       "title": "Layout v6 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M10-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T03",
       "title": "`compile.ts`, providers, input builder, triggers, preconditions, pending table; `adj.request` row",
-      "needs": "1, 2",
-      "status": "todo",
+      "needs": [
+        "M10-T01",
+        "M10-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T04",
       "title": "Resolver interface, stochastic resolver, manual resolver, ruling sources (script, log, queue); `adj.rule` row; `step()` awaiting status",
-      "needs": "3",
-      "status": "todo",
+      "needs": [
+        "M10-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T05",
       "title": "Effect application, counters, flags, states, wheel kinds, follow-ups; `adj.apply` and `adj.check`; snapshot v2",
-      "needs": "4",
-      "status": "todo",
+      "needs": [
+        "M10-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T06",
       "title": "Placeholder modules; full contract kit; broken modules; `modules:kit`, `modules:pack`",
-      "needs": "3",
-      "status": "todo",
+      "needs": [
+        "M10-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T07",
       "title": "Manual-equals-stochastic and conservation properties; F-platoon-adj goldens; `sim:verify` with rulings; `sim:dump --adj`",
-      "needs": "5, 6",
-      "status": "todo",
+      "needs": [
+        "M10-T05",
+        "M10-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-StopA",
       "title": "REVIEW STOP: Owner review: slot list file, state definitions, module contract, kit report, equality property",
-      "needs": "1 to 7",
-      "status": "todo",
+      "needs": [
+        "M10-T01",
+        "M10-T02",
+        "M10-T03",
+        "M10-T04",
+        "M10-T05",
+        "M10-T06",
+        "M10-T07"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "optional": true,
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M10-T08",
       "title": "Areas: rasterisation, overlay tiles, impassable plane, `sk_vis_dirty_rects` and walker overlay in Rust and TypeScript; parity; caches-off test",
-      "needs": "5",
-      "status": "todo",
+      "needs": [
+        "M10-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T09",
       "title": "Vector runner, `adj:vectors`, validation log and `validation:append`",
-      "needs": "6",
-      "status": "todo",
+      "needs": [
+        "M10-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T10",
       "title": "`0007_review`, validation indexer, run indexer v2, `catalogue:moduleValidation`",
-      "needs": "9",
-      "status": "todo",
+      "needs": [
+        "M10-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T11",
       "title": "Worker messages; `entities/adjudication`; `features/rule-on-request`, `set-adjudication-mode`; `widgets/umpire-panel`; order menu \"Action\"",
-      "needs": "7 (M9)",
-      "status": "todo",
+      "needs": [],
+      "needsNote": "7 (M9)",
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T12",
       "title": "`widgets/assumptions-panel`; `shared/ui/placeholder-banner`; English and Greek strings",
-      "needs": "10, 11",
-      "status": "todo",
+      "needs": [
+        "M10-T10",
+        "M10-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T13",
       "title": "End-to-end tests by mouse and by touch; view-leak extension",
-      "needs": "11, 12",
-      "status": "todo",
+      "needs": [
+        "M10-T11",
+        "M10-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T14",
       "title": "Benchmarks, counters, GC gate; F-1000-typical-adj and dense measurements; tuning",
-      "needs": "8",
-      "status": "todo",
+      "needs": [
+        "M10-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T15",
       "title": "Step-size study M10; digest matrix",
-      "needs": "8, 14",
-      "status": "todo",
+      "needs": [
+        "M10-T08",
+        "M10-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M10-T16",
       "title": "Docs, READMEs, AGENTS updates, decision records, demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M10-T01",
+        "M10-T02",
+        "M10-T03",
+        "M10-T04",
+        "M10-T05",
+        "M10-T06",
+        "M10-T07",
+        "M10-StopA",
+        "M10-T08",
+        "M10-T09",
+        "M10-T10",
+        "M10-T11",
+        "M10-T12",
+        "M10-T13",
+        "M10-T14",
+        "M10-T15"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M10-Stop",
-      "title": "REVIEW STOP: Milestone review (build plan rule)",
-      "needs": "all",
-      "status": "todo",
+      "id": "M10-Close",
+      "title": "MILESTONE CLOSE (plan row Stop): Milestone review (build plan rule)",
+      "needs": [
+        "M10-T01",
+        "M10-T02",
+        "M10-T03",
+        "M10-T04",
+        "M10-T05",
+        "M10-T06",
+        "M10-T07",
+        "M10-StopA",
+        "M10-T08",
+        "M10-T09",
+        "M10-T10",
+        "M10-T11",
+        "M10-T12",
+        "M10-T13",
+        "M10-T14",
+        "M10-T15",
+        "M10-T16"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

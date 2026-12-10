@@ -4,167 +4,252 @@
   "plan": "docs/plans/M05-mobility-and-routes.md",
   "branch": "milestone/m5",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M05-T1",
       "title": "Mobility table schemas, defaults, compile, slope-table generator, `MOB-*` declarations",
-      "needs": "M3",
-      "status": "todo",
+      "needs": [
+        "M03-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T2",
       "title": "Scenario v3 schemas, `v2-to-v3`, commands, indexer v3",
-      "needs": "T1, M4",
-      "status": "todo",
+      "needs": [
+        "M05-T1",
+        "M04-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T3",
       "title": "Layout v3: table blocks, derived kinds, counters, ABI 3, generated files",
-      "needs": "T1, M2",
-      "status": "todo",
+      "needs": [
+        "M05-T1",
+        "M02-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T4",
       "title": "`tk_class_tile` and twin; obstacle raster; derived-tile integration and stamps",
-      "needs": "T3",
-      "status": "todo",
+      "needs": [
+        "M05-T3"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T5",
       "title": "Mobility, cover and concealment layers in the panel (CPU display path)",
-      "needs": "T4",
-      "status": "todo",
+      "needs": [
+        "M05-T4"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T6",
       "title": "Land-cover summary kernel, sweep job, coarse tier",
-      "needs": "T3",
-      "status": "todo",
+      "needs": [
+        "M05-T3"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T7",
       "title": "Edge function, `tk_astar_run` with heap, twin, F-* fixtures, T-EDGE and T-ROUTE tests",
-      "needs": "T3",
-      "status": "todo",
+      "needs": [
+        "M05-T3"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T8",
       "title": "Full-search oracle; two-pass and obstacle-chain property suites",
-      "needs": "T7",
-      "status": "todo",
+      "needs": [
+        "M05-T7"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T9",
       "title": "Planner: snap, corridor, `tk_route_blocks`, widening ladder, chunks, cancellation",
-      "needs": "T6, T7",
-      "status": "todo",
+      "needs": [
+        "M05-T6",
+        "M05-T7"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T10",
       "title": "Bucket-queue variant and decision (ADR)",
-      "needs": "T9",
-      "status": "todo",
+      "needs": [
+        "M05-T9"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-StopA",
       "title": "REVIEW STOP: Owner reviews the 2 km and 20 km numbers, the open-list ADR and the slope tables (Langmuir constants checked)",
-      "needs": "T10",
-      "status": "todo",
+      "needs": [
+        "M05-T10"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M05-T11",
       "title": "`tk_route_measure`, time range, `inputsHash`, route cache, cost fields",
-      "needs": "T9",
-      "status": "todo",
+      "needs": [
+        "M05-T9"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T12",
       "title": "Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant",
-      "needs": "T11, M2",
-      "status": "todo",
+      "needs": [
+        "M05-T11",
+        "M02-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T13",
       "title": "Route tool, route panel, observers, obstacle roles, \"copy to avenue\" (mouse and touch)",
-      "needs": "T5, T11, T12",
-      "status": "todo",
+      "needs": [
+        "M05-T5",
+        "M05-T11",
+        "M05-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T14",
       "title": "Benchmarks and gates; three-level schedule decision (ADR)",
-      "needs": "T13",
-      "status": "todo",
+      "needs": [
+        "M05-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T15",
       "title": "Threshold calibration for section 10.3; parity fuzz additions; Miri job",
-      "needs": "T8, T12",
-      "status": "todo",
+      "needs": [
+        "M05-T8",
+        "M05-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T16",
       "title": "Idle precompute",
-      "needs": "T12",
-      "status": "todo",
+      "needs": [
+        "M05-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T17",
       "title": "GPU path: detection, shaders, self-test, benefit test, device loss, toggle, CI adapter",
-      "needs": "T14",
-      "status": "todo",
+      "needs": [
+        "M05-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M05-T18",
       "title": "Greek, accessibility pass, docs, AGENTS, ADRs, demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M05-T1",
+        "M05-T2",
+        "M05-T3",
+        "M05-T4",
+        "M05-T5",
+        "M05-T6",
+        "M05-T7",
+        "M05-T8",
+        "M05-T9",
+        "M05-T10",
+        "M05-StopA",
+        "M05-T11",
+        "M05-T12",
+        "M05-T13",
+        "M05-T14",
+        "M05-T15",
+        "M05-T16",
+        "M05-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M05-StopB",
-      "title": "REVIEW STOP: End-of-milestone review: gates, demo, the out-of-date and GPU behaviours",
-      "needs": "T18",
-      "status": "todo",
+      "id": "M05-Close",
+      "title": "MILESTONE CLOSE (plan row StopB): End-of-milestone review: gates, demo, the out-of-date and GPU behaviours",
+      "needs": [
+        "M05-T1",
+        "M05-T2",
+        "M05-T3",
+        "M05-T4",
+        "M05-T5",
+        "M05-T6",
+        "M05-T7",
+        "M05-T8",
+        "M05-T9",
+        "M05-T10",
+        "M05-StopA",
+        "M05-T11",
+        "M05-T12",
+        "M05-T13",
+        "M05-T14",
+        "M05-T15",
+        "M05-T16",
+        "M05-T17",
+        "M05-T18"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

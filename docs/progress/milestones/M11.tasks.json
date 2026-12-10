@@ -4,119 +4,199 @@
   "plan": "docs/plans/M11-opposing-force.md",
   "branch": "milestone/m11",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M11-T01",
       "title": "Schemas: rules, facts, actions, scenario v5, COA v2, `v4-to-v5` with frozen fixture; drills v2 and migration; enemy template schema",
-      "needs": "M10",
-      "status": "todo",
+      "needs": [
+        "M10-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T02",
       "title": "Front end: validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check`",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M11-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T03",
       "title": "Spike: closures against bytecode on F-rules-200x100; decision record",
-      "needs": "2",
-      "status": "todo",
+      "needs": [
+        "M11-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T04",
       "title": "Sim: own-unit bridge, track grid, fact builders, evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests",
-      "needs": "2, 3",
-      "status": "todo",
+      "needs": [
+        "M11-T02",
+        "M11-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T05",
       "title": "Sim: command kinds, `rule/command`, `rules.commit`, drill executor, records, snapshot section 14 (`SNP1` v3), schedule rows",
-      "needs": "4",
-      "status": "todo",
+      "needs": [
+        "M11-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T06",
       "title": "Blind-change, permutation, mirrored and rules-off tests; goldens; digest matrix entries; benchmarks and counters",
-      "needs": "5",
-      "status": "todo",
+      "needs": [
+        "M11-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T07",
       "title": "Template library content (fictional), `applyEnemyTemplate`, `opfor:apply-template`; doctrine pack indexer v2; scenario indexer v5",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M11-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-Checkpoint",
-      "title": "Optional owner review: rule semantics (`RULE-SEM-V1`, `-LATENCY-V1`, `DRILL-SEM-V1`) and the gate results before UI work",
-      "needs": "1 to 7",
+      "title": "REVIEW STOP: Optional owner review: rule semantics (`RULE-SEM-V1`, `-LATENCY-V1`, `DRILL-SEM-V1`) and the gate results before UI work",
+      "needs": [
+        "M11-T01",
+        "M11-T02",
+        "M11-T03",
+        "M11-T04",
+        "M11-T05",
+        "M11-T06",
+        "M11-T07"
+      ],
+      "kind": "owner-review",
+      "optional": true,
       "status": "todo",
-      "kind": "task",
-      "evidence": []
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M11-T08",
       "title": "Plan page Enemy mode, rule editor, template application, enemy cards; English and Greek",
-      "needs": "5, 7",
-      "status": "todo",
+      "needs": [
+        "M11-T05",
+        "M11-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T09",
       "title": "Inspector rows, explain feature, `explainRules`, umpire disable",
-      "needs": "5, M9",
-      "status": "todo",
+      "needs": [
+        "M11-T05",
+        "M09-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T10",
       "title": "Side projection and merge, `SessionGuard`, per-side journal, catalogue side filter",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M11-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T11",
       "title": "Spike S1: renderer replacement and PID proof on Windows and Linux; then the red-cell reducer, handover page, utility-process hosting, side frames over a port",
-      "needs": "10, M9",
-      "status": "todo",
+      "needs": [
+        "M11-T10",
+        "M09-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T12",
       "title": "End-to-end suite (section 10.4) by mouse and by touch; heap-canary harness",
-      "needs": "8 to 11",
-      "status": "todo",
+      "needs": [
+        "M11-T08",
+        "M11-T09",
+        "M11-T10",
+        "M11-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M11-T13",
       "title": "Docs, READMEs, AGENTS updates, decision records, demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M11-T01",
+        "M11-T02",
+        "M11-T03",
+        "M11-T04",
+        "M11-T05",
+        "M11-T06",
+        "M11-T07",
+        "M11-Checkpoint",
+        "M11-T08",
+        "M11-T09",
+        "M11-T10",
+        "M11-T11",
+        "M11-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M11-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M11-T01",
+        "M11-T02",
+        "M11-T03",
+        "M11-T04",
+        "M11-T05",
+        "M11-T06",
+        "M11-T07",
+        "M11-Checkpoint",
+        "M11-T08",
+        "M11-T09",
+        "M11-T10",
+        "M11-T11",
+        "M11-T12",
+        "M11-T13"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

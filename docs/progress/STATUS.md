@@ -7,12 +7,12 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: main
 - Last task done: none
 - Next task: M00-T01
-- Blockers: M0 waits for Michael's go and the 7 pre-M0 decisions of the foundation review (CI workflow is built in M00-T02)
+- Blockers: none; M0 waits for Michael's go (CI workflow is built in M00-T02)
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
 - [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
-- [ ] `main` protected by a ruleset: pull requests with green CI only (Michael creates it); agents merge their own PRs once checks pass (owner, 10 Dec 2026)
+- [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); required status checks are added once M00-T02 creates CI; agents merge their own PRs once checks pass
 - [x] CI service: GitHub Actions (free on the public repository), Windows x64 + ubuntu-22.04 runners (workflow itself is built in M00-T02)
 - [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
@@ -22,7 +22,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - [ ] GreekArmy repository or folder shared for standards reconciliation (optional for M0)
 
 ## Open owner questions
-- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): 7 owner decisions before M0 (section 4, items 1 to 7), each with a recommended default; one pre-M0 fix pull request follows them
+- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. M0 asks at stop A: reference-machine route and Windows gating (M0 question 9)
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
@@ -34,4 +34,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 10 Dec 2026: lean test strategy adopted (docs/plans/test-strategy.md): test budget and guard tags from M0
 - 10 Dec 2026: M0 end-to-end = 3 journeys (startup, map-input, diagnostics), the 5 earlier specs merged with every assertion kept (Michael's card; M0 plan 10.5)
 - 10 Dec 2026: Gate 0 answers in docs/plans/00-shared-decisions.md 2.9 (machine, graphics, systems, contrast fixes)
+- 10 Dec 2026: foundation review applied ("apply all with defaults"): shared decisions 2.10, 2.11 and section 6; M0 plan amended (CI design 11.6, names, React Aria, tokens T31, fonts, probe loops, stop A); kit fixed (Stop hook, edit guard, permissions, `Mxx-Close` owner stops, root AGENTS.md)
 - (one line each, with the ADR number)

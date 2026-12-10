@@ -79,6 +79,21 @@ Wall-time budgets: `pnpm check:changed` 90 s on the target machine; pull request
 
 Going over a ceiling fails CI. The fix is to merge, replace with a property, or delete; raising a ceiling is Michael's decision, like any budget change.
 
+**Total seconds per layer and per tier** (added 10 Dec 2026 from the foundation review, item D15). The per-test times above are caps for one test. At the caps the layers do not fit the tiers (section 5 shows the arithmetic), so `tests/budget.json` also carries total seconds per layer and per tier, measured from the run reports, and `pnpm tools test-budget` fails CI when a total is passed, exactly as for a count. The totals bind before the per-test caps do; they add limits and remove none.
+
+| Layer | Serial seconds at the count and per-test caps [A] | Total ceiling on the pull-request tier |
+|---|---|---|
+| Unit and known-answer | 800 x 0.05 = 40 | 40 per system |
+| Property, metamorphic, model-based (100 runs) | 150 x 2 = 300 | 300 per system |
+| Contract | 40 x 1 = 40 | 40 per system |
+| Golden and digest | 40 x 5 = 200 per runtime | **100 per runtime** (mean 2.5 s per golden); two runtimes on a plain pull request |
+| Component (browser mode) | 60 x 0.5 = 30 | 30 |
+| Lint rules | 60 x 0.2 = 12 | 12 per system |
+| End-to-end journeys | 40 x 30 = 1,200 per project and system | **880** on Linux, mouse and touch-tagged runs together (four shards of 220 s); 90 for the three Windows smoke journeys |
+| Platform canaries | 8 x 60 = 480 | not run |
+
+Tier totals in the same file are wall times: local (`check:changed`) 90 s, pull request 600 s, the engine-path addition 300 s, `main` and milestone pull request 1,500 s; nightly and weekly are reported. The `main` and milestone column of totals is set at M6 from measured times, when the four shards start; until then those tiers are reported against their 25-minute budget.
+
 ### Rule 5: tests are pruned, not only added
 
 At every milestone close, the reviewer agent gets a **redundancy report** and acts on it:
@@ -117,13 +132,34 @@ Most of the time saving comes from running the expensive parts only where they c
 | Tier | When | What runs | Budget |
 |---|---|---|---|
 | Local | `pnpm check:changed` (Stop hook) | Static checks; unit, property (100 runs, fixed seed) and contract tests of the changed packages and their dependants (`vitest --changed`) | 90 s |
-| Pull request | Every pull request | Linux and Windows in parallel. Both: static, all unit, property and contract tests. Linux: component tests; every journey by mouse in two shards; journeys tagged `touch` by touch; release smoke and fuse check; offline test. Windows: three smoke journeys. Goldens on Node 24 and the Electron utility process | 10 min |
+| Pull request | Every pull request, and every task push to `milestone/**` (M0 plan section 11.6) | Linux and Windows in parallel. Both: static, all unit, property and contract tests. Linux: component tests; every journey by mouse, in two shards up to M5 and **four shards from M6**; journeys tagged `touch` by touch; release smoke and fuse check; offline test. Windows: three smoke journeys. Goldens on Node 24 and the Electron utility process | 10 min |
 | Pull request touching engines | A path filter on `domain`, `terrain`, `sim`, `crates`, format schemas, the toolchain files or the lockfile | Adds the full digest matrix (17 runs per golden) as a required check. A difference blocks the merge, as STD-TEST-07 says | +5 min |
 | Main branch and milestone pull request | Push to `main`; the milestone pull request | Everything: full digest matrix, every journey by mouse and by touch on both systems, platform canaries | 25 min |
 | Nightly | Once a day | Fresh property seeds at 10,000 runs; kernel fuzz (45 min); Stryker incremental; full journeys on Windows | Reported |
 | Weekly and milestone close | Weekly, and before every review stop | Full Stryker on hot paths, the redundancy report, the 20 slowest tests | Reported |
 
 A digest cannot change in a pull request that touches none of the engine paths, so skipping the matrix there loses nothing; `main` runs it again on every push.
+
+**Does the pull-request tier close in 10 minutes at the ceilings?** (Added 10 Dec 2026, review D15.) Not with the per-test caps alone: 40 journeys at 30 s by mouse is 1,200 s of journey time, more than the whole tier. It closes with the totals of Rule 4 and the job graph of the M0 plan (section 11.6: each system builds once and fans out). Arithmetic at the M14 ceilings, in seconds from the start of the run [E for set-up and build times, A for the sums; runners assumed to have at least 2 cores, read at M0 T02]:
+
+| Job | Starts | Work at the ceilings | Ends |
+|---|---|---|---|
+| Linux `static` | 0 | set-up 90; format, both compilers, ESLint, Steiger, Rust checks, documentation, tokens and workflow checks 240 | 330 |
+| Linux `unit` | 0 | set-up 90; kernel build from cache 30; Vitest serial 40 + 300 + 40 + 30 + 12 + goldens on Node 24 100 = 522, on 2 workers 261 | 381 |
+| Linux `build` | 0 | set-up 90; kernels 30; electron-vite 90; two unpacked flavours 45; upload 15 | 270 |
+| Linux `e2e`, 4 shards | 270 | set-up 60; journeys 880 / 4 = 220 | 550 |
+| Linux `release` | 270 | set-up 60; fuse check and smoke 30; offline test, three layers, 150 | 510 |
+| Linux goldens, utility process | 270 | set-up 60; 100 | 430 |
+| Windows `static` | 0 | set-up 120; 240 | 360 |
+| Windows `unit` | 0 | set-up 120; kernels 40; Vitest 522 on 2 workers 261 | 421 |
+| Windows `build` | 0 | set-up 120; kernels 40; build and two flavours 240 | 400 |
+| Windows smoke | 400 | set-up 60; three smoke journeys 90 | 550 |
+| Windows goldens, utility process | 400 | set-up 60; 100 | 560 |
+| `gates` (reads the other jobs' reports) | last end | 20 | |
+
+Two results. (1) Linux ends at about 570 s with the gates job, inside 600 s, **only because of the two totals** in Rule 4: journey time on the pull-request tier at most 880 s (with up to 20 touch-tagged runs beside the 40 mouse runs, a mean of about 15 s per run), and goldens at most 100 s per runtime. The per-run cap of 30 s and the per-golden cap of 5 s stay as caps for a single test. (2) Windows ends at about 580 s with the gates job, but only with the smoke journeys and the utility-process goldens in two jobs: as one job they would end at 400 + 60 + 90 + 100 = 650 s. If the measured journey mean passes 15 s, the first response is a fifth and sixth shard (runner time only, free in a public repository, within the 20 concurrent jobs of the plan [U]), then shorter journeys; raising the 10-minute budget stays Michael's decision.
+
+The engine-path addition runs the full digest matrix: 17 runs at 100 s each is 1,700 s of serial time, which fits the extra 5 minutes only as about 9 parallel jobs of two runs each (set-up 60 + 200 = 260 s). With the 13 jobs above that passes 20 concurrent jobs, so part of the matrix may wait for a runner; its time is measured from M2, when the matrix first has engine goldens, and reported against the +5 minutes.
 
 A journey is tagged `touch` when it uses a gesture: drag, long press, pinch or a touch-only menu. Mouse and touch share one input abstraction, and the pointer layer has its own component tests for tap, long press, drag and pinch. So a journey that only presses buttons proves nothing more by touch. The build plan's rule that every journey runs by touch still holds on `main` and on each milestone pull request.
 
@@ -183,6 +219,6 @@ Not written, ever: tests of constants, getters or framework behaviour; tests tha
 - `vitest --changed` runs the tests related to changed files; M0 T01's `check:changed` uses it.
 - Playwright has `--only-changed` and tag filtering with `--grep`, which the pull request tier uses for the `touch` journeys [S].
 - Stryker's report records, per mutant, the tests that cover it, which is what the redundancy report needs [S].
-- GitHub merge queues are not available on a personal private repository, so the plan uses path-filtered required checks plus a full run on every push to `main` instead. To confirm at M0 T02.
+- GitHub merge queues are not available on a personal repository, so the plan uses path-filtered required checks plus a full run on every push to `main` instead. To confirm at M0 T02. The repository is public since 10 Dec 2026 (shared decision 2.10), which makes the hosted runners free; their size and the concurrent-job limit are read at M0 T02.
 
 Sources: [Vitest test tags](https://vitest.dev/guide/test-tags), [Vitest CLI](https://vitest.dev/guide/cli.html), [Playwright command line](https://playwright.dev/docs/test-cli), [Stryker mutant states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/), [Automatically detecting redundant tests](https://lakitna.medium.com/automatically-detecting-redundant-tests-be9151fdd855).

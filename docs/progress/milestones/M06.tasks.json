@@ -4,199 +4,297 @@
   "plan": "docs/plans/M06-planning-workflow-and-products.md",
   "branch": "milestone/m6",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M06-T00",
       "title": "Check the interfaces of section 1.4 against merged code; record differences in `docs/demos/m6.md` notes",
-      "needs": "M5 merged",
-      "status": "todo",
+      "needs": [],
+      "needsNote": "M5 merged",
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T01",
       "title": "Scenario v4 schemas, ids, validation, `v3-to-v4` migration with fixture and golden",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M06-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T02",
       "title": "The commands of 7.4 with recipes, coalescing and journal entries",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M06-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T03",
       "title": "Doctrine pack schemas, loader, cross-file checks, `doctrine:validate`, `doctrine:pack`; sample fictional pack in English and Greek",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M06-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T04",
       "title": "Migration `0005_doctrine`, pack indexer, `doctrine:*` IPC, repository adapters",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M06-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T05",
       "title": "Workflow reducer, `wellFormed`, `rebase`, `evaluateChecks`; WF-1 to WF-4",
-      "needs": "T02, T03",
-      "status": "todo",
+      "needs": [
+        "M06-T02",
+        "M06-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T06",
       "title": "Civil time, date-time groups, time plan; offset resolver in `app`; TP, CIV, DTG tests",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M06-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T07",
       "title": "Light data, coefficient generator, reference importer and fixture; LIGHT-1, LIGHT-2",
-      "needs": "T06",
-      "status": "todo",
+      "needs": [
+        "M06-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T08",
       "title": "Troop leading screen: steps, time plan editor, mission analysis with map links",
-      "needs": "T05, T06, T07",
-      "status": "todo",
+      "needs": [
+        "M06-T05",
+        "M06-T06",
+        "M06-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T09",
       "title": "Task organisation and movement screen: drag and long-press, leg table, conflict mark",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M06-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T10",
       "title": "Fire control screen: element tools, position panel, sector handles",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M06-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T11",
       "title": "Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit",
-      "needs": "T08 to T10",
-      "status": "todo",
+      "needs": [
+        "M06-T08",
+        "M06-T09",
+        "M06-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-RS1",
       "title": "REVIEW STOP: Review stop 1 (PA-10): the planning workflow without products. Demo: complete the steps on F-platoon-mission, undo and redo, save, reopen, see the step in the library",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M06-T12",
       "title": "Product model, generator interface and pipeline, registry, input hashes, staleness",
-      "needs": "RS1",
-      "status": "todo",
+      "needs": [
+        "M06-RS1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T13",
       "title": "`classifyAtTargetMm` phase in M2's viewshed job; range-card batch; composition; RC tests",
-      "needs": "T12",
-      "status": "todo",
+      "needs": [
+        "M06-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T14",
       "title": "Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD",
-      "needs": "T13",
-      "status": "todo",
+      "needs": [
+        "M06-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T15",
       "title": "Template resolution; the order in both languages; the other template and table products; ORD-1",
-      "needs": "T12",
-      "status": "todo",
+      "needs": [
+        "M06-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T16",
       "title": "Generated products screen, preview, badges, idle hash task",
-      "needs": "T14, T15",
-      "status": "todo",
+      "needs": [
+        "M06-T14",
+        "M06-T15"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T17",
       "title": "Print: `PNode`, `toHtmlString`, print style sheet and fonts, print service and root; spike S-M6-1; PDF-1, PDF-2",
-      "needs": "T16",
-      "status": "todo",
+      "needs": [
+        "M06-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T18",
       "title": "Disk tier: `.tkvr` codec, IPC, accounting, eviction; idle precompute item; TKVR-1",
-      "needs": "T13",
-      "status": "todo",
+      "needs": [
+        "M06-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T19",
       "title": "Budgets, counter gates, tuning to the gates",
-      "needs": "T17, T18",
-      "status": "todo",
+      "needs": [
+        "M06-T17",
+        "M06-T18"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T20",
       "title": "E2E-1 to E2E-3 in both projects; offline test with print",
-      "needs": "T19",
-      "status": "todo",
+      "needs": [
+        "M06-T19"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M06-T21",
       "title": "Formats, assumptions, READMEs, AGENTS, decision records, demo script, baselines",
-      "needs": "All",
-      "status": "todo",
+      "needs": [
+        "M06-T00",
+        "M06-T01",
+        "M06-T02",
+        "M06-T03",
+        "M06-T04",
+        "M06-T05",
+        "M06-T06",
+        "M06-T07",
+        "M06-T08",
+        "M06-T09",
+        "M06-T10",
+        "M06-T11",
+        "M06-RS1",
+        "M06-T12",
+        "M06-T13",
+        "M06-T14",
+        "M06-T15",
+        "M06-T16",
+        "M06-T17",
+        "M06-T18",
+        "M06-T19",
+        "M06-T20"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M06-RS2",
-      "title": "REVIEW STOP: Review stop 2: the milestone exit of section 14",
-      "needs": "",
-      "status": "todo",
+      "id": "M06-Close",
+      "title": "MILESTONE CLOSE (plan row RS2): Review stop 2: the milestone exit of section 14",
+      "needs": [
+        "M06-T00",
+        "M06-T01",
+        "M06-T02",
+        "M06-T03",
+        "M06-T04",
+        "M06-T05",
+        "M06-T06",
+        "M06-T07",
+        "M06-T08",
+        "M06-T09",
+        "M06-T10",
+        "M06-T11",
+        "M06-RS1",
+        "M06-T12",
+        "M06-T13",
+        "M06-T14",
+        "M06-T15",
+        "M06-T16",
+        "M06-T17",
+        "M06-T18",
+        "M06-T19",
+        "M06-T20",
+        "M06-T21"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

@@ -6,4 +6,7 @@ paths:
 - One door each: `maplibre-gl` only in `shared/map-adapter`, `new Worker` only in `shared/worker-client`, `window.bridge` only in `shared/api`.
 - Mouse and touch are equal inputs: no hover-only behaviour; long-press opens what right-click opens; end-to-end specs run in both the `mouse` and `touch` projects.
 - Every user-visible string is a translation key with English and Greek entries. Words: planning, course of action, opposing force, red cell; never game, player, level or win.
-- The visual language is the approved mockups (`/mnt/project-files/mockups-generator/` and the mockup canvas); a change to the look needs the owner, shown as a mockup.
+- The visual language is the design system and the approved mockups in `docs/design/` (read `docs/design/README.md`, including its mockup debt table); a change to the look needs the owner, shown as a mockup. Where a mockup is older than the plan, the plan wins.
+- Colours, sizes and type come only from the generated token files (`app/styles/tokens.css`, `shared/ui/tokens.ts`); never a literal value.
+- Every control is at least 44 by 44 px, for mouse and touch alike.
+- Behaviour comes from React Aria Components; the look comes from our tokens and CSS Modules in `shared/ui` (shared decisions 2.11).

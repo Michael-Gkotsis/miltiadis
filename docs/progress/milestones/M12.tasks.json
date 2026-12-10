@@ -4,151 +4,242 @@
   "plan": "docs/plans/M12-replay-and-review.md",
   "branch": "milestone/m12",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M12-T01",
       "title": "Member-wise block reads over M8's `GZM-V1` objects (codec and writers built at M8); single-member read kept for objects without the `TK` field",
-      "needs": "M8, M9",
-      "status": "todo",
+      "needs": [
+        "M08-Close",
+        "M09-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T02",
       "title": "`.scn.zip` object at run start; `sim:verify` reads it",
-      "needs": "M8",
-      "status": "todo",
+      "needs": [
+        "M08-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T03",
       "title": "`RIX1` codec, index writer in `record.emit`, rebuild, `replay:index`; filling the summary's key-event and index fields, setting manifest `lineage` (fields defined at M8)",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M12-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T04",
       "title": "Track decoder, block cache, `RunByteSource` adapters, `replay:frame`; unit tests against `sim:dump`",
-      "needs": "1",
-      "status": "todo",
+      "needs": [
+        "M12-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T05",
       "title": "Replay probe and `replay:check`; S-9000 fixtures",
-      "needs": "3, 4",
-      "status": "todo",
+      "needs": [
+        "M12-T03",
+        "M12-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T06",
       "title": "`KEYEV-V1` extractor, key-event registry and queries; `review:key-events`",
-      "needs": "3",
-      "status": "todo",
+      "needs": [
+        "M12-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T07",
       "title": "`~runs` mount, review service, indexer v2, view-filtered statements",
-      "needs": "3, 6",
-      "status": "todo",
+      "needs": [
+        "M12-T03",
+        "M12-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T08",
       "title": "Replay host in the sim worker, projector (truth and side), seek and play through M7 control words",
-      "needs": "4",
-      "status": "todo",
+      "needs": [
+        "M12-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T09",
       "title": "Review page shell, time-slider lanes and flags, `features/scrub-timeline`; scrub and open gates measured",
-      "needs": "7, 8",
-      "status": "todo",
+      "needs": [
+        "M12-T07",
+        "M12-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T10",
       "title": "Record table windows, filters, event inspector source, `features/filter-events`",
-      "needs": "8",
-      "status": "todo",
+      "needs": [
+        "M12-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T11",
       "title": "Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations",
-      "needs": "7",
-      "status": "todo",
+      "needs": [
+        "M12-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T12",
       "title": "Plan overlay: M7 ghosts, trails, leg table",
-      "needs": "8",
-      "status": "todo",
+      "needs": [
+        "M12-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T13",
       "title": "Leak suite (section 10.3)",
-      "needs": "8, 10, 11, 12",
-      "status": "todo",
+      "needs": [
+        "M12-T08",
+        "M12-T10",
+        "M12-T11",
+        "M12-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T14",
       "title": "Branching: compat, restore and verify, writer seeding, parent command source, `run:branch`, M9 handover, `features/branch-run`; golden tests",
-      "needs": "2, 5, M9",
-      "status": "todo",
+      "needs": [
+        "M12-T02",
+        "M12-T05",
+        "M09-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T15",
       "title": "Report export over M6 print",
-      "needs": "9, 12",
-      "status": "todo",
+      "needs": [
+        "M12-T09",
+        "M12-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T16",
       "title": "Video: codec probe, fixed render session, frame-time source, compositor, WebM muxer, clip loop, verification by decode",
-      "needs": "9",
-      "status": "todo",
+      "needs": [
+        "M12-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T17",
       "title": "`review:regenerate` for `log-only` runs (M13 hand-on)",
-      "needs": "14",
-      "status": "todo",
+      "needs": [
+        "M12-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M12-T18",
       "title": "Greek, accessibility pass, docs, decision records, demo script; gates on the reference machine",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M12-T01",
+        "M12-T02",
+        "M12-T03",
+        "M12-T04",
+        "M12-T05",
+        "M12-T06",
+        "M12-T07",
+        "M12-T08",
+        "M12-T09",
+        "M12-T10",
+        "M12-T11",
+        "M12-T12",
+        "M12-T13",
+        "M12-T14",
+        "M12-T15",
+        "M12-T16",
+        "M12-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M12-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M12-T01",
+        "M12-T02",
+        "M12-T03",
+        "M12-T04",
+        "M12-T05",
+        "M12-T06",
+        "M12-T07",
+        "M12-T08",
+        "M12-T09",
+        "M12-T10",
+        "M12-T11",
+        "M12-T12",
+        "M12-T13",
+        "M12-T14",
+        "M12-T15",
+        "M12-T16",
+        "M12-T17",
+        "M12-T18"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [
