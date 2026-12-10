@@ -1399,13 +1399,13 @@ After M0 the spikes are not kept as permanent tests (`test-strategy.md` C7). S-0
 
 Playwright 1.65.2 launches the end-to-end flavour by `executablePath`. Two projects, `mouse` and `touch` (STD-TEST-10). On `main` and the milestone pull request every spec runs in both projects on Windows and Linux; on other pull requests every spec runs by mouse on Linux, specs tagged `touch` (they use a gesture, such as `pan.spec`) run by touch, and Windows runs three smoke journeys (`test-strategy.md` section 5, C5). Locators are by role, label or test id.
 
-| Spec | Asserts |
+M0 has three journeys (owner decision, 10 December 2026: the five earlier specs merged, every assertion kept). Each journey is one Playwright spec file; later tasks add steps to it rather than new files.
+
+| Journey | Asserts |
 |---|---|
-| `shell.spec` | The window opens with a map canvas of non-zero size; `crossOriginIsolated` is true in the window and in a worker; `csp.violation` and `net.blocked` counts are zero; `READY <ms>` is printed; axe-core finds no violation |
-| `pan.spec` | Mouse: a 200-pixel drag to the right lowers the centre longitude; arrow keys pan. Touch: a touch drag does the same (the build plan's test); a pinch changes zoom |
-| `diagnostics.spec` | The dialog opens by `Ctrl+Alt+D` and by a tap on the version label; the probe runs in quick mode (buffers capped at 512 MiB on CI) and its profile passes the schema; the export writes a zip with the listed entries; axe-core passes |
-| `overlay.spec` | The overlay toggles by key and by the switch; the setting survives a restart |
-| `graphics.spec` | Linux CI without the SwiftShader switch shows the blocking message; with it, the warning banner |
+| `startup.journey` | Launch 1, Linux CI without the SwiftShader switch: the blocking graphics message. Launch 2, with the switch: the warning banner; the window opens with a map canvas of non-zero size; `crossOriginIsolated` is true in the window and in a worker; `csp.violation` and `net.blocked` counts are zero; `READY <ms>` is printed; axe-core finds no violation; the overlay toggles by key and by the switch. Launch 3: the overlay setting survived the restart |
+| `map-input.journey` | Mouse: a 200-pixel drag to the right lowers the centre longitude; arrow keys pan. Touch: a touch drag does the same (the build plan's test); a pinch changes zoom |
+| `diagnostics.journey` | The dialog opens by `Ctrl+Alt+D` and by a tap on the version label; the probe runs in quick mode (buffers capped at 512 MiB on CI) and its profile passes the schema; the export writes a zip with the listed entries; axe-core passes |
 
 ### 10.6 Offline zero-request test
 
@@ -1487,12 +1487,12 @@ One branch `milestone/m0`, one pull request, built as the commit series below. E
 | T15 | Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository; spike S-12 | T14 |
 | T16 | Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check, base components; spike S-11 | T14 |
 | T17 | Packaging: electron-builder configuration, fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17 | T16 |
-| T18 | Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `shell.spec`, `pan.spec`, `graphics.spec` | T17 |
+| T18 | Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `startup.journey` (shell and graphics steps), `map-input.journey` | T17 |
 | T19 | Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale | T16 |
 | T20 | Diagnostics: closed event union, rotating writer, top-level error handlers in every runtime (STD-ERR-02), export bundle | T15 |
 | T21 | Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-01 to S-05, S-08 (Web Workers), S-09, S-10 | T12, T18 |
-| T22 | Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.spec` | T20, T21 |
-| T23 | `shared/perf` (counter block, frame ring, `span`), the overlay widget, `overlay.spec` | T16 |
+| T22 | Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.journey` | T20, T21 |
+| T23 | `shared/perf` (counter block, frame ring, `span`), the overlay widget, overlay steps in `startup.journey` | T16 |
 | T24 | GPU probe worker; spike S-14 | T21 |
 | T25 | Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1; beside it `tests/budget.json` and the `pnpm tools test-budget` gate (`test-strategy.md` C2) | T12, T23 |
 | T26 | Offline test in three layers, static checks, the offline build job; spike S-18 | T17 |
