@@ -20,6 +20,7 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `M12-replay-and-review.md` | M12 Replay and after-action review | Opus |
 | `M13-batch-runs-and-analytics.md` | M13 Batch runs and analytics | Opus |
 | `M14-tactics-library-packaging-hardening.md` | M14 Tactics library, packaging, hardening | Opus |
+| `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (proposed 10 December 2026; amends STD-TEST and each heading 10 once Michael adopts it) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports, with georeferencing (10 December 2026); applied as "Addition A1" in M1 and M4, cross-referenced in M2, M6 and M14, binding part in shared decisions 3.10 | Opus |
 
