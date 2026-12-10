@@ -10,7 +10,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Blockers: see "Gate 0" below
 
 ## Gate 0: ready to start M0
-- [ ] Private GitHub repository `miltiadis` created (decided 10 Dec 2026) and added to the project; main protected so only the owner merges
+- [ ] Private GitHub repository `miltiadis` created (decided 10 Dec 2026) and added to the project; `main` takes changes only through pull requests with green CI; agents merge their own PRs once checks pass (owner, 10 Dec 2026)
 - [ ] CI service chosen (GitHub Actions on Windows and Linux recommended)
 - [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
 - [ ] Reference machine named and who runs the hardware probe on it
