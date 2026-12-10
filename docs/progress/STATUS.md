@@ -31,5 +31,6 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 
 ## Decisions taken during the build
 - 10 Dec 2026: lean test strategy adopted (docs/plans/test-strategy.md): test budget and guard tags from M0
+- 10 Dec 2026: M0 end-to-end = 3 journeys (startup, map-input, diagnostics), the 5 earlier specs merged with every assertion kept (Michael's card; M0 plan 10.5)
 - 10 Dec 2026: Gate 0 answers in docs/plans/00-shared-decisions.md 2.9 (machine, graphics, systems, contrast fixes)
 - (one line each, with the ADR number)

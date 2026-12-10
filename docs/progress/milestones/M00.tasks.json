@@ -144,7 +144,7 @@
     },
     {
       "id": "M00-T18",
-      "title": "Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `shell.spec`, `pan.spec`, `graphics.spec`",
+      "title": "Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `startup.journey` (shell and graphics steps), `map-input.journey`",
       "needs": "T17",
       "status": "todo",
       "kind": "task",
@@ -176,7 +176,7 @@
     },
     {
       "id": "M00-T22",
-      "title": "Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.spec`",
+      "title": "Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.journey`",
       "needs": "T20, T21",
       "status": "todo",
       "kind": "task",
@@ -184,7 +184,7 @@
     },
     {
       "id": "M00-T23",
-      "title": "`shared/perf` (counter block, frame ring, `span`), the overlay widget, `overlay.spec`",
+      "title": "`shared/perf` (counter block, frame ring, `span`), the overlay widget, overlay steps in `startup.journey`",
       "needs": "T16",
       "status": "todo",
       "kind": "task",
