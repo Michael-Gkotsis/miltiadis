@@ -23,6 +23,7 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports, with georeferencing (10 December 2026); applied as "Addition A1" in M1 and M4, cross-referenced in M2, M6 and M14, binding part in shared decisions 3.10 | Opus |
+| `research/R7-outcome-models.md` | Open outcome-model families for M10 (structure, sources, licences, fit; no parameter values). Owner adopted per-pair attrition rates, outcome tables with modifiers and the suppression counter on 10 December 2026; aggregate Lanchester only as an M13 cross-check. M10 is not yet updated for it (foundation review L1) | Opus |
 
 ## How to use them
 - Read `00-shared-decisions.md` first, then the plan for the milestone being built.
