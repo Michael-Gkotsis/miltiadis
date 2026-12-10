@@ -11,8 +11,9 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
-- [ ] `main` protected: pull requests with green CI only (needs GitHub Pro or a paid organisation: foundation review D1); agents merge their own PRs once checks pass (owner, 10 Dec 2026)
-- [x] CI service: GitHub Actions, Windows x64 + ubuntu-22.04 runners (workflow itself is built in M00-T02)
+- [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
+- [ ] `main` protected by a ruleset: pull requests with green CI only (Michael creates it); agents merge their own PRs once checks pass (owner, 10 Dec 2026)
+- [x] CI service: GitHub Actions (free on the public repository), Windows x64 + ubuntu-22.04 runners (workflow itself is built in M00-T02)
 - [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
