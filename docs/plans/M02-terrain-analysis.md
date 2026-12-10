@@ -10,6 +10,11 @@ Abbreviations: LOS (line of sight); R2 and R3 (the two viewshed algorithms: R2 w
 
 ---
 
+
+**Foundation review additions (10 December 2026).** Owner decisions in `00-shared-decisions.md` sections 2.10, 2.11 and 6 add these items to this milestone. The plan's first reconcile task folds them into its headings, work breakdown and exit checklist:
+- Night map style: a dimmed, low-luminance basemap style from the generated `tokens.ts` (shared decisions 2.10, themes).
+- Review A2, A3, A15 (data sources, vertical datum rule, a 1 m lidar sample) are open owner items for this milestone (review summary section 4).
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal
@@ -159,7 +164,7 @@ crates/kernels-wasm/src/{mem.rs,exports.rs,selftest.rs}   abi.json
 crates/kernels-check/{tests/*.rs,vectors/*.kcap}
 
 packages/app/src/
-  workers/terrain.worker.ts            thin entry: builds ports, calls @scope/terrain/worker
+  workers/terrain.worker.ts            thin entry: builds ports, calls @miltiadis/terrain/worker
   ipc-contract/terrain-patch.ts        channel declarations
   main/terrain/patch-store.ts          temp file, fsync, rename (M1's sheet-store pattern); the only writer of patch files
   main/ipc/handlers/terrain-patch.ts   pick through M1's main/import/{pick,token-mount,sniff}.ts; no mount of its own
@@ -814,7 +819,7 @@ Kernel cases run through the M0 harness: tinybench, one warm-up batch per worker
 
 ## 7. Interfaces
 
-### 7.1 Terrain service (`@scope/terrain`)
+### 7.1 Terrain service (`@miltiadis/terrain`)
 
 ```ts
 export type JobClass = 'interactive' | 'simulation' | 'background';

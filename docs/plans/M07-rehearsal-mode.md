@@ -184,7 +184,7 @@ packages/sim/src/
   index.ts, worker.ts, testing.ts         the three entry points (STD-TS-11)
 
 packages/app/src/
-  workers/sim.worker.ts                   thin entry: builds ports, calls @scope/sim/worker
+  workers/sim.worker.ts                   thin entry: builds ports, calls @miltiadis/sim/worker
   renderer/shared/worker-client/sim-client.ts        creates the worker, typed requests, wake word
   renderer/shared/worker-client/live-display-source.ts  reads slots, owns FramePair buffers
   (M1's frame bus in shared/map-adapter gains one callback; no new file; PERF-UI-03)
@@ -707,7 +707,7 @@ tinybench cases in Node for tick, pre-roll and seek. The frame gate runs in the 
 
 ## 7. Interfaces
 
-Entry points follow STD-TS-11: `@scope/sim` (kernel, store, schedule, playback, display writer), `@scope/sim/worker` (the worker host), `@scope/sim/testing` (reference playback, fixtures, arbitraries). M8 extends these files; the contracts marked **stable** do not change shape at M8, they only gain rows, columns or union members.
+Entry points follow STD-TS-11: `@miltiadis/sim` (kernel, store, schedule, playback, display writer), `@miltiadis/sim/worker` (the worker host), `@miltiadis/sim/testing` (reference playback, fixtures, arbitraries). M8 extends these files; the contracts marked **stable** do not change shape at M8, they only gain rows, columns or union members.
 
 ### 7.1 Clock (stable)
 
@@ -975,7 +975,7 @@ All strings are ICU messages in `shared/i18n/locales/{en,el}/rehearse.json`; con
 |---|---|
 | Determinism lint (`Math` allow-list, `**` banned) in `sim` and `domain` (R3 C1) | ESLint; no exception added at M7 |
 | No allocation in a tick (IMP-10, PERF-DOD-05) | GC gate; a lint rule bans object and array literals, closures and `for…of` in `sim/src/playback/systems/` |
-| Renderer never maps the store | `no-restricted-imports` for `sim-regions.gen` store offsets and `@scope/sim` store modules under `app/src/renderer` |
+| Renderer never maps the store | `no-restricted-imports` for `sim-regions.gen` store offsets and `@miltiadis/sim` store modules under `app/src/renderer` |
 | Validate at boundaries only (STD-TS-17) | Zod on `init`, `load-plan` and the notes file; none per tick |
 | Exhaustive unions (STD-PAT-13) | Conflict kinds, techniques and lifecycle states switch with `assertNever` |
 | Generated files are not edited | `*.gen.*` carry a header; CI regenerates and diffs |

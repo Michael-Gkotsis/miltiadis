@@ -4,215 +4,347 @@
   "plan": "docs/plans/M14-tactics-library-packaging-hardening.md",
   "branch": "milestone/m14",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M14-A1",
       "title": "Schemas, `RECORDABLE`, template schemas, bundle read and write, `tactic:check`",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A2",
       "title": "Store additions (`historyMark`, `historySince`, `onCommand`) and the `batch` recipe",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A3",
       "title": "Recorder, compaction, symbolisation; G-T1",
-      "needs": "A1, A2",
-      "status": "todo",
+      "needs": [
+        "M14-A1",
+        "M14-A2"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A4",
       "title": "Transform, anchors, angles; A-1 to A-6, P-T1 to P-T3",
-      "needs": "A1",
-      "status": "todo",
+      "needs": [
+        "M14-A1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A5",
       "title": "Instantiation, time origin, binding checks",
-      "needs": "A3, A4",
-      "status": "todo",
+      "needs": [
+        "M14-A3",
+        "M14-A4"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A6",
       "title": "`passable`, `revalidate`, `SPIRAL-V1`, report; `tactic:apply`; P-T4",
-      "needs": "A5",
-      "status": "todo",
+      "needs": [
+        "M14-A5"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-Stop1",
       "title": "REVIEW STOP: Owner reviews a headless apply report on two fixture areas",
-      "needs": "A6",
-      "status": "todo",
+      "needs": [
+        "M14-A6"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M14-A7",
       "title": "Record and apply UI, report widget, map overlay; P-T5; end-to-end spec",
-      "needs": "A6",
-      "status": "todo",
+      "needs": [
+        "M14-A6"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A8",
       "title": "`0009_tactics`, indexer, queries, maintenance jobs, \"Rebuild index\"; D-1, D-2, G-T2",
-      "needs": "A1",
-      "status": "todo",
+      "needs": [
+        "M14-A1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A9",
       "title": "Library page and drill tab; search; codec order decided by `app.frame.capturing`",
-      "needs": "A8",
-      "status": "todo",
+      "needs": [
+        "M14-A8"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A10",
       "title": "Live capture, permissions, chunk writer, finalise, media check",
-      "needs": "A1",
-      "status": "todo",
+      "needs": [
+        "M14-A1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-A11",
       "title": "Rendered video through M12's exporter",
-      "needs": "A10, M12",
-      "status": "todo",
+      "needs": [
+        "M14-A10",
+        "M12-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B1",
       "title": "Builder configuration, signing hooks, release folder, sums",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B2",
       "title": "`check-installer`, allow-list, size budgets",
-      "needs": "B1",
-      "status": "todo",
+      "needs": [
+        "M14-B1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B3",
       "title": "Clean-install harness, upgrade case",
-      "needs": "B2",
-      "status": "todo",
+      "needs": [
+        "M14-B2"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-Stop2",
       "title": "REVIEW STOP: Owner installs both systems' artefacts from the harness output",
-      "needs": "B3",
-      "status": "todo",
+      "needs": [
+        "M14-B3"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M14-B4",
       "title": "SBOM generator and cross-check",
-      "needs": "B1",
-      "status": "todo",
+      "needs": [
+        "M14-B1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B5",
       "title": "`i18n:check` K1 to K9, XLIFF export and import, source hashes",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B6",
       "title": "Pseudo-locale build and clipped-text spec; fix every clipped element",
-      "needs": "B5",
-      "status": "todo",
+      "needs": [
+        "M14-B5"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B7",
       "title": "Greek for M14 namespaces; glossary report empty or accepted",
-      "needs": "B5",
-      "status": "todo",
+      "needs": [
+        "M14-B5"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-B8",
       "title": "Security review and fixes",
-      "needs": "A10, B2",
-      "status": "todo",
+      "needs": [
+        "M14-A10",
+        "M14-B2"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-C1",
       "title": "`certify` and report rendering; `certify.test.ts`",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-C2",
       "title": "Soak script, sampler, analysis, allow-list; nightly 30-minute loop",
-      "needs": "C1",
-      "status": "todo",
+      "needs": [
+        "M14-C1"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-C3",
       "title": "Certification and 8-hour soak on the owner's machine",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M14-A1",
+        "M14-A2",
+        "M14-A3",
+        "M14-A4",
+        "M14-A5",
+        "M14-A6",
+        "M14-Stop1",
+        "M14-A7",
+        "M14-A8",
+        "M14-A9",
+        "M14-A10",
+        "M14-A11",
+        "M14-B1",
+        "M14-B2",
+        "M14-B3",
+        "M14-Stop2",
+        "M14-B4",
+        "M14-B5",
+        "M14-B6",
+        "M14-B7",
+        "M14-B8",
+        "M14-C1",
+        "M14-C2"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M14-Stop3",
       "title": "REVIEW STOP: Owner reads both reports and the release checklist",
-      "needs": "C3",
-      "status": "todo",
+      "needs": [
+        "M14-C3"
+      ],
       "kind": "owner-review",
-      "evidence": []
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     },
     {
       "id": "M14-D1",
       "title": "Documentation set, release notes in both languages, demo script, baselines `M14.<machine>.json`",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M14-A1",
+        "M14-A2",
+        "M14-A3",
+        "M14-A4",
+        "M14-A5",
+        "M14-A6",
+        "M14-Stop1",
+        "M14-A7",
+        "M14-A8",
+        "M14-A9",
+        "M14-A10",
+        "M14-A11",
+        "M14-B1",
+        "M14-B2",
+        "M14-B3",
+        "M14-Stop2",
+        "M14-B4",
+        "M14-B5",
+        "M14-B6",
+        "M14-B7",
+        "M14-B8",
+        "M14-C1",
+        "M14-C2",
+        "M14-C3",
+        "M14-Stop3"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M14-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M14-A1",
+        "M14-A2",
+        "M14-A3",
+        "M14-A4",
+        "M14-A5",
+        "M14-A6",
+        "M14-Stop1",
+        "M14-A7",
+        "M14-A8",
+        "M14-A9",
+        "M14-A10",
+        "M14-A11",
+        "M14-B1",
+        "M14-B2",
+        "M14-B3",
+        "M14-Stop2",
+        "M14-B4",
+        "M14-B5",
+        "M14-B6",
+        "M14-B7",
+        "M14-B8",
+        "M14-C1",
+        "M14-C2",
+        "M14-C3",
+        "M14-Stop3",
+        "M14-D1"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

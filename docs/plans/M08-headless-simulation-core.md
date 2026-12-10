@@ -764,7 +764,7 @@ One call per tick from `vis.service`: `sk_vis_tick(ctx, params)`, which runs pre
 
 **Truth side** (`perception-bridge/associate.ts`). Holds, per side, `trackOfEntity: Int32Array(4,096)` by slot and a next local id. In `perception.commit`, for each resolved detection of an entity the side does not hold: allocate the next local id, emit `per/track-new` (side-visible), `per/assoc` (umpire only) and a `PerceptionEvent { side, track, kind: NEW, x, y, tick }`. For each held entity in sight of any of the side's observers (matrix row OR over the side's observers, `PERC-REFRESH-V1`): event `REFRESH` with the true position at t. A held entity out of sight produces nothing.
 
-**Side side** (`perception/side-picture.ts`). A reducer `(picture, events: PerceptionEventBatch, tick) → picture` over SoA columns per side: `localId u32`, `lastTick u32`, `x`, `y i32`, `gen u16`, `flags u8`. It imports only `domain` and its own folder; lint forbids imports from `store`, `movement`, `visibility`, `detection` and `perception-bridge`, and the event batch is plain typed arrays, never an object created in truth code (SIM-PER-01). `SideView` (own units and tracks) is not exported from `@scope/sim`'s index.
+**Side side** (`perception/side-picture.ts`). A reducer `(picture, events: PerceptionEventBatch, tick) → picture` over SoA columns per side: `localId u32`, `lastTick u32`, `x`, `y i32`, `gen u16`, `flags u8`. It imports only `domain` and its own folder; lint forbids imports from `store`, `movement`, `visibility`, `detection` and `perception-bridge`, and the event batch is plain typed arrays, never an object created in truth code (SIM-PER-01). `SideView` (own units and tracks) is not exported from `@miltiadis/sim`'s index.
 
 **Ageing** (SIM-PER-05). The age class is computed at read time from `t − lastTick` and `perception-ageing` (`fresh_max`, `stale_max`, in ticks after binding); nothing is mutated per tick. On `NEW` and `REFRESH` the reducer schedules a drop effect at `lastTick + drop_after` with a new generation; the older effect is lazily cancelled. When it fires: `per/track-drop`, the association is cleared, and a later detection makes a new local id.
 
@@ -849,7 +849,7 @@ PERF-SPA-01 to -05, IMP-09, -11, -12 (visibility); PERF-DOD-05 and IMP-10 (zero 
 
 ## 7. Interfaces
 
-### 7.1 `@scope/sim`
+### 7.1 `@miltiadis/sim`
 
 ```ts
 export interface SimulationDeps {
@@ -897,8 +897,8 @@ export interface VisKernels {
   prepare(ctx: Ptr, params: Ptr): KernelStatus;  walk(ctx: Ptr, params: Ptr, from: number, to: number): KernelStatus;
   finish(ctx: Ptr, params: Ptr): KernelStatus;   rebuild(ctx: Ptr, params: Ptr): KernelStatus;
 }
-// @scope/sim/testing: visEveryPair, referenceSim, runContractKit, brokenModules, fixtures
-// @scope/terrain
+// @miltiadis/sim/testing: visEveryPair, referenceSim, runContractKit, brokenModules, fixtures
+// @miltiadis/terrain
 export function prepareRunTerrain(t: TerrainService, req: { pack: PackHandle; areaMm: RectMm; budgetMiB: number;
   blockMode: BlockMode; moveClasses: readonly number[] }): Promise<Result<PinnedTerrain, TerrainError>>;
 ```

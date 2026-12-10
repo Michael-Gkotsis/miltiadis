@@ -3,33 +3,95 @@
   "permissions": {
     "allow": [
       "Bash(pnpm check*)",
-      "Bash(pnpm --filter *)",
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm install --frozen-lockfile --offline)",
+      "Bash(pnpm install --offline --frozen-lockfile)",
+      "Bash(pnpm --filter * test*)",
+      "Bash(pnpm --filter * run *)",
+      "Bash(pnpm --filter * build*)",
+      "Bash(pnpm --filter * typecheck*)",
+      "Bash(pnpm --filter * lint*)",
+      "Bash(pnpm --filter * bench*)",
       "Bash(pnpm test*)",
       "Bash(pnpm bench*)",
       "Bash(pnpm kernels:build*)",
       "Bash(pnpm tools *)",
+      "Bash(pnpm package)",
       "Bash(pnpm package:e2e*)",
+      "Bash(cargo build*)",
       "Bash(cargo test*)",
       "Bash(cargo clippy*)",
       "Bash(cargo fmt*)",
+      "Bash(cargo vendor*)",
+      "Bash(cargo deny check*)",
+      "Bash(python3 tools/delivery/gen_tasks.py --check)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git switch *)",
-      "Bash(git push origin milestone/*)"
+      "Bash(git fetch origin)",
+      "Bash(git push origin milestone/m0)",
+      "Bash(git push origin milestone/m1)",
+      "Bash(git push origin milestone/m2)",
+      "Bash(git push origin milestone/m3)",
+      "Bash(git push origin milestone/m4)",
+      "Bash(git push origin milestone/m5)",
+      "Bash(git push origin milestone/m6)",
+      "Bash(git push origin milestone/m7)",
+      "Bash(git push origin milestone/m8)",
+      "Bash(git push origin milestone/m9)",
+      "Bash(git push origin milestone/m10)",
+      "Bash(git push origin milestone/m11)",
+      "Bash(git push origin milestone/m12)",
+      "Bash(git push origin milestone/m13)",
+      "Bash(git push origin milestone/m14)",
+      "Bash(git push -u origin milestone/m0)",
+      "Bash(git push -u origin milestone/m1)",
+      "Bash(git push -u origin milestone/m2)",
+      "Bash(git push -u origin milestone/m3)",
+      "Bash(git push -u origin milestone/m4)",
+      "Bash(git push -u origin milestone/m5)",
+      "Bash(git push -u origin milestone/m6)",
+      "Bash(git push -u origin milestone/m7)",
+      "Bash(git push -u origin milestone/m8)",
+      "Bash(git push -u origin milestone/m9)",
+      "Bash(git push -u origin milestone/m10)",
+      "Bash(git push -u origin milestone/m11)",
+      "Bash(git push -u origin milestone/m12)",
+      "Bash(git push -u origin milestone/m13)",
+      "Bash(git push -u origin milestone/m14)",
+      "Bash(gh pr create --base main --head milestone/*)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh run list*)",
+      "Bash(gh run view*)",
+      "Bash(gh run watch*)",
+      "Bash(gh api -X PUT repos/Michael-Gkotsis/miltiadis/pulls/*/merge -f merge_method=merge)"
     ],
     "ask": [
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
       "Bash(pnpm update*)",
+      "Bash(pnpm * add *)",
+      "Bash(pnpm * remove *)",
+      "Bash(pnpm * rm *)",
+      "Bash(pnpm * update*)",
+      "Bash(pnpm * up *)",
+      "Bash(pnpm * exec *)",
+      "Bash(pnpm * dlx *)",
       "Bash(cargo add *)",
       "Bash(cargo update*)",
       "Bash(pnpm golden:update*)",
-      "Bash(git push *)",
       "Bash(git rebase *)",
-      "Bash(git reset --hard*)"
+      "Bash(git reset --hard*)",
+      "Bash(python3 tools/delivery/gen_tasks.py*--force*)",
+      "Bash(git push)",
+      "Bash(git push origin HEAD*)",
+      "Bash(git push origin main*)",
+      "Bash(git push -u origin main*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -40,14 +102,34 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push origin main*)",
-      "Bash(git push origin HEAD:main*)"
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "Bash(git push *:main*)",
+      "Bash(git push *:refs/heads/main*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git -c *)",
+      "Bash(git config core.hooksPath*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *protection*)",
+      "Bash(gh api * -X DELETE*)",
+      "Bash(gh repo edit*)"
     ]
   },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\"" }
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\""
+          }
         ]
       }
     ],
@@ -55,14 +137,21 @@
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-edits.mjs\"" }
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-edits.mjs\""
+          }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.mjs\"", "timeout": 600 }
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.mjs\"",
+            "timeout": 600
+          }
         ]
       }
     ]

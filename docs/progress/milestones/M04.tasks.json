@@ -4,255 +4,412 @@
   "plan": "docs/plans/M04-graphics-and-courses-of-action.md",
   "branch": "milestone/m4",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M04-T00",
       "title": "Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol) and with M1's Addition A1 code that T25 to T30 build on; record differences",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T01",
       "title": "Coverage first (build plan risk): spike M4-S1, the `mil-sym.ts` facade, `coverage.ts`, `pnpm coverage:2525e`, the coverage CSV and `catalogue.generated.ts`; owner question 1 sent with the table",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M04-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T02",
       "title": "Spikes M4-S2 to M4-S4 as tests; spike report",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M04-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T03",
       "title": "Plan and graphic schemas, catalogue, `validate.ts`, builders and arbitraries; frozen v1 fixture copied",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M04-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T04",
       "title": "Bundle v2, manifest v2, summary, `v1-to-v2`; `plan check`",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M04-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T05",
       "title": "Frame, validity, ring normalisation, edit proposals, snap ranking",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M04-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T06",
       "title": "Recipes for every command of 3.6, cascades, the M3 recipe change, duplication; `scenario replay` coverage",
-      "needs": "T04, T05",
-      "status": "todo",
+      "needs": [
+        "M04-T04",
+        "M04-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T07",
       "title": "Trigger compile and interpreter; matrix model. Checkpoint A: the plan data layer works from the command line",
-      "needs": "T06",
-      "status": "todo",
+      "needs": [
+        "M04-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T08",
       "title": "Symbology: multipoint renderer, normaliser, fallback, point icons, two queues, protocol",
-      "needs": "T01, T02",
-      "status": "todo",
+      "needs": [
+        "M04-T01",
+        "M04-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T09",
       "title": "`shared/graphic-render`: key, band, cache, scheduler, client; adapter `updateData`, `addImage`; graphic layer with its 12 layers",
-      "needs": "T08, T05",
-      "status": "todo",
+      "needs": [
+        "M04-T08",
+        "M04-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T10",
       "title": "Spatial index (flatbush admitted with its note), picking, rubber band",
-      "needs": "T09",
-      "status": "todo",
+      "needs": [
+        "M04-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T11",
       "title": "Drawing machine, draw session, frame handler, live overlay handles, edit source. Checkpoint B: both build-plan gates measured",
-      "needs": "T09, T10, T06",
-      "status": "todo",
+      "needs": [
+        "M04-T09",
+        "M04-T10",
+        "M04-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T12",
       "title": "Graphic properties, vertex list with MGRS entry, graphics list",
-      "needs": "T11",
-      "status": "todo",
+      "needs": [
+        "M04-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T13",
       "title": "Phases list, plan timeline strip",
-      "needs": "T06",
-      "status": "todo",
+      "needs": [
+        "M04-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T14",
       "title": "Synchronisation matrix and cell editor",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M04-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T15",
       "title": "Decision point and trigger editor, branches, branch filter",
-      "needs": "T07, T14",
-      "status": "todo",
+      "needs": [
+        "M04-T07",
+        "M04-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T16",
       "title": "COA management, cards, thumbnails, comparison view",
-      "needs": "T09, T06",
-      "status": "todo",
+      "needs": [
+        "M04-T09",
+        "M04-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T17",
       "title": "XML tokenizer, three readers and writers, coordinate codecs",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M04-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T18",
       "title": "Import mapping, exchange worker, `exchange:*` channels with KMZ, preview and export dialogs; `exchange` commands",
-      "needs": "T17, T06, T09",
-      "status": "todo",
+      "needs": [
+        "M04-T17",
+        "M04-T06",
+        "M04-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T19",
       "title": "Scenario indexer v2 and search of COA names",
-      "needs": "T04",
-      "status": "todo",
+      "needs": [
+        "M04-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T20",
       "title": "Golden session script and its goldens",
-      "needs": "T06, T18",
-      "status": "todo",
+      "needs": [
+        "M04-T06",
+        "M04-T18"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T21",
       "title": "Greek for every namespace; glossary additions; missing-key check",
-      "needs": "T12 to T18",
-      "status": "todo",
+      "needs": [
+        "M04-T12",
+        "M04-T13",
+        "M04-T14",
+        "M04-T15",
+        "M04-T16",
+        "M04-T17",
+        "M04-T18"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T22",
       "title": "End-to-end suites in both input modes; accessibility checks",
-      "needs": "T12 to T21",
-      "status": "todo",
+      "needs": [
+        "M04-T12",
+        "M04-T13",
+        "M04-T14",
+        "M04-T15",
+        "M04-T16",
+        "M04-T17",
+        "M04-T18",
+        "M04-T19",
+        "M04-T20",
+        "M04-T21"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T23",
       "title": "Baseline on the reference machine; budget entries; counters",
-      "needs": "T11, T22",
-      "status": "todo",
+      "needs": [
+        "M04-T11",
+        "M04-T22"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T24",
       "title": "READMEs, AGENTS files, format pages, the ten decision records of section 9 (working numbers 0040 to 0049, final numbers in merge order), demo script; owner review",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M04-T00",
+        "M04-T01",
+        "M04-T02",
+        "M04-T03",
+        "M04-T04",
+        "M04-T05",
+        "M04-T06",
+        "M04-T07",
+        "M04-T08",
+        "M04-T09",
+        "M04-T10",
+        "M04-T11",
+        "M04-T12",
+        "M04-T13",
+        "M04-T14",
+        "M04-T15",
+        "M04-T16",
+        "M04-T17",
+        "M04-T18",
+        "M04-T19",
+        "M04-T20",
+        "M04-T21",
+        "M04-T22",
+        "M04-T23"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T25",
       "title": "SVG sheets: subset reader on `exchange/xml.ts` (DOCTYPE rejected) to a display list, drawn with `Path2D` on an `OffscreenCanvas` in the exchange worker; a `SheetSource` of kind `svg` in M1's import pipeline (IMPT-34)",
-      "needs": "T17, T18, M1 T32",
-      "status": "todo",
+      "needs": [
+        "M04-T17",
+        "M04-T18",
+        "M01-T32"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T26",
       "title": "\"Convert to editable graphics\" within this plan's import limits (5,000 features, 500,000 vertices), georeferenced through M1's `domain/georef` fit; one `graphic/import` command; source enum `'svg-sheet'` (IMPT-35, -83)",
-      "needs": "T25, T06",
-      "status": "todo",
+      "needs": [
+        "M04-T25",
+        "M04-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T27",
       "title": "`.cdr` and `.odg` converted to PDF by a LibreOffice or Inkscape the user installed, run by main under IMPT-72 (no shell, fresh profile, reduced environment, timeout, minimum version), then M1's PDF path through the `~import/<token>` mount; the export guide when no converter is found (IMPT-21, -72)",
-      "needs": "M1 T32",
-      "status": "todo",
+      "needs": [
+        "M01-T32"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T28",
       "title": "Tile sets and cut sheets: XYZ and TMS folders, MBTiles read in a utility process with SQLite's untrusted-file settings, PMTiles read through `domain/pmtiles`; equal-image folders assembled as one image; output written by M1's sheet store (IMPT-50, -51, -76)",
-      "needs": "T27",
-      "status": "todo",
+      "needs": [
+        "M04-T27"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T29",
       "title": "`.aux.xml` through the tokenizer; GeoPDF measure dictionaries to control points; thin plate spline `tps` added to `ModelId` in `domain/georef`, with sheet grids through M1's ellipsoid-parameter transverse Mercator (IMPT-33, -41, -45). Owner stop: the scenario-overlay format of T30",
-      "needs": "T25, M1 T28",
-      "status": "todo",
+      "needs": [
+        "M04-T25",
+        "M01-T28"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M04-T30",
       "title": "Scenario overlays: bundle v2's optional `map/overlays.json` and \"Embed sheets\" entries `map/sheets/<sheetId>/sheet.json` and `raster.pmtiles`; manifest limit arithmetic gains 1 file plus 2 per embedded sheet; a missing sheet never blocks opening; titles as `UserText` (IMPT-80 to -82)",
-      "needs": "T04, T29 and the owner stop",
-      "status": "todo",
+      "needs": [
+        "M04-T04",
+        "M04-T29"
+      ],
+      "needsNote": "T04, T29 and the owner stop",
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M04-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M04-T00",
+        "M04-T01",
+        "M04-T02",
+        "M04-T03",
+        "M04-T04",
+        "M04-T05",
+        "M04-T06",
+        "M04-T07",
+        "M04-T08",
+        "M04-T09",
+        "M04-T10",
+        "M04-T11",
+        "M04-T12",
+        "M04-T13",
+        "M04-T14",
+        "M04-T15",
+        "M04-T16",
+        "M04-T17",
+        "M04-T18",
+        "M04-T19",
+        "M04-T20",
+        "M04-T21",
+        "M04-T22",
+        "M04-T23",
+        "M04-T24",
+        "M04-T25",
+        "M04-T26",
+        "M04-T27",
+        "M04-T28",
+        "M04-T29",
+        "M04-T30"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

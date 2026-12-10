@@ -605,7 +605,7 @@ The M8 harness runs a fixture at 1,000, 500 and 250 ms; M10 adds the measures, n
 
 ## 7. Interfaces
 
-### 7.1 `@scope/sim`
+### 7.1 `@miltiadis/sim`
 
 ```ts
 export interface Resolver {
@@ -628,7 +628,7 @@ export interface Simulation {                      // M8 facade, extended
 export type TickResult = { tick: number; recordCount: number; status: 'ok' | 'ended' | 'awaiting-rulings'; awaiting: number };
 export function compileAdjudication(slots: SlotListV1, defs: StateDefsV1, registry: ModuleRegistry,
   bindings: BindingList): Result<CompiledAdjudication, AdjSetupError>;   // codes adj.slot-unbound, adj.provider-unknown, adj.op-not-allowed …
-// @scope/sim/testing
+// @miltiadis/sim/testing
 export function runContractKit(m: AdjudicationModule, slot: SlotDefV1,
   opts?: { vectors?: VectorFile; runs?: number; seed?: number }): Promise<KitReport>;
 export function runVectors(m: AdjudicationModule, file: VectorFile): VectorReport;

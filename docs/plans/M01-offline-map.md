@@ -2,7 +2,7 @@
 
 Written 10 December 2026. This plan follows `tech-plans/00-shared-decisions.md` (cited as "shared decisions") and the approved build plan (`build-plan/01-milestones.md`, section "M1 Offline map"). Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `GPU-…`, `IMP-…`, `DB-…`) point into the five research files. It reuses the names, paths and signatures of `M00-foundations.md`. No repository exists; every path below is a path to create.
 
-Evidence labels: **[E]** an estimate to be replaced by a measurement in this milestone; **[U]** a fact nobody has verified on Electron 45 or GDAL 3.13, each covered by a task with a fallback (section 13); **[C]** a value computed for this plan on 10 December 2026 with three public reference libraries (PROJ through pyproj 3.8.0, GeographicLib 2.1, and the GEOTRANS-based `mgrs` 1.7.1). [C] values are checked again when the committed reference files are generated (task T05). The npm scope is written `@scope/`, as in M0.
+Evidence labels: **[E]** an estimate to be replaced by a measurement in this milestone; **[U]** a fact nobody has verified on Electron 45 or GDAL 3.13, each covered by a task with a fallback (section 13); **[C]** a value computed for this plan on 10 December 2026 with three public reference libraries (PROJ through pyproj 3.8.0, GeographicLib 2.1, and the GEOTRANS-based `mgrs` 1.7.1). [C] values are checked again when the committed reference files are generated (task T05). The npm scope is written `@miltiadis/`, as in M0.
 
 **Addition A1 (10 December 2026).** The owner added a requirement after this plan was written: import maps and overlays made in CorelDRAW and LibreOffice Draw, and their usual exports, with georeferencing for sheets that carry no coordinates. The research is `research/R6-corel-libreoffice-map-import.md` (cited `IMPT-…`) and the binding decisions are shared decisions section 3.10. The addition is written as subsections titled "Addition A1: maps from CorelDRAW, LibreOffice Draw and other drawings" under each heading; nothing above them changes except where a subsection says so. Part 1 (PDF, PNG, JPEG, TIFF and GeoTIFF with georeferencing) is M1 work; part 2 (SVG, `.cdr`, `.odg`, tile sets, scenario overlays) is M4 work and is described here only so that part 1 leaves room for it.
 
@@ -93,11 +93,11 @@ Nothing in the build plan's M1 section is dropped.
 
 | Package | Gains at M1 | Must not |
 |---|---|---|
-| `@scope/domain` | `det-math` float functions; `geo/` (transverse Mercator, UTM, MGRS, geodesic, area, bearings, pack frame, MGRS grid lines, magnetic model); `schemas/pack-manifest.ts`; the `PackCatalogue` port | Call any `Math` member outside the allow-list; read a clock; format for people |
-| `@scope/terrain`, `@scope/sim`, `@scope/symbology` | Nothing | |
-| `@scope/app` main | Pack mounts and the pooled range reader; migration `0002`; pack indexer and library scan; channels `library:*`, `packs:*`, `clipboard:writeText` | Serve any pack file the manifest does not list |
-| `@scope/app` renderer | The slices of section 2.3 | Import MapLibre or `pmtiles` outside `shared/map-adapter` |
-| `@scope/tools` | `pack/` (builder), `pmtiles/` (writer), reference-data generators, bench scenarios | Import `app`; call GDAL except through `GdalRunner` |
+| `@miltiadis/domain` | `det-math` float functions; `geo/` (transverse Mercator, UTM, MGRS, geodesic, area, bearings, pack frame, MGRS grid lines, magnetic model); `schemas/pack-manifest.ts`; the `PackCatalogue` port | Call any `Math` member outside the allow-list; read a clock; format for people |
+| `@miltiadis/terrain`, `@miltiadis/sim`, `@miltiadis/symbology` | Nothing | |
+| `@miltiadis/app` main | Pack mounts and the pooled range reader; migration `0002`; pack indexer and library scan; channels `library:*`, `packs:*`, `clipboard:writeText` | Serve any pack file the manifest does not list |
+| `@miltiadis/app` renderer | The slices of section 2.3 | Import MapLibre or `pmtiles` outside `shared/map-adapter` |
+| `@miltiadis/tools` | `pack/` (builder), `pmtiles/` (writer), reference-data generators, bench scenarios | Import `app`; call GDAL except through `GdalRunner` |
 | `crates/` | Nothing | |
 
 ### 2.2 Processes and threads on a 4-core machine
@@ -119,7 +119,7 @@ No terrain, sim or symbology worker runs at M1, so the map has three cores to it
 
 | Path | Content |
 |---|---|
-| `src/det-math/bits.ts`, `trig.ts`, `atan.ts`, `exp-log.ts`, `hyperbolic.ts` | Ports of the fdlibm routines built only from exact operations (section 4.1). Sub-path `@scope/domain/det-math` |
+| `src/det-math/bits.ts`, `trig.ts`, `atan.ts`, `exp-log.ts`, `hyperbolic.ts` | Ports of the fdlibm routines built only from exact operations (section 4.1). Sub-path `@miltiadis/domain/det-math` |
 | `src/geo/ellipsoid.ts` | WGS 84 constants and the committed Krüger series literals |
 | `src/geo/transverse-mercator.ts` | Forward and inverse projection with convergence and point scale |
 | `src/geo/utm.ts`, `mgrs.ts` | Zone and band rules; MGRS format and parse |
@@ -205,12 +205,12 @@ No terrain, sim or symbology worker runs at M1, so the map has three cores to it
 
 | Package | Gains for A1 | Must not |
 |---|---|---|
-| `@scope/domain` | `geo/datum.ts`, `geo/crs.ts` (closed list of sheet grids), an ellipsoid parameter in `transverse-mercator.ts`; `georef/` (models, fit, residuals, inverse, world files, QGIS `.points`, GDAL command text); `pmtiles/` (header and directory encoding moved from `tools`, pure bytes); `schemas/map-sheet.ts` | Decode images, touch files, import pdf.js |
-| `@scope/terrain` | `sheet/` (warp lattice, block planner, bilinear sampler, 2 x 2 pyramid reduce): runs in the import window's workers and in `tools` | Import `app`, pdf.js, the DOM |
-| `@scope/app` main | `main/import/` (file pick, single-use `~import/<token>` mount, format sniffing), `main/sheets/` (import window lifecycle, sheet store, `sheets/index.json`), sheet rows in the pack indexer, the `~pack` allow-list extension | Parse a drawing or decode an image |
-| `@scope/app` import window | A separate renderer entry `src/import-host/`: pdf.js, image and TIFF decoding, preview pixels, block rendering, two warp workers | Reach the network, Node, the catalogue or the map window's state |
-| `@scope/app` renderer | Slices below; the `sheets` layer group in `shared/map-adapter` | Receive anything from a drawing except raw preview pixels and numbers |
-| `@scope/tools` | `sheet/` commands (`import`, `info`, `verify`, `synth`); GDAL path for GeoPDF and rasters above the in-app limits | |
+| `@miltiadis/domain` | `geo/datum.ts`, `geo/crs.ts` (closed list of sheet grids), an ellipsoid parameter in `transverse-mercator.ts`; `georef/` (models, fit, residuals, inverse, world files, QGIS `.points`, GDAL command text); `pmtiles/` (header and directory encoding moved from `tools`, pure bytes); `schemas/map-sheet.ts` | Decode images, touch files, import pdf.js |
+| `@miltiadis/terrain` | `sheet/` (warp lattice, block planner, bilinear sampler, 2 x 2 pyramid reduce): runs in the import window's workers and in `tools` | Import `app`, pdf.js, the DOM |
+| `@miltiadis/app` main | `main/import/` (file pick, single-use `~import/<token>` mount, format sniffing), `main/sheets/` (import window lifecycle, sheet store, `sheets/index.json`), sheet rows in the pack indexer, the `~pack` allow-list extension | Parse a drawing or decode an image |
+| `@miltiadis/app` import window | A separate renderer entry `src/import-host/`: pdf.js, image and TIFF decoding, preview pixels, block rendering, two warp workers | Reach the network, Node, the catalogue or the map window's state |
+| `@miltiadis/app` renderer | Slices below; the `sheets` layer group in `shared/map-adapter` | Receive anything from a drawing except raw preview pixels and numbers |
+| `@miltiadis/tools` | `sheet/` commands (`import`, `info`, `verify`, `synth`); GDAL path for GeoPDF and rasters above the in-app limits | |
 
 **Slices** (each with its `README.md`): `entities/map-sheet` (sheet list of the open pack, display state, `ui/sheet-row.tsx`); `features/import-map-sheet` (the import wizard: file, page and layers, resolution, description, build progress); `features/georeference` (control points, fit, residuals, the split workspace, coordinate entry, loupe); `widgets/layers-panel` gains a "Map sheets" section. `features/georeference` is the slice M4 extends for SVG sheets; its `index.ts` header names that second consumer (STD-FSD-03).
 
@@ -881,7 +881,7 @@ This sits inside the 0.4 GB that the 8 GB table gives to MapLibre tiles and text
 
 ## 7. Interfaces
 
-### 7.1 `@scope/domain` (geo)
+### 7.1 `@miltiadis/domain` (geo)
 
 ```ts
 export type Bam32           = Brand<number, 'Bam32'>;            // u32 binary angle, 2^32 per turn, clockwise from north
@@ -947,7 +947,7 @@ export interface PackCatalogue {
 }
 ```
 
-Sub-path `@scope/domain/det-math` exports `sin`, `cos`, `tan`, `sinCos`, `atan`, `atan2`, `exp`, `expm1`, `log`, `log1p`, `sinh`, `cosh`, `asinh`, `atanh` beside M0's exact members. `PackSummary` holds the columns of section 3.7 that the list shows (item id, uid, name, content hash, zone, finest cell, datum, licence, bytes, extent, status, modified time); `PackDetail` adds layers and sources.
+Sub-path `@miltiadis/domain/det-math` exports `sin`, `cos`, `tan`, `sinCos`, `atan`, `atan2`, `exp`, `expm1`, `log`, `log1p`, `sinh`, `cosh`, `asinh`, `atanh` beside M0's exact members. `PackSummary` holds the columns of section 3.7 that the list shows (item id, uid, name, content hash, zone, finest cell, datum, licence, bytes, extent, status, modified time); `PackDetail` adds layers and sources.
 
 ### 7.2 Map adapter (extends M0 section 7.8)
 
@@ -1039,7 +1039,7 @@ Database thread operations added to `DbRequest`: `library.roots`, `library.add`,
 
 ### 7.6 Addition A1: maps from CorelDRAW, LibreOffice Draw and other drawings
 
-**`@scope/domain`** (sub-paths `@scope/domain/georef` and `@scope/domain/pmtiles`):
+**`@miltiadis/domain`** (sub-paths `@miltiadis/domain/georef` and `@miltiadis/domain/pmtiles`):
 
 ```ts
 export type SheetGridId = 'wgs84-geo' | 'wgs84-utm' | 'ed50-utm' | 'ggrs87-tm87' | 'pack-frame';
@@ -1066,11 +1066,11 @@ export function readQgisPoints(text: string): Result<{ points: ControlPoint[]; c
 export function writeQgisPoints(points: readonly ControlPoint[], grid: SheetGrid): string;
 export function gdalCommands(sheet: MapSheet): { translate: string; warp: string };            // shown in the dialog, copied by the person
 export function parseMapSheet(bytes: Uint8Array): Result<MapSheet, DataError>;
-// @scope/domain/pmtiles: header and directory encoding moved from tools (section 2.6)
+// @miltiadis/domain/pmtiles: header and directory encoding moved from tools (section 2.6)
 export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  export function encodeHeader(h: PmHeader): Uint8Array;
 ```
 
-**`@scope/terrain/sheet`**: `planBlocks(fit, grid, source, maxZoom): readonly SheetBlock[]`; `warpBlock(block, sourceRgba, srcRect, fit, grid, out: Uint8ClampedArray): void` (DETERMINISM: lattice and sampling as section 4.13); `reduce2x2(children, out)`.
+**`@miltiadis/terrain/sheet`**: `planBlocks(fit, grid, source, maxZoom): readonly SheetBlock[]`; `warpBlock(block, sourceRgba, srcRect, fit, grid, out: Uint8ClampedArray): void` (DETERMINISM: lattice and sampling as section 4.13); `reduce2x2(children, out)`.
 
 **IPC channels** (`ipc-contract/sheets.ts`, Zod on both sides, sender checked; no channel takes a path).
 

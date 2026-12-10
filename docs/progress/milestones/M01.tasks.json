@@ -4,311 +4,496 @@
   "plan": "docs/plans/M01-offline-map.md",
   "branch": "milestone/m1",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M01-T01",
       "title": "`det-math` float ports, vector files, identity and accuracy tests",
-      "needs": "M0",
-      "status": "todo",
+      "needs": [
+        "M00-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T02",
       "title": "Ellipsoid constants; transverse Mercator forward and inverse with convergence and scale",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M01-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T03",
       "title": "Zone and band rules; MGRS format and parse",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M01-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T04",
       "title": "Geodesic inverse and direct; area; bearing brands and conversions; type tests",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M01-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T05",
       "title": "Generate and commit the reference files; reference tests; proj4 oracle test in `tools`",
-      "needs": "T02 to T04",
-      "status": "todo",
+      "needs": [
+        "M01-T02",
+        "M01-T03",
+        "M01-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T06",
       "title": "WMM generator and evaluator; published test values",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M01-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T07",
       "title": "Pack frame, convergence fit, scale; MGRS grid lines with counters",
-      "needs": "T02, T03",
-      "status": "todo",
+      "needs": [
+        "M01-T02",
+        "M01-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T08",
       "title": "Manifest schema, `parsePackManifest`, builders, generated format page",
-      "needs": "M0",
-      "status": "todo",
+      "needs": [
+        "M00-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T09",
       "title": "PMTiles writer, Hilbert ids, directories, `NodeFileSource`; read-back test with the `pmtiles` reader",
-      "needs": "M0",
-      "status": "todo",
+      "needs": [
+        "M00-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T10",
       "title": "`GdalRunner` with both adapters; steps `validate`, `frame`, `dem-utm`, `contours`, `basemap`; pinned container; GDAL option names confirmed",
-      "needs": "T07, T08",
-      "status": "todo",
+      "needs": [
+        "M01-T07",
+        "M01-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T11",
       "title": "Raster tiler, PNG encoder, imagery packer, hashes, manifest, data card, `verify`; synthetic inputs; the committed fixture pack; rebuild golden",
-      "needs": "T09, T10",
-      "status": "todo",
+      "needs": [
+        "M01-T09",
+        "M01-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T12",
       "title": "Main: mounts, pooled range reader, `packs:open`, `packs:close`; contract and security tests",
-      "needs": "T08",
-      "status": "todo",
+      "needs": [
+        "M01-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T13",
       "title": "Renderer: `AppRangeSource`, protocol, `setBasePack` with the basemap only; first offline map of the fixture pack; header-read constant frozen",
-      "needs": "T11, T12",
-      "status": "todo",
+      "needs": [
+        "M01-T11",
+        "M01-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T14",
       "title": "Style fragments for hillshade, contours, buildings, labels in the bundled font; layer groups; toggles and their setting",
-      "needs": "T13",
-      "status": "todo",
+      "needs": [
+        "M01-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T15",
       "title": "Migration `0002`; text fold; library scan and pack indexer; `library:*` and `packs:list` channels; rebuild golden",
-      "needs": "T08",
-      "status": "todo",
+      "needs": [
+        "M01-T08"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T16",
       "title": "Open-pack dialog, pack store, recent packs, error states",
-      "needs": "T12, T15",
-      "status": "todo",
+      "needs": [
+        "M01-T12",
+        "M01-T15"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T17",
       "title": "Gesture recognizer with model tests; context menu, toolbar, popover",
-      "needs": "M0",
-      "status": "todo",
+      "needs": [
+        "M00-Close"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T18",
       "title": "Pointer pipeline and frame bus; status bar with MGRS readout, scale, go-to; clipboard channel",
-      "needs": "T03, T13, T17",
-      "status": "todo",
+      "needs": [
+        "M01-T03",
+        "M01-T13",
+        "M01-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T19",
       "title": "MGRS grid controller and overlay",
-      "needs": "T07, T14",
-      "status": "todo",
+      "needs": [
+        "M01-T07",
+        "M01-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T20",
       "title": "Measure tool: machine, store, live overlay, readout, list; range rings",
-      "needs": "T04, T17, T18",
-      "status": "todo",
+      "needs": [
+        "M01-T04",
+        "M01-T17",
+        "M01-T18"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T21",
       "title": "Map controls, tilt and rotate, scale bar, keyboard paths, accessibility pass",
-      "needs": "T14",
-      "status": "todo",
+      "needs": [
+        "M01-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T22",
       "title": "Frame probe, perf-scenario chunk, new budgets and counter gates; pan-zoom and pack-open scenarios",
-      "needs": "T14, T16",
-      "status": "todo",
+      "needs": [
+        "M01-T14",
+        "M01-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T23",
       "title": "Point paths A and B; R-1000 scenario; results document",
-      "needs": "T13, T22",
-      "status": "todo",
+      "needs": [
+        "M01-T13",
+        "M01-T22"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T24",
       "title": "End-to-end suites by mouse and by touch; offline test with a pack; axe",
-      "needs": "T16 to T21",
-      "status": "todo",
+      "needs": [
+        "M01-T16",
+        "M01-T17",
+        "M01-T18",
+        "M01-T19",
+        "M01-T20",
+        "M01-T21"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T25",
       "title": "Public sample pack: configuration, data card, build on a connected machine, verify; reference-machine gates",
-      "needs": "T11, T22",
-      "status": "todo",
+      "needs": [
+        "M01-T11",
+        "M01-T22"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T26",
       "title": "Format pages, README and `AGENTS.md` changes, decision records, demo script, baseline committed",
-      "needs": "All",
-      "status": "todo",
+      "needs": [
+        "M01-T01",
+        "M01-T02",
+        "M01-T03",
+        "M01-T04",
+        "M01-T05",
+        "M01-T06",
+        "M01-T07",
+        "M01-T08",
+        "M01-T09",
+        "M01-T10",
+        "M01-T11",
+        "M01-T12",
+        "M01-T13",
+        "M01-T14",
+        "M01-T15",
+        "M01-T16",
+        "M01-T17",
+        "M01-T18",
+        "M01-T19",
+        "M01-T20",
+        "M01-T21",
+        "M01-T22",
+        "M01-T23",
+        "M01-T24",
+        "M01-T25"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T27",
       "title": "Spike A1-S1: pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures",
-      "needs": "T12",
-      "status": "todo",
+      "needs": [
+        "M01-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T28",
       "title": "Ellipsoid parameter for the transverse Mercator; `geo/datum.ts`; `geo/crs.ts`; coordinate text parsing; reference values from PROJ committed",
-      "needs": "T02, T03, T05",
-      "status": "todo",
+      "needs": [
+        "M01-T02",
+        "M01-T03",
+        "M01-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T29",
       "title": "`georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages",
-      "needs": "T28",
-      "status": "todo",
+      "needs": [
+        "M01-T28"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T30",
       "title": "Move the PMTiles header and directory code to `domain/pmtiles`; `DeflatePort`; sheet content hash",
-      "needs": "T09",
-      "status": "todo",
+      "needs": [
+        "M01-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T31",
       "title": "`terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity",
-      "needs": "T29, T30",
-      "status": "todo",
+      "needs": [
+        "M01-T29",
+        "M01-T30"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T32",
       "title": "Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests",
-      "needs": "T12, T15, T30",
-      "status": "todo",
+      "needs": [
+        "M01-T12",
+        "M01-T15",
+        "M01-T30"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T33",
       "title": "Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports",
-      "needs": "T27, T32",
-      "status": "todo",
+      "needs": [
+        "M01-T27",
+        "M01-T32"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T34",
       "title": "Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress",
-      "needs": "T31, T33",
-      "status": "todo",
+      "needs": [
+        "M01-T31",
+        "M01-T33"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T35",
       "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
-      "needs": "T18, T29, T33, mock-up (question A1-6)",
-      "status": "todo",
+      "needs": [
+        "M01-T18",
+        "M01-T29",
+        "M01-T33"
+      ],
+      "needsNote": "T18, T29, T33, mock-up (question A1-6)",
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T36",
       "title": "Import wizard; \"Map sheets\" section, display, opacity, order, basemap role, settings",
-      "needs": "T14, T34, T35",
-      "status": "todo",
+      "needs": [
+        "M01-T14",
+        "M01-T34",
+        "M01-T35"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T37",
       "title": "`pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters",
-      "needs": "T29, T31",
-      "status": "todo",
+      "needs": [
+        "M01-T29",
+        "M01-T31"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M01-T38",
       "title": "Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs",
-      "needs": "T34 to T37",
-      "status": "todo",
+      "needs": [
+        "M01-T34",
+        "M01-T35",
+        "M01-T36",
+        "M01-T37"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M01-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M01-T01",
+        "M01-T02",
+        "M01-T03",
+        "M01-T04",
+        "M01-T05",
+        "M01-T06",
+        "M01-T07",
+        "M01-T08",
+        "M01-T09",
+        "M01-T10",
+        "M01-T11",
+        "M01-T12",
+        "M01-T13",
+        "M01-T14",
+        "M01-T15",
+        "M01-T16",
+        "M01-T17",
+        "M01-T18",
+        "M01-T19",
+        "M01-T20",
+        "M01-T21",
+        "M01-T22",
+        "M01-T23",
+        "M01-T24",
+        "M01-T25",
+        "M01-T26",
+        "M01-T27",
+        "M01-T28",
+        "M01-T29",
+        "M01-T30",
+        "M01-T31",
+        "M01-T32",
+        "M01-T33",
+        "M01-T34",
+        "M01-T35",
+        "M01-T36",
+        "M01-T37",
+        "M01-T38"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

@@ -4,247 +4,398 @@
   "plan": "docs/plans/M00-foundations.md",
   "branch": "milestone/m0",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M00-T01",
-      "title": "Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` skeleton",
-      "needs": "",
-      "status": "todo",
+      "title": "Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons under the `@miltiadis` scope with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` and `pnpm check:changed` skeletons (section 7.9), `ci/setup.sh`; every dependency pinned under the release-age rule with the real pins in the evidence (section 11.3); the root `AGENTS.md` extended per section 9.3",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T02",
-      "title": "Formatter and commitlint pinned; CI on an `ubuntu-22.04` runner and a Windows x64 runner running `pnpm check`, runner images pinned by name (never `ubuntu-latest`), actions pinned by hash (shared decision 2.9)",
-      "needs": "T01",
-      "status": "todo",
+      "title": "Formatter and commitlint pinned; CI per section 11.6: workflows for the pull-request tier, full tier, `main`, nightly and weekly; Linux jobs in the `ubuntu:22.04` container pinned by digest on `ubuntu-24.04`, Windows jobs on `windows-2022`; the static jobs, caches, `concurrency` groups, the public-repository rules and `pnpm tools workflow-lint`, `ci-times` (shared decision 2.10)",
+      "needs": [
+        "M00-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T03",
       "title": "ESLint flat config on TypeScript 6 beside the TypeScript 7 build; typescript-eslint presets; spike S-16 (compiler part)",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M00-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T04",
       "title": "`eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, and the guard-tag rule (exactly one guard tag per test; strict Vitest tags; `test-strategy.md` C1), each with fixtures",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M00-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T05",
       "title": "Comment standard: `comment-tags`, `module-header`, TSDoc and JSDoc rules; `docs/standards/`; every `README.md`, `AGENTS.md`, `CLAUDE.md`; documentation checks and `docs/INDEX.md`",
-      "needs": "T04",
-      "status": "todo",
+      "needs": [
+        "M00-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T06",
-      "title": "Decision records ADR-0001 to ADR-0031",
-      "needs": "T05",
-      "status": "todo",
+      "title": "Decision records ADR-0001 to ADR-0031: 0001 to 0016 from `docs/decisions/sources/design-proposal-2026-12-09.md`, 0017 to 0026 from `docs/decisions/sources/amendments-PA-1-to-PA-10.md`, all accepted (section 9.5)",
+      "needs": [
+        "M00-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T07",
       "title": "`domain` core: brands, `Result`, errors, bytes, `det-math/exact.ts`, the throwing guard, the testing sub-path, type tests",
-      "needs": "T04",
-      "status": "todo",
+      "needs": [
+        "M00-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T08",
       "title": "`domain` hash: the `Hasher` port, the TypeScript SHA-256, `sha256.json`, known-answer tests",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M00-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T09",
       "title": "`domain` schemas sub-project: every schema of section 3; `docs/formats/`; S-16 (`isolatedDeclarations` part)",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M00-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T10",
       "title": "Rust: `rust-toolchain.toml`, cargo workspace, four crates, Clippy and rustfmt configuration, `deny.toml`, `cargo vendor` with `proptest` pinned here, cargo-deny and cargo-about, native tests",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M00-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T11",
       "title": "Kernel build: target flags, `pnpm kernels:build`, `check-module.ts`, `gen-abi.ts`; spikes S-07 and S-20",
-      "needs": "T10",
-      "status": "todo",
+      "needs": [
+        "M00-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T12",
       "title": "`terrain/kernels` (memory plan, loader, self-test) and the Wasm hasher in `sim`; parity tests; S-08 on Node worker threads",
-      "needs": "T08, T11",
-      "status": "todo",
+      "needs": [
+        "M00-T08",
+        "M00-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T13",
-      "title": "Electron shell: electron-vite project, main composition root, window options, the scheme and its handler, lock-down, unit tests",
-      "needs": "T04",
-      "status": "todo",
+      "title": "Electron shell: electron-vite project, main composition root, window options, the scheme and its handler, lock-down, unit tests; the `pnpm spike` launcher; spikes S-01 and S-03",
+      "needs": [
+        "M00-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T14",
       "title": "IPC: `define-channel`, `register`, sender check, preload, `shared/api`, contract test",
-      "needs": "T13, T09",
-      "status": "todo",
+      "needs": [
+        "M00-T13",
+        "M00-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T15",
-      "title": "Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository; spike S-12",
-      "needs": "T14",
-      "status": "todo",
+      "title": "Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository, `application_id` 0x4D4C5444 (\"MLTD\"); spike S-12",
+      "needs": [
+        "M00-T14"
+      ],
       "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M00-T31",
+      "title": "Design tokens: `docs/design/tokens/tokens.json` (Design Tokens Community Group format; primitive and semantic layers; dark theme filled, day and night slots empty) converted from `tokens.py`'s current values; `pnpm tools tokens` writing `app/styles/tokens.css` and `shared/ui/tokens.ts`; `--check` in `pnpm check` and CI; `docs/design/design-system/tokens.py` loads the JSON and the design build output is unchanged (section 8)",
+      "needs": [
+        "M00-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T16",
-      "title": "Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check, base components; spike S-11",
-      "needs": "T14",
-      "status": "todo",
+      "title": "Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check; `react-aria-components` pinned under the release-age rule and the seven base components of section 8 built on it, `ProgressBar` added to the design-system list; spikes S-02 and S-11",
+      "needs": [
+        "M00-T14",
+        "M00-T31"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T17",
-      "title": "Packaging: electron-builder configuration, fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17",
-      "needs": "T16",
-      "status": "todo",
+      "title": "Packaging: electron-builder configuration (`appId` `gr.miltiadis.app`, `productName` `Miltiadis`, so the user-data folder is `Miltiadis`; unsigned), fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17",
+      "needs": [
+        "M00-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T18",
-      "title": "Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `startup.journey` (shell and graphics steps), `map-input.journey`",
-      "needs": "T17",
-      "status": "todo",
+      "title": "Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 (with long press) and S-15; S-01 to S-03 moved into the spike suite; `startup.journey` (shell and graphics steps), `map-input.journey`",
+      "needs": [
+        "M00-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T19",
-      "title": "Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale",
-      "needs": "T16",
-      "status": "todo",
+      "title": "Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale; Inter (variable) and JetBrains Mono bundled as WOFF2 with pinned versions, hashes and OFL notices, the monospace fallback stack, and the glyph-coverage test over the locale files (section 8); the number-format rule of shared decisions 2.10 (no group separator on ranges, grids, mils, bearings and scales; decimal mark by language) in the formatters, with one test",
+      "needs": [
+        "M00-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T20",
       "title": "Diagnostics: closed event union, rotating writer, top-level error handlers in every runtime (STD-ERR-02), export bundle",
-      "needs": "T15",
-      "status": "todo",
+      "needs": [
+        "M00-T15"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T21",
-      "title": "Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-01 to S-05, S-08 (Web Workers), S-09, S-10",
-      "needs": "T12, T18",
-      "status": "todo",
+      "title": "Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-04, S-05, S-08 (Web Workers), S-09, S-10",
+      "needs": [
+        "M00-T12",
+        "M00-T18"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M00-T22",
-      "title": "Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.journey`",
-      "needs": "T20, T21",
+      "id": "M00-StopT21",
+      "title": "REVIEW STOP (conditional): if S-01, S-07, S-08 or S-12 took a fallback, the owner is told and approves before T22 starts, because those four change later milestones. If none did, set it to skipped with the spike results as evidence.",
+      "needs": [
+        "M00-T21"
+      ],
+      "kind": "owner-review",
+      "condition": "S-01, S-07, S-08 or S-12 took a fallback",
       "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    },
+    {
+      "id": "M00-T22",
+      "title": "Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; the four kernel probe loops in `@miltiadis/sim/probe-loops`, the 5-minute, 3-worker sustained run on mains power and the derating factor in the report (section 4.9); `diagnostics.journey`",
+      "needs": [
+        "M00-T20",
+        "M00-T21",
+        "M00-StopT21"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T23",
       "title": "`shared/perf` (counter block, frame ring, `span`), the overlay widget, overlay steps in `startup.journey`",
-      "needs": "T16",
-      "status": "todo",
+      "needs": [
+        "M00-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T24",
       "title": "GPU probe worker; spike S-14",
-      "needs": "T21",
-      "status": "todo",
+      "needs": [
+        "M00-T21"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T25",
-      "title": "Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1; beside it `tests/budget.json` and the `pnpm tools test-budget` gate (`test-strategy.md` C2)",
-      "needs": "T12, T23",
-      "status": "todo",
+      "title": "Benchmark harness: registry, calibration, statistics, `budgets.json`, gate with the two gate modes (section 4.8), the cases of section 5.1; `docs/runbooks/reference-machine.md`; beside it `tests/budget.json` with counts and total seconds per layer and per tier, the `pnpm tools test-budget` gate (`test-strategy.md` C2) and `fixtures:check` (shared decisions 6.4); Stryker pinned under the release-age rule and spike S-21",
+      "needs": [
+        "M00-T12",
+        "M00-T23"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T26",
       "title": "Offline test in three layers, static checks, the offline build job; spike S-18",
-      "needs": "T17",
-      "status": "todo",
+      "needs": [
+        "M00-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T27",
       "title": "Licence report over pnpm and cargo; notices file in the installer",
-      "needs": "T10, T17",
-      "status": "todo",
+      "needs": [
+        "M00-T10",
+        "M00-T17"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T28",
       "title": "Code-cache measurement (S-13) and cold-start tuning against the budget",
-      "needs": "T25",
-      "status": "todo",
+      "needs": [
+        "M00-T25"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M00-T29",
-      "title": "Spike report on both systems; a decision record for every fallback taken; probe on the reference machine; restated budgets; baseline committed",
-      "needs": "T21 to T28",
-      "status": "todo",
+      "title": "Spike report on both systems; a decision record for every fallback taken; the full probe on the reference machine by the runbook, with the derating factor; `pnpm bench --ref` and `bench:gate --ref`; restated budgets; baseline committed",
+      "needs": [
+        "M00-T21",
+        "M00-T22",
+        "M00-T23",
+        "M00-T24",
+        "M00-T25",
+        "M00-T26",
+        "M00-T27",
+        "M00-T28"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
-      "id": "M00-T30",
-      "title": "Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other twelve spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11)",
-      "needs": "T29",
+      "id": "M00-StopA",
+      "title": "REVIEW STOP: Owner review: the probe report and derating factor, the restated budgets, the spike report and every fallback taken, the Windows gating rule and the reference-machine route (open question 9)",
+      "needs": [
+        "M00-T29"
+      ],
+      "kind": "owner-review",
       "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    },
+    {
+      "id": "M00-T30",
+      "title": "Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other thirteen spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11)",
+      "needs": [
+        "M00-T29",
+        "M00-StopA"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M00-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M00-T01",
+        "M00-T02",
+        "M00-T03",
+        "M00-T04",
+        "M00-T05",
+        "M00-T06",
+        "M00-T07",
+        "M00-T08",
+        "M00-T09",
+        "M00-T10",
+        "M00-T11",
+        "M00-T12",
+        "M00-T13",
+        "M00-T14",
+        "M00-T15",
+        "M00-T31",
+        "M00-T16",
+        "M00-T17",
+        "M00-T18",
+        "M00-T19",
+        "M00-T20",
+        "M00-T21",
+        "M00-StopT21",
+        "M00-T22",
+        "M00-T23",
+        "M00-T24",
+        "M00-T25",
+        "M00-T26",
+        "M00-T27",
+        "M00-T28",
+        "M00-T29",
+        "M00-StopA",
+        "M00-T30"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [
@@ -286,7 +437,7 @@
     },
     {
       "id": "M00-X07",
-      "text": "Spikes S-01 to S-20 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.",
+      "text": "Spikes S-01 to S-21 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.",
       "passes": false,
       "evidence": []
     },
@@ -298,7 +449,7 @@
     },
     {
       "id": "M00-X09",
-      "text": "Baseline `M0.<machine>.json` is committed; `pnpm bench:gate` passes against `budgets.json`; cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).",
+      "text": "Baseline `M0.<machine>.json` is committed; `pnpm bench:gate --ref` passes against `budgets.json` on the reference machine and `pnpm bench:gate` passes in CI (section 4.8); cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).",
       "passes": false,
       "evidence": []
     },
@@ -311,6 +462,30 @@
     {
       "id": "M00-X11",
       "text": "The review checklist of STD-REPO-05 is filled in on the pull request.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X12",
+      "text": "The 10-minute tier (the pull-request tier of section 11.6) has a p50 wall time within 10 minutes over the last 10 runs on `milestone/m0`, read by `pnpm tools ci-times --runs 10`; `pnpm tools workflow-lint` passes (read-all permissions, actions pinned by hash, no `pull_request_target`, no secrets on pull-request events, pinned runner images).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X13",
+      "text": "`docs/design/tokens/tokens.json` is the one token source; `pnpm tools tokens --check` passes in CI and fails on a stale `tokens.css` or `tokens.ts` (shown by its failing fixture); `tokens.py` reads the JSON and the design build output is unchanged by the switch.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X14",
+      "text": "Inter and JetBrains Mono are bundled as WOFF2 with pinned versions and OFL notices in `THIRD-PARTY-NOTICES.txt`; the glyph-coverage test passes over every locale file.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X15",
+      "text": "The reference-machine probe includes the four kernel probe loops and the 5-minute, 3-worker sustained run on mains power; `budgets-restated-M0.md` publishes the derating factor against the cloud-VM figures; the owner has reviewed it at stop A.",
       "passes": false,
       "evidence": []
     }

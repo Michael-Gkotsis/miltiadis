@@ -6,4 +6,6 @@ paths:
 - `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`, each block with a `// SAFETY:` line.
 - No allocator, no statics, no `HashMap`/`HashSet`, no `mul_add`, no relaxed SIMD; recorded paths are integer-only.
 - Byte-for-byte parity with the TypeScript reference is the contract; run the parity suite after any change.
+- Sort ties: every sort key is total and ends in a stable id. Without an allocator only `sort_unstable` exists, and it orders equal keys differently from the stable TypeScript sort. Keep one parity case with deliberate ties (shared decisions 6.2).
 - A new crate or toolchain change needs the owner.
+- Toolchain upgrades: both shared-memory build routes use non-stable Rust target features. A Rust upgrade is refused while neither route builds on both systems; the pinned compiler stays (shared decisions 6.2).

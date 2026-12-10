@@ -4,207 +4,351 @@
   "plan": "docs/plans/M03-scenario-and-forces.md",
   "branch": "milestone/m3",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M03-T00",
       "title": "Reconcile the assumptions of section 13.2 with the merged M0 to M2 code; record differences",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T01",
       "title": "Spikes M3-S1 to M3-S4 as tests; spike report",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M03-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T02",
       "title": "`domain/canon` (JSON, CSV), `bytes/crc32`",
-      "needs": "",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T03",
       "title": "Units and decimal codec",
-      "needs": "T02",
-      "status": "todo",
+      "needs": [
+        "M03-T02"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T04",
       "title": "Schemas, `validate.ts`, builders and arbitraries",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M03-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T05",
       "title": "Bundle reader and writer, summary, hashes, assumption document; `scenario validate`, `canon`, `hash`",
-      "needs": "T04",
-      "status": "todo",
+      "needs": [
+        "M03-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T06",
       "title": "Frozen v0 fixture and `migrateV0ToV1`; `scenario migrate`",
-      "needs": "T05",
-      "status": "todo",
+      "needs": [
+        "M03-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T07",
       "title": "Commands, recipes, ids, `applyCommand`; `scenario replay`",
-      "needs": "T04",
-      "status": "todo",
+      "needs": [
+        "M03-T04"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T08",
       "title": "Compile, layout descriptors, display list; fixture generator and fixtures. Checkpoint A: the data layer is demonstrable from the command line",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M03-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T09",
       "title": "Main: zip, bundle store, handle table, atomic save, scenario channels",
-      "needs": "T05, T01",
-      "status": "todo",
+      "needs": [
+        "M03-T05",
+        "M03-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T10",
       "title": "Scenario store with Immer, undo, redo, coalescing",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M03-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T11",
       "title": "Journal, autosave sessions, recovery",
-      "needs": "T09, T10",
-      "status": "todo",
+      "needs": [
+        "M03-T09",
+        "M03-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T12",
       "title": "Migration `0004`, queries, three indexers, repositories, `text-fold`, search",
-      "needs": "T05",
-      "status": "todo",
+      "needs": [
+        "M03-T05"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T13",
       "title": "`symbology`: icon and label rasterisers, worker, client, icon cache, `SymbolThumb`",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M03-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T14",
       "title": "Unit layer: shaders, instances, projection, atlas, both frame sources, the GeoJSON adapter; benchmarks and the PA-7 measurement. Checkpoint B: the render gate is measured",
-      "needs": "T08, T13",
-      "status": "todo",
+      "needs": [
+        "M03-T08",
+        "M03-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T15",
       "title": "Hit testing, selection, drag on the map, `place-unit`",
-      "needs": "T14, T10",
-      "status": "todo",
+      "needs": [
+        "M03-T14",
+        "M03-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T16",
       "title": "Order of battle panel and editor, templates, drag by mouse, touch and keyboard",
-      "needs": "T10, T12, T13",
-      "status": "todo",
+      "needs": [
+        "M03-T10",
+        "M03-T12",
+        "M03-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T17",
       "title": "Capability editor: grid, row panel, import, export, history",
-      "needs": "T10, T12",
-      "status": "todo",
+      "needs": [
+        "M03-T10",
+        "M03-T12"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T18",
       "title": "`manage-scenario`: new, open, save, save as, recover",
-      "needs": "T09, T11",
-      "status": "todo",
+      "needs": [
+        "M03-T09",
+        "M03-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T19",
       "title": "Declutter control, settings, banner resolver",
-      "needs": "T14",
-      "status": "todo",
+      "needs": [
+        "M03-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T20",
       "title": "Greek for every namespace, glossary file and report, missing-key check",
-      "needs": "T16 to T19",
-      "status": "todo",
+      "needs": [
+        "M03-T16",
+        "M03-T17",
+        "M03-T18",
+        "M03-T19"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T21",
       "title": "End-to-end suites in both input modes; accessibility checks",
-      "needs": "T15 to T20",
-      "status": "todo",
+      "needs": [
+        "M03-T15",
+        "M03-T16",
+        "M03-T17",
+        "M03-T18",
+        "M03-T19",
+        "M03-T20"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T22",
       "title": "Baseline on the reference machine; budget file entries; counters",
-      "needs": "T14, T21",
-      "status": "todo",
+      "needs": [
+        "M03-T14",
+        "M03-T21"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T23",
       "title": "READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M03-T00",
+        "M03-T01",
+        "M03-T02",
+        "M03-T03",
+        "M03-T04",
+        "M03-T05",
+        "M03-T06",
+        "M03-T07",
+        "M03-T08",
+        "M03-T09",
+        "M03-T10",
+        "M03-T11",
+        "M03-T12",
+        "M03-T13",
+        "M03-T14",
+        "M03-T15",
+        "M03-T16",
+        "M03-T17",
+        "M03-T18",
+        "M03-T19",
+        "M03-T20",
+        "M03-T21",
+        "M03-T22"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M03-T24",
       "title": "Owner review with the demo script",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M03-T00",
+        "M03-T01",
+        "M03-T02",
+        "M03-T03",
+        "M03-T04",
+        "M03-T05",
+        "M03-T06",
+        "M03-T07",
+        "M03-T08",
+        "M03-T09",
+        "M03-T10",
+        "M03-T11",
+        "M03-T12",
+        "M03-T13",
+        "M03-T14",
+        "M03-T15",
+        "M03-T16",
+        "M03-T17",
+        "M03-T18",
+        "M03-T19",
+        "M03-T20",
+        "M03-T21",
+        "M03-T22",
+        "M03-T23"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M03-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M03-T00",
+        "M03-T01",
+        "M03-T02",
+        "M03-T03",
+        "M03-T04",
+        "M03-T05",
+        "M03-T06",
+        "M03-T07",
+        "M03-T08",
+        "M03-T09",
+        "M03-T10",
+        "M03-T11",
+        "M03-T12",
+        "M03-T13",
+        "M03-T14",
+        "M03-T15",
+        "M03-T16",
+        "M03-T17",
+        "M03-T18",
+        "M03-T19",
+        "M03-T20",
+        "M03-T21",
+        "M03-T22",
+        "M03-T23",
+        "M03-T24"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

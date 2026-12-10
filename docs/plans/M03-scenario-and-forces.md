@@ -4,6 +4,13 @@ Written 9 December 2026. This plan follows `00-shared-decisions.md` (binding) an
 
 Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, the digit string that names a MIL-STD-2525E symbol), FSD (Feature-Sliced Design), IPC (inter-process communication), CSV (comma-separated values), ICU (International Components for Unicode, here its message format), DDL (data definition language, the SQL that creates tables), FTS5 (SQLite's full-text search module), SoA (structure of arrays), LRU (least recently used), DPR (device pixel ratio), MGRS (Military Grid Reference System), UTM (Universal Transverse Mercator), ADR (architecture decision record), CSP (content security policy), NFC and NFD (Unicode composed and decomposed normal forms), CRC (cyclic redundancy check). Evidence labels follow the research files: [F] sourced fact, [A] arithmetic shown, [E] estimate to be confirmed by benchmark, [P] probe from a research file.
 
+
+**Foundation review additions (10 December 2026).** Owner decisions in `00-shared-decisions.md` sections 2.10, 2.11 and 6 add these items to this milestone. The plan's first reconcile task folds them into its headings, work breakdown and exit checklist:
+- `marking` field in the scenario manifest; it outranks the app-wide banner on every output (shared decisions 2.10, sensitive data b).
+- `symbolStandard` in the scenario (MIL-STD-2525E or 2525E Change 1), fixed at T03 from the library coverage table (shared decisions 2.11).
+- A CI check that every capability CSV committed to the repository carries the `fictional` flag (shared decisions 2.10, public repository).
+- The day theme (shared decisions 2.10, themes) and the clipped-text walker in both languages at the minimum window (shared decisions 6.3; review U4).
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal
@@ -124,7 +131,7 @@ packages/symbology/src/
   icon-renderer.ts              the only import of mil-sym-ts-web
   label-renderer.ts             OffscreenCanvas 2D text
   protocol.ts                   SymRequest, SymResponse
-  worker.ts                     exported as @scope/symbology/worker
+  worker.ts                     exported as @miltiadis/symbology/worker
 
 packages/app/src/
   common/text-fold.ts           Greek-aware fold; imported by main and renderer
@@ -137,7 +144,7 @@ packages/app/src/
   main/storage/indexers/scenario-indexer.ts  cap-set-indexer.ts  template-indexer.ts
   main/storage/repos/scenario-catalogue.ts  capability-catalogue.ts
   main/ipc/scenario-handlers.ts  catalogue-handlers.ts
-  workers/symbology.worker.ts   thin shell over @scope/symbology/worker
+  workers/symbology.worker.ts   thin shell over @miltiadis/symbology/worker
   renderer/                     (FSD root)
     pages/plan/                 hosts the ORBAT editor and the map
     pages/capability-tables/

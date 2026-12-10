@@ -10,6 +10,10 @@ Abbreviations: ADR (architecture decision record), ASAR (Electron's application 
 
 ---
 
+
+**Foundation review additions (10 December 2026).** Owner decisions in `00-shared-decisions.md` sections 2.10, 2.11 and 6 add these items to this milestone. The plan's first reconcile task folds them into its headings, work breakdown and exit checklist:
+- The residue inventory and purge test: journals, import mounts, caches, clipboard, print temporary files (shared decisions 2.10, sensitive data e).
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal

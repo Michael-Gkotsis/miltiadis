@@ -126,7 +126,7 @@ On 4 cores the red-cell run uses the utility process's one sim thread plus up to
 | Port | Purpose | Adapters |
 |---|---|---|
 | `TriggerFacts` (M4) | Answer trigger nodes | M4 test tables; `RuleFactsAdapter` over a side's picture and own-unit table (reference evaluation and "why not") |
-| `SideView` (M8, extended) | Read-only side picture, own-unit table, own counters, flags and enums | Built by the kernel per side; not exported from `@scope/sim`'s index |
+| `SideView` (M8, extended) | Read-only side picture, own-unit table, own counters, flags and enums | Built by the kernel per side; not exported from `@miltiadis/sim`'s index |
 | `SimHost` (M9 2.4 and 7.2) | Commands in, events and frames out; the window's `SimClient` is built on it | `WorkerSimHost`, the renderer-side sim worker (M9; scripted runs); `UtilitySimHost` over a `MessagePort` from main to the utility process (red cell; side frames copied into a window-owned buffer in M9's `viewBuf` layout, orders as port messages in the ring encoding; the renderer is replaced at each handover); in-memory (tests) |
 | `SideSession` (new, `app/src/ipc-contract/red-cell.ts`) | The window's only door to scenario data in a red-cell session | Main handlers behind `SessionGuard`; fake in slice tests |
 | `TemplateSource` | Enemy templates and drills by id and version | Doctrine pack loader (renderer, through the storage bridge); Node file adapter in `tools`; fixtures |
@@ -168,7 +168,7 @@ packages/sim/src/
   sideview-bridge/own-units.ts truth side: own-unit tables per side (cache)
   kernel/systems/rules-evaluate.ts, drill-advance.ts, rules-commit.ts, sideview-own.ts
   rules/reference-eval.ts      tree walk over RuleExprV1 with M4's Kleene rules, tracing; no index, no wake
-                               (used by explain.ts; re-exported as rulesReference from @scope/sim/testing)
+                               (used by explain.ts; re-exported as rulesReference from @miltiadis/sim/testing)
 packages/app/src/
   main/red-cell/session.ts     RedCellSession reducer and effects
   main/red-cell/guard.ts       SessionGuard: which handlers answer, with which projection
@@ -670,7 +670,7 @@ Patterns: PERF-FLY-01 and -04 (compiled rule tables shared by every unit, indice
 
 ## 7. Interfaces
 
-### 7.1 `@scope/domain`
+### 7.1 `@miltiadis/domain`
 
 ```ts
 export function validateRuleSet(doc: ScenarioDoc, set: RuleSetV1, pack: DoctrinePack | null,
@@ -689,7 +689,7 @@ export function migrateV4ToV5(raw: RawBundle): RawBundle;
 export function migrateDrillsV1ToV2(raw: unknown): DoctrineDrillsV2;
 ```
 
-### 7.2 `@scope/sim`
+### 7.2 `@miltiadis/sim`
 
 ```ts
 export function compileRules(ir: RuleIR, run: CompiledRun): Result<CompiledRules, RunSetupError>;
@@ -710,7 +710,7 @@ export interface Simulation {                   // M8 facade, extended
   /** Pure; restores from the nearest snapshot into a scratch state; never changes the running state. */
   explainRules(unit: number, tick: number): Result<RuleTrace, ExplainError>;
 }
-// @scope/sim/testing: rulesReference(state, side): Decision[]; ruleArbitraries; blindChangeHarness
+// @miltiadis/sim/testing: rulesReference(state, side): Decision[]; ruleArbitraries; blindChangeHarness
 ```
 
 Schedule rows (M8 table, extended; M10's rows assumed as its plan states):

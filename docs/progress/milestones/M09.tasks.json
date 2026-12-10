@@ -4,159 +4,258 @@
   "plan": "docs/plans/M09-simulation-in-the-app.md",
   "branch": "milestone/m9",
   "status": "not-started",
+  "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
       "id": "M09-T00",
       "title": "Check 1.4 against merged code; record differences",
-      "needs": "—",
-      "status": "todo",
+      "needs": [],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T01",
       "title": "Sim memory factory, classes, kernel and helper attach; rehearsal moved onto it; zero assertion on the old reservation",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M09-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T02",
       "title": "`PeerMemoryTileSource`, run terrain import, G3",
-      "needs": "T01",
-      "status": "todo",
+      "needs": [
+        "M09-T01"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T03",
       "title": "`SimHost` port and `WorkerSimHost` (7.2); view buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M09-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T04",
       "title": "Projectors, `ViewPublisher`, selection card; P1, P3",
-      "needs": "T01, T03",
-      "status": "todo",
+      "needs": [
+        "M09-T01",
+        "M09-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T05",
       "title": "Event ring, UI event table, mapper, drain hint; P6",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M09-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T06",
       "title": "Command ring, codec, `RingCommandSource`, acks; U1 to U3",
-      "needs": "T03",
-      "status": "todo",
+      "needs": [
+        "M09-T03"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T07",
       "title": "Pacing loop and speed controller; P5",
-      "needs": "T04 to T06",
-      "status": "todo",
+      "needs": [
+        "M09-T04",
+        "M09-T05",
+        "M09-T06"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T08",
       "title": "\"Move to\" and \"Change formation\" orders over M8's `MOVE-JOIN-V1` and formation-only follow-path (no golden regeneration)",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M09-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T09",
       "title": "Main: run session, fs sink, sink port, catalogue handlers; P4",
-      "needs": "T00",
-      "status": "todo",
+      "needs": [
+        "M09-T00"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T10",
       "title": "`sim:commands-from-run` over M8's command script and run id rule; G1, G2",
-      "needs": "T06, T08, T09",
-      "status": "todo",
+      "needs": [
+        "M09-T06",
+        "M09-T08",
+        "M09-T09"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-Checkpoint",
       "title": "Leak suite P1 to P4 and the digest goldens green before interface work",
-      "needs": "T01 to T10",
-      "status": "todo",
+      "needs": [
+        "M09-T01",
+        "M09-T02",
+        "M09-T03",
+        "M09-T04",
+        "M09-T05",
+        "M09-T06",
+        "M09-T07",
+        "M09-T08",
+        "M09-T09",
+        "M09-T10"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T11",
       "title": "Run lifecycle reducer and store; P7",
-      "needs": "T07",
-      "status": "todo",
+      "needs": [
+        "M09-T07"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T12",
       "title": "`features/control-time`, `switch-view`, `issue-order`",
-      "needs": "T11",
-      "status": "todo",
+      "needs": [
+        "M09-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T13",
       "title": "`widgets/event-inspector`, time-slider live mode, track styling",
-      "needs": "T05, T11",
-      "status": "todo",
+      "needs": [
+        "M09-T05",
+        "M09-T11"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T14",
       "title": "Simulate page, runs drawer, English and Greek",
-      "needs": "T12, T13",
-      "status": "todo",
+      "needs": [
+        "M09-T12",
+        "M09-T13"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T15",
       "title": "End-to-end E1 to E6 in both projects; leak harness",
-      "needs": "T14",
-      "status": "todo",
+      "needs": [
+        "M09-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T16",
       "title": "Benchmarks, counters, soak job",
-      "needs": "T14",
-      "status": "todo",
+      "needs": [
+        "M09-T14"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
     },
     {
       "id": "M09-T17",
       "title": "Documents, decision records, demo",
-      "needs": "all",
-      "status": "todo",
+      "needs": [
+        "M09-T00",
+        "M09-T01",
+        "M09-T02",
+        "M09-T03",
+        "M09-T04",
+        "M09-T05",
+        "M09-T06",
+        "M09-T07",
+        "M09-T08",
+        "M09-T09",
+        "M09-T10",
+        "M09-Checkpoint",
+        "M09-T11",
+        "M09-T12",
+        "M09-T13",
+        "M09-T14",
+        "M09-T15",
+        "M09-T16"
+      ],
       "kind": "task",
+      "status": "todo",
       "evidence": []
+    },
+    {
+      "id": "M09-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M09-T00",
+        "M09-T01",
+        "M09-T02",
+        "M09-T03",
+        "M09-T04",
+        "M09-T05",
+        "M09-T06",
+        "M09-T07",
+        "M09-T08",
+        "M09-T09",
+        "M09-T10",
+        "M09-Checkpoint",
+        "M09-T11",
+        "M09-T12",
+        "M09-T13",
+        "M09-T14",
+        "M09-T15",
+        "M09-T16",
+        "M09-T17"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
     }
   ],
   "exit": [

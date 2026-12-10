@@ -8,6 +8,11 @@ Abbreviations used: FSD (Feature-Sliced Design), IPC (inter-process communicatio
 
 ---
 
+
+**Foundation review additions (10 December 2026).** Owner decisions in `00-shared-decisions.md` sections 2.10, 2.11 and 6 add these items to this milestone. The plan's first reconcile task folds them into its headings, work breakdown and exit checklist:
+- The append-only, hash-chained export and import log (shared decisions 2.10, sensitive data c); every print carries the scenario `marking`.
+- Review S4 (complete order package, echelons) is an owner item for this milestone.
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal
@@ -491,7 +496,7 @@ The export banner (M3) is read, not added. Settings are per machine and never en
 
 ## 4. Algorithms and kernels
 
-Everything in this section is TypeScript. The only kernels are M2's, called through `TerrainService` (section 2.6). Code in `domain` uses integers and `@scope/domain/det-math` only; `Date`, `Intl` and banned `Math` members are lint errors there (STD-TS-13, SIM-DET-02).
+Everything in this section is TypeScript. The only kernels are M2's, called through `TerrainService` (section 2.6). Code in `domain` uses integers and `@miltiadis/domain/det-math` only; `Date`, `Intl` and banned `Math` members are lint errors there (STD-TS-13, SIM-DET-02).
 
 ### 4.1 Workflow reducer (`domain/src/workflow/`)
 
