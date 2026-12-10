@@ -1,0 +1,263 @@
+{
+  "milestone": "M14",
+  "title": "M14 Tactics library, packaging and hardening: technical plan",
+  "plan": "docs/plans/M14-tactics-library-packaging-hardening.md",
+  "branch": "milestone/m14",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M14-A1",
+      "title": "Schemas, `RECORDABLE`, template schemas, bundle read and write, `tactic:check`",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A2",
+      "title": "Store additions (`historyMark`, `historySince`, `onCommand`) and the `batch` recipe",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A3",
+      "title": "Recorder, compaction, symbolisation; G-T1",
+      "needs": "A1, A2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A4",
+      "title": "Transform, anchors, angles; A-1 to A-6, P-T1 to P-T3",
+      "needs": "A1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A5",
+      "title": "Instantiation, time origin, binding checks",
+      "needs": "A3, A4",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A6",
+      "title": "`passable`, `revalidate`, `SPIRAL-V1`, report; `tactic:apply`; P-T4",
+      "needs": "A5",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-Stop1",
+      "title": "REVIEW STOP: Owner reviews a headless apply report on two fixture areas",
+      "needs": "A6",
+      "status": "todo",
+      "kind": "owner-review",
+      "evidence": []
+    },
+    {
+      "id": "M14-A7",
+      "title": "Record and apply UI, report widget, map overlay; P-T5; end-to-end spec",
+      "needs": "A6",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A8",
+      "title": "`0009_tactics`, indexer, queries, maintenance jobs, \"Rebuild index\"; D-1, D-2, G-T2",
+      "needs": "A1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A9",
+      "title": "Library page and drill tab; search; codec order decided by `app.frame.capturing`",
+      "needs": "A8",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A10",
+      "title": "Live capture, permissions, chunk writer, finalise, media check",
+      "needs": "A1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-A11",
+      "title": "Rendered video through M12's exporter",
+      "needs": "A10, M12",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B1",
+      "title": "Builder configuration, signing hooks, release folder, sums",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B2",
+      "title": "`check-installer`, allow-list, size budgets",
+      "needs": "B1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B3",
+      "title": "Clean-install harness, upgrade case",
+      "needs": "B2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-Stop2",
+      "title": "REVIEW STOP: Owner installs both systems' artefacts from the harness output",
+      "needs": "B3",
+      "status": "todo",
+      "kind": "owner-review",
+      "evidence": []
+    },
+    {
+      "id": "M14-B4",
+      "title": "SBOM generator and cross-check",
+      "needs": "B1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B5",
+      "title": "`i18n:check` K1 to K9, XLIFF export and import, source hashes",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B6",
+      "title": "Pseudo-locale build and clipped-text spec; fix every clipped element",
+      "needs": "B5",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B7",
+      "title": "Greek for M14 namespaces; glossary report empty or accepted",
+      "needs": "B5",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-B8",
+      "title": "Security review and fixes",
+      "needs": "A10, B2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-C1",
+      "title": "`certify` and report rendering; `certify.test.ts`",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-C2",
+      "title": "Soak script, sampler, analysis, allow-list; nightly 30-minute loop",
+      "needs": "C1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-C3",
+      "title": "Certification and 8-hour soak on the owner's machine",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M14-Stop3",
+      "title": "REVIEW STOP: Owner reads both reports and the release checklist",
+      "needs": "C3",
+      "status": "todo",
+      "kind": "owner-review",
+      "evidence": []
+    },
+    {
+      "id": "M14-D1",
+      "title": "Documentation set, release notes in both languages, demo script, baselines `M14.<machine>.json`",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M14-X01",
+      "text": "`pnpm check` green on Windows and Linux, including `i18n:check` (zero missing, stale or mismatched keys) and every counter gate.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X02",
+      "text": "Tactic tests A-1 to A-6, P-T1 to P-T6, R-1, R-2, G-T1, G-T2, D-1, D-2 green; end-to-end specs green in both projects on both systems.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X03",
+      "text": "The pseudo-locale run shows zero clipped elements and zero untranslated visible strings.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X04",
+      "text": "Installers built offline; `check-installer` passes; clean-install and upgrade cases pass on both systems with no network adapter; offline test passes on the installed release artefact.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X05",
+      "text": "Signatures and `SHA256SUMS.asc` verify; the SBOM cross-check passes; licence report clean.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X06",
+      "text": "`certification-report.<machine>.json` says `certified`: zero `fail`, zero `missing`; the soak report says `pass`.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M14-X07",
+      "text": "Security review signed; release checklist complete; documentation set, release notes (English and Greek), decision records and `docs/demos/M14-demo.md` merged; three review stops held.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

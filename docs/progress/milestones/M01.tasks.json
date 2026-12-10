@@ -1,0 +1,401 @@
+{
+  "milestone": "M01",
+  "title": "M1 Offline map: technical plan",
+  "plan": "docs/plans/M01-offline-map.md",
+  "branch": "milestone/m1",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M01-T01",
+      "title": "`det-math` float ports, vector files, identity and accuracy tests",
+      "needs": "M0",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T02",
+      "title": "Ellipsoid constants; transverse Mercator forward and inverse with convergence and scale",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T03",
+      "title": "Zone and band rules; MGRS format and parse",
+      "needs": "T02",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T04",
+      "title": "Geodesic inverse and direct; area; bearing brands and conversions; type tests",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T05",
+      "title": "Generate and commit the reference files; reference tests; proj4 oracle test in `tools`",
+      "needs": "T02 to T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T06",
+      "title": "WMM generator and evaluator; published test values",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T07",
+      "title": "Pack frame, convergence fit, scale; MGRS grid lines with counters",
+      "needs": "T02, T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T08",
+      "title": "Manifest schema, `parsePackManifest`, builders, generated format page",
+      "needs": "M0",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T09",
+      "title": "PMTiles writer, Hilbert ids, directories, `NodeFileSource`; read-back test with the `pmtiles` reader",
+      "needs": "M0",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T10",
+      "title": "`GdalRunner` with both adapters; steps `validate`, `frame`, `dem-utm`, `contours`, `basemap`; pinned container; GDAL option names confirmed",
+      "needs": "T07, T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T11",
+      "title": "Raster tiler, PNG encoder, imagery packer, hashes, manifest, data card, `verify`; synthetic inputs; the committed fixture pack; rebuild golden",
+      "needs": "T09, T10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T12",
+      "title": "Main: mounts, pooled range reader, `packs:open`, `packs:close`; contract and security tests",
+      "needs": "T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T13",
+      "title": "Renderer: `AppRangeSource`, protocol, `setBasePack` with the basemap only; first offline map of the fixture pack; header-read constant frozen",
+      "needs": "T11, T12",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T14",
+      "title": "Style fragments for hillshade, contours, buildings, labels in the bundled font; layer groups; toggles and their setting",
+      "needs": "T13",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T15",
+      "title": "Migration `0002`; text fold; library scan and pack indexer; `library:*` and `packs:list` channels; rebuild golden",
+      "needs": "T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T16",
+      "title": "Open-pack dialog, pack store, recent packs, error states",
+      "needs": "T12, T15",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T17",
+      "title": "Gesture recognizer with model tests; context menu, toolbar, popover",
+      "needs": "M0",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T18",
+      "title": "Pointer pipeline and frame bus; status bar with MGRS readout, scale, go-to; clipboard channel",
+      "needs": "T03, T13, T17",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T19",
+      "title": "MGRS grid controller and overlay",
+      "needs": "T07, T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T20",
+      "title": "Measure tool: machine, store, live overlay, readout, list; range rings",
+      "needs": "T04, T17, T18",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T21",
+      "title": "Map controls, tilt and rotate, scale bar, keyboard paths, accessibility pass",
+      "needs": "T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T22",
+      "title": "Frame probe, perf-scenario chunk, new budgets and counter gates; pan-zoom and pack-open scenarios",
+      "needs": "T14, T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T23",
+      "title": "Point paths A and B; R-1000 scenario; results document",
+      "needs": "T13, T22",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T24",
+      "title": "End-to-end suites by mouse and by touch; offline test with a pack; axe",
+      "needs": "T16 to T21",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T25",
+      "title": "Public sample pack: configuration, data card, build on a connected machine, verify; reference-machine gates",
+      "needs": "T11, T22",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T26",
+      "title": "Format pages, README and `AGENTS.md` changes, decision records, demo script, baseline committed",
+      "needs": "All",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T27",
+      "title": "Spike A1-S1: pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures",
+      "needs": "T12",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T28",
+      "title": "Ellipsoid parameter for the transverse Mercator; `geo/datum.ts`; `geo/crs.ts`; coordinate text parsing; reference values from PROJ committed",
+      "needs": "T02, T03, T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T29",
+      "title": "`georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages",
+      "needs": "T28",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T30",
+      "title": "Move the PMTiles header and directory code to `domain/pmtiles`; `DeflatePort`; sheet content hash",
+      "needs": "T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T31",
+      "title": "`terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity",
+      "needs": "T29, T30",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T32",
+      "title": "Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests",
+      "needs": "T12, T15, T30",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T33",
+      "title": "Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports",
+      "needs": "T27, T32",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T34",
+      "title": "Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress",
+      "needs": "T31, T33",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T35",
+      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
+      "needs": "T18, T29, T33, mock-up (question A1-6)",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T36",
+      "title": "Import wizard; \"Map sheets\" section, display, opacity, order, basemap role, settings",
+      "needs": "T14, T34, T35",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T37",
+      "title": "`pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters",
+      "needs": "T29, T31",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M01-T38",
+      "title": "Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs",
+      "needs": "T34 to T37",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M01-X01",
+      "text": "`pnpm check` is green on Windows and Linux, including the counter gates of section 5.1, the migration checksum, the lint fixtures, the documentation checks and the licence report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X02",
+      "text": "The three reference sets pass (section 10.2), and the identity golden is equal on Node 24, Node 26, the Electron renderer and the utility process on both systems.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X03",
+      "text": "The fixture pack rebuilds to the same content hash in the pinned Linux container; the Windows comparison is in the report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X04",
+      "text": "The end-to-end suites pass by mouse and by touch; axe-core reports no violation.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X05",
+      "text": "The zero-request test passes on both systems with the public sample pack open and the scripted camera path playing.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X06",
+      "text": "On the reference machine: `map.pan-zoom.base-layers` p95 at most 16.7 ms and p99 at most 33.3 ms; `pack.open.first-full-frame` at most 2,000 ms; `measure.drag.input-latency` p95 at most 50 ms; no M0 budget regressed by more than 15 %.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X07",
+      "text": "R-1000 figures for both paths at three tick rates are in `docs/performance/r1000-M1.md`; the M1 baseline is committed.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X08",
+      "text": "The fuse read-back and the release smoke test still pass.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X09",
+      "text": "Decision records, format pages, README and `AGENTS.md` changes, the sample pack's data card and `docs/demos/M1-demo.md` are merged; every [U] item of section 13.2 has an answer in the milestone report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X10",
+      "text": "The owner has seen the demo and answered, or deferred, the questions of section 13.3.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X11",
+      "text": "The A1 unit, property, golden, parity and security tests of section 10.7 pass on Windows and Linux; the PNG fixture sheet has the same content hash from the app and from `pnpm tools sheet import` on both systems; the PDF result across machines is in the report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X12",
+      "text": "The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X13",
+      "text": "On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M01-X14",
+      "text": "The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,12 @@
+---
+paths:
+  - "packages/domain/**"
+  - "packages/terrain/**"
+  - "packages/sim/**"
+---
+- These packages are deterministic engines: the same inputs give the same bytes on every runtime and system. A change that can alter recorded output needs a golden or parity test that would catch it.
+- `Math` only through `det-math/exact.ts`; no `**`, `Date`, `Intl`, timers, `crypto`, `for...in`, comparator-less `sort` (the lint block enforces this; do not suppress it).
+- Random numbers come from the Threefry stream addressed by (seed, purpose, entity; tick, subject, attempt). Never add a call counter.
+- Hot state is struct-of-arrays in the shared layout; the layout is generated from one schema for TypeScript and Rust. Change the schema and regenerate, never the generated offsets.
+- A kernel change touches the Rust kernel, the TypeScript reference and a known-answer vector in the same commit.
+- Engagement outcome models and real capability values belong to the owner: build interfaces, contracts and placeholders only.

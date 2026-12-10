@@ -1,0 +1,273 @@
+{
+  "milestone": "M02",
+  "title": "M2 Terrain analysis: technical plan",
+  "plan": "docs/plans/M02-terrain-analysis.md",
+  "branch": "milestone/m2",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M02-T01",
+      "title": "`det-math` integer half: division helpers, `isqrt`, `Bam16`, sine table, CORDIC, curvature; generators, vectors, Rust tables",
+      "needs": "M1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T02",
+      "title": "Layout descriptor and generator (TypeScript and Rust), `layout:check`; memory factory, classes, attach, work heap, ledger",
+      "needs": "M0",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T03",
+      "title": "Manifest v2 and its migration, patch manifest, grid frame on M1's `PackFrame`; generated format pages",
+      "needs": "M1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T04",
+      "title": "Grid store writer and reader, content hash, CRC; predictors and inflater in Rust and TypeScript; reader hardening tests",
+      "needs": "T02",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T05",
+      "title": "Builder step `grid` (quantise, tile, pyramid through `tk_pyramid_reduce` in Node, constant tiles); `pack verify` and `pack dump-grid`; fixtures `T-analytic`, `fixture-analytic`, `T-synth-20k`",
+      "needs": "T03, T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T06",
+      "title": "Page table, tile pool, pins, eviction, tile source chain, virtual tiles; model and stress tests",
+      "needs": "T02, T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T07",
+      "title": "Job board, scheduler, worker loop; inline and `worker_threads` pools; epochs; model tests",
+      "needs": "T02",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T08",
+      "title": "`KernelSet`, Wasm adapter, self-test and fallback, capture and replay, triplet check",
+      "needs": "T02, T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T09",
+      "title": "Zstandard measurement on 200 lidar tiles and `T-synth-20k`; decision record (IMP-26)",
+      "needs": "T04, T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T10",
+      "title": "Sight line: tile cursor, `tk_los_batch`, `tk_los_profile`, marginal class; vectors and unit tests",
+      "needs": "T01, T06, T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T11",
+      "title": "Window build, R2 sectors, range bands, preview; counter gates",
+      "needs": "T10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T12",
+      "title": "R3 rows, `tk_classify_clearance`; R2 against R3 report",
+      "needs": "T11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T13",
+      "title": "Slope band tile with `simd128`; derived-tile store",
+      "needs": "T06, T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T14",
+      "title": "Profile and point samples",
+      "needs": "T10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T15",
+      "title": "Terrain service facade, layer cache and invalidation; headless `terrain:*` commands",
+      "needs": "T07, T11 to T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T16",
+      "title": "Migration `0003_cache`, pack indexer version 2, settings keys, range allow-list for `.tgs`",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T17",
+      "title": "Parity property suite, nightly fuzz job, golden digest matrix",
+      "needs": "T10 to T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T18",
+      "title": "App: `terrain-host`, `terrain-client`, worker entry, status-bar readouts, overlay rows",
+      "needs": "T15, T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T19",
+      "title": "Analysis layer: custom layer, shaders, LUT textures, mesh, `DisplayLayerPort`",
+      "needs": "T18",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T20",
+      "title": "Sight-line and profile features",
+      "needs": "T19",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T21",
+      "title": "Viewshed feature, analysis panel widget, slope toggle, legend, timing line",
+      "needs": "T19",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T22",
+      "title": "Patch import: worker encoder, seam report, IPC channels, patch store, invalidation, dialog",
+      "needs": "T15, T16, T19",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T23",
+      "title": "Benchmarks, budgets, reference-machine run; tuning in the order of section 5.3 if a gate is missed",
+      "needs": "T15, T21",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T24",
+      "title": "End-to-end suites by mouse and by touch; offline test; axe",
+      "needs": "T20 to T22",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M02-T25",
+      "title": "Decision records, README and `AGENTS.md` changes, assumption page, demo script, performance report, baseline",
+      "needs": "All",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M02-X01",
+      "text": "`pnpm check` is green on Windows and Linux: counter gates (section 5.5), `layout:check`, the triplet check, the cargo checks, the migration checksum, the documentation and assumption checks, the licence report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X02",
+      "text": "Every analytic case of section 10.1 passes on both kernel sets.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X03",
+      "text": "Vectors and the parity property suite are green; the nightly fuzz job has been green for five consecutive nights.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X04",
+      "text": "The golden viewshed digest is equal across the whole matrix of section 10.3.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X05",
+      "text": "The end-to-end suites pass by mouse and by touch; axe-core reports no violation; the zero-request test passes with analysis running.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X06",
+      "text": "On the reference machine, with the Wasm set: every budget of section 5.1 is met; the TypeScript figures are recorded beside them; no M0 or M1 budget regressed by more than 15 %; the M2 baseline is committed.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X07",
+      "text": "`docs/performance/terrain-M2.md` holds the R2 against R3 agreement report, the `bands-lean-hidden` rate and the Zstandard measurement; the Zstandard decision record is merged.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X08",
+      "text": "The self-test fallback and a capture replay have been shown on both systems.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X09",
+      "text": "Decision records, format pages, the assumption page, README and `AGENTS.md` changes and `docs/demos/M2-demo.md` are merged; every item of section 13.2 has an answer in the milestone report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X10",
+      "text": "The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q6.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,203 @@
+{
+  "milestone": "M13",
+  "title": "M13 Batch runs and analytics: technical plan",
+  "plan": "docs/plans/M13-batch-runs-and-analytics.md",
+  "branch": "milestone/m13",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M13-T01",
+      "title": "`domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates, `RunSpecV2`; dump commands; frozen fixtures",
+      "needs": "M8",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T02",
+      "title": "M8 extensions: observers, relocatable `simBase`, `buildResetImage`, `resetForReplication`, reset-completeness check",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T03",
+      "title": "Measure collectors and polygon test; equality with log-and-track recomputation",
+      "needs": "2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T04",
+      "title": "Batch memory layout, control block, `prepareBatchTerrain` with mobility variants",
+      "needs": "2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T05",
+      "title": "Coordinator, worker loop, `@scope/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests",
+      "needs": "3, 4",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T06",
+      "title": "Designs (paired, nested, OAT, Morris with dummy, LHS), `DESIGN-RNG-V1`, `batch:design`",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T07",
+      "title": "Stop rule, reduction, histograms, heatmap blocks, batch digest, log-only digest of regenerated runs",
+      "needs": "5",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-StopA",
+      "title": "REVIEW STOP: Owner review: formats, determinism (identity, app and Node), measure set, measured per-tick cost against the 4-core gate and the lever chosen",
+      "needs": "1 to 7",
+      "status": "todo",
+      "kind": "owner-review",
+      "evidence": []
+    },
+    {
+      "id": "M13-T08",
+      "title": "`@scope/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T09",
+      "title": "Utility process host, batch service, IPC, `app://` route, `0008_batch`, indexer",
+      "needs": "5, 7",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T10",
+      "title": "Stats worker, `BatchFigure`, chart kit with table views",
+      "needs": "8",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T11",
+      "title": "Pages and widgets: Monte Carlo batch, Run statistics, Compare, Sensitivity, result matrix, capability-row rank; Greek",
+      "needs": "9, 10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T12",
+      "title": "Heatmap layer kind and shader",
+      "needs": "7, 10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T13",
+      "title": "Open-run flow to M12; Run statistics by verified re-simulation",
+      "needs": "9",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T14",
+      "title": "Benchmarks, scaling, gates, tuning (levers of 13.1 R1 if needed)",
+      "needs": "7",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-T15",
+      "title": "Export (PDF report through M6, CSV), end-to-end tests, docs, decision records, demo",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M13-StopB",
+      "title": "REVIEW STOP: Owner review: screens and wording, statistics report, gates or stated shortfall",
+      "needs": "8 to 15",
+      "status": "todo",
+      "kind": "owner-review",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M13-X01",
+      "text": "`pnpm check` green on Windows and Linux, including the wording lint and the extended determinism lint.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X02",
+      "text": "Identity test green: 1, 2, 3 and 7 workers, pause and resume, stop rule under permuted completion.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X03",
+      "text": "Batch digest goldens equal on Node 24, Node 26 and the utility process, both systems, both kernel sets; `report.json` equal from CLI and app.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X04",
+      "text": "Reused-versus-fresh reset test and reset-completeness assertion green; collectors-on equals collectors-off.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X05",
+      "text": "Statistics unit tests of 10.1 green; coverage report committed.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X06",
+      "text": "`0008_batch` migration and rebuild tests green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X07",
+      "text": "Gates of 5.1 met on the reference machine or the shortfall written with the lever chosen; scaling ≥ 0.8; counter and GC gates green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X08",
+      "text": "End-to-end by mouse and by touch green; every chart shows run count, interval, assumption hash and spread kind; axe-core clean.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M13-X09",
+      "text": "Docs, READMEs, AGENTS updates, decision records merged; both review stops held.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

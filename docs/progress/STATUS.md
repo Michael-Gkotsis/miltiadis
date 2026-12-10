@@ -1,0 +1,26 @@
+# Delivery status
+
+Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
+
+## Now
+- Milestone: none started (M0 next)
+- Branch: main
+- Last task done: none
+- Next task: M00-T01
+- Blockers: see "Gate 0" below
+
+## Gate 0: ready to start M0
+- [ ] Private GitHub repository `miltiadis` created (decided 10 Dec 2026) and added to the project; main protected so only the owner merges
+- [ ] CI service chosen (GitHub Actions on Windows and Linux recommended)
+- [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
+- [ ] Reference machine named and who runs the hardware probe on it
+- [ ] Supported Windows and Linux versions
+- [ ] Discrete GPU assumed on the 4 to 6 core, 8 GB target, or integrated graphics
+- [ ] Cross-plan reconcile pass done (docs/plans/README.md, 9 points), M8 formats folded in
+- [ ] GreekArmy repository or folder shared for standards reconciliation (optional for M0)
+
+## Open owner questions
+- (one line each, with a link to the decision card or PR comment)
+
+## Decisions taken during the build
+- (one line each, with the ADR number)

@@ -1,0 +1,179 @@
+{
+  "milestone": "M11",
+  "title": "M11 Opposing force: technical plan",
+  "plan": "docs/plans/M11-opposing-force.md",
+  "branch": "milestone/m11",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M11-T01",
+      "title": "Schemas: rules, facts, actions, scenario v5, COA v2, `v4-to-v5` with frozen fixture; drills v2 and migration; enemy template schema",
+      "needs": "M10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T02",
+      "title": "Front end: validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check`",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T03",
+      "title": "Spike: closures against bytecode on F-rules-200x100; decision record",
+      "needs": "2",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T04",
+      "title": "Sim: own-unit bridge, track grid, fact builders, evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests",
+      "needs": "2, 3",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T05",
+      "title": "Sim: command kinds, `rule/command`, `rules.commit`, drill executor, records, snapshot section 14 (`SNP1` v3), schedule rows",
+      "needs": "4",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T06",
+      "title": "Blind-change, permutation, mirrored and rules-off tests; goldens; digest matrix entries; benchmarks and counters",
+      "needs": "5",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T07",
+      "title": "Template library content (fictional), `applyEnemyTemplate`, `opfor:apply-template`; doctrine pack indexer v2; scenario indexer v5",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-Checkpoint",
+      "title": "Optional owner review: rule semantics (`RULE-SEM-V1`, `-LATENCY-V1`, `DRILL-SEM-V1`) and the gate results before UI work",
+      "needs": "1 to 7",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T08",
+      "title": "Plan page Enemy mode, rule editor, template application, enemy cards; English and Greek",
+      "needs": "5, 7",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T09",
+      "title": "Inspector rows, explain feature, `explainRules`, umpire disable",
+      "needs": "5, M9",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T10",
+      "title": "Side projection and merge, `SessionGuard`, per-side journal, catalogue side filter",
+      "needs": "1",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T11",
+      "title": "Spike S1: renderer replacement and PID proof on Windows and Linux; then the red-cell reducer, handover page, utility-process hosting, side frames over a port",
+      "needs": "10, M9",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T12",
+      "title": "End-to-end suite (section 10.4) by mouse and by touch; heap-canary harness",
+      "needs": "8 to 11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M11-T13",
+      "title": "Docs, READMEs, AGENTS updates, decision records, demo script",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M11-X01",
+      "text": "`pnpm check` green on Windows and Linux, including the `local/rules-boundary` lint fixture.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X02",
+      "text": "Reproducibility test green: same seed, same digest and same `rule/fired` sequence on the full digest matrix; `opfor.reacts-to-contact-with-template-drill` green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X03",
+      "text": "Blind-change, indexed-equals-naive, bytecode-equals-tree, permutation, mirrored and rules-off tests green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X04",
+      "text": "Gates of section 5.1 met on the reference machine (adversarial 0.5 ms p99) or the shortfall stated with the fallback chosen; counter and GC gates green in CI.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X05",
+      "text": "Red-cell handover e2e green both directions, by mouse and by touch: blank within 100 ms, old PID exited, no canary in heap snapshots, IPC replies or frames.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X06",
+      "text": "`v4-to-v5` and `drills-v1-to-v2` goldens green; F-company loads, renders and simulates (milestone rule).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X07",
+      "text": "Scenario indexer v5 and doctrine pack indexer v2: delete and rebuild gives the same rows; side filter test green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X08",
+      "text": "Every screen in English and Greek; axe pass clean.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M11-X09",
+      "text": "READMEs, AGENTS updates, decision records and `docs/demos/m11.md` merged.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

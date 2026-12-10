@@ -1,0 +1,8 @@
+node_modules/
+target/
+dist/
+out/
+.env
+.env.*
+.claude/settings.local.json
+CLAUDE.local.md

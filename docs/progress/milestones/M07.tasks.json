@@ -1,0 +1,209 @@
+{
+  "milestone": "M07",
+  "title": "M7 Rehearsal mode: technical plan",
+  "plan": "docs/plans/M07-rehearsal-mode.md",
+  "branch": "milestone/m7",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M07-T00",
+      "title": "Check section 1.4 against the merged M0 to M6 code; record differences in the adapter's README",
+      "needs": "—",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T01",
+      "title": "Layout descriptor for the sim regions, generated TypeScript and Rust, `sk_store_checksum`, attach tests",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T02",
+      "title": "Entity store, handles, `loadRows`, id order",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T03",
+      "title": "Clock, schedule types, validator, canonical bytes and hash",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T04",
+      "title": "Kernel shell, sinks, counters, GC gate harness",
+      "needs": "T02, T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T05",
+      "title": "Formation and technique schemas, `compile-formations`, `doctrine/load.ts` checks, sample pack data",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T06",
+      "title": "`RehearsalPlanInput`, page adapter, canonical bytes",
+      "needs": "T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T07",
+      "title": "`compilePlan`: paths, profile, leg rules, bindings, bounds, script, mask request",
+      "needs": "T04, T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T08",
+      "title": "Mask tile build in `terrain`, `PassabilityPort`, cell walk",
+      "needs": "T07",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T09",
+      "title": "The five systems, reference playback, properties of 10.2",
+      "needs": "T07, T08",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T10",
+      "title": "Keyframe ring, pre-roll, seek",
+      "needs": "T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T11",
+      "title": "Position stream, tap, `rehearsal-digest`, `rehearsal-check`, golden matrix",
+      "needs": "T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T12",
+      "title": "Display buffer, publisher, reader, stress test",
+      "needs": "T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T13",
+      "title": "Worker host, lifecycle, pacing shell, protocol, `sim-client`",
+      "needs": "T10, T12",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T14",
+      "title": "`LiveUnitFrameSource`, control-grid projection, shader alpha and heading",
+      "needs": "T12",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T15",
+      "title": "`widgets/time-slider`",
+      "needs": "T13",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T16",
+      "title": "Rehearse page, panels, notes (if accepted), i18n",
+      "needs": "T13 to T15",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T17",
+      "title": "End-to-end in both input projects",
+      "needs": "T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T18",
+      "title": "Benchmarks, budgets, counter goldens",
+      "needs": "T13, T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M07-T19",
+      "title": "Documents, decision records, demo script",
+      "needs": "All",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M07-X01",
+      "text": "`pnpm check` green on Windows and Linux; Steiger and the new lint rules clean.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M07-X02",
+      "text": "Digest golden equal on Node 24, Node 26 and the Electron worker on both systems; Rust layout probe equal.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M07-X03",
+      "text": "Unit, property and metamorphic tests of 10.1 and 10.2 green, including \"no impassable cell\", \"never sped up\" and \"seek equals straight run\".",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M07-X04",
+      "text": "End-to-end run, pause, step and scrub by drag green in the mouse and touch projects; aggregate-company fixture renders.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M07-X05",
+      "text": "Gates: frame p95 ≤ 16.7 ms at 1,000 entities; scrub p95 ≤ 100 ms; tick, load and pre-roll budgets; zero collections; counter goldens exact; nothing regressed by more than 15 %.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M07-X06",
+      "text": "Offline test and licence report green; documents, decision records and `docs/demos/m7.md` merged.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,201 @@
+{
+  "milestone": "M09",
+  "title": "M9 Simulation in the app: technical plan",
+  "plan": "docs/plans/M09-simulation-in-the-app.md",
+  "branch": "milestone/m9",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M09-T00",
+      "title": "Check 1.4 against merged code; record differences",
+      "needs": "—",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T01",
+      "title": "Sim memory factory, classes, kernel and helper attach; rehearsal moved onto it; zero assertion on the old reservation",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T02",
+      "title": "`PeerMemoryTileSource`, run terrain import, G3",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T03",
+      "title": "View buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T04",
+      "title": "Projectors, `ViewPublisher`, selection card; P1, P3",
+      "needs": "T01, T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T05",
+      "title": "Event ring, UI event table, mapper, drain hint; P6",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T06",
+      "title": "Command ring, codec, `RingCommandSource`, acks; U1 to U3",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T07",
+      "title": "Pacing loop and speed controller; P5",
+      "needs": "T04 to T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T08",
+      "title": "`MOVE-JOIN-V1`, formation-only follow-path, golden regeneration",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T09",
+      "title": "Main: run session, fs sink, sink port, catalogue handlers; P4",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T10",
+      "title": "Command script v2, `sim:commands-from-run`, run id v2; G1, G2",
+      "needs": "T06, T08, T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-Checkpoint",
+      "title": "Leak suite P1 to P4 and the digest goldens green before interface work",
+      "needs": "T01 to T10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T11",
+      "title": "Run lifecycle reducer and store; P7",
+      "needs": "T07",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T12",
+      "title": "`features/control-time`, `switch-view`, `issue-order`",
+      "needs": "T11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T13",
+      "title": "`widgets/event-inspector`, time-slider live mode, track styling",
+      "needs": "T05, T11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T14",
+      "title": "Simulate page, runs drawer, English and Greek",
+      "needs": "T12, T13",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T15",
+      "title": "End-to-end E1 to E6 in both projects; leak harness",
+      "needs": "T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T16",
+      "title": "Benchmarks, counters, soak job",
+      "needs": "T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M09-T17",
+      "title": "Documents, decision records, demo",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M09-X01",
+      "text": "`pnpm check` green on Windows and Linux, with the new lint rules and their failing fixtures.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M09-X02",
+      "text": "Leak suite green: P1 to P4, U6, E3 and E4, in both input projects.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M09-X03",
+      "text": "G1, G2, G3 and the M8 digest matrix green on both kernel sets.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M09-X04",
+      "text": "U1 to U8, P5 to P7, E1, E2, E5, E6 green.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M09-X05",
+      "text": "Gates of 5.1 met on the reference machine (frames at 1x and 10x, input latency at 60x), counters exact, no regression above 15 %; F-company simulates.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M09-X06",
+      "text": "Offline test, licence report, documents, decision records and `docs/demos/m9.md` merged.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

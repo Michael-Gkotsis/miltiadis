@@ -1,0 +1,273 @@
+{
+  "milestone": "M04",
+  "title": "M4 Tactical graphics and courses of action: technical plan",
+  "plan": "docs/plans/M04-graphics-and-courses-of-action.md",
+  "branch": "milestone/m4",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M04-T00",
+      "title": "Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol); record differences",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T01",
+      "title": "Coverage first (build plan risk): spike M4-S1, the `mil-sym.ts` facade, `coverage.ts`, `pnpm coverage:2525e`, the coverage CSV and `catalogue.generated.ts`; owner question 1 sent with the table",
+      "needs": "T00",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T02",
+      "title": "Spikes M4-S2 to M4-S4 as tests; spike report",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T03",
+      "title": "Plan and graphic schemas, catalogue, `validate.ts`, builders and arbitraries; frozen v1 fixture copied",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T04",
+      "title": "Bundle v2, manifest v2, summary, `v1-to-v2`; `plan check`",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T05",
+      "title": "Frame, validity, ring normalisation, edit proposals, snap ranking",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T06",
+      "title": "Recipes for every command of 3.6, cascades, the M3 recipe change, duplication; `scenario replay` coverage",
+      "needs": "T04, T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T07",
+      "title": "Trigger compile and interpreter; matrix model. Checkpoint A: the plan data layer works from the command line",
+      "needs": "T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T08",
+      "title": "Symbology: multipoint renderer, normaliser, fallback, point icons, two queues, protocol",
+      "needs": "T01, T02",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T09",
+      "title": "`shared/graphic-render`: key, band, cache, scheduler, client; adapter `updateData`, `addImage`; graphic layer with its 12 layers",
+      "needs": "T08, T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T10",
+      "title": "Spatial index (flatbush admitted with its note), picking, rubber band",
+      "needs": "T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T11",
+      "title": "Drawing machine, draw session, frame handler, live overlay handles, edit source. Checkpoint B: both build-plan gates measured",
+      "needs": "T09, T10, T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T12",
+      "title": "Graphic properties, vertex list with MGRS entry, graphics list",
+      "needs": "T11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T13",
+      "title": "Phases list, plan timeline strip",
+      "needs": "T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T14",
+      "title": "Synchronisation matrix and cell editor",
+      "needs": "T07",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T15",
+      "title": "Decision point and trigger editor, branches, branch filter",
+      "needs": "T07, T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T16",
+      "title": "COA management, cards, thumbnails, comparison view",
+      "needs": "T09, T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T17",
+      "title": "XML tokenizer, three readers and writers, coordinate codecs",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T18",
+      "title": "Import mapping, exchange worker, `exchange:*` channels with KMZ, preview and export dialogs; `exchange` commands",
+      "needs": "T17, T06, T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T19",
+      "title": "Scenario indexer v2 and search of COA names",
+      "needs": "T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T20",
+      "title": "Golden session script and its goldens",
+      "needs": "T06, T18",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T21",
+      "title": "Greek for every namespace; glossary additions; missing-key check",
+      "needs": "T12 to T18",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T22",
+      "title": "End-to-end suites in both input modes; accessibility checks",
+      "needs": "T12 to T21",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T23",
+      "title": "Baseline on the reference machine; budget entries; counters",
+      "needs": "T11, T22",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T24",
+      "title": "READMEs, AGENTS files, format pages, ADR-0040 to ADR-0049, demo script; owner review",
+      "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M04-X01",
+      "text": "`pnpm check` is green on Windows and Linux: lint with the new boundary fixtures, types, Steiger, unit, property, model-based and golden tests, documentation checks.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X02",
+      "text": "**Gates:** `m4.vertex-drag.frame-ms` p95 16.7 ms with 200 graphics, and `m4.rerender-200-ms` 300 ms off the main thread, on the reference machine, by mouse and by touch; no budget exceeded and nothing regressed by more than 15 % (PA-1); `baselines/M4.<machine>.json` committed.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X03",
+      "text": "Every counter of section 5.4 holds exactly.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X04",
+      "text": "**Every listed graphic type renders and round-trips** (build plan exit): GR-1 green for all catalogue rows, with the coverage table committed and current; X-1 and P-12 green in all three formats.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X05",
+      "text": "P-10 (random edits never yield invalid geometry), RT-1 (1 cm round trip), M-3 to M-5 (migration), the golden session (Node 24, Node 26, Electron) and E-2 (the interface session saves the golden bytes) pass.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X06",
+      "text": "E-1 to E-10 pass by mouse and by touch; F-company and F-plan load and render.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X07",
+      "text": "The zero-request test and the licence report pass with flatbush admitted.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X08",
+      "text": "No translation key is missing in English or Greek; the glossary report lists the new provisional terms.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X09",
+      "text": "Deleting `catalogue.db` and restarting rebuilds the same rows, including `scenario_coa`.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M04-X10",
+      "text": "Spike report for M4-S1 to M4-S4 filed with any fallback taken; ADR-0040 to ADR-0049 merged.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

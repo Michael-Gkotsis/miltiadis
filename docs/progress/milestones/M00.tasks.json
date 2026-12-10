@@ -1,0 +1,319 @@
+{
+  "milestone": "M00",
+  "title": "M0 Foundations: technical plan",
+  "plan": "docs/plans/M00-foundations.md",
+  "branch": "milestone/m0",
+  "status": "not-started",
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M00-T01",
+      "title": "Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` skeleton",
+      "needs": "",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T02",
+      "title": "Formatter and commitlint pinned; CI on Windows and Linux running `pnpm check`, actions pinned by hash",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T03",
+      "title": "ESLint flat config on TypeScript 6 beside the TypeScript 7 build; typescript-eslint presets; spike S-16 (compiler part)",
+      "needs": "T01",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T04",
+      "title": "`eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, each with fixtures",
+      "needs": "T03",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T05",
+      "title": "Comment standard: `comment-tags`, `module-header`, TSDoc and JSDoc rules; `docs/standards/`; every `README.md`, `AGENTS.md`, `CLAUDE.md`; documentation checks and `docs/INDEX.md`",
+      "needs": "T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T06",
+      "title": "Decision records ADR-0001 to ADR-0031",
+      "needs": "T05",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T07",
+      "title": "`domain` core: brands, `Result`, errors, bytes, `det-math/exact.ts`, the throwing guard, the testing sub-path, type tests",
+      "needs": "T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T08",
+      "title": "`domain` hash: the `Hasher` port, the TypeScript SHA-256, `sha256.json`, known-answer tests",
+      "needs": "T07",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T09",
+      "title": "`domain` schemas sub-project: every schema of section 3; `docs/formats/`; S-16 (`isolatedDeclarations` part)",
+      "needs": "T07",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T10",
+      "title": "Rust: `rust-toolchain.toml`, cargo workspace, four crates, Clippy and rustfmt configuration, `deny.toml`, `cargo vendor` with `proptest` pinned here, cargo-deny and cargo-about, native tests",
+      "needs": "T02",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T11",
+      "title": "Kernel build: target flags, `pnpm kernels:build`, `check-module.ts`, `gen-abi.ts`; spikes S-07 and S-20",
+      "needs": "T10",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T12",
+      "title": "`terrain/kernels` (memory plan, loader, self-test) and the Wasm hasher in `sim`; parity tests; S-08 on Node worker threads",
+      "needs": "T08, T11",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T13",
+      "title": "Electron shell: electron-vite project, main composition root, window options, the scheme and its handler, lock-down, unit tests",
+      "needs": "T04",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T14",
+      "title": "IPC: `define-channel`, `register`, sender check, preload, `shared/api`, contract test",
+      "needs": "T13, T09",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T15",
+      "title": "Storage: driver, `node:sqlite` adapter, database thread and client, opening sequence, migration runner, fingerprint, `0001_foundation`, typed queries, settings repository; spike S-12",
+      "needs": "T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T16",
+      "title": "Renderer shell: React 19.3.1 with the compiler (S-16, React part), Steiger, `app/map-host`, `pages/plan`, `widgets/map-canvas`, `shared/map-adapter` with an empty style, graphics check, base components; spike S-11",
+      "needs": "T14",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T17",
+      "title": "Packaging: electron-builder configuration, fuses, the two flavours, build manifest, `check-fuses`, `smoke`; spike S-17",
+      "needs": "T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T18",
+      "title": "Playwright: configuration with the `mouse` and `touch` projects, launch fixture, touch helper; spikes S-06 and S-15; `shell.spec`, `pan.spec`, `graphics.spec`",
+      "needs": "T17",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T19",
+      "title": "Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale",
+      "needs": "T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T20",
+      "title": "Diagnostics: closed event union, rotating writer, top-level error handlers in every runtime (STD-ERR-02), export bundle",
+      "needs": "T15",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T21",
+      "title": "Workers and platform spikes: `shared/worker-client`, probe worker, utility entry, probe file; spikes S-01 to S-05, S-08 (Web Workers), S-09, S-10",
+      "needs": "T12, T18",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T22",
+      "title": "Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.spec`",
+      "needs": "T20, T21",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T23",
+      "title": "`shared/perf` (counter block, frame ring, `span`), the overlay widget, `overlay.spec`",
+      "needs": "T16",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T24",
+      "title": "GPU probe worker; spike S-14",
+      "needs": "T21",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T25",
+      "title": "Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1",
+      "needs": "T12, T23",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T26",
+      "title": "Offline test in three layers, static checks, the offline build job; spike S-18",
+      "needs": "T17",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T27",
+      "title": "Licence report over pnpm and cargo; notices file in the installer",
+      "needs": "T10, T17",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T28",
+      "title": "Code-cache measurement (S-13) and cold-start tuning against the budget",
+      "needs": "T25",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T29",
+      "title": "Spike report on both systems; a decision record for every fallback taken; probe on the reference machine; restated budgets; baseline committed",
+      "needs": "T21 to T28",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M00-T30",
+      "title": "Demo script, `CHANGELOG.md`, exit checklist, owner review",
+      "needs": "T29",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    }
+  ],
+  "exit": [
+    {
+      "id": "M00-X01",
+      "text": "`pnpm check` is green on Windows and Linux: format, both compilers, ESLint with every fixture failing as intended, Steiger, Clippy, `cargo deny`, kernel build and module checks, native and Vitest suites, documentation checks, licence report, counter gates.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X02",
+      "text": "End-to-end specs pass in the `mouse` and `touch` projects on both systems, with zero policy violations and zero blocked requests.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X03",
+      "text": "`self.crossOriginIsolated` is true in the window and in a worker (PA-2), or the S-01 fallback is recorded and accepted by the owner.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X04",
+      "text": "The golden SHA-256 value is equal on Node 24, Node 26, the Electron worker and the utility process, on both systems, for the TypeScript and Wasm implementations.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X05",
+      "text": "The offline zero-request test passes in all three layers; the offline build job passes.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X06",
+      "text": "`release:check-fuses` passes on the release artefact; the end-to-end artefact differs by one fuse; `release:smoke` prints `READY`.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X07",
+      "text": "Spikes S-01 to S-20 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X08",
+      "text": "The hardware probe has run on the reference machine; `hardware-profile.json` is committed as a baseline; `budgets-restated-M0.md` is generated and signed by the owner (PA-1).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X09",
+      "text": "Baseline `M0.<machine>.json` is committed; `pnpm bench:gate` passes against `budgets.json`; cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X10",
+      "text": "ADR-0001 to ADR-0031 exist; every package has `README.md`, `AGENTS.md` and `CLAUDE.md`; `docs/INDEX.md` is current; the thin installers for both systems are attached to the pull request.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M00-X11",
+      "text": "The review checklist of STD-REPO-05 is filled in on the pull request.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

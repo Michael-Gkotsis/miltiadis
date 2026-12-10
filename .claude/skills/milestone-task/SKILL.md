@@ -1,0 +1,13 @@
+---
+name: milestone-task
+description: Do the next task of the active milestone end to end, from reading its plan section to a pushed commit with evidence. Use for each work-breakdown task.
+---
+1. Pick the first task in the active tasks file whose `needs` are all done and whose status is not done. Set it to `doing`.
+2. Read the plan sections the task names, the path-scoped rules for the files you will touch, and the existing code around them. Check current library docs before using an API you have not used in this repo.
+3. Write the test first at the lowest level that can show the behaviour (unit, property, golden, parity, end to end by mouse and touch). Watch it fail for the right reason.
+4. Implement. Keep the change inside the task; note anything else you find in the tasks file `notes`, do not fix it in passing.
+5. Run `pnpm check`. For performance-relevant work also `pnpm bench` and `pnpm bench:gate`. Fix until green. Never skip, weaken or delete a test, a lint rule, a gate or a budget to get green; if one is wrong, stop and ask the owner.
+6. Update comments, module headers, READMEs and AGENTS.md files the change made untrue.
+7. Record evidence in the task: the commands run and their result lines, and the commit hash. Set status `done`. Update `docs/progress/STATUS.md` (last task, next task, blockers).
+8. Commit with a Conventional Commit message naming the task id, and push the milestone branch. Work that is not pushed is not done.
+9. If the next row is a review stop, run the `milestone-close` skill's review steps for the items in scope and stop for the owner.

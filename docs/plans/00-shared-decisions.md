@@ -1,0 +1,135 @@
+# Technical plans: shared decisions and conventions
+
+Written 9 December 2026. This file is the common base for the fifteen milestone technical plans (`M00-…` to `M14-…` in this folder). It records the decisions taken after the build plan was approved, settles the points where the research files disagree, and fixes the layout every plan uses. Where this file and a research file differ, this file wins. Where this file and the approved build plan (`/mnt/project-files/build-plan/`) differ, the difference is listed in section 3 as a change for the owner to see.
+
+## 1. Sources
+
+| File | Content | Cite as |
+|---|---|---|
+| `build-plan/00-overview.md` … `04-sources.md` | The approved build plan, amendments PA-1 to PA-10 | DR-n, PA-n |
+| `research/R1-engineering-standards.md` | Comment standard, TypeScript, FSD, patterns, testing, Electron security, process, React | `STD-…` |
+| `research/R2-performance-patterns.md` | Flyweight, data layout, shared memory, kernels, rendering, I/O, measuring, batch | `PERF-…` |
+| `research/R3-simulation-architecture.md` | Determinism, random streams, kernel, log, modules, perception, rules, statistics, geospatial | `SIM-…` |
+| `research/R4-rust-wasm-gpu-improvements.md` | Rust and WebAssembly, optional WebGPU, the improvement list | `WASM-…`, `GPU-…`, `IMP-…` |
+| `research/R5-database-design.md` | Catalogue database: engine, schema, indexes, migrations | `DB-…` |
+| `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports: formats, converters, pdf.js, georeferencing, sheet grids for Greece, security (10 December 2026) | `IMPT-…` |
+
+## 2. Owner decisions after the build plan (9 December 2026)
+
+1. **Best first version.** The first release aims at the best achievable design, not a minimum. Choices that only improve the outcome are adopted from the start.
+2. **Rust and WebAssembly from day one** for the hot kernels where research shows a gain, each with a TypeScript reference used for parity tests and as a fallback (R4 section 2).
+3. **CPU is the target.** Every budget is met on the CPU alone. WebGPU is an optional bonus: detected, switched by the user, with automatic fallback and a parity check. It serves display and analysis layers only and never feeds a recorded result (R4 section 11).
+4. **A database, designed properly.** One rebuildable SQLite catalogue; files remain the truth (R5).
+5. **Flyweight where it is optimal**, structure-of-arrays for hot state (R2 section 1 and 2).
+6. **Comments serve human developers and coding agents alike** (R1 section 1).
+7. Earlier answers stand: 4 to 6 cores and 8 GB RAM; full 20 x 20 km at 1 m; 60x speed-up typical, 10x dense; 500 runs in 5 minutes; interactive only at 1,000 entities; lidar surface with a separate canopy layer; one CSV per capability table with a named source.
+
+## 3. Settled points (binding on every milestone plan)
+
+### 3.1 Architecture
+- **Shape.** TypeScript shell and models; Rust leaf kernels plus the per-tick visibility service compiled to one WebAssembly module with a raw interface over shared linear memory. No wasm-bindgen glue, no native Node modules (WASM-30 and R4 section 6). A cargo workspace `crates/` sits beside the pnpm packages; crates are vendored and licence-checked like npm packages.
+- **Kernel language table.** As R4 section 2: sight line, viewshed R2 and R3, slope, tile decode and max pyramid at M2; cost tiles, A*, exposure at M5; visibility service and Threefry at M8. Tick orchestration, movement, perception, rules, adjudication plumbing, track coding and statistics stay TypeScript.
+- **Start-up self-test.** The app checks the Wasm kernels against known answers and falls back to the TypeScript kernels if the check fails (IMP-01). A run records the kernel hash (IMP-21).
+- **Parity.** Rust and TypeScript kernels must agree byte for byte. A permanent parity fuzz job runs in CI (IMP-02). One layout schema generates the TypeScript and Rust offsets (IMP-03).
+- **Engines beside FSD.** FSD v2.1 governs only the renderer package `app`. `domain`, `terrain`, `sim`, `symbology` are libraries with ports; `domain` imports nothing from a database, the DOM or Node.
+
+### 3.2 Determinism
+- Allow-list lint for `Math`, and the `**` operator is banned in `domain`, `terrain`, `sim` (R3 C1).
+- Random streams: **Threefry-4x32-20**, addressed by (seed, purpose, entity; tick, subject, attempt). No call counters. A debug assertion rejects an address used twice in a tick (R3 C2, C4).
+- Tick phases: read, intent, resolve, commit; the schedule is a hashed data table (SIM-KRN).
+- Renumbering test means slot and insertion-order permutation with ids fixed (R3 C7).
+- Relaxed SIMD is banned; kernels are integer-only on recorded paths (WASM section 7).
+- **Run digest: SHA-256** over uncompressed canonical bytes, in digest-chained segments. Fast non-cryptographic hashes are for cache keys only. This settles R5 D9.
+
+### 3.3 Run record
+- **Log:** canonical, integer-only JSON Lines text, each record classed input, derived or note, in digest-chained segments stored by content so that branches share prefixes (SIM-LOG).
+- **Track:** binary file beside the log (PA-4), millimetre deltas with an escape code for large steps (R3 C11), side-local ids in per-side tracks (R3 C12).
+- **Snapshots plus deltas** on the R3 cadence; a branch re-simulates at most 64 ticks (IMP-13).
+- Each run and batch folder writes a small summary file so the catalogue can be rebuilt without parsing logs (R5 D10).
+- Compression: gzip or deflate where a renderer worker must read; Zstandard only in Node-side tools unless the M2 decision (IMP-26) adds a decoder.
+
+### 3.4 Shared memory and display
+- Positions are published through **three shared buffers with a sequence check**, never two (R2 13.4, R3 C5).
+- A side view reads a **separate filtered display buffer** built inside the worker. Ground truth never reaches a side view's window (R3 C6). Catalogue IPC passes the same view-leak test (R5 D8).
+- Unit symbols: one instanced custom layer with origin-relative offsets, CPU projection per tick and interpolation in the vertex shader (R2 13.6). mil-sym-ts draws icons into an atlas through OffscreenCanvas in a worker; atlas keys hold no text (PERF-FLY).
+- Each worker instance on a shared Wasm memory has its own stack pointer; kernels have no allocator and no mutable statics (R4 contradiction 4).
+
+### 3.5 Budgets restated for 4 to 6 cores and 8 GB
+- Resident memory about 3.3 GB; terrain cache 1.0 to 1.2 GB (estimates until the M0 probe on the owner's machine).
+- Worker plan for 4 cores: one sim, one or two terrain, one symbology, MapLibre's own; never more threads than cores minus one for the interface.
+- Batch gate: 500 runs in 5 minutes leaves 0.20 ms (4 cores) to 0.33 ms (6 cores) per tick with one core free. Team culling, pair reuse and the staggered recheck schedule are required even at platoon size (R2 13.2).
+- The 128 m grid alone does not cull at ranges above 1 km; the visibility service uses two grids plus a team cull (IMP-09).
+- Minimum graphics: working hardware WebGL2. Software WebGL is not available in current Chromium.
+
+### 3.6 Database
+- One file `catalogue.db`, a rebuildable index over files, plus the few records with no file of their own (settings, recent files, pins, cache accounting). Never under a digest. SQLite is rejected as the scenario file format (R5 section 1).
+- Engine: `node:sqlite` built into Electron 45, behind a `SqlDriver` port; fallback better-sqlite3 13.x.
+- Owner: one worker thread in the main process holding the single read-write connection in WAL mode. The renderer uses typed IPC checked with Zod. Engines, the batch process and the command-line tools never open it. This settles R5 D12; the security rule STD-SEC-08 is met because the thread exposes no surface to the renderer beyond the typed IPC.
+- Raw SQL with typed prepared statements; no ORM. Migrations `0001` to `0009` by milestone as R5 section 11.
+- Capability tables: one canonical values CSV and one history CSV per table are the truth; the database indexes them (R5 D5). CSV import accepts semicolons and decimal commas (R5 D11). The assumption hash is computed in `domain` from canonical bytes (R5 D7).
+- Greek search: the app folds accents itself and stores a folded sort name (R5 D6).
+- Batch results: a fixed-layout integer results file is the truth; only aggregates and histograms go into SQLite (R5 section 8).
+
+### 3.7 Geospatial
+- GDAL's PMTiles driver is vector only; raster basemap and elevation tiles need a second tool in the builder (R3 C9).
+- MGRS readouts use the point's true zone, not the pack's forced working zone (R3 C10).
+- The sight-line sampling rule (bilinear, or interpolation along grid lines) is fixed and versioned at M2 as a named model choice (R2 13.8).
+
+### 3.8 Application
+- State: Zustand vanilla stores read with `useSyncExternalStore`; hot state never enters React; React Compiler on (STD-REACT).
+- Messages: ICU message format chosen at M0 (STD-I18N).
+- Zod runs in `jitless` mode in the renderer because of the content security policy; validate at boundaries, not in hot paths.
+- The end-to-end build differs from the release build by one fuse (`nodeCliInspect`), because Playwright needs it (STD-TEST).
+- ASAR integrity does not exist on Linux; the `.wasm` file ships inside the archive.
+- `codeCache: true` is requested for the `app://` scheme.
+- In-app performance overlay and local diagnostics with export exist from M0 (IMP-18, IMP-20). Crash-safe autosave with a journal from M3 (IMP-19).
+- GPU layers: probe at M0, first layers at M5 after the CPU path has passed its gates (GPU-01 to GPU-12).
+
+### 3.9 Changes to the approved build plan that the owner should see
+1. M0 grows from M toward L: Rust toolchain, cargo workspace, shared Wasm memory spike, database engine spike, WebGPU probe.
+2. The "WebAssembly evaluation" items in M2 and M8 become "Rust kernels with TypeScript references".
+3. A database appears (none was in the build plan): migrations at M0, M1, M2, M3, M6, M8, M10, M13, M14.
+4. `03-performance.md` budgets are restated for the 8 GB machine (section 3.5 above).
+5. Two-buffer position publishing becomes three; the Threefry variant changes to 4x32.
+6. Map import from CorelDRAW and LibreOffice Draw is added after the build plan (section 3.10): M1 grows from L to XL (or part 1 becomes a short milestone of its own), and M4 gains about 30 to 40 days.
+
+### 3.10 Map import from CorelDRAW and LibreOffice Draw (10 December 2026)
+Owner requirement: import maps and overlays made in CorelDRAW and LibreOffice Draw, and their exports, with georeferencing. Research R6 (`IMPT-…`); design in M1 and M4 under "Addition A1".
+- **Inputs.** PDF, PNG, JPEG, TIFF and GeoTIFF are read in the app with nothing else installed. `.cdr` and `.odg` are converted to PDF by a LibreOffice (or Inkscape) **installed by the user**, run by main as an external program; without one, the user exports PDF or TIFF by the guide. No converter, GDAL or libcdr is bundled; libcdr in WebAssembly and a direct `.odg` reader are not built (IMPT-20 to -23, -12).
+- **Isolation.** Drawings are parsed only in a short-lived, sandboxed, hidden import window with its own session, in which every request outside `app://bundle/` is cancelled; main only sniffs bytes, mounts the file under a single-use `~import/<token>` and writes outputs atomically. External converters run with no shell, a fresh profile, a reduced environment, a timeout and a minimum version (IMPT-70 to -78).
+- **Dependencies.** pdfjs-dist (Apache-2.0) is admitted with its OpenJPEG, JBIG2 and qcms Wasm decoders (BSD-2-Clause, BSD-3-Clause, MIT); its script engine and its optional native canvas module are excluded. No licence outside the STD-DEP-04 allow-list enters; MPL-2.0 code (libcdr, LibreOffice) is never shipped.
+- **SVG.** STD-SEC-09's "imported SVG is not rendered" stands: SVG is read by our subset reader on M4's tokenizer and drawn by our own code (M4).
+- **Georeferencing** lives in `domain`: models similarity, affine, projective and polynomial order 2 at M1, thin plate spline at M4; least squares by Householder QR with points in id order and normalised coordinates; residuals in millimetres and source pixels, RMSE and leave-one-out. Sheet grids: WGS 84 (geographic, UTM, MGRS), ED50 / UTM 34 and 35 (EPSG:1133), Greek Grid TM87 (EPSG:2100 with EPSG:1272); HATT only through control points. Control points and the fit are stored with the sheet; QGIS `.points` and world files are read and written.
+- **Storage.** A map sheet is its own record (`sheets/<sheetId>/sheet.json` and `raster.pmtiles`) beside a pack, like M2's patches, outside the pack content hash and never read for a number. No catalogue migration: sheets are `terrain_layer` rows with `layer_key = 'sheet.<id>'`. Scenarios refer to sheets by id and content hash in an optional `map/overlays.json` and may embed copies (M4 bundle v2).
+- **Schedule.** Part 1 (PDF and raster sheets, georeferencing, display) at M1, about 45 to 52 developer-days, taking M1 from L to XL or forming a short milestone of its own (owner's choice); part 2 (SVG, vector to graphics, `.cdr` and `.odg` conversion, tile sets, scenario overlays) at M4, about 30 to 40 developer-days [E].
+
+## 4. Comment and documentation standard in brief
+
+Full rules are STD-CMT in R1. Every plan must show how its code meets them.
+
+- TSDoc (`/** */`) states the contract of every exported symbol: what it promises, units, ranges, errors. `//` explains why a line is the way it is. Rust uses `///` and `//!` to the same rules.
+- Fixed, linted tags, each followed by a reason: `INVARIANT:`, `DETERMINISM:`, `PERF:`, `SAFETY:`, `UNITS:`, `THREAD:`. A `PERF:` note names the benchmark that justifies it. A decision record is linked as `DR-n`, `PA-n` or `ADR-nnnn`.
+- Every package and every FSD slice has a short `README.md` (purpose, public interface, what it must not import). Every package has an `AGENTS.md` (commands, boundaries, what "done" means, what to ask the owner first) and a `CLAUDE.md` that imports it.
+- No commented-out code, no history in comments, no comment that restates the code. Comments are reviewed like code and a stale comment is a defect.
+- Each plan lists, for its milestone: the README and AGENTS files it adds, the tags its hot paths need, and the decision records it writes.
+
+## 5. Layout of every milestone plan
+
+Each `Mnn-<name>.md` uses these headings, in this order:
+
+1. **Outcome and scope** (goal, in, out, what changed against the build plan and why)
+2. **Architecture** (packages, FSD slices, crates, processes and threads, ports; a module map with file paths; a data-flow description)
+3. **Data design** (schemas with Zod sketches, file formats byte by byte where binary, database migration and tables, versioning and migration of files)
+4. **Algorithms and kernels** (each with inputs, outputs, units, complexity, the language it is written in, its TypeScript reference, determinism notes)
+5. **Performance design** (budget per operation on the 4 to 6 core, 8 GB target; the patterns used with their ids; memory arithmetic; what is measured and how; operation-count gates)
+6. **Design patterns used** (pattern, where, why, and where it is deliberately not used)
+7. **Interfaces** (public TypeScript signatures, IPC and worker messages, Wasm exports, command-line commands)
+8. **User interface** (screens from the approved mock-ups, components, state stores, touch and mouse behaviour, English and Greek, accessibility)
+9. **Standards and comments** (the specific rules that bite in this milestone; README, AGENTS and decision records added; example of a well-commented hot path)
+10. **Test plan** (unit, property, metamorphic, golden, parity, end-to-end by mouse and by touch, benchmarks; named test cases with expected values where known)
+11. **Security and offline** (what this milestone adds to the attack surface or the supply chain, and the check that covers it)
+12. **Work breakdown** (ordered tasks, each small enough for one pull-request-sized commit series, with dependencies and the review stops)
+13. **Risks, open questions and fallbacks**
+14. **Exit checklist** (the exact checks that must be green, and the demo script)
+
+Plans describe software only. Model content for engagement outcomes is supplied by the owner and is outside every plan: plans cover the module slots, contracts, tests, logging and placeholder modules flagged as fictional. Wording follows the project's framing: a planning and analysis tool, not a game.
