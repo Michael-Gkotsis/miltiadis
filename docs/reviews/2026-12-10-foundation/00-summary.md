@@ -17,7 +17,7 @@ The foundation is unusually strong for a project with no code yet. The determini
 
 What we lack falls into seven groups. Three of them must be settled before M0 starts, because M0 bakes them in:
 
-1. **Delivery infrastructure is not real yet.** The branch cannot be protected on the current GitHub plan, the Actions allowance will not last a month, CI is not designed, and the Stop hook can trap an agent.
+1. **Delivery infrastructure is not real yet.** `main` is not protected yet, CI is not designed, and the Stop hook can trap an agent. (Update, 10 December 11:51: Michael made the repository public, which gives free Actions minutes on standard runners and free rulesets, so the plan and budget part of D1 is resolved; see D1 and P1.)
 2. **Decisions already taken are not written where agents read.** React Aria, MIL-STD-2525E, the amendment acceptances and R7 live in memory, the design folder or the project folder, not in the plans.
 3. **No posture for sensitive data.** Real capability values will sit unencrypted and unmarked in every bundle, run, journal and export.
 
@@ -28,7 +28,7 @@ Four groups land later but need decisions or reserved fields early:
 6. **The product around the engine is thin.** No user validation sessions, no user guide plan, no plan exchange between machines, an incomplete order package, one theme.
 7. **Schedule and budgets need re-basing.** M1 is about twice an XL; the 500-run batch gate misses on paper; 1 m terrain is not 1 m in large runs.
 
-Count: 76 items across the five parts. After merging duplicates and correcting three items that project memory already settles (section 5): 75 distinct items: 5 Critical, 33 High, 37 Medium or Low. About half need an owner decision; each has a recommended default.
+Count: 76 items across the five parts. After merging duplicates and correcting three items that project memory already settles (section 5): 75 distinct items: 5 Critical, 33 High, 37 Medium or Low. After the repository went public: D1 drops to High (ruleset still to create) and P1 is added, so 4 Critical, 35 High. About half need an owner decision; each has a recommended default.
 
 ## 2. What we have (ready to build on)
 
@@ -51,7 +51,8 @@ Ids point into the part files. "Owner" marks items that need Michael's decision;
 
 | Id | Impact | Gap | Fix | Owner |
 |---|---|---|---|---|
-| D1 | Critical | Protected branches and rulesets on a private repository need GitHub Pro or a paid organisation (the API confirms `main` is unprotected). Free gives 2,000 Actions minutes a month; one PR push costs about 20 to 30 runner minutes on two systems, nightly about 60 to 90 a day. | Move to Pro, set a monthly Actions budget (about 40 to 60 USD), create the ruleset with required checks. Optionally register the reference laptop as an on-demand self-hosted runner. | Yes |
+| D1 | High (was Critical) | `main` is unprotected (API, 11:52). The repository is now public (Michael, 10 December 2026), so rulesets and standard Actions runners are free; the plan and minutes problem is gone. | Create a ruleset on `main`: pull request required, required status checks once T02 adds CI, no force push, no deletion. Michael's action (agents cannot write rulesets here). | Yes (one action) |
+| P1 | High (new) | A public repository publishes everything pushed: plans, issues, commit author emails, and anything an agent commits by mistake. It also accepts pull requests from forks, which run Actions. | (a) A standing rule and a CI check: no real capability values, real unit data, national terrain data or markings ever enter the repository; capability CSVs in the repo must carry the `fictional` flag. (b) Actions: require approval for all outside contributors, never `pull_request_target` with checkout of fork code, no secrets in PR workflows, `permissions: read-all` by default. (c) Agents merge only their own PRs. (d) Owner choice: keep a no-reply commit email for future commits. | Yes (a, d) |
 | D8 | High | The Stop hook exits 2 even when `stop_hook_active` is true, so with a red tree an agent can never stop to ask the owner. It also skips code in new untracked folders. Both reproduced. | Exit 0 with a warning on the second pass; use `--untracked-files=all`; name `check:changed` in M0 T01. | No |
 | D9 | High | Nine milestones (M0 included) have no closing owner-stop row, so `approvedBy` is never enforced; setting `status: approved` passes the guard. Re-running the generator wipes progress. | Generator emits an `Mxx-Close` owner stop for every milestone; the hook requires `approvedBy`; add merge and `--check` modes. | No |
 | D4 | High | T01 needs the npm scope, installer identity and database `application_id`, yet STATUS says nothing blocks M0. | Confirm `@miltiadis`, an app id, a database id, unsigned until signing is set up. | Yes |
@@ -109,7 +110,7 @@ The freed 25 to 30 days roughly pay for the new work in A1, L11, L13, L14 and S4
 ## 4. Owner decisions, consolidated, with recommended defaults
 
 Before M0 (blocking):
-1. GitHub plan and Actions budget (D1): Pro plus a monthly budget of about 50 USD; ruleset with required checks on `main`. Michael's action.
+1. GitHub (D1, P1): done by making the repository public. Still to do: a ruleset on `main` (Michael's action), and the public-repository rules in P1 (no real data in the repo, fork PR approval, read-only workflow permissions).
 2. Names (D4): npm scope `@miltiadis`, application id `gr.miltiadis.app` or similar, database id `MLTD`; unsigned builds until the signing route is set (item 7).
 3. Licence lists (D14, A10): strict list for shipped code plus Zlib; named development-only list; OFL-1.1 for fonts.
 4. Sensitive-data posture (L11): full-disk encryption as a host precondition; per-scenario marking that outranks the app banner; export log; release-copy export.
