@@ -23,6 +23,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 5. **Flyweight where it is optimal**, structure-of-arrays for hot state (R2 section 1 and 2).
 6. **Comments serve human developers and coding agents alike** (R1 section 1).
 7. Earlier answers stand: 4 to 6 cores and 8 GB RAM; full 20 x 20 km at 1 m; 60x speed-up typical, 10x dense; 500 runs in 5 minutes; interactive only at 1,000 entities; lidar surface with a separate canopy layer; one CSV per capability table with a named source.
+8. **Lean, budgeted tests** (10 December 2026). `test-strategy.md` is binding and overrides STD-TEST and each plan's heading 10 where they differ: about 1,250 tests and 40 journeys at most by M14, a guard tag on every test, a test-budget gate, depth on the hot paths, run tiers and pruning at each milestone close.
 
 ## 3. Settled points (binding on every milestone plan)
 
