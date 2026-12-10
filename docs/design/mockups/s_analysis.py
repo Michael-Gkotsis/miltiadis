@@ -37,7 +37,7 @@ def build():
     L+=f'<div style="padding:12px 14px 4px" class="lbl">Viewshed</div>'
     L+=f'<div style="padding:4px 14px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
     for a,b in [("Observer","EN MG team"),("Max range","800 m"),("Observer height","2.0 m"),("Target height","1.0 m")]:
-        L+=f'<label style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#a3afbf">{a}<input value="{b}" style="font:inherit;font-size:12px;color:#e6eaf0;background:#0d1117;border:1px solid #344152;border-radius:5px;padding:5px 7px;width:100%;box-sizing:border-box"></label>'
+        L+=f'<label style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#a3afbf">{a}<input value="{b}" style="font:inherit;font-size:12px;color:#e6eaf0;background:#0d1117;border:1px solid #68788d;border-radius:5px;padding:5px 7px;width:100%;box-sizing:border-box"></label>'
     L+='</div>'+row("Show dead ground",toggle(True))+row("Combine all EN observers",toggle(False),"Shows exposure count 0–3")
     L+=f'<div style="padding:12px 14px 4px" class="lbl">Analysis layers</div>'
     L+=thumb(SLOPE,"Slope","< 6°, 6–13°, 13–24°, > 24°")+thumb(MOB,"Mobility","Go / slow-go / no-go")+thumb(EXPO,"Exposure to EN","Count of observers")
@@ -49,7 +49,7 @@ def build():
     R=f'<div class="ph"><span style="display:flex;gap:8px;align-items:center">{ic("route",15)}Route planner</span><button class="ib" aria-label="Close">{ic("x",14)}</button></div><div style="overflow:auto;flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:12px">'
     R+=f'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
     for a,b in [("From","ORP"),("To","ASLT PSN"),("Movement type","Dismounted, 25 kg"),("Speed basis","1.8 km/h night")]:
-        R+=f'<label style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#a3afbf">{a}<input value="{b}" style="font:inherit;font-size:12px;color:#e6eaf0;background:#0d1117;border:1px solid #344152;border-radius:5px;padding:5px 7px;width:100%;box-sizing:border-box"></label>'
+        R+=f'<label style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#a3afbf">{a}<input value="{b}" style="font:inherit;font-size:12px;color:#e6eaf0;background:#0d1117;border:1px solid #68788d;border-radius:5px;padding:5px 7px;width:100%;box-sizing:border-box"></label>'
     R+='</div>'
     R+=f'<div><div style="font-size:11px;color:#a3afbf;margin-bottom:6px">Minimise exposure to</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+"".join(f'<span class="chip" style="border-color:#7a3a3a;color:#ffb3b3">{ic("check",11)}{t}</span>' for t in ["EN MG team","EN squad","EN OP"])+'<span class="chip" style="border-color:#3a4658;color:#a3afbf">+ Add</span></div></div>'
     R+=f'<div><div style="font-size:11px;color:#a3afbf;margin-bottom:6px">Exposure weight</div><div style="height:4px;background:#2f3a48;border-radius:2px"><div style="width:70%;height:100%;background:#f2b441;border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#7d8a9c;margin-top:4px"><span>Fastest</span><span>Hidden</span></div></div>'

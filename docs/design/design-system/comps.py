@@ -67,7 +67,7 @@ An on/off setting that takes effect at once: map layers, overlays, analysis opti
 
 **Provide:** `label` (for assistive tech; the visible label sits beside it in a SettingRow), optional `checked` / `defaultChecked`, `onChange`.
 
-- Track 28 by 16px, `radius-pill`. Off: `track` with a `muted` thumb on the left. On: `accent` with an `on-accent` thumb on the right. The thumb position, not only the colour, shows the state.
+- Track 28 by 16px, `radius-pill`. Off: `switch-off` (3.8:1 on surface) with an `ink` thumb on the left. On: `accent` with an `on-accent` thumb on the right. The thumb position, not only the colour, shows the state.
 - The visible track is small; its hit area is 44 by 44px and extends to the whole SettingRow.
 - If the change needs a confirm or a run, use a Checkbox and a button instead.
 - React Aria: `Switch`.
@@ -243,7 +243,7 @@ The context menu for a unit, graphic or map point: orders, edits, measurements.
 
 - Opened by right-click OR long-press (500 ms) OR the Menu key / Shift+F10. Same menu for all three.
 - `surface`, `line-control` border, `radius-lg`, `shadow-menu`, 4px padding, width `size-menu` (220px).
-- Rows are `size-control` (44px) tall, 12.5px text, `radius-menu-item`; highlighted row `selected`. Shortcuts and submenu chevrons in `faint`.
+- Rows are `size-control` (44px) tall, 12.5px text, `radius-menu-item`; highlighted row `selected`. Shortcuts and submenu chevrons in `faint`, `muted` on the highlighted row.
 - Submenus open to the side on hover, tap or Right arrow; never hover-only.
 - React Aria: `MenuTrigger` with `useLongPress`, `Menu`, `MenuItem`, `SubmenuTrigger`, `Keyboard`.
 """, root_class="")

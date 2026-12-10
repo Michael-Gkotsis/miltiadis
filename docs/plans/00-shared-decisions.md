@@ -24,6 +24,11 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 6. **Comments serve human developers and coding agents alike** (R1 section 1).
 7. Earlier answers stand: 4 to 6 cores and 8 GB RAM; full 20 x 20 km at 1 m; 60x speed-up typical, 10x dense; 500 runs in 5 minutes; interactive only at 1,000 entities; lidar surface with a separate canopy layer; one CSV per capability table with a named source.
 8. **Lean, budgeted tests** (10 December 2026). `test-strategy.md` is binding and overrides STD-TEST and each plan's heading 10 where they differ: about 1,250 tests and 40 journeys at most by M14, a guard tag on every test, a test-budget gate, depth on the hot paths, run tiers and pruning at each milestone close.
+9. **Gate 0 answers** (10 December 2026, decision cards and project chat).
+   - *Reference machine:* the owner's own 4 to 6 core, 8 GB PC. The owner runs the M0 hardware probe on it, guided by the agent or through Remote Control; every budget in `budgets.json` is set from that probe, and the machine's CPU, RAM and graphics are recorded in the probe report.
+   - *Graphics:* assume **integrated graphics**. The floor is hardware WebGL2 on an integrated GPU; the 1,000-entity display target is checked there. A discrete GPU is a bonus, never a requirement.
+   - *Operating systems (64-bit only):* Windows 10 version 21H2 (build 19044, also Enterprise LTSC 2021) and 22H2 (build 19045), and Windows 11; Ubuntu 22.04 LTS and later LTS releases. CI runs Windows and Ubuntu 22.04; clean-install VMs are Windows 10 22H2, Windows 11 and Ubuntu 22.04. Electron supports Windows 10 and later, and Linux distributions still supported by Chromium and the vendor. Vendor support ends: Windows 10 Enterprise LTSC 2021 in January 2027 (IoT LTSC 2021 in 2032); Ubuntu 22.04 standard support in April 2027 (Ubuntu Pro to 2032).
+   - *Design system contrast:* the three low-contrast pairs are fixed (`line-control` #68788d, new `switch-off` token, `faint` only on grounds where it meets 4.5:1); `docs/design/mockups/contrast-check.js` keeps every screen at zero failing text.
 
 ## 3. Settled points (binding on every milestone plan)
 
