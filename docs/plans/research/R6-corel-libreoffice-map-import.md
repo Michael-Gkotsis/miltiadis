@@ -46,14 +46,14 @@ The tool will import **PDF, PNG, JPEG and TIFF (including GeoTIFF)** directly, o
 
 ### IMPT-10 CorelDRAW `.cdr`
 
-- **Structure.** Up to CorelDRAW X3 a `.cdr` file is a RIFF container whose form type names the version [P]. From X4 the file is a ZIP whose drawing data sits in `content/riffData.cdr` (a RIFF or RIFX stream marked `CDRE` for version 14) [R: PRONOM fmt/429]. Later versions keep the ZIP container with further internal parts [P]. The format is proprietary and undocumented by Corel.
-- **libcdr.** The Document Liberation Project's import library, built on librevenge, licensed MPL-2.0; Fedora ships 0.1.9 [R]. Its README claims it "can import files of all CorelDRAW versions" [R], but the project is marked low activity (19 commits by two contributors in the year to October 2026) [R], and real files from recent versions fail to load in some reports, for example an Inkscape issue where a `.cdr` opens with "Failed to load the requested file" [R]. libcdr is what LibreOffice Draw and Inkscape use to open `.cdr` [R for LibreOffice; P for Inkscape].
+- **Structure.** Up to CorelDRAW X3 a `.cdr` file is a RIFF container whose form type names the version [P]. From X4 the file is a ZIP whose drawing data sits in `content/riffData.cdr` (a RIFF or RIFX stream marked `CDRE` for version 14) [R: PRONOM fmt/429]. Later versions keep the ZIP container with further internal parts [P]. The format is proprietary and undocumented by Corel. Two public samples confirm this (section 14, [C]): a CorelDRAW 9 file is `RIFF` with form type `CDR9` and a `vrsn` chunk of 900; a CorelDRAW X4 file is a ZIP of stored entries with `content/riffData.cdr` first (`RIFF`, form `CDRE`, `vrsn` 1400), then `metadata/metadata.xml` (XMP giving the product name, `AppVersion`, page count, layer names and fonts), two BMP thumbnails, `metadata/textinfo.xml` and `links.xml`, and no `mimetype` entry.
+- **libcdr.** The Document Liberation Project's import library, built on librevenge, licensed MPL-2.0; Fedora ships 0.1.9 [R]. Its README claims it "can import files of all CorelDRAW versions" [R], but the project is marked low activity (19 commits by two contributors in the year to October 2026) [R], and real files from recent versions fail to load in some reports, for example an Inkscape issue where a `.cdr` opens with "Failed to load the requested file" [R]. Measured today: LibreOffice 24.2.7.2 converted the CorelDRAW 9 sample and refused the X4 sample ("source file could not be loaded"), the same file Inkscape stopped using in 2020 "due to upstream regression" [C, section 14]. libcdr is what LibreOffice Draw and Inkscape use to open `.cdr` [R for LibreOffice; P for Inkscape].
 - **Fidelity limits** [P; to be measured on the owner's files]: curves, shapes, solid fills, outlines and embedded bitmaps come through well; gradients and transparency are approximated; lens, contour, blend, extrude and shadow effects are dropped or flattened poorly; fonts that are not installed are substituted, which moves labels and can break Greek; pages and page size are kept; CorelDRAW layers become plain groups.
 - **Conversion paths.** LibreOffice: `soffice --headless --convert-to pdf --outdir <dir> <file>` (syntax `--convert-to OutputFileExtension[:OutputFilterName[:OutputFilterParams]]`); graphic exports take JSON filter options such as `PixelWidth` and `PixelHeight` [R]. Inkscape 1.4.4 [R] converts with `inkscape <file> --export-type=pdf --export-filename=<out>` [P]; it is GPL and uses libcdr too [P], so it is only the second converter for machines without LibreOffice. CorelDRAW's own "Publish to PDF" is the most faithful converter (section 11).
 
 ### IMPT-11 LibreOffice Draw `.odg`
 
-An OpenDocument Graphics file is a ZIP whose first entry `mimetype` (stored, uncompressed) reads `application/vnd.oasis.opendocument.graphics`, followed by `content.xml`, `styles.xml`, `meta.xml`, `settings.xml`, `META-INF/manifest.xml` and a `Pictures/` folder [P]. Shapes are `draw:path`, `draw:polygon`, `draw:polyline`, `draw:line`, `draw:rect`, `draw:ellipse`, `draw:frame` with `draw:image`, and `draw:custom-shape` with `draw:enhanced-geometry` [P]. Text is `text:p` inside shapes, styled from automatic styles.
+An OpenDocument Graphics file is a ZIP whose first entry `mimetype` (stored, uncompressed) reads `application/vnd.oasis.opendocument.graphics`, followed, in no fixed order, by `content.xml`, `styles.xml`, `meta.xml`, `settings.xml`, `META-INF/manifest.xml`, `Thumbnails/thumbnail.png`, often empty `Configurations2/` folders, and a `Pictures/` folder only when the drawing embeds images [C: three sample files, section 14]. Layers are declared in `styles.xml` as `draw:layer-set` (five built-in names such as `layout` and `controls`, then the user's layers) and each shape names its layer in `draw:layer` [C]. Shapes are `draw:path`, `draw:polygon`, `draw:polyline`, `draw:line`, `draw:rect`, `draw:ellipse`, `draw:frame` with `draw:image`, and `draw:custom-shape` with `draw:enhanced-geometry` [P]. Text is `text:p` inside shapes, styled from automatic styles.
 
 ### IMPT-12 Direct ODG parsing is rejected
 
@@ -100,7 +100,7 @@ Feasible (portable C++ and C; ICU cut down) [E], but it adds an Emscripten tool 
 - **Optional native dependency** `@napi-rs/canvas` [R]: refused by the pnpm configuration and shown absent by the licence report.
 - **CVE-2024-4367:** a crafted font ran attacker JavaScript when `isEvalSupported` was true (fixed in 4.2.67) [R]. The app sets `isEvalSupported: false`, `enableScripting: false`, `enableXfa: false`, `useSystemFonts: false`, draws no annotations or forms, and runs pdf.js only in the import window (IMPT-71), whose policy forbids `eval` anyway.
 - **Not PDFium through Chromium:** Electron's PDF viewer has no API to rasterise a page into our canvas [P]. **Not GDAL in the app:** native, large, and its PDF driver needs PDFium (BSD), Poppler (GPL) or PoDoFo (LGPL) [R]. GDAL stays in the builder, where it also reads GeoPDF georeferencing, the `NEATLINE` and PDF layers, at `GDAL_PDF_DPI` (default 150) [R].
-- **Layers.** For a PDF with optional content groups, the dialog lets the person choose layers before rendering, through pdf.js's optional content configuration [P].
+- **Layers.** For a PDF with optional content groups, the dialog lets the person choose layers before rendering, through pdf.js's optional content configuration [P]. Samples (section 14, [C]): US Topo GeoPDFs carry 20 to 23 layers in a nested tree, and the 2013 edition's default `/OFF` list names a layer that does not exist; a GDAL sample has layer names ending in a NUL byte and two layers with the same name; **LibreOffice 24.2 Draw's PDF export (default settings) writes no optional content, so an `.odg`'s layers are lost in its PDF**.
 
 ### IMPT-31 Memory and canvas limits for large sheets
 
@@ -114,7 +114,7 @@ Warping, tiling, the PNG encoder and the PMTiles writer are our deterministic co
 
 ### IMPT-33 GeoPDF
 
-GeoPDFs come from GIS programs, not from CorelDRAW or LibreOffice [P]. At M1 the builder reads them through GDAL; the app renders them as plain PDFs and, when a quick byte scan finds a geospatial measure dictionary (`/Measure` with `/GEO`, or the older `/LGIDict`) [P], tells the user that the file carries coordinates and offers the builder route. At M4 a small reader of those dictionaries (page `/VP` entries with `/GPTS`, `/LPTS` and the coordinate system) turns them into control points automatically.
+GeoPDFs come from GIS programs, not from CorelDRAW or LibreOffice [P]. At M1 the builder reads them through GDAL; the app renders them as plain PDFs and, when a quick byte scan finds a geospatial measure dictionary (`/Measure` with `/GEO`, or the older `/LGIDict`) [P], tells the user that the file carries coordinates and offers the builder route. At M4 a small reader of those dictionaries (page `/VP` entries with `/GPTS`, `/LPTS` and the coordinate system) turns them into control points automatically. Samples (section 14, [C]) show both forms in one product line and several georeferenced areas per page: a 2013 US Topo has three `/LGIDict` dictionaries and a 2024 US Topo three `/VP` viewports (the map frame in UTM, a location diagram and an adjoining-sheet diagram in Mercator), so the reader picks the map viewport (by name, else the largest), never the first; `GPTS` are latitude, longitude pairs; `LPTS` can lie outside 0..1 (−0.0166, 1.0166).
 
 ### IMPT-34 SVG: our own subset, never the browser's SVG engine
 
@@ -189,7 +189,7 @@ Implementation: M1's transverse Mercator gains an ellipsoid parameter with commi
 
 ### IMPT-45 Exchange with QGIS and GDAL
 
-- **QGIS `.points`**: one line per point with map X, map Y, source X, source Y, an enabled flag and residuals, under a header naming the map coordinate system; source Y is negative for an image without georeferencing [P]. The app reads and writes it so a sheet georeferenced in QGIS can be imported, and the reverse.
+- **QGIS `.points`**: an optional first line `#CRS: <WKT>`, then the header `mapX,mapY,sourceX,sourceY,enable,dX,dY,residual`, then one comma-separated line per point; `enable` is 0 or 1; the reader also accepts older tab-separated lines and needs at least four fields [R: QGIS source `src/app/georeferencer/qgsgcplist.cpp`, read 10 December 2026]. Source Y is negative for an image without georeferencing [P]. The app reads and writes it so a sheet georeferenced in QGIS can be imported, and the reverse.
 - **GDAL**: the app shows the equivalent `gdal_translate -a_srs EPSG:<code> -gcp <col> <row> <E> <N> …` and `gdalwarp -order <n> | -tps -t_srs EPSG:3857 -r bilinear` commands. GDAL's default approximation threshold, 0.125 source pixels [R], is our warper's tolerance (IMPT-47).
 - **World files** (six numbers: pixel sizes, rotation terms, centre of the upper-left pixel) [P]: read on import, written for similarity and affine fits.
 - **`.aux.xml`**: read at M4 (needs the tokenizer).
@@ -206,9 +206,9 @@ Per 256-pixel Web Mercator output tile, a 17 x 17 lattice is transformed exactly
 
 ## 7. Image tiles and existing tile sets
 
-- **IMPT-50 Tile sets** (M4). XYZ and TMS folders: names `<z>/<x>/<y>.<ext>`; TMS rows are flipped (`y = 2^z − 1 − row`). MBTiles 1.3: tables `tiles(zoom_level, tile_column, tile_row, tile_data)` and `metadata(name, value)`, rows in TMS order, `format` one of png, jpg, webp, pbf, views allowed in place of tables [R]. Existing PMTiles: read with the `pmtiles` reader. All three are already Web Mercator, so tiles are copied, re-encoded only if the format is not PNG, JPEG or WebP, and written by our PMTiles writer in tile-id order; vector MBTiles (`pbf`) are refused at A1 with a note.
+- **IMPT-50 Tile sets** (M4). XYZ and TMS folders: names `<z>/<x>/<y>.<ext>`; TMS rows are flipped (`y = 2^z − 1 − row`). MBTiles 1.3: tables `tiles(zoom_level, tile_column, tile_row, tile_data)` and `metadata(name, value)`, rows in TMS order, `format` one of png, jpg, webp, pbf, views allowed in place of tables [R]. Existing PMTiles: read with the `pmtiles` reader. All three are already Web Mercator, so tiles are copied, re-encoded only if the format is not PNG, JPEG or WebP, and written by our PMTiles writer in tile-id order; vector MBTiles (`pbf`) are refused at A1 with a note. Real files omit required metadata: GDAL's `world_l1.mbtiles` test file has only `bounds`, no `name` and no `format` [C, section 14], so the tile format is sniffed from the tile bytes when `format` is missing.
 - **IMPT-51 A huge single image or a cut sheet.** A sheet cut into equal tiles (for example `sheet_r03_c07.png`) is assembled as one virtual image from the name pattern or, when every tile has a world file, from the world files; the virtual image is then georeferenced once.
-- **IMPT-52 GeoTIFF and cloud-optimised GeoTIFF** are read by window through `geotiff`, as M2 does for elevation. Their own georeferencing pre-fills the transform when the coordinate system is one of section 6; any other is refused with the `gdalwarp` command that converts it, as M2 does.
+- **IMPT-52 GeoTIFF and cloud-optimised GeoTIFF** are read by window through `geotiff`, as M2 does for elevation. Their own georeferencing pre-fills the transform when the coordinate system is one of section 6; any other is refused with the `gdalwarp` command that converts it, as M2 does. This is common for scans: every USGS historical topographic GeoTIFF is in its own sheet-local Polyconic projection on NAD27 [C for the sample in section 14; P for the collection], so the dialog also offers "use as a plain scan and place control points".
 - **IMPT-53 Reproducibility.** The sheet archive's content hash is M1's `TPL1` stream with the layer key `sheet` over stored tile bytes. PNG tiles come from our own encoder (deterministic); JPEG tiles come from Chromium's encoder and are stable for one app version [P].
 
 ---
@@ -230,7 +230,7 @@ Per 256-pixel Web Mercator output tile, a 17 x 17 lattice is transformed exactly
 - **IMPT-71 The import window** (IMPT-61) runs with `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, no preload beyond a port handshake, a content security policy of `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self'; style-src 'self'`, navigation and window opening denied, every permission request denied, every request outside `app://bundle/` cancelled and logged as `net.blocked`. pdf.js options as IMPT-30. Main kills the window after 10 minutes without progress, when its private memory passes 1.5 GiB [E], or when the person cancels.
 - **IMPT-72 External converters** (M4) run from main with `execFile` (no shell) and an argument array; the input is copied to a fresh temporary folder as `input.cdr` or `input.odg`; a fresh profile is used (`-env:UserInstallation=file:///…`, seeded with macros disabled and link updates off [P]) with `--headless --norestore --nolockcheck --nodefault`; the environment is reduced to what the program needs (CVE-2024-12425 and CVE-2024-12426 showed path traversal through embedded font names and exfiltration of environment and INI values through `vnd.sun.star.expand` [R]); a 120-second timeout kills the process tree; output size is capped. The app reads LibreOffice's version and refuses one below a minimum: the advisories page lists many 2026 fixes in 26.2.x and 26.8.x, several reachable during load or conversion [R], so the minimum is set at the task and re-checked each milestone. On Linux the converter runs without a network namespace when `bwrap` or `unshare` exists [E]. Its PDF then follows the normal PDF path, trusted no more than the original.
 - **IMPT-73 Zip bombs.** The app opens `.odg` and newer `.cdr` only to identify them, through M3's guarded reader (entries, sizes, ratio 200 to 1, no links, no Zip64); the converter's unpacking is bounded by the timeout and output cap.
-- **IMPT-74 XML** (SVG, `.aux.xml`) goes only through M4's tokenizer: no DTD, counted limits; external references and scripts dropped and counted.
+- **IMPT-74 XML** (SVG, `.aux.xml`) goes only through M4's tokenizer: no DTD processing, counted limits; external references and scripts dropped and counted. A `<!DOCTYPE>` without an internal subset is skipped, not refused: LibreOffice's SVG export always begins with `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" …>` and embeds its glyphs as SVG `<font>` elements [C, section 14]; an internal subset or any entity declaration is still refused.
 - **IMPT-75 PDF actions** (links, launch, JavaScript, embedded files, XFA, forms) are never acted on; external resources cannot be fetched (session blocking).
 - **IMPT-76 MBTiles** (M4) open in a utility process, read-only, with `trusted_schema=OFF`, `cell_size_check=ON`, `mmap_size=0` and `quick_check` first, as SQLite advises for untrusted files [R]. The catalogue is never involved.
 - **IMPT-77 No network during conversion:** session blocking in the import window; networking off in the builder container (M1); offline machine, fresh profile and, on Linux, no network namespace for the converter.
@@ -261,13 +261,13 @@ For `docs/user/` in English and Greek, linked from the error shown for a native 
 
 ## 12. Not verified
 
-1. libcdr's fidelity on the owner's CorelDRAW versions, and which recent versions fail; the owner's real files decide (open question 1).
-2. Whether CorelDRAW and LibreOffice write layers as PDF optional content groups.
+1. libcdr's fidelity on the owner's CorelDRAW versions, and which recent versions fail. Public samples (section 14) show a version 9 file converting and an X4 file failing in LibreOffice 24.2.7.2; files from CorelDRAW X5 and later are still untested, and owner files, if supplied, add evidence (open question 1).
+2. Whether CorelDRAW writes layers as PDF optional content groups. (LibreOffice 24.2 Draw does not, with default export settings [C, section 14].)
 3. pdf.js 6.5's renderer worker in Electron 45 under our content security policy, and its memory on a dense A0 page; windowed rendering cost per window.
 4. Chromium's canvas size limits in Electron 45, and whether `willReadFrequently` keeps rasterisation in software in every case.
 5. Whether `createImageBitmap` with resize options decodes a large JPEG without a full-size buffer.
 6. The LibreOffice profile settings that disable macros and link updates in headless mode, and the exact minimum version to require.
-7. The QGIS `.points` header and column order in current QGIS (4.x), and the sign convention of source Y.
+7. The sign convention of source Y in QGIS `.points` files (header and column order now read from QGIS source, IMPT-45).
 8. Inkscape's Windows build including the CorelDRAW importer.
 9. The size of a LibreOffice installation on the owner's systems (the figure of about 350 MB is an estimate).
 10. Every [E] figure in sections 5, 8 and 9, and the residual thresholds of IMPT-42.
@@ -301,3 +301,23 @@ For `docs/user/` in English and Greek, linked from the error shown for a native 
 - MBTiles 1.3: https://github.com/mapbox/mbtiles-spec/blob/master/1.3/spec.md
 - SQLite, untrusted database files: https://www.sqlite.org/security.html
 - Computed values [C]: PROJ 9.8.1 through pyproj 3.8.0 (transformations EPSG:1272 and EPSG:1133 as `+towgs84` parameters); NumPy least squares for section 6.
+- QGIS `.points` writer and reader: https://github.com/qgis/QGIS/blob/master/src/app/georeferencer/qgsgcplist.cpp
+
+---
+
+## 14. Test fixtures from public sources
+
+Added 10 December 2026. Because the owner has no sample files, a set of freely licensed fixtures was collected and checked: `research/fixtures/`, described file by file in `research/fixtures/MANIFEST.md` (source URL, licence evidence, SHA-256, format, layers, georeferencing, printed grid, control points, and the test each serves). 35 files, 39.3 MB:
+
+- `geopdf/`: two USGS US Topo GeoPDFs of the same quadrangle (2013 with `/LGIDict`, 2024 with ISO 32000 `/VP`), a GDAL vector GeoPDF with a printed UTM grid, and three tiny GDAL GeoPDFs for parser unit tests.
+- `geotiff/`: a USGS 1936 1:62,500 scan as GeoTIFF (sheet-local Polyconic, NAD27).
+- `scans/`: the same scan as plain JPEG, quarter-size PNG and plain PDF, with no georeferencing; ground truth for its 16 printed graticule crossings in `sidecars/`.
+- `vector/`: a synthetic map-like sheet on an ED50 / UTM 34N 1 km grid exported by LibreOffice to PDF, SVG and PNG (made for this project, CC0), and two Inkscape PDFs with optional content groups.
+- `cdr/`: CorelDRAW 9 (RIFF) and X4 (ZIP) files from Inkscape's test data (GPL-2.0-or-later repository).
+- `odg/`: the synthetic sheet as `.odg` and flat `.fodg`, and two LibreOffice test documents with layers (MPL-2.0).
+- `tiles/`: GDAL's `world_l1.mbtiles` and an XYZ folder derived from it.
+- `sidecars/`: world files, `.prj` and QGIS `.points` files for the plain scans and the synthetic PNG.
+
+What the samples changed in this file: the `.cdr` structure and libcdr result (IMPT-10), the ODG entries and layers (IMPT-11), PDF layers and LibreOffice's PDF export (IMPT-30), several georeferenced areas per GeoPDF page (IMPT-33), DOCTYPE handling for LibreOffice SVG (IMPT-74), missing MBTiles metadata (IMPT-50), USGS scans in a CRS we do not implement (IMPT-52), and the QGIS `.points` format (IMPT-45). Gaps: no Greek sheet could be downloaded (the library hosts holding public-domain Greek sheets are blocked from the research container; candidates are recorded in the manifest), no `.cdr` map and no CorelDRAW X5 or later file, no CorelDRAW-exported PDF or SVG. Owner-supplied sheets are now optional extras that would close those gaps, not a prerequisite.
+
+Note for tests: the project file store adds a signed C2PA manifest to image and SVG files written into it, so those files' stored hashes differ from the published bytes (both are in the manifest); pixels and georeferencing are unchanged.

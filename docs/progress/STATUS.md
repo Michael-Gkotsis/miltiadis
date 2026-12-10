@@ -7,10 +7,11 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: main
 - Last task done: none
 - Next task: M00-T01
-- Blockers: none; M0 waits for Michael's go (CI workflow is built in M00-T02)
+- Blockers: M0 waits for Michael's go and the 7 pre-M0 decisions of the foundation review (CI workflow is built in M00-T02)
 
 ## Gate 0: ready to start M0
-- [ ] Private GitHub repository `miltiadis` created (decided 10 Dec 2026) and added to the project; `main` takes changes only through pull requests with green CI; agents merge their own PRs once checks pass (owner, 10 Dec 2026)
+- [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
+- [ ] `main` protected: pull requests with green CI only (needs GitHub Pro or a paid organisation: foundation review D1); agents merge their own PRs once checks pass (owner, 10 Dec 2026)
 - [x] CI service: GitHub Actions, Windows x64 + ubuntu-22.04 runners (workflow itself is built in M00-T02)
 - [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
@@ -20,6 +21,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - [ ] GreekArmy repository or folder shared for standards reconciliation (optional for M0)
 
 ## Open owner questions
+- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): 7 owner decisions before M0 (section 4, items 1 to 7), each with a recommended default; one pre-M0 fix pull request follows them
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
