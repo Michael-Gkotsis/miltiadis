@@ -5,7 +5,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 | What | Where | Source here |
 |---|---|---|
 | Design system: tokens, 28 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
-| 20 approved screens on 6 pages, plus 2 M0 screens awaiting approval on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
+| 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
 
@@ -24,9 +24,9 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 
 | Surface | Milestone | Status |
 |---|---|---|
-| Diagnostics dialog | M0 | mockup drawn 10 Dec 2026 (`s_diag.py`), awaiting owner approval |
-| Performance overlay | M0 | mockup drawn 10 Dec 2026 (`s_diag.py`), awaiting owner approval |
-| No-graphics message | M0 | mockup drawn 10 Dec 2026 with the software-graphics warning (`s_nogfx.py`), awaiting owner approval |
+| Diagnostics dialog | M0 | approved 10 Dec 2026 (`s_diag.py`) |
+| Performance overlay | M0 | approved 10 Dec 2026 (`s_diag.py`) |
+| No-graphics message | M0 | approved 10 Dec 2026, with the software-graphics warning (`s_nogfx.py`) |
 | Open-pack dialog at first start | M1 | compose from components |
 | Map sheet import wizard | M1 | mockup needed |
 | Georeference workspace (blocks M1 T35, question A1-6) | M1 | mockup needed |
