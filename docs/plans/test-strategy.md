@@ -1,6 +1,6 @@
 # Test strategy: few tests, each one earning its place
 
-Status: **proposed** (10 Dec 2026), waiting for Michael. Until he adopts it, `research/R1-engineering-standards.md` section 5 (STD-TEST) and each plan's heading 10 stay binding. Once adopted, this file amends them where it says so, and the cross-plan reconcile pass (Gate 0) folds the changes into the plans.
+Status: **adopted** by Michael on 10 Dec 2026 (decision card, "Adopt all of it"). Binding on every milestone. Where this file and `research/R1-engineering-standards.md` section 5 (STD-TEST) or a plan's heading 10 disagree, this file wins. The cross-plan reconcile pass (Gate 0) folds changes C1 to C11 (section 6) into the plans and the M0 tasks.
 
 Owner's brief (Michael, 10 Dec 2026): "We don't want an infinite number of tests scaling in number, we want quality. In another project we grew to 5,500 tests and it takes ages to finish. Every single step created must have meaning and be important to the overall quality and hot paths."
 
@@ -127,7 +127,7 @@ A digest cannot change in a pull request that touches none of the engine paths, 
 
 A journey is tagged `touch` when it uses a gesture: drag, long press, pinch or a touch-only menu. Mouse and touch share one input abstraction, and the pointer layer has its own component tests for tap, long press, drag and pinch. So a journey that only presses buttons proves nothing more by touch. The build plan's rule that every journey runs by touch still holds on `main` and on each milestone pull request.
 
-## 6. Changes to the plans, if adopted
+## 6. Changes to the plans
 
 | # | Change | Replaces |
 |---|---|---|
