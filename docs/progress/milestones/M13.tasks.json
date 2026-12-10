@@ -8,7 +8,7 @@
   "tasks": [
     {
       "id": "M13-T01",
-      "title": "`domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates, `RunSpecV2`; dump commands; frozen fixtures",
+      "title": "`domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates; dump commands; frozen fixtures",
       "needs": "M8",
       "status": "todo",
       "kind": "task",
@@ -16,7 +16,7 @@
     },
     {
       "id": "M13-T02",
-      "title": "M8 extensions: observers, relocatable `simBase`, `buildResetImage`, `resetForReplication`, reset-completeness check",
+      "title": "Batch host over M8's observers, relocatable `simBase`, `buildResetImage` and `resetForReplication` (built at M8): W reservations, per-point images, reset-completeness check per run",
       "needs": "1",
       "status": "todo",
       "kind": "task",

@@ -46,7 +46,7 @@ Networking (build plan). Any model of outcomes, morale or decision quality: rule
 | M6 | `DoctrinePack` loader, `BattleDrillTemplateV1`, `DrillAssignmentV4`, `MovementLegV4`, `PositionV4`, `0005_doctrine`, doctrine pack indexer v1 |
 | M7 | `SlotRole`, `FormationTable`, `SystemSpec`, `validateSchedule`, `chordIsClear`, `bam16FromVector` |
 | M8 | Schedule table (section 4.1 there), `CommandInput`, wheel, `order.resolve`, record arena and log encoder, `PerceptionEvent`, side pictures with read-time ageing, `SideView`, `local/perception-boundary` lint, `utility/sim-runner.ts`, digest matrix, `sim:*` tools |
-| M9 (assumed) | Worker protocol and `SimHost` port; run lifecycle reducer with turn-based `stopAt`; `ViewMode` and the side choke point; Simulate page; event inspector; order menu; view-leak harness with an IPC tap |
+| M9 (assumed except the `SimHost` port, which M9 2.4 and 7.2 now define for both hosts) | Worker protocol and `SimHost` port; run lifecycle reducer with turn-based `stopAt`; `ViewMode` and the side choke point; Simulate page; event inspector; order menu; view-leak harness with an IPC tap |
 | M10 (assumed beyond the part read) | `order/act` command; per-entity counters, flags and enumerated states in `sim.adj`; `SNP1` version 2 sections 10 to 13; run spec and manifest v2; umpire view; `adj.request` in the intent phase |
 
 ### 1.5 What M11 hands on
@@ -127,7 +127,7 @@ On 4 cores the red-cell run uses the utility process's one sim thread plus up to
 |---|---|---|
 | `TriggerFacts` (M4) | Answer trigger nodes | M4 test tables; `RuleFactsAdapter` over a side's picture and own-unit table (reference evaluation and "why not") |
 | `SideView` (M8, extended) | Read-only side picture, own-unit table, own counters, flags and enums | Built by the kernel per side; not exported from `@scope/sim`'s index |
-| `SimHost` (assumed, M9) | Commands in, events and frames out | Renderer worker (scripted); `UtilitySimHost` over a `MessagePort` (red cell); in-memory (tests) |
+| `SimHost` (M9 2.4 and 7.2) | Commands in, events and frames out; the window's `SimClient` is built on it | `WorkerSimHost`, the renderer-side sim worker (M9; scripted runs); `UtilitySimHost` over a `MessagePort` from main to the utility process (red cell; side frames copied into a window-owned buffer in M9's `viewBuf` layout, orders as port messages in the ring encoding; the renderer is replaced at each handover); in-memory (tests) |
 | `SideSession` (new, `app/src/ipc-contract/red-cell.ts`) | The window's only door to scenario data in a red-cell session | Main handlers behind `SessionGuard`; fake in slice tests |
 | `TemplateSource` | Enemy templates and drills by id and version | Doctrine pack loader (renderer, through the storage bridge); Node file adapter in `tools`; fixtures |
 
@@ -175,7 +175,7 @@ packages/app/src/
   main/red-cell/replace-renderer.ts
   main/red-cell/utility-host.ts   MessagePort wiring to sim-runner.ts; side tag set by main
   main/ipc/side-session-handlers.ts
-  main/storage/indexers/scenario-indexer.ts (v5), doctrine-indexer.ts (v2)
+  main/storage/indexers/scenario-indexer.ts (v5), doctrine-pack-indexer.ts (v2)
   ipc-contract/red-cell.ts
   renderer/pages/handover/, features/edit-enemy-rules/, features/apply-enemy-template/,
   renderer/features/hand-over-side/, features/explain-rule/, entities/rule/
@@ -485,7 +485,7 @@ Rule-made commands are logged as derived `rule/command` records and never as `cm
 | `drills.json` | 2 | `drills-v1-to-v2` |
 | `enemy-templates.json` | 1 | New optional pack file |
 | Fact and action catalogues | `FACTS-V1`, `ACTIONS-V1` | Additive only within a version; a changed meaning is a new key |
-| `SNP1` | 3 | Section 14 added |
+| `SNP1` | 3 | Section 14 added, the id M8 reserved (final version table: M8 3.11; v1 M8, v2 M10, v3 M11) |
 | Schedule | hash | Four rows added; `simVersion` changes |
 | Catalogue | `user_version` unchanged | Scenario indexer 5, doctrine pack indexer 2 |
 
@@ -882,6 +882,8 @@ function runProgram(cr: CompiledRules, ws: RuleScratch, r: number, stamp: number
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 60 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Fixtures: F-platoon, F-company (M3); **F-opfor-platoon** (F-platoon with an enemy squad under `opfor.hasty-defence.squad`, all references bound, ML; and a second COA under `opfor.counterattack.section`, MD); **F-rules-200x100** (generated, section 5.1); **F-redcell** (F-opfor-platoon in red-cell mode, with canary strings in every friendly name and note and canary coordinates); fast-check scenarios of at most 30 units, 40 rules, 300 ticks.
 
 ### 10.1 Unit tests with expected values
@@ -975,7 +977,7 @@ M11 adds IPC channels and a new process role, but no network use and no dependen
 
 ### 13.2 Assumptions about M9 and M10
 
-**M9:** a `SimHost` port with commands in and batched events and frames out, so the utility-process host can implement it over a `MessagePort` (fallback: an M11 adapter that speaks M9's worker messages unchanged over the port); turn-based mode as `running` with `stopAt` (fallback: `run-turn` steps the simulation itself); an event inspector with pluggable row renderers (fallback: M11 adds a renderer map in its slice); a view-leak harness with an IPC tap (fallback: M11's e2e build adds the tap in main).
+**M9:** the `SimHost` port is now defined by M9 (sections 2.4 and 7.2, reconcile pass of 10 December 2026) with both adapters named, `WorkerSimHost` (M9) and `UtilitySimHost` (this plan), so this is no longer an assumption; turn-based mode as `running` with `stopAt` (fallback: `run-turn` steps the simulation itself); an event inspector with pluggable row renderers (fallback: M11 adds a renderer map in its slice); a view-leak harness with an IPC tap (fallback: M11's e2e build adds the tap in main).
 **M10:** `order/act` as specified in M10 section 3.6; per-entity counters, flags and enums readable through `SideView` (fallback: `own.counter`, `own.flagged` and `own.enum` answer unknown, and templates that use them are flagged); `SNP1` version 2 (fallback: M11's section becomes version 2 with id 14 unchanged); `adj.request` and `adj.apply` rows as stated (fallback: the rule rows move by order number only).
 
 ### 13.3 Not verified

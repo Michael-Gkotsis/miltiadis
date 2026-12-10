@@ -32,7 +32,7 @@ The build plan's goal is kept word for word: **every rule in the design is a fai
 | 12 | Build manifest with the kernel module hash | IMP-21 |
 | 13 | Comment standard, README, `AGENTS.md`, `CLAUDE.md` and decision-record set-up for the whole project | Shared decisions section 4; STD-CMT; STD-REPO-03 |
 | 14 | Internationalisation (i18n) with ICU MessageFormat from the first string | Shared decisions 3.8; STD-I18N-01 |
-| 15 | Continuous integration (CI) on Windows and Linux running `pnpm check` | Build plan rules for every milestone; STD-REPO-04 |
+| 15 | Continuous integration (CI) on Windows and Linux running `pnpm check`: an `ubuntu-22.04` runner (the Linux floor, shared decision 2.9) and a Windows x64 runner | Build plan rules for every milestone; STD-REPO-04; shared decision 2.9 |
 
 ### 1.3 Out of scope
 
@@ -294,7 +294,7 @@ export const HardwareProfile = z.strictObject({
 });
 ```
 
-`physicalCores` is read from `/proc/cpuinfo` on Linux and is `null` on Windows at M0; the scaling knee stands in for it (PERF-MEM-08). The profile contains hardware names and no user name, host name or path (STD-LOG-02).
+`physicalCores` is read from `/proc/cpuinfo` on Linux and is `null` on Windows at M0; the scaling knee stands in for it (PERF-MEM-08). On the reference machine (shared decisions 3.5: AMD Ryzen 7 3700U, Pop!_OS 22.04) the expected values are `logicalCores` 8, `physicalCores` 4, `os.platform` `linux`, graphics class `hardware` with an AMD Radeon Vega renderer string, and `memory.totalBytes` near 14 GiB; the probe report states any difference. The profile contains hardware names and no user name, host name or path (STD-LOG-02).
 
 ### 3.2 Budget file, v1
 
@@ -708,7 +708,7 @@ The fingerprint is the SHA-256 of `type, name, tbl_name, sql` from `sqlite_schem
 
 ### 4.10 Graphics class and the WebGPU probe
 
-Graphics class: request a WebGL2 context with `failIfMajorPerformanceCaveat: true`. Success with a renderer name that does not contain SwiftShader, llvmpipe or "Basic Render" is `hardware`; success only without the flag, or with one of those names, is `software`; no context is `none`. The WebGPU probe is GPU-03 steps 1 to 4 in a dedicated worker after the first map frame; it creates no pipeline and runs no shader at M0. Both results are records. Neither affects any computation.
+Graphics class: request a WebGL2 context with `failIfMajorPerformanceCaveat: true`. Success with a renderer name that does not contain SwiftShader, llvmpipe or "Basic Render" is `hardware`; success only without the flag, or with one of those names, is `software`; no context is `none`. The WebGPU probe is GPU-03 steps 1 to 4 in a dedicated worker after the first map frame; it creates no pipeline and runs no shader at M0. Both results are records. Neither affects any computation. Integrated graphics are assumed (shared decision 2.9): on the reference machine's integrated Radeon Vega 10 under Linux the class must come out `hardware`; if Chromium's GPU blocklist or the Mesa driver gives `software` there, that is reported to the owner at once, because the hardware WebGL2 floor and the 1,000-entity display target are judged on that machine. A discrete GPU is never required.
 
 ---
 
@@ -747,6 +747,8 @@ Cold-start arithmetic [E, all terms to be measured]: process start to `ready` 40
 | App resident target | the 8 GB table of R2 section 0 | 3.3 GB | 3.3 GB |
 
 The first two columns of arithmetic match shared decisions 3.5. If the probe on the owner's machine gives a lower buffer ceiling or knee, the report shows the changed rows and the owner signs the restated table (PA-1).
+
+**The reference machine is the 4-core column** (shared decisions 2.9 and 3.5: AMD Ryzen 7 3700U, 4 physical cores and 8 SMT threads, integrated Radeon Vega 10, about 14 GiB visible, Pop!_OS 22.04). Every rule above counts physical cores; on an SMT machine `logical` in the terrain worker rule is read as `physicalCores` where it is known, so the reference machine gets 1 terrain worker and 3 batch workers, not the 5 and 7 its thread count would give. The terrain cache cap and the resident target stay at the 8 GB figures (1.2 GiB, 3.3 GB) although `0.15 x total memory` would allow more there. The probe's worker-scaling curve on this machine is recorded up to 8 workers so the SMT gain is visible; it does not raise any worker count. The 4-core batch gate (0.20 ms per tick at full efficiency, 0.16 ms at 0.8) is first measured at M8 on this machine; if it misses after the levers of M8 and M13, it returns to the owner as a decision and is not relaxed.
 
 ### 5.3 Patterns applied
 
@@ -1315,6 +1317,8 @@ A spike whose fallback is taken gets its own record, numbered when it merges. M3
 
 Test names are sentences (STD-TEST-03). Unit, property, golden and parity tests get no retries; end-to-end tests get one in CI (STD-TEST-11). The build plan lists no property tests for M0; the four in section 10.1 are additions.
 
+**Test allowance** (`test-strategy.md` section 7): up to 120 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The specs in 10.5 are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 ### 10.1 Unit, contract and property tests
 
 | File | Cases and expected values |
@@ -1334,7 +1338,7 @@ Test names are sentences (STD-TEST-03). Unit, property, golden and parity tests 
 | Type tests | Brands do not mix; `SettingValue<K>` follows the key; `IpcReply` infers the response (STD-TEST-17) |
 | Documentation checks | A link to a missing record fails; a package without `README.md`, `AGENTS.md` or `CLAUDE.md` fails; a stale `docs/INDEX.md` fails |
 
-Coverage floors from STD-TEST-09 apply from M0: `domain` 95 % lines and 90 % branches; `terrain` and `sim` 90 % and 85 %.
+Coverage from M0 follows `test-strategy.md` change C3, which replaces the STD-TEST-09 floors: hot paths gate on mutation score (80 % target, fail under 70 %, STD-TEST-08) and on coverage of changed lines; package coverage is a report, with a safety floor of 80 % lines on `domain`, `terrain` and `sim`.
 
 ### 10.2 Language tests
 
@@ -1358,13 +1362,15 @@ Test region content (section 3.8): word `i` of the first 2 MiB is `(i x 40,503 +
 | SHA-256 of the 65,536-byte pattern | `89ec97368e6d3fea139cf48bc9a1609aa22496526f0c54773c8bb9a402654b37`, with counter 0 equal to 1,025 |
 | **Golden (build plan):** SHA-256 of bytes 0 to 255 repeated four times | `785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9` |
 
-The checksum and pattern values were computed for this plan with an independent script; the published SHA-256 vectors are the standard ones. The golden runs on Node 24, Node 26, an Electron renderer worker and the Electron utility process, on Windows and Linux, with the TypeScript and Wasm implementations in all four and Node `crypto` where it exists. This is the first row of the digest matrix (STD-TEST-07). A difference blocks the merge.
+The checksum and pattern values were computed for this plan with an independent script; the published SHA-256 vectors are the standard ones. The golden runs on Node 24, Node 26, an Electron renderer worker and the Electron utility process, on Windows and Linux, with the TypeScript and Wasm implementations in all four and Node `crypto` where it exists. This is the first row of the digest matrix (STD-TEST-07). A difference blocks the merge. The full matrix runs on pull requests that touch engine paths and on `main`; other pull requests run it on Node 24 and the Electron utility process only (`test-strategy.md` C6).
 
 Parity (WASM-24): `sha256.parity.test.ts` runs 1,000 seeded inputs of 0 to 8,191 bytes through `compressTs` and `sk_sha256_compress` and compares digests and counters. A property test splits one input at random points and expects the same digest from every split. `cargo test` in `kernels-check` reads the same `sha256.json` and runs the split property natively with `proptest`.
 
-### 10.4 Spikes, as permanent tests
+### 10.4 Spikes, then platform canaries
 
 `pnpm test:spikes` runs these against the end-to-end flavour on both systems and writes the spike report (section 3.10). Each has a pass criterion and a fallback; a fallback taken is recorded in a decision record.
+
+After M0 the spikes are not kept as permanent tests (`test-strategy.md` C7). S-01, S-02, S-04, S-08, S-11, S-12, S-17 and S-18 become **platform canaries**: they run nightly, on `main` and the milestone pull request, and on any Electron, Node or Rust upgrade, and count against the 8 canaries of the test budget. The other twelve are answered once in the spike report, their answer is recorded in a decision record, and they are deleted.
 
 | Id | Proves | Pass criterion | Fallback |
 |---|---|---|---|
@@ -1391,7 +1397,7 @@ Parity (WASM-24): `sha256.parity.test.ts` runs 1,000 seeded inputs of 0 to 8,191
 
 ### 10.5 End-to-end, by mouse and by touch
 
-Playwright 1.65.2 launches the end-to-end flavour by `executablePath`. Two projects, `mouse` and `touch`, run every spec on Windows and Linux (STD-TEST-10). Locators are by role, label or test id.
+Playwright 1.65.2 launches the end-to-end flavour by `executablePath`. Two projects, `mouse` and `touch` (STD-TEST-10). On `main` and the milestone pull request every spec runs in both projects on Windows and Linux; on other pull requests every spec runs by mouse on Linux, specs tagged `touch` (they use a gesture, such as `pan.spec`) run by touch, and Windows runs three smoke journeys (`test-strategy.md` section 5, C5). Locators are by role, label or test id.
 
 | Spec | Asserts |
 |---|---|
@@ -1465,9 +1471,9 @@ One branch `milestone/m0`, one pull request, built as the commit series below. E
 | Task | Content | Needs |
 |---|---|---|
 | T01 | Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` skeleton | |
-| T02 | Formatter and commitlint pinned; CI on Windows and Linux running `pnpm check`, actions pinned by hash | T01 |
+| T02 | Formatter and commitlint pinned; CI on an `ubuntu-22.04` runner and a Windows x64 runner running `pnpm check`, runner images pinned by name (never `ubuntu-latest`), actions pinned by hash (shared decision 2.9) | T01 |
 | T03 | ESLint flat config on TypeScript 6 beside the TypeScript 7 build; typescript-eslint presets; spike S-16 (compiler part) | T01 |
-| T04 | `eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, each with fixtures | T03 |
+| T04 | `eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, and the guard-tag rule (exactly one guard tag per test; strict Vitest tags; `test-strategy.md` C1), each with fixtures | T03 |
 | T05 | Comment standard: `comment-tags`, `module-header`, TSDoc and JSDoc rules; `docs/standards/`; every `README.md`, `AGENTS.md`, `CLAUDE.md`; documentation checks and `docs/INDEX.md` | T04 |
 | T06 | Decision records ADR-0001 to ADR-0031 | T05 |
 | T07 | `domain` core: brands, `Result`, errors, bytes, `det-math/exact.ts`, the throwing guard, the testing sub-path, type tests | T04 |
@@ -1488,12 +1494,12 @@ One branch `milestone/m0`, one pull request, built as the commit series below. E
 | T22 | Hardware probe orchestration, the diagnostics-panel widget, `probe:report`; `diagnostics.spec` | T20, T21 |
 | T23 | `shared/perf` (counter block, frame ring, `span`), the overlay widget, `overlay.spec` | T16 |
 | T24 | GPU probe worker; spike S-14 | T21 |
-| T25 | Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1 | T12, T23 |
+| T25 | Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1; beside it `tests/budget.json` and the `pnpm tools test-budget` gate (`test-strategy.md` C2) | T12, T23 |
 | T26 | Offline test in three layers, static checks, the offline build job; spike S-18 | T17 |
 | T27 | Licence report over pnpm and cargo; notices file in the installer | T10, T17 |
 | T28 | Code-cache measurement (S-13) and cold-start tuning against the budget | T25 |
 | T29 | Spike report on both systems; a decision record for every fallback taken; probe on the reference machine; restated budgets; baseline committed | T21 to T28 |
-| T30 | Demo script, `CHANGELOG.md`, exit checklist, owner review | T29 |
+| T30 | Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other twelve spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11) | T29 |
 
 **Critical path:** T01, T03, T04, T13, T14, T16, T17, T18, T21, T29. The Rust tasks (T10 to T12) and the storage task (T15) run beside it. **Review stops:** the build plan sets one, at the end of the milestone. This plan adds an internal checkpoint after T21: if S-01, S-07, S-08 or S-12 has taken a fallback, the owner is told at once and before T22 starts, because those four change later milestones.
 
@@ -1531,14 +1537,14 @@ Beyond the [U] items already tied to spikes: the names of the lint rules pinned 
 
 ### 13.3 Open questions for the owner
 
-1. **Names.** The npm scope (written `@scope/` here), the application name and the installer identity. The database `application_id` "TPC1" is a placeholder until then; it must be fixed before the first release and never after.
-2. **Reference machine.** Which machine is the reference for the `ref-machine` gates, who runs the probe on it, and which Windows and Linux versions must be supported.
-3. **CI service.** Which service hosts CI, and whether a self-hosted runner with a GPU is possible (it decides S-15 and how often frame gates can run).
+1. **Names.** *Application name answered 10 December 2026 (Gate 0): Miltiadis.* Still open: the npm scope (written `@scope/` here) and the installer identity. The database `application_id` "TPC1" is a placeholder until then; it must be fixed before the first release and never after.
+2. **Reference machine.** *Answered 10 December 2026 (Gate 0, shared decisions 2.9 and 3.5):* the owner's AMD Ryzen 7 3700U laptop (4 cores, 8 threads, integrated Radeon Vega 10, about 14 GiB, Pop!_OS 22.04); the owner runs the probe, guided by the agent or through Remote Control; supported systems are Windows 10 21H2 and 22H2 (including Enterprise LTSC 2021) and Windows 11, and Ubuntu 22.04 LTS and later LTS releases, x64 only; integrated graphics assumed, hardware WebGL2 the floor.
+3. **CI service.** Which service hosts CI, and whether a self-hosted runner with a GPU is possible (it decides S-15 and how often frame gates can run). *Partly answered 10 December 2026:* runners are Windows x64 and `ubuntu-22.04` (shared decision 2.9); the service and a GPU runner are still open.
 4. **Code signing.** The thin installer is unsigned at M0. When will a Windows certificate exist, and is an unsigned build acceptable for the owner's own machines until M14?
 5. **GreekArmy standards.** When can that project be read (build plan question 6)? Until then electron-vite and electron-builder are provisional.
 6. **Developer surfaces.** Confirm the performance overlay and the "About and diagnostics" dialog, which are not in the approved mock-ups, and their shortcuts.
 7. **Decision texts.** The records ADR-0001 to ADR-0026 mirror DR-1 to DR-16 and PA-1 to PA-10. This plan's sources quote the design decisions only in part, so the proposal text is needed, together with the owner's accept or decline on each amendment.
-8. **Linux package format** (AppImage, deb or both) and the oldest distribution to support.
+8. **Linux package format** (AppImage, deb or both). *The oldest distribution was answered 10 December 2026 (Gate 0): Ubuntu 22.04 LTS, x64 (shared decision 2.9).* The package format stays open (M14 proposes both).
 
 ---
 

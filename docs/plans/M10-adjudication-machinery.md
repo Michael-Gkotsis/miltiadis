@@ -31,7 +31,7 @@ At the end of M10 the engine can turn a request for adjudication into a logged r
 | 11 | Fixed placeholder banners and wording | Risks line | 8.4 |
 | 12 | Assumptions panel: module id, version, status, validation, placeholder counts, tick length, visibility schedule, seed | Verification line; accuracy file section 12 | 8.3 |
 | 13 | Database migration `0007_review` and the validation indexer; `n_overrides` filled | Shared 3.6; R5 | 3.10 |
-| 14 | Extended digests: new golden fixtures with adjudication, layout v4, snapshot v2 | Golden test | 3.7, 10.4 |
+| 14 | Extended digests: new golden fixtures with adjudication, layout v6, snapshot v2 | Golden test | 3.7, 10.4 |
 | 15 | Second step-size study as a harness extension | Verification line | 4.11 |
 | 16 | Tick budget 8 ms typical with modules at 1,000 entities | Gate | 5 |
 | 17 | Dirty invalidation when an outcome changes an area that cached layers depend on | IMP-08 | 4.8 |
@@ -51,7 +51,7 @@ Nothing in the build plan's M10 section is dropped.
 | 3 | "Stock and state bookkeeping" becomes three generic stores: counters (`i32`, never negative, bounded by a capacity), state flags with declared engine hooks, and enumerated states | One set of invariants and tests covers any stock or state the owner names | Accuracy file section 9 (conservation) |
 | 4 | Database migration `0007_review` (validation log index, event and note tables for M12) | The build plan has no database; shared 3.6 adds one | R5 DB-58; shared 3.9 item 3 |
 | 5 | Owner test vectors also feed a validation log (`vectors_passed` per module content hash); any change to a module resets its status because status is keyed by content hash | Accuracy file section 10, steps 2, 3 and 7 | SIM-MOD-07 |
-| 6 | Format versions: run spec, manifest and summary v2; snapshot `SNP1` version 2; layout v4; assumption document v3; Wasm ABI 5 | New inputs and state must be digested and restorable | STD-SCHEMA-02 |
+| 6 | Format versions (final numbers in build order: M8 3.8 for the layout, M8 3.11 for the run formats): run spec, manifest and summary v2; snapshot `SNP1` version 2 in the section ids M8 reserved (10 to 13); layout v6; assumption document v3; Wasm ABI 5 | New inputs and state must be digested and restorable | STD-SCHEMA-02 |
 | 7 | IMP-08 made concrete for runs: area overlays raised by outcomes dirty only the visibility pair rows whose rays cross the changed tiles; the LOS walker reads an overlay height layer | Without it, an area change is either missed (wrong) or forces a full re-walk (slow) | IMP-08; R2 PERF-SPA-04 pitfall |
 | 8 | Contract kit adds a cost report and an allocation check (warnings, not failures) | Owner modules run inside the 8 ms tick | PERF-DOD-05; IMP-10 |
 | 9 | One optional owner review stop inside M10, after the engine side and before the panel | Confirms the slot list file and the contract before user-interface work builds on them | PA-10 spirit; open question |
@@ -144,7 +144,7 @@ packages/domain/src/run/run-spec.ts, run-manifest.ts, run-summary.ts   v2 (v1 up
 packages/domain/src/run/log-types.ts            + adj/* descriptors
 packages/domain/src/rng/purposes.ts             + 3 adjudication.select, 4 adjudication.module
 packages/domain/src/assumption/assumption-v3.ts AssumptionDocV3, assumptionHashV3
-packages/domain/src/layout/sim-regions.layout.ts  v4: sim.adj region, overlay fields
+packages/domain/src/layout/sim-regions.layout.ts  layout v6: sim.adj region, overlay fields
 packages/domain/fixtures/adjudication/          fixture-slots.json, fixture-state-defs.json, vectors/*.jsonl
 packages/sim/src/adjudication/
   compile.ts            slot list + state defs + registry + bindings -> CompiledAdjudication (frozen, flyweight)
@@ -316,7 +316,9 @@ Envelope, ordering and `seq` rules are M8's (section 3.3 there). Within a tick, 
 
 `adj/draw` and `adj/ruling` are written at the same positions in both modes (section 4.5). Every derived adjudication record names its cause (SIM-LOG-02). `CommandInput` (M8) gains two kinds: `order/act { side, source, sourceSeq, unit | entity, slot, subjects: track ids (side view) or entity ids (umpire view), notBeforeMs }` and `umpire/set-mode { slot, mode }`; the second is accepted only from the umpire view and the CLI.
 
-### 3.7 Shared memory layout v4 and snapshot `SNP1` version 2
+### 3.7 Shared memory layout v6 and snapshot `SNP1` version 2
+
+Layout v6 is the last version in M8 section 3.8's final table (v5 is M8's); offsets here are relative to the sim reservation base.
 
 **Region `sim.adj`** takes M8's reserved megabyte at offset 31 MiB of the sim reservation:
 
@@ -331,7 +333,7 @@ Envelope, ordering and `seq` rules are M8's (section 3.3 there). Within a tick, 
 | 205,824 | 4,096 B | Dirty rectangles: 256 × 16 B (`x0 y0 x1 y1 i32`, mm) | cache |
 | 209,920 | rest | Reserved | |
 
-M8's reserved `u8` block in `sim.store` (offset 368,704) gives one column, `hookMask u8` (cache): bit 0 no-move, 1 no-observe, 2 not-observable, 3 absent, recomputed from `adjFlags` in `adj.apply`. Rust reads `hookMask`, never the flag definitions. `VisParams` gains `hookMaskOff`, `overlayKind` (37), `overlayIndexOff`, `dirtyRectOff`, `dirtyRectCount`; layout hash and ABI version change (v4, ABI 5).
+M8's reserved `u8` block in `sim.store` (offset 368,704) gives one column, `hookMask u8` (cache): bit 0 no-move, 1 no-observe, 2 not-observable, 3 absent, recomputed from `adjFlags` in `adj.apply`. Rust reads `hookMask`, never the flag definitions. `VisParams` gains `hookMaskOff`, `overlayKind` (37), `overlayIndexOff`, `dirtyRectOff`, `dirtyRectCount`; layout hash and ABI version change (layout v6, ABI 5).
 
 **Overlay tile kind 37** (`ovl.run`) is registered in M2's derived page table (kinds 4 to 51; M5 holds 5 to 36): `u8 [512 × 512]` decimetres added above the surface, 256 KiB, a half-block of the tile pool. A tile with no area is the page-table constant 0 (no slot; PERF-FLY-07). At most 64 overlay tiles per run (16 MiB) [A].
 
@@ -366,7 +368,7 @@ adjudication: z.strictObject({ requests: Count, refused: Count, effects: Count, 
 nOverrides: Count,                                    // choose + override; fills run.n_overrides
 ```
 
-`AssumptionDocV3` = v2 plus `adjudication: { slotListHash, stateDefsHash, areaDefsHash }` and the `ADJ-*` ids in `engine.named`; `assumptionHashV3` is computed in `domain` from canonical bytes (R5 D7). Modes and rulings are not assumptions; a run with manual rulings is marked by `nOverrides` and the `adj/ruling` input records. v1 manifests and summaries are upcast to v2 with `set: 'none'` (STD-SCHEMA-02).
+`AssumptionDocV3` = v2 plus `adjudication: { slotListHash, stateDefsHash, areaDefsHash }` and the `ADJ-*` ids in `engine.named`; `assumptionHashV3` is computed in `domain` from canonical bytes (R5 D7). Modes and rulings are not assumptions; a run with manual rulings is marked by `nOverrides` and the `adj/ruling` input records. v1 manifests and summaries are upcast to v2 with `set: 'none'` (STD-SCHEMA-02). These are the only v2 of the run spec, manifest and summary (M8 3.11, final numbers in build order): each v2 keeps every v1 field M8 defined, including the fields M12 and M13 fill (`lineage`, key events, index, binding overrides, `batchRef`).
 
 ### 3.9 Test vectors, validation log, module pack
 
@@ -423,7 +425,7 @@ CREATE INDEX validation_subject ON validation_entry(subject_kind, subject_ref, r
 | `run-spec`, `run-manifest`, `run-summary` | 2 | v1 upcast (adjudication `none`) |
 | Each `adj/*` record type | `v` 1 | Additive within a version (SIM-LOG-05) |
 | `SNP1` | 2 | v1 readable; frozen fixtures of both |
-| Layout | v4 (hash) | Attach refuses a mismatch |
+| Layout | v6 (hash; M8 3.8) | Attach refuses a mismatch |
 | Assumption document | 3 | v2 kept for M8 runs |
 | Kernel ABI | 5 | Attach refuses a mismatch |
 | Catalogue | `0007_review` | Forward-only (DB-39) |
@@ -732,7 +734,7 @@ A tab in the Simulate side panel and a dialog from the run header, in every view
  * Pattern: Interpreter over a closed union (STD-PAT-13); called from the exhaustive switch in
  * `applyOutcome`, once per operation in (reqId, op index) order. ASSUMPTION(ADJ-ORDER-V1).
  *
- * @param st     Adjudication state views over the `sim.adj` region (layout v4).
+ * @param st     Adjudication state views over the `sim.adj` region (layout v6).
  * @param slot   Store slot of the entity the operation's role resolved to.
  * @param c      Counter index, 0 to 7, checked against the state definitions at compile time.
  * @param delta  Requested change. UNITS: count. Range [-2^30, 2^30], checked in `propose.ts`.
@@ -772,6 +774,8 @@ export function applyCounterAdd(st: AdjStateViews, rec: RecordArena, req: number
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 80 new tests across all layers, of which up to 2 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 2 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Fixtures: F-platoon-adj and F-1000-typical-adj (M3 fixtures plus the fictional fixture slot list, state definitions, `adj-placeholder` tables and a command script), F-1000-dense-adj (areas), analytic scenes from M2 (flat, wall), and fast-check generators of small scenarios (at most 50 entities, 200 ticks, random requests and rulings).
 
 ### 10.1 Unit tests with expected values
@@ -805,7 +809,7 @@ Checks, each named in the report: K1 repeat (same inputs and draws, identical ou
 
 ### 10.4 Parity, golden and digest matrix
 
-`sk_vis_dirty_rects` and the overlay-aware walker against the TypeScript twins on 1,000 generated cases per pull request (pair tables, flags, matrix byte-equal), nightly fuzz (IMP-02). New goldens: F-platoon-adj 9,000 ticks stochastic, F-platoon-adj-manual 900 ticks with a committed rulings script (accept, choose, override), F-1000-typical-adj 600 ticks, F-1000-dense-adj 120 ticks with areas. M8's full matrix: {Node 24, Node 26, Electron worker, utility process} × {Windows, Linux} × {ts, wasm}, plus `--jitless`. M8 goldens change (layout v4, schedule hash) with a written reason; their adjudication-free logs must be unchanged apart from the manifest.
+`sk_vis_dirty_rects` and the overlay-aware walker against the TypeScript twins on 1,000 generated cases per pull request (pair tables, flags, matrix byte-equal), nightly fuzz (IMP-02). New goldens: F-platoon-adj 9,000 ticks stochastic, F-platoon-adj-manual 900 ticks with a committed rulings script (accept, choose, override), F-1000-typical-adj 600 ticks, F-1000-dense-adj 120 ticks with areas. M8's full matrix: {Node 24, Node 26, Electron worker, utility process} × {Windows, Linux} × {ts, wasm}, plus `--jitless`. M8 goldens change (layout v6, schedule hash) with a written reason; their adjudication-free logs must be unchanged apart from the manifest.
 
 ### 10.5 End-to-end (Playwright, mouse and keyboard project and touch project)
 
@@ -831,7 +835,7 @@ M10 adds no network use. New inputs: slot lists, state definitions, vector files
 | # | Task | Depends on |
 |---|---|---|
 | 1 | `domain` schemas: slot list, state definitions, proposal, ops, ruling, vectors, validation log, module pack; record types; purposes 3 and 4; run spec, manifest, summary v2 with upcasters; assumption document v3; fixture files | M8 |
-| 2 | Layout v4 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test | 1 |
+| 2 | Layout v6 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test | 1 |
 | 3 | `compile.ts`, providers, input builder, triggers, preconditions, pending table; `adj.request` row | 1, 2 |
 | 4 | Resolver interface, stochastic resolver, manual resolver, ruling sources (script, log, queue); `adj.rule` row; `step()` awaiting status | 3 |
 | 5 | Effect application, counters, flags, states, wheel kinds, follow-ups; `adj.apply` and `adj.check`; snapshot v2 | 4 |

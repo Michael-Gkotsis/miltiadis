@@ -8,7 +8,7 @@
   "tasks": [
     {
       "id": "M04-T00",
-      "title": "Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol); record differences",
+      "title": "Reconcile names with the merged M0 to M3 code (adapter members, `Result`, command store, symbology protocol) and with M1's Addition A1 code that T25 to T30 build on; record differences",
       "needs": "",
       "status": "todo",
       "kind": "task",
@@ -200,8 +200,56 @@
     },
     {
       "id": "M04-T24",
-      "title": "READMEs, AGENTS files, format pages, ADR-0040 to ADR-0049, demo script; owner review",
+      "title": "READMEs, AGENTS files, format pages, the ten decision records of section 9 (working numbers 0040 to 0049, final numbers in merge order), demo script; owner review",
       "needs": "all",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T25",
+      "title": "SVG sheets: subset reader on `exchange/xml.ts` (DOCTYPE rejected) to a display list, drawn with `Path2D` on an `OffscreenCanvas` in the exchange worker; a `SheetSource` of kind `svg` in M1's import pipeline (IMPT-34)",
+      "needs": "T17, T18, M1 T32",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T26",
+      "title": "\"Convert to editable graphics\" within this plan's import limits (5,000 features, 500,000 vertices), georeferenced through M1's `domain/georef` fit; one `graphic/import` command; source enum `'svg-sheet'` (IMPT-35, -83)",
+      "needs": "T25, T06",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T27",
+      "title": "`.cdr` and `.odg` converted to PDF by a LibreOffice or Inkscape the user installed, run by main under IMPT-72 (no shell, fresh profile, reduced environment, timeout, minimum version), then M1's PDF path through the `~import/<token>` mount; the export guide when no converter is found (IMPT-21, -72)",
+      "needs": "M1 T32",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T28",
+      "title": "Tile sets and cut sheets: XYZ and TMS folders, MBTiles read in a utility process with SQLite's untrusted-file settings, PMTiles read through `domain/pmtiles`; equal-image folders assembled as one image; output written by M1's sheet store (IMPT-50, -51, -76)",
+      "needs": "T27",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T29",
+      "title": "`.aux.xml` through the tokenizer; GeoPDF measure dictionaries to control points; thin plate spline `tps` added to `ModelId` in `domain/georef`, with sheet grids through M1's ellipsoid-parameter transverse Mercator (IMPT-33, -41, -45). Owner stop: the scenario-overlay format of T30",
+      "needs": "T25, M1 T28",
+      "status": "todo",
+      "kind": "task",
+      "evidence": []
+    },
+    {
+      "id": "M04-T30",
+      "title": "Scenario overlays: bundle v2's optional `map/overlays.json` and \"Embed sheets\" entries `map/sheets/<sheetId>/sheet.json` and `raster.pmtiles`; manifest limit arithmetic gains 1 file plus 2 per embedded sheet; a missing sheet never blocks opening; titles as `UserText` (IMPT-80 to -82)",
+      "needs": "T04, T29 and the owner stop",
       "status": "todo",
       "kind": "task",
       "evidence": []
@@ -264,7 +312,7 @@
     },
     {
       "id": "M04-X10",
-      "text": "Spike report for M4-S1 to M4-S4 filed with any fallback taken; ADR-0040 to ADR-0049 merged.",
+      "text": "Spike report for M4-S1 to M4-S4 filed with any fallback taken; the ten decision records of section 9 merged with their merge-order numbers (working numbers 0040 to 0049).",
       "passes": false,
       "evidence": []
     }

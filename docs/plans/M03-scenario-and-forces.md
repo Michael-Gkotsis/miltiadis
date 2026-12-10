@@ -100,7 +100,8 @@ packages/domain/src/
   capability/csv-import.ts      delimiter sniff, decimal comma, line-numbered errors
   capability/history.ts         diff of two table states -> history lines; UTC text
   capability/assumption.ts      assumption document v1 and its hash
-  scenario/schema.ts            ScenarioDoc and file schemas (Zod)
+  scenario/schema.ts            ScenarioDoc and file schemas (Zod); imports UserText
+  schemas/text.ts               (from M1, Addition A1) UserText: NFC, length cap, no spreadsheet formula lead
   scenario/ids.ts               counter allocation
   scenario/bundle.ts            doc <-> BundleFiles; manifest; content hash; summary
   scenario/migrations/index.ts  registry;  v0-to-v1.ts
@@ -133,7 +134,7 @@ packages/app/src/
   main/storage/journal.ts       autosave sessions
   main/storage/migrations/0004_scenario.sql
   main/storage/queries/scenario.ts  capability.ts  template.ts  search.ts
-  main/storage/indexer/scenario-indexer.ts  cap-set-indexer.ts  template-indexer.ts
+  main/storage/indexers/scenario-indexer.ts  cap-set-indexer.ts  template-indexer.ts
   main/storage/repos/scenario-catalogue.ts  capability-catalogue.ts
   main/ipc/scenario-handlers.ts  catalogue-handlers.ts
   workers/symbology.worker.ts   thin shell over @scope/symbology/worker
@@ -241,7 +242,9 @@ export const UnitId     = Id.brand<'UnitId'>();
 export const EntityId   = Id.brand<'EntityId'>();
 export const TypeId     = Id.brand<'TypeId'>();
 const AsciiKey  = z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,63}$/);   // DB-24: keys that order rows are ASCII
-const UserText  = (max: number) => z.string().max(max).refine(isNfc).refine(noFormulaLead);
+// UserText already exists: M1 (Addition A1) creates it in domain/src/schemas/text.ts with this definition
+// for map sheet records; M3 imports it from there and does not redefine it.
+import { UserText } from '../schemas/text';   // z.string().max(max).refine(isNfc).refine(noFormulaLead)
 const Localised = z.strictObject({ en: UserText(120), el: UserText(120) });
 const LatLonE8  = z.tuple([z.number().int().min(-9e9).max(9e9),       // UNITS: 10^-8 degree, WGS 84
                            z.number().int().min(-18e9).max(18e9)]);
@@ -1058,7 +1061,7 @@ Tags the hot paths need: `PERF:` on instance fill, display list and compile; `UN
 - **README.md:** `packages/symbology/` (first real content); updates to `packages/domain/` and `packages/app/src/main/storage/`; new `packages/app/src/common/`; one per new slice: `pages/capability-tables`, `widgets/order-of-battle-panel`, `widgets/map-canvas/unit-layer`, `features/manage-scenario`, `features/edit-order-of-battle`, `features/place-unit`, `features/edit-capability-table`, `features/declutter-symbols`, `features/edit-settings`, `entities/scenario`, `entities/unit`, `entities/entity`, `entities/capability-table`, `shared/symbol-icons`.
 - **AGENTS.md** (each with a `CLAUDE.md` that imports it): `packages/symbology/AGENTS.md` gains its commands and the rule that the library never leaves the worker; `packages/domain/AGENTS.md` gains under "Ask the owner first": any change to canonical bytes, the unit list or a schema version, and any capability value, entity type or template not flagged fictional.
 - **Formats:** `docs/formats/scenario-bundle-v1.md`, `capability-csv-v1.md`, `autosave-journal-v1.md`. **Demo:** `docs/demos/m3.md`. **Glossary:** `docs/glossary/el-terms.csv`.
-- **Decision records** (MADR; numbers provisional until merge order is known):
+- **Decision records** (MADR; working numbers, provisional: final numbers in merge order per shared decisions section 4 and M0 section 9.5. 0030 and 0031 below collide with M0's fixed records and will change at merge, like every other number here):
 
 | ADR | Decision |
 |---|---|
@@ -1146,6 +1149,8 @@ export function fillInstances(list: DisplayList, count: number, atlas: AtlasLook
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 80 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 ### 10.1 Unit tests with expected values
 
 | Id | Test | Expected |
@@ -1199,7 +1204,7 @@ export function fillInstances(list: DisplayList, count: number, atlas: AtlasLook
 - **Golden.** F-platoon bundle bytes; the v0 to v1 migration; the assumption hash; the command script `m3-build-platoon.jsonl` replayed by `pnpm tools scenario replay` to identical files.
 - **End-to-end, each by mouse and by touch.** E-1 build a platoon from a template, re-parent by drag and by long-press drag, save, reopen, switch to Greek (build plan). E-2 place by drag, move a collapsed symbol, undo. E-3 "mark validated" is blocked without a source; with one, the banner count drops by one and the history shows the line. E-4 import the X-1 file. E-5 kill the app after ten commands, restart, recover, compare the content hash. E-6 F-company loads and renders one symbol per aggregate company. E-7 the E-1 flow by keyboard only. E-8 the zero-request test with the symbology worker running. E-9 the demo diff of section 14.
 - **Visual.** On the reference machine: 20 symbols against a reference image with a tolerance; at maximum zoom a symbol stays within half a pixel of its map point while panning.
-- **Coverage and mutation.** `domain` at 95 % lines and 90 % branches (STD-TEST-09); Stryker on `canon`, `capability/decimal` and `orbat` (STD-TEST-08).
+- **Coverage and mutation.** Coverage per `test-strategy.md` C3 (replaces the STD-TEST-09 floors): changed lines covered, and a safety floor of 80 % lines on `domain`; Stryker on `canon`, `capability/decimal` and `orbat` (STD-TEST-08).
 - **Benchmarks.** Every row of sections 5.1 and 5.2.
 
 | Spike (first tasks) | Pass criterion | Fallback |
@@ -1254,7 +1259,7 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19 | |
 | T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20 | E-1 to E-9 |
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |
-| T23 | READMEs, AGENTS files, format documents, ADR-0030 to ADR-0039, the demo script | all | Documentation checks |
+| T23 | READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script | all | Documentation checks |
 | T24 | Owner review with the demo script | all | |
 
 ## 13. Risks, open questions and fallbacks
@@ -1297,7 +1302,7 @@ No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and c
 7. The zero-request test and the licence report pass with the three new packages.
 8. No translation key is missing in English or Greek; the glossary report is attached to the pull request.
 9. Deleting `catalogue.db` and restarting rebuilds the same rows (the rebuild test of DB-21).
-10. The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; ADR-0030 to ADR-0039 are merged, and ADR-0035 holds the numbers of both symbol paths.
+10. The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; the ten decision records of section 9 are merged with their merge-order numbers, and the symbol path record (working number ADR-0035) holds the numbers of both symbol paths.
 
 **Demo script (`docs/demos/m3.md`).**
 

@@ -8,7 +8,7 @@
   "tasks": [
     {
       "id": "M08-T01",
-      "title": "Layout v3: tags, appended columns, `sim.types`, vis regions; generator, both languages; attach refusal test",
+      "title": "Layout v5: tags, appended columns, `sim.types`, vis regions, `simBase`-relative offsets; generator, both languages; attach refusal test",
       "needs": "M7",
       "status": "todo",
       "kind": "task",
@@ -16,7 +16,7 @@
     },
     {
       "id": "M08-T02",
-      "title": "Formats in `domain`: spec, manifest, log types and encoder, chain, `TRK1`, `SNP1`, summary, object store; dump tool; frozen fixtures",
+      "title": "Formats in `domain`: spec (with binding overrides, `batchRef`), manifest (with `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures",
       "needs": "1",
       "status": "todo",
       "kind": "task",
@@ -48,7 +48,7 @@
     },
     {
       "id": "M08-T06",
-      "title": "Movement: path compile, pace walk, cell walk, member intents, closed-form tests; `prepareRunTerrain`",
+      "title": "Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain`",
       "needs": "4",
       "status": "todo",
       "kind": "task",
@@ -56,7 +56,7 @@
     },
     {
       "id": "M08-T07",
-      "title": "Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; F-platoon golden without visibility",
+      "title": "Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; tick observers, `buildResetImage`, `resetForReplication`; F-platoon golden without visibility",
       "needs": "4, 6",
       "status": "todo",
       "kind": "task",

@@ -1339,6 +1339,8 @@ render(gl: WebGL2RenderingContext, args: CustomRenderMethodInput): void {
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 110 new tests across all layers, of which up to 4 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 4 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Names follow STD-TEST-03. Expected values marked [C] were computed for this plan and are re-derived when the reference files are generated.
 
 **The fixture pack** `fixture-tiny` serves every app test. It is built by the real builder in the pinned container from inputs that code generates (`pack synth-inputs --seed 1`, STD-TEST-12): a 4,096 m square whose frame is forced to zone 34 although it straddles 24 degrees east; an analytic surface (a plane and two smooth hills) at 2 m cells; a road lattice, a few buildings and named landmarks at coordinates fixed by construction, two of them exactly 1,000 m apart on the ellipsoid. It is marked `fictional`, is a few megabytes [E], and is committed under `packages/app/e2e/fixtures/packs/` as binary. It changes only through `pnpm golden:update`.

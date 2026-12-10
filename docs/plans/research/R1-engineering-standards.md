@@ -417,6 +417,8 @@ Related techniques the plan already implies, named so that plans can cite them:
 
 ## 5. Testing (STD-TEST)
 
+Amended 10 December 2026: `../test-strategy.md` is binding and wins where it differs from this section. It changes STD-TEST-04 (100 runs per property on pull requests and 10,000 nightly, everywhere; C8), STD-TEST-07 (the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; C6), STD-TEST-09 (hot paths gate on mutation score and changed-line coverage; package floors become a report with a safety floor of 80 % lines on `domain`, `terrain` and `sim`; C3) and STD-TEST-10 (journeys by touch on a pull request only when they use a gesture, every journey by touch on `main` and the milestone pull request; C5).
+
 **STD-TEST-01 Shape of the suite.** Most tests are fast, in Node, on the engines.
 
 | Level | What | Where | Budget on a pull request |

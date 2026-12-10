@@ -51,7 +51,7 @@ Nothing in the build plan's M13 section is dropped.
 | 8 | Migration `0008_batch` (none in the build plan) | Shared 3.9 item 3 | R5 section 11 |
 | 9 | Measures are defined as data (`MeasureDefV1`) over record types and state columns, not code per scenario | Generic analysis; M10 and M11 record types usable without code | This plan |
 | 10 | Run statistics for one run come from a verified re-simulation with the same collectors | One implementation; the run's digest is re-checked for free | This plan |
-| 11 | M8's `Simulation` gains `resetForReplication`, observers and a relocatable sim base; `RunSpecV1` becomes `RunSpecV2` with binding overrides | Warm reset (PERF-BAT-03), measures, N workers in one memory, sensitivity points | M8 handed "warm reset by snapshot image" |
+| 11 | Uses what M8 now builds for M13 (reconcile pass, 10 December 2026; M8 3.2, 7.1): `resetForReplication`, tick observers, a relocatable sim base, and the run spec's `bindingOverrides` and `batchRef` (fields of M8's spec v1, carried in M10's v2; M13 adds no run spec version) | Warm reset (PERF-BAT-03), measures, N workers in one memory, sensitivity points | M8 handed "warm reset by snapshot image" |
 | 12 | The utility-process entry may import one Node-only sub-path, `@scope/tools/batch-host`, so the CLI and the app run literally the same host module | "Same module as the command-line runner" | `03-performance.md` section 3; ADR |
 | 13 | Added budgets: reset, reduction, open-analysis, bootstrap, chart draw; a pre-start cost estimate shown to the user | PA-1 | Section 5 |
 
@@ -62,7 +62,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 | From | Used for |
 |---|---|
 | M0 | `HardwareProfile` (`physicalCores`, `workers.knee`, `memory`), `budgets.json`, bench harness, `defineChannel` and `registerChannel`, utility-process spike S-04, `Hasher` |
-| M2 | Shared `WebAssembly.Memory` layout v2, worker blocks, tile pool, `TerrainPool` on `worker_threads`, `DisplayLayerPort`, `detmath` |
+| M2 | Shared `WebAssembly.Memory` (layout v2 at M2; v6 by M13, final table in M8 3.8), worker blocks, tile pool, `TerrainPool` on `worker_threads`, `DisplayLayerPort`, `detmath` |
 | M3 | Capability tables (`CapRow`, `valueScaled`, `rangeLo`, `rangeHi`, units and scales), assumption hash, canonical writers, `noFormulaLead`, fixtures F-platoon and F-company |
 | M4, M6 | Course-of-action ids, graphics (objective areas as polygons), print-to-PDF pipeline with banner |
 | M5 | `CompiledMobility` and its hash, cost tiles |
@@ -85,7 +85,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 
 | Unit | Role in M13 | New or changed |
 |---|---|---|
-| `domain` | `BatchSpecV1`, `BatchManifestV1`, `BatchSummaryV1`, `MeasureDefV1`, `RunSpecV2`; results file `BRS1`, heatmap file `HMG1`, aggregates document; record layout and its hash; design-point canonical form | Changed |
+| `domain` | `BatchSpecV1`, `BatchManifestV1`, `BatchSummaryV1`, `MeasureDefV1`; results file `BRS1`, heatmap file `HMG1`, aggregates document; record layout and its hash; design-point canonical form | Changed |
 | `sim` | `batch/` (coordinator, worker loop, reset, stop rule, reduction, heatmap blocks), `measures/` (collectors), `design/` (OAT, Morris, LHS, nested generators), `stats/` (exact moments, intervals, bootstrap, paired, decomposition, sensitivity indices); `Simulation` extensions | Changed (most of M13) |
 | `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility` hash) | Changed (one module) |
 | `crates/*` | No change. `sk_threefry4x32_fill` is not needed: bootstrap draws stay TypeScript (section 4.7) | Unchanged |
@@ -153,13 +153,12 @@ packages/domain/src/batch/
   results-codec.ts         BRS1 encode/decode (columnar)
   heatmap-codec.ts         HMG1 encode/decode
   aggregates.ts            AggregatesV1 (canonical, integers as decimal strings above 2^53)
-packages/domain/src/run/run-spec.ts       + RunSpecV2, migrate v1 -> v2
 packages/domain/src/rng/purposes.ts       + ids 64..71 reserved for M13 (section 4.2)
 packages/sim/src/
   batch/coordinator.ts     job board, checkpoints, stop decision, reduction, digest
   batch/worker-loop.ts     claim, reset, run, collect, write slot (section 9.3)
   batch/control-block.ts   generated offsets of the batch control region
-  batch/reset-image.ts     ResetImage build and apply
+  batch/reset-image.ts     per-point images over M8's buildResetImage and resetForReplication
   batch/stop-rule.ts       pure function of a prefix
   batch/reduce.ts          aggregates, histograms, heatmap block sums
   batch/batch-digest.ts
@@ -180,7 +179,6 @@ packages/sim/src/
   stats/sensitivity.ts     tornado rows, Morris mu* and sigma, Spearman
   stats/hist-bins.ts       integer histogram bins
   stats/figure.ts          BatchFigure value object
-  runner/run-core.ts       + observers, resetForReplication (section 7.1)
 packages/terrain/src/run/prepare-batch-terrain.ts
 packages/tools/src/batch/host/{threads,sink,journal,worker-entry}.ts   -> @scope/tools/batch-host
 packages/tools/src/cli/batch-run.ts, batch-resume.ts, batch-verify.ts, batch-report.ts,
@@ -407,9 +405,9 @@ export const BatchMetaV1 = z.strictObject({ kind: z.literal('batch-meta'), schem
   runsDiscarded: z.int(), perTickMeanUs: z.int().nullable(), appVersion: z.string() });
 ```
 
-### 3.7 Run spec v2
+### 3.7 Run spec fields used by batches
 
-`RunSpecV2` = `RunSpecV1` (M8) plus `bindingOverrides: [table, row, col, valueScaled][]` (sorted, unique, at most 512) and `batchRef: { batchId, runIndex } | null`. Overrides enter M8's binding step after table resolution and before range checks; an override outside the row's declared range is refused (`bind.override-out-of-range`). They change `inputs.bindings.hash` and the assumption hash, so they are digested; `batchRef` goes to `meta.json` only. A v1 spec migrates to v2 with empty overrides (STD-SCHEMA-02). The run manifest schema is unchanged.
+M13 adds no run spec version (final numbers: M8 3.11). It uses two fields M8 defines in spec v1 and M10's v2 keeps: `bindingOverrides: [table, row, col, valueScaled][]` (sorted, unique, at most 512) and `batchRef: { batchId, runIndex } | null` (M8 3.2). Overrides enter M8's binding step after table resolution and before range checks; an override outside the row's declared range is refused (`bind.override-out-of-range`). They change `inputs.bindings.hash` and the assumption hash, so they are digested; `batchRef` goes to `meta.json` only. A batch run's spec is the current `RunSpecV2` (M10). The run manifest schema is unchanged.
 
 ### 3.8 Resume journal `progress.bin`
 
@@ -417,12 +415,12 @@ Header 64 bytes: magic "BPJ1", version, manifest digest (32 bytes), record bytes
 
 ### 3.9 Shared memory: batch layout and control block
 
-One memory per batch host. Offsets from the generated layout (IMP-03), with the M2 fixed part unchanged:
+One memory per batch host. Offsets from the generated layout (IMP-03), with the M2 fixed part unchanged. This is the **batch arrangement** of layout v6 in M8 section 3.8's final table: same regions and relative offsets, its own `layoutHash`:
 
 | Offset | Size | Region |
 |---|---|---|
 | `0x0000_0000` | 28 MiB | M2 fixed part: static data, control, worker blocks 0 to 7, tables |
-| `0x01C0_0000` | W × 32 MiB | Sim reservations 0 to W − 1 (M8 layout v3 each), `simBase(i) = 0x01C0_0000 + i × 0x0200_0000` |
+| `0x01C0_0000` | W × 32 MiB | Sim reservations 0 to W − 1 (each the v6 sim reservation of M8 3.8), `simBase(i) = 0x01C0_0000 + i × 0x0200_0000` |
 | after | 256 KiB | Batch control block (below) |
 | after | pool | Tile pool sized by `prepareBatchTerrain` (window plus coarse tier plus mobility variants) |
 | after | 64 MiB | Work heap |
@@ -551,7 +549,7 @@ Everything that decides a digested byte is integer arithmetic or exact-subset fl
 
 `ResetImage` for a point = the bytes of every `const` and `state` column of `sim.store` (M8 layout tags), the `sim.types` region, the wheel's sorted item list, the perception and association sections, and the counters, taken right after `createSimulation` before tick 0, plus the canonical run inputs with the seed fields blank. About 60 KB at platoon size, 450 KB at 1,000 entities [E].
 
-`resetForReplication(image, replication)` (M8 extension): copy the image into the worker's reservation; zero every `intent` and `cache` column, `VisParams` counters and both pair-table generation headers (`pairCountPrev = 0`, so stale rows are unreachable); clear the record arena, the address guard and the segment buffer; reset the hasher; set the seed words from `RUNSEED-V1(batchSeed, replication)`; re-hash the run inputs to get the manifest digest (about 2 KB of canonical bytes, a few microseconds [E]). INVARIANT: after reset, the hash of `const` and `state` columns equals the hash after a fresh `createSimulation` with the same spec; checked builds assert it per run.
+`resetForReplication(image, replication)` (built at M8, M8 7.1; described here because M13 is its user): copy the image into the worker's reservation; zero every `intent` and `cache` column, `VisParams` counters and both pair-table generation headers (`pairCountPrev = 0`, so stale rows are unreachable); clear the record arena, the address guard and the segment buffer; reset the hasher; set the seed words from `RUNSEED-V1(batchSeed, replication)`; re-hash the run inputs to get the manifest digest (about 2 KB of canonical bytes, a few microseconds [E]). INVARIANT: after reset, the hash of `const` and `state` columns equals the hash after a fresh `createSimulation` with the same spec; checked builds assert it per run.
 
 ### 4.2 Designs, run order and design draws
 
@@ -702,7 +700,7 @@ M8's `sim.tick.f-platoon.log-only.mean`, recorded at M8, becomes gated here thro
 | Measure collectors (10 measures, 2 heatmaps) | 0.01 | 50 entities, one arena scan |
 | Total | **0.22** | |
 
-At 0.22 ms: 500 × 9,000 × 0.22 ms = 990 s of work; on 5 workers at 0.8, 248 s (passes); on 3 workers at 0.8, 413 s (misses by 38 %) [A]. The 4-core gate therefore depends on the levers in section 13 (R1), in this order: (1) `records-only` digest: hash the fixed binary record arena per segment instead of encoding JSONL text, saving the encoder share of the 0.15 ms (estimated 0.03 to 0.05 ms [E]); full runs compute the same record digest so regeneration stays verifiable; (2) M11 rule indexing tuned for small unit counts; (3) visibility levers of M8 R2. The figures are estimates until M8's measured per-tick cost exists; the gate is checked at task 13.
+At 0.22 ms: 500 × 9,000 × 0.22 ms = 990 s of work; on 5 workers at 0.8, 248 s (passes); on 3 workers at 0.8, 413 s (misses by 38 %) [A]. The 4-core gate therefore depends on the levers in section 13 (R1), in this order: (1) `records-only` digest: hash the fixed binary record arena per segment instead of encoding JSONL text, saving the encoder share of the 0.15 ms (estimated 0.03 to 0.05 ms [E]); full runs compute the same record digest so regeneration stays verifiable; (2) M11 rule indexing tuned for small unit counts; (3) visibility levers of M8 R2. The figures are estimates until M8's measured per-tick cost exists; the gate is checked at task 13. The reference machine is a 4-core machine (AMD Ryzen 7 3700U: 4 physical cores, 8 SMT threads, 15 W; shared 3.5), so the 4-core gate is the one that applies to it: W = 3 counts physical cores, and SMT threads add no workers. The per-tick cost is first measured at M8 on that machine; the 300 s wall gate is measured over the whole 500-run batch on mains power, because a 15 W chip may lower its clock under sustained load. If the gate misses there after the levers, the measured time goes to the owner as a decision (question 6); the gate is not relaxed by this plan.
 
 **Overheads per run** [E]: reset 0.2 ms; manifest digest a few microseconds; finalise measures under 0.1 ms; result write and journal append 0.05 ms. Under 0.03 % of a 2 s run. Warm-up: 900 ticks per worker once, about 0.2 s.
 
@@ -762,7 +760,7 @@ Not used, with reasons: Welford's float recurrence and t-digest (non-associative
 ### 7.1 `@scope/sim`
 
 ```ts
-// M8 extensions (runner/run-core.ts)
+// Built at M8 (M8 7.1, runner/run-core.ts); repeated here for reference
 export interface TickObserver {
   /** After record.emit of tick t; views are read-only and valid only during the call. */
   onTick(t: number, view: CommittedTickView): void;
@@ -945,6 +943,8 @@ export async function runClaimLoop(env: WorkerEnv, job: BatchWorkerJob): Promise
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 60 new tests across all layers, of which up to 2 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 2 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 Fixtures: F-platoon and F-company (M3) with a scripted enemy course of action (assumed, M11) and placeholder modules (assumed, M10); `F-batch-mini` (12 entities, 600 ticks, 2 pairings, 4 parameters) for fast property tests; synthetic response functions for statistics tests (no simulation).
 
 ### 10.1 Unit tests with expected values
@@ -997,8 +997,8 @@ New inputs: batch specs (Zod, size caps), results, heatmap and journal files rea
 
 | # | Task | Depends on |
 |---|---|---|
-| 1 | `domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates, `RunSpecV2`; dump commands; frozen fixtures | M8 |
-| 2 | M8 extensions: observers, relocatable `simBase`, `buildResetImage`, `resetForReplication`, reset-completeness check | 1 |
+| 1 | `domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates; dump commands; frozen fixtures | M8 |
+| 2 | Batch host over M8's observers, relocatable `simBase`, `buildResetImage` and `resetForReplication` (built at M8): W reservations, per-point images, reset-completeness check per run | 1 |
 | 3 | Measure collectors and polygon test; equality with log-and-track recomputation | 2 |
 | 4 | Batch memory layout, control block, `prepareBatchTerrain` with mobility variants | 2 |
 | 5 | Coordinator, worker loop, `@scope/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests | 3, 4 |
@@ -1023,7 +1023,7 @@ New inputs: batch specs (Zod, size caps), results, heatmap and journal files rea
 
 | # | Risk | Likelihood, impact | Fallback |
 |---|---|---|---|
-| R1 | 4-core gate missed (estimate 0.22 ms per tick against 0.16 ms) | High, medium | In order: `records-only` digest (section 5.2); M11 rule indexing for small unit counts; M8 visibility levers; state the shortfall at exit with the measured time (the 6-core gate is expected to pass) |
+| R1 | 4-core gate missed (estimate 0.22 ms per tick against 0.16 ms) | High, medium | In order: `records-only` digest (section 5.2); M11 rule indexing for small unit counts; M8 visibility levers; then the measured time goes to the owner as a decision (question 6), never a silent relaxation. The reference machine has 4 physical cores, so the 6-core gate, expected to pass, does not cover it |
 | R2 | Scaling below 0.8 from memory bandwidth or thermal limits | Medium, medium | Smaller pinned window by `VIS-LEVEL-V1`; fewer workers by measured knee; report frequency with the result |
 | R3 | Reset misses a piece of state (results then depend on the worker) | Medium, high | Reset-completeness assertion per run in checked builds; reused-versus-fresh property test; fallback: recreate the `Simulation` per run (about 10 ms [E], 0.5 % of a run) |
 | R4 | Memory: N sim reservations plus app exceed 8 GB comfort | Low, medium | Fewer workers at start; pair-table regions sized by a smaller `pairCap` class for batches (a layout variant with its own hash) |

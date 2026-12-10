@@ -16,7 +16,7 @@
     },
     {
       "id": "M10-T02",
-      "title": "Layout v4 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test",
+      "title": "Layout v6 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test",
       "needs": "1",
       "status": "todo",
       "kind": "task",

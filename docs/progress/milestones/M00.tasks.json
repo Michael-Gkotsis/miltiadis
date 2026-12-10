@@ -16,7 +16,7 @@
     },
     {
       "id": "M00-T02",
-      "title": "Formatter and commitlint pinned; CI on Windows and Linux running `pnpm check`, actions pinned by hash",
+      "title": "Formatter and commitlint pinned; CI on an `ubuntu-22.04` runner and a Windows x64 runner running `pnpm check`, runner images pinned by name (never `ubuntu-latest`), actions pinned by hash (shared decision 2.9)",
       "needs": "T01",
       "status": "todo",
       "kind": "task",
@@ -32,7 +32,7 @@
     },
     {
       "id": "M00-T04",
-      "title": "`eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, each with fixtures",
+      "title": "`eslint-plugin-local`: package boundaries, the determinism block, single-door, SQL and security rules, and the guard-tag rule (exactly one guard tag per test; strict Vitest tags; `test-strategy.md` C1), each with fixtures",
       "needs": "T03",
       "status": "todo",
       "kind": "task",
@@ -200,7 +200,7 @@
     },
     {
       "id": "M00-T25",
-      "title": "Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1",
+      "title": "Benchmark harness: registry, calibration, statistics, `budgets.json`, gate, the cases of section 5.1; beside it `tests/budget.json` and the `pnpm tools test-budget` gate (`test-strategy.md` C2)",
       "needs": "T12, T23",
       "status": "todo",
       "kind": "task",
@@ -240,7 +240,7 @@
     },
     {
       "id": "M00-T30",
-      "title": "Demo script, `CHANGELOG.md`, exit checklist, owner review",
+      "title": "Demo script, `CHANGELOG.md`, exit checklist, owner review; the eight platform canaries kept and the other twelve spikes deleted once their answers are in decision records (`test-strategy.md` C7); redundancy report, 20 slowest tests and net test count per layer as evidence (C11)",
       "needs": "T29",
       "status": "todo",
       "kind": "task",

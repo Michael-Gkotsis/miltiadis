@@ -140,7 +140,7 @@ packages/symbology/src/sketch/
 packages/app/src/
   ipc-contract/doctrine.ts  print.ts  layer-cache.ts
   main/storage/migrations/0005_doctrine.sql
-  main/storage/indexer/doctrine-pack-indexer.ts   scenario-indexer.ts (version 4)
+  main/storage/indexers/doctrine-pack-indexer.ts  scenario-indexer.ts (version 4)
   main/ipc/handlers/doctrine.ts  print.ts  layer-cache.ts
   main/storage/repos/doctrine-repo.ts
   main/print/print-service.ts         hidden window, printToPDF, save
@@ -612,7 +612,8 @@ Fixture **F-platoon-defence**: the M3 platoon on T-synth-20k (M2), nine position
 
 | Budget id | Budget | Measured as |
 |---|---|---|
-| `m6.products.range-cards-9` | p95 500 ms | "Generate" on nine cards to the last preview drawn; draft tier; tiles warm |
+| `m6.products.range-cards-9` | p95 500 ms | "Generate" on nine cards to the last preview drawn; draft tier; tiles warm. The 500 ms gate applies to the draft tier only (change 6, owner question 1) |
+| `m6.products.range-cards-9-reference` | Recorded and reported at every milestone close, not gated (estimate about 4 s for nine cards: 4.2 s of CPU, 2.1 s on two workers, section 5.2) | Same nine cards on the reference tier, tiles warm, empty memory and disk tiers; reported beside the draft figure so the owner sees both |
 | `m6.products.package` | p95 5,000 ms | "Print package" to PDF written; ten products, one language; reference tier; empty memory and disk tiers; tiles warm |
 | `m6.products.package-warm` | p95 2,000 ms | Same with reference rasters on disk |
 | `m6.workflow.event` | p95 2 ms | Event dispatch including `evaluateChecks` and the command store |
@@ -890,6 +891,8 @@ export function composeSectors(cards: readonly ClassRasterView[], out: ClassRast
 
 ## 10. Test plan
 
+**Test allowance** (`test-strategy.md` section 7): up to 60 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+
 ### 10.1 Unit tests with expected values
 
 | Id | Case | Expected |
@@ -1011,7 +1014,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 
 ### 13.3 Open questions for the owner
 
-1. Do you accept "nine range cards in 500 ms" on the draft tier, with the reference tier for print (change 6)?
+1. Do you accept "nine range cards in 500 ms" on the draft tier, with the reference tier for print (change 6)? The build plan's gate names no tier, so applying it to the draft tier only is a reading for you to decide, not one this plan takes alone. Until you answer, the draft tier is gated at 500 ms and the reference tier is measured and reported (`m6.products.range-cards-9-reference`, estimate about 4 s for nine cards). If you decline, the gate applies to the reference tier, which R3 cannot meet (section 5.2), and the shortfall comes back to you with the measured figure.
 2. Are rows 8 to 10 of the product table (time plan, task organisation chart, movement table) the ten products you meant, or should others replace them?
 3. Should the printed overlay carry a basemap image? It needs a raster render of the map at print scale and depends on imagery licences. Cross-reference (M1 Addition A1, shared decisions 3.10): imported map sheets (for example the organisation's own 1:50,000 sheets) are another possible base; if they are printed, the sheet's `attribution` and `marking` text must appear on the product, and the sheet's tiles are read at the print scale only, never re-encoded.
 4. Defaults: A4 paper and bearings in mils?
