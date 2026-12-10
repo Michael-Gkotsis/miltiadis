@@ -1,5 +1,5 @@
 from scen import *
-def wpn(t): return f'<span class="chip mono" style="border-color:#344152;color:#c9d2de;font-size:10px">{t}</span>'
+def wpn(t): return f'<span class="chip mono" style="border-color:#68788d;color:#c9d2de;font-size:10px">{t}</span>'
 def build():
     groups=[("Support element","#5aa7ff","PL SGT",[("1st Squad","9",[("A team","TL R · AR LMG · GRN GL · R"),("B team","TL R · AR LMG · GRN GL · R")]),("MG team 1","3",[("Gunner, AG, ammo","MMG · 1,200 rds")]),("MG team 2","3",[("Gunner, AG, ammo","MMG · 1,200 rds")])]),
 ("Assault element","#ff9f5a","PL",[("2nd Squad","9",[("A team","TL R · AR LMG · GRN GL · R"),("B team","TL R · AR LMG · GRN GL · R")]),("3rd Squad (−)","5",[("A team","TL R · AR LMG · GRN GL · R")])]),

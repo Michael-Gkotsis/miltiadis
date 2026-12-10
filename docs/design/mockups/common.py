@@ -23,7 +23,7 @@ HELMET='''<helmet>
 body{margin:0;background:#0d1117}
 a{color:#8cc4ff}a:hover{color:#b9dcff}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
-.btn{font:inherit;font-size:12px;color:#e6eaf0;background:#222b37;border:1px solid #344152;border-radius:6px;padding:6px 10px;min-height:44px;min-width:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn{font:inherit;font-size:12px;color:#e6eaf0;background:#222b37;border:1px solid #68788d;border-radius:6px;padding:6px 10px;min-height:44px;min-width:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .btn.pri{background:#f2b441;color:#14110a;border-color:#f2b441;font-weight:600}
 .ib{font:inherit;color:#c9d2de;background:transparent;border:1px solid transparent;border-radius:6px;width:44px;height:44px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ib.on{background:#2c3a4d;border-color:#4a6283;color:#fff}
@@ -103,7 +103,7 @@ def topbar(active,extra=""):
     return f'''<header style="height:48px;display:flex;align-items:center;gap:14px;padding:0 10px 0 14px;background:#10151c;border-bottom:1px solid #2b3543;flex-shrink:0">
 <div style="display:flex;align-items:center;gap:9px;min-width:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2b441" stroke-width="2" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 8v8M8 12h8"/></svg><span style="font-weight:700;font-size:13px;letter-spacing:.02em">Miltiadis</span><span style="color:#7d8a9c">/</span><span style="font-size:12.5px;color:#c9d2de;white-space:nowrap">Exercise IRON LANTERN</span></div>
 <nav class="tabs" aria-label="Modes" style="display:flex;flex:1;min-width:0;overflow:hidden">{tabs}</nav>
-<div style="display:flex;align-items:center;gap:2px">{extra}<div role="group" aria-label="Interface language" style="display:flex;border:1px solid #344152;border-radius:6px;overflow:hidden;margin-right:6px"><button class="btn" style="border:0;border-radius:0;padding:4px 8px;font-size:11px;background:#2c3a4d">EN</button><button class="btn" style="border:0;border-radius:0;padding:4px 8px;font-size:11px;background:transparent;color:#a3afbf">ΕΛ</button></div><button class="ib" aria-label="Undo (Ctrl+Z)">{ic("undo")}</button><button class="ib" aria-label="Redo (Ctrl+Shift+Z)">{ic("redo")}</button><span style="width:1px;height:20px;background:#2b3543;margin:0 6px"></span><span style="font-size:11px;color:#a3afbf;display:inline-flex;align-items:center;gap:5px;margin-right:8px">{ic("check",13,"#4cc38a")}Saved</span><button class="btn">{ic("export",14)}Export</button></div>
+<div style="display:flex;align-items:center;gap:2px">{extra}<div role="group" aria-label="Interface language" style="display:flex;border:1px solid #68788d;border-radius:6px;overflow:hidden;margin-right:6px"><button class="btn" style="border:0;border-radius:0;padding:4px 8px;font-size:11px;background:#2c3a4d">EN</button><button class="btn" style="border:0;border-radius:0;padding:4px 8px;font-size:11px;background:transparent;color:#a3afbf">ΕΛ</button></div><button class="ib" aria-label="Undo (Ctrl+Z)">{ic("undo")}</button><button class="ib" aria-label="Redo (Ctrl+Shift+Z)">{ic("redo")}</button><span style="width:1px;height:20px;background:#2b3543;margin:0 6px"></span><span style="font-size:11px;color:#a3afbf;display:inline-flex;align-items:center;gap:5px;margin-right:8px">{ic("check",13,"#4cc38a")}Saved</span><button class="btn">{ic("export",14)}Export</button></div>
 </header>'''
 
 def statusbar(extra=""):
@@ -280,7 +280,7 @@ def panel(content,w=300,side="left",style=""):
     b="border-right" if side=="left" else "border-left"
     return f'<aside style="width:{w}px;flex-shrink:0;background:#151b23;{b}:1px solid #2b3543;display:flex;flex-direction:column;overflow:hidden;{style}">{content}</aside>'
 def toggle(on):
-    return f'<span style="width:28px;height:16px;border-radius:99px;background:{"#f2b441" if on else "#2f3a48"};position:relative;flex-shrink:0;display:inline-block"><span style="position:absolute;top:2px;left:{14 if on else 2}px;width:12px;height:12px;border-radius:50%;background:{"#14110a" if on else "#a3afbf"}"></span></span>'
+    return f'<span style="width:28px;height:16px;border-radius:99px;background:{"#f2b441" if on else "#68788d"};position:relative;flex-shrink:0;display:inline-block"><span style="position:absolute;top:2px;left:{14 if on else 2}px;width:12px;height:12px;border-radius:50%;background:{"#14110a" if on else "#e6eaf0"}"></span></span>'
 def row(label,right,sub=""):
     s=f'<div style="font-size:10.5px;color:#7d8a9c">{sub}</div>' if sub else ''
     return f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 14px;min-height:44px;box-sizing:border-box"><div style="min-width:0"><div style="font-size:12.5px">{label}</div>{s}</div>{right}</div>'

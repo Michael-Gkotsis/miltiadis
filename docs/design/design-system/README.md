@@ -59,5 +59,6 @@ The 20 approved screens live on the [Miltiadis UI mockups canvas](https://claude
 ## Accessibility
 
 - Target WCAG 2.2 AA, plus the stricter 44px target size. Text pairs in the token notes meet 4.5:1; `accent`, `info`, `success` and `danger` meet 3:1 as marks on every surface.
-- Known gaps kept from the mockups, to fix before M0 ships: `faint` drops below 4.5:1 on `control`, `selected` and the tinted grounds (use `muted` there); `line-control` (1.7:1) and the off `track` (1.5:1) are below the 3:1 floor for control boundaries, so inputs and the off switch rely on their label and thumb. A proposed `line-control` of about #64748a would reach 3:1 on `surface`.
+- Contrast fixes (owner decision, 10 Dec 2026): `faint` is used only on grounds where it meets 4.5:1 (bg, chrome, surface, surface-raised); on `control`, `selected`, `row-selected` and tinted fills use `muted`. `line-control` is #68788d (3.2:1 or better on every ground it borders). The off switch uses `switch-off` (#68788d, 3.8:1 on surface) with an `ink` thumb.
+- `mockups/contrast-check.js` renders every screen and fails any text below 4.5:1 (3:1 for large text) against its ground. Keep it at zero findings.
 - `success` and `danger` differ mainly in hue; they always come with an icon or a word.

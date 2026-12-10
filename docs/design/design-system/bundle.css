@@ -46,9 +46,9 @@ a { color: var(--link); }
 .tx-seg--sm .tx-seg__item { font-size: 11px; padding: 4px 8px; }
 
 /* Switch */
-.tx-switch { position: relative; width: 28px; height: 16px; border-radius: var(--radius-pill); background: var(--track); border: 0; padding: 0; cursor: pointer; flex-shrink: 0; }
+.tx-switch { position: relative; width: 28px; height: 16px; border-radius: var(--radius-pill); background: var(--switch-off); border: 0; padding: 0; cursor: pointer; flex-shrink: 0; }
 .tx-switch::after { content: ""; position: absolute; inset: -14px -8px; } /* 44 by 44 hit area around the 28 by 16 track */
-.tx-switch__thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: left .12s; }
+.tx-switch__thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transition: left .12s; }
 .tx-switch.is-on { background: var(--accent); }
 .tx-switch.is-on .tx-switch__thumb { left: 14px; background: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .tx-switch__thumb { transition: none; } }
