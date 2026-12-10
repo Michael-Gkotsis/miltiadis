@@ -690,7 +690,7 @@ export interface SimHost {
 export function createSimClient(host: SimHost): SimClient;
 ```
 
-### 7.3 Sim side (`@scope/sim/worker`; nothing here is exported from `@scope/sim`'s index)
+### 7.3 Sim side (`@miltiadis/sim/worker`; nothing here is exported from `@miltiadis/sim`'s index)
 
 ```ts
 export interface SimMemory { readonly memory: WebAssembly.Memory; readonly pages: number; readonly cls: MemoryClass }

@@ -129,7 +129,7 @@ packages/app/src/
   ipc-contract/exchange.ts
   main/ipc/exchange-handlers.ts      dialogs, limits, KMZ through main/storage/zip.ts
   main/storage/indexers/scenario-indexer.ts  version 2
-  workers/exchange.worker.ts         thin shell over @scope/domain/exchange
+  workers/exchange.worker.ts         thin shell over @miltiadis/domain/exchange
   renderer/
     pages/plan/                      layout: palette and phases (left), map and matrix (centre), detail (right)
     pages/courses-of-action/         cards and comparison

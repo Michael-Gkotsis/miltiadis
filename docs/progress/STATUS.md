@@ -13,8 +13,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
 - [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
 - [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); required status checks are added once M00-T02 creates CI; agents merge their own PRs once checks pass
-- [x] CI service: GitHub Actions (free on the public repository), Windows x64 + ubuntu-22.04 runners (workflow itself is built in M00-T02)
-- [x] Application name: Miltiadis (Michael, 10 Dec 2026); icon and identity still open
+- [x] CI service: GitHub Actions (free on the public repository); Linux jobs in an `ubuntu:22.04` container on `ubuntu-24.04`, Windows on `windows-2022` (shared decisions 2.10; workflow built in M00-T02)
+- [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
 - [x] Graphics: integrated graphics assumed; hardware WebGL2 is the floor (10 Dec 2026)

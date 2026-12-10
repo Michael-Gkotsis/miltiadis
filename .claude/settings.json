@@ -87,7 +87,11 @@
       "Bash(pnpm golden:update*)",
       "Bash(git rebase *)",
       "Bash(git reset --hard*)",
-      "Bash(python3 tools/delivery/gen_tasks.py*--force*)"
+      "Bash(python3 tools/delivery/gen_tasks.py*--force*)",
+      "Bash(git push)",
+      "Bash(git push origin HEAD*)",
+      "Bash(git push origin main*)",
+      "Bash(git push -u origin main*)"
     ],
     "deny": [
       "Read(./.env)",

@@ -52,7 +52,7 @@ Nothing in the build plan's M13 section is dropped.
 | 9 | Measures are defined as data (`MeasureDefV1`) over record types and state columns, not code per scenario | Generic analysis; M10 and M11 record types usable without code | This plan |
 | 10 | Run statistics for one run come from a verified re-simulation with the same collectors | One implementation; the run's digest is re-checked for free | This plan |
 | 11 | Uses what M8 now builds for M13 (reconcile pass, 10 December 2026; M8 3.2, 7.1): `resetForReplication`, tick observers, a relocatable sim base, and the run spec's `bindingOverrides` and `batchRef` (fields of M8's spec v1, carried in M10's v2; M13 adds no run spec version) | Warm reset (PERF-BAT-03), measures, N workers in one memory, sensitivity points | M8 handed "warm reset by snapshot image" |
-| 12 | The utility-process entry may import one Node-only sub-path, `@scope/tools/batch-host`, so the CLI and the app run literally the same host module | "Same module as the command-line runner" | `03-performance.md` section 3; ADR |
+| 12 | The utility-process entry may import one Node-only sub-path, `@miltiadis/tools/batch-host`, so the CLI and the app run literally the same host module | "Same module as the command-line runner" | `03-performance.md` section 3; ADR |
 | 13 | Added budgets: reset, reduction, open-analysis, bootstrap, chart draw; a pre-start cost estimate shown to the user | PA-1 | Section 5 |
 
 Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no Rust kernel is added (statistics stay TypeScript, R4 section 2).
@@ -74,7 +74,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 
 | To | Part |
 |---|---|
-| M14 | `@scope/sim/stats`; `batch:scaling` and the batch budgets for certification on the owner's hardware; the batch report export; measure library; Greek strings of the Analyse pages for the translation check |
+| M14 | `@miltiadis/sim/stats`; `batch:scaling` and the batch budgets for certification on the owner's hardware; the batch report export; measure library; Greek strings of the Analyse pages for the translation check |
 | Owner | Ranked sensitivity results to choose which placeholder values to source first (accuracy 8 and 10) |
 
 ---
@@ -89,7 +89,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 | `sim` | `batch/` (coordinator, worker loop, reset, stop rule, reduction, heatmap blocks), `measures/` (collectors), `design/` (OAT, Morris, LHS, nested generators), `stats/` (exact moments, intervals, bootstrap, paired, decomposition, sensitivity indices); `Simulation` extensions | Changed (most of M13) |
 | `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility` hash) | Changed (one module) |
 | `crates/*` | No change. `sk_threefry4x32_fill` is not needed: bootstrap draws stay TypeScript (section 4.7) | Unchanged |
-| `tools` | `batch:*` and `stats:*` commands; `src/batch/host/` (Node adapters: `worker_threads`, files, journal) exported as `@scope/tools/batch-host` | Changed |
+| `tools` | `batch:*` and `stats:*` commands; `src/batch/host/` (Node adapters: `worker_threads`, files, journal) exported as `@miltiadis/tools/batch-host` | Changed |
 | `app` | Main: batch service, IPC, `app://bundle/~batch/` route, batch indexer, `0008_batch`; utility process `batch-runner.ts`; renderer stats worker; FSD slices below | Changed |
 
 FSD slices (renderer, STD-FSD; planned destinations, code may start in the page, R1 finding 7):
@@ -129,7 +129,7 @@ The renderer's terrain pool is lowered to one worker while a batch runs (`setCon
 
 | Port | Purpose | CLI and utility adapter | Test adapter |
 |---|---|---|---|
-| `BatchThreads` | Start W workers on one memory, post the job, join | `worker_threads` (`@scope/tools/batch-host`) | Inline (all runs on the calling thread) |
+| `BatchThreads` | Start W workers on one memory, post the job, join | `worker_threads` (`@miltiadis/tools/batch-host`) | Inline (all runs on the calling thread) |
 | `BatchSink` | Write `batch.json`, results, aggregates, layers, summary, meta; atomic rename | Node `fs` | In-memory |
 | `ProgressJournal` | Append completed run records; read back on resume | `progress.bin` file, fsync every 2 s | In-memory |
 | `RunSink` (M8) | Per run: digest only | `DigestOnlySink` | Same |
@@ -180,11 +180,11 @@ packages/sim/src/
   stats/hist-bins.ts       integer histogram bins
   stats/figure.ts          BatchFigure value object
 packages/terrain/src/run/prepare-batch-terrain.ts
-packages/tools/src/batch/host/{threads,sink,journal,worker-entry}.ts   -> @scope/tools/batch-host
+packages/tools/src/batch/host/{threads,sink,journal,worker-entry}.ts   -> @miltiadis/tools/batch-host
 packages/tools/src/cli/batch-run.ts, batch-resume.ts, batch-verify.ts, batch-report.ts,
                     batch-dump.ts, batch-open-run.ts, batch-design.ts, batch-scaling.ts, stats-coverage.ts
 packages/app/src/main/batch/batch-service.ts          utility-process supervisor, queue of one batch
-packages/app/src/main/utility/batch-runner.ts          imports @scope/tools/batch-host
+packages/app/src/main/utility/batch-runner.ts          imports @miltiadis/tools/batch-host
 packages/app/src/main/protocol/batch-route.ts          app://bundle/~batch/<id>/<file>
 packages/app/src/main/storage/indexers/batch-indexer.ts
 packages/app/src/main/storage/migrations/0008_batch.sql
@@ -205,7 +205,7 @@ packages/app/src/renderer/{pages/analyse, widgets/*, features/*, entities/batch,
 
 **Finish.** The coordinator reduces the kept prefix in index order: aggregates, histograms, heatmap sums. It writes `results.bin`, `aggregates.json`, `layers/*.hmg`, computes the batch digest (section 4.10), writes `summary.json` and `meta.json`, deletes `progress.bin`, and (in the app) main asks the database thread to index the folder in one transaction (R5: about 1 ms for 66 rows [P]).
 
-**Analyse.** The renderer opens the batch through the catalogue, the stats worker reads `results.bin` and `aggregates.json` by `app://`, computes figures (intervals, bootstraps) with `@scope/sim/stats`, and sends chart arrays as transferred buffers (PERF-MEM-06). React never holds a per-run object.
+**Analyse.** The renderer opens the batch through the catalogue, the stats worker reads `results.bin` and `aggregates.json` by `app://`, computes figures (intervals, bootstraps) with `@miltiadis/sim/stats`, and sends chart arrays as transferred buffers (PERF-MEM-06). React never holds a per-run object.
 
 ---
 
@@ -757,7 +757,7 @@ Not used, with reasons: Welford's float recurrence and t-digest (non-associative
 
 ## 7. Interfaces
 
-### 7.1 `@scope/sim`
+### 7.1 `@miltiadis/sim`
 
 ```ts
 // Built at M8 (M8 7.1, runner/run-core.ts); repeated here for reference
@@ -783,7 +783,7 @@ export interface BatchControl { cancel(): void; pauseWorker(w: number, paused: b
 export function batchWorkerMain(job: BatchWorkerJob, env: WorkerEnv): Promise<void>;   // entry for each thread
 export function logOnlyDigestOfRun(runJson: Uint8Array, chainJsonl: Uint8Array, hasher: HasherFactory): Uint8Array;
 
-// @scope/sim/stats (pure; runs in Node, workers and tests)
+// @miltiadis/sim/stats (pure; runs in Node, workers and tests)
 export interface Moments { readonly n: number; readonly sum: bigint; readonly sumSq: bigint; readonly min: number; readonly max: number }
 export function momentsOf(col: ArrayLike<number> | BigInt64Array, from: number, to: number, skip?: Uint8Array): Moments;
 export function meanVar(m: Moments): { mean: number; variance: number };
@@ -884,7 +884,7 @@ All controls 44 pixels (STD-A11Y-02). Chart marks are focusable through a roving
 - **README.md**: `sim/src/batch`, `sim/src/measures` (how to add a measure kind; read-only rule), `sim/src/design`, `sim/src/stats` (methods, references, what is digested and what is not), `tools/src/batch/host`; FSD slices `pages/analyse`, `widgets/batch-setup`, `widgets/batch-results`, `widgets/sensitivity-panel`, `widgets/coa-result-matrix`, `widgets/run-statistics`, `features/run-batch`, `features/compare-courses-of-action`, `features/open-batch-run`, `features/export-batch-report`, `entities/batch`, `shared/charts`, `shared/heatmap-layer`.
 - **AGENTS.md** updates: `packages/sim/AGENTS.md` ("done" for batch work includes the 1/2/N identity test, `resume-equals-straight`, the app-and-Node digest golden; ask the owner before changing a `MEAS-*` assumption, the default confidence, the stop-rule defaults or any banner sentence); `packages/app/AGENTS.md` (charts take `BatchFigure` only).
 - **Docs**: `docs/formats/batch-folder.md`, `results-brs1.md`, `heatmap-hmg1.md`, `progress-bpj1.md`; `docs/assumptions/measures.md`; `docs/statistics.md` (methods, coverage results, what each chart means); `docs/demos/m13.md`.
-- **Decision records** (MADR, numbered at merge): columnar results file as truth (DB-48); stop rule on index-ordered prefixes, single and paired only; order-statistic percentiles with bootstrap fallback; reset by image with relocatable sim base; measures as data; Run statistics by verified re-simulation; utility process imports `@scope/tools/batch-host`; own chart kit; heatmaps on WebGL2 without WebGPU; `records-only` digest lever (written only if adopted).
+- **Decision records** (MADR, numbered at merge): columnar results file as truth (DB-48); stop rule on index-ordered prefixes, single and paired only; order-statistic percentiles with bootstrap fallback; reset by image with relocatable sim base; measures as data; Run statistics by verified re-simulation; utility process imports `@miltiadis/tools/batch-host`; own chart kit; heatmaps on WebGL2 without WebGPU; `records-only` digest lever (written only if adopted).
 
 ### 9.3 Example of a well-commented hot path (`packages/sim/src/batch/worker-loop.ts`)
 
@@ -1001,11 +1001,11 @@ New inputs: batch specs (Zod, size caps), results, heatmap and journal files rea
 | 2 | Batch host over M8's observers, relocatable `simBase`, `buildResetImage` and `resetForReplication` (built at M8): W reservations, per-point images, reset-completeness check per run | 1 |
 | 3 | Measure collectors and polygon test; equality with log-and-track recomputation | 2 |
 | 4 | Batch memory layout, control block, `prepareBatchTerrain` with mobility variants | 2 |
-| 5 | Coordinator, worker loop, `@scope/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests | 3, 4 |
+| 5 | Coordinator, worker loop, `@miltiadis/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests | 3, 4 |
 | 6 | Designs (paired, nested, OAT, Morris with dummy, LHS), `DESIGN-RNG-V1`, `batch:design` | 1 |
 | 7 | Stop rule, reduction, histograms, heatmap blocks, batch digest, log-only digest of regenerated runs | 5 |
 | **Stop A** | **Owner review: formats, determinism (identity, app and Node), measure set, measured per-tick cost against the 4-core gate and the lever chosen** | 1 to 7 |
-| 8 | `@scope/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job | 1 |
+| 8 | `@miltiadis/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job | 1 |
 | 9 | Utility process host, batch service, IPC, `app://` route, `0008_batch`, indexer | 5, 7 |
 | 10 | Stats worker, `BatchFigure`, chart kit with table views | 8 |
 | 11 | Pages and widgets: Monte Carlo batch, Run statistics, Compare, Sensitivity, result matrix, capability-row rank; Greek | 9, 10 |

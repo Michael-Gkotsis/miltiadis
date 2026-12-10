@@ -200,7 +200,7 @@
     },
     {
       "id": "M00-T19",
-      "title": "Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale; Inter (variable) and JetBrains Mono bundled as WOFF2 with pinned versions, hashes and OFL notices, the monospace fallback stack, and the glyph-coverage test over the locale files (section 8)",
+      "title": "Languages: i18next with the ICU plugin pinned after S-19, typed keys, missing-key check, literal-string lint, the Greek test locale; Inter (variable) and JetBrains Mono bundled as WOFF2 with pinned versions, hashes and OFL notices, the monospace fallback stack, and the glyph-coverage test over the locale files (section 8); the number-format rule of shared decisions 2.10 (no group separator on ranges, grids, mils, bearings and scales; decimal mark by language) in the formatters, with one test",
       "needs": [
         "M00-T16"
       ],

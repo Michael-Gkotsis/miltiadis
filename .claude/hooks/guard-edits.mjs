@@ -10,7 +10,7 @@
 //   - any internal error of this hook (it fails closed, never open).
 // Asks the owner: budgets (`budgets.json`, `tests/budget.json`), golden files, accepted decision
 //   records, lockfiles, and changes to existing gate-defining files: lint and format configs,
-//   `.github/workflows/**`, `deny.toml`, licence lists under `tools/licences/`, the hooks and settings.
+//   `.github/workflows/**`, `deny.toml`, licence lists under `packages/tools/src/licences/` (and `tools/licences/`), the hooks, settings and the tasks generator.
 // Everything else passes. Reasons go to stderr (block) or JSON (ask), and reach Claude.
 //
 // Limit: Bash commands (sed, a script, git checkout) can change any file without passing here.
@@ -87,7 +87,8 @@ const GATE_FILES = [
   /(^|\/)eslint\.config\.[cm]?[jt]s$/, /(^|\/)\.eslintrc(\.[a-z]+)?$/, /(^|\/)steiger\.config\.[cm]?[jt]s$/,
   /(^|\/)(commitlint\.config\.[cm]?[jt]s|\.commitlintrc(\.[a-z]+)?)$/, /(^|\/)(prettier\.config\.[cm]?[jt]s|\.prettierrc(\.[a-z]+)?)$/,
   /(^|\/)(dprint|biome)\.jsonc?$/, /(^|\/)\.markdownlint[^/]*$/, /(^|\/)\.?(clippy|rustfmt)\.toml$/,
-  /^\.github\/workflows\//, /(^|\/)deny\.toml$/, /^tools\/licences\//, /^\.claude\/hooks\//, /^\.claude\/settings\.json$/,
+  /^\.github\/workflows\//, /(^|\/)deny\.toml$/, /^tools\/licences\//, /^packages\/tools\/src\/licences\//, /^\.claude\/hooks\//, /^\.claude\/settings\.json$/,
+  /^tools\/delivery\/gen_tasks\.py$/,
 ];
 
 try {

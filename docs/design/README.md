@@ -25,7 +25,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Surface | Milestone | Status |
 |---|---|---|
 | Diagnostics dialog | M0 | compose from components |
-| Performance overlay | M0 | mockup needed |
+| Performance overlay | M0 | compose from components (proposed 10 Dec 2026: a developer surface; the owner can ask for a mockup at M0 stop A) |
 | No-graphics message | M0 | compose from components |
 | Open-pack dialog at first start | M1 | compose from components |
 | Map sheet import wizard | M1 | mockup needed |

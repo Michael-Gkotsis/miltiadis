@@ -10,6 +10,10 @@ Abbreviations: AAR (after-action review), COA (course of action), FSD (Feature-S
 
 ---
 
+
+**Foundation review additions (10 December 2026).** Owner decisions in `00-shared-decisions.md` sections 2.10, 2.11 and 6 add these items to this milestone. The plan's first reconcile task folds them into its headings, work breakdown and exit checklist:
+- The "release copy" export: capability values replaced by placeholders; sources, notes, authors and wall times dropped (shared decisions 2.10, sensitive data d).
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal
@@ -587,7 +591,7 @@ Patterns: PERF-IO-02, -04, -06; PERF-MEM-02, -07, -11; PERF-UI-03, -05, -07; PER
 
 ## 7. Interfaces
 
-### 7.1 `@scope/sim` replay (worker entry and Node)
+### 7.1 `@miltiadis/sim` replay (worker entry and Node)
 
 ```ts
 export type ViewIdV1 = { kind: 'umpire' } | { kind: 'side'; side: 0 | 1 | 2 | 3 };

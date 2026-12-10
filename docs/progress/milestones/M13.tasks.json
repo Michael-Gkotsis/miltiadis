@@ -49,7 +49,7 @@
     },
     {
       "id": "M13-T05",
-      "title": "Coordinator, worker loop, `@scope/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests",
+      "title": "Coordinator, worker loop, `@miltiadis/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests",
       "needs": [
         "M13-T03",
         "M13-T04"
@@ -97,7 +97,7 @@
     },
     {
       "id": "M13-T08",
-      "title": "`@scope/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job",
+      "title": "`@miltiadis/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job",
       "needs": [
         "M13-T01"
       ],

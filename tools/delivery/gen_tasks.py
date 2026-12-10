@@ -15,7 +15,7 @@ guarantee that nobody rewrote a tasks file by hand (the edit hook cannot see Bas
 Owner stops (shared decisions 6.1, review D9):
 - every milestone ends with an `Mxx-Close` owner stop; a plan's own final review stop
   becomes it, otherwise one is appended;
-- M00 adds a conditional stop after T21 (a spike took a fallback) and T29 is an owner stop.
+- M00 adds a conditional stop after T21 (a spike took a fallback); the plan's own Stop A after T29 is the reference-machine owner stop.
 Output is deterministic: same plans, same bytes.
 """
 import argparse
@@ -41,7 +41,7 @@ M00_T21_STOP = {
     "needs": ["M00-T21"],
     "condition": "S-01, S-07, S-08 or S-12 took a fallback",
 }
-M00_OWNER_TASKS = {"M00-T29"}  # T29 is done only with the owner's approval (reference machine).
+M00_OWNER_TASKS = {"M00-T29"}  # T29 becomes an owner stop only if the plan has no stop row after it (today Stop A follows it).
 
 
 def section(text, n):
