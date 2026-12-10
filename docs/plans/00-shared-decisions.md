@@ -13,6 +13,9 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 | `research/R4-rust-wasm-gpu-improvements.md` | Rust and WebAssembly, optional WebGPU, the improvement list | `WASM-…`, `GPU-…`, `IMP-…` |
 | `research/R5-database-design.md` | Catalogue database: engine, schema, indexes, migrations | `DB-…` |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports: formats, converters, pdf.js, georeferencing, sheet grids for Greece, security (10 December 2026) | `IMPT-…` |
+| `research/R7-outcome-models.md` | Open outcome-model families for M10: structure, sources, licences, fit; no parameter values (10 December 2026, adopted) | R7 A to F |
+| `../decisions/sources/design-proposal-2026-12-09.md` | The approved design proposal: questions, DR-1 to DR-16, domain model, scenario format | DR-n |
+| `../reviews/2026-12-10-foundation/00-summary.md` | Foundation review before M0: gaps by priority, owner decisions, cuts | D1, A1, S1, L1, U1 … |
 
 ## 2. Owner decisions after the build plan (9 December 2026)
 
@@ -25,11 +28,24 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 7. Earlier answers stand: 4 to 6 cores and 8 GB RAM; full 20 x 20 km at 1 m; 60x speed-up typical, 10x dense; 500 runs in 5 minutes; interactive only at 1,000 entities; lidar surface with a separate canopy layer; one CSV per capability table with a named source.
 8. **Lean, budgeted tests** (10 December 2026). `test-strategy.md` is binding and overrides STD-TEST and each plan's heading 10 where they differ: about 1,250 tests and 40 journeys at most by M14, a guard tag on every test, a test-budget gate, depth on the hot paths, run tiers and pruning at each milestone close.
 9. **Gate 0 answers** (10 December 2026, decision cards and project chat).
-   - *Application name:* Miltiadis. The npm scope and the installer identity are still open (M0 question 1).
+   - *Application name:* Miltiadis. The npm scope and the installer identity are set in item 10.
    - *Reference machine:* the owner's own 4 to 6 core, 8 GB PC. The owner runs the M0 hardware probe on it, guided by the agent or through Remote Control; every budget in `budgets.json` is set from that probe, and the machine's CPU, RAM and graphics are recorded in the probe report. Identified on 10 December 2026: AMD Ryzen 7 3700U laptop, integrated Radeon Vega 10, Pop!_OS 22.04 (section 3.5).
    - *Graphics:* assume **integrated graphics**. The floor is hardware WebGL2 on an integrated GPU; the 1,000-entity display target is checked there. A discrete GPU is a bonus, never a requirement.
    - *Operating systems (64-bit only):* Windows 10 version 21H2 (build 19044, also Enterprise LTSC 2021) and 22H2 (build 19045), and Windows 11; Ubuntu 22.04 LTS and later LTS releases. CI runs Windows and Ubuntu 22.04; clean-install VMs are Windows 10 22H2, Windows 11 and Ubuntu 22.04. Electron supports Windows 10 and later, and Linux distributions still supported by Chromium and the vendor. Vendor support ends: Windows 10 Enterprise LTSC 2021 in January 2027 (IoT LTSC 2021 in 2032); Ubuntu 22.04 standard support in April 2027 (Ubuntu Pro to 2032).
    - *Design system contrast:* the three low-contrast pairs are fixed (`line-control` #68788d, new `switch-off` token, `faint` only on grounds where it meets 4.5:1); `docs/design/mockups/contrast-check.js` keeps every screen at zero failing text.
+
+10. **Foundation review decisions** (10 December 2026; the owner chose "apply all with defaults" on the review's card). Source: `docs/reviews/2026-12-10-foundation/00-summary.md` section 4.
+   - *Repository and CI hosting (D1, P1).* The repository is **public** (owner, 10 December 2026), which makes standard GitHub-hosted runners and rulesets free. The owner creates a ruleset on `main`: pull request required, required status checks once M00-T02 adds CI, no force push, no deletion. Because everything pushed is published: (a) no real capability values, real unit or equipment data, national or licence-restricted terrain data, or classification markings ever enter the repository; capability CSVs in the repository carry the `fictional` flag and a CI check enforces it (M3); (b) Actions require approval for all outside contributors, no workflow uses `pull_request_target` with a checkout of fork code, workflows default to `permissions: read-all` and widen per job, and pull-request workflows read no secrets; (c) agents merge only their own pull requests.
+   - *Names (D4).* npm scope `@miltiadis`; application id `gr.miltiadis.app` (installer identity and user-data folder name `Miltiadis`); SQLite `application_id` 0x4D4C5444 (the bytes "MLTD"). Builds stay unsigned until the signing route of M14 question 1 is set (review L12).
+   - *Licences (D14, A10).* Shipped code: the STD-DEP-04 list plus `Zlib`. Development-only tools, never in the installer and checked by the SBOM: MPL-2.0, CC-BY-4.0, BlueOak-1.0.0, Python-2.0 and Unicode-3.0, each named in `tools/licences/dev-allow.json`. Fonts: OFL-1.1, notices shipped. GPL and MPL test fixtures may live in tests, never in the installer.
+   - *Sensitive data (L11).* (a) Full-disk encryption on the host is a precondition of use, stated in the installer, About and the user guide; the app adds no encryption of its own. (b) Each scenario carries a `marking` field in its manifest (M3); it outranks the app-wide banner and appears on every print, report, clip, chart and CSV. (c) An append-only, hash-chained export and import log, on the validation-log pattern (M6). (d) A "release copy" export that replaces capability values with placeholders and drops sources, notes, authors and wall times (M12). (e) An inventory and purge test of residue: journals, import mounts, caches, clipboard, print temporary files (M14).
+   - *Themes (U7).* Dark chrome now. A day theme at M3. A dimmed night map style (low-luminance basemap) at M2. At M0 the tokens split into primitive and semantic names, and map, canvas and print colours come from generated `tokens.ts`, so a theme is a data change.
+   - *Number format (U9).* Ranges, distances, grid references, mils, bearings and scales never use a group separator, in either language; the decimal mark follows the language (Greek comma, English point). Other counts follow `Intl` for the language. STD-I18N-04 and the design README follow this rule; one formatter test guards it.
+   - *CI runners (D2).* Linux jobs run in an `ubuntu:22.04` container pinned by digest on the `ubuntu-24.04` runner (the `ubuntu-22.04` runner image is removed on 17 April 2027); Windows pull-request jobs use `windows-2022`. This amends item 9's "CI runs ... Ubuntu 22.04".
+11. **Decided earlier, written here so agents read it** (foundation review section 5).
+   - *UI behaviour library:* **React Aria Components** (owner's card, 10 December 2026) with own tokens and CSS Modules in `shared/ui`; every control at least 44 px for mouse and touch. Pinned at M00-T16 (1.23.0 on 10 December 2026, subject to the release-age rule). It needs `usePress`'s injected `<style>` element to pass `style-src 'self'`, proven in spike S-11; tooltips do not show on touch, so no icon-only control relies on a tooltip (section 6.3). Context menus use `MenuTrigger trigger="contextMenu"` (mouse, keyboard and long press). Tree and grid stay on TanStack Virtual with hand-built roles.
+   - *Symbol standard:* **MIL-STD-2525E** (owner, design proposal question 2), not APP-6; SIDCs stored whole so a later switch is a data migration. The change level (2525E or 2525E Change 1, library version codes 13 and 15) is fixed at M3 T03 from the library coverage table and stored as `symbolStandard` in the scenario.
+   - *Amendments:* PA-1 to PA-10 accepted on 9 December 2026 (`docs/decisions/sources/amendments-PA-1-to-PA-10.md`).
 
 ## 3. Settled points (binding on every milestone plan)
 
@@ -92,6 +108,8 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 - `codeCache: true` is requested for the `app://` scheme.
 - In-app performance overlay and local diagnostics with export exist from M0 (IMP-18, IMP-20). Crash-safe autosave with a journal from M3 (IMP-19).
 - GPU layers: probe at M0, first layers at M5 after the CPU path has passed its gates (GPU-01 to GPU-12).
+- UI components: React Aria Components for behaviour, own tokens and CSS Modules for the look (section 2 item 11). One token source: `docs/design/tokens/tokens.json` in the Design Tokens Community Group format; `pnpm tools tokens` generates `app/styles/tokens.css` and `shared/ui/tokens.ts`; the design generators read the same file; CI fails on stale output (M00, review U2).
+- Fonts: Inter (variable) and JetBrains Mono, bundled as WOFF2 with pinned versions and OFL notices. JetBrains Mono has no Greek Extended glyphs, so Greek text in monospace falls back to Inter by an explicit `font-family` stack; a unit test checks that every character in the locale files has a glyph (M00, review U10). Text in a language other than the interface's carries its own `lang` attribute (Greek upper case drops the tonos only under `lang="el"`).
 
 ### 3.9 Changes to the approved build plan that the owner should see
 1. M0 grows from M toward L: Rust toolchain, cargo workspace, shared Wasm memory spike, database engine spike, WebGPU probe.
@@ -142,3 +160,24 @@ Each `Mnn-<name>.md` uses these headings, in this order:
 14. **Exit checklist** (the exact checks that must be green, and the demo script)
 
 Plans describe software only. Model content for engagement outcomes is supplied by the owner and is outside every plan: plans cover the module slots, contracts, tests, logging and placeholder modules flagged as fictional. Wording follows the project's framing: a planning and analysis tool, not a game.
+
+## 6. Rules added by the foundation review (10 December 2026)
+
+### 6.1 Delivery
+- **Release age.** Each dependency is pinned to its newest version that is at least 7 days old on the day of the task that adds it (pnpm `minimumReleaseAge`); the real pins are recorded in the task's evidence and ADR-0031. No exclusions (review D10).
+- **Owner stops are enforced.** Every milestone's tasks file ends with an `Mxx-Close` owner stop; a tasks file reaches `status: approved` only with `approvedBy` set; the generator refuses to overwrite progress and has a `--check` mode that CI runs (review D9).
+- **A task is done** when `pnpm check` is green locally and the CI run for its pushed commit is green on both systems; the evidence records the CI run link (review D16).
+- **Gate modes.** Off the reference machine, counter and ratio gates apply and `ref-machine` rows read "not evaluated". On the reference machine `pnpm bench --ref` gates everything. Windows timings are reported, not gated, until M14 (review D7, owner decision pending at T29).
+
+### 6.2 Kernels and determinism
+- **Sort ties.** Every sort key in a Rust or TypeScript kernel is total and ends in a stable id, because `sort_unstable` (the only sort without an allocator) orders equal keys differently from TypeScript's stable sort. One parity case with deliberate ties guards it (review S10).
+- **Toolchain upgrades.** Both shared-memory build routes use non-stable Rust target features. A Rust upgrade is refused while neither route builds on both systems; the pinned compiler stays (review S11).
+
+### 6.3 Input and layout
+- **Input contract** (review U11). Map regions set `touch-action: none` and handle pan and pinch themselves; page visual zoom is locked; Chromium's own long-press menu and text selection are off outside text fields; bottom drawers move above the on-screen keyboard. Icon-only controls show a visible text label on touch input (tooltips do not appear on touch). Hybrid devices are treated as touch-capable whenever any touch point exists.
+- **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
+
+### 6.4 Test fixtures (review A12)
+- Small fixtures (under 1 MB each) are committed from their **source bytes**, never from the project-folder copies, whose image and SVG files carry an added C2PA manifest. Each is listed in `fixtures.lock.json` (path, bytes, SHA-256, URL, licence, tier).
+- Large fixtures are not committed: `pnpm fixtures:fetch` downloads them by URL and hash into a cache, and only the nightly, milestone and benchmark tiers use them, so pull-request CI stays offline and inside 10 minutes.
+- Two C2PA-stamped copies are kept on purpose as "foreign metadata" cases.
