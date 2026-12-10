@@ -522,7 +522,7 @@ Settings added to the M0 registry: `batch.workers` (`'auto' | 1..15`, default `'
 | Thing | Version | Rule |
 |---|---|---|
 | `batch-spec`, `batch-manifest`, `batch-summary`, `batch-meta`, `aggregates` | 1 | Zod strict; newer refused (STD-SCHEMA-02) |
-| `run-spec` | 2 | v1 migrates with empty overrides |
+| `run-spec` | Unchanged (v1 M8, v2 M10; M8 3.11) | `bindingOverrides`, `batchRef` filled |
 | `BRS1`, `HMG1`, `BPJ1` | 1 | Frozen fixture per released version |
 | Measure kinds, `MEAS-*` | 1 each | A meaning change is a new id; old batches keep theirs |
 | `DESIGN-RNG-V1` | 1 | Purposes and address layout of section 4.2 |

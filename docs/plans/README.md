@@ -55,4 +55,5 @@ Each plan lists its own under heading 13 (about 85 in total). The ones that bloc
 
 **Raised by the reconcile pass of 10 December 2026 (points 1 to 3):**
 - **Branch run id.** M8's `RUNID-V1` (folded from M9) gives branches a random suffix; M12 3.6 defines a deterministic `BRANCHID-V1` with its own test vector, and says it yields to an M9 rule if one exists. Retire `BRANCHID-V1` (and move its vector to a `RUNID-V1` branch case), or keep it for branches and narrow `RUNID-V1` to `app` and scripted CLI runs? Both texts are left as written until the owner decides.
+- **`SimHost` port (point 7).** M9 now defines a `SimHost` port (M9 2.4, 7.2, task T03) that M11's utility-process host implements: a new agreed interface for the owner to accept (M9 13.3 question 7).
 - **Kernel ABI at M7.** M7 adds the export `sk_store_checksum` to `abi.json` but states no ABI version; M5 is ABI 3 and M8 is ABI 4. Does M7 raise the ABI to 4 (then M8 is 5 and M10 is 6), or does it ride on ABI 3?

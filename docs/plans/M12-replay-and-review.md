@@ -344,7 +344,7 @@ Thresholds belong to `KEYEV-V1` and are listed in `docs/assumptions/review.md`; 
 
 `inputs` is copied from the parent unchanged, so `manifestDigest`, `h(-1)` and the shared chain values are the parent's, and a branch with no new input and `inherit: 'all'` has the parent's run digest (SIM-LOG-07 test). `lineage`, like `provenance`, is outside the digest; it is informative, and `sim:verify` checks it against the chain.
 
-**`BRANCHID-V1`.** M8 derives `runId` from the manifest digest, which a branch shares with its parent, so a branch takes `runId = hex(SHA-256("TKBRANCH\x01" ‖ parentRunId(16 bytes) ‖ u32le(branchTick) ‖ u32le(n)))[0..32]`, where n is 1 plus the number of existing branch folders of that parent at that tick (main checks the folder and increments n until it is free). If M9 defines a rule for repeated interactive runs with equal inputs, M12 uses that rule instead (section 13.2). Such a rule now exists as M8's `RUNID-V1` (folded from M9), whose random form covers `origin: 'branch'`; which rule branches use is an open question in the README until the owner decides.
+**`BRANCHID-V1`** (pending the owner question in `README.md` on `RUNID-V1` versus `BRANCHID-V1`). M8 derives `runId` from the manifest digest, which a branch shares with its parent, so a branch takes `runId = hex(SHA-256("TKBRANCH\x01" ‖ parentRunId(16 bytes) ‖ u32le(branchTick) ‖ u32le(n)))[0..32]`, where n is 1 plus the number of existing branch folders of that parent at that tick (main checks the folder and increments n until it is free). If M9 defines a rule for repeated interactive runs with equal inputs, M12 uses that rule instead (section 13.2). Such a rule now exists as M8's `RUNID-V1` (folded from M9), whose random form covers `origin: 'branch'`; which rule branches use is an open question in the README until the owner decides.
 
 ### 3.7 Report and clip records
 
@@ -656,7 +656,7 @@ export interface PreparedBranch {
 | `review:setView` | `{ view }` | `{ ok }`; main updates its own run-view state (assumed, M9) |
 | `review:notes:apply` | `{ runId, ops: NoteOp[] (≤ 64) }` | `{ notes (filtered) }` or `note.vis-forbidden` |
 | `review:keyEvents:list`, `review:notes:search`, `review:runsWithEvent` | Section 3.8 parameters | Rows, view-filtered in main |
-| `review:branch:create` | `{ parentRunId, branchTick, inherit }` | `{ childFolderToken, childRunId }` (main creates the folder and `run.json` v2) |
+| `review:branch:create` | `{ parentRunId, branchTick, inherit }` | `{ childFolderToken, childRunId }` (main creates the folder and `run.json`, M10's v2 with `lineage` set) |
 | `review:report:export` | `{ html, report: AarReportV1, csv, images: PNG bytes[] }` | `{ saved: boolean }` (save dialog in main; the renderer never sees a path) |
 | `review:clip:begin` / `:chunk` / `:end` / `:abort` | `{ spec }` / `{ token, offset, bytes ≤ 1 MiB }` / `{ token, sha256 }` | `{ token }` / `{ ok }` / `{ saved }` |
 | `review:regenerate` | `{ batchRunRef }` | `{ itemId }` after the utility process re-runs it with `record: 'full'` |

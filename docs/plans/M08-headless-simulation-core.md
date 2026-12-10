@@ -599,6 +599,10 @@ CREATE INDEX run_manifest ON run(manifest_digest);
 | Log format; each event type's `v` | 1 | Additive within a version; a meaning change is a new type; upcasters from M12 (SIM-LOG-05) |
 | `TRK1`, `SNP1` | 1 | A frozen fixture per released version, kept forever |
 | Layout | v5 (hash) | Any change refuses attach; snapshots name the hash |
+| Schedule | schedule hash | In `simVersion = sim/<semver>+sched.<12 hex>` |
+| Assumption document | 2 | v1 kept for scenarios |
+| Kernel ABI | 4 | Attach refuses a mismatch |
+| Catalogue | `0006_runs` | Forward-only (DB-39) |
 
 **Final run-format versions, in build order** (reconciled 10 December 2026; this table is the one reference, the later plans cite it). A later milestone that only fills fields M8 defined does not change a version.
 
@@ -615,10 +619,6 @@ CREATE INDEX run_manifest ON run(manifest_digest);
 | Assumption document | M3 | M8 | M10 | |
 | Layout | M0 | M2 | M5 | v4 M7, v5 M8, v6 M10 (section 3.8) |
 | Kernel ABI | M0 | M2 | M5 | 4 M8, 5 M10 |
-| Schedule | schedule hash | In `simVersion = sim/<semver>+sched.<12 hex>` |
-| Assumption document | 2 | v1 kept for scenarios |
-| Kernel ABI | 4 | Attach refuses a mismatch |
-| Catalogue | `0006_runs` | Forward-only (DB-39) |
 
 ---
 

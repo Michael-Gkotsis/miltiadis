@@ -87,6 +87,7 @@ Nothing in the build plan's M9 section is dropped.
 | 11 | Added budgets: view switch, order acknowledgement, run start, worker overhead per tick, messages per second, React commits; a 30-minute nightly soak from M9 | PA-1; PERF-BLD-08 | Section 5 |
 | 12 | No database migration. `0006_runs` already has `mode`, `status`, `origin`; M9 adds handlers and the side filter (DB-23) | R5 section 11, M9 row "none" | DB-58 |
 | 13 | The order menu lists only orders the engine supports at M9 (move, follow route, formation, posture, halt, resume, end run); the mock-up's fire and drill items arrive with M10 and M11 through the order catalogue | No engagement exists at M9 | Mock-up "Simulation: real time" |
+| 14 | **New `SimHost` port** (2.4, 7.2; reconcile pass, 10 December 2026): window code talks to the run only through `SimHost`; M9 ships `WorkerSimHost`, M11 adds `UtilitySimHost` for red-cell runs. A new agreed interface, so it is an owner question (13.3 question 7) | Not in the build plan; lets M11 move red-cell runs without changing window code | README point 7 |
 
 Effect on size: the build plan sizes M9 as L. Items 1 to 3 add about 10 % [E]; the milestone stays L.
 
@@ -924,7 +925,7 @@ No new dependency, network use or file type outside the run folder. The offline 
 | T00 | Check 1.4 against merged code; record differences | — |
 | T01 | Sim memory factory, classes, kernel and helper attach; rehearsal moved onto it; zero assertion on the old reservation | T00 |
 | T02 | `PeerMemoryTileSource`, run terrain import, G3 | T01 |
-| T03 | View buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules | T00 |
+| T03 | `SimHost` port and `WorkerSimHost` (7.2); view buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules | T00 |
 | T04 | Projectors, `ViewPublisher`, selection card; P1, P3 | T01, T03 |
 | T05 | Event ring, UI event table, mapper, drain hint; P6 | T03 |
 | T06 | Command ring, codec, `RingCommandSource`, acks; U1 to U3 | T03 |
@@ -973,6 +974,7 @@ One owner review stop at the end (size L; PA-10 does not apply).
 4. Default run length: last plan leg plus 30 minutes, tick 1 s?
 5. Should the inspector show detection misses on request, or never (this plan: never; they stay in the log)?
 6. Before M11, should a setting lock the window to one side's picture?
+7. Accept the `SimHost` port (2.4, 7.2) as the interface M11's utility-process host implements (added by the reconcile pass, 10 December 2026)?
 
 ---
 

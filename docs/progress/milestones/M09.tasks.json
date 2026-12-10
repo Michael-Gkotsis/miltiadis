@@ -32,7 +32,7 @@
     },
     {
       "id": "M09-T03",
-      "title": "View buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
+      "title": "`SimHost` port and `WorkerSimHost` (7.2); view buffer descriptor, reader, `clearView`, epochs; `WindowChannel` and lint rules",
       "needs": "T00",
       "status": "todo",
       "kind": "task",

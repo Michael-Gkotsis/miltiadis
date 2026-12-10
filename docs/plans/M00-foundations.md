@@ -740,7 +740,7 @@ Cold-start arithmetic [E, all terms to be measured]: process start to `ready` 40
 
 | Quantity | Rule | 4 cores, 8 GB | 6 cores, 8 GB |
 |---|---|---|---|
-| Terrain workers | `clamp(logical - 3, 1, 4)`, then capped by `knee - 2` (R2 thread table) | 1 | 3 |
+| Terrain workers | `clamp(physicalCores - 3, 1, 4)` (`logical` where physical cores cannot be read), then capped by `knee - 2` (R2 thread table) | 1 | 3 |
 | Batch workers | physical cores - 1 (the knee where `physicalCores` is `null`) | 3 | 5 |
 | Batch time per tick | `300 s x batch workers / 4,500,000 ticks` | 0.20 ms | 0.33 ms |
 | Terrain cache cap | `min(1.2 GiB, 0.15 x total memory, 0.5 x maxWasmSharedPages x 64 KiB)` | 1.2 GiB | 1.2 GiB |
