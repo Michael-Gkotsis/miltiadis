@@ -20,7 +20,7 @@ def rangecard():
     s+=f'<path d="M20 30 v-20 M14 16 l6 -8 6 8" stroke="#111" fill="none" stroke-width="1.4"/><text x="17" y="44" font-size="10" fill="#111">N</text></svg>'
     return s
 def build():
-    prods=[("Range cards","5 positions · from line of sight","ok",True),("Squad sector sketches","3 squads","ok",False),("Platoon sector sketch","Merged from squad sketches","warn",False),("Fire plan and target list","6 targets, 1 priority","ok",False),("CASEVAC plan","CCP at ORP, route to AA","ok",False),("Communications plan","Nets, call signs, signals","ok",False),("Five-paragraph order","OPORD, 9 pages","ok",False),("Map overlay for print","A3, 1:10 000","ok",False)]
+    prods=[("Range cards","5 positions · from line of sight","ok",True),("Squad sector sketches","3 squads","ok",False),("Platoon sector sketch","Merged from squad sketches","warn",False),("Fire plan and target list","6 targets, 1 priority","ok",False),("CASEVAC plan","CCP at ORP, route to AA","ok",False),("Communications plan","Nets, call signs, signals","ok",False),("Five-paragraph order","OPORD, 9 pages","ok",False),("Map overlay for print","A3, 1:10000","ok",False)]
     L=f'<div class="ph"><span>Generated products</span><button class="btn" style="padding:3px 8px;font-size:11px">Regenerate all</button></div><div style="overflow:auto;flex:1">'
     for n,s,st,sel in prods:
         mark=f'<span style="color:#4cc38a">{ic("check",13)}</span>' if st=="ok" else f'<span style="color:#f2b441">{ic("warn",13,"#f2b441")}</span>'

@@ -5,8 +5,9 @@ pages=[("map","1 · Map and terrain",["Main","Analysis","Import"]),
 ("plan","3 · Planning and enemy",["Planning","Coas","Enemy"]),
 ("tlp","4 · Troop leading",["Tlp","TaskOrg","FireControl","Products","Rehearsal"]),
 ("sim","5 · Simulation",["Simulation","Umpire","Batch"]),
-("aar","6 · Review and analysis",["Replay","Analytics","Compare","Library"])]
-titles={"Main":"Map workspace","Analysis":"Terrain analysis and routes","Import":"Import terrain data","Orbat":"Order of battle editor","Capabilities":"Capability data tables","Planning":"Plan: graphics, phases, sync matrix","Coas":"Courses of action side by side","Enemy":"Enemy courses of action","Tlp":"Troop leading procedures and mission analysis","TaskOrg":"Task organisation and movement","FireControl":"Fire control: offence and defence","Products":"Generated products","Rehearsal":"Rehearsal: digital sand table","Simulation":"Simulation: real time","Umpire":"Simulation: manual umpire, turn based","Batch":"Monte Carlo batch","Replay":"Replay and after-action review","Analytics":"Run statistics","Compare":"Compare courses of action","Library":"Tactics library and battle drills"}
+("aar","6 · Review and analysis",["Replay","Analytics","Compare","Library"]),
+("dev","7 · Diagnostics (M0)",["Diagnostics","NoGraphics"])]
+titles={"Main":"Map workspace","Analysis":"Terrain analysis and routes","Import":"Import terrain data","Orbat":"Order of battle editor","Capabilities":"Capability data tables","Planning":"Plan: graphics, phases, sync matrix","Coas":"Courses of action side by side","Enemy":"Enemy courses of action","Tlp":"Troop leading procedures and mission analysis","TaskOrg":"Task organisation and movement","FireControl":"Fire control: offence and defence","Products":"Generated products","Rehearsal":"Rehearsal: digital sand table","Simulation":"Simulation: real time","Umpire":"Simulation: manual umpire, turn based","Batch":"Monte Carlo batch","Replay":"Replay and after-action review","Analytics":"Run statistics","Compare":"Compare courses of action","Library":"Tactics library and battle drills","Diagnostics":"Diagnostics dialog and performance overlay","NoGraphics":"Graphics fallbacks"}
 boards={};order=[];notes={}
 for r,(pid,pname,files) in enumerate(pages):
     for i,f in enumerate(files):

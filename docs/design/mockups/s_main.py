@@ -34,7 +34,7 @@ def build():
     L+=sec("Analysis")+"".join(row(a,toggle(False),c) for a,c in [("Slope","Degrees, 3 classes"),("Viewshed","From selected unit"),("Mobility · dismounted","Go / slow-go / no-go"),("Cover and concealment","")])
     L+=sec("Overlays")+row("Plan graphics · COA 1",toggle(True))+row("Enemy situation · most likely",toggle(True))+row("Range rings",toggle(True))
     L+='</div>'
-    L+=f'<div style="border-top:1px solid #2b3543;padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Symbol declutter</span><span style="color:#a3afbf">Auto</span></div><div style="height:4px;background:#2f3a48;border-radius:2px;position:relative"><div style="width:58%;height:100%;background:#f2b441;border-radius:2px"></div></div><div style="font-size:10.5px;color:#7d8a9c;margin-top:6px">Teams merge into squads below 1:15 000, squads into the platoon below 1:30 000.</div></div>'
+    L+=f'<div style="border-top:1px solid #2b3543;padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Symbol declutter</span><span style="color:#a3afbf">Auto</span></div><div style="height:4px;background:#2f3a48;border-radius:2px;position:relative"><div style="width:58%;height:100%;background:#f2b441;border-radius:2px"></div></div><div style="font-size:10.5px;color:#7d8a9c;margin-top:6px">Teams merge into squads below 1:15000, squads into the platoon below 1:30000.</div></div>'
     def cond(icon,title,val,sub,ph=False):
         chip=f'<span class="chip" style="color:#f2b441;border-color:#5a4a20">placeholder</span>' if ph else ''
         return f'<div style="padding:10px 14px;border-bottom:1px solid #232c38;display:flex;gap:10px"><span style="color:#a3afbf;margin-top:1px">{ic(icon,16)}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:#a3afbf">{title}</span>{chip}</div><div style="font-size:13px;font-weight:600;margin-top:2px">{val}</div><div style="font-size:11px;color:#a3afbf;margin-top:1px">{sub}</div></div></div>'
@@ -42,7 +42,7 @@ def build():
     R+=cond("clock","Time","D-day 04:52","BMNT 05:41 · Sunrise 06:12 · EENT 18:07")
     R+=cond("moon","Illumination","Night · 9% lux equivalent","Moon 23%, set 02:10. NVG required.")
     R+=cond("cloud","Weather","Overcast, light rain","7 °C · Wind 270° at 12 km/h")
-    R+=cond("eye","Visibility","1,200 m","Mist in the Kria valley below 235 m")
+    R+=cond("eye","Visibility","1200 m","Mist in the Kria valley below 235 m")
     R+=cond("route","Ground state","Wet, soft","Fields slow-go for wheeled vehicles")
     R+=f'<div style="padding:12px 14px"><div class="lbl" style="margin-bottom:8px">Effects on the model</div>'
     for a,b in [("Detection range, unaided","× 0.35"),("Detection range, with NVG","× 0.70"),("Dismounted speed, cross-country","× 0.85"),("Wheeled speed, fields","× 0.60")]:

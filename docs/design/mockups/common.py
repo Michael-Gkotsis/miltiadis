@@ -28,7 +28,7 @@ a{color:#8cc4ff}a:hover{color:#b9dcff}
 .ib{font:inherit;color:#c9d2de;background:transparent;border:1px solid transparent;border-radius:6px;width:44px;height:44px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ib.on{background:#2c3a4d;border-color:#4a6283;color:#fff}
 .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#a3afbf;font-weight:600}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid #3a4processing;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid #3a4658;white-space:nowrap}
 .ph{display:flex;align-items:center;justify-content:space-between;padding:0 14px;min-height:44px;box-sizing:border-box;border-bottom:1px solid #2b3543;font-weight:600;font-size:13px}
 .ph .ib{margin-right:-10px}
 input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{min-height:44px;box-sizing:border-box}
@@ -108,7 +108,7 @@ def topbar(active,extra=""):
 
 def statusbar(extra=""):
     return f'''<footer style="height:28px;display:flex;align-items:center;gap:18px;padding:0 12px;background:#10151c;border-top:1px solid #2b3543;font-size:11px;color:#a3afbf;flex-shrink:0;white-space:nowrap;overflow:hidden">
-<span class="mono" style="color:#e6eaf0">MGRS 34T FL 48213 73562</span><span class="mono">Elev 287 m</span><span class="mono">Slope 6°</span><span>Scale <span class="mono">1:12 500</span></span><span style="display:inline-flex;align-items:center;gap:4px">{ic("lock",12)}Offline · no network</span><span style="color:#f2b441">Fictional scenario and terrain</span>{extra}<span style="flex:1"></span><span style="display:inline-flex;align-items:center;gap:5px;color:#f2b441">{ic("warn",12,"#f2b441")}38 placeholder values in use</span><span>Terrain: DEM 1 m (imported) + public 30 m</span></footer>'''
+<span class="mono" style="color:#e6eaf0">MGRS 34T FL 48213 73562</span><span class="mono">Elev 287 m</span><span class="mono">Slope 6°</span><span>Scale <span class="mono">1:12500</span></span><span style="display:inline-flex;align-items:center;gap:4px">{ic("lock",12)}Offline · no network</span><span style="color:#f2b441">Fictional scenario and terrain</span>{extra}<span style="flex:1"></span><span style="display:inline-flex;align-items:center;gap:5px;color:#f2b441">{ic("warn",12,"#f2b441")}38 placeholder values in use</span><span>Terrain: DEM 1 m (imported) + public 30 m</span></footer>'''
 
 def timebar(cursor=0.456,label="H−00:08",mode="plan",clock="04:52 · D-day"):
     phases=[("I · Move to ORP",0,.30,"#2a4a7a"),("II · Occupy SBF",.30,.46,"#2c5d6e"),("III · Assault",.46,.70,"#6a3d2a"),("IV · Consolidate",.70,1,"#3f4a2a")]
@@ -151,7 +151,10 @@ def sym(x,y,aff='f',ech='',mod='inf',lab='',s=1.0,sel=False,dim=False):
     else:
         n={'sqd':1,'sec':2,'plt':3}.get(ech,0)
         for i in range(n): o.append(f'<circle cx="{(i-(n-1)/2)*6}" cy="{top-2}" r="2.1" fill="#000"/>')
-    if lab: o.append(f'<text x="{bx+4}" y="4" font-size="10.5" font-weight="600" class="mlbl" fill="#111">{lab}</text>')
+    # A dimmed symbol keeps a full-strength label outside the dimmed group, so the label still meets 4.5:1 on its halo (review U8).
+    lbl_svg=f'<text x="{bx+4}" y="4" font-size="10.5" font-weight="600" class="mlbl" fill="#111">{lab}</text>' if lab else ''
+    if dim and lab: o.append(f'</g><g transform="translate({x},{y}) scale({s})">{lbl_svg}')
+    elif lab: o.append(lbl_svg)
     o.append('</g>'); return ''.join(o)
 
 def pl(points,name,col=FB,dash=""):

@@ -5,7 +5,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 | What | Where | Source here |
 |---|---|---|
 | Design system: tokens, 28 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
-| 20 approved screens on 6 pages | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
+| 20 approved screens on 6 pages, plus 2 M0 screens awaiting approval on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
 
@@ -14,7 +14,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 - Every interactive element is at least 44 by 44 px (`size-target-min`), for mouse and touch alike.
 - The app implements each component on React Aria Components with CSS Modules, reading the same custom properties (`--surface`, `--accent`, ...). The `window.Tactical` bundle in the design system is a reference rendering for review, not app code.
 - Text, including SVG text such as map labels and chart axes, meets WCAG 2.2 AA contrast on its ground: run `mockups/contrast-check.js` after a build and keep it at zero findings (see `design-system/README.md`, Accessibility).
-  Known findings when the check first covered SVG text (10 Dec 2026): the dimmed course-of-action labels on the Courses of action screen (`#111` at 45 % opacity on white, 3.04:1) and the "A2" marker on the Library screen (4.23:1 at 10 px). They are mockup debt to fix before M4 and M14 use those screens; the check stays strict.
+  The two findings from when the check first covered SVG text (dimmed course-of-action labels, Library "A2") were fixed on 10 Dec 2026: dimmed symbols keep full-contrast labels, and anchors use the paper-ink token.
 - Where a mockup is older than the plan of the milestone that builds it, the plan wins. Regenerate such screens at the start of that milestone (review U12).
 - Number format (shared decisions 2.10): ranges, distances, grid references, mils, bearings and scales never use a group separator, in either language (`1500 m`, `1:12500`). The decimal mark follows the language: Greek comma (`0,35`), English point (`0.35`). Other counts follow `Intl` for the language. This replaces the number line in `design-system/README.md`.
 
@@ -24,9 +24,9 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 
 | Surface | Milestone | Status |
 |---|---|---|
-| Diagnostics dialog | M0 | compose from components |
-| Performance overlay | M0 | compose from components (proposed 10 Dec 2026: a developer surface; the owner can ask for a mockup at M0 stop A) |
-| No-graphics message | M0 | compose from components |
+| Diagnostics dialog | M0 | mockup drawn 10 Dec 2026 (`s_diag.py`), awaiting owner approval |
+| Performance overlay | M0 | mockup drawn 10 Dec 2026 (`s_diag.py`), awaiting owner approval |
+| No-graphics message | M0 | mockup drawn 10 Dec 2026 with the software-graphics warning (`s_nogfx.py`), awaiting owner approval |
 | Open-pack dialog at first start | M1 | compose from components |
 | Map sheet import wizard | M1 | mockup needed |
 | Georeference workspace (blocks M1 T35, question A1-6) | M1 | mockup needed |
@@ -62,7 +62,7 @@ python3 docs/design/design-system/build.py
 # (Playwright; React 18 UMD files in $REACT_DIR; DS_OUT overrides the design-system output folder)
 NODE_PATH=$(npm root -g) node docs/design/design-system/render-check.js /tmp/ds-shots
 
-# mockups: terrain data first, then the 20 screens and the canvas index, into mockups/build/
+# mockups: terrain data first, then the 22 screens and the canvas index, into mockups/build/
 python3 docs/design/mockups/terrain.py
 python3 docs/design/mockups/build_all.py
 python3 docs/design/mockups/index.py
