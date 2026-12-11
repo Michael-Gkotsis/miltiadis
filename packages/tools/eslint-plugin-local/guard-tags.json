@@ -1,0 +1,22 @@
+{
+  "$comment": "The one vocabulary of guard tags (test-strategy.md Rule 1, change C1). `local/guard-tag` reads it; the Vitest configuration declares the same names under `test.tags` with strict tags on, and Playwright titles carry them as `@name`. Every test has exactly one guard tag; a modifier tag adds nothing to the count. Changing this file is a comment-tag-level decision of the owner.",
+  "guard": {
+    "fixed": ["format", "security", "determinism", "journey"],
+    "hot": [
+      "detmath",
+      "tiles",
+      "geo",
+      "los",
+      "route",
+      "tick",
+      "adjudicate",
+      "view",
+      "formats",
+      "replay",
+      "batch"
+    ],
+    "exitPattern": "^M\\d{2}-\\d+$",
+    "regressionPattern": "^[1-9]\\d*$"
+  },
+  "modifiers": ["slow", "touch"]
+}

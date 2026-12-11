@@ -34,6 +34,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
 - Set up a new machine or agent environment, or check the pinned Node and pnpm: `bash ci/setup.sh` (`--check` installs nothing).
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
+- Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.
 - CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`; workflows are in `.github/workflows/`.
 - One package's tests: `pnpm --filter @miltiadis/<package> test` (from the first test task).
 - Rust kernels: `pnpm kernels:build` (M00-T11). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.

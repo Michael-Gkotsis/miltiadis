@@ -11,7 +11,7 @@
 
 declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string;
-  export function readdirSync(path: string): string[];
+  export function readdirSync(path: string, options?: { recursive: true }): string[];
   export function existsSync(path: string): boolean;
   export function appendFileSync(path: string, data: string): void;
 }
@@ -25,6 +25,7 @@ declare module 'node:path' {
 
 declare module 'node:url' {
   export function fileURLToPath(url: string | URL): string;
+  export function pathToFileURL(path: string): URL;
 }
 
 declare module 'node:child_process' {

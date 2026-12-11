@@ -86,6 +86,18 @@ const steps = [
     },
   },
   {
+    name: 'lint fixtures (every local rule fails on its fixture as intended)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'lint-fixtures'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f === 'eslint.config.js' ||
+          f.startsWith('packages/tools/eslint-plugin-local/') ||
+          f.startsWith('packages/tools/src/lint/'),
+      ),
+  },
+  {
     name: 'commit messages (commitlint)',
     group: 'static',
     command: ['node', 'ci/commitlint-range.mjs'],

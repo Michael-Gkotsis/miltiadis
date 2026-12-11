@@ -19,3 +19,5 @@ vendor/
 packages/tools/src/ci/fixtures/
 # Markdown is hand-written prose and tables (AGENTS.md, STATUS.md, READMEs): not reformatted by a tool.
 *.md
+# Deliberately bad inputs of the local lint rules (they must fail their rule, not be tidy).
+packages/tools/eslint-plugin-local/fixtures/

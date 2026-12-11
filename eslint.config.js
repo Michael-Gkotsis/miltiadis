@@ -4,8 +4,9 @@
  * @remarks
  * Owns: the order and scope of the lint blocks; the typescript-eslint presets; the type-aware
  * set-up (`projectService` over the same `tsconfig` files that `tsc --build` compiles).
- * Does not own: the local rules (`packages/tools/eslint-plugin-local`, M00-T04 and M00-T05) and the
- * renderer-only blocks (React, M00-T16); each of them adds one block at the marked slot below.
+ * Does not own: the local rules (`packages/tools/eslint-plugin-local`; their blocks and scopes are in its
+ * `config.js`, M00-T04, and M00-T05 adds more) and the renderer-only blocks (React, M00-T16); each of
+ * them adds its blocks at the marked slot below.
  *
  * Every rule is `error` and ESLint runs with `--max-warnings 0` (`ci/check.mjs`); unused
  * suppressions are errors too. Two compilers read the same files: `tsc` (TypeScript 7) compiles,
@@ -16,11 +17,12 @@
  */
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import { localBlocks } from './packages/tools/eslint-plugin-local/config.js';
 
 /** Source files that a `tsconfig.json` of a package compiles; they get the type-aware presets. */
 const typed = ['packages/*/src/**/*.ts'];
 /** Scripts outside every `tsconfig` (CI, configuration): linted without type information. */
-const scripts = ['*.{js,mjs}', 'ci/**/*.{js,mjs}'];
+const scripts = ['*.{js,mjs}', 'ci/**/*.{js,mjs}', 'packages/tools/eslint-plugin-local/**/*.js'];
 
 export default defineConfig([
   {
@@ -41,6 +43,7 @@ export default defineConfig([
     'tools/', // Python delivery tooling
     // Deliberately bad inputs of the self-tests: they must fail, not pass (STD-TEST-15).
     'packages/tools/src/ci/fixtures/',
+    'packages/tools/eslint-plugin-local/fixtures/',
   ]),
 
   {
@@ -80,7 +83,8 @@ export default defineConfig([
   // ---- Slots for later tasks (each adds a block here, in the same commit as its rules) ----
   // M00-T04  `local/*` rules from packages/tools/eslint-plugin-local: package boundaries, the
   //          determinism block (domain, terrain, sim), single-door rules, SQL and security rules,
-  //          the guard-tag rule. Import the plugin, register it as `local`, scope each block with `files`.
+  //          the guard-tag rule. `pnpm tools lint-fixtures` runs the same blocks over the fixtures.
+  ...localBlocks,
   // M00-T05  `local/comment-tags`, `local/module-header`, the TSDoc set of STD-CMT-19 and the
   //          `-- SAFETY:` suppression rule (STD-CMT-13).
   // M00-T16  React hooks and compiler rules for `packages/app/src/renderer/**` (STD-REACT-01).

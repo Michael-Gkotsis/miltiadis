@@ -277,6 +277,13 @@ importers:
       '@miltiadis/terrain':
         specifier: workspace:*
         version: link:../terrain
+    devDependencies:
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)
+      typescript-eslint:
+        specifier: 'catalog:'
+        version: 8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0))
 
 packages:
 
