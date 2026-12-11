@@ -111,8 +111,22 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 9028dac pushed to milestone/m0",
+        "pnpm check: 'check: ok (15 of 15 steps)'",
+        "pnpm tools lint-fixtures: 'ok (15 fixtures, 139 reports as intended, 74 rules and restrictions each failing)'",
+        "pnpm tools docs:check: 'ok (9 rules, 18 failing trees and the passing tree checked)'",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (237 packages); new pins eslint-plugin-jsdoc 65.7.0 (2026-12-04, provenance), @microsoft/tsdoc 0.17.1 and @microsoft/tsdoc-config 0.18.3 (2026-09-29); 33 new packages, no install scripts; audit addendum M00-T05",
+        "CI green on 9028dac: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48733437055 (static linux success 1m23s; static windows success 1m27s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "eslint-plugin-tsdoc not admitted: it pulls minimatch 10.2.6 with GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Replaced by local/tsdoc-syntax over @microsoft/tsdoc (the plugin's own parser).",
+        "Not installed because the plan's table does not list them: STD-CMT-10 (commented-out code, sonarjs) and the STD-CMT-01 comment-form rule; noted in docs/standards/comments.md.",
+        "T06 fills each README's Decisions section. T25 creates the budgets file that local/comment-tags reads for PERF: tags.",
+        "Licences for T27: spdx-exceptions (CC-BY-3.0) and spdx-license-ids (CC0) are data licences in the dev tree."
+      ]
     },
     {
       "id": "M00-T06",
