@@ -178,8 +178,20 @@
         "M00-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 8b0b39e pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; domain project: 5 files, 8 tests passed, no type errors",
+        "Known answers: all 9 rows of crates/kernels-check/vectors/sha256.json (the one vector file, shared with the Rust tests through Vitest provide/inject); a one-character change to the golden row fails the test",
+        "Cross-check (not committed) against Node crypto: 0 mismatches over 429 lengths 0 to 2,996 bytes; TypeScript SHA-256 about 89 MB/s vs Node crypto 1,286 MB/s on a 2.1 GHz Xeon",
+        "CI green on 8b0b39e: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48741667793 (static linux 56 s; unit linux 58 s; static windows incl. unit 1m25s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "compressTs is exported (plan 4.1 and T12 parity need it, though 7.1 does not list it). Error codes hash.finished and hash.compress.range.",
+        "The sha256-ts factory object, the shared vector reader (into domain/testing) and the Node crypto implementation (sha256-node, in tools/main) are left for T12's port suite.",
+        "The known-answer test (41 to 57 ms, includes the 1 MiB FIPS row) carries the slow modifier with its reason."
+      ]
     },
     {
       "id": "M00-T09",
