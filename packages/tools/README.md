@@ -5,7 +5,8 @@ The development tools: lint rules, documentation and CI checks, and later the be
 Node 24 and 26 only. Never shipped with the application.
 
 ## Public interface
-- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `ci-times`.
+- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `ci-times`.
+- `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
 - `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
 
 ## Depends on / must not import
@@ -15,11 +16,12 @@ Node 24 and 26 only. Never shipped with the application.
 ## Invariants
 - Every local lint rule has a fixture that must fail: `pnpm tools lint-fixtures`.
 - Every documentation check has a failing tree: `pnpm tools docs:check`.
+- The kernel module ships only when its imports, exports, instructions, size, ABI version and layout hash match `crates/kernels-wasm/abi.json`: `pnpm kernels:build`.
 - `docs/INDEX.md` is current: `pnpm tools docs:index --check`.
 - Comment tags come from one file, `eslint-plugin-local/tags.json`, for TypeScript and Rust.
 
 ## Test
-`pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.
+`pnpm --filter @miltiadis/tools test` (Vitest: the module checks, spikes S-07 and S-20; needs `pnpm kernels:build` first), `pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.
 
 ## Decisions
 - ADR-0001: the package boundaries; `tools` never imports `app`.

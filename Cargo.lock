@@ -70,6 +70,10 @@ dependencies = [
 [[package]]
 name = "kernels-wasm"
 version = "0.0.0"
+dependencies = [
+ "sk-core",
+ "tk-core",
+]
 
 [[package]]
 name = "libc"

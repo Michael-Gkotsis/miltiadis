@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -17,6 +17,7 @@ import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci
 import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
+import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
@@ -73,6 +74,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     help: 'writes docs/INDEX.md, the generated list of every document [--check]',
     run: (args) => {
       const { output, status } = runDocsIndex(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  'kernels:build': {
+    help: 'builds kernels.wasm, checks it against crates/kernels-wasm/abi.json, generates abi.generated.ts and copies the module into packages/terrain/dist/kernels [--check: the generated file must be current]',
+    run: (args) => {
+      const { output, status } = runKernelsBuild(root, args);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
     },

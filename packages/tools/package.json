@@ -12,6 +12,9 @@
     },
     "./package.json": "./package.json"
   },
+  "scripts": {
+    "test": "vitest run --root ../.. --project tools"
+  },
   "devDependencies": {
     "@microsoft/tsdoc": "catalog:",
     "@microsoft/tsdoc-config": "catalog:",

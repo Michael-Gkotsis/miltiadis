@@ -5,7 +5,7 @@ Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Commands (run from the repository root)
 - Tests: `pnpm --filter @miltiadis/terrain test` (from M00-T12).
-- Kernels: `pnpm kernels:build` (from M00-T11).
+- Kernels: `pnpm kernels:build` builds `dist/kernels/kernels.wasm` and `kernels.json`, and writes `src/kernels/abi.generated.ts`.
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries

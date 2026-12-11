@@ -13,6 +13,7 @@
     "check:changed": "node ci/check.mjs --changed",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "kernels:build": "node packages/tools/src/cli.ts kernels:build",
     "tools": "node packages/tools/src/cli.ts"
   },
   "devDependencies": {

@@ -14,7 +14,7 @@ Web Worker, Node worker thread, utility process. No DOM.
 - The Rust kernels are in `crates/`; this package loads the built module and never reimplements it.
 
 ## Invariants
-- `src/kernels/abi.generated.ts` is generated from `crates/kernels-wasm/abi.json`; never edit it by hand. Proved by the module check of `pnpm kernels:build` (M00-T11).
+- `src/kernels/abi.generated.ts` is generated from `crates/kernels-wasm/abi.json`; never edit it by hand. `pnpm check` runs `pnpm kernels:build --check`, which fails on a stale file and on a module that differs from the ABI.
 - The layout hash is compared before any kernel call (M00-T12 test).
 - Integers and the determinism block, as in `domain`: `pnpm tools lint-fixtures`.
 

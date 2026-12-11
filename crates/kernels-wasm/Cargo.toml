@@ -13,8 +13,10 @@ test = false
 doctest = false
 
 # Only the two kernel crates of this workspace, by path (M0 plan 2.3); kernels-check/tests/workspace.rs
-# fails on any other dependency. T11 adds them with the kernel exports that call them.
+# fails on any other dependency.
 [dependencies]
+tk-core = { path = "../tk-core" }
+sk-core = { path = "../sk-core" }
 
 [lints]
 workspace = true

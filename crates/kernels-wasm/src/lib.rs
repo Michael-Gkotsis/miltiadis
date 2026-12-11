@@ -1,9 +1,9 @@
 //! The kernel WebAssembly module: raw `extern "C"` exports over one shared memory (M0 plan 2.3, 7.3).
 //!
-//! Owns: the export list (`exports.rs`), the one module that turns an offset into a reference
-//! (`mem.rs`, T11), and the Rust-only self-test kernels (`selftest.rs`, T11).
-//! Does not own: the algorithms (`tk-core`, `sk-core`); the build flags and module checks (T11:
-//! `.cargo/config.toml` target flags, `pnpm kernels:build`, `check-module.ts`); the loader (T12).
+//! Owns: the export list (`exports.rs`, listed in `abi.json`), the one module that turns an offset
+//! into a reference (`mem.rs`), and the Rust-only self-test kernels (`selftest.rs`).
+//! Does not own: the algorithms (`tk-core`, `sk-core`); the build flags (`.cargo/config.toml`) and
+//! the module checks (`pnpm kernels:build`, `packages/tools/src/kernels/`); the loader (T12).
 //! Runs in: wasm32-unknown-unknown, one instance per worker on a shared memory. No allocator, no
 //! statics, no imports but the memory (shared decisions 3.4; R4 WASM-04, WASM-13).
 //!
@@ -15,6 +15,8 @@
 #![deny(unsafe_code)]
 
 pub mod exports;
+pub mod mem;
+pub mod selftest;
 
 /// Panics abort (R4 WASM-04): the handler reaches `unreachable`, which JavaScript sees as a
 /// `WebAssembly.RuntimeError`; the worker then reports a kernel fault and uses the TypeScript kernels.

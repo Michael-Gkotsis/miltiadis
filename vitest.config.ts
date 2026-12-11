@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the guard-tag vocabulary as Vitest tags with strict tags on (`test-strategy.md` Rule 1, change
- * C1), one inline project per package that has tests, the set-up file of the engine projects
+ * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11), the set-up file of the engine projects
  * (`installThrowingMath()`, M0 plan 4.3), the type-test mode (STD-TEST-17) and the hand-over of the
  * shared known-answer files to the tests (`test.provide`, read with `inject()`).
  * Does not own: the tag names (`packages/tools/eslint-plugin-local/guard-tags.json`, read below, which
@@ -77,6 +77,14 @@ export default defineConfig({
             include: [`packages/domain/src/${TYPE_TESTS}`],
             tsconfig: 'packages/domain/tsconfig.typecheck.json',
           },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Node-only tools (M00-T11 on): no engine set-up, since tools may use any Node API and `Math`.
+          name: 'tools',
+          include: ['packages/tools/src/**/*.test.ts'],
         },
       },
     ],

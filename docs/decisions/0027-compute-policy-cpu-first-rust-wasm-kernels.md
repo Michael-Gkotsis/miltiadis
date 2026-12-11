@@ -37,7 +37,7 @@ This record supersedes the "TypeScript first" part of [ADR-0014](0014-typescript
 - A Rust upgrade is refused while neither shared-memory build route builds on both systems (shared decisions 6.2).
 
 ### Confirmation
-Present: Clippy and rustfmt checks, the native tests and the "kernel crates have no third-party dependencies" test (M00-T10), run by `pnpm check`. Planned in M0: `check-module.ts` and the known-answer vectors (M00-T11), the loader, self-test and parity tests (M00-T12), and spikes S-07 (the module builds on stable Rust 1.100.1), S-08 (private stacks) and S-20 (mechanical module checks). A spike that takes its fallback gets its own record.
+Present: Clippy and rustfmt checks, the native tests and the "kernel crates have no third-party dependencies" test (M00-T10), run by `pnpm check`; `pnpm kernels:build` with the module checks of `check-module.ts` and spikes S-07 and S-20 as tests (M00-T11). Planned in M0: the loader, self-test and parity tests (M00-T12), and spike S-08 (private stacks). A spike that takes its fallback gets its own record.
 
 ## Pros and Cons of the Options
 ### Rust leaf kernels with TypeScript references

@@ -7,7 +7,7 @@ The Rust kernels of terrain and simulation, built as one WebAssembly module, wit
 ## Public interface
 - `tk-core`: `checksum_u16` (the self-test kernel).
 - `sk-core`: `sha256::compress`.
-- `kernels-wasm`: the exports listed in `abi.json` (M00-T11); the only crate with `unsafe`.
+- `kernels-wasm`: the exports listed in `abi.json` (ABI version 1); the only crate with `unsafe`. Built by `pnpm kernels:build`, which fails when the module's imports, exports, features, size, ABI version or layout hash differ from `abi.json`.
 - `kernels-check`: native tests and known-answer vectors.
 
 ## Depends on / must not import

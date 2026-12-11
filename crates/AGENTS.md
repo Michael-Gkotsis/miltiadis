@@ -6,7 +6,7 @@ Runs in: `tk-core`, `sk-core` and `kernels-wasm` run in the kernel module (wasm3
 ## Commands (run from the repository root)
 - Tests: `cargo test --workspace --locked --offline`.
 - Lint and format: `cargo clippy --workspace --all-targets --locked --offline -- -D warnings`, `cargo fmt --all --check`.
-- Module build: `pnpm kernels:build` (from M00-T11).
+- Module build: `pnpm kernels:build` (cargo build for wasm32, the module checks against `kernels-wasm/abi.json`, the generated `abi.generated.ts`, the copy into `packages/terrain/dist/kernels/`).
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries

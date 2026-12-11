@@ -7,6 +7,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Fixtures: `pnpm tools lint-fixtures`.
 - Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
 - Workflows: `pnpm tools workflow-lint`; supply chain: `pnpm tools supply-chain [--online]`.
+- Kernel module: `pnpm kernels:build [--check]`; tests: `pnpm --filter @miltiadis/tools test` (after `pnpm kernels:build`).
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries

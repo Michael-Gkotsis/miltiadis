@@ -3,7 +3,7 @@
 # A reusable workflow, so the pull-request, full, main, nightly and weekly workflows run the same
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
-#   unit-linux       T07 onward   `pnpm check --group unit`: Vitest on Linux (`pnpm kernels:build` from T11)
+#   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
 #   build-linux      T14 onward   electron-vite build, two unpacked flavours, one artefact
 #   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process

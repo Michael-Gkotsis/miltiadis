@@ -191,6 +191,24 @@ const steps = [
           f.startsWith('ci/tools/'),
       ),
   },
+  // The kernel module (M00-T11; M0 plan 7.9, 11.6): cargo build for wasm32, the module checks against
+  // crates/kernels-wasm/abi.json, the generated abi.generated.ts (`--check`: it must be current) and the
+  // copy into packages/terrain/dist/kernels. In the `unit` group because the Vitest tests read the built
+  // module, and CI's unit job runs it before them; the static Windows job runs both groups.
+  {
+    name: 'kernel module (pnpm kernels:build: wasm32 build, module checks, generated ABI)',
+    group: 'unit',
+    command: ['pnpm', 'kernels:build', '--check'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          rustInput(f) ||
+          f.startsWith('packages/tools/src/kernels/') ||
+          f === 'packages/terrain/src/kernels/abi.generated.ts',
+      ),
+    // Locally the generated file is written, not compared: commit it with the change.
+    localCommand: () => ['pnpm', 'kernels:build'],
+  },
   {
     name: 'cargo test (native, workspace)',
     group: 'static',

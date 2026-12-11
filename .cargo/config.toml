@@ -4,7 +4,7 @@
 # with --locked --offline and the network is never needed. To change a dependency (an owner decision):
 # edit Cargo.toml, run `cargo update` and `cargo vendor --locked vendor/cargo` with the network on, and
 # record the supply-chain checks (docs/security/supply-chain.md, section 5 "Crates (Cargo)").
-# T11 adds the wasm32 target flags of M0 plan 7.3 here.
+# The wasm32 target flags of M0 plan 7.3 are below (M00-T11).
 #
 # Every cargo command under this folder reads this file, `cargo install` too: so cargo-deny and cargo-about
 # are built from a copy of ci/tools/<tool> outside the repository (ci/cargo-tools.sh).
@@ -13,3 +13,30 @@ replace-with = "vendored-sources"
 
 [source.vendored-sources]
 directory = "vendor/cargo"
+
+# The kernel module (M0 plan 7.3, 3.8; R4 WASM-03, WASM-05, WASM-13). Read by `pnpm kernels:build` and
+# by Clippy on wasm32, so both see the same features.
+#   +simd128              one build for every runtime; integer lanes only by policy. Relaxed SIMD stays
+#                         off, and the module check refuses any relaxed-SIMD instruction (WASM-22).
+#   +atomics              only so the module may import a shared memory; the kernels use no atomic
+#                         instruction (the linker's start code does, to initialise the data once).
+#                         Stable rustc warns that the feature is unstable: spike S-07 (M00-T11).
+#   --import-memory, --shared-memory, --max-memory=8388608
+#                         the one import, `env.memory`, shared, at most 128 pages: the spike memory of
+#                         plan 3.8. A memory whose maximum is at or below this one is accepted (R-14).
+#   --export=__stack_pointer, --export=__heap_base
+#                         each worker moves its stack into its own block (WASM-13); the loader checks
+#                         that the linker's data and stack end below 0x100000 (plan 4.4).
+#   -z stack-size=65536   the default stack, used only until a worker sets its own.
+# No `--remap-path-prefix`: cargo passes workspace paths relative to the root and the module has no
+# third-party crate, so no machine path reaches it; `pnpm kernels:build` fails if one does.
+[target.wasm32-unknown-unknown]
+rustflags = [
+  "-C", "target-feature=+simd128,+atomics",
+  "-C", "link-arg=--import-memory",
+  "-C", "link-arg=--shared-memory",
+  "-C", "link-arg=--max-memory=8388608",
+  "-C", "link-arg=--export=__stack_pointer",
+  "-C", "link-arg=--export=__heap_base",
+  "-C", "link-arg=-zstack-size=65536",
+]
