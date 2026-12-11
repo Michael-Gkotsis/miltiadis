@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": ["electron", "electron-vite/node"],
+    "rootDir": ".",
+    "outDir": "../../dist/main",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."],
+  "references": [{ "path": "../ipc-contract" }]
+}

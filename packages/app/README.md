@@ -1,11 +1,15 @@
 # @miltiadis/app
-The Electron application: main, preload, renderer, workers and the utility process (a skeleton at M0).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13; the React shell, IPC and packaging follow in T14, T16 and T17).
 
 ## Runs in
 Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Public interface
-- `@miltiadis/app`: `src/index.ts`, a marker until the shell tasks add the projects (M00-T13 and later).
+- `@miltiadis/app`: `src/index.ts`, a marker; the application is its projects below.
+- `src/main/`: the composition root (`index.ts`), the `app://bundle` scheme and handler (`protocol/`), the window options (`window/`), the lock-down (`security/`), the S-03 probe file (`probe/`) and the spike runner (`spike/`, spike builds only).
+- `src/renderer/`: a placeholder page (`index.html`), the single door for workers (`shared/worker-client`) and the spike pages (`spikes/`, spike builds only). The React shell is M00-T16.
+- `src/ipc-contract/`: what main and renderer share (today the probe pattern of S-03).
+- Commands from the repository root: `pnpm build` (electron-vite, output `packages/app/out/`), `pnpm dev` (runs the built app), `pnpm spike S-01|S-03` (builds with `--mode spike`, runs Electron, merges the record into `docs/spikes/M0-spike-report.<system>.json`), `pnpm tools app:unpacked` (the runnable Linux or Windows folder that CI uploads).
 - The IPC contract and the preload bridge (M00-T14): one frozen object, one function per channel.
 
 ## Depends on / must not import
@@ -18,7 +22,7 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 - No `eval`, `new Function`, `dangerouslySetInnerHTML`, `shell.openExternal` or `sendSync`: `no-eval`, `no-new-func`, `local/no-unsafe-apis`.
 
 ## Test
-`pnpm --filter @miltiadis/app test` and `pnpm test:e2e --project=mouse|touch` from the shell tasks; until then `pnpm check`.
+`pnpm --filter @miltiadis/app test` (unit tests of the handler, the window options and the lock-down); `pnpm test:e2e --project=mouse|touch` from M00-T18.
 
 ## Decisions
 - ADR-0001: the package boundaries; `app` imports the four library packages.

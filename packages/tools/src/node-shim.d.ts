@@ -6,7 +6,8 @@
  * the members that `src/cli.ts` and the command modules call, so `tsc --build` checks them honestly.
  * `WebAssembly`, `TextEncoder` and `TextDecoder` are globals of Node that the `es2024` library does not
  * declare; the kernel build and its tests (M00-T11) use the members below. `node:worker_threads` and
- * `performance` are for the kernel thread tests and spike S-08 (M00-T12).
+ * `performance` are for the kernel thread tests and spike S-08 (M00-T12); `rmSync` and `userInfo` are for
+ * the Electron spike launcher, `cpSync` and `renameSync` for the unpacked-app assembly (M00-T13).
  *
  * REMOVE THIS FILE when `@types/node` is added (it would declare the same modules twice): put
  * `"types": ["node"]` into `packages/tools/tsconfig.json` in the same change.
@@ -21,6 +22,9 @@ declare module 'node:fs' {
   export function existsSync(path: string): boolean;
   export function appendFileSync(path: string, data: string): void;
   export function writeFileSync(path: string, data: string): void;
+  export function cpSync(from: string, to: string, options?: { recursive?: boolean }): void;
+  export function renameSync(from: string, to: string): void;
+  export function rmSync(path: string, options?: { force?: boolean; recursive?: boolean }): void;
 }
 
 declare module 'node:path' {
@@ -70,6 +74,7 @@ declare module 'node:worker_threads' {
 
 declare module 'node:os' {
   export function homedir(): string;
+  export function userInfo(): { uid: number };
 }
 
 declare module 'node:crypto' {

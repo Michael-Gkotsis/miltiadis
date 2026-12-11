@@ -7,11 +7,14 @@
     "outDir": "dist",
     "emitDeclarationOnly": true
   },
-  "include": ["src"],
+  "include": ["src/index.ts"],
   "references": [
     { "path": "../domain" },
     { "path": "../terrain" },
     { "path": "../sim" },
-    { "path": "../symbology" }
+    { "path": "../symbology" },
+    { "path": "src/ipc-contract" },
+    { "path": "src/main" },
+    { "path": "src/renderer" }
   ]
 }

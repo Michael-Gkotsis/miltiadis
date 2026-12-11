@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 and `app:unpacked` by M00-T13).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -14,11 +14,13 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci/ci-times.ts';
+import { assembleUnpacked } from './app/unpacked.ts';
 import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
+import { ELECTRON_SPIKES, runElectronSpike, writeSpikeRecord } from './spikes/electron-spike.ts';
 import { runS08 } from './spikes/s08.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
@@ -88,12 +90,37 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs a spike that needs no Electron and prints its spike-report record; exit 1 unless it passes [S-08: private stacks on Node worker threads]',
+    help: 'runs one spike and prints its spike-report record; exit 1 unless it passes [S-08: private stacks on Node worker threads; S-01, S-03: Electron, merged into docs/spikes/M0-spike-report.<system>.json]',
     run: async (args) => {
-      if (args.length !== 1 || args[0] !== 'S-08') throw new Error('spike takes one id: S-08');
-      const record = await runS08(root);
+      const id = args[0];
+      if (args.length !== 1 || id === undefined)
+        throw new Error('spike takes one id: S-01, S-03 or S-08');
+      if (id === 'S-08') {
+        const record = await runS08(root);
+        console.log(JSON.stringify(record, null, 2));
+        return record.outcome === 'pass' ? 0 : 1;
+      }
+      const known = ELECTRON_SPIKES.find((spike) => spike === id);
+      if (known === undefined) throw new Error('spike takes one id: S-01, S-03 or S-08');
+      const { record, versions } = runElectronSpike(root, known);
+      const file = writeSpikeRecord(root, record, versions);
       console.log(JSON.stringify(record, null, 2));
+      console.log(`spike ${known}: ${record.outcome}; record merged into ${file}`);
       return record.outcome === 'pass' ? 0 : 1;
+    },
+  },
+  'app:unpacked': {
+    help: 'assembles the built application and the Electron runtime into a runnable folder miltiadis-<system>-x64/ [--out <dir>, default packages/app/out/unpacked]; run `pnpm build` first',
+    run: (args) => {
+      const flag = args.indexOf('--out');
+      if (args.length !== 0 && !(args.length === 2 && flag === 0)) {
+        throw new Error('app:unpacked takes only --out <dir>');
+      }
+      const out =
+        flag === 0 ? (args[1] ?? '') : resolve(root, 'packages', 'app', 'out', 'unpacked');
+      const { folder, executable } = assembleUnpacked(root, out);
+      console.log(`app:unpacked: ${folder} (run ${executable})`);
+      return Promise.resolve(0);
     },
   },
   'ci-times': {

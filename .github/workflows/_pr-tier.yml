@@ -4,11 +4,12 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T14 onward   electron-vite build, two unpacked flavours, one artefact
+#   build-linux      T13 onward   electron-vite build, the unpacked app (T17: two flavours, the installer), spikes S-01 and S-03, uploaded as an artefact on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
+#   build-windows    T13 onward   the same build and spikes on Windows (no upload yet)
 #   static-windows is below; it runs `--group unit` after `--group static` (the plan's
-#                    static-and-unit job; its check name stays `static (windows)`); build-windows, smoke-windows (three journeys, goldens) follow build-linux
+#                    static-and-unit job; its check name stays `static (windows)`); smoke-windows (three journeys, goldens) follows build-windows
 #   gates            last         counter gates, test budget, bench table; waits for all the others
 # Rust (T10): `cargo fmt --check`, Clippy (native and wasm32) and `cargo test` are steps of
 # `pnpm check --group static`, so both static jobs run them; each job saves the cargo target cache.
@@ -90,6 +91,147 @@ jobs:
         uses: ./.github/actions/setup
       - name: pnpm check --group unit
         run: pnpm check --group unit
+
+  # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T13): the
+  # electron-vite build and the Electron runtime as a runnable folder, archived with its file modes
+  # and uploaded; spikes S-01 and S-03 run against a spike-mode build of the same sources. T17 replaces
+  # the folder with electron-builder's output and adds the installer. Kernels are not part of the app yet.
+  build-linux:
+    name: build (linux)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Electron runtime libraries and Xvfb (the container has no display).
+      - name: Electron runtime libraries and Xvfb
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get install -y --no-install-recommends $(grep -vE '^\s*(#|$)' ci/apt-packages.txt)
+      - name: Electron cache
+        id: electron
+        run: |
+          echo "version=$(sed -n 's/^  electron: *\([0-9][0-9.]*\).*/\1/p' pnpm-workspace.yaml)" >> "$GITHUB_OUTPUT"
+          echo "electron_config_cache=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
+      - name: Restore the Electron binary
+        id: electron-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/electron-cache
+          key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      - name: Set up
+        uses: ./.github/actions/setup
+      # Electron 45 downloads its binary on first use, not at install; install.js checks the zip
+      # against the SHA-256 list that ships inside the electron package (checksums.json).
+      - name: Electron binary
+        run: node packages/app/node_modules/electron/install.js
+      - name: Save the Electron binary
+        if: steps.electron-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/electron-cache
+          key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      - name: pnpm build
+        run: pnpm build
+      - name: Unpacked app
+        run: pnpm tools app:unpacked --out "$RUNNER_TEMP/app"
+      # The unpacked app starts and keeps running (exit 124 is `timeout` ending it). Root in the
+      # container cannot start Chromium's process sandbox, so this CI launcher passes --no-sandbox,
+      # and the software-GL flag of M0 plan 1.4 row 11.
+      - name: Start check
+        run: |
+          set +e
+          timeout 10 xvfb-run -a "$RUNNER_TEMP/app/miltiadis-linux-x64/miltiadis" --no-sandbox --enable-unsafe-swiftshader
+          status=$?
+          if [ "$status" -ne 124 ]; then echo "the app exited with status $status within 10 s" >&2; exit 1; fi
+      - name: Spike S-01
+        run: pnpm spike S-01
+      - name: Spike S-03
+        run: pnpm spike S-03
+      - name: Archive
+        id: archive
+        run: |
+          name="miltiadis-linux-x64-${GITHUB_SHA::7}"
+          tar -C "$RUNNER_TEMP/app" -czf "$RUNNER_TEMP/$name.tar.gz" miltiadis-linux-x64
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "file=$RUNNER_TEMP/$name.tar.gz" >> "$GITHUB_OUTPUT"
+      - name: Upload the Linux build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.archive.outputs.name }}
+          path: ${{ steps.archive.outputs.file }}
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload the spike record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-report-linux-${{ github.sha }}
+          path: docs/spikes/M0-spike-report.linux.json
+          retention-days: 7
+          if-no-files-found: error
+
+  # The same build and spikes on Windows (M00-T13); the Windows upload and the smoke journeys come with T17 and T18.
+  build-windows:
+    name: build (windows)
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Electron cache
+        id: electron
+        run: |
+          echo "version=$(sed -n 's/^  electron: *\([0-9][0-9.]*\).*/\1/p' pnpm-workspace.yaml)" >> "$GITHUB_OUTPUT"
+          echo "electron_config_cache=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
+      - name: Restore the Electron binary
+        id: electron-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/electron-cache
+          key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: Electron binary
+        run: node packages/app/node_modules/electron/install.js
+      - name: Save the Electron binary
+        if: steps.electron-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/electron-cache
+          key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      - name: pnpm build
+        run: pnpm build
+      - name: Unpacked app
+        run: pnpm tools app:unpacked --out "$RUNNER_TEMP/app"
+      - name: Spike S-01
+        run: pnpm spike S-01
+      - name: Spike S-03
+        run: pnpm spike S-03
+      - name: Upload the spike record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-report-win32-${{ github.sha }}
+          path: docs/spikes/M0-spike-report.win32.json
+          retention-days: 7
+          if-no-files-found: error
 
   static-windows:
     name: static (windows)

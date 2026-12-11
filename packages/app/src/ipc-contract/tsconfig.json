@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "../../dist/ipc-contract",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."]
+}

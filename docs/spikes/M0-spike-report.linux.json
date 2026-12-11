@@ -1,0 +1,52 @@
+{
+  "kind": "spike-report",
+  "schemaVersion": 1,
+  "system": "linux",
+  "commit": "e0d39ecd733bd73d4593346e79157a27f4aaaadc",
+  "runtime": {
+    "electron": "45.6.1",
+    "chromium": "156.0.8078.129",
+    "node": "24.23.0",
+    "v8": "15.6.75.95-electron.3a67486a9f260d90",
+    "sqlite": "3.54.1"
+  },
+  "spikes": [
+    {
+      "id": "S-01",
+      "title": "Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker",
+      "outcome": "pass",
+      "measured": {
+        "windowCrossOriginIsolated": true,
+        "windowSharedArrayBuffer": true,
+        "workerCrossOriginIsolated": true,
+        "workerSharedArrayBuffer": true,
+        "measureUserAgentSpecificMemory": true,
+        "origin": "app://bundle"
+      },
+      "note": "isolated in the window and in a worker with the headers of M0 plan 4.6; no fallback needed"
+    },
+    {
+      "id": "S-03",
+      "title": "Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)",
+      "outcome": "pass",
+      "measured": {
+        "ranges": 200,
+        "rangeBytes": 65536,
+        "fileBytes": 67108864,
+        "p50Ms": 1.96,
+        "p95Ms": 2.84,
+        "maxMs": 7.03,
+        "rangedMbPerS": 29.9,
+        "sequentialMbPerS": 283,
+        "problems": "none",
+        "netFetchHandler.result": "ok",
+        "netFetchHandler.p50Ms": 2.13,
+        "netFetchHandler.p95Ms": 3.72,
+        "registerSource.result": "ok",
+        "registerSource.p50Ms": 1.28,
+        "registerSource.p95Ms": 2.2
+      },
+      "note": "handler path with the file in the system cache, not the disk (plan 4.9)"
+    }
+  ]
+}

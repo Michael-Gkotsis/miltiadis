@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the guard-tag vocabulary as Vitest tags with strict tags on (`test-strategy.md` Rule 1, change
- * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11; `terrain` and `sim` from M00-T12), the set-up file of the engine projects
+ * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11; `terrain` and `sim` from M00-T12; `app` from M00-T13), the set-up file of the engine projects
  * (`installThrowingMath()`, M0 plan 4.3), the type-test mode (STD-TEST-17) and the hand-over of the
  * shared known-answer files and of the built kernel module to the tests (`test.provide`, read with
  * `inject()`).
@@ -106,6 +106,15 @@ export default defineConfig({
           name: 'sim',
           include: ['packages/sim/src/**/*.test.ts'],
           setupFiles: [ENGINE_SETUP],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // The Electron application (M00-T13 on): main-process code that takes its Electron members as
+          // arguments, so it runs in Node with no Electron. No engine set-up: `app` may use any Node API.
+          name: 'app',
+          include: ['packages/app/src/**/*.test.ts'],
         },
       },
       {

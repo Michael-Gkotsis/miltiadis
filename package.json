@@ -9,11 +9,14 @@
     "node": ">=24.23.0"
   },
   "scripts": {
+    "build": "pnpm --filter @miltiadis/app build",
     "check": "node ci/check.mjs",
     "check:changed": "node ci/check.mjs --changed",
+    "dev": "pnpm --filter @miltiadis/app dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "kernels:build": "node packages/tools/src/cli.ts kernels:build",
+    "spike": "node packages/tools/src/cli.ts spike",
     "tools": "node packages/tools/src/cli.ts"
   },
   "devDependencies": {

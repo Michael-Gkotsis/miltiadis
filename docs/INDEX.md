@@ -61,8 +61,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 - [crates (the Rust kernels): instructions for coding agents](../crates/AGENTS.md): The Rust kernels of terrain and simulation, built as one WebAssembly module, with their native tests.
 - [crates](../crates/README.md): The Rust kernels of terrain and simulation, built as one WebAssembly module, with their native tests.
-- [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (a skeleton at M0).
-- [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (a skeleton at M0).
+- [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13).
+- [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13; the React shell, IPC and packaging follow in T14, T16 and T17).
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/sim: instructions for coding agents](../packages/sim/AGENTS.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.

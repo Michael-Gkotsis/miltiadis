@@ -12,10 +12,20 @@
     },
     "./package.json": "./package.json"
   },
+  "scripts": {
+    "build": "electron-vite build",
+    "dev": "electron-vite preview",
+    "test": "vitest run --root ../.. --project app"
+  },
   "dependencies": {
     "@miltiadis/domain": "workspace:*",
     "@miltiadis/terrain": "workspace:*",
     "@miltiadis/sim": "workspace:*",
     "@miltiadis/symbology": "workspace:*"
+  },
+  "devDependencies": {
+    "electron": "catalog:",
+    "electron-vite": "catalog:",
+    "vite": "catalog:"
   }
 }

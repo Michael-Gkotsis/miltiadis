@@ -1,14 +1,16 @@
 # @miltiadis/app: instructions for coding agents
 
-The Electron application: main, preload, renderer, workers and the utility process (a skeleton at M0).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13).
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/app test` (from M00-T13).
+- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes S-01 and S-03: `pnpm spike S-01`, `pnpm spike S-03` (the launcher needs a display; it uses `xvfb-run` when there is none).
 - End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch` (from M00-T18).
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries
+- Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
+- Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
 - Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre, workers and SQLite. FSD only inside `src/renderer/`. No network request of any kind.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
