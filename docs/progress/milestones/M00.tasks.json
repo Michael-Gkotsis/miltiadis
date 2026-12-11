@@ -12,8 +12,22 @@
       "title": "Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons under the `@miltiadis` scope with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` and `pnpm check:changed` skeletons (section 7.9), `ci/setup.sh`; every dependency pinned under the release-age rule with the real pins in the evidence (section 11.3); the root `AGENTS.md` extended per section 9.3",
       "needs": [],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit ce31cad40e5445d6bae4305d69a54d46d3721223 pushed to milestone/m0",
+        "pnpm install --frozen-lockfile: '✓ Lockfile passes supply-chain policies', 'Done in 30ms using pnpm v12.26.0'",
+        "pnpm check (Node 24.23.0): 'ok tools: pinned Node and pnpm', 'ok tsc --build (solution)', 'check: ok (2 of 2 steps)'",
+        "pnpm check:changed: 'check:changed: ok (2 of 2 steps)'",
+        "Pins (release-age rule, 2026-12-11): typescript 7.0.2 (2026-07-08), pnpm 12.26.0 (2026-12-02), Node 24.23.0 (2026-11-30)",
+        "CI: no CI yet (before M00-T02)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported its own model id.",
+        "Plan 11.3 names pnpm 12.28.0, published 2026-12-07; the release-age rule (no exclusions) gives 12.26.0, pinned instead.",
+        "@types/node is not named for T01; tools and app use types: [] until the task that needs Node types adds it.",
+        "ci/setup.sh installs Node only on Linux; Windows CI installs Node through setup-node (T02). apt-packages.txt and images.json are T02 work.",
+        "Package README/AGENTS/CLAUDE files are T05 work."
+      ]
     },
     {
       "id": "M00-T02",

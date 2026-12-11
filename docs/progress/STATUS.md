@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: none
-- Next task: M00-T01
+- Last task done: M00-T01 (workspace skeleton, ce31cad)
+- Next task: M00-T02
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
