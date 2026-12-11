@@ -6,7 +6,8 @@
 # record the supply-chain checks (docs/security/supply-chain.md, section 5 "Crates (Cargo)").
 # T11 adds the wasm32 target flags of M0 plan 7.3 here.
 #
-# `cargo install` reads this file too: tools are installed from outside the repository (ci/setup.sh).
+# Every cargo command under this folder reads this file, `cargo install` too: so cargo-deny and cargo-about
+# are built from a copy of ci/tools/<tool> outside the repository (ci/cargo-tools.sh).
 [source.crates-io]
 replace-with = "vendored-sources"
 

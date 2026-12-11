@@ -105,8 +105,9 @@ Every crate, direct and transitive, comes from `vendor/cargo/` (the committed ou
    line is a security fix you would skip.
 3. Advisories. Clone the RustSec database (`git clone --depth 1 https://github.com/rustsec/advisory-db`),
    read every `crates/<name>/RUSTSEC-*.md` of each locked crate and compare its `[versions]` with the
-   locked version. Record the database commit you read. `cargo deny check advisories` will do the same
-   from a vendored copy once cargo-deny is admitted (below).
+   locked version. Record the database commit you read. `bash ci/cargo-tools.sh advisories` (network on)
+   runs `cargo deny check advisories` for the workspace and the tools' lockfiles; it is the weekly job, and
+   S-18 (M00-T26) adds a vendored copy for offline runs.
 4. Yanked. In the sparse index (`https://index.crates.io/<prefix>/<name>`, one JSON line per version), the
    locked version must have `"yanked": false`.
 5. Checksums. The `checksum` of each `Cargo.lock` entry must equal the index's `cksum` for that version.
@@ -125,17 +126,31 @@ Every crate, direct and transitive, comes from `vendor/cargo/` (the committed ou
    last months; malicious crates are usually removed from crates.io, so a crate that is gone or a version
    that was deleted is itself a stop.
 
-Licences of the vendored crates must be on the STD-DEP-04 list; `cargo about` checks them once it is
-admitted (M00-T27 merges its output into `pnpm tools licences`).
+Licences of the vendored crates must be on the STD-DEP-04 list (plus Zlib, shared decisions 2.10);
+`cargo deny check licenses` enforces it from `deny.toml` in `pnpm check`. cargo-about feeds the licence
+report of M00-T27.
 
-**Tools not yet admitted** (owner decision, 11 Dec 2026). `cargo-deny` 0.22.3 (advisories, bans,
-licences, sources: `deny.toml`) and `cargo-about` 0.9.3 (licence report) are planned (M0 plan 11.4,
-11.5) but not installed: the crate sets they lock carried `serde_json` 1.0.154 with RUSTSEC-2026-0649,
--0650 and -0659 and a yanked `serde` 1.0.229, and the fixed releases were under 7 days old. The follow-up
-of about 16 Dec 2026 admits them with this procedure (the tools' own `Cargo.lock` is checked like ours,
-and they are installed with `cargo install --locked` from outside the repository), writes `deny.toml`,
-adds `cargo deny check` to `pnpm check` and the networked advisory job to `weekly.yml`. Until then, steps
-3 to 7 above are the check, by hand.
+**Cargo tools: cargo-deny 0.22.3 and cargo-about 0.9.3** (admitted 11 Dec 2026, M00-T10). They are not
+installed with `cargo install --locked`, because the lockfiles published with them carry crates with
+advisories. Each has a build manifest and a committed `Cargo.lock` in `ci/tools/<tool>/`: the published
+lockfile with only the fix releases changed. `ci/cargo-tools.sh` copies the folder outside the
+repository (the vendored-source replacement of `.cargo/config.toml` would refuse crates that are not in
+`vendor/cargo`), builds with `cargo build --release --locked` on the pinned toolchain, and keeps the
+binaries under a key of the `ci/tools` files and the toolchain; CI caches them under the same key. The
+crates of these lockfiles are checked with steps 2 to 8 above like ours. They are built and run on Linux
+only: `ring`, which both tools need, ships prebuilt object files that it links on Windows only, and the
+`windows_*` crates ship import libraries that are linked on Windows only; on Linux every object is
+compiled from source, so the rule of step 6 holds. To update a tool: change its pin, copy the new
+published `Cargo.lock`, change only what an advisory or a yank forces, and repeat the checks.
+
+**Exception, 11 Dec 2026 (owner, Michael: "we can for now take their safe versions no matter the 7 day
+rule to avoid blocking m0 and then 7 day recheck them").** The fix releases in the tools' lockfiles are
+admitted although younger than 7 days: `serde_json` 1.0.157 (published 7 Dec 2026) and `serde`,
+`serde_core`, `serde_derive` 1.0.230 (8 Dec 2026). The exception covers only these four; every other
+crate of both lockfiles is at least 7 days old, and every other check of this section was made
+(docs/security/audit-2026-12-11.md, addendum "M00-T10 follow-up"). **Recheck on 15 Dec 2026**, when all
+four are 7 days old: repeat steps 2 to 8 for them (yanked, advisories, owners, incident search) and
+record the result in that addendum.
 
 ## The pnpm settings that enforce it
 
@@ -156,12 +171,15 @@ of `pnpm@12.26.0` (it links the native binary); that package is listed in `revie
 
 - `pnpm check` runs the offline part (lockfile source and integrity, incident list, pnpm settings): no
   network, well under a second. Its cargo steps run with `--locked --offline`, so a crate that is not in
-  `Cargo.lock` and `vendor/cargo/` with matching checksums cannot build.
+  `Cargo.lock` and `vendor/cargo/` with matching checksums cannot build, and on Linux
+  `cargo deny --frozen check bans licenses sources` applies `deny.toml`.
 - `pnpm tools supply-chain --online --list` is the admission check of the task that changes dependencies,
   actions, the image or Node. It prints one line and exits 0 when the network is unreachable
   (`--require-online` makes that a failure).
 - The weekly workflow runs it with `--require-online` as the networked, non-blocking advisory job, so an
-  advisory published after admission shows up within a week. Add a pull-request run of it when the owner
+  advisory published after admission shows up within a week. Its `cargo-advisories` job does the same for
+  crates: `bash ci/cargo-tools.sh advisories` (RustSec and yanked versions, for the workspace and for the
+  lockfiles of cargo-deny and cargo-about). Add a pull-request run of it when the owner
   wants the check to block a merge.
 
 ## Incident list

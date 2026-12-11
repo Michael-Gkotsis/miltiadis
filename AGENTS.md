@@ -38,7 +38,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.
 - CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`; workflows are in `.github/workflows/`.
 - One package's tests: `pnpm --filter @miltiadis/<package> test` (from the first test task).
-- Rust: `pnpm check` runs `cargo fmt`, Clippy (native and wasm32) and `cargo test`, all `--locked --offline` on `vendor/cargo`. Kernels: `pnpm kernels:build` (M00-T11). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.
+- Rust: `pnpm check` runs `cargo fmt`, Clippy (native and wasm32), `cargo deny` (bans, licences, sources; Linux only) and `cargo test`, all `--locked --offline` on `vendor/cargo`. cargo-deny and cargo-about are built from `ci/tools/` by `bash ci/cargo-tools.sh install` (`ci/setup.sh` runs it); run one with `bash ci/cargo-tools.sh run deny <args>`. Kernels: `pnpm kernels:build` (M00-T11). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`. Goldens change only through `pnpm golden:update`, and the pull request says why.
 
 ## Boundaries

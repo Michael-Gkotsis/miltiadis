@@ -4,10 +4,12 @@
 # week, and the supply-chain advisory job. The other weekly-only jobs arrive with the tasks that
 # make them, beside `timing`:
 #   full Stryker on the hot paths, the redundancy report, the 20 slowest tests   T25 onward
-#   the networked `cargo deny` advisories job (S-18)                              T10 follow-up
-#     (about 16 Dec 2026; cargo-deny not admitted yet, owner decision 11 Dec 2026)
 # `supply-chain` is the networked, non-blocking advisory job (S-18) for the npm lockfile, the pinned
 # actions, the Node checksums and the container image (docs/security/supply-chain.md).
+# `cargo-advisories` is its cargo half: `cargo deny check advisories` (RustSec and yanked crates) for
+# the workspace and for the lockfiles of cargo-deny and cargo-about themselves (ci/tools).
+# The Linux jobs install gcc and libc6-dev because the setup action builds cargo-deny and cargo-about
+# when its cache misses (ci/cargo-tools.sh).
 name: weekly
 
 on:
@@ -40,7 +42,7 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils gcc libc6-dev
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,7 +70,7 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils gcc libc6-dev
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,3 +79,29 @@ jobs:
         uses: ./.github/actions/setup
       - name: Advisories, signatures, provenance, install scripts, release age, actions, Node, image
         run: pnpm tools supply-chain --require-online --list | tee -a "$GITHUB_STEP_SUMMARY"
+
+  cargo-advisories:
+    name: cargo advisories (RustSec, yanked; workspace and cargo tools)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils gcc libc6-dev
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: cargo deny check advisories (network)
+        run: bash ci/cargo-tools.sh advisories 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

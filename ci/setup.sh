@@ -9,6 +9,7 @@
 #   Node   .node-version           (installed from nodejs.org, checked against ci/node-checksums.txt)
 #   pnpm   package.json            ("packageManager": "pnpm@x.y.z", installed from the npm registry)
 #   Rust   rust-toolchain.toml     (from M00-T10; rustup itself from ci/rustup-checksums.txt on Linux)
+#   cargo-deny, cargo-about  ci/tools/<tool>/Cargo.toml and Cargo.lock (Linux only; ci/cargo-tools.sh)
 #
 # Usage:
 #   bash ci/setup.sh            install what is missing, then check
@@ -192,6 +193,21 @@ if [ -f "$root/rust-toolchain.toml" ]; then
   have_rust="$(rust_active)"
 fi
 
+# cargo-deny and cargo-about (M00-T10; Linux only) -------------------------
+#
+# Built from ci/tools/<tool>/ with the pinned toolchain by ci/cargo-tools.sh, which also says why they
+# are not `cargo install --locked` and why only Linux builds them. The first build takes a few minutes;
+# CI restores the result from its cache.
+
+if [ -n "${want_rust:-}" ] && [ -d "$root/ci/tools" ]; then
+  if [ "$(uname -s)" = Linux ]; then
+    [ "$check_only" = 1 ] || bash "$root/ci/cargo-tools.sh" install
+    cargo_tools="$(bash "$root/ci/cargo-tools.sh" check)" || exit 1
+  else
+    cargo_tools="cargo-tools: cargo-deny and cargo-about are built and run on Linux only (ci/cargo-tools.sh)"
+  fi
+fi
+
 # Commit hook (runs commitlint, which M00-T02 added) ----------------------
 
 hook="$root/.git/hooks/commit-msg"
@@ -209,6 +225,7 @@ fi
 say "node $(node --version | tr -d '\r')"
 say "pnpm $(pnpm_version)"
 [ -z "${want_rust:-}" ] || say "rustc $have_rust (rustup $(rustup_version))"
+[ -z "${cargo_tools:-}" ] || say "${cargo_tools#cargo-tools: }"
 
 if [ "${#path_additions[@]}" -gt 0 ]; then
   joined="$(IFS=:; echo "${path_additions[*]}")"

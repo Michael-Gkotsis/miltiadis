@@ -13,7 +13,8 @@
  * of the array is the order of the plan's list. A step is a command plus, optionally, a
  * `changed` rule: `true` runs it in the local tier always, a function runs it when it returns
  * true for the changed file list, and no rule leaves it out of the local tier. A step may also give
- * `localCommand`, the command of the local tier (the same tool on the changed files only).
+ * `localCommand`, the command of the local tier (the same tool on the changed files only), and
+ * `platforms`, the systems it runs on when not all of them.
  *
  * The script needs only Node, so it runs before anything else is installed or built.
  */
@@ -32,6 +33,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * @property {true | ((files: readonly string[]) => boolean)} [changed] Local-tier rule; see the file header.
  * @property {(files: readonly string[]) => string[]} [localCommand] The command of the local tier when it
  *   differs from `command` (for example the same tool on the changed files only).
+ * @property {readonly NodeJS.Platform[]} [platforms] The systems the step runs on (`process.platform`
+ *   values); every system when absent. A skipped step is named in the output.
  */
 
 /** @type {readonly Step[]} */
@@ -160,11 +163,34 @@ const steps = [
     ],
     changed: (files) => files.some(rustInput),
   },
-  // PLACEHOLDER (owner decision, 11 Dec 2026): `cargo deny check` (deny.toml) belongs here and the
-  // cargo-about licence report joins `pnpm tools licences` (M0 plan 11.4, 11.5). Neither tool is
-  // admitted yet: the locked crates of cargo-deny 0.22.3 and cargo-about 0.9.3 carried serde_json
-  // advisories whose fixes were under 7 days old. The follow-up of about 16 Dec 2026 adds both
-  // (docs/security/audit-2026-12-11.md, addendum M00-T10).
+  // cargo-deny 0.22.3 with deny.toml (M0 plan 11.4): banned crates, licences, sources, offline. The
+  // advisories need the RustSec database: the weekly workflow reads it from the network (plan 11.6), and
+  // S-18 (T26) adds a vendored copy. Linux only: ci/cargo-tools.sh says why; the check reads the graph of
+  // every target, so one system answers for both.
+  {
+    name: 'cargo deny: bans, licences, sources (offline)',
+    group: 'static',
+    platforms: ['linux'],
+    command: [
+      'bash',
+      'ci/cargo-tools.sh',
+      'run',
+      'deny',
+      '--frozen',
+      'check',
+      'bans',
+      'licenses',
+      'sources',
+    ],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          rustInput(f) ||
+          f === 'deny.toml' ||
+          f === 'ci/cargo-tools.sh' ||
+          f.startsWith('ci/tools/'),
+      ),
+  },
   {
     name: 'cargo test (native, workspace)',
     group: 'static',
@@ -289,6 +315,13 @@ if (unknown.length > 0 || (group !== null && !known.has(group))) {
 }
 
 let selected = group === null ? steps : steps.filter((step) => step.group === group);
+const skipped = selected.filter(
+  (step) => step.platforms !== undefined && !step.platforms.includes(process.platform),
+);
+for (const step of skipped) {
+  console.log(`check: "${step.name}" runs on ${step.platforms?.join(', ')} only; skipped here`);
+}
+selected = selected.filter((step) => !skipped.includes(step));
 const files = localTier ? changedFiles() : null;
 if (localTier) {
   selected = selected.filter((step) => {

@@ -1,0 +1,74 @@
+# cargo-deny 0.22.3 configuration of the cargo workspace (M0 plan 11.4; R4 WASM-40).
+#
+# `pnpm check` runs `cargo deny --frozen check bans licenses sources` (offline, ci/check.mjs) on Linux;
+# the weekly workflow runs `cargo deny check advisories` with the network on (M0 plan 11.6, the
+# networked advisory job of S-18). The tool is built from ci/tools/cargo-deny (ci/cargo-tools.sh);
+# admission: docs/security/audit-2026-12-11.md, addendum "M00-T10 follow-up".
+#
+# A change here changes a gate: it is an owner decision (AGENTS.md).
+
+[graph]
+# Every target, so a crate that only one platform pulls in is still checked. Dev-dependencies are in
+# the graph (the default): every third-party crate of the workspace is a dev-dependency of kernels-check.
+targets = []
+all-features = true
+
+[advisories]
+# RustSec, read from the network by the weekly job. S-18 (M00-T26) adds the vendored database that
+# lets `pnpm check` run this offline. Vulnerabilities, unsound and notice advisories always fail.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Dev-dependencies are checked too (cargo-deny skips them by default): today every third-party crate of
+# the workspace is one.
+include-dev = true
+# STD-DEP-04 plus Zlib (shared decisions 2.10 item 3): the list for shipped code, and for every crate
+# unless an exception below names it. An `OR` expression passes when one of its choices is here.
+allow = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "CC0-1.0", "Zlib"]
+confidence-threshold = 0.93
+# The list is a policy, not an inventory: a licence no crate uses today is not a warning.
+unused-allowed-license = "allow"
+# Development-only licences (shared decisions 2.10 item 3): MPL-2.0, CC-BY-4.0, BlueOak-1.0.0,
+# Python-2.0 and Unicode-3.0. A crate that is never in the shipped module (a dev-dependency of
+# kernels-check) may take one of these, and only by its own entry here, for example
+#   { crate = "name", allow = ["Unicode-3.0"] }
+# No crate needs one today.
+exceptions = []
+# The workspace's own crates are `publish = false` and carry no licence field.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+multiple-versions-include-dev = true
+# Path dependencies between the workspace's own crates have no version; any other wildcard fails.
+wildcards = "deny"
+allow-wildcard-paths = true
+# Shared decisions 3.4 and R4 WASM-04, WASM-13 and WASM-21: no floating-point maths library, no
+# allocator and no JavaScript glue reach the kernels. Every crate is banned wherever it appears.
+deny = [
+  { crate = "libm", reason = "no float maths library in the kernels (WASM-21)" },
+  { crate = "wasm-bindgen", reason = "the raw Wasm interface has no JavaScript glue (shared decisions 3.1)" },
+  { crate = "dlmalloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "wee_alloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "talc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "lol_alloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "buddy-alloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "linked_list_allocator", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "embedded-alloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "static-alloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "mimalloc", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "jemallocator", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "tikv-jemallocator", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "snmalloc-rs", reason = "kernels have no allocator (WASM-04)" },
+  { crate = "rpmalloc", reason = "kernels have no allocator (WASM-04)" },
+]
+
+[sources]
+# Every crate comes from crates.io through vendor/cargo (.cargo/config.toml replaces the registry with
+# that folder, and Cargo.lock still names crates.io as the source). No other registry, no git source.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

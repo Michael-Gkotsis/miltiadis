@@ -11,9 +11,9 @@
 #   gates            last         counter gates, test budget, bench table; waits for all the others
 # Rust (T10): `cargo fmt --check`, Clippy (native and wasm32) and `cargo test` are steps of
 # `pnpm check --group static`, so both static jobs run them; each job saves the cargo target cache.
-# PLACEHOLDER: `cargo deny check` and the cargo-about licence report join the static jobs in the T10
-# follow-up of about 16 Dec 2026 (owner decision 11 Dec 2026: neither tool admitted yet;
-# docs/security/audit-2026-12-11.md, addendum M00-T10).
+# `cargo deny check bans licenses sources` (offline) is a step of the same group on Linux only
+# (ci/cargo-tools.sh says why); the setup action restores cargo-deny and cargo-about from their cache
+# or builds them from ci/tools. The cargo-about licence report joins in T27.
 name: pr-tier
 
 on:

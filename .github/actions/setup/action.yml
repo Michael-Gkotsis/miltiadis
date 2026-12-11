@@ -6,7 +6,7 @@
 # here but saved by the job after its cargo steps ran (outputs below), because a composite action has
 # no step that runs at the end of the job.
 name: setup
-description: Install the pinned Node, pnpm and Rust toolchain with ci/setup.sh, restore the pnpm store, rustup and cargo target caches, run pnpm install --frozen-lockfile.
+description: Install the pinned Node, pnpm, Rust toolchain and (Linux) cargo-deny and cargo-about with ci/setup.sh, restore the pnpm store, rustup, cargo-tools and cargo target caches, run pnpm install --frozen-lockfile.
 
 outputs:
   cargo-target-key:
@@ -56,9 +56,33 @@ runs:
           ${{ steps.rust.outputs.home }}/update-hashes/${{ steps.rust.outputs.channel }}-*
         key: rustup-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
 
+    # cargo-deny and cargo-about (M00-T10), Linux only: ci/setup.sh builds them from ci/tools with
+    # ci/cargo-tools.sh (a few minutes) unless this cache holds the binaries built from the same
+    # ci/tools files and toolchain. Only the binaries are cached, not the build folder.
+    - name: cargo-deny and cargo-about folder
+      id: cargotools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: echo "dir=$(bash ci/cargo-tools.sh dir)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cargo-deny and cargo-about
+      id: cargotools-cache
+      if: runner.os == 'Linux'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cargotools.outputs.dir }}
+        key: cargo-tools-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'ci/tools/**') }}
+
     - name: Pinned tools (ci/setup.sh)
       shell: bash
       run: bash ci/setup.sh
+
+    - name: Save cargo-deny and cargo-about
+      if: runner.os == 'Linux' && steps.cargotools-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cargotools.outputs.dir }}
+        key: cargo-tools-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'ci/tools/**') }}
 
     - name: Save the Rust toolchain
       if: steps.rustup.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
