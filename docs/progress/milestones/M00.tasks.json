@@ -36,8 +36,26 @@
         "M00-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 33a00ab, 6d39210 (CI fixes), 4a93fad (supply-chain audit) pushed to milestone/m0",
+        "pnpm check: 'check: ok (7 of 7 steps)' (pinned tools, format, tsc --build, commitlint range, workflow-lint, tasks-file check, supply-chain)",
+        "pnpm tools workflow-lint: 'workflow-lint: 7 file(s) read, no findings', '9 fixture(s) checked, ok'",
+        "pnpm tools ci-times --runs 10: 'tier p50 49 s against a budget of 600 s: within (1 run(s))'",
+        "CI green on 6d39210: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48723091966 (pr-tier / static (linux) success 29 s; pr-tier / static (windows) success 45 s)",
+        "CI green on 4a93fad: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48724662396 (both systems)",
+        "Pins: prettier 3.10.2 (2026-12-03), @commitlint/cli 21.3.0 (2026-11-28); actions/checkout v7.0.1 3d3c42e5, actions/setup-node v7.2.0 8fccf151, actions/cache v6.1.0 55cc8345; ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "Supply-chain audit (Michael's rule, 11 Dec 2026): 109 locked versions, 0 advisories, 109/109 registry signatures verified, no incident-list hits, all >= 7 days old, action SHAs equal official tags, image digest equals Docker Hub library/ubuntu:22.04, Node 24.23.0 SHASUMS GPG-verified; docs/security/audit-2026-12-11.md"
+      ],
+      "notes": [
+        "Written by subagents on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as they reported (T02 build and the supply-chain audit).",
+        "GitHub runners: 4 CPUs, ~16 GB RAM on both systems (plan 13.2).",
+        "full.yml, main.yml, nightly.yml, weekly.yml parse and pass workflow-lint but have not run on GitHub yet (they register on a PR or on main).",
+        "No YAML library admitted: workflow-lint uses a strict YAML-subset parser (mini-yaml.ts). No @types/node yet: packages/tools/src/node-shim.d.ts stands in.",
+        "Supply-chain check added at the owner's request: pnpm tools supply-chain (offline, in pnpm check) and --online in the weekly workflow; procedure in docs/security/supply-chain.md.",
+        "Michael (11 Dec 2026): CI builds Linux every run. To be added as the build-linux job uploading the app from T13 and the Linux installer from T17.",
+        "Required status checks for the main ruleset now: 'pr-tier / static (linux)', 'pr-tier / static (windows)'."
+      ]
     },
     {
       "id": "M00-T03",
