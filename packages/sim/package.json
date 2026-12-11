@@ -1,0 +1,19 @@
+{
+  "name": "@miltiadis/sim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Simulation engine: the Wasm-backed Hasher adapter and the kernel probe loops.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@miltiadis/domain": "workspace:*",
+    "@miltiadis/terrain": "workspace:*"
+  }
+}

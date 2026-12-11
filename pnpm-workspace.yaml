@@ -1,0 +1,19 @@
+# Workspace, supply-chain hardening and the one dependency catalogue.
+# Plan: docs/plans/M00-foundations.md section 11.3 (settings of STD-DEP-01, exactly).
+packages:
+  - packages/*
+
+# Hardening (STD-DEP-01)
+minimumReleaseAge: 10080 # minutes: a release must be 7 days old (shared decisions 6.1); no exclusions
+blockExoticSubdeps: true # no git or tarball transitive dependencies
+strictDepBuilds: true # an install script that is not allowed below fails the install
+allowBuilds: # the complete list of packages allowed to run install scripts
+  electron: true
+trustPolicy: no-downgrade # refuse a release with weaker provenance than earlier ones
+savePrefix: '' # exact versions, never a range
+
+# One version per dependency across the workspace. Packages write "catalog:".
+# Pins follow the release-age rule: the newest version at least 7 days old on the day
+# the task that adds it was done (M00-T01, 11 Dec 2026). The dates are in the task evidence.
+catalog:
+  typescript: 7.0.2

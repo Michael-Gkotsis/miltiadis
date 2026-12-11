@@ -1,0 +1,18 @@
+{
+  "name": "miltiadis",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Offline, map-based tactical planning, simulation and after-action review tool for the desktop. A planning and analysis aid.",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.23.0"
+  },
+  "scripts": {
+    "check": "node ci/check.mjs",
+    "check:changed": "node ci/check.mjs --changed"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

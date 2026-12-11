@@ -14,9 +14,11 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - `docs/decisions/sources/`: the approved design proposal and amendments PA-1 to PA-10. M00-T06 writes the decision records from them.
 - `docs/design/`: the design system, the mockups and the mockup debt table.
 - `docs/reviews/`: review findings. They are inputs, not decisions; the decisions are in the shared decisions file.
+- Decisions are cited as ADR-nnnn (`docs/decisions/`, from M00-T06); standards are in `docs/standards/`; the index is `docs/INDEX.md` (from M00-T05).
+- The nearest `AGENTS.md` wins. Each package gets its own short file (M00-T05).
 
 ## Session routine
-- Start: read `docs/progress/STATUS.md` and the active tasks file. Run `pnpm check` (from M00-T01 on). If it is red, fixing it comes first.
+- Start: read `docs/progress/STATUS.md` and the active tasks file. Run `pnpm check`. If it is red, fixing it comes first.
 - Work one task at a time, in plan order, with the `milestone-task` skill.
 - A task is done when `pnpm check` is green, the CI run of its pushed commit is green on Windows and Linux,
   and the evidence (commands, results, commit hash, CI run link) is in the tasks file.
@@ -27,6 +29,27 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - A new milestone starts with the `milestone-start` skill, after the owner approved the previous one.
 - Where the plan and the code disagree, report it. Do not pick silently.
 - If you are stuck on a red check you may not weaken, stop, record the blocker in STATUS.md and ask the owner.
+
+## Commands (run from the repository root; later tasks add the rest of section 7.9 of the M0 plan)
+- Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
+- Set up a new machine or agent environment, or check the pinned Node and pnpm: `bash ci/setup.sh` (`--check` installs nothing).
+- One package's tests: `pnpm --filter @miltiadis/<package> test` (from the first test task).
+- Rust kernels: `pnpm kernels:build` (M00-T11). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.
+- Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`. Goldens change only through `pnpm golden:update`, and the pull request says why.
+
+## Boundaries
+- Import direction: domain <- terrain <- sim; domain <- symbology; all four <- app; all but app <- tools.
+- Feature-Sliced Design applies only inside `packages/app/src/renderer/`.
+- `domain`, `terrain`, `sim` use integers, no `Date`, no `Intl`, and only `Math` through `det-math/exact.ts`.
+- Rust: `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`. No allocator, no statics.
+- Files that start with `GENERATED:` are not edited by hand; the header names the generator to run.
+- The application makes no network request of any kind. Do not add code or dependencies that do.
+
+## Done means
+- `pnpm check` is green; new behaviour has a test at the lowest level that can show it.
+- Comments, module headers, READMEs and this file are still true after the change.
+- A kernel change touches the Rust kernel, the TypeScript reference and a vector together.
+- No benchmark regresses by more than 15 %; counter gates are unchanged or explained.
 
 ## Public repository: no real data, ever
 The repository is public (shared decisions 2.10). Everything pushed is published.
@@ -43,11 +66,8 @@ The repository is public (shared decisions 2.10). Everything pushed is published
 - Never force push, never push to `main`, never use `--no-verify`, never bypass a check.
 
 ## Ask the owner first
-- A new dependency (npm or crate), a lockfile change, a golden update, a budget change.
+- A new dependency (npm or crate), a lockfile change, a golden update, a budget change, a new comment tag.
 - A change to a gate: lint configuration, CI workflow, `deny.toml`, licence lists, the `.claude/` hooks or settings.
-- A file-format or schema version change, a new IPC channel, a change to the content security policy or the fuses.
+- A file-format or schema version change, a new IPC channel, a change to the content security policy or the fuses, a new named model assumption.
+- Anything about engagement outcome models or real capability values: that content is the owner's.
 - A change to the look: show it as a mockup first.
-
-## Still to come
-M00-T01 extends this file with the commands, boundaries and "done means" of the M0 plan, section 9.3.
-Keep this file under 80 lines. Each package gets its own short `AGENTS.md`; the nearest one applies.

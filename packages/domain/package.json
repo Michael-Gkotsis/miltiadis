@@ -1,0 +1,15 @@
+{
+  "name": "@miltiadis/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  }
+}

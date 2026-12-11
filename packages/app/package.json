@@ -1,0 +1,21 @@
+{
+  "name": "@miltiadis/app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Electron application: main, preload, renderer, workers and the utility process.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@miltiadis/domain": "workspace:*",
+    "@miltiadis/terrain": "workspace:*",
+    "@miltiadis/sim": "workspace:*",
+    "@miltiadis/symbology": "workspace:*"
+  }
+}

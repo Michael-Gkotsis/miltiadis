@@ -9,3 +9,4 @@ CLAUDE.local.md
 docs/design/design-system/out/
 docs/design/mockups/build/
 __pycache__/
+*.tsbuildinfo

@@ -1,0 +1,21 @@
+# One line ending in every working tree, so byte-stable goldens and hashes agree on Windows and Linux (STD-REPO-06).
+* text=auto eol=lf
+
+# Binary files are never converted or diffed as text. Fixtures are committed from their source bytes (shared decisions 6.4).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.tif binary
+*.tiff binary
+*.woff2 binary
+*.wasm binary
+*.db binary
+*.sqlite binary
+*.bin binary
+*.zip binary
+*.gz binary
+*.xz binary
+*.pdf binary
