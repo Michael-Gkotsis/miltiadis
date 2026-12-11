@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T03 (ESLint on TypeScript 6, compiler pair)
-- Next task: M00-T04; M00-T10 built locally, waiting on the owner's card about cargo-deny and cargo-about (advisories in their crate sets)
+- Last task done: M00-T04 (local ESLint rules with failing fixtures)
+- Next task: M00-T10 (split, see below), then M00-T05; M00-T10 built locally, waiting on the owner's card about cargo-deny and cargo-about (advisories in their crate sets)
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
@@ -39,4 +39,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 11 Dec 2026 (Michael): CI produces a Linux build on every run (app from T13, installer from T17), not only on the full tier
 - 11 Dec 2026 (Michael): every dependency, action, crate, image and tool is checked for compromise before use (docs/security/supply-chain.md); results go in the task evidence
 - 11 Dec 2026 (Michael, card): the ChainDrop incident entry blocks the exact compromised @cacheable versions, not the whole scope
+- 11 Dec 2026 (Michael, card): T10 split. The cargo workspace lands now; cargo-deny 0.22.3 and cargo-about 0.9.3 are added about 16 Dec, when serde_json 1.0.157 and serde 1.0.230 are 7 days old (their locked sets carry serde_json 1.0.154 with RUSTSEC-2026-0649/0650/0659 and a yanked serde 1.0.229)
 - (one line each, with the ADR number)

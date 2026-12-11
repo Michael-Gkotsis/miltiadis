@@ -87,8 +87,22 @@
         "M00-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit e3b7b80 pushed to milestone/m0",
+        "pnpm tools lint-fixtures: 'lint-fixtures: ok (10 fixtures, 97 reports as intended, 50 rules and restrictions each failing)'",
+        "pnpm check: 'check: ok (10 of 10 steps)'",
+        "pnpm tools supply-chain --online --list: ok, 204 locked packages, no advisories; no new package (eslint and typescript-eslint as catalog dev dependencies of @miltiadis/tools)",
+        "CI green on e3b7b80: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48729286654 (static linux success 37 s; static windows success 57 s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Rules: determinism block (13 banned globals, 9 syntax bans incl. ** and Math outside the 12-member allow-list, 3 import bans), local/exact-math-only-in-det-math, local/package-boundaries, local/single-door (6 doors), local/sql-constant-text, local/no-unsafe-apis, local/guard-tag with guard-tags.json.",
+        "Strict Vitest tags: vitest.config.ts waits for Vitest's admission (T07); it must set strictTags and read guard-tags.json. Whether ':' is allowed in a Vitest tag name is to be proved then.",
+        "Lint fixtures run as pnpm tools lint-fixtures (ESLint Linter), not as a Vitest suite.",
+        "T07's installThrowingMath() touches Math in domain/src/testing and will need a file-scoped lint exception: an owner decision (lint configuration).",
+        "The .tsx and e2e parsers are not configured yet (T16, T18)."
+      ]
     },
     {
       "id": "M00-T05",
