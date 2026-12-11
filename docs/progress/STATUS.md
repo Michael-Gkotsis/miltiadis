@@ -3,11 +3,12 @@
 Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
 
 ## Now
-- Milestone: none started (M0 next)
-- Branch: main
+- Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
+- Branch: milestone/m0
 - Last task done: none
 - Next task: M00-T01
-- Blockers: none; M0 waits for Michael's go (CI workflow is built in M00-T02)
+- Blockers: none
+- Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)

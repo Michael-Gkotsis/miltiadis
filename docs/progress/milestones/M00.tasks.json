@@ -3,7 +3,7 @@
   "title": "M0 Foundations: technical plan",
   "plan": "docs/plans/M00-foundations.md",
   "branch": "milestone/m0",
-  "status": "not-started",
+  "status": "in-progress",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -490,5 +490,7 @@
       "evidence": []
     }
   ],
-  "notes": []
+  "notes": [
+    "11 Dec 2026: M0 started on Michael's go. Models (Michael): each task is written by a subagent run with model sonnet (Sonnet 5.5) at effort high, except the Rust/Wasm kernels, simulation core and determinism work and any task Sonnet fails twice, which run on opus (Opus 5.5) at effort high; independent reviews on Fable. Each task's notes record the model and effort its writing subagent ran on, as the subagent reported its own model id."
+  ]
 }
