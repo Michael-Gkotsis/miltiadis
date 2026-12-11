@@ -14,8 +14,8 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - `docs/decisions/sources/`: the approved design proposal and amendments PA-1 to PA-10. M00-T06 writes the decision records from them.
 - `docs/design/`: the design system, the mockups and the mockup debt table.
 - `docs/reviews/`: review findings. They are inputs, not decisions; the decisions are in the shared decisions file.
-- Decisions are cited as ADR-nnnn (`docs/decisions/`, from M00-T06); standards are in `docs/standards/`; the index is `docs/INDEX.md` (from M00-T05).
-- The nearest `AGENTS.md` wins. Each package gets its own short file (M00-T05).
+- Decisions are cited as ADR-nnnn (`docs/decisions/`, from M00-T06); standards are in `docs/standards/` (comments, TypeScript, Rust, review checklist); the index is `docs/INDEX.md` (generated).
+- The nearest `AGENTS.md` wins. Each package and `crates/` has its own short file, with a `README.md` and a `CLAUDE.md` beside it.
 
 ## Session routine
 - Start: read `docs/progress/STATUS.md` and the active tasks file. Run `pnpm check`. If it is red, fixing it comes first.
@@ -33,6 +33,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 ## Commands (run from the repository root; later tasks add the rest of section 7.9 of the M0 plan)
 - Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
 - Set up a new machine or agent environment, or check the pinned Node, pnpm and Rust toolchain: `bash ci/setup.sh` (`--check` installs nothing).
+- Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.
 - CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`; workflows are in `.github/workflows/`.

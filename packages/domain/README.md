@@ -1,0 +1,25 @@
+# @miltiadis/domain
+The domain core shared by every runtime: brands, `Result`, errors, byte helpers, the `Hasher` port, exact `Math` and the schemas of the persisted files.
+
+## Runs in
+Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. No DOM, no Node imports.
+
+## Public interface
+- `@miltiadis/domain`: `src/index.ts`, named exports only (M00-T07 and later fill it).
+- `@miltiadis/domain/testing`: seeded generator, builders, the throwing-`Math` guard (M00-T07).
+- API report `etc/domain.api.md` once spike S-16 shows API Extractor runs on the TypeScript 6 package; until then a generated export list stands in.
+
+## Depends on / must not import
+- Imports Zod only (from M00-T09). It imports no other workspace package and nothing that touches a database, the DOM or Node.
+- Schemas live in `src/schemas/`, a sub-project with `isolatedDeclarations` off (STD-TS-12).
+
+## Invariants
+- State is integer; `Math` is touched only in `src/det-math/exact.ts`. Proved by the determinism block and its fixtures: `pnpm tools lint-fixtures`.
+- Every exported symbol has a TSDoc summary and every file a module header. Proved by `pnpm exec eslint .` (`local/module-header`, `jsdoc/require-jsdoc`).
+- Every schema that reaches a file has a version and a description on each field (M00-T09).
+
+## Test
+`pnpm --filter @miltiadis/domain test` from M00-T07; until then `pnpm check` (lint, fixtures, `tsc --build`).
+
+## Decisions
+The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.

@@ -103,6 +103,20 @@ const steps = [
           f.startsWith('packages/tools/src/lint/'),
       ),
   },
+  {
+    name: 'documentation (README, AGENTS.md and CLAUDE.md files, decision links, dead links, index, Rust comment tags)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'docs:check'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f.endsWith('.md') ||
+          f.endsWith('.rs') ||
+          f.startsWith('packages/tools/src/docs/') ||
+          f.startsWith('packages/tools/eslint-plugin-local/') ||
+          /^packages\/[^/]+\/package\.json$/.test(f),
+      ),
+  },
   // Rust (M00-T10; M0 plan 7.9, 11.4). Every cargo command runs with --locked --offline against
   // vendor/cargo; rust-toolchain.toml selects the pinned compiler. The local tier runs them only when a
   // Rust input changed.

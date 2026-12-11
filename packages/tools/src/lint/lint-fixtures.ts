@@ -4,14 +4,14 @@
  * @remarks
  * Owns: the fixture check of STD-TEST-15 and the exit item "ESLint with every fixture failing as
  * intended" (M0 plan 9.1 and 13). It runs the blocks of `eslint-plugin-local/config.js` (the same
- * array `eslint.config.js` uses) over each file in `eslint-plugin-local/fixtures/` as if the file sat
+ * array `eslint.config.js` uses, with the JSDoc blocks) over each file in `eslint-plugin-local/fixtures/` as if the file sat
  * at the path its first line names, and compares the reports with the markers in the file.
  * Does not own: the rules themselves, or the lint of the real tree (`pnpm exec eslint .`).
  * Runs in: Node 24 and 26 only.
  *
  * A fixture file starts with `// @path <repository path>` (where the linter believes the file is); a
  * further `// @path` line starts another virtual file in the same fixture. A
- * line `// @fails <rule> [message id or fragment]` says that the next code line is reported by that
+ * line `// @fails <rule> [message id or fragment]` (inside a doc comment ` * // @fails ...`) says that the next code line is reported by that
  * rule: for a `local/` rule the second word is the message id; for a core rule it is a fragment of
  * the message (it may be empty). Every code line without a marker must pass: that is how a fixture
  * holds its passing cases. A marker that is not reported, or a report without a marker, fails the
@@ -53,7 +53,7 @@ type RuleEntry = string | readonly [string, ...unknown[]];
 /** A fixture file holds one or more virtual files; each starts at a `// @path` line. */
 export interface Segment {
   readonly path: string;
-  /** The segment text, padded with empty lines so that line numbers are those of the fixture file. */
+  /** The segment text, padded with empty lines so that line numbers are those of the fixture file; marker lines are blank. */
   readonly text: string;
   readonly expectations: Expectation[];
 }
@@ -73,7 +73,7 @@ export function parseFixture(text: string): { segments: Segment[]; problems: str
     const expectations: Expectation[] = [];
     let pending: { rule: string; detail: string }[] = [];
     own.forEach((line, index) => {
-      const marker = /^\s*\/\/ @fails (\S+)(?: (.*))?$/.exec(line);
+      const marker = /^\s*(?:\*\s*)?\/\/ @fails (\S+)(?: (.*))?$/.exec(line);
       if (marker !== null) {
         pending.push({ rule: marker[1] ?? '', detail: (marker[2] ?? '').trim() });
         return;
@@ -84,7 +84,12 @@ export function parseFixture(text: string): { segments: Segment[]; problems: str
     });
     if (pending.length > 0)
       problems.push(`${start.path}: a @fails marker has no code line after it`);
-    return { path: start.path, text: own.join('\n'), expectations };
+    // The marker lines are blanked (inside a doc comment only their ` *` stays), so that they are never the first comment of the linted file (the
+    // module-header rule reads it) and never part of a comment group; line numbers do not move.
+    const linted = own.map((line) =>
+      line.startsWith('// @path ') ? '' : line.replace(/^(\s*\*?)\s*\/\/ @fails .*$/, '$1'),
+    );
+    return { path: start.path, text: linted.join('\n'), expectations };
   });
   return { segments, problems };
 }
@@ -134,16 +139,25 @@ function fixtureFiles(root: string): string[] {
 
 export async function runLintFixtures(root: string): Promise<{ output: string[]; status: number }> {
   const load = (path: string): Promise<unknown> => import(pathToFileURL(join(root, path)).href);
-  const { localBlocks } = (await load(`${PLUGIN_DIR}/config.js`)) as {
+  const { localBlocks, commentBlocks, docBlocks, docFixtureRules } = (await load(
+    `${PLUGIN_DIR}/config.js`,
+  )) as {
     localBlocks: Linter.Config[];
+    commentBlocks: Linter.Config[];
+    docBlocks: Linter.Config[];
+    docFixtureRules: string[];
   };
   const plugin = ((await load(`${PLUGIN_DIR}/index.js`)) as { default: PluginShape }).default;
   const { parser } = (await import('typescript-eslint')) as unknown as { parser: Linter.Parser };
 
-  const config: Linter.Config[] = [
+  // A fixture holds a deliberately failing line, often under a suppression it never uses.
+  const base: Linter.Config[] = [
     { files: ['**/*.ts', '**/*.tsx'], languageOptions: { parser } },
-    ...localBlocks,
+    { linterOptions: { reportUnusedDisableDirectives: 'off' } },
   ];
+  const config = [...base, ...localBlocks];
+  // The comment rules and the JSDoc rules read every comment, so only the fixtures of `comments/` meet them.
+  const commentConfig = [...config, ...commentBlocks, ...docBlocks];
   const linter = new Linter({ cwd: root, configType: 'flat' });
   const failures: string[] = [];
   const covered = new Set<Obligation>();
@@ -156,7 +170,9 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
     const { segments, problems } = parseFixture(text);
     for (const problem of problems) failures.push(`${name}: ${problem}`);
     for (const { path, text: part, expectations } of segments) {
-      const messages = linter.verify(part, config, { filename: join(root, path) });
+      const messages = linter.verify(part, name.startsWith('comments/') ? commentConfig : config, {
+        filename: join(root, path),
+      });
       for (const message of messages) {
         const where = `${name}:${String(message.line)} (${path})`;
         if (message.ruleId === null || message.fatal === true) {
@@ -196,7 +212,10 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
     }
   }
 
-  const required = obligations(localBlocks, plugin);
+  // The local rules and restrictions, plus the third-party JSDoc rules that STD-CMT-19 names. The rest of
+  // that plugin's preset is the plugin's own, not ours to fixture.
+  const required = obligations([...localBlocks, ...commentBlocks], plugin);
+  for (const rule of docFixtureRules) required.add(rule);
   for (const item of [...required].sort()) {
     // A core rule wraps the configured message in its own sentence, so its entries match by inclusion.
     const cut = item.indexOf(': ');

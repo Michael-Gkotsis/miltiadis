@@ -26,3 +26,6 @@ catalog:
   typescript-7: npm:typescript@7.0.2 # M00-T01: published 8 Jul 2026
   eslint: 10.16.0 # M00-T03: published 27 Nov 2026
   typescript-eslint: 8.74.0 # M00-T03: published 23 Nov 2026 (8.75.0 was 3 days old)
+  eslint-plugin-jsdoc: 65.7.0 # M00-T05: published 4 Dec 2026 (65.7.1 and later were under 7 days old)
+  '@microsoft/tsdoc': 0.17.1 # M00-T05: published 29 Sep 2026 (the parser behind eslint-plugin-tsdoc)
+  '@microsoft/tsdoc-config': 0.18.3 # M00-T05: published 29 Sep 2026

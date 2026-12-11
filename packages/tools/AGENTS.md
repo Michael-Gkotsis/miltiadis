@@ -1,0 +1,22 @@
+# @miltiadis/tools: instructions for coding agents
+
+The development tools: lint rules, documentation and CI checks, and later the benchmark harness, the kernel build and the release checks.
+Runs in: Node 24 and 26 only. Never shipped with the application.
+
+## Commands (run from the repository root)
+- Fixtures: `pnpm tools lint-fixtures`.
+- Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
+- Workflows: `pnpm tools workflow-lint`; supply chain: `pnpm tools supply-chain [--online]`.
+- Everything a pull request needs: `pnpm check`.
+
+## Boundaries
+- Never imports `app`. Node only. The lint plugin is plain JavaScript so the configuration loads without a build.
+- Files that start with `GENERATED:` are not edited by hand; the header names the generator.
+
+## Done means
+- `pnpm check` is green; new behaviour has a test at the lowest level that can show it.
+- Comments, the module header, this package's `README.md` and this file are still true after the change.
+- A new rule needs a failing fixture in the same change.
+
+## Ask the owner first
+- A change to a gate threshold or to `budgets.json`; a lint configuration, CI workflow, `deny.toml` or `.claude/` change; any new dependency.

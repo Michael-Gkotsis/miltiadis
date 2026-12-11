@@ -3,6 +3,7 @@
  *
  * @remarks
  * Owns: the symbol library boundary; the library is imported only from this package, from M3.
+ * Does not own: drawing; the app turns symbols into pixels.
  * Runs in: Web Worker.
  *
  * INVARIANT: imports `domain` only.

@@ -1,0 +1,26 @@
+{
+  "comment": "The comment-tag vocabulary of STD-CMT-06 (M0 plan 9.2). `local/comment-tags` and the Rust comment scan (`pnpm tools docs:check`) both read this file. A new tag needs a decision record and the owner's yes (AGENTS.md); write it here and in docs/standards/comments.md in the same change.",
+  "tags": {
+    "INVARIANT": { "text": "The condition, and what relies on it" },
+    "DETERMINISM": { "text": "The rule kept, and the test that proves it" },
+    "PERF": { "text": "The reason for the shape, and `Bench: <budget id>`", "bench": true },
+    "SAFETY": {
+      "text": "Why the cast, assertion, suppression, `unsafe` block or shared-memory access is sound"
+    },
+    "SECURITY": { "text": "The threat and the control" },
+    "THREAD": { "text": "The runtime that owns or may write the data" },
+    "UNITS": { "text": "Layout and units of packed data" },
+    "ASSUMPTION": {
+      "text": "An id from the assumption table",
+      "argument": "^[A-Za-z][A-Za-z0-9._-]*$"
+    },
+    "TODO": { "text": "An issue id", "argument": "^#[0-9]+$" },
+    "GENERATED": {
+      "text": "First line of a generated file: the generator and the source",
+      "firstLineOnly": true
+    }
+  },
+  "forbidden": ["FIXME", "XXX"],
+  "budgets": "packages/tools/src/bench/budgets.json",
+  "benchId": "^[a-z0-9]+(?:\\.[a-z0-9-]+)+$"
+}

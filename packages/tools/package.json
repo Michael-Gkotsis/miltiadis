@@ -13,7 +13,10 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
+    "@microsoft/tsdoc": "catalog:",
+    "@microsoft/tsdoc-config": "catalog:",
     "eslint": "catalog:",
+    "eslint-plugin-jsdoc": "catalog:",
     "typescript-eslint": "catalog:"
   },
   "dependencies": {

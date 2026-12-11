@@ -1,0 +1,20 @@
+# @miltiadis/domain: instructions for coding agents
+
+The domain core shared by every runtime: brands, `Result`, errors, byte helpers, the `Hasher` port, exact `Math` and the schemas of the persisted files.
+Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. No DOM, no Node imports.
+
+## Commands (run from the repository root)
+- Tests: `pnpm --filter @miltiadis/domain test` (from M00-T07).
+- Everything a pull request needs: `pnpm check`.
+
+## Boundaries
+- Imports Zod only. Schemas live in `src/schemas/` (the sub-project without `isolatedDeclarations`). Integers, no `Date`, no `Intl`, `Math` only through `det-math/exact.ts` (the lint block enforces it; do not suppress it).
+- Files that start with `GENERATED:` are not edited by hand; the header names the generator.
+
+## Done means
+- `pnpm check` is green; new behaviour has a test at the lowest level that can show it.
+- Comments, the module header, this package's `README.md` and this file are still true after the change.
+- Runs in every runtime. A change that can alter recorded output needs a golden or parity test.
+
+## Ask the owner first
+- Any schema version change; any new dependency.

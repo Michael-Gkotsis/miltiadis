@@ -2,8 +2,9 @@
  * The lint blocks of the local rules: which rule applies to which files.
  *
  * @remarks
- * Owns: the scoping of the package-boundary, determinism, single-door, SQL, security and guard-tag
- * rules (M0 plan 9.1). `eslint.config.js` spreads `localBlocks`; the fixture check (`pnpm tools
+ * Owns: the scoping of the package-boundary, determinism, single-door, SQL, security, guard-tag,
+ * comment-tag, module-header, suppression and TSDoc rules (`localBlocks`), and of the JSDoc rules of
+ * `eslint-plugin-jsdoc` (`docBlocks`) (M0 plan 9.1, 9.2). `eslint.config.js` spreads `localBlocks`; the fixture check (`pnpm tools
  * lint-fixtures`) runs the same array, so a rule that is registered but scoped wrongly fails its
  * fixture. Every restriction message below is unique: a fixture names it and the check demands one
  * failing fixture for each.
@@ -16,12 +17,26 @@
  *
  * @packageDocumentation
  */
+import jsdoc from 'eslint-plugin-jsdoc';
 import { builtinModules } from 'node:module';
 import plugin from './index.js';
 import { EXACT_MATH_MEMBERS } from './util.js';
 
 const ENGINES = ['packages/{domain,terrain,sim}/src/**/*.ts'];
 const SOURCES = ['packages/**/*.{ts,tsx,js,mjs}'];
+
+/** Files that start with a module header (STD-CMT-05): the engines, `symbology`, entry files and slice indexes. */
+const HEADERED = [
+  'packages/{domain,terrain,sim,symbology}/src/**/*.ts',
+  'packages/*/src/index.ts',
+  'packages/tools/src/cli.ts',
+  'packages/app/src/**/index.ts',
+  'packages/app/src/workers/*.ts',
+  'packages/app/src/main/probe/utility-entry.ts',
+  'packages/app/src/main/storage/worker.ts',
+];
+/** The TypeScript of the packages: where doc comments are TSDoc and JSDoc rules apply. */
+const PACKAGE_TS = ['packages/*/src/**/*.ts'];
 const GLOBAL_OBJECTS = '(?:globalThis|self|window|global)';
 
 /** Globals an engine may not read, with the reason shown to the author. */
@@ -159,5 +174,118 @@ export const localBlocks = [
     name: 'miltiadis/local-guard-tag',
     files: ['packages/*/src/**/*.{test,spec}.{ts,tsx}', 'packages/app/e2e/specs/**/*.ts'],
     rules: { 'local/guard-tag': 'error' },
+  },
+];
+
+/**
+ * The JSDoc rules (STD-CMT-19): `eslint-plugin-jsdoc` with its `recommended-tsdoc-error` set, the
+ * rules STD-CMT-03 asks for, and `require-jsdoc` on exports only.
+ *
+ * `require-param`, `require-returns` and `require-yields` are off on purpose: a tag is written only
+ * when it adds something (STD-CMT-03), so their absence is not a defect; a tag that is written must
+ * have a name and a description (`require-param-description` and the others stay on).
+ */
+export const docBlocks = [
+  {
+    name: 'miltiadis/doc-comments',
+    files: PACKAGE_TS,
+    plugins: { jsdoc },
+    rules: {
+      ...jsdoc.configs['flat/recommended-tsdoc-error'].rules,
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-returns': 'off',
+      'jsdoc/require-yields': 'off',
+      'jsdoc/require-jsdoc': 'off', // set below, for exports only
+      'jsdoc/tag-lines': ['error', 'any', { startLines: null }], // the plan's examples leave a blank line before `@remarks`
+      'jsdoc/informative-docs': 'error',
+      'jsdoc/no-types': 'error',
+    },
+  },
+  {
+    // STD-CMT-02: every exported symbol of the engines and of an entry point or slice index has a summary.
+    name: 'miltiadis/doc-comments-exports',
+    files: ['packages/{domain,terrain,sim,symbology}/src/**/*.ts', 'packages/*/src/**/index.ts'],
+    ignores: ['**/*.{test,spec,bench}.ts', '**/*.d.ts', 'packages/domain/src/schemas/**'],
+    rules: {
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          publicOnly: true,
+          require: {
+            FunctionDeclaration: true,
+            ClassDeclaration: true,
+            ArrowFunctionExpression: true,
+            FunctionExpression: false,
+            MethodDefinition: true,
+          },
+          contexts: ['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'TSEnumDeclaration'],
+        },
+      ],
+    },
+  },
+  {
+    // STD-CMT-19: an engine function that throws says which error it throws.
+    name: 'miltiadis/doc-comments-throws',
+    files: ['packages/{domain,terrain,sim}/src/**/*.ts'],
+    ignores: ['**/*.{test,spec,bench}.ts'],
+    rules: { 'jsdoc/require-throws': 'error' },
+  },
+];
+
+/** The rules of `docBlocks` that must have a failing fixture (STD-TEST-15): the ones STD-CMT-19 names. */
+export const docFixtureRules = [
+  'jsdoc/informative-docs',
+  'jsdoc/no-types',
+  'jsdoc/require-jsdoc',
+  'jsdoc/require-throws',
+  'jsdoc/check-tag-names',
+];
+
+/**
+ * The comment and documentation rules that are ours (STD-CMT-05, -06, -13, -19): comment tags,
+ * module headers, suppressions with a reason, and TSDoc syntax. Kept apart from `localBlocks` because
+ * the fixtures of the older rules are small virtual files without headers; `lint-fixtures` applies
+ * this array and `docBlocks` only to the fixtures in `fixtures/comments/`.
+ */
+export const commentBlocks = [
+  {
+    // STD-CMT-06 (M0 plan 9.2): the anchor-tag vocabulary, in every comment of every source file.
+    name: 'miltiadis/local-comment-tags',
+    files: SOURCES,
+    rules: { 'local/comment-tags': 'error' },
+  },
+
+  {
+    // The fixtures name their own budget file: `budgets.json` arrives with M00-T25.
+    name: 'miltiadis/local-comment-tags-fixtures',
+    files: ['packages/tools/eslint-plugin-local/fixtures/comments/**'],
+    rules: {
+      'local/comment-tags': [
+        'error',
+        { budgets: 'packages/tools/eslint-plugin-local/fixtures/comments/budgets.json' },
+      ],
+    },
+  },
+
+  {
+    // STD-CMT-13: a suppression says why it is safe.
+    name: 'miltiadis/local-suppressions',
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    rules: { 'local/suppression-reason': 'error' },
+  },
+
+  {
+    // STD-CMT-05: a module contract header.
+    name: 'miltiadis/local-module-header',
+    files: HEADERED,
+    ignores: ['**/*.{test,spec,bench}.{ts,tsx}', '**/*.d.ts'],
+    rules: { 'local/module-header': 'error' },
+  },
+
+  {
+    // STD-CMT-01, STD-CMT-19: doc comments are valid TSDoc (tags in `tsdoc.json`).
+    name: 'miltiadis/local-tsdoc',
+    files: PACKAGE_TS,
+    rules: { 'local/tsdoc-syntax': 'error' },
   },
 ];
