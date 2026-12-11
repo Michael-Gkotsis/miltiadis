@@ -192,14 +192,23 @@
         "cargo clippy --workspace --all-targets --locked --offline -- -D warnings: clean; kernels-wasm on wasm32: clean; cargo fmt --all --check: clean",
         "pnpm check: 'check: ok (14 of 14 steps)'",
         "CI green on 7a62045: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48730851083 (static linux success 1m39s; static windows success 1m21s)",
-        "Supply chain: Rust 1.100.1 manifest PGP-verified (key 108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE); rustup 1.29.3 checksum; proptest =1.12.0 tree of 16 crates all >= 7 days, not yanked, checksums match crates.io, no RustSec advisory (advisory-db b6bd079d), build scripts of libc, num-traits, getrandom reviewed; docs/security/audit-2026-12-11.md T10 addendum"
+        "Supply chain: Rust 1.100.1 manifest PGP-verified (key 108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE); rustup 1.29.3 checksum; proptest =1.12.0 tree of 16 crates all >= 7 days, not yanked, checksums match crates.io, no RustSec advisory (advisory-db b6bd079d), build scripts of libc, num-traits, getrandom reviewed; docs/security/audit-2026-12-11.md T10 addendum",
+        "Follow-up commit fcbd619 (cargo-deny 0.22.3 and cargo-about 0.9.3 admitted, deny.toml, cargo deny check) pushed to milestone/m0",
+        "pnpm check: 'check: ok (16 of 16 steps)'; cargo deny --frozen check bans licenses sources: bans ok, licenses ok, sources ok; ci/cargo-tools.sh advisories: advisories ok (workspace and both tool lockfiles)",
+        "CI green on fcbd619: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48738277214 (static linux success 3m08s incl. first tool build; static windows success 1m12s, cargo deny skipped: Linux only)",
+        "Supply chain: 252 crate versions across both tool lockfiles; exception crates serde_json 1.0.157 (2026-12-07) and serde, serde_core, serde_derive 1.0.230 (2026-12-08), published by dtolnay, commits equal upstream tags; url 2.5.9, zstd 0.13.6, zstd-safe 7.4.2 over 7 days old; no advisories on locked versions; audit addendum 'M00-T10 follow-up'"
       ],
       "notes": [
         "Built by subagents on model claude-opus-5-5 (Opus 5.5), effort high, as they reported (Rust work goes to Opus).",
         "Owner decision (Michael, 11 Dec 2026, card 'Split T10, add the tools ~16 Dec'): cargo-deny 0.22.3 and cargo-about 0.9.3 are deferred; their locked sets carry serde_json 1.0.154 (RUSTSEC-2026-0649, -0650, -0659) and yanked serde 1.0.229, and the fixes are under 7 days old. FOLLOW-UP about 16 Dec: admit both, write deny.toml, replace the PLACEHOLDER in ci/check.mjs with cargo deny check, add the weekly advisory job; cargo-about feeds T27.",
         "Lowered for the release-age rule: rand 0.10.4, getrandom 0.4.3 (r-efi 6.0.0), cpufeatures 0.3.1.",
         "cargo test runs in the static group until T11 adds kernels:build (plan 7.9 order). The Linux container adds gcc and libc6-dev (a linker). Windows uses the runner image's rustup 1.29.3.",
-        "vectors/sha256.json was created here because the native tests need it (plan lists it in T08)."
+        "vectors/sha256.json was created here because the native tests need it (plan lists it in T08).",
+        "Follow-up built by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "Owner exception (Michael, 11 Dec 2026, in words): the fixed serde_json 1.0.157 and serde 1.0.230 are admitted under 7 days old to avoid blocking M0; 7-day recheck scheduled for 15 Dec 2026.",
+        "Tools are built from ci/tools/<tool>/Cargo.lock (published lockfile with only the fix releases changed), outside the repo's vendored source, and cached in CI.",
+        "cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows); owner asked on a card, 11 Dec. deny.toml sets include-dev = true, without which the licence check skipped all our (dev-only) crates.",
+        "about.toml and the licence report are T27."
       ]
     },
     {
