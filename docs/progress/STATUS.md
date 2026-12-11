@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T05 (comment standard, docs checks, package READMEs)
-- Next task: M00-T06 (then T07, T11, T13, T31 as their needs allow)
+- Last task done: M00-T06 (decision records ADR-0001 to ADR-0031)
+- Next task: cargo-deny and cargo-about admission (owner's exception), then M00-T07
 - Follow-up about 16 Dec: admit cargo-deny and cargo-about into M00-T10 (owner's split decision; serde_json 1.0.157 is 7 days old on 14 Dec, serde 1.0.230 on 15 Dec)
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.

@@ -135,8 +135,18 @@
         "M00-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 7b864b0 (ADR-0001 to ADR-0031, README decision sections, index) and d5fe0ec (wording) pushed to milestone/m0",
+        "pnpm tools docs:index: 'wrote docs/INDEX.md (295 files read)'; pnpm tools docs:check: 'ok (9 rules, 18 failing trees and the passing tree checked)'",
+        "pnpm check: 'check: ok (15 of 15 steps)'",
+        "CI green on d5fe0ec: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48734873454 (static linux success 1m20s; static windows success 1m28s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "ADR-0031 holds the pins up to T10 and the owner's decisions of 11 Dec. Accepted records are not edited, so pins admitted after T06 are collected in a successor record at T30 (orchestrator's decision under the never-edit rule).",
+        "ADR-0003 records that the plan's 12-member Math allow-list, the ** ban and Threefry take precedence over DR-3's wording. ADR-0014 is partly superseded by ADR-0027."
+      ]
     },
     {
       "id": "M00-T07",
