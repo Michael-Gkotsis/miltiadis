@@ -5,7 +5,7 @@ The simulation engine: the Wasm-backed `Hasher` and the kernel probe loops at M0
 Web Worker, Node worker thread, utility process. No DOM.
 
 ## Public interface
-- `@miltiadis/sim`: `src/index.ts`.
+- `@miltiadis/sim`: `src/index.ts`: `createWasmHasherFactory(k)`, the `sha256-wasm` `Hasher` over an attached kernel instance.
 - `@miltiadis/sim/probe-loops`: the four measurement loops of the hardware probe (M00-T22).
 - API report `etc/sim.api.md` once spike S-16 shows API Extractor runs; until then a generated export list stands in.
 
@@ -14,12 +14,12 @@ Web Worker, Node worker thread, utility process. No DOM.
 - No `node:*`, no `proj4`, no timers or clocks: the host passes in what the engine needs.
 
 ## Invariants
-- The same seed gives the same digest on every runtime and system. Proved by the golden and parity tests (M00-T12, M8).
+- The same seed gives the same digest on every runtime and system. Proved by the golden row of the `Hasher` port suite (`sha256-wasm.test.ts`), the parity test `sha256.parity.test.ts`, and from M8 the run goldens.
 - Every sort key is total and ends in a stable id. Proved by one parity case with deliberate ties.
 - Integers and the determinism block: `pnpm tools lint-fixtures`.
 
 ## Test
-`pnpm --filter @miltiadis/sim test` from M00-T12; until then `pnpm check`.
+`pnpm --filter @miltiadis/sim test` (the Vitest project `sim`, with the throwing-`Math` guard). The tests read the built module: run `pnpm kernels:build` first (`pnpm check` does).
 
 ## Decisions
 - ADR-0001: the package boundaries; `sim` imports `domain` and `terrain`.

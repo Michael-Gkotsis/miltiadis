@@ -12,6 +12,9 @@
     },
     "./package.json": "./package.json"
   },
+  "scripts": {
+    "test": "vitest run --root ../.. --project sim"
+  },
   "dependencies": {
     "@miltiadis/domain": "workspace:*",
     "@miltiadis/terrain": "workspace:*"

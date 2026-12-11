@@ -22,7 +22,7 @@ export { assertNever } from './core/assert-never.ts';
 export { assertLittleEndian } from './bytes/endian.ts';
 export { fromHex, toHex } from './bytes/hex.ts';
 export type { CompressFn, Hasher, HasherFactory } from './hash/hasher.ts';
-export { compressTs, createSha256, sha256 } from './hash/sha256.ts';
+export { compressTs, createSha256, sha256, sha256TsFactory } from './hash/sha256.ts';
 export {
   abs,
   ceil,

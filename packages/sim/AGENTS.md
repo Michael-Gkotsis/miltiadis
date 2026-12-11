@@ -4,7 +4,7 @@ The simulation engine: the Wasm-backed `Hasher` and the kernel probe loops at M0
 Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/sim test` (from M00-T12).
+- Tests: `pnpm --filter @miltiadis/sim test` (needs the built module: `pnpm kernels:build`).
 - Benchmarks: `pnpm bench sim` (from M00-T25).
 - Everything a pull request needs: `pnpm check`.
 

@@ -8,22 +8,24 @@
  * kernel `sk_core::sha256::compress` (`crates/sk-core/src/sha256.rs`, exported as
  * `sk_sha256_compress`).
  * Does not own: the `Hasher` port (`hasher.ts`); the Wasm adapter, which passes its own compression
- * function to `createSha256` (`sim`, M00-T12); the Node `crypto` adapter (`tools`, main process).
+ * function to `createSha256` (`sim/src/digest/sha256-wasm.ts`); the Node `crypto` adapter
+ * (`tools/src/hash/sha256-node.ts`, and the app's main process).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * DETERMINISM: integer-only. Additions wrap by `(a + b) | 0` (every sum of up to five 32-bit words is
  * exact in a double before the wrap); rotations stay inside 32 bits (WASM-23); message words are read
  * big-endian with explicit shifts, never through a typed-array view of another width (SIM-DET-08).
- * Test: `sha256.test.ts` checks every row of the shared vector file
+ * Test: `sha256.test.ts` runs the `Hasher` port suite (`checkHasherContract` of
+ * `@miltiadis/domain/testing`): every row of the shared vector file
  * `crates/kernels-check/vectors/sha256.json`, which `cargo test` reads for the Rust kernel too, and the
- * split law of the streaming hasher. Parity with the Wasm export: `sha256.parity.test.ts` (M00-T12).
+ * split law of the streaming hasher. Parity with the Wasm export: `sim/src/digest/sha256.parity.test.ts`.
  *
  * @see docs/plans/M00-foundations.md sections 4.1, 7.1 and 10.3
  * @see ADR-0031 for SHA-256 behind the `Hasher` port
  */
 import { InvariantError } from '../core/errors.ts';
 import { min, trunc } from '../det-math/exact.ts';
-import type { CompressFn, Hasher } from './hasher.ts';
+import type { CompressFn, Hasher, HasherFactory } from './hasher.ts';
 
 /** Bytes in one block. */
 const BLOCK_BYTES = 64;
@@ -309,3 +311,10 @@ export function createSha256(compress: CompressFn = compressTs): Hasher {
 export function sha256(bytes: Uint8Array): Uint8Array {
   return createSha256().update(bytes).digest();
 }
+
+/** The factory of the TypeScript reference hasher, `sha256-ts`, for code that takes a `HasherFactory`. */
+export const sha256TsFactory: HasherFactory = {
+  id: 'sha256-ts',
+  /** A new TypeScript reference hasher. */
+  create: () => createSha256(),
+};

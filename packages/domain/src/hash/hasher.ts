@@ -5,7 +5,7 @@
  * Owns: the `Hasher` and `HasherFactory` interfaces and `CompressFn`, the shape of a SHA-256 block
  * compression function that `createSha256` takes as a parameter.
  * Does not own: the implementations. The TypeScript reference is `sha256.ts` here; the Rust/Wasm
- * adapter (`sha256-wasm`) is in `sim` (M00-T12); the Node `crypto` adapter (`sha256-node`) is in
+ * adapter (`sha256-wasm`) is in `sim/src/digest/`; the Node `crypto` adapter (`sha256-node`) is in
  * `tools` and the main process, which may import Node.
  * Runs in: every runtime. No DOM, no Node imports.
  *

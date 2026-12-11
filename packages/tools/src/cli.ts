@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -19,6 +19,7 @@ import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
+import { runS08 } from './spikes/s08.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -84,6 +85,15 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const { output, status } = runKernelsBuild(root, args);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
+    },
+  },
+  spike: {
+    help: 'runs a spike that needs no Electron and prints its spike-report record; exit 1 unless it passes [S-08: private stacks on Node worker threads]',
+    run: async (args) => {
+      if (args.length !== 1 || args[0] !== 'S-08') throw new Error('spike takes one id: S-08');
+      const record = await runS08(root);
+      console.log(JSON.stringify(record, null, 2));
+      return record.outcome === 'pass' ? 0 : 1;
     },
   },
   'ci-times': {

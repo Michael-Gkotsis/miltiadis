@@ -3,9 +3,10 @@
  *
  * @remarks
  * Owns: the guard-tag vocabulary as Vitest tags with strict tags on (`test-strategy.md` Rule 1, change
- * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11), the set-up file of the engine projects
+ * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11; `terrain` and `sim` from M00-T12), the set-up file of the engine projects
  * (`installThrowingMath()`, M0 plan 4.3), the type-test mode (STD-TEST-17) and the hand-over of the
- * shared known-answer files to the tests (`test.provide`, read with `inject()`).
+ * shared known-answer files and of the built kernel module to the tests (`test.provide`, read with
+ * `inject()`).
  * Does not own: the tag names (`packages/tools/eslint-plugin-local/guard-tags.json`, read below, which
  * `local/guard-tag` reads too); the test budget and its gate (`tests/budget.json`, M00-T25).
  * Runs in: Node 24 and 26 only (Vitest's main process).
@@ -22,7 +23,7 @@
  * file reads each one and provides its text; the files are rerun triggers, so `vitest run --changed`
  * reruns everything when a vector changes.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 /** The shape of `guard-tags.json` that this file reads. */
@@ -54,6 +55,18 @@ const VECTORS = 'crates/kernels-check/vectors';
 const vectorText = (file: string): string =>
   readFileSync(new URL(`${VECTORS}/${file}`, import.meta.url), 'utf8');
 
+/** The kernel module that `pnpm kernels:build` writes (M00-T11); `pnpm check` builds it before Vitest. */
+const KERNELS_WASM = 'packages/terrain/dist/kernels/kernels.wasm';
+
+/**
+ * The kernel module as lower-case hex, for the engine tests, which import no Node module; empty
+ * when the module is not built (those tests then fail and say to run `pnpm kernels:build`).
+ */
+const kernelsWasmHex = (): string => {
+  const url = new URL(KERNELS_WASM, import.meta.url);
+  return existsSync(url) ? Buffer.from(readFileSync(url)).toString('hex') : '';
+};
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -62,8 +75,8 @@ export default defineConfig({
     tags,
     strictTags: true,
     retry: 0,
-    provide: { katSha256Text: vectorText('sha256.json') },
-    forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`],
+    provide: { katSha256Text: vectorText('sha256.json'), kernelsWasmHex: kernelsWasmHex() },
+    forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`, KERNELS_WASM],
     projects: [
       {
         extends: true,
@@ -77,6 +90,22 @@ export default defineConfig({
             include: [`packages/domain/src/${TYPE_TESTS}`],
             tsconfig: 'packages/domain/tsconfig.typecheck.json',
           },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'terrain',
+          include: ['packages/terrain/src/**/*.test.ts'],
+          setupFiles: [ENGINE_SETUP],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'sim',
+          include: ['packages/sim/src/**/*.test.ts'],
+          setupFiles: [ENGINE_SETUP],
         },
       },
       {

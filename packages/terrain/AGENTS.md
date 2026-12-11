@@ -4,7 +4,7 @@ The terrain engine: the kernel module loader, the spike memory layout and the ke
 Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/terrain test` (from M00-T12).
+- Tests: `pnpm --filter @miltiadis/terrain test` (needs the built module: `pnpm kernels:build`). Spike S-08: `pnpm tools spike S-08`.
 - Kernels: `pnpm kernels:build` builds `dist/kernels/kernels.wasm` and `kernels.json`, and writes `src/kernels/abi.generated.ts`.
 - Everything a pull request needs: `pnpm check`.
 

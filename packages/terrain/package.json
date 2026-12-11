@@ -10,7 +10,18 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./kernels": {
+      "types": "./src/kernels/index.ts",
+      "default": "./src/kernels/index.ts"
+    },
+    "./testing": {
+      "types": "./src/testing/index.ts",
+      "default": "./src/testing/index.ts"
+    },
     "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. --project terrain"
   },
   "dependencies": {
     "@miltiadis/domain": "workspace:*"

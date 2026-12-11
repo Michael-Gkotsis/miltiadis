@@ -231,6 +231,23 @@ const steps = [
         : ['pnpm', 'exec', 'vitest', 'run', '--changed', base];
     },
   },
+  // Spike S-08 on Node worker threads (M00-T12; M0 plan 10.4, risk R-03): 3 threads x 10,000 stack
+  // probes at depth 24 on private stacks, and the shared-stack control run; about 3 s. In the `unit`
+  // group, after the kernel build, so both systems run it; it prints the spike-report record. After M0
+  // it becomes a platform canary (test-strategy C7, M00-T30).
+  {
+    name: 'spike S-08 (private Wasm stacks on Node worker threads)',
+    group: 'unit',
+    command: ['pnpm', 'tools', 'spike', 'S-08'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          rustInput(f) ||
+          f.startsWith('packages/terrain/src/kernels/') ||
+          f.startsWith('packages/tools/src/kernels/kernel-thread') ||
+          f.startsWith('packages/tools/src/spikes/'),
+      ),
+  },
   {
     name: 'commit messages (commitlint)',
     group: 'static',
