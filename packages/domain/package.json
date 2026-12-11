@@ -19,6 +19,9 @@
   "scripts": {
     "test": "vitest run --root ../.. --project domain"
   },
+  "dependencies": {
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "vitest": "catalog:"
   }

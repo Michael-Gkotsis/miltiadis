@@ -7,5 +7,6 @@
     "emitDeclarationOnly": false,
     "noEmit": true,
     "isolatedDeclarations": false
-  }
+  },
+  "exclude": []
 }

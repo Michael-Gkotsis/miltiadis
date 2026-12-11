@@ -33,3 +33,5 @@ catalog:
   # required peer of Vitest; 8.4.2 (the plan's table) was 3 days old, so 8.4.1 is the newest at 7 days.
   vitest: 5.1.2 # M00-T07: published 25 Nov 2026
   vite: 8.4.1 # M00-T07: published 2 Dec 2026 (Vitest's required peer; 8.4.2 of 8 Dec was under 7 days old)
+  # The one run-time dependency of `domain` (M00-T09; build plan versions table: Zod 4.6.7).
+  zod: 4.6.7 # M00-T09: published 12 Oct 2026, provenance, no dependencies, no install script

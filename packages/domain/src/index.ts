@@ -2,11 +2,11 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors, byte helpers, the `Hasher` port, the exact-`Math` module and the schemas of the persisted files (the schemas arrive with M00-T09).
+ * Owns: brands, `Result`, errors, byte helpers, the `Hasher` port, the exact-`Math` module, the `Settings` port and the schemas of the persisted files.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
- * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency (from M00-T09).
+ * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.
  *
  * @see docs/plans/M00-foundations.md sections 2.2 and 7.1
  *
@@ -37,3 +37,12 @@ export {
   sqrt,
   trunc,
 } from './det-math/exact.ts';
+export type { Settings, SettingsError } from './ports/settings.ts';
+export { SettingDefaults, SettingSchemas } from './schemas/settings.ts';
+export type { SettingKey, SettingValue } from './schemas/settings.ts';
+export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
+export { GpuProbe, HardwareProfile } from './schemas/hardware-profile.ts';
+export { BenchResult, BudgetFile, PerfBudget } from './schemas/bench.ts';
+export { BuildManifest } from './schemas/build-manifest.ts';
+export { DiagnosticEvent, DiagnosticRecord } from './schemas/diagnostics.ts';
+export { SpikeReport } from './schemas/spike-report.ts';

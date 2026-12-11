@@ -1,0 +1,26 @@
+import { expectTypeOf, test } from 'vitest';
+import type { Result } from '../core/result.ts';
+import type { Settings, SettingsError } from './settings.ts';
+import type { SettingKey, SettingValue } from '../schemas/settings.ts';
+
+test('SettingValue and the Settings port follow the key', { tags: ['format'] }, () => {
+  expectTypeOf<SettingValue<'ui.locale'>>().toEqualTypeOf<'en' | 'el'>();
+  expectTypeOf<SettingValue<'dev.overlay.visible'>>().toEqualTypeOf<boolean>();
+  expectTypeOf<SettingValue<'window.bounds'>>().toEqualTypeOf<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    maximised: boolean;
+  }>();
+  expectTypeOf<SettingKey>().toEqualTypeOf<'ui.locale' | 'dev.overlay.visible' | 'window.bounds'>();
+
+  expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');
+  expectTypeOf<ReturnType<Settings['get']>>().toEqualTypeOf<
+    Promise<Result<SettingValue<SettingKey>, SettingsError>>
+  >();
+  // @ts-expect-error 'fr' is not a locale
+  expectTypeOf<Settings['set']>().toBeCallableWith('ui.locale', 'fr');
+  // @ts-expect-error a boolean setting takes no text
+  expectTypeOf<Settings['set']>().toBeCallableWith('dev.overlay.visible', 'yes');
+});

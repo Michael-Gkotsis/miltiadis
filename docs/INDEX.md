@@ -147,3 +147,16 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [SKILL.md](../.claude/skills/milestone-close/SKILL.md): Close a milestone or reach a review stop: verify every exit item with evidence, get an independent review, run the demo, open and merge the PR once checks pass, then stop for...
 - [SKILL.md](../.claude/skills/milestone-start/SKILL.md): Start the next milestone of the tactical planning tool.
 - [SKILL.md](../.claude/skills/milestone-task/SKILL.md): Do the next task of the active milestone end to end, from reading its plan section to a pushed commit with evidence.
+
+## Other documents
+
+- [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
+- [Format: budget file (version 1)](formats/budget-file.md): The list of performance budgets: what is measured, the limit, and how the gate compares a result with it.
+- [Format: build manifest (version 1)](formats/build-manifest.md): What a build is made of: application version and commit, tool versions, the digests of both lockfiles, the Wasm kernel module and the Electron fuses.
+- [Format: catalogue database](formats/catalogue-database.md): The one SQLite file that indexes the person's documents and holds the few records that have no file of their own (such as settings and recent files).
+- [Format: diagnostics record (version 1)](formats/diagnostics-record.md): One line of the application's own log: a time, a level, the part of the application, one event from a closed list, and a few small facts about it.
+- [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
+- [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
+- [Format: spike memory layout (binary)](formats/spike-memory-layout.md): The layout of the one shared WebAssembly.Memory that the M0 spikes use: a fixed 8 MiB (128 pages of 64 KiB), with a control header, eight private worker blocks and a test region.
+- [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
