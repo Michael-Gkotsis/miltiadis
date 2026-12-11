@@ -64,8 +64,21 @@
         "M00-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 4c9bc4a (ESLint flat config, compiler pair) and cadbdef (incident list narrowed on the owner's decision) pushed to milestone/m0",
+        "pnpm check: 'check: ok (9 of 9 steps)' (adds eslint --max-warnings 0 and compiler-pair)",
+        "pnpm tools compiler-pair: 'compiler-pair: ok (12 diagnostic lines, identical in TypeScript 7 and 6)' (S-16 compiler part: pass, no fallback)",
+        "pnpm tools supply-chain --online: '204 locked packages, 11 incidents on the list', 'supply-chain: ok'",
+        "CI green on cadbdef: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48727581661 (static linux success 46 s; static windows success 51 s)",
+        "Pins: eslint 10.16.0 (2026-11-27), typescript-eslint 8.74.0 (2026-11-23), typescript = npm:@typescript/typescript6@6.0.2 (2026-07-06, resolves typescript 6.0.3), typescript-7 = npm:typescript@7.0.2; audit addendum in docs/security/audit-2026-12-11.md"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported. The incident-list change was made by the orchestrating session (claude-opus-5-5) after the owner's decision.",
+        "typescript-eslint 8.74.0, not the plan's 8.75.0: 8.75.0 was published 2026-12-07, under the 7-day rule.",
+        "Owner decision (Michael, 11 Dec 2026, card 'Block exact bad versions only'): the ChainDrop incident entry names the compromised @cacheable versions instead of the whole scope.",
+        "S-16 remaining parts (isolatedDeclarations at T09, React Compiler at T16, API Extractor) belong to their tasks."
+      ]
     },
     {
       "id": "M00-T04",
