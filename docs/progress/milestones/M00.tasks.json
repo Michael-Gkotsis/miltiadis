@@ -305,8 +305,23 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 46db706, bdb789e, c472c31, d26f3e4 pushed to milestone/m0",
+        "pnpm check: 'check: ok (19 of 19 steps)' (adds Vitest project app: 4 files, 10 tests, security or format tagged)",
+        "S-01: pass, no fallback. self.crossOriginIsolated true under app://bundle in Electron 45.6.1 (Chromium 156) in the window and a worker; SharedArrayBuffer constructible; local and CI on Linux and Windows",
+        "S-03: pass on Linux and Windows. 200 seeded 64 KiB ranges byte for byte plus sequential, suffix, open-ended, 416 and multi-range; Linux CI p95 1.31 ms, 506 MB/s; Windows CI p95 2.04 ms, 247 MB/s",
+        "pnpm tools supply-chain --online --list: '361 locked packages, 11 incidents on the list ... supply-chain: ok'; pins electron 45.6.1 (2026-12-03), electron-vite 6.0.0 (2026-10-14), actions/upload-artifact v7.0.2 cf430e030ddbb5b0abf93d22962f4752f3646cd9; Electron zip checked against checksums.json in the npm package; audit addendum M00-T13",
+        "CI green on d26f3e4: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48754489448 (static linux 1m12s; static windows 1m34s; unit linux 45s; build linux 1m19s; build windows 1m17s); artifact miltiadis-linux-x64-d26f3e4 (unpacked Linux app, 124 MB, 7 days)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Owner rule met: build (linux) builds, start-checks and uploads the unpacked Linux app on every PR-tier run; T17 replaces it with the installer.",
+        "Windows bug found by CI: realpathSync keeps 8.3 short names; fixed with realpathSync.native in roots.ts.",
+        "Chromium fetched the spell-check dictionary (redirector.gvt1.com) even with spellcheck false, unseen by webRequest; lockSession disables the session spell checker. T26's offline test must cover it.",
+        "Open for the owner: add 'pr-tier / build (linux)', 'pr-tier / build (windows)' and 'pr-tier / unit (linux)' to the required checks; admit @types/node directly (now transitive 24.19.4 via electron); spike pages in src/renderer/spikes may need a Steiger exception or a move at T16.",
+        "Departures: 405 with Allow for methods other than GET/HEAD; app.enableSandbox() not called (window sandbox: true is set; --no-sandbox only as root on Linux); electron.vite.config.mjs instead of .ts."
+      ]
     },
     {
       "id": "M00-T14",
