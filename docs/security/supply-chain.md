@@ -64,7 +64,7 @@ Pin by digest in `ci/images.json`, taken from the official Docker Hub library re
 multi-architecture index; it must equal the pinned digest on the day you pin it. The online check prints a
 note when the tag has moved on (it is rebuilt every few weeks); updating the digest is its own pull request.
 
-### 4. Tools downloaded outside npm (Node, later Rust and others)
+### 4. Tools downloaded outside npm (Node, Rust and others)
 
 - Node: `ci/node-checksums.txt` must equal `https://nodejs.org/dist/v<version>/SHASUMS256.txt`
   (the online check compares them). By hand, once per Node version, verify the signature of that file:
@@ -77,13 +77,65 @@ note when the tag has moved on (it is rebuilt every few weeks); updating the dig
   gpg --import <fingerprint>.asc && gpg --verify SHASUMS256.txt.asc   # "Good signature"
   ```
 
-- Crates (from M00-T10): `cargo vendor` with `Cargo.lock`, `cargo deny` with a vendored advisory database
-  (shared decisions S-18), `deny.toml` source restrictions. The same questions as for npm apply by hand:
-  name, owner (`cargo owner --list` or crates.io), age of the release, build scripts (`build.rs`) and
-  proc-macros, which run at build time. The networked advisory job of the weekly workflow checks the
-  database against the lockfile.
+- Rust toolchain (from M00-T10): `rust-toolchain.toml` pins the channel. Once per Rust version, verify the
+  channel manifest's signature: download `https://static.rust-lang.org/dist/channel-rust-<version>.toml`
+  and its `.asc`, import the Rust release key from `https://static.rust-lang.org/rust-key.gpg.ascii`,
+  check that its fingerprint is `108F 6620 5EAE B0AA A8DD 5E1C 85AB 96E6 FA1B E5FE` (the one rust-lang.org
+  publishes), and run `gpg --verify`. rustup checks every component against the SHA-256 in that
+  manifest when it installs. rustup itself (Linux CI) is pinned in `ci/rustup-checksums.txt`, copied from
+  `https://static.rust-lang.org/rustup/archive/<version>/<target>/rustup-init.sha256`; `ci/setup.sh`
+  checks the download against it and installs with `--no-self-update`. Crates: section 5.
 - Anything else a task downloads: record the official source, the version, the checksum or signature
   that was checked, and where the check is repeated.
+
+### 5. Crates (Cargo)
+
+Every crate, direct and transitive, comes from `vendor/cargo/` (the committed output of `cargo vendor`);
+`.cargo/config.toml` replaces crates.io with that folder and every cargo command runs with
+`--locked --offline`. Shipped kernel crates have no third-party dependency at all
+(`crates/kernels-check/tests/workspace.rs` asserts it); third-party crates are dev-dependencies of
+`kernels-check` only. A crate change is an owner decision. Before the commit that adds or updates one:
+
+1. Pin exactly. In `[workspace.dependencies]` of `Cargo.toml` write `version = "=x.y.z"` and turn default
+   features off unless one is needed; each crate's `Cargo.toml` takes it with `workspace = true`. Run
+   `cargo update -p <name> --precise <version>` (network on), then `cargo vendor --locked vendor/cargo`.
+2. Release age. For every crate that is new or changed in `Cargo.lock`, read `created_at` of the locked
+   version from `https://crates.io/api/v1/crates/<name>/<version>` (send a generic `User-Agent`). It must
+   be at least 7 days old on the day of the task, as for npm. Check that no newer release of the same
+   line is a security fix you would skip.
+3. Advisories. Clone the RustSec database (`git clone --depth 1 https://github.com/rustsec/advisory-db`),
+   read every `crates/<name>/RUSTSEC-*.md` of each locked crate and compare its `[versions]` with the
+   locked version. Record the database commit you read. `cargo deny check advisories` will do the same
+   from a vendored copy once cargo-deny is admitted (below).
+4. Yanked. In the sparse index (`https://index.crates.io/<prefix>/<name>`, one JSON line per version), the
+   locked version must have `"yanked": false`.
+5. Checksums. The `checksum` of each `Cargo.lock` entry must equal the index's `cksum` for that version.
+   After `cargo vendor`, every file in `vendor/cargo/<crate>/` must match its
+   `.cargo-checksum.json`; cargo refuses a mismatch at build time, and a fresh clone (`git clone`, then
+   `cargo test --locked --offline`) proves the committed bytes survive git's line-ending rules.
+6. Code that runs at build time. List `build.rs` files (`build =` in each vendored `Cargo.toml`) and
+   `proc-macro = true` crates, and read each one: it may read environment variables and probe the
+   compiler, but must not open a network connection, write outside `OUT_DIR`, or run a downloaded binary.
+   A crate that ships prebuilt binaries or object files is refused.
+7. Names and owners. Read every name in `Cargo.lock` for typosquats (a letter off, `-` against `_`, a
+   popular name with a suffix) and explain each transitive crate (`cargo tree -e normal,dev -i <name>`).
+   Check the publisher (`published_by` in the API answer) and owners
+   (`https://crates.io/api/v1/crates/<name>/owners`) against the repository you expect.
+8. Incidents. Search for `<crate> crates.io compromised` and the RustSec and crates.io blogs for the
+   last months; malicious crates are usually removed from crates.io, so a crate that is gone or a version
+   that was deleted is itself a stop.
+
+Licences of the vendored crates must be on the STD-DEP-04 list; `cargo about` checks them once it is
+admitted (M00-T27 merges its output into `pnpm tools licences`).
+
+**Tools not yet admitted** (owner decision, 11 Dec 2026). `cargo-deny` 0.22.3 (advisories, bans,
+licences, sources: `deny.toml`) and `cargo-about` 0.9.3 (licence report) are planned (M0 plan 11.4,
+11.5) but not installed: the crate sets they lock carried `serde_json` 1.0.154 with RUSTSEC-2026-0649,
+-0650 and -0659 and a yanked `serde` 1.0.229, and the fixed releases were under 7 days old. The follow-up
+of about 16 Dec 2026 admits them with this procedure (the tools' own `Cargo.lock` is checked like ours,
+and they are installed with `cargo install --locked` from outside the repository), writes `deny.toml`,
+adds `cargo deny check` to `pnpm check` and the networked advisory job to `weekly.yml`. Until then, steps
+3 to 7 above are the check, by hand.
 
 ## The pnpm settings that enforce it
 
@@ -103,7 +155,8 @@ of `pnpm@12.26.0` (it links the native binary); that package is listed in `revie
 ## Where it runs
 
 - `pnpm check` runs the offline part (lockfile source and integrity, incident list, pnpm settings): no
-  network, well under a second.
+  network, well under a second. Its cargo steps run with `--locked --offline`, so a crate that is not in
+  `Cargo.lock` and `vendor/cargo/` with matching checksums cannot build.
 - `pnpm tools supply-chain --online --list` is the admission check of the task that changes dependencies,
   actions, the image or Node. It prints one line and exits 0 when the network is unreachable
   (`--require-online` makes that a failure).
@@ -114,7 +167,7 @@ of `pnpm@12.26.0` (it links the native binary); that package is listed in `revie
 ## Incident list
 
 Kept in `ci/supply-chain.json` (machine-checked) with the source of each entry. Checked on 11 Dec 2026.
-Nothing below names a package, version or action that this repository uses. No incident of November or
+Nothing below names a package, crate, version or action that this repository uses. No incident of November or
 December 2026 involving npm, GitHub Actions, Docker Hub or nodejs.org came up in the searches made on that
 date; a December 2026 headline about a HashiCorp CI breach was seen without detail and is not on the list.
 
@@ -135,6 +188,7 @@ date; a December 2026 headline about a HashiCorp CI breach was seen without deta
 | 1 to 3 Jun 2026 | Miasma: `@redhat-cloud-services`; "Phantom Gyp" (`binding.gyp` runs code without any script) | scopes, versions | [Snyk](https://snyk.io/blog/node-gyp-supply-chain-compromise-self-propagating-npm-worm-binding-gyp/) |
 | 14 Jul 2026 | AsyncAPI (unprotected branches in CI) | no | [Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/) |
 | 4 to 6 Aug 2026 | ChainDrop: `keyv`, `flat-cache`, `file-entry-cache`, `cacheable*`, `cache-manager` and about 1,300 versions | versions, scope | [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/), [CSA Singapore](https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-009/) |
+| 20 Aug 2026 | crates.io: `arrayref` 0.3.10, `internment` 0.8.7, `append-only-vec` 0.1.9 republished to depend on `proc-macro1`, whose build script downloaded a payload; `proc-macro1`, `proc-macro-en`, `aovine`, `arone`, `aronenao`, `tinymember` malicious; all deleted | no (crates; checked by hand, section 5) | [Rust blog](https://blog.rust-lang.org/2026/08/20/supply-chain-attack-on-arrayref/) |
 | 5 Oct 2026 | `@subql/common` 5.8.3 (publish workflow modified) | version | [AgentBeam tracker](https://agentbeam.com/blog/october-2026-software-supply-chain-incidents-tracker) |
 
 The pnpm line itself is clean: the advisories found (path traversal in the global virtual store, CVE-2026-145650)

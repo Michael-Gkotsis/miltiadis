@@ -37,11 +37,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {readonly Step[]} */
 const steps = [
   {
-    name: 'tools: pinned Node and pnpm',
+    name: 'tools: pinned Node, pnpm and Rust',
     group: 'static',
     command: ['bash', 'ci/setup.sh', '--check'],
     changed: (files) =>
-      files.some((f) => f === '.node-version' || f === 'package.json' || f.startsWith('ci/')),
+      files.some(
+        (f) =>
+          f === '.node-version' ||
+          f === 'package.json' ||
+          f === 'rust-toolchain.toml' ||
+          f.startsWith('ci/'),
+      ),
   },
   {
     name: 'format check (Prettier)',
@@ -97,6 +103,60 @@ const steps = [
           f.startsWith('packages/tools/src/lint/'),
       ),
   },
+  // Rust (M00-T10; M0 plan 7.9, 11.4). Every cargo command runs with --locked --offline against
+  // vendor/cargo; rust-toolchain.toml selects the pinned compiler. The local tier runs them only when a
+  // Rust input changed.
+  {
+    name: 'Rust format (cargo fmt --check)',
+    group: 'static',
+    command: ['cargo', 'fmt', '--all', '--check'],
+    changed: (files) => files.some(rustInput),
+  },
+  {
+    name: 'Clippy, native, every target (no warnings)',
+    group: 'static',
+    command: [
+      'cargo',
+      'clippy',
+      '--workspace',
+      '--all-targets',
+      '--locked',
+      '--offline',
+      '--',
+      '-D',
+      'warnings',
+    ],
+    changed: (files) => files.some(rustInput),
+  },
+  {
+    name: 'Clippy, kernels-wasm on wasm32-unknown-unknown (no warnings)',
+    group: 'static',
+    command: [
+      'cargo',
+      'clippy',
+      '--package',
+      'kernels-wasm',
+      '--target',
+      'wasm32-unknown-unknown',
+      '--locked',
+      '--offline',
+      '--',
+      '-D',
+      'warnings',
+    ],
+    changed: (files) => files.some(rustInput),
+  },
+  // PLACEHOLDER (owner decision, 11 Dec 2026): `cargo deny check` (deny.toml) belongs here and the
+  // cargo-about licence report joins `pnpm tools licences` (M0 plan 11.4, 11.5). Neither tool is
+  // admitted yet: the locked crates of cargo-deny 0.22.3 and cargo-about 0.9.3 carried serde_json
+  // advisories whose fixes were under 7 days old. The follow-up of about 16 Dec 2026 adds both
+  // (docs/security/audit-2026-12-11.md, addendum M00-T10).
+  {
+    name: 'cargo test (native, workspace)',
+    group: 'static',
+    command: ['cargo', 'test', '--workspace', '--locked', '--offline'],
+    changed: (files) => files.some(rustInput),
+  },
   {
     name: 'commit messages (commitlint)',
     group: 'static',
@@ -145,6 +205,17 @@ const steps = [
 
 /** A file ESLint reads (the config's own ignore list drops the rest, so a stray match is harmless). */
 const lintable = (/** @type {string} */ file) => /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(file);
+
+/** A file that can change the result of a cargo step. */
+const rustInput = (/** @type {string} */ file) =>
+  file.startsWith('crates/') ||
+  file.startsWith('vendor/cargo/') ||
+  file.startsWith('.cargo/') ||
+  file === 'Cargo.toml' ||
+  file === 'Cargo.lock' ||
+  file === 'rust-toolchain.toml' ||
+  file === 'clippy.toml' ||
+  file === 'rustfmt.toml';
 
 /** A change after which every file may lint differently. */
 const affectsAllLint = (/** @type {string} */ file) =>

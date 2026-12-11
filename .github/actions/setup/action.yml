@@ -1,8 +1,20 @@
-# Set up a job after checkout: the pinned Node and pnpm, the pnpm store cache, the locked install.
+# Set up a job after checkout: the pinned Node, pnpm and Rust toolchain, their caches, the locked install.
 # M0 plan 11.6. The one place that knows how; each job of every tier calls it, so a later task adds
-# its tools (rustup, the Electron cache, the apt packages) here once.
+# its tools (the Electron cache, the apt packages) here once.
+#
+# Caches are saved only on pushes to main and milestone branches. The cargo target folder is restored
+# here but saved by the job after its cargo steps ran (outputs below), because a composite action has
+# no step that runs at the end of the job.
 name: setup
-description: Install the pinned Node and pnpm with ci/setup.sh, restore the pnpm store cache, run pnpm install --frozen-lockfile.
+description: Install the pinned Node, pnpm and Rust toolchain with ci/setup.sh, restore the pnpm store, rustup and cargo target caches, run pnpm install --frozen-lockfile.
+
+outputs:
+  cargo-target-key:
+    description: The cache key of the cargo target folder; the job saves the folder under it after its cargo steps.
+    value: ${{ steps.target.outputs.cache-primary-key }}
+  cargo-target-hit:
+    description: "'true' when the target folder came from a cache entry with exactly that key, so there is nothing to save."
+    value: ${{ steps.target.outputs.cache-hit }}
 
 runs:
   using: composite
@@ -21,9 +33,51 @@ runs:
       shell: bash
       run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+    # Rust (M00-T10). Only the pinned toolchain's own folders are cached, keyed on rust-toolchain.toml,
+    # so the Windows image's preinstalled toolchains stay out of the cache. Restored before
+    # ci/setup.sh, which then finds the toolchain complete and downloads nothing but rustup itself
+    # (Linux; checksum in ci/rustup-checksums.txt). Paths are native (C:/... on Windows) for the cache.
+    - name: Rust toolchain name and rustup home
+      id: rust
+      shell: bash
+      run: |
+        channel="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+        home="${RUSTUP_HOME:-$HOME/.rustup}"
+        if command -v cygpath >/dev/null 2>&1; then home="$(cygpath -m "$home")"; fi
+        echo "channel=$channel" >> "$GITHUB_OUTPUT"
+        echo "home=$home" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Rust toolchain
+      id: rustup
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.rust.outputs.home }}/toolchains/${{ steps.rust.outputs.channel }}-*
+          ${{ steps.rust.outputs.home }}/update-hashes/${{ steps.rust.outputs.channel }}-*
+        key: rustup-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
     - name: Pinned tools (ci/setup.sh)
       shell: bash
       run: bash ci/setup.sh
+
+    - name: Save the Rust toolchain
+      if: steps.rustup.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.rust.outputs.home }}/toolchains/${{ steps.rust.outputs.channel }}-*
+          ${{ steps.rust.outputs.home }}/update-hashes/${{ steps.rust.outputs.channel }}-*
+        key: rustup-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
+    # Keyed on the toolchain, Cargo.lock and the crates; an older entry of the same toolchain is a
+    # fallback (cargo rebuilds what changed). Saved by the job (see the outputs above).
+    - name: Restore the cargo target folder
+      id: target
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: target
+        key: cargo-target-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock', 'crates/**') }}
+        restore-keys: cargo-target-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-
 
     - name: pnpm store path
       id: store

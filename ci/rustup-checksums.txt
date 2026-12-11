@@ -1,0 +1,7 @@
+# SHA-256 of rustup-init of the pinned rustup, copied from
+# https://static.rust-lang.org/rustup/archive/<version>/<target>/rustup-init.sha256 (M00-T10).
+# ci/setup.sh installs rustup from the path in the second column on Linux, where the CI container has
+# none, and checks the download against the first. The toolchain itself is pinned by rust-toolchain.toml.
+# Change the version here and the audit (docs/security/) together, in one commit.
+b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  1.29.3/x86_64-unknown-linux-gnu/rustup-init
+9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282  1.29.3/aarch64-unknown-linux-gnu/rustup-init

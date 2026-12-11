@@ -4,7 +4,8 @@
 # week, and the supply-chain advisory job. The other weekly-only jobs arrive with the tasks that
 # make them, beside `timing`:
 #   full Stryker on the hot paths, the redundancy report, the 20 slowest tests   T25 onward
-#   the networked `cargo deny` advisories job (S-18)                              T10
+#   the networked `cargo deny` advisories job (S-18)                              T10 follow-up
+#     (about 16 Dec 2026; cargo-deny not admitted yet, owner decision 11 Dec 2026)
 # `supply-chain` is the networked, non-blocking advisory job (S-18) for the npm lockfile, the pinned
 # actions, the Node checksums and the container image (docs/security/supply-chain.md).
 name: weekly

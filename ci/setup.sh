@@ -8,14 +8,15 @@
 # The pins live in one place each:
 #   Node   .node-version           (installed from nodejs.org, checked against ci/node-checksums.txt)
 #   pnpm   package.json            ("packageManager": "pnpm@x.y.z", installed from the npm registry)
-#   Rust   rust-toolchain.toml     (checked from M00-T10 on, when the file exists)
+#   Rust   rust-toolchain.toml     (from M00-T10; rustup itself from ci/rustup-checksums.txt on Linux)
 #
 # Usage:
 #   bash ci/setup.sh            install what is missing, then check
 #   bash ci/setup.sh --check    check only; install nothing, write nothing
 #
-# Tools are installed under $MILTIADIS_TOOLS (default $HOME/.local/share/miltiadis-tools),
-# never into the repository. A script cannot change the PATH of the shell that
+# Node and pnpm are installed under $MILTIADIS_TOOLS (default $HOME/.local/share/miltiadis-tools),
+# rustup and the Rust toolchain under rustup's own homes ($CARGO_HOME and $RUSTUP_HOME, default
+# ~/.cargo and ~/.rustup); never into the repository. A script cannot change the PATH of the shell that
 # started it, so the last lines print the export to run (and write $GITHUB_PATH
 # when it is set).
 set -euo pipefail
@@ -112,12 +113,83 @@ fi
 [ "$(pnpm_version)" = "$want_pnpm" ] || fail "pnpm is '$(pnpm_version)', package.json wants $want_pnpm"
 
 # Rust (from M00-T10, when rust-toolchain.toml exists) ---------------------
+#
+# rust-toolchain.toml names the channel, profile, components and targets; rustup installs exactly that
+# (`rustup toolchain install` with no name reads the file) and never updates itself (--no-self-update).
+# rustup itself: on Linux, where the CI container has none, the version pinned in
+# ci/rustup-checksums.txt is installed and checked against that file; on Windows the runner image's
+# rustup is used (a developer installs rustup by hand). RUSTUP_AUTO_INSTALL=0 keeps the checks from
+# installing a missing toolchain behind the script's back (`rustc --version` and even `rustup --version`
+# would otherwise install the toolchain the file names).
+export RUSTUP_AUTO_INSTALL=0
+
+rustup_version() { command -v rustup >/dev/null 2>&1 && rustup --version 2>/dev/null | awk 'NR == 1 { print $2 }' | tr -d '\r' || true; }
+rust_active() { (cd "$root" && rustc --version 2>/dev/null | awk '{ print $2 }' | tr -d '\r') || true; }
+# The quoted names of one array key of rust-toolchain.toml (components, targets), one per line.
+toolchain_list() { sed -n "s/^$1 *= *\[\(.*\)\].*/\1/p" "$root/rust-toolchain.toml" | tr ',' '\n' | tr -d ' "\r' | sed '/^$/d'; }
+
+# Empty when the pinned toolchain has every component and target of the file, else what is missing.
+rust_missing() {
+  local missing=() have c t
+  [ "$(rust_active)" = "$want_rust" ] || { echo "toolchain $want_rust"; return; }
+  have="$(cd "$root" && rustup component list --installed --toolchain "$want_rust" 2>/dev/null | tr -d '\r')"
+  for c in $(toolchain_list components); do
+    grep -q "^$c-" <<< "$have" || missing+=("component $c")
+  done
+  have="$(cd "$root" && rustup target list --installed --toolchain "$want_rust" 2>/dev/null | tr -d '\r')"
+  for t in $(toolchain_list targets); do
+    grep -qx "$t" <<< "$have" || missing+=("target $t")
+  done
+  echo "${missing[*]}"
+}
+
+install_rustup() {
+  local target line sum rel url have tmp
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) target=x86_64-unknown-linux-gnu ;;
+    Linux-aarch64) target=aarch64-unknown-linux-gnu ;;
+    *) fail "rustup is not installed and this script installs it on Linux only. Install rustup (https://rustup.rs) and run it again." ;;
+  esac
+  line="$(awk -v t="/$target/rustup-init" '!/^#/ && substr($2, length($2) - length(t) + 1) == t { print; exit }' "$root/ci/rustup-checksums.txt")"
+  [ -n "$line" ] || fail "ci/rustup-checksums.txt has no rustup-init for $target"
+  sum="${line%% *}"; rel="${line##* }"
+  url="https://static.rust-lang.org/rustup/archive/$rel"
+  say "installing rustup ${rel%%/*} from $url"
+  tmp="$(mktemp -d)"
+  curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --output "$tmp/rustup-init" "$url" || { rm -rf "$tmp"; fail "download of $url failed"; }
+  have="$(sha256sum "$tmp/rustup-init" | awk '{ print $1 }')"
+  [ "$have" = "$sum" ] || { rm -rf "$tmp"; fail "checksum mismatch for $rel: expected $sum, got $have"; }
+  chmod +x "$tmp/rustup-init"
+  "$tmp/rustup-init" -y --quiet --no-modify-path --default-toolchain none --profile minimal >/dev/null
+  rm -rf "$tmp"
+  path_additions+=("$cargo_bin"); export PATH="$cargo_bin:$PATH"
+  rustup set auto-self-update disable >/dev/null
+}
 
 if [ -f "$root/rust-toolchain.toml" ]; then
   want_rust="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' "$root/rust-toolchain.toml" | head -n 1)"
-  command -v rustc >/dev/null 2>&1 || fail "rustc not found; install rustup, then run this script again"
-  have_rust="$(cd "$root" && rustc --version | awk '{ print $2 }')"
-  [ "$have_rust" = "$want_rust" ] || fail "rustc is $have_rust, rust-toolchain.toml wants $want_rust"
+  [ -n "$want_rust" ] || fail "rust-toolchain.toml has no channel"
+  cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+  if [ -z "$(rustup_version)" ] && [ -x "$cargo_bin/rustup" ]; then
+    path_additions+=("$cargo_bin"); export PATH="$cargo_bin:$PATH"
+  fi
+  if [ -z "$(rustup_version)" ]; then
+    [ "$check_only" = 0 ] || fail "rustup not found; run 'bash ci/setup.sh' and follow its PATH line"
+    install_rustup
+  fi
+  # `rustup toolchain install` without a name reads rust-toolchain.toml from rustup 1.28.0 on.
+  case "$(rustup_version)" in
+    0.* | 1.[0-9].* | 1.1[0-9].* | 1.2[0-7].*) fail "rustup is $(rustup_version); 1.28.0 or later is needed to install from rust-toolchain.toml" ;;
+  esac
+  missing="$(rust_missing)"
+  if [ -n "$missing" ]; then
+    [ "$check_only" = 0 ] || fail "Rust: missing $missing (rust-toolchain.toml); run 'bash ci/setup.sh'"
+    say "installing Rust $want_rust from rust-toolchain.toml (missing: $missing)"
+    (cd "$root" && rustup toolchain install --no-self-update)
+    missing="$(rust_missing)"
+    [ -z "$missing" ] || fail "Rust: still missing $missing after rustup toolchain install"
+  fi
+  have_rust="$(rust_active)"
 fi
 
 # Commit hook (runs commitlint, which M00-T02 added) ----------------------
@@ -136,7 +208,7 @@ fi
 
 say "node $(node --version | tr -d '\r')"
 say "pnpm $(pnpm_version)"
-[ -z "${want_rust:-}" ] || say "rustc $have_rust"
+[ -z "${want_rust:-}" ] || say "rustc $have_rust (rustup $(rustup_version))"
 
 if [ "${#path_additions[@]}" -gt 0 ]; then
   joined="$(IFS=:; echo "${path_additions[*]}")"

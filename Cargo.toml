@@ -19,7 +19,7 @@ rust-version = "1.100.1"
 publish = false
 
 # One place for the third-party versions, each exact (`=`), so no range can pull an unchecked release.
-# Admission: docs/security/audit-2026-12-11.md, section "Cargo".
+# Admission: docs/security/audit-2026-12-11.md, addendum M00-T10.
 [workspace.dependencies]
 # Default features off: `fork` and `timeout` would add rusty-fork, tempfile and wait-timeout.
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
