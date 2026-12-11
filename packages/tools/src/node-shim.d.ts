@@ -37,8 +37,21 @@ declare module 'node:child_process' {
   export function spawnSync(
     command: string,
     args: readonly string[],
-    options: { cwd?: string; encoding: 'utf8'; maxBuffer?: number },
+    options: {
+      cwd?: string;
+      encoding: 'utf8';
+      maxBuffer?: number;
+      timeout?: number;
+      env?: Record<string, string | undefined>;
+    },
   ): SpawnSyncResult;
+}
+
+declare module 'node:crypto' {
+  export function createVerify(algorithm: string): {
+    update(data: string): void;
+    verify(publicKeyPem: string, signature: string, encoding: 'base64'): boolean;
+  };
 }
 
 declare const process: {
@@ -55,8 +68,17 @@ declare const console: {
 
 declare function fetch(
   url: string,
-  init?: { headers?: Record<string, string> },
+  init?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
 ): Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+declare class AbortSignal {
+  static timeout(milliseconds: number): AbortSignal;
+}
 
 interface ImportMeta {
   readonly url: string;

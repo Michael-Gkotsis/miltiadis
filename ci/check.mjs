@@ -71,6 +71,20 @@ const steps = [
       ),
   },
   {
+    name: 'supply chain (offline: lockfile, incident list, pnpm settings)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'supply-chain'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f === 'pnpm-lock.yaml' ||
+          f === 'pnpm-workspace.yaml' ||
+          f === 'ci/supply-chain.json' ||
+          f.startsWith('.github/') ||
+          f.startsWith('packages/tools/src/ci/supply-chain'),
+      ),
+  },
+  {
     name: 'tasks files match the plans (delivery generator --check)',
     group: 'static',
     // `python3` on Linux and in the container; the Windows runner image has `python`.

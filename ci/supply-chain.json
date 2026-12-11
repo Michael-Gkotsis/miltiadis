@@ -1,0 +1,132 @@
+{
+  "comment": "Data for `pnpm tools supply-chain` (docs/security/supply-chain.md). `incidents` lists the known-compromised npm package versions and GitHub Actions that the command refuses; every entry has the source it was taken from. Add an incident in the same pull request as the task that learns of it. `reviewedInstallScripts` is the list of packages whose install scripts a person reviewed; any other package with an install script (or a binding.gyp) fails the command unless pnpm-workspace.yaml allows its build.",
+  "checked": "2026-12-11",
+  "reviewedInstallScripts": {
+    "pnpm@12.26.0": "preinstall and postinstall run `node install.js`, which links the native pnpm binary from the @pnpm/exe.<platform> package. ci/setup.sh installs pnpm with --ignore-scripts on Linux and runs the script on Windows only. Published by trusted publishing (GitHub Actions OIDC) with provenance from github.com/pnpm/pnpm. Reviewed 2026-12-11 (docs/security/audit-2026-12-11.md)."
+  },
+  "incidents": [
+    {
+      "id": "qix-2025-09",
+      "date": "2025-09-08",
+      "title": "chalk, debug and 16 related packages (maintainer phished)",
+      "source": "https://semgrep.dev/blog/2025/chalk-debug-and-color-on-npm-compromised-in-new-supply-chain-attack",
+      "npm": {
+        "debug": ["4.4.2"],
+        "color-name": ["2.0.1"],
+        "strip-ansi": ["7.1.1"],
+        "color": ["5.0.1"],
+        "color-convert": ["3.1.1"],
+        "color-string": ["2.1.1"],
+        "has-ansi": ["6.0.1"],
+        "ansi-styles": ["6.2.2"],
+        "ansi-regex": ["6.2.1"],
+        "supports-color": ["10.2.1"],
+        "chalk": ["5.6.1"],
+        "backslash": ["0.2.1"],
+        "wrap-ansi": ["9.0.1"],
+        "is-arrayish": ["0.3.3"],
+        "error-ex": ["1.3.3"],
+        "slice-ansi": ["7.1.1"],
+        "simple-swizzle": ["0.2.3"],
+        "chalk-template": ["1.1.1"],
+        "supports-hyperlinks": ["4.1.1"],
+        "duckdb": ["1.3.3"],
+        "@duckdb/node-api": ["1.3.3"],
+        "@duckdb/node-bindings": ["1.3.3"],
+        "@duckdb/duckdb-wasm": ["1.29.2"],
+        "proto-tinker-wc": ["0.1.87"]
+      }
+    },
+    {
+      "id": "eslint-prettier-2025-07",
+      "date": "2025-07-18",
+      "title": "eslint-config-prettier, eslint-plugin-prettier, synckit, @pkgr/core, napi-postinstall (maintainers phished through npnjs.com)",
+      "source": "https://cybersecuritynews.com/threat-actors-hijack-popular-npm-packages/",
+      "npm": {
+        "eslint-config-prettier": ["8.10.1", "9.1.1", "10.1.6", "10.1.7"],
+        "eslint-plugin-prettier": ["4.2.2", "4.2.3"],
+        "synckit": ["0.11.9"],
+        "@pkgr/core": ["0.2.8"],
+        "napi-postinstall": ["0.3.1"]
+      }
+    },
+    {
+      "id": "axios-2026-03",
+      "date": "2026-03-31",
+      "title": "axios with the injected dependency plain-crypto-js (lead maintainer's credentials)",
+      "source": "https://www.malwarebytes.com/blog/news/2026/03/axios-supply-chain-attack-chops-away-at-npm-trust",
+      "npm": { "axios": ["1.14.1", "0.30.4"], "plain-crypto-js": "*" }
+    },
+    {
+      "id": "tanstack-2026-05",
+      "date": "2026-05-11",
+      "title": "TanStack worm: pull_request_target, cache poisoning, OIDC token theft; malicious versions carry valid provenance",
+      "source": "https://orca.security/resources/blog/tanstack-npm-supply-chain-worm/",
+      "npmScopes": ["@tanstack", "@uipath", "@squawk", "@tallyui", "@beproduct"]
+    },
+    {
+      "id": "antv-2026-05",
+      "date": "2026-05-19",
+      "title": "@antv wave (atool maintainer account), 323 packages in about 27 minutes",
+      "source": "https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/",
+      "npmScopes": ["@antv"]
+    },
+    {
+      "id": "miasma-2026-06",
+      "date": "2026-06-01",
+      "title": "Miasma: @redhat-cloud-services, then Phantom Gyp (binding.gyp command expansion that --ignore-scripts does not stop)",
+      "source": "https://snyk.io/blog/node-gyp-supply-chain-compromise-self-propagating-npm-worm-binding-gyp/",
+      "npmScopes": ["@redhat-cloud-services", "@jagreehal"],
+      "npm": {
+        "@vapi-ai/server-sdk": ["0.11.1", "0.11.2", "1.2.1", "1.2.2"],
+        "ai-sdk-ollama": ["0.13.1", "1.1.1", "2.2.1", "3.8.5"],
+        "autotel": ["2.26.4", "3.4.3"],
+        "awaitly": ["1.33.3"]
+      }
+    },
+    {
+      "id": "chaindrop-2026-08",
+      "date": "2026-08-04",
+      "title": "ChainDrop (Shai-Hulud variant): keyv, flat-cache, cache-manager and related",
+      "source": "https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-009/",
+      "npm": {
+        "keyv": ["6.0.0"],
+        "flat-cache": ["6.1.24"],
+        "file-entry-cache": ["11.1.6"],
+        "cacheable-request": ["13.0.20"],
+        "cacheable": ["2.5.1"],
+        "cache-manager": ["7.2.10"],
+        "ecto": ["5.0.1"]
+      },
+      "npmScopes": ["@cacheable"]
+    },
+    {
+      "id": "subquery-2026-10",
+      "date": "2026-10-05",
+      "title": "@subql/common 5.8.3 (publish workflow modified)",
+      "source": "https://agentbeam.com/blog/october-2026-software-supply-chain-incidents-tracker",
+      "npm": { "@subql/common": ["5.8.3"] }
+    },
+    {
+      "id": "tj-actions-2025-03",
+      "date": "2025-03-14",
+      "title": "tj-actions/changed-files (CVE-2025-30066): tags re-pointed to a secret-dumping commit",
+      "source": "https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066",
+      "actions": ["tj-actions/changed-files"]
+    },
+    {
+      "id": "trivy-2026-03",
+      "date": "2026-03-19",
+      "title": "aquasecurity/trivy-action (75 of 76 tags) and setup-trivy rewritten; Trivy 0.69.4 binary",
+      "source": "https://snyk.io/articles/trivy-github-actions-supply-chain-compromise/",
+      "actions": ["aquasecurity/trivy-action", "aquasecurity/setup-trivy"]
+    },
+    {
+      "id": "actions-cool-2026-05",
+      "date": "2026-05-18",
+      "title": "actions-cool/issues-helper: every tag re-pointed to a credential stealer",
+      "source": "https://sean.dev/2026/05/actions-cool/issues-helper-compromised/",
+      "actions": ["actions-cool/issues-helper"]
+    }
+  ]
+}
