@@ -1,0 +1,57 @@
+/**
+ * Command line of the development tools: `pnpm tools <command> [options]`.
+ *
+ * @remarks
+ * Owns: the command table. Each command lives in its own module and is added to the table by the
+ * task that writes it (`workflow-lint` and `ci-times` by M00-T02).
+ * Does not own: what a command does.
+ * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
+ * relative files name the `.ts` extension.
+ *
+ * @packageDocumentation
+ */
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci/ci-times.ts';
+import { runWorkflowLint } from './ci/workflow-lint.ts';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+type Command = (args: readonly string[]) => Promise<number>;
+
+const commands: Readonly<Record<string, { help: string; run: Command }>> = {
+  'workflow-lint': {
+    help: 'the public-repository rules for .github/workflows (read-all, pinned actions, runners, no secrets on pull requests)',
+    run: (args) => {
+      if (args.length > 0) throw new Error('workflow-lint takes no arguments');
+      const { output, status } = runWorkflowLint(root);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  'ci-times': {
+    help: 'p50 and p95 wall time per tier and per job over the last runs [--runs 10 --branch B --workflow pr.yml --repo O/R --budget 600]',
+    run: async (args) => {
+      const options = parseArgs(args, detectDefaults());
+      const { samples, completed } = await collect(defaultFetcher(), options);
+      for (const line of render(samples, completed, options)) console.log(line);
+      return 0;
+    },
+  },
+};
+
+const [name, ...rest] = process.argv.slice(2);
+const command = name === undefined ? undefined : commands[name];
+if (command === undefined) {
+  console.error('usage: pnpm tools <command> [options]\n');
+  for (const [key, value] of Object.entries(commands))
+    console.error(`  ${key.padEnd(14)} ${value.help}`);
+  process.exitCode = 2;
+} else {
+  try {
+    process.exitCode = await command.run(rest);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+}

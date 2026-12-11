@@ -1,0 +1,11 @@
+# Fixture of 'pnpm tools workflow-lint': this file must trigger the rule 'container-digest' (STD-TEST-15).
+# A Linux job whose container is pinned by tag only.
+name: tag-only
+on: [pull_request]
+permissions: read-all
+jobs:
+  job:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    steps:
+      - run: echo hello

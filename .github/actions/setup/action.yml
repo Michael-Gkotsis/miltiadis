@@ -1,0 +1,45 @@
+# Set up a job after checkout: the pinned Node and pnpm, the pnpm store cache, the locked install.
+# M0 plan 11.6. The one place that knows how; each job of every tier calls it, so a later task adds
+# its tools (rustup, the Electron cache, the apt packages) here once.
+name: setup
+description: Install the pinned Node and pnpm with ci/setup.sh, restore the pnpm store cache, run pnpm install --frozen-lockfile.
+
+runs:
+  using: composite
+  steps:
+    # Linux installs Node itself (ci/setup.sh, checksum-verified). The Windows runner image carries
+    # other Node versions and ci/setup.sh installs on Linux only, so Windows takes the pinned one here.
+    - name: Node on Windows
+      if: runner.os == 'Windows'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        package-manager-cache: false
+
+    - name: Pinned tools (ci/setup.sh)
+      shell: bash
+      run: bash ci/setup.sh
+
+    - name: pnpm store path
+      id: store
+      shell: bash
+      run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+    # Keyed on the system and the lockfile. Saved only on main and milestone branches (below).
+    - name: Restore the pnpm store
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+    - name: Install the locked dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Save the pnpm store
+      if: steps.cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/milestone/'))
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}

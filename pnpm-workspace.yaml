@@ -16,4 +16,6 @@ savePrefix: '' # exact versions, never a range
 # Pins follow the release-age rule: the newest version at least 7 days old on the day
 # the task that adds it was done (M00-T01, 11 Dec 2026). The dates are in the task evidence.
 catalog:
+  '@commitlint/cli': 21.3.0 # M00-T02: published 28 Nov 2026
+  prettier: 3.10.2 # M00-T02: published 3 Dec 2026
   typescript: 7.0.2

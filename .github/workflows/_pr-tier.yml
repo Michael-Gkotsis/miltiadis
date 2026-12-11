@@ -1,0 +1,74 @@
+# The pull-request tier: the jobs every task push and every pull request runs (M0 plan 11.6).
+#
+# A reusable workflow, so the pull-request, full, main, nightly and weekly workflows run the same
+# jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
+# same commit as the code they check:
+#   unit-linux       T04 onward   Vitest on Linux (`pnpm kernels:build` from T11)
+#   build-linux      T14 onward   electron-vite build, two unpacked flavours, one artefact
+#   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
+#   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
+#   static-windows is below; build-windows, smoke-windows (three journeys, goldens) follow build-linux
+#   gates            last         counter gates, test budget, bench table; waits for all the others
+# Rust checks (cargo fmt, Clippy, cargo deny) join the static jobs with T10.
+name: pr-tier
+
+on:
+  workflow_call:
+
+permissions: read-all
+
+jobs:
+  static-linux:
+    name: static (linux)
+    runs-on: ubuntu-24.04
+    # The Linux floor: Ubuntu 22.04 by digest (ci/images.json), on the ubuntu-24.04 runner.
+    container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The container starts bare. Git is needed before checkout (a clone, not an archive); the
+      # rest is for ci/setup.sh (curl, xz, certificates) and the tasks-file check (python3).
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils python3
+      - name: Runner size
+        run: |
+          echo "CPUs: $(nproc)"
+          grep -E 'MemTotal|MemAvailable' /proc/meminfo
+          grep -m1 'model name' /proc/cpuinfo
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # commitlint needs the branch's commits and origin/main
+          persist-credentials: false
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: pnpm check --group static
+        run: pnpm check --group static
+
+  static-windows:
+    name: static (windows)
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Runner size
+        run: |
+          echo "CPUs: ${NUMBER_OF_PROCESSORS}"
+          systeminfo | grep -E 'Total Physical Memory|Available Physical Memory' || true
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # commitlint needs the branch's commits and origin/main
+          persist-credentials: false
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: pnpm check --group static
+        run: pnpm check --group static

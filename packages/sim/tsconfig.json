@@ -9,8 +9,5 @@
     "isolatedDeclarations": true
   },
   "include": ["src"],
-  "references": [
-    { "path": "../domain" },
-    { "path": "../terrain" }
-  ]
+  "references": [{ "path": "../domain" }, { "path": "../terrain" }]
 }

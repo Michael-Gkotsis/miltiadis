@@ -1,0 +1,28 @@
+# Pull-request tier, the 10-minute tier (M0 plan 11.6; test-strategy.md section 5).
+#
+# Runs on every push to any branch except main (milestone/**, claude/** and the rest), so every task
+# push and every agent or documentation branch has the required checks on its head commit. The
+# check names a pull request waits for come from this run: `pr-tier / static (linux)` and the others.
+# A pull request from a fork runs the same jobs on `pull_request` with a read-only token and no
+# secrets, after the owner approves the run (a repository setting). A branch of this repository is
+# not tested twice: its `pull_request` run is skipped.
+name: pr
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: read-all
+
+# One run per branch; a newer push cancels the superseded run.
+concurrency:
+  group: pr-${{ github.event_name == 'pull_request' && format('pull-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-tier:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    uses: ./.github/workflows/_pr-tier.yml

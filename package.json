@@ -10,9 +10,14 @@
   },
   "scripts": {
     "check": "node ci/check.mjs",
-    "check:changed": "node ci/check.mjs --changed"
+    "check:changed": "node ci/check.mjs --changed",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "tools": "node packages/tools/src/cli.ts"
   },
   "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "prettier": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -3,9 +3,11 @@
  * an agent run (M0 plan section 7.9).
  *
  * Usage:
- *   pnpm check           every step, in order (the pull-request gate)
- *   pnpm check:changed   the local tier: only steps whose `changed` rule matches the files
- *                        changed against the merge base (it never replaces `pnpm check` before a push)
+ *   pnpm check                  every step, in order (the pull-request gate)
+ *   pnpm check --group static   only the steps of one CI job group (`static` today; later tasks add
+ *                               `unit` and the others), so CI can split the same list into parallel jobs
+ *   pnpm check:changed          the local tier: only steps whose `changed` rule matches the files
+ *                               changed against the merge base (it never replaces `pnpm check` before a push)
  *
  * A later task adds its step to `steps` in the same commit as the code it checks; the order
  * of the array is the order of the plan's list. A step is a command plus, optionally, a
@@ -15,6 +17,7 @@
  * The script needs only Node, so it runs before anything else is installed or built.
  */
 import { spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,6 +26,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /**
  * @typedef {object} Step
  * @property {string} name Shown in the output and in the timing table.
+ * @property {string} group The CI job group that runs the step (`--group`); every step has one.
  * @property {string[]} command Program and arguments, run from the repository root.
  * @property {true | ((files: readonly string[]) => boolean)} [changed] Local-tier rule; see the file header.
  */
@@ -31,14 +35,52 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const steps = [
   {
     name: 'tools: pinned Node and pnpm',
+    group: 'static',
     command: ['bash', 'ci/setup.sh', '--check'],
     changed: (files) =>
       files.some((f) => f === '.node-version' || f === 'package.json' || f.startsWith('ci/')),
   },
   {
+    name: 'format check (Prettier)',
+    group: 'static',
+    command: ['pnpm', 'exec', 'prettier', '--check', '.'],
+    changed: true, // M0 plan 7.9 narrows the local tier to changed files once the tree is large
+  },
+  {
     name: 'tsc --build (solution)',
+    group: 'static',
     command: ['pnpm', 'exec', 'tsc', '--build'],
     changed: true, // incremental: unchanged projects are skipped
+  },
+  {
+    name: 'commit messages (commitlint)',
+    group: 'static',
+    command: ['node', 'ci/commitlint-range.mjs'],
+    // Not in the local tier: it needs the branch's commits, which exist only once committed.
+  },
+  {
+    name: 'workflow lint (public-repository rules)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'workflow-lint'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f.startsWith('.github/') ||
+          f === 'ci/images.json' ||
+          f.startsWith('packages/tools/src/ci/'),
+      ),
+  },
+  {
+    name: 'tasks files match the plans (delivery generator --check)',
+    group: 'static',
+    // `python3` on Linux and in the container; the Windows runner image has `python`.
+    command: [
+      process.platform === 'win32' ? 'python' : 'python3',
+      'tools/delivery/gen_tasks.py',
+      '--check',
+    ],
+    changed: (files) =>
+      files.some((f) => f.startsWith('docs/plans/') || f.startsWith('docs/progress/milestones/')),
   },
 ];
 
@@ -75,17 +117,25 @@ function changedFiles() {
 }
 
 const args = process.argv.slice(2);
-const unknown = args.filter((arg) => arg !== '--changed');
-if (unknown.length > 0) {
-  console.error(`check: unknown argument ${unknown.join(' ')}; use --changed or nothing`);
+const localTier = args.includes('--changed');
+const groupFlag = args.indexOf('--group');
+const group = groupFlag === -1 ? null : (args[groupFlag + 1] ?? '');
+const known = new Set(steps.map((step) => step.group));
+const unknown = args.filter(
+  (arg, i) =>
+    arg !== '--changed' && arg !== '--group' && !(groupFlag !== -1 && i === groupFlag + 1),
+);
+if (unknown.length > 0 || (group !== null && !known.has(group))) {
+  console.error(
+    `check: bad arguments ${args.join(' ')}; use --changed, --group <${[...known].join('|')}>, or nothing`,
+  );
   process.exit(2);
 }
-const localTier = args.includes('--changed');
 
-let selected = steps;
+let selected = group === null ? steps : steps.filter((step) => step.group === group);
 if (localTier) {
   const files = changedFiles();
-  selected = steps.filter((step) => {
+  selected = selected.filter((step) => {
     if (step.changed === undefined) return false;
     if (step.changed === true || files === null) return true;
     return step.changed(files);
@@ -98,7 +148,11 @@ for (const step of selected) {
   console.log(`\n=== ${step.name}`);
   const started = performance.now();
   const status = run(step.command);
-  timings.push({ name: step.name, seconds: (performance.now() - started) / 1000, ok: status === 0 });
+  timings.push({
+    name: step.name,
+    seconds: (performance.now() - started) / 1000,
+    ok: status === 0,
+  });
   if (status !== 0) {
     failed = step;
     break;
@@ -108,6 +162,16 @@ for (const step of selected) {
 console.log('\n--- timings');
 for (const t of timings) {
   console.log(`${t.ok ? 'ok  ' : 'FAIL'} ${t.seconds.toFixed(1).padStart(6)} s  ${t.name}`);
+}
+// In CI the table also goes to the job summary, so the time of every step is on record (M0 plan R-15).
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const rows = timings.map(
+    (t) => `| ${t.ok ? 'ok' : 'FAIL'} | ${t.seconds.toFixed(1)} | ${t.name} |`,
+  );
+  appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `### pnpm check${group === null ? '' : ` --group ${group}`}\n\n| result | seconds | step |\n|---|---:|---|\n${rows.join('\n')}\n`,
+  );
 }
 const tier = localTier ? 'check:changed' : 'check';
 if (failed !== null) {

@@ -87,17 +87,21 @@ fi
 
 pnpm_version() { command -v pnpm >/dev/null 2>&1 && (cd "$root" && pnpm --version 2>/dev/null) | tr -d '\r' | tail -n 1 || true; }
 
+# npm puts the executables of a global install under <prefix>/bin on Linux and directly in
+# <prefix> on Windows (pnpm and pnpm.cmd).
+pnpm_dir="$tools/pnpm-$want_pnpm"
+pnpm_bin_dir() { if [ -d "$pnpm_dir/bin" ]; then echo "$pnpm_dir/bin"; else echo "$pnpm_dir"; fi; }
+
 if [ "$check_only" = 0 ] && [ "$(pnpm_version)" != "$want_pnpm" ]; then
-  dir="$tools/pnpm-$want_pnpm"
-  if [ -x "$dir/bin/pnpm" ]; then
-    path_additions+=("$dir/bin"); export PATH="$dir/bin:$PATH"
+  if [ -x "$pnpm_dir/bin/pnpm" ] || [ -x "$pnpm_dir/pnpm" ]; then
+    path_additions+=("$(pnpm_bin_dir)"); export PATH="$(pnpm_bin_dir):$PATH"
   fi
 fi
 if [ "$(pnpm_version)" != "$want_pnpm" ]; then
   [ "$check_only" = 0 ] || fail "pnpm is '$(pnpm_version)', package.json wants $want_pnpm; run 'bash ci/setup.sh' and follow its PATH line"
   say "installing pnpm $want_pnpm from the npm registry"
-  npm install --global --silent --ignore-scripts --prefix "$tools/pnpm-$want_pnpm" "pnpm@$want_pnpm"
-  path_additions+=("$tools/pnpm-$want_pnpm/bin"); export PATH="$tools/pnpm-$want_pnpm/bin:$PATH"
+  npm install --global --silent --ignore-scripts --prefix "$pnpm_dir" "pnpm@$want_pnpm"
+  path_additions+=("$(pnpm_bin_dir)"); export PATH="$(pnpm_bin_dir):$PATH"
 fi
 [ "$(pnpm_version)" = "$want_pnpm" ] || fail "pnpm is '$(pnpm_version)', package.json wants $want_pnpm"
 
@@ -110,7 +114,7 @@ if [ -f "$root/rust-toolchain.toml" ]; then
   [ "$have_rust" = "$want_rust" ] || fail "rustc is $have_rust, rust-toolchain.toml wants $want_rust"
 fi
 
-# Commit hook (runs commitlint; the formatter and commitlint arrive in M00-T02) ---
+# Commit hook (runs commitlint, which M00-T02 added) ----------------------
 
 hook="$root/.git/hooks/commit-msg"
 if [ "$check_only" = 0 ] && [ -f "$root/commitlint.config.js" ] && [ -d "$root/.git/hooks" ]; then
@@ -132,7 +136,10 @@ if [ "${#path_additions[@]}" -gt 0 ]; then
   joined="$(IFS=:; echo "${path_additions[*]}")"
   say "tools are outside your PATH; run: export PATH=\"$joined:\$PATH\""
   if [ -n "${GITHUB_PATH:-}" ]; then
-    for p in "${path_additions[@]}"; do echo "$p" >> "$GITHUB_PATH"; done
+    # GITHUB_PATH wants native paths: C:\... on Windows (Git Bash has cygpath), as they are elsewhere.
+    for p in "${path_additions[@]}"; do
+      if command -v cygpath >/dev/null 2>&1; then cygpath -w "$p" >> "$GITHUB_PATH"; else echo "$p" >> "$GITHUB_PATH"; fi
+    done
   fi
 fi
 say "ok"

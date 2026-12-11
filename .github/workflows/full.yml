@@ -1,0 +1,29 @@
+# Full tier, 25 minutes (M0 plan 11.6): the pull-request tier plus what only a review stop or a
+# milestone merge needs. Runs when the `ci:full` label is on a pull request (the milestone-close
+# skill adds it) or by hand: Actions, "full", Run workflow, on the branch.
+#
+# The extras arrive with the tasks that make them, as jobs of this file beside `full-tier`:
+#   digest matrix (17 runs per golden)   M2 onward, when engine goldens exist
+#   every journey by mouse and by touch  T15 onward, on both systems
+#   platform canaries, installers        T15 and T14 onward (NSIS and AppImage; attached to the run)
+# The probe tier (`tier: probe`, the quick-mode probe on the Linux runner) is a workflow of its own,
+# probe.yml, added by T22 with the probe it runs; GitHub runs a dispatch from a branch only once the
+# file exists there.
+name: full
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled]
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: full-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-tier:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    uses: ./.github/workflows/_pr-tier.yml

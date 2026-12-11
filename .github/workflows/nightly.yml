@@ -1,0 +1,28 @@
+# Nightly, 02:00 UTC, on main only (GitHub runs schedules on the default branch; M0 plan 11.6).
+#
+# Runs the shared jobs on a fresh checkout, which also catches registry and runner-image drift.
+# The nightly-only jobs arrive with the tasks that make them, beside `tier`:
+#   property tests with fresh seeds at 10,000 runs   T07 onward (the property harness)
+#   Stryker incremental                              T25
+#   full journeys on Windows, platform canaries      T15 onward
+#   ci-ratio against the previous nightly            T26
+#   the offline build job                            T14
+#   the quick-mode probe on the Linux runner         T22 to T29 (section 4.9)
+#   large fixtures through `pnpm fixtures:fetch`     from M1
+# Before M0 merges no nightly exists: probe runs go by workflow_dispatch on the milestone branch.
+name: nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  tier:
+    uses: ./.github/workflows/_pr-tier.yml

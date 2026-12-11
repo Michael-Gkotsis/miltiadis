@@ -1,0 +1,16 @@
+# Fixture of 'pnpm tools workflow-lint': this file must trigger the rule 'parse-error' (STD-TEST-15).
+# A YAML anchor, which is outside the supported subset.
+name: anchor
+on: [pull_request]
+permissions: read-all
+env: &shared
+  A: b
+jobs:
+  job:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo hello

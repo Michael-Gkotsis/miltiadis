@@ -1,0 +1,13 @@
+# Fixture of 'pnpm tools workflow-lint': this file must trigger the rule 'permissions-read-all' (STD-TEST-15).
+# No top-level permissions.
+name: no-permissions
+on: [push]
+jobs:
+  job:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo hello

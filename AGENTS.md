@@ -33,6 +33,8 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 ## Commands (run from the repository root; later tasks add the rest of section 7.9 of the M0 plan)
 - Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
 - Set up a new machine or agent environment, or check the pinned Node and pnpm: `bash ci/setup.sh` (`--check` installs nothing).
+- Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
+- CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`; workflows are in `.github/workflows/`.
 - One package's tests: `pnpm --filter @miltiadis/<package> test` (from the first test task).
 - Rust kernels: `pnpm kernels:build` (M00-T11). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`. Goldens change only through `pnpm golden:update`, and the pull request says why.

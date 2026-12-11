@@ -1,0 +1,22 @@
+# Push to main: the full tier after every merge (M0 plan 11.6).
+#
+# Added here by the tasks that make them, as jobs beside `full-tier`:
+#   ci-ratio against the first parent   T26 (bench), `pnpm bench:gate` ci-ratio mode
+#   the offline build job               T14 and the offline test of section 10.6
+#   installers (NSIS, AppImage)         T14 onward, attached to the run
+# Every merge runs to the end (no cancel): each one has its own ci-ratio against its first parent.
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions: read-all
+
+concurrency:
+  group: main
+  cancel-in-progress: false
+
+jobs:
+  full-tier:
+    uses: ./.github/workflows/_pr-tier.yml

@@ -1,0 +1,11 @@
+# Fixture of 'pnpm tools workflow-lint': this file must trigger the rule 'runner-label' (STD-TEST-15).
+# A -latest runner label.
+name: latest
+on: [pull_request]
+permissions: read-all
+jobs:
+  job:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    steps:
+      - run: echo hello

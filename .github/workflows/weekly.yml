@@ -1,0 +1,49 @@
+# Weekly, Sunday 03:00 UTC, on main only (M0 plan 11.6).
+#
+# What runs today is the timing report, so the p50 and p95 of the 25-minute tier is on record each
+# week. The weekly-only jobs arrive with the tasks that make them, beside `timing`:
+#   full Stryker on the hot paths, the redundancy report, the 20 slowest tests   T25 onward
+#   the networked `cargo deny` advisories job (S-18)                              T10
+name: weekly
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  timing:
+    name: timing report
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    timeout-minutes: 15
+    # Reading run times needs the actions scope, and nothing else is widened.
+    permissions:
+      actions: read
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: Timing of the runs on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm tools ci-times --workflow main.yml --branch main --runs 20 | tee -a "$GITHUB_STEP_SUMMARY"

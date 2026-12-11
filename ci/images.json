@@ -1,0 +1,14 @@
+{
+  "comment": "The one place that names the runner images and the container digest (M0 plan 11.6). `pnpm tools workflow-lint` fails when a workflow uses another runner label or another image reference. A digest or runner change is its own pull request that says why.",
+  "runners": ["ubuntu-24.04", "windows-2022"],
+  "containers": {
+    "ubuntu:22.04": {
+      "digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+      "kind": "OCI image index (all architectures) of Docker Hub library/ubuntu, tag 22.04",
+      "resolved": "2026-12-11",
+      "imageCreated": "2026-11-14",
+      "hubLastUpdated": "2026-11-23",
+      "amd64Manifest": "sha256:b682e31336cc8e0a73ed91ab32b7a95e32591c5ff09994490a20accf9b3600f9"
+    }
+  }
+}
