@@ -39,7 +39,10 @@ export function createRootRegistry(): RootRegistry {
     mount(name, dir) {
       if (!MOUNT_NAME.test(name)) throw new Error(`protocol.mount.bad-name: ${name}`);
       if (roots.has(name)) throw new Error(`protocol.mount.taken: ${name}`);
-      roots.set(name, { name, realDir: realpathSync(dir) });
+      // `.native` is the same libuv call as `fs.promises.realpath` in files.ts. The JavaScript
+      // `realpathSync` keeps Windows 8.3 short names (RUNNER~1) that the native one expands, and
+      // the two answers would then never lie inside each other.
+      roots.set(name, { name, realDir: realpathSync.native(dir) });
     },
     unmount(name) {
       roots.delete(name);
