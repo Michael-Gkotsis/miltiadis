@@ -15,7 +15,7 @@ The tool is an offline desktop application for Windows and Linux with a map-heav
 - No Windows 7 constraint.
 
 ## Considered Options
-- Electron, with every non-local request blocked at the session level and a strict content security policy.
+- Electron, with every non-local request blocked in the session and a strict content security policy.
 - Tauri 2.
 - A plain local web server.
 

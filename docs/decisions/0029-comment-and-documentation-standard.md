@@ -26,7 +26,7 @@ Chosen option: "two channels, a fixed tag vocabulary and tool-checked documents"
 - Tags, each followed by a reason: `INVARIANT:`, `DETERMINISM:`, `PERF:` (with the benchmark id), `SAFETY:`, `SECURITY:`, `THREAD:`, `UNITS:`, `ASSUMPTION(<id>):`, `TODO(#<issue>):`, and `GENERATED:` as the first line of a generated file. A new tag needs a decision record and the owner's agreement; it is added to `tags.json` and to the standard in one change.
 - Every file in `domain`, `terrain`, `sim` and `symbology`, every slice `index.ts` and every worker, preload and main entry starts with a module header ("Owns", "Does not own", "Runs in").
 - Code links to a decision as `@see ADR-nnnn` or `// ADR-nnnn`; the link must resolve to `docs/decisions/nnnn-*.md`. An accepted record is not edited; it is superseded.
-- Every package, and `crates/`, has `README.md` (at most 60 lines), `AGENTS.md` (commands, boundaries, done means, what to ask the owner first) and `CLAUDE.md`, whose only content is `@AGENTS.md`. The nearest `AGENTS.md` wins. `docs/INDEX.md` is generated.
+- Every package, and `crates/`, has `README.md` (at most 60 lines), `AGENTS.md` (commands, boundaries, done means, what to ask the owner first) and `CLAUDE.md`, whose only content is `@AGENTS.md`. The nearest `AGENTS.md` applies. `docs/INDEX.md` is generated.
 - No history in comments, no commented-out code, no comment that restates the code; comments state facts and never give orders to a tool.
 
 ### Confirmation
