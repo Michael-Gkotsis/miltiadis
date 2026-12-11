@@ -257,8 +257,22 @@
         "M00-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 444d9d4 pushed to milestone/m0",
+        "pnpm check: 'check: ok (18 of 18 steps)'; pnpm kernels:build: 'ok, packages/terrain/dist/kernels/kernels.wasm: 4063 bytes, sha256 e62b0a44…a9d3, ABI 1'; pnpm --filter @miltiadis/tools test: 3 passed",
+        "S-07: pass on route A (stable Rust 1.100.1 with +atomics; only import env.memory, shared, max 128 pages); R-14 holds (64-page shared memory accepted; 129-page and non-shared refused). Fallback wasm32-wasip1-threads not taken.",
+        "S-20: pass criterion met with the plan's fallback (own module parser and full instruction decoder in check-module.ts): extra/missing/unexpected export, non-shared memory, wrong maximum, missing memory, invalid body, relaxed SIMD, tail call and +relaxed-simd target feature all refused; plain SIMD accepted",
+        "CI green on 444d9d4: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48745957787 (static linux 1m22s; unit linux 58s; static windows 1m29s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "RISK R-02 seen: rustc 1.100.1 warns that +atomics in -Ctarget-feature is being phased out and will become a hard error in a future release (rust-lang/rust #162235). Harmless on the pinned toolchain; route B is unverified on 1.100.1. For the spike report and stop A.",
+        "S-20 took the validator fallback: needs a decision record at T29.",
+        "kernels.wasm is built (packages/terrain/dist/kernels, gitignored) with kernels.json; Windows hash 1eaaef1c…b0b0 differs from Linux (path strings in panic locations), reported under WASM-40 item 7; Linux CI build is canonical (plan 3.4).",
+        "No --remap-path-prefix (departs from plan 7.3): the build fails if a machine path appears in the module instead.",
+        "Layout hash = SHA of the layout object as JSON with sorted keys and no white space (0x31E69EF7). T12's memory-plan takes its numbers from abi.generated.ts."
+      ]
     },
     {
       "id": "M00-T12",
