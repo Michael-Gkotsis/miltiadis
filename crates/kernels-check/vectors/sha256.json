@@ -1,0 +1,69 @@
+{
+  "kind": "kat-sha256",
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "empty input",
+      "inputHex": "",
+      "sha256Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "abc",
+      "inputHex": "616263",
+      "sha256Hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "name": "FIPS 180-4 two-block message (56 bytes)",
+      "inputHex": "6162636462636465636465666465666765666768666768696768696a68696a6b696a6b6c6a6b6c6d6b6c6d6e6c6d6e6f6d6e6f706e6f7071",
+      "sha256Hex": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    },
+    {
+      "name": "55 letters a (padding fits one block)",
+      "generator": {
+        "pattern": "i*0+97",
+        "bytes": 55
+      },
+      "sha256Hex": "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"
+    },
+    {
+      "name": "56 letters a (padding needs a second block)",
+      "generator": {
+        "pattern": "i*0+97",
+        "bytes": 56
+      },
+      "sha256Hex": "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"
+    },
+    {
+      "name": "64 letters a (one whole block)",
+      "generator": {
+        "pattern": "i*0+97",
+        "bytes": 64
+      },
+      "sha256Hex": "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"
+    },
+    {
+      "name": "one million letters a",
+      "generator": {
+        "pattern": "i*0+97",
+        "bytes": 1000000
+      },
+      "sha256Hex": "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    },
+    {
+      "name": "65,536-byte pattern (self-test input)",
+      "generator": {
+        "pattern": "i*167+13",
+        "bytes": 65536
+      },
+      "sha256Hex": "89ec97368e6d3fea139cf48bc9a1609aa22496526f0c54773c8bb9a402654b37"
+    },
+    {
+      "name": "golden: bytes 0 to 255 repeated four times",
+      "generator": {
+        "pattern": "i*1+0",
+        "bytes": 1024
+      },
+      "sha256Hex": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9"
+    }
+  ]
+}

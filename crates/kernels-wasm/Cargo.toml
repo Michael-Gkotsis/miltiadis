@@ -1,0 +1,20 @@
+[package]
+name = "kernels-wasm"
+description = "The WebAssembly module: raw exports over one shared memory; the only crate with unsafe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+# Native `cargo test` has nothing to run here: the module is tested as Wasm (test-strategy C4).
+test = false
+doctest = false
+
+# Only the two kernel crates of this workspace, by path (M0 plan 2.3); kernels-check/tests/workspace.rs
+# fails on any other dependency. T11 adds them with the kernel exports that call them.
+[dependencies]
+
+[lints]
+workspace = true

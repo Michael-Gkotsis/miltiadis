@@ -1,0 +1,25 @@
+# Clippy configuration of the kernel crates (M0 plan 9.1; R4 WASM-13, WASM-21).
+# The lints that use these lists are errors for every crate (`[workspace.lints.clippy]` in Cargo.toml),
+# and CI runs `cargo clippy -- -D warnings`.
+#
+# Not expressible here: `static mut`. Reading or writing one needs `unsafe`, which `#![deny(unsafe_code)]`
+# refuses outside kernels-wasm/src/mem.rs and exports.rs; in those two files review is the check.
+
+disallowed-types = [
+  # WASM-21 rule 3: hash maps are not randomised on wasm32, so iteration order would follow hashes and
+  # differ from the native tests. Use sorted arrays or BTreeMap.
+  { path = "std::collections::HashMap", reason = "unordered iteration; use sorted arrays or BTreeMap (R4 WASM-21)" },
+  { path = "std::collections::HashSet", reason = "unordered iteration; use sorted arrays or BTreeSet (R4 WASM-21)" },
+  # WASM-13: one instance per worker on a shared memory; per-thread state would live in that memory.
+  { path = "std::thread::LocalKey", reason = "no thread-locals in kernels (R4 WASM-13)" },
+]
+
+disallowed-methods = [
+  # WASM-21 rule 4: a fused multiply-add rounds once where TypeScript rounds twice.
+  { path = "f32::mul_add", reason = "fused rounding differs from the TypeScript reference (R4 WASM-21)" },
+  { path = "f64::mul_add", reason = "fused rounding differs from the TypeScript reference (R4 WASM-21)" },
+]
+
+disallowed-macros = [
+  { path = "std::thread_local", reason = "no thread-locals in kernels (R4 WASM-13)" },
+]

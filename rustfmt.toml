@@ -1,0 +1,7 @@
+# rustfmt configuration (M0 plan 9.1, STD-REPO-06). Stable options only: the pinned toolchain is stable.
+# `cargo fmt --check` runs in `pnpm check`; vendor/cargo is outside the workspace and never formatted.
+edition = "2024"
+style_edition = "2024"
+max_width = 110
+newline_style = "Unix"
+use_field_init_shorthand = true

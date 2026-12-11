@@ -1,0 +1,52 @@
+# Cargo workspace of the Rust kernels (M0 plan 2.3; shared decisions 3.1; R4 WASM-40).
+#
+# It sits beside the pnpm packages, so the rule of six packages stands. Four crates:
+#   tk-core        terrain kernels, #![no_std], no dependencies
+#   sk-core        sim kernels, #![no_std], no dependencies
+#   kernels-wasm   the only crate with exports and `unsafe`; built for wasm32-unknown-unknown (T11)
+#   kernels-check  native tests and known-answer vectors; third-party crates as dev-dependencies only
+# Shipped kernel crates have zero third-party dependencies; kernels-check/tests/workspace.rs asserts it
+# from `cargo metadata`. Every crate comes from vendor/cargo (.cargo/config.toml) and every command runs
+# with --locked --offline. A new crate or a version change is an owner decision (AGENTS.md).
+[workspace]
+resolver = "3"
+members = ["crates/tk-core", "crates/sk-core", "crates/kernels-wasm", "crates/kernels-check"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+# One place for the third-party versions, each exact (`=`), so no range can pull an unchecked release.
+# Admission: docs/security/audit-2026-12-11.md, section "Cargo".
+[workspace.dependencies]
+# Default features off: `fork` and `timeout` would add rusty-fork, tempfile and wait-timeout.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+
+# Lints every crate inherits (`[lints] workspace = true`). M0 plan 9.1: missing docs and undocumented
+# unsafe blocks are errors; `unsafe` is denied in each crate root and allowed only in
+# kernels-wasm/src/mem.rs and exports.rs. clippy.toml holds the banned types, methods and macros.
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+disallowed_macros = "deny"
+
+# R4 WASM-04 and WASM-23: overflow traps in every profile; `wrapping_add` where wrap is meant.
+# Panics abort in the shipped module (the target's default too). The release profile is the one
+# `pnpm kernels:build` uses from T11; T11 adds the target flags in .cargo/config.toml.
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+overflow-checks = true

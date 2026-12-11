@@ -1,0 +1,9 @@
+# The one pinned Rust toolchain (M0 plan 11.4; R4 WASM-01). rustup reads this file in every cargo call
+# under the repository root, and ci/setup.sh installs exactly this. A change is an owner decision, and a
+# Rust upgrade is refused while neither shared-memory build route builds on both systems (shared
+# decisions 6.2). Release date and checks: docs/security/audit-2026-12-11.md, section "Cargo".
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

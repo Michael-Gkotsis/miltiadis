@@ -1,0 +1,13 @@
+[package]
+name = "tk-core"
+description = "Terrain kernels: integer-only, no_std, no dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# No dependencies, ever (M0 plan 2.3): kernels-check/tests/workspace.rs fails on any.
+[dependencies]
+
+[lints]
+workspace = true

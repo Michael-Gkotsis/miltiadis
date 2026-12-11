@@ -1,0 +1,14 @@
+# Cargo configuration of the workspace (M0 plan 11.4; R4 WASM-40).
+#
+# Every crate comes from vendor/cargo, the committed output of `cargo vendor`, so builds and tests run
+# with --locked --offline and the network is never needed. To change a dependency (an owner decision):
+# edit Cargo.toml, run `cargo update` and `cargo vendor --locked vendor/cargo` with the network on, and
+# record the supply-chain checks (docs/security/supply-chain.md, "Crates").
+# T11 adds the wasm32 target flags of M0 plan 7.3 here.
+#
+# `cargo install` reads this file too: tools are installed from outside the repository (ci/setup.sh).
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor/cargo"
