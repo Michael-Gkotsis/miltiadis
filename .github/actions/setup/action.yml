@@ -16,6 +16,11 @@ runs:
         node-version-file: .node-version
         package-manager-cache: false
 
+    # The checkout runs as another user than the container's, which makes git refuse the folder.
+    - name: Trust the workspace
+      shell: bash
+      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
     - name: Pinned tools (ci/setup.sh)
       shell: bash
       run: bash ci/setup.sh

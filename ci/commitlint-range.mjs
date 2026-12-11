@@ -19,10 +19,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Runs git and returns trimmed stdout, or null when git fails. */
+/** Runs git and returns trimmed stdout, or null (after saying why on stderr) when git fails. */
 function git(args) {
   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
-  return result.status === 0 ? result.stdout.trim() : null;
+  if (result.status === 0) return result.stdout.trim();
+  console.error(
+    `commitlint: git ${args.join(' ')} failed: ${result.stderr.trim() || result.error}`,
+  );
+  return null;
 }
 
 if (process.env.GITHUB_REF === 'refs/heads/main') {

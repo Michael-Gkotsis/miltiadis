@@ -90,6 +90,12 @@ pnpm_version() { command -v pnpm >/dev/null 2>&1 && (cd "$root" && pnpm --versio
 # npm puts the executables of a global install under <prefix>/bin on Linux and directly in
 # <prefix> on Windows (pnpm and pnpm.cmd).
 pnpm_dir="$tools/pnpm-$want_pnpm"
+# Install scripts stay off, except on Windows: there pnpm's own install script (install.js) puts the
+# native pnpm.exe in place, and without it `pnpm` fails when a program starts it through cmd.exe.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) pnpm_install_flags=() ;;
+  *) pnpm_install_flags=(--ignore-scripts) ;;
+esac
 pnpm_bin_dir() { if [ -d "$pnpm_dir/bin" ]; then echo "$pnpm_dir/bin"; else echo "$pnpm_dir"; fi; }
 
 if [ "$check_only" = 0 ] && [ "$(pnpm_version)" != "$want_pnpm" ]; then
@@ -100,7 +106,7 @@ fi
 if [ "$(pnpm_version)" != "$want_pnpm" ]; then
   [ "$check_only" = 0 ] || fail "pnpm is '$(pnpm_version)', package.json wants $want_pnpm; run 'bash ci/setup.sh' and follow its PATH line"
   say "installing pnpm $want_pnpm from the npm registry"
-  npm install --global --silent --ignore-scripts --prefix "$pnpm_dir" "pnpm@$want_pnpm"
+  npm install --global --silent ${pnpm_install_flags[@]+"${pnpm_install_flags[@]}"} --prefix "$pnpm_dir" "pnpm@$want_pnpm"
   path_additions+=("$(pnpm_bin_dir)"); export PATH="$(pnpm_bin_dir):$PATH"
 fi
 [ "$(pnpm_version)" = "$want_pnpm" ] || fail "pnpm is '$(pnpm_version)', package.json wants $want_pnpm"
