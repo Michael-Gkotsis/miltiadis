@@ -5,7 +5,7 @@ The domain core shared by every runtime: brands, `Result`, errors, byte helpers,
 Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. No DOM, no Node imports.
 
 ## Public interface
-- `@miltiadis/domain`: `src/index.ts`, named exports only: `Brand`, `Result` with `ok` and `err`, the errors `UserError`, `DataError`, `InvariantError`, `AbortError`, `assertNever`, `assertLittleEndian`, `toHex` and `fromHex`, and the 12 exact `Math` members of `det-math/exact.ts`. The `Hasher` port (M00-T08) and the schemas (M00-T09) follow.
+- `@miltiadis/domain`: `src/index.ts`, named exports only: `Brand`, `Result` with `ok` and `err`, the errors `UserError`, `DataError`, `InvariantError`, `AbortError`, `assertNever`, `assertLittleEndian`, `toHex` and `fromHex`, the 12 exact `Math` members of `det-math/exact.ts`, and the `Hasher` port (`Hasher`, `HasherFactory`, `CompressFn`) with the TypeScript reference SHA-256 (`compressTs`, `createSha256`, `sha256`). The schemas (M00-T09) follow.
 - `@miltiadis/domain/testing`: `seededInts(seed)` and `installThrowingMath()` (M00-T07); the builders and `createMemorySettings()` arrive with the schemas and the `Settings` port. `src/testing/vitest-setup.ts` installs the guard in every test run of the engine packages.
 - API report `etc/domain.api.md` once spike S-16 shows API Extractor runs on the TypeScript 6 package; until then a generated export list stands in.
 
@@ -15,6 +15,7 @@ Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. N
 
 ## Invariants
 - State is integer; `Math` is touched only in `src/det-math/exact.ts`. Proved by the determinism block and its fixtures (`pnpm tools lint-fixtures`) and, at run time, by the throwing-`Math` guard (`exact.test.ts`). Two lines reach `Math` outside `exact.ts`, each with a `-- SAFETY:` suppression: the guard itself (`src/testing/throwing-math.ts`) and the test that calls banned members through it (`src/det-math/exact.test.ts`).
+- The TypeScript SHA-256 gives every known answer of the one vector file `crates/kernels-check/vectors/sha256.json`, which `cargo test` reads for the Rust kernel too (M0 plan 3.9), and its digest does not depend on how the input is fed to `update`. Proved by `src/hash/sha256.test.ts`; `vitest.config.ts` hands it the file's text, because the engine packages import no Node module.
 - Every exported symbol has a TSDoc summary and every file a module header. Proved by `pnpm exec eslint .` (`local/module-header`, `jsdoc/require-jsdoc`).
 - Every schema that reaches a file has a version and a description on each field (M00-T09).
 

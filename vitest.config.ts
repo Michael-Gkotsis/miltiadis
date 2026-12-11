@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the guard-tag vocabulary as Vitest tags with strict tags on (`test-strategy.md` Rule 1, change
  * C1), one inline project per package that has tests, the set-up file of the engine projects
- * (`installThrowingMath()`, M0 plan 4.3) and the type-test mode (STD-TEST-17).
+ * (`installThrowingMath()`, M0 plan 4.3), the type-test mode (STD-TEST-17) and the hand-over of the
+ * shared known-answer files to the tests (`test.provide`, read with `inject()`).
  * Does not own: the tag names (`packages/tools/eslint-plugin-local/guard-tags.json`, read below, which
  * `local/guard-tag` reads too); the test budget and its gate (`tests/budget.json`, M00-T25).
  * Runs in: Node 24 and 26 only (Vitest's main process).
@@ -15,9 +16,14 @@
  * Tags that are patterns in `guard-tags.json` (`exit:<Mxx-n>`, `regression:<issue>`) cannot be declared
  * ahead of their use, so with strict tags on a test that carries one fails until its name is added
  * here. Unit, property and type tests get no retries (STD-TEST-11).
+ *
+ * Known-answer files live once, under `crates/kernels-check/vectors/`, where `cargo test` reads them
+ * too (M0 plan 3.9: three implementations, one answer). Engine tests import no Node module, so this
+ * file reads each one and provides its text; the files are rerun triggers, so `vitest run --changed`
+ * reruns everything when a vector changes.
  */
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 /** The shape of `guard-tags.json` that this file reads. */
 interface GuardVocabulary {
@@ -41,6 +47,13 @@ const tags = [
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
 const ENGINE_SETUP = 'packages/domain/src/testing/vitest-setup.ts';
 
+/** The shared known-answer files (M0 plan 3.9), relative to the repository root. */
+const VECTORS = 'crates/kernels-check/vectors';
+
+/** The text of one known-answer file; the test parses and checks it. */
+const vectorText = (file: string): string =>
+  readFileSync(new URL(`${VECTORS}/${file}`, import.meta.url), 'utf8');
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -49,6 +62,8 @@ export default defineConfig({
     tags,
     strictTags: true,
     retry: 0,
+    provide: { katSha256Text: vectorText('sha256.json') },
+    forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`],
     projects: [
       {
         extends: true,

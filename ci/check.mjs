@@ -276,6 +276,7 @@ const rustInput = (/** @type {string} */ file) =>
 /** A file that can change the result of a Vitest run. */
 const vitestInput = (/** @type {string} */ file) =>
   (file.startsWith('packages/') && /\.(?:ts|tsx|json)$/.test(file)) ||
+  file.startsWith('crates/kernels-check/vectors/') || // the shared known-answer files (M0 plan 3.9)
   file === 'vitest.config.ts' ||
   file === 'package.json' ||
   file === 'pnpm-lock.yaml';
