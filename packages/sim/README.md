@@ -22,4 +22,12 @@ Web Worker, Node worker thread, utility process. No DOM.
 `pnpm --filter @miltiadis/sim test` from M00-T12; until then `pnpm check`.
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `sim` imports `domain` and `terrain`.
+- ADR-0002: the fixed time step, and ADR-0021 (PA-5), the time-step policy.
+- ADR-0003: the determinism rules that bind this package.
+- ADR-0004: runs are an event log; ADR-0020 (PA-4) adds the binary track file.
+- ADR-0011: models are named, versioned and read parameter tables; ADR-0022 (PA-6) names the visibility recheck schedule.
+- ADR-0012: one adjudication interface with three resolvers.
+- ADR-0013: units are simulated as entities or as aggregates.
+- ADR-0027: Rust kernels over one shared memory.
+- ADR-0031: the `Hasher` port and SHA-256 (the Wasm adapter lives here).

@@ -22,4 +22,11 @@ Web Worker, Node worker thread, utility process. No DOM.
 `pnpm --filter @miltiadis/terrain test` from M00-T12; until then `pnpm check`.
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `terrain` imports `domain` only.
+- ADR-0003: the determinism rules that bind this package.
+- ADR-0005: analysis on metre grids in the scenario's UTM zone.
+- ADR-0006: terrain packs are built offline and only read by the app.
+- ADR-0019: the tiled, quantised grid store with a pyramid (from M2).
+- ADR-0025: the "marginal" class on sight lines and viewsheds (from M2).
+- ADR-0027: Rust kernels in one WebAssembly module over one shared memory, with TypeScript references.
+- ADR-0029: module headers, tags and decision links.

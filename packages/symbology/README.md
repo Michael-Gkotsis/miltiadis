@@ -18,4 +18,7 @@ Web Worker. No DOM.
 `pnpm check`; package tests arrive with the first symbol code (M3).
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `symbology` imports `domain` only.
+- ADR-0007: mil-sym-ts for symbols and tactical graphics, imported only here (from M3).
+- ADR-0023: the instanced symbol layer if the GeoJSON path fails the M3 gate (PA-7).
+- ADR-0029: module headers, tags and decision links.

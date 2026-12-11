@@ -22,4 +22,9 @@ Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. N
 `pnpm --filter @miltiadis/domain test` from M00-T07; until then `pnpm check` (lint, fixtures, `tsc --build`).
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `domain` is the bottom of the import direction.
+- ADR-0003: the determinism rules that bind this package (integers, `Math` only in `det-math/exact.ts`).
+- ADR-0010: the scenario bundle and its schema version, which the schemas here describe.
+- ADR-0011: models read parameters from capability tables; the assumption hash is computed here.
+- ADR-0029: module headers, tags and decision links.
+- ADR-0031: SHA-256 behind the `Hasher` port, the toolchain and the release-age rule.

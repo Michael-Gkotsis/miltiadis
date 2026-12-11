@@ -22,4 +22,9 @@ Node 24 and 26 only. Never shipped with the application.
 `pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `tools` never imports `app`.
+- ADR-0006: the terrain pack builder (from M1).
+- ADR-0016: the offline rule and the supply chain are enforced by checks.
+- ADR-0017: the benchmark harness and gate (PA-1).
+- ADR-0029: the comment and documentation checks that live here.
+- ADR-0031: the compiler pair, the release-age rule and the supply-chain checks.

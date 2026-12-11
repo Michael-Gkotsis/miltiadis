@@ -21,4 +21,11 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 `pnpm --filter @miltiadis/app test` and `pnpm test:e2e --project=mouse|touch` from the shell tasks; until then `pnpm check`.
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0001: the package boundaries; `app` imports the four library packages.
+- ADR-0008: Electron as the desktop shell with every non-local request blocked.
+- ADR-0009: React, Feature-Sliced Design (renderer only) and the command store.
+- ADR-0015: no three.js.
+- ADR-0018: the isolated `app://` origin and `SharedArrayBuffer` (PA-2).
+- ADR-0028: the catalogue database behind `SqlDriver`, owned by one worker thread in main.
+- ADR-0030: one origin, the content security policy, the fuses and the two build flavours.
+- ADR-0031: Zustand, React Compiler, React Aria Components and ICU messages.

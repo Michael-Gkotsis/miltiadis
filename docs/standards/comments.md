@@ -52,7 +52,7 @@ A line of a comment that starts with an upper-case word and a colon is a tag, an
 
 A tag's text may continue on the following lines of the same comment. `PERF:` takes its `Bench:` on the same line or a following line of that comment.
 
-Refused: any other upper-case word and colon at the start of a comment line, a bare `TODO`, `FIXME` and `XXX`, a tag with no text, a tag with the wrong argument, `GENERATED:` that is not the first line of the file, and a `PERF:` whose benchmark id is not in `budgets.json` (until that file exists, every `PERF:` is refused). A new tag needs a decision record and the owner's agreement; it is added to `tags.json` and to the table above in one change.
+Refused: any other upper-case word and colon at the start of a comment line, a bare `TODO`, `FIXME` and `XXX`, a tag with no text, a tag with the wrong argument, `GENERATED:` that is not the first line of the file, and a `PERF:` whose benchmark id is not in `budgets.json` (until that file exists, every `PERF:` is refused). A new tag needs a decision record and the owner's agreement; it is added to `tags.json` and to the table above in one change. The decision behind this standard is ADR-0029.
 
 ## Decision links (STD-CMT-07)
 

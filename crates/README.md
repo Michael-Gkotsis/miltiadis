@@ -23,4 +23,8 @@ The Rust kernels of terrain and simulation, built as one WebAssembly module, wit
 `cargo test --workspace --locked --offline`; the whole set is `pnpm check`.
 
 ## Decisions
-The decision records are written by M00-T06; this section then lists the ones that govern the package, one line each.
+- ADR-0003: the determinism rules; recorded paths are integer-only.
+- ADR-0016: the crates are vendored and checked under the supply-chain rule.
+- ADR-0027: Rust leaf kernels in one WebAssembly module, with TypeScript references and parity tests.
+- ADR-0029: Rust comments (`///`, `//!`, tags and `// SAFETY:` lines).
+- ADR-0031: the pinned Rust toolchain and the release-age rule.
