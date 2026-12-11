@@ -26,7 +26,12 @@ import {
 /** Source files that a `tsconfig.json` of a package compiles; they get the type-aware presets. */
 const typed = ['packages/*/src/**/*.ts'];
 /** Scripts outside every `tsconfig` (CI, configuration): linted without type information. */
-const scripts = ['*.{js,mjs}', 'ci/**/*.{js,mjs}', 'packages/tools/eslint-plugin-local/**/*.js'];
+const scripts = [
+  '*.{js,mjs}',
+  'vitest.config.ts', // M00-T07: TypeScript, but outside every tsconfig, so linted without type information
+  'ci/**/*.{js,mjs}',
+  'packages/tools/eslint-plugin-local/**/*.js',
+];
 
 export default defineConfig([
   {

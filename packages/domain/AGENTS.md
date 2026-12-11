@@ -4,7 +4,7 @@ The domain core shared by every runtime: brands, `Result`, errors, byte helpers,
 Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. No DOM, no Node imports.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/domain test` (from M00-T07).
+- Tests: `pnpm --filter @miltiadis/domain test` (the Vitest project `domain`; the throwing-`Math` guard is installed in every run). Type tests are `*.type.test.ts`.
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries

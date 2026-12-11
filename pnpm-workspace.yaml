@@ -29,3 +29,7 @@ catalog:
   eslint-plugin-jsdoc: 65.7.0 # M00-T05: published 4 Dec 2026 (65.7.1 and later were under 7 days old)
   '@microsoft/tsdoc': 0.17.1 # M00-T05: published 29 Sep 2026 (the parser behind eslint-plugin-tsdoc)
   '@microsoft/tsdoc-config': 0.18.3 # M00-T05: published 29 Sep 2026
+  # Unit, property and type tests (M00-T07; build plan versions table, R1 STD-TEST-02, -17). Vite is the
+  # required peer of Vitest; 8.4.2 (the plan's table) was 3 days old, so 8.4.1 is the newest at 7 days.
+  vitest: 5.1.2 # M00-T07: published 25 Nov 2026
+  vite: 8.4.1 # M00-T07: published 2 Dec 2026 (Vitest's required peer; 8.4.2 of 8 Dec was under 7 days old)

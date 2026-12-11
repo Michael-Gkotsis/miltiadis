@@ -3,11 +3,12 @@
 # A reusable workflow, so the pull-request, full, main, nightly and weekly workflows run the same
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
-#   unit-linux       T04 onward   Vitest on Linux (`pnpm kernels:build` from T11)
+#   unit-linux       T07 onward   `pnpm check --group unit`: Vitest on Linux (`pnpm kernels:build` from T11)
 #   build-linux      T14 onward   electron-vite build, two unpacked flavours, one artefact
 #   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
-#   static-windows is below; build-windows, smoke-windows (three journeys, goldens) follow build-linux
+#   static-windows is below; it runs `--group unit` after `--group static` (the plan's
+#                    static-and-unit job; its check name stays `static (windows)`); build-windows, smoke-windows (three journeys, goldens) follow build-linux
 #   gates            last         counter gates, test budget, bench table; waits for all the others
 # Rust (T10): `cargo fmt --check`, Clippy (native and wasm32) and `cargo test` are steps of
 # `pnpm check --group static`, so both static jobs run them; each job saves the cargo target cache.
@@ -63,6 +64,33 @@ jobs:
           path: target
           key: ${{ steps.setup.outputs.cargo-target-key }}
 
+  # Vitest (M00-T07; M0 plan 11.6): the `unit` group of `pnpm check`, beside `static`.
+  unit-linux:
+    name: unit (linux)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The bare container needs git for the checkout and curl, xz and certificates for ci/setup.sh.
+      # The rest of the static job's list (python3, the linker) is for steps this job does not run.
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: pnpm check --group unit
+        run: pnpm check --group unit
+
   static-windows:
     name: static (windows)
     runs-on: windows-2022
@@ -91,3 +119,5 @@ jobs:
         with:
           path: target
           key: ${{ steps.setup.outputs.cargo-target-key }}
+      - name: pnpm check --group unit
+        run: pnpm check --group unit

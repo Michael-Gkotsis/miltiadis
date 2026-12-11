@@ -9,8 +9,8 @@
  * from a tagged enclosing `describe`, and, in `e2e` files, from `@name` words in the title. The modifier tags
  * `slow` and `touch` may accompany it. An unknown tag, a tag that is not a literal and a
  * `@module-tag` comment (it would hide a second tag from this rule) are errors.
- * Does not own: declaring the tags in `vitest.config.ts` with `strictTags` on; that file arrives with
- * the Vitest admission, and it must read the names from `guard-tags.json`.
+ * Does not own: declaring the tags to Vitest with `strictTags` on; `vitest.config.ts` (M00-T07) reads
+ * the same `guard-tags.json`, and Vitest refuses a tag it does not declare.
  * Runs in: Node 24 and 26 only (ESLint).
  *
  * @packageDocumentation

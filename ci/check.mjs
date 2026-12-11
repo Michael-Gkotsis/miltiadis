@@ -4,8 +4,8 @@
  *
  * Usage:
  *   pnpm check                  every step, in order (the pull-request gate)
- *   pnpm check --group static   only the steps of one CI job group (`static` today; later tasks add
- *                               `unit` and the others), so CI can split the same list into parallel jobs
+ *   pnpm check --group static   only the steps of one CI job group (`static` and `unit` today; later
+ *                               tasks add the others), so CI can split the same list into parallel jobs
  *   pnpm check:changed          the local tier: only steps whose `changed` rule matches the files
  *                               changed against the merge base (it never replaces `pnpm check` before a push)
  *
@@ -197,6 +197,22 @@ const steps = [
     command: ['cargo', 'test', '--workspace', '--locked', '--offline'],
     changed: (files) => files.some(rustInput),
   },
+  // Vitest (M00-T07; M0 plan 7.9, 11.6): unit, property and type tests of every package project in
+  // vitest.config.ts, with strict guard tags. Its own CI group, so the Linux `unit` job runs it beside
+  // `static`. The local tier runs `vitest run --changed <merge base>`: the tests of the changed files and
+  // of the files that import them (a change to the configuration reruns everything).
+  {
+    name: 'Vitest (unit, property and type tests; strict guard tags)',
+    group: 'unit',
+    command: ['pnpm', 'exec', 'vitest', 'run'],
+    changed: (files) => files.some(vitestInput),
+    localCommand: () => {
+      const base = mergeBase();
+      return base === undefined
+        ? ['pnpm', 'exec', 'vitest', 'run']
+        : ['pnpm', 'exec', 'vitest', 'run', '--changed', base];
+    },
+  },
   {
     name: 'commit messages (commitlint)',
     group: 'static',
@@ -257,6 +273,13 @@ const rustInput = (/** @type {string} */ file) =>
   file === 'clippy.toml' ||
   file === 'rustfmt.toml';
 
+/** A file that can change the result of a Vitest run. */
+const vitestInput = (/** @type {string} */ file) =>
+  (file.startsWith('packages/') && /\.(?:ts|tsx|json)$/.test(file)) ||
+  file === 'vitest.config.ts' ||
+  file === 'package.json' ||
+  file === 'pnpm-lock.yaml';
+
 /** A change after which every file may lint differently. */
 const affectsAllLint = (/** @type {string} */ file) =>
   file === 'eslint.config.js' ||
@@ -290,8 +313,13 @@ function git(args) {
  * files. Returns null when no base exists (a fresh clone with no `origin/main`); the caller
  * then treats everything as changed.
  */
+/** The merge base of HEAD with `origin/main`, or undefined when there is none (a fresh clone). */
+function mergeBase() {
+  return git(['merge-base', 'HEAD', 'origin/main'])?.[0];
+}
+
 function changedFiles() {
-  const base = git(['merge-base', 'HEAD', 'origin/main'])?.[0];
+  const base = mergeBase();
   if (base === undefined) return null;
   const committed = git(['diff', '--name-only', base]) ?? [];
   const untracked = git(['ls-files', '--others', '--exclude-standard']) ?? [];

@@ -21,6 +21,8 @@
     "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-7": "catalog:",
-    "typescript-eslint": "catalog:"
+    "typescript-eslint": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -1,0 +1,69 @@
+/**
+ * Vitest configuration: the one test configuration of the repository (M0 plan 2.1, 7.9; STD-TEST-02).
+ *
+ * @remarks
+ * Owns: the guard-tag vocabulary as Vitest tags with strict tags on (`test-strategy.md` Rule 1, change
+ * C1), one inline project per package that has tests, the set-up file of the engine projects
+ * (`installThrowingMath()`, M0 plan 4.3) and the type-test mode (STD-TEST-17).
+ * Does not own: the tag names (`packages/tools/eslint-plugin-local/guard-tags.json`, read below, which
+ * `local/guard-tag` reads too); the test budget and its gate (`tests/budget.json`, M00-T25).
+ * Runs in: Node 24 and 26 only (Vitest's main process).
+ *
+ * A tag name may hold a colon: Vitest 5.1.2 refuses only spaces, `!`, `*`, `&`, `|`, `(`, `)` and the
+ * words `and`, `or`, `not` in a name, and its `--tags-filter` reads `hot:detmath` as one tag.
+ *
+ * Tags that are patterns in `guard-tags.json` (`exit:<Mxx-n>`, `regression:<issue>`) cannot be declared
+ * ahead of their use, so with strict tags on a test that carries one fails until its name is added
+ * here. Unit, property and type tests get no retries (STD-TEST-11).
+ */
+import { readFileSync } from 'node:fs';
+import { defineConfig } from 'vitest/config';
+
+/** The shape of `guard-tags.json` that this file reads. */
+interface GuardVocabulary {
+  readonly guard: { readonly fixed: readonly string[]; readonly hot: readonly string[] };
+  readonly modifiers: readonly string[];
+}
+
+const vocabulary = JSON.parse(
+  readFileSync(
+    new URL('packages/tools/eslint-plugin-local/guard-tags.json', import.meta.url),
+    'utf8',
+  ),
+) as GuardVocabulary;
+
+const tags = [
+  ...vocabulary.guard.fixed.map((name) => ({ name, description: 'guard tag' })),
+  ...vocabulary.guard.hot.map((id) => ({ name: `hot:${id}`, description: 'guard tag: hot path' })),
+  ...vocabulary.modifiers.map((name) => ({ name, description: 'modifier tag' })),
+];
+
+/** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
+const ENGINE_SETUP = 'packages/domain/src/testing/vitest-setup.ts';
+
+/** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
+const TYPE_TESTS = '**/*.type.test.ts';
+
+export default defineConfig({
+  test: {
+    tags,
+    strictTags: true,
+    retry: 0,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'domain',
+          include: ['packages/domain/src/**/*.test.ts'],
+          exclude: [TYPE_TESTS],
+          setupFiles: [ENGINE_SETUP],
+          typecheck: {
+            enabled: true,
+            include: [`packages/domain/src/${TYPE_TESTS}`],
+            tsconfig: 'packages/domain/tsconfig.typecheck.json',
+          },
+        },
+      },
+    ],
+  },
+});
