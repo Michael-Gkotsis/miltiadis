@@ -155,8 +155,21 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 8335c21 pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; pnpm --filter @miltiadis/domain test: 4 files, 6 tests passed, no type errors",
+        "Vitest strict tags: misspelt tags fail with 'The tag ... is not defined in the configuration'; colon tags legal (vitest run --tags-filter hot:detmath ran exactly 3 tests)",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (293 packages); pins vitest 5.1.2 (2026-11-25, provenance), vite 8.4.1 (2026-12-02, provenance; plan's 8.4.2 is under 7 days); fsevents 2.3.3 tarball read: no install script, recorded as reviewed; audit addendum M00-T07",
+        "CI green on 8335c21: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48740501196 (static linux 1m10s; unit linux 42s; static windows incl. unit 1m27s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported (determinism work goes to Opus).",
+        "Determinism lint: two single-line eslint-disable-next-line local/exact-math-only-in-det-math with SAFETY reasons (testing/throwing-math.ts and det-math/exact.test.ts); no config exception. To confirm with the owner.",
+        "New required check for the main ruleset: 'pr-tier / unit (linux)'. The Windows job keeps its name and also runs the unit group.",
+        "guard-tags.json exitPattern ^M\\d{2}-\\d+$ does not match real exit ids (M00-X01); proposed fix ^M\\d{2}-X\\d{2}$ with exit tags generated from the tasks files: to settle before the first exit-tagged test.",
+        "Testing builders and createMemorySettings() follow with T09 and the Settings port. Per-test time caps and tests/budget.json are T25."
+      ]
     },
     {
       "id": "M00-T08",
