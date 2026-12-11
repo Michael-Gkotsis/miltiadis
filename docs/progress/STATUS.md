@@ -5,8 +5,9 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T04 (local ESLint rules with failing fixtures)
-- Next task: M00-T10 (split, see below), then M00-T05; M00-T10 built locally, waiting on the owner's card about cargo-deny and cargo-about (advisories in their crate sets)
+- Last task done: M00-T10 (cargo workspace and checks; cargo-deny and cargo-about deferred to about 16 Dec)
+- Next task: M00-T05 (then T07, T11, T13, T31 as their needs allow)
+- Follow-up about 16 Dec: admit cargo-deny and cargo-about into M00-T10 (owner's split decision)
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 

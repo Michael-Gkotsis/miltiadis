@@ -161,8 +161,22 @@
         "M00-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 76957b0 (cargo workspace, four crates, native tests) and 7a62045 (cargo checks in pnpm check and CI) pushed to milestone/m0",
+        "cargo test --workspace --locked --offline: 4 tests pass (checksum known answers, SHA-256 known answers, split-invariance property, kernel crates have no third-party dependencies)",
+        "cargo clippy --workspace --all-targets --locked --offline -- -D warnings: clean; kernels-wasm on wasm32: clean; cargo fmt --all --check: clean",
+        "pnpm check: 'check: ok (14 of 14 steps)'",
+        "CI green on 7a62045: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48730851083 (static linux success 1m39s; static windows success 1m21s)",
+        "Supply chain: Rust 1.100.1 manifest PGP-verified (key 108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE); rustup 1.29.3 checksum; proptest =1.12.0 tree of 16 crates all >= 7 days, not yanked, checksums match crates.io, no RustSec advisory (advisory-db b6bd079d), build scripts of libc, num-traits, getrandom reviewed; docs/security/audit-2026-12-11.md T10 addendum"
+      ],
+      "notes": [
+        "Built by subagents on model claude-opus-5-5 (Opus 5.5), effort high, as they reported (Rust work goes to Opus).",
+        "Owner decision (Michael, 11 Dec 2026, card 'Split T10, add the tools ~16 Dec'): cargo-deny 0.22.3 and cargo-about 0.9.3 are deferred; their locked sets carry serde_json 1.0.154 (RUSTSEC-2026-0649, -0650, -0659) and yanked serde 1.0.229, and the fixes are under 7 days old. FOLLOW-UP about 16 Dec: admit both, write deny.toml, replace the PLACEHOLDER in ci/check.mjs with cargo deny check, add the weekly advisory job; cargo-about feeds T27.",
+        "Lowered for the release-age rule: rand 0.10.4, getrandom 0.4.3 (r-efi 6.0.0), cpufeatures 0.3.1.",
+        "cargo test runs in the static group until T11 adds kernels:build (plan 7.9 order). The Linux container adds gcc and libc6-dev (a linker). Windows uses the runner image's rustup 1.29.3.",
+        "vectors/sha256.json was created here because the native tests need it (plan lists it in T08)."
+      ]
     },
     {
       "id": "M00-T11",
