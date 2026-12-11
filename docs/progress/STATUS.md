@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T08 (Hasher port, TypeScript SHA-256, known answers)
-- Next task: M00-T09
+- Last task done: M00-T09 (schemas, format pages, S-16 isolatedDeclarations pass)
+- Next task: M00-T11
 - 15 Dec: 7-day recheck of serde_json 1.0.157 and serde 1.0.230 (owner's exception for cargo-deny and cargo-about)
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.

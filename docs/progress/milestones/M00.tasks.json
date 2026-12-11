@@ -200,8 +200,22 @@
         "M00-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 643191c pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; pnpm --filter @miltiadis/domain test: 8 files, 18 tests passed, no type errors (10 new, tag format)",
+        "S-16 isolatedDeclarations part: pass, no fallback (schemas compile in their own project with the flag off: 192 TS90xx errors with it on; rest of domain keeps it on; tsc --build green from clean dist; compiler-pair ok)",
+        "Schema mutations (drop a description, loosen strict, change version literal, 30 to min(1), min(800) to min(80)) each caught by the tests",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (294 packages); pin zod 4.6.7 (2026-10-12, provenance, no dependencies, tarball read: no install scripts); audit addendum M00-T09 records the reverted Sep 2026 malicious commit on Zod's main branch (not in 4.6.7)",
+        "CI green on 643191c: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48743344184 (unit linux 50 s; static linux 1m08s; static windows 1m22s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Schemas 3.1 to 3.6 and 3.10 in packages/domain/src/schemas (separate composite project); 10 format pages in docs/formats; Settings port, builders and createMemorySettings() in domain/testing.",
+        "DiagnosticRecord has no kind or schemaVersion (plan 3.5 sketch) though STD-SCHEMA-01 asks for both on persisted files: open point for T20 / the owner.",
+        "SettingsError is a DataError with code settings.invalid (plan names it, does not define it); T15 may refine.",
+        "Per-event data keys of the diagnostics union are T20. Zod jitless config is T16."
+      ]
     },
     {
       "id": "M00-T10",
