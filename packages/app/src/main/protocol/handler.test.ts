@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { seededInts } from '@miltiadis/domain/testing';
@@ -240,7 +240,8 @@ test(
       const response = await handle(get(`app://bundle/${path}`));
       await response.arrayBuffer();
       for (const touched of files.paths) {
-        const roots = [bundleDir, probeDir];
+        // the registry hands out real paths; the temp folder may be spelled with 8.3 names on Windows
+        const roots = [bundleDir, probeDir].map((root) => realpathSync.native(root));
         const inside = roots.some((root) => {
           const rel = relative(root, touched);
           return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
