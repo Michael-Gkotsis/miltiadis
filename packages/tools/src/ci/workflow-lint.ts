@@ -61,7 +61,7 @@ export interface Images {
 /** What kind of file is being linted: a workflow, or a composite action. */
 export type FileKind = 'workflow' | 'action';
 
-type Mapping = { [key: string]: YamlValue };
+type Mapping = Record<string, YamlValue>;
 
 function isMapping(v: YamlValue | undefined): v is Mapping {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -143,7 +143,7 @@ function checkUses(
   if (value.startsWith('docker://')) {
     add(
       'action-pinned',
-      `line ${lineNo}: ${value} is a docker action; pin an action by commit hash`,
+      `line ${String(lineNo)}: ${value} is a docker action; pin an action by commit hash`,
     );
     return;
   }
@@ -152,12 +152,15 @@ function checkUses(
   if (!FULL_HASH.test(ref)) {
     add(
       'action-pinned',
-      `line ${lineNo}: ${value} is not pinned by a full 40-character commit hash`,
+      `line ${String(lineNo)}: ${value} is not pinned by a full 40-character commit hash`,
     );
     return;
   }
   if (comment === undefined || !VERSION_COMMENT.test(comment.trim())) {
-    add('action-pinned', `line ${lineNo}: ${value} needs its version after it, as \`# vX.Y.Z\``);
+    add(
+      'action-pinned',
+      `line ${String(lineNo)}: ${value} needs its version after it, as \`# vX.Y.Z\``,
+    );
   }
 }
 
@@ -244,7 +247,7 @@ function lintWorkflowOnly(
       if (match[1] !== 'GITHUB_TOKEN') {
         add(
           'no-secrets-on-pull-request',
-          `reads secrets.${match[1]}, which a pull request can reach`,
+          `reads secrets.${match[1] ?? ''}, which a pull request can reach`,
         );
       }
     }
@@ -269,7 +272,7 @@ function lintWorkflowOnly(
       if (typeof label !== 'string' || !images.runners.includes(label)) {
         add(
           'runner-label',
-          `job ${id}: runs-on ${String(label)} is not one of ${images.runners.join(', ')} (ci/images.json)`,
+          `job ${id}: runs-on ${typeof label === 'string' ? label : JSON.stringify(label)} is not one of ${images.runners.join(', ')} (ci/images.json)`,
         );
       }
     }
@@ -360,7 +363,7 @@ export function runWorkflowLint(root: string): { output: string[]; status: numbe
     count++;
   }
   output.push(
-    `workflow-lint: ${count} file(s) read, ${status === 0 ? 'no findings' : 'FINDINGS above'}`,
+    `workflow-lint: ${String(count)} file(s) read, ${status === 0 ? 'no findings' : 'FINDINGS above'}`,
   );
 
   // The failing fixtures: one per rule, and a passing one.
@@ -389,7 +392,9 @@ export function runWorkflowLint(root: string): { output: string[]; status: numbe
     );
     const rules = new Set(findings.map((f) => f.rule));
     if (rule === 'ok' && findings.length > 0) {
-      output.push(`workflow-lint: FAILED: the passing fixture is flagged: ${findings[0]?.message}`);
+      output.push(
+        `workflow-lint: FAILED: the passing fixture is flagged: ${findings[0]?.message ?? ''}`,
+      );
       status = 1;
     } else if (rule !== 'ok' && !rules.has(rule)) {
       output.push(`workflow-lint: FAILED: fixture ${path} does not trigger ${rule}`);
@@ -397,7 +402,7 @@ export function runWorkflowLint(root: string): { output: string[]; status: numbe
     }
   }
   output.push(
-    `workflow-lint: ${RULES.length + 2} fixture(s) checked, ${status === 0 ? 'ok' : 'FAILED'}`,
+    `workflow-lint: ${String(RULES.length + 2)} fixture(s) checked, ${status === 0 ? 'ok' : 'FAILED'}`,
   );
   return { output, status };
 }

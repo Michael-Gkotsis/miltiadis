@@ -56,6 +56,7 @@ declare module 'node:crypto' {
 
 declare const process: {
   readonly argv: readonly string[];
+  readonly execPath: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   exitCode: number | undefined;
   cwd(): string;
@@ -76,9 +77,13 @@ declare function fetch(
   },
 ): Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
-declare class AbortSignal {
-  static timeout(milliseconds: number): AbortSignal;
+interface AbortSignal {
+  readonly aborted: boolean;
 }
+
+declare const AbortSignal: {
+  timeout(milliseconds: number): AbortSignal;
+};
 
 interface ImportMeta {
   readonly url: string;

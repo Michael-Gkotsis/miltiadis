@@ -12,12 +12,13 @@
  * A later task adds its step to `steps` in the same commit as the code it checks; the order
  * of the array is the order of the plan's list. A step is a command plus, optionally, a
  * `changed` rule: `true` runs it in the local tier always, a function runs it when it returns
- * true for the changed file list, and no rule leaves it out of the local tier.
+ * true for the changed file list, and no rule leaves it out of the local tier. A step may also give
+ * `localCommand`, the command of the local tier (the same tool on the changed files only).
  *
  * The script needs only Node, so it runs before anything else is installed or built.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +30,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * @property {string} group The CI job group that runs the step (`--group`); every step has one.
  * @property {string[]} command Program and arguments, run from the repository root.
  * @property {true | ((files: readonly string[]) => boolean)} [changed] Local-tier rule; see the file header.
+ * @property {(files: readonly string[]) => string[]} [localCommand] The command of the local tier when it
+ *   differs from `command` (for example the same tool on the changed files only).
  */
 
 /** @type {readonly Step[]} */
@@ -51,6 +54,36 @@ const steps = [
     group: 'static',
     command: ['pnpm', 'exec', 'tsc', '--build'],
     changed: true, // incremental: unchanged projects are skipped
+  },
+  {
+    name: 'compiler pair (TypeScript 7 and the TypeScript 6 alias agree on the probe)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'compiler-pair'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f === 'pnpm-workspace.yaml' ||
+          f === 'tsconfig.base.json' ||
+          f.startsWith('packages/tools/src/ci/compiler-pair') ||
+          f.startsWith('packages/tools/src/ci/fixtures/compiler-pair/'),
+      ),
+  },
+  {
+    name: 'lint (ESLint, typescript-eslint on the TypeScript 6 alias, no warnings)',
+    group: 'static',
+    command: ['pnpm', 'exec', 'eslint', '--max-warnings', '0', '.'],
+    // Local tier (M0 plan 7.9): the changed files only. A change to the configuration, the
+    // dependencies or a compiler setting can alter any file's result, so then everything is linted.
+    changed: (files) => files.some((f) => lintable(f) || affectsAllLint(f)),
+    localCommand: (files) => {
+      const base = ['pnpm', 'exec', 'eslint', '--max-warnings', '0'];
+      if (files.some(affectsAllLint)) return [...base, '.'];
+      return [
+        ...base,
+        '--no-error-on-unmatched-pattern',
+        ...files.filter((f) => lintable(f) && existsSync(resolve(root, f))),
+      ];
+    },
   },
   {
     name: 'commit messages (commitlint)',
@@ -97,6 +130,18 @@ const steps = [
       files.some((f) => f.startsWith('docs/plans/') || f.startsWith('docs/progress/milestones/')),
   },
 ];
+
+/** A file ESLint reads (the config's own ignore list drops the rest, so a stray match is harmless). */
+const lintable = (/** @type {string} */ file) => /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(file);
+
+/** A change after which every file may lint differently. */
+const affectsAllLint = (/** @type {string} */ file) =>
+  file === 'eslint.config.js' ||
+  file === 'package.json' ||
+  file === 'pnpm-workspace.yaml' ||
+  file === 'pnpm-lock.yaml' ||
+  file === 'tsconfig.base.json' ||
+  /(?:^|\/)tsconfig[^/]*\.json$/.test(file);
 
 /** Runs a command with inherited output; returns its exit status. */
 function run(command) {
@@ -147,8 +192,8 @@ if (unknown.length > 0 || (group !== null && !known.has(group))) {
 }
 
 let selected = group === null ? steps : steps.filter((step) => step.group === group);
+const files = localTier ? changedFiles() : null;
 if (localTier) {
-  const files = changedFiles();
   selected = selected.filter((step) => {
     if (step.changed === undefined) return false;
     if (step.changed === true || files === null) return true;
@@ -161,7 +206,9 @@ let failed = null;
 for (const step of selected) {
   console.log(`\n=== ${step.name}`);
   const started = performance.now();
-  const status = run(step.command);
+  const status = run(
+    files !== null && step.localCommand !== undefined ? step.localCommand(files) : step.command,
+  );
   timings.push({
     name: step.name,
     seconds: (performance.now() - started) / 1000,

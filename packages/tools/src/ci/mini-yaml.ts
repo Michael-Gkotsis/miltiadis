@@ -25,7 +25,7 @@ export type YamlValue = null | boolean | string | YamlValue[] | { [key: string]:
 export class YamlError extends Error {
   readonly line: number;
   constructor(message: string, line: number) {
-    super(`line ${line}: ${message}`);
+    super(`line ${String(line)}: ${message}`);
     this.name = 'YamlError';
     this.line = line;
   }
@@ -102,8 +102,8 @@ class Parser {
     return this.parseMapping(indent);
   }
 
-  private parseMapping(indent: number): { [key: string]: YamlValue } {
-    const map: { [key: string]: YamlValue } = {};
+  private parseMapping(indent: number): Record<string, YamlValue> {
+    const map: Record<string, YamlValue> = {};
     for (;;) {
       this.skipBlank();
       if (this.i >= this.lines.length || this.indentOf(this.i) < indent) return map;
@@ -263,7 +263,7 @@ function parseFlow(text: string, lineNo: number): YamlValue {
   parts.push(inner.slice(start));
   const nonEmpty = parts.map((p) => p.trim()).filter((p) => p !== '');
   if (open === '[') return nonEmpty.map((p) => parseInline(p, lineNo));
-  const map: { [key: string]: YamlValue } = {};
+  const map: Record<string, YamlValue> = {};
   for (const part of nonEmpty) {
     const match = KEY.exec(part);
     if (match === null)

@@ -77,7 +77,7 @@ export async function collect(
   const samples: RunSample[] = [];
   for (const run of good) {
     const jobsPage = (await fetcher(
-      `repos/${options.repo}/actions/runs/${run.id}/jobs?per_page=100&filter=latest`,
+      `repos/${options.repo}/actions/runs/${String(run.id)}/jobs?per_page=100&filter=latest`,
     )) as { jobs?: JobInfo[] };
     const jobs = new Map<string, number>();
     let end = Date.parse(run.run_started_at);
@@ -104,7 +104,7 @@ export function render(
 ): string[] {
   const lines: string[] = [];
   lines.push(
-    `ci-times: ${options.repo}, ${options.workflow} on ${options.branch}: ${samples.length} successful run(s) used, ${completed} completed run(s) listed`,
+    `ci-times: ${options.repo}, ${options.workflow} on ${options.branch}: ${String(samples.length)} successful run(s) used, ${String(completed)} completed run(s) listed`,
   );
   if (samples.length === 0) {
     lines.push('ci-times: no successful run to read yet');
@@ -131,7 +131,7 @@ export function render(
   const p50 = percentile(rows[0]?.[1] ?? [], 50);
   const within = p50 <= options.budgetSeconds;
   lines.push(
-    `ci-times: tier p50 ${Math.round(p50)} s against a budget of ${options.budgetSeconds} s: ${within ? 'within' : 'OVER'} (${samples.length} run(s); the exit item asks for 10)`,
+    `ci-times: tier p50 ${String(Math.round(p50))} s against a budget of ${String(options.budgetSeconds)} s: ${within ? 'within' : 'OVER'} (${String(samples.length)} run(s); the exit item asks for 10)`,
   );
   return lines;
 }
@@ -162,7 +162,9 @@ export function defaultFetcher(): Fetcher {
     let answer = await get(token);
     if (answer.status === 401 && token !== '') answer = await get('');
     if (!answer.ok) {
-      throw new Error(`GitHub API ${answer.status} for ${path}: ${answer.body.slice(0, 200)}`);
+      throw new Error(
+        `GitHub API ${String(answer.status)} for ${path}: ${answer.body.slice(0, 200)}`,
+      );
     }
     return JSON.parse(answer.body) as unknown;
   };
@@ -183,7 +185,7 @@ export function parseArgs(
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     const value = args[i + 1];
-    if (value === undefined) throw new Error(`ci-times: ${flag} needs a value`);
+    if (value === undefined) throw new Error(`ci-times: ${flag ?? ''} needs a value`);
     if (flag === '--runs') options.runs = Number(value);
     else if (flag === '--branch') options.branch = value;
     else if (flag === '--workflow') options.workflow = value;
@@ -191,7 +193,7 @@ export function parseArgs(
     else if (flag === '--budget') options.budgetSeconds = Number(value);
     else
       throw new Error(
-        `ci-times: unknown option ${flag}; use --runs, --branch, --workflow, --repo, --budget`,
+        `ci-times: unknown option ${flag ?? ''}; use --runs, --branch, --workflow, --repo, --budget`,
       );
   }
   if (!Number.isInteger(options.runs) || options.runs < 1)

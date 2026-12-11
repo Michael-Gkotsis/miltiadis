@@ -142,7 +142,7 @@ export function parseLockfile(text: string): LockedPackage[] {
 export function incidentsFor(policy: Policy, name: string, version: string): Incident[] {
   return policy.incidents.filter((incident) => {
     const versions = incident.npm?.[name];
-    if (versions === '*' || (versions !== undefined && versions.includes(version))) return true;
+    if (versions === '*' || versions?.includes(version) === true) return true;
     return (incident.npmScopes ?? []).some((scope) => name.startsWith(`${scope}/`));
   });
 }
@@ -241,7 +241,7 @@ function settingFindings(s: Settings): Finding[] {
   need(
     Number(s['minimumReleaseAge']) >= MINIMUM_AGE_MINUTES,
     'minimumReleaseAge',
-    `${MINIMUM_AGE_MINUTES} (7 days) or more`,
+    `${String(MINIMUM_AGE_MINUTES)} (7 days) or more`,
   );
   need(
     s['minimumReleaseAgeExclude'] === undefined,
@@ -261,9 +261,11 @@ function settingFindings(s: Settings): Finding[] {
   if (typeof catalog === 'object' && catalog !== null && !Array.isArray(catalog))
     for (const [name, range] of Object.entries(catalog))
       need(
-        typeof range === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(range),
+        // `npm:<package>@<exact version>` is an alias (STD-TS-02: `typescript` is the TypeScript 6 package).
+        typeof range === 'string' &&
+          /^(?:npm:(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@)?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(range),
         `catalog '${name}'`,
-        'an exact version',
+        'an exact version (or npm:<package>@<exact version>)',
       );
   return out;
 }
@@ -314,7 +316,7 @@ async function getText(
   init?: { method?: string; headers?: Record<string, string>; body?: string },
 ): Promise<string> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`${url}: HTTP ${String(response.status)}`);
   return response.text();
 }
 
@@ -370,7 +372,7 @@ async function checkRegistry(
       add(
         'FAIL',
         name,
-        `advisory ${a.id} ${a.severity}: ${a.title} (${a.vulnerable_versions}) ${a.url}`,
+        `advisory ${String(a.id)} ${a.severity}: ${a.title} (${a.vulnerable_versions}) ${a.url}`,
       );
 
   const names = [...new Set(packages.map((p) => p.name))];
@@ -425,14 +427,14 @@ async function checkRegistry(
       add(
         'FAIL',
         id,
-        `no provenance, but ${earlierAttested.length} earlier versions have it (downgrade)`,
+        `no provenance, but ${String(earlierAttested.length)} earlier versions have it (downgrade)`,
       );
     else if (!attested)
       add('NOTE', id, 'published without provenance (and no earlier version has it)');
 
     // Install scripts, including a binding.gyp that node-gyp runs without any script.
     const scripts = SCRIPT_KEYS.filter((k) => doc.scripts?.[k] !== undefined);
-    if (doc.gypfile === true) scripts.push('install' as (typeof SCRIPT_KEYS)[number]);
+    if (doc.gypfile === true) scripts.push('install');
     let scriptState = 'none';
     if (scripts.length > 0) {
       const reviewed = policy.reviewedInstallScripts[id];
@@ -470,7 +472,7 @@ async function checkRegistry(
       add(
         'NOTE',
         id,
-        `publisher ${publisher} differs from the previous release ${before?.[0]} (${previousPublisher})`,
+        `publisher ${publisher} differs from the previous release ${before?.[0] ?? ''} (${previousPublisher})`,
       );
     if (doc.deprecated !== undefined) add('NOTE', id, `deprecated: ${doc.deprecated}`);
 
@@ -594,7 +596,7 @@ export function render(findings: readonly Finding[], all: boolean): string[] {
     lines.push(
       subjects.length === 1
         ? `NOTE  ${subjects[0] ?? ''}: ${message}`
-        : `NOTE  ${message} (${subjects.length}: ${shown.join(', ')})`,
+        : `NOTE  ${message} (${String(subjects.length)}: ${shown.join(', ')})`,
     );
   }
   return lines;
@@ -618,7 +620,7 @@ export async function runSupplyChain(
   const { findings, packages } = checkOffline(root);
   const policy = JSON.parse(readFileSync(join(root, 'ci', 'supply-chain.json'), 'utf8')) as Policy;
   output.push(
-    `supply-chain: ${packages.length} locked packages, ${policy.incidents.length} incidents on the list (checked ${policy.checked})`,
+    `supply-chain: ${String(packages.length)} locked packages, ${String(policy.incidents.length)} incidents on the list (checked ${policy.checked})`,
   );
 
   if (online) {
@@ -664,6 +666,6 @@ export async function runSupplyChain(
 
   output.push(...render(findings, args.includes('--list')));
   const failures = findings.filter((f) => f.level === 'FAIL').length;
-  output.push(failures === 0 ? 'supply-chain: ok' : `supply-chain: ${failures} failure(s)`);
+  output.push(failures === 0 ? 'supply-chain: ok' : `supply-chain: ${String(failures)} failure(s)`);
   return { output, status: failures === 0 ? 0 : 1 };
 }
