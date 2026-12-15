@@ -7,7 +7,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: milestone/m0
 - Last task done: M00-T13 (Electron shell, app://bundle, lock-down; S-01 and S-03 pass; Linux build artifact on every CI run)
 - Next task: M00-T14. PAUSED on Michael's word (11 Dec 2026, 09:10 UTC): resume only when he says so
-- 15 Dec: 7-day recheck of serde_json 1.0.157 and serde 1.0.230 (owner's exception for cargo-deny and cargo-about)
+- 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 

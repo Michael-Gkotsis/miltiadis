@@ -247,7 +247,8 @@
         "Owner exception (Michael, 11 Dec 2026, in words): the fixed serde_json 1.0.157 and serde 1.0.230 are admitted under 7 days old to avoid blocking M0; 7-day recheck scheduled for 15 Dec 2026.",
         "Tools are built from ci/tools/<tool>/Cargo.lock (published lockfile with only the fix releases changed), outside the repo's vendored source, and cached in CI.",
         "cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows); owner asked on a card, 11 Dec. deny.toml sets include-dev = true, without which the licence check skipped all our (dev-only) crates.",
-        "about.toml and the licence report are T27."
+        "about.toml and the licence report are T27.",
+        "15 Dec 2026: 7-day recheck of the exception crates done: serde_json 1.0.157 and serde, serde_core, serde_derive 1.0.230 not yanked, published by dtolnay, no RustSec advisory (advisory-db e6a4960), no incident found; exception closed (audit addendum of 15 Dec)."
       ]
     },
     {
