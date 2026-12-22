@@ -459,8 +459,24 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits bd2f441 (packages), 86e8898 (journeys, spikes S-06 and S-15, CI job), 1deaf7d (attaching after the window has loaded) and ec7dc9a (S-15 on Windows) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)'",
+        "pnpm test:e2e: '4 passed (16.6s)': startup.journey and map-input.journey by mouse and by touch, each with an axe-core check without violations",
+        "180 launches of the packaged application under load, no failure (three runs of 'startup' at the same time, 20 times each)",
+        "Spike S-06 fallback-taken, S-15 pass, on both systems; S-01, S-02, S-03, S-11, S-12 pass and S-17 fallback-taken in the same runs",
+        "Supply-chain checks, download-artifact v8.0.2 included: docs/security/audit-2026-12-11.md, addendum M00-T18",
+        "CI green on ec7dc9a, with the new job e2e (linux) and the journeys on Windows: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51188268663"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6, which also wrote 1deaf7d and ec7dc9a.",
+        "electron.launch of Playwright 1.65 never returns when it attaches while the first document is committing. The fixture keeps the debugger unannounced until the window has loaded (packages/app/e2e/fixtures/attach.ts). No retry and no second launch.",
+        "S-06: drag, pinch and tap work through Input.dispatchTouchEvent; it makes no long press. The long press is held with Emulation.setEmitTouchEventsForMouse, which is not one of the plan's two fallbacks. To be recorded in the decision records of M00-T30, and told to the owner at stop A. A finger on real glass is part of the stop A demo.",
+        "S-15: Windows draws with its own software adapter when there is no graphics processor, so the blocking message cannot be shown on the CI runner of Windows; Linux shows it.",
+        "S-01 to S-03 stay commands of 'pnpm spike' that 'pnpm test:spikes' runs with the others; they were not rewritten as Playwright specs.",
+        "For the owner: the new check 'pr-tier / e2e (linux)' should be required on main too."
+      ]
     },
     {
       "id": "M00-T19",
@@ -469,8 +485,27 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 40efe1c (packages), 602a654 (messages, formats, fonts) and 44ebb6f (schemas on zod/mini) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'Tests 65 passed (65)', 'check: ok (3 of 21 steps)'",
+        "lint-fixtures: 'ok (17 fixtures, 152 reports as intended, 81 rules and restrictions each failing)', with i18next/no-literal-string, local/static-message-key and the classicZod door",
+        "Entry chunk 416,194 bytes of the 450,000 budget (478,142 before the schemas moved to zod/mini)",
+        "The JSON schemas of 58 schemas are byte for byte the same before and after zod/mini",
+        "Spike S-19 pass: docs/spikes/M0-spike-report.linux.json",
+        "pnpm test:e2e: 4 passed; the bundled Inter loads under the policy and the document's language follows ui.locale over a restart",
+        "Supply-chain checks of the packages and fonts: docs/security/audit-2026-12-11.md, addendum M00-T19",
+        "CI green on ec7dc9a: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51188268663"
+      ],
+      "notes": [
+        "Written by two subagents on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "Zod is used through its zod/mini entry everywhere, by a lint rule: classic Zod is not tree-shaken and put the entry chunk 28 KB over its budget. The schema sketches in the plans of later milestones use the classic form and are translated by their tasks.",
+        "With ui.locale el the product shows English texts under lang=\"el\" with Greek plural and number rules, as the plan says, until product Greek arrives at M3.",
+        "app/providers/ of plan 2.1 is refused by the Feature-Sliced Design lint (a segment named by what it is, not by purpose); the provider is packages/app/src/renderer/app/locale-provider.tsx.",
+        ".claude/rules/renderer-fsd.md asks for English and Greek entries for each string; the plan puts product Greek at M3 and was followed.",
+        "The OFL licence texts lie beside the fonts in the source; the package gets them with THIRD-PARTY-NOTICES.txt (M00-T27).",
+        "i18next 27.2.13; 27.2.16 changes the reading of values in nested messages, which ICU messages do not use, and can be taken from 27 Dec 2026."
+      ]
     },
     {
       "id": "M00-T20",
