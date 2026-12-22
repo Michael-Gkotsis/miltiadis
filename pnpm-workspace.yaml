@@ -90,3 +90,9 @@ catalog:
   # axe-core runs inside the page, without the @axe-core/playwright wrapper, which opens pages Electron cannot.
   '@playwright/test': 1.65.2 # published 1 Dec 2026 (the plan's version)
   axe-core: 4.14.1 # published 16 Nov 2026
+  # Languages (M00-T19; M0 plan 8, S-19). ICU messages through i18next; the literal-string rule of the interface.
+  i18next: 27.2.13 # published 15 Dec 2026 (the plan's 27.2.11 plus fixes; 27.2.14 to 16 are under 7 days old)
+  react-i18next: 18.0.3 # published 19 Nov 2026
+  i18next-icu: 2.7.1 # published 19 Nov 2026
+  intl-messageformat: 12.2.1 # published 23 Nov 2026; i18next-icu takes it as a peer, below 13
+  eslint-plugin-i18next: 6.1.5 # published 28 Jun 2026

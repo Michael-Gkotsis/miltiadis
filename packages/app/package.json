@@ -22,13 +22,17 @@
   },
   "dependencies": {
     "@miltiadis/domain": "workspace:*",
-    "@miltiadis/terrain": "workspace:*",
     "@miltiadis/sim": "workspace:*",
     "@miltiadis/symbology": "workspace:*",
+    "@miltiadis/terrain": "workspace:*",
+    "i18next": "catalog:",
+    "i18next-icu": "catalog:",
+    "intl-messageformat": "catalog:",
     "maplibre-gl": "catalog:",
     "react": "catalog:",
     "react-aria-components": "catalog:",
     "react-dom": "catalog:",
+    "react-i18next": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
   },
