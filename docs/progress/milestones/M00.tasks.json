@@ -381,8 +381,21 @@
         "M00-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 53c05e8 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (17 of 20 steps)', with the new step 'design tokens (generated tokens.css and tokens.ts are current)'; --group unit: 'check: ok (3 of 20 steps)', 54 tests",
+        "Design build before and after the switch of tokens.py: 152 output files, the same SHA-256 manifest b311c835fe0fedb12cb06e0d95ac70d0d86baa77ce80ffbaf14980d3b41eb75f, empty diff -r (matplotlib is not installed here, so the two base-map pictures of terrain.py were stand-ins in both runs; that script reads no token)",
+        "pnpm tools tokens --check exits 1 on a changed tokens.css and on a changed tokens.ts (test 'generate.test.ts', and by hand on the real files), 0 after restoring",
+        "CI green on 53c05e8: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51153526130 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6. The design-build comparison was run by the subagent; the reviewer compared the two manifests.",
+        "Format: Design Tokens Community Group 2025.10. It has no theme concept, so themes are groups under semantic.themes; day and night-map are empty slots.",
+        "Eight names for the application only (size-border, size-focus-offset, size-switch-width, size-switch-height, size-switch-thumb, size-progress-track, motion-short, opacity-disabled) take the values bundle.css and the diagnostics mockup already use. No visible value changed.",
+        "Left for T19: the monospace fallback stack of section 8 (JetBrains Mono, Inter). The current value is kept.",
+        "Section 8 says colour pairs in the tokens meet 4.5:1; no task checks pairs directly. axe-core on the shell and the dialog (T18, T20) is the planned check. A calculation gave 4.56 as the lowest text ratio on allowed grounds."
+      ]
     },
     {
       "id": "M00-T16",
