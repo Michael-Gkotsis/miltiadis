@@ -14,11 +14,7 @@
  * every listener in place: that second load is observed from its first request, and main prints its
  * `READY` line again.
  *
- * `electron.launch` of Playwright 1.65 does not return when it attaches to the window while its first
- * document is committing: `Page.getFrameTree` still shows the empty one and no `Page.frameNavigated`
- * follows. It happens to a few launches in a hundred. Without `executablePath` Playwright holds the
- * application back while it attaches; a packaged application cannot be held. Such a launch is made a
- * second time, once, only when the application printed that it had started, and the test is annotated.
+ * Playwright attaches once the window has loaded (`attach.ts` says why).
  *
  * SECURITY: `--no-sandbox` is passed only as root on Linux (CI's container), by Playwright on this
  * fixture's word; the application never adds it.
@@ -34,6 +30,7 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test';
+import { launchLoaded } from './attach.ts';
 import { e2eExecutable } from './artefact.ts';
 import { createTouch, type Touch } from './touch.ts';
 
@@ -43,7 +40,7 @@ export type InputMode = 'mouse' | 'touch';
 /** The first frame of a map drawn in software on a busy runner can take a while. */
 const START_MS = 30_000;
 
-/** A launch that attaches takes a few seconds at most; one that has not by then never will. */
+/** A start takes a few seconds at most, on a busy runner too. */
 const ATTACH_MS = 20_000;
 
 /** True where the map is drawn in software: CI's runners, or Linux without a graphics device. */
@@ -90,29 +87,6 @@ export interface LaunchOptions {
   readonly executable?: string;
 }
 
-/**
- * Launches, and once more when Playwright did not attach to an application that had started: its call
- * log holds the line that only a drawn map prints, or, where no map can be drawn, the database's.
- */
-async function attached(
-  launchOptions: NonNullable<Parameters<typeof electron.launch>[0]>,
-  drawsAMap: boolean,
-): Promise<ElectronApplication> {
-  const options = { ...launchOptions, timeout: ATTACH_MS };
-  try {
-    return await electron.launch(options);
-  } catch (error) {
-    const started = drawsAMap ? /\[out\] READY \d+/ : /\[out\] storage\.opened ok=true/;
-    if (!(error instanceof Error && error.name === 'TimeoutError' && started.test(error.message))) {
-      throw error;
-    }
-    const description = 'Playwright did not attach to the started application; launched again';
-    base.info().annotations.push({ type: 'relaunch', description });
-    console.warn(`e2e: ${description}`);
-    return electron.launch(options);
-  }
-}
-
 /** Waits until the shell shows its map, drawn, or the message that stands in its place. */
 async function settled(page: Page): Promise<void> {
   await expect(page.locator('[data-zoom-milli]').or(page.getByRole('alert'))).toBeVisible({
@@ -147,17 +121,20 @@ async function start(
   env['XDG_CONFIG_HOME'] = join(folder, 'config');
   env['XDG_CACHE_HOME'] = join(folder, 'cache');
   const root = process.platform === 'linux' && userInfo().uid === 0;
-  const app = await attached(
-    {
-      executablePath: options.executable,
-      args: [
-        `--user-data-dir=${userData}`,
-        ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
-      ],
-      env,
-      chromiumSandbox: !root,
-    },
-    options.softwareGl || !SOFTWARE_GL,
+  const app = await launchLoaded(
+    (switches) =>
+      electron.launch({
+        executablePath: options.executable,
+        args: [
+          ...switches,
+          `--user-data-dir=${userData}`,
+          ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+        ],
+        env,
+        chromiumSandbox: !root,
+        timeout: ATTACH_MS,
+      }),
+    ATTACH_MS,
   );
   running.push(app);
   const child = app.process();
