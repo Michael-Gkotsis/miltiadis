@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the `BrowserWindow` construction from `windowOptions()` and the load of `app://bundle/index.html`.
- * Does not own: the options (`window-options.ts`), the scheme (`protocol/`) or the lock-down (`security/`).
+ * Does not own: the options (`window-options.ts`), the scheme (`protocol/`), the lock-down
+ * (`security/`) or recording a failed load (the composition root).
  * Runs in: Electron main.
  */
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron';
@@ -19,16 +20,14 @@ export const DEFAULT_PAGE = `${APP_ORIGIN}/index.html`;
 /** Creates the hidden window, loads `url`, and shows the window when it is ready. */
 export function createMainWindow(
   Window: WindowFactory,
-  input: WindowOptionsInput = {},
+  input: WindowOptionsInput,
+  onLoadFailed: (error: unknown) => void,
   url: string = DEFAULT_PAGE,
 ): BrowserWindow {
   const window = new Window(windowOptions(input));
   window.once('ready-to-show', () => {
     window.show();
   });
-  window.loadURL(url).catch((error: unknown) => {
-    // The diagnostics log is M00-T20; until then the console is the only place.
-    console.error('window.load failed', error);
-  });
+  window.loadURL(url).catch(onLoadFailed);
   return window;
 }

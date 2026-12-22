@@ -36,11 +36,11 @@ const SETTLE_MS = 2000;
 const FORBIDDEN: readonly (readonly [RegExp, string])[] = [
   [/Content Security Policy|csp\.violation/i, 'a policy violation'],
   [/Uncaught|Unhandled|JavaScript error occurred|error\.uncaught/, 'an uncaught error'],
-  [/^(request\.blocked|protocol\.rejected|ipc\.rejected)\b/, 'a refusal by the application'],
+  [/^(net\.blocked|protocol\.rejected|ipc\.rejected)\b/, 'a refusal by the application'],
+  [/^diagnostics\.(write-failed|refused)\b/, 'a record missing from the diagnostics log'],
   [/^build\.manifest-invalid/, 'no valid build manifest'],
   [/^storage\.rebuilt|^storage\.\w+ .*ok=false/, 'a storage failure'],
-  // The `diagnostics` channels get their handlers in M00-T20; this exception goes with them.
-  [/Error occurred in handler for (?!'diagnostics:log')/, 'a failed channel'],
+  [/Error occurred in handler for /, 'a failed channel'],
 ];
 
 /** What can start the artefact: the executable, or the AppImage itself. */

@@ -1,13 +1,16 @@
 /**
- * The renderer's reporter: the events it may tell main (M0 plan 4.6, 4.10; STD-REACT-09).
+ * The renderer's reporter and top-level handlers: what it tells main for the log (M0 plan 4.6, 4.10;
+ * STD-ERR-02, STD-REACT-09).
  *
  * @remarks
- * Owns: the shape of each report. Errors also go to the console.
- * Does not own: the log (M00-T20). Until it answers `diagnostics:log`, main refuses the call and the
- * report is lost there.
+ * Owns: the shape of each report, and the window's `error`, `unhandledrejection` and
+ * `securitypolicyviolation` handlers. Errors also go to the console.
+ * Does not own: the log (main writes it) or React's root callbacks (`../main.tsx` passes them on).
  *
- * SECURITY: an error is reported by its class name only. Its message can hold a path or content.
+ * SECURITY: an error is reported by its class name, code and place only (`errorFacts`). Its message
+ * can hold a path or content.
  */
+import { errorFacts } from '@miltiadis/domain';
 import type { Api } from '@/shared/api/index.ts';
 import type { GraphicsClass } from './map-host/graphics.ts';
 
@@ -21,6 +24,7 @@ export interface Report {
 
 /** The longest string a diagnostics record takes. */
 const MAX_TEXT = 120;
+const SCHEME = /^[a-z][a-z0-9+.-]{0,30}$/i;
 
 /** Makes the reporter over the diagnostics channel. */
 export function createReport(diagnostics: Api['diagnostics']): Report {
@@ -29,16 +33,18 @@ export function createReport(diagnostics: Api['diagnostics']): Report {
       void diagnostics.log({
         level: 'info',
         event: 'graphics.checked',
-        data: { graphicsClass, renderer: renderer.slice(0, MAX_TEXT) },
+        // A record holds no path separator; some adapter names have one.
+        data: { graphicsClass, renderer: renderer.replace(/[\\/]/g, ' ').slice(0, MAX_TEXT) },
       });
     },
     policyViolation(directive, blocked) {
-      const scheme = blocked.split(':', 1)[0] ?? '';
+      const first = blocked.split(':', 1)[0] ?? '';
+      const scheme = SCHEME.test(first) ? first : '';
       console.error(`csp.violation directive=${directive} scheme=${scheme}`);
       void diagnostics.log({
         level: 'error',
         event: 'csp.violation',
-        data: { directive: directive.slice(0, MAX_TEXT), scheme: scheme.slice(0, MAX_TEXT) },
+        data: { directive: directive.slice(0, MAX_TEXT), scheme },
       });
     },
     error(source, error) {
@@ -46,11 +52,21 @@ export function createReport(diagnostics: Api['diagnostics']): Report {
       void diagnostics.log({
         level: 'error',
         event: 'error.uncaught',
-        data: {
-          source,
-          name: (error instanceof Error ? error.name : typeof error).slice(0, MAX_TEXT),
-        },
+        data: { source, ...errorFacts(error) },
       });
     },
   };
+}
+
+/** Installs the window's handlers; call once, before anything is drawn. */
+export function installWindowHandlers(window: Window, report: Report): void {
+  window.document.addEventListener('securitypolicyviolation', (event) => {
+    report.policyViolation(event.effectiveDirective, event.blockedURI);
+  });
+  window.addEventListener('error', (event) => {
+    report.error('window-error', event.error);
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    report.error('unhandled-rejection', event.reason);
+  });
 }

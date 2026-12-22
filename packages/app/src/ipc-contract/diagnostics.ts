@@ -3,34 +3,36 @@
  *
  * @remarks
  * Owns: `diagnostics:log`, with the events a renderer may report, and `diagnostics:export`.
- * Does not own: the log, the export bundle or answering the channels (M00-T20).
+ * Does not own: the log, the export bundle or answering the channels (`../main/diagnostics/`,
+ * `../main/ipc/handlers/diagnostics.ts`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  *
- * SECURITY: the renderer names an event from a closed subset and short scalar facts; it cannot send
- * free text, a path or a file name to choose.
+ * SECURITY: the renderer names an event from a closed subset and gives only the data keys that event
+ * declares; it cannot send free text, a path or a file name to choose.
  */
-import { DiagnosticRecord, type DiagnosticEvent } from '@miltiadis/domain';
+import { DiagnosticData, DiagnosticRecord, type DiagnosticEvent } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 
-/** The events a renderer may report; each is one of `DiagnosticEvent`'s. */
-const RendererEvent = z.enum([
-  'csp.violation',
-  'graphics.checked',
-  'gpu.probed',
-  'kernel.selftest',
-  'error.uncaught',
-] satisfies DiagnosticEvent[]);
+/** A renderer's report of `event`: its level, and the data that event takes. */
+const report = <E extends DiagnosticEvent>(event: E) =>
+  z.strictObject({
+    level: DiagnosticRecord.shape.level,
+    event: z.literal(event),
+    data: DiagnosticData[event],
+  });
 
 /** `diagnostics:log`: one record from a renderer for the local log. */
 export const diagnosticsLog = defineChannel({
   name: CHANNEL_NAMES.diagnosticsLog,
-  request: z.strictObject({
-    level: DiagnosticRecord.shape.level,
-    event: RendererEvent,
-    data: DiagnosticRecord.shape.data,
-  }),
+  request: z.discriminatedUnion('event', [
+    report('csp.violation'),
+    report('graphics.checked'),
+    report('gpu.probed'),
+    report('kernel.selftest'),
+    report('error.uncaught'),
+  ]),
   response: z.strictObject({}),
 });
 

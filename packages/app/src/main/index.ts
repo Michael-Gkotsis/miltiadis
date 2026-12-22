@@ -2,12 +2,12 @@
  * Composition root of the Electron main process (STD-PAT-15).
  *
  * @remarks
- * Owns: the start-up order: the command-line switches and the privileged scheme (before `ready`), then
- * after `ready` the root registry, the `app://` handler, the lock-down, the database thread, the one
- * read of the build manifest, the IPC handlers and the window; and on quit the clean close of the
- * database.
- * Does not own: what each part does (`protocol/`, `security/`, `ipc/`, `storage/`, `window/`) or the
- * hardware probe (M00-T22).
+ * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
+ * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
+ * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the IPC
+ * handlers and the window; on quit the clean close of the database; and which events each part logs.
+ * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `storage/`,
+ * `window/`) or the hardware probe (M00-T22).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or S-12 in main)
@@ -20,11 +20,15 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES, PROBE_SEED } from '../ipc-contract/probe-pattern.ts';
+import { exportDiagnostics } from './diagnostics/export.ts';
+import { createDiagnosticsLog } from './diagnostics/log.ts';
+import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
@@ -70,13 +74,25 @@ const processStartMs = process.getCreationTime() ?? Date.now() - process.uptime(
 /** The one application window, whose web contents alone may call a channel. */
 let mainWindow: BrowserWindow | undefined;
 
-// Event and codes only, never a path or a value (STD-LOG-02). The diagnostics log is M00-T20.
+/**
+ * The one writer of the diagnostics log. Its console lines are what `release:smoke` and the journeys
+ * read, so a warning or an error there is one in the log too.
+ */
+const diagnostics = createDiagnosticsLog({
+  folder: join(app.getPath('userData'), 'diagnostics'),
+  now: Date.now,
+  echo: (level, line) => {
+    if (level === 'error' || level === 'warn') console.warn(line);
+    else console.log(line);
+  },
+});
+const log = diagnostics.write;
+
 function reportStorage(entry: StorageReport): void {
   const { event, ...data } = entry;
-  const facts = Object.entries(data).map(([name, value]) => ` ${name}=${String(value)}`);
-  const line = `${event}${facts.join('')}`;
-  if (event === 'storage.rebuilt' || ('ok' in data && !data.ok)) console.warn(line);
-  else console.log(line);
+  const isWarning = event === 'storage.rebuilt' || ('ok' in data && !data.ok);
+  const level = event === 'error.uncaught' ? 'error' : isWarning ? 'warn' : 'info';
+  log(level, 'storage', event, data);
 }
 
 /**
@@ -130,15 +146,25 @@ function startBuildInfo(): Promise<BuildManifest | null> {
     readFile(join(app.getAppPath(), 'build-manifest.json'), 'utf8'),
   );
   void manifest.then((read) => {
+    // Not an event of the closed set, so a console line only.
     if (read === null && app.isPackaged) console.warn('build.manifest-invalid');
   });
   return manifest;
 }
 
+/** Asks the person where to save the export; `null` when they cancel. */
+async function chooseExportTarget(suggestedName: string): Promise<string | null> {
+  const options = { defaultPath: suggestedName, filters: [{ name: 'ZIP', extensions: ['zip'] }] };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showSaveDialog(options)
+      : await dialog.showSaveDialog(mainWindow, options);
+  return choice.canceled || choice.filePath === '' ? null : choice.filePath;
+}
+
 /**
- * Serves the channels that have their handlers. The others get theirs with their tasks:
- * `diagnostics:log` and `diagnostics:export` in M00-T20,
- * `probe:begin`, `probe:sample` and `probe:finish` in M00-T22. Until then Electron rejects such a call and the renderer gets
+ * Serves the channels that have their handlers. `probe:begin`, `probe:sample` and `probe:finish` get
+ * theirs in M00-T22; until then Electron rejects such a call and the renderer gets
  * `ipc.handler-failed`.
  */
 function registerIpc(settings: Settings): void {
@@ -147,9 +173,9 @@ function registerIpc(settings: Settings): void {
     isAllowedSender: createSenderCheck(
       (contents) => mainWindow !== undefined && contents === mainWindow.webContents,
     ),
-    // Channel and code only, never the payload (M0 plan 7.4). The diagnostics log is M00-T20.
+    // Channel and code only, never the payload (M0 plan 7.4).
     report: ({ channel, code }) => {
-      console.warn(`ipc.rejected channel=${channel} code=${code}`);
+      log('warn', 'main', 'ipc.rejected', { channel, code });
     },
     validateResponses: import.meta.env.MODE !== 'production',
   });
@@ -167,9 +193,31 @@ function registerIpc(settings: Settings): void {
     print: (line) => {
       console.log(line);
     },
+    log,
+  });
+  registerDiagnosticsHandlers(register, {
+    log,
+    exportBundle: () =>
+      exportDiagnostics({
+        logFolder: join(app.getPath('userData'), 'diagnostics'),
+        profileFile: join(app.getPath('userData'), 'hardware-profile.json'),
+        manifestFile: join(app.getAppPath(), 'build-manifest.json'),
+        chooseTarget: chooseExportTarget,
+        now: Date.now,
+      }),
   });
 }
 
+/** Records a window whose page did not load. */
+function reportLoadFailure(error: unknown): void {
+  reportFault(log, 'main', 'window-load', error);
+}
+
+installUncaughtHandlers({ process, app, log });
+app.on('quit', (_event, code) => {
+  log('info', 'main', 'app.exit', { code });
+  diagnostics.close();
+});
 applySwitches(app.commandLine);
 registerSchemePrivileges(
   protocol,
@@ -211,7 +259,7 @@ async function runSpike(
     });
   }
   const url = `${APP_ORIGIN}${SPIKE_PAGES[request.id]}`;
-  const window = createMainWindow(BrowserWindow, { preloadPath }, url);
+  const window = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure, url);
   const page = await waitForPageResult(window.webContents, 120_000);
   const extra =
     request.id === 'S-03' && page?.outcome === 'pass'
@@ -234,6 +282,11 @@ async function runSpike(
 }
 
 async function main(): Promise<void> {
+  log('info', 'main', 'app.start', {
+    appVersion: app.getVersion(),
+    electron: process.versions.electron,
+    platform: process.platform,
+  });
   await app.whenReady();
   const roots = createRootRegistry();
   protocol.handle(
@@ -242,9 +295,9 @@ async function main(): Promise<void> {
       bundleDir,
       roots,
       files: nodeFilePort,
-      // Reason code and status only, never a path (M0 plan 4.5). The diagnostics log is M00-T20.
+      // Reason code and status only, never a path (M0 plan 4.5).
       report: ({ status, reason }) => {
-        console.warn(`protocol.rejected status=${String(status)} reason=${reason}`);
+        log('warn', 'main', 'protocol.rejected', { status, reason });
       },
     }),
   );
@@ -252,11 +305,11 @@ async function main(): Promise<void> {
     onBlocked: (url) => {
       let scheme = 'unparsable';
       try {
-        scheme = new URL(url).protocol;
+        scheme = new URL(url).protocol.slice(0, -1);
       } catch {
         // an unparsable URL is blocked all the same; the scheme is all that is logged
       }
-      console.warn(`request.blocked scheme=${scheme}`);
+      log('warn', 'main', 'net.blocked', { scheme });
     },
     extraLocalSchemes: spikeBuild ? [SOURCE_SCHEME] : [],
   });
@@ -268,10 +321,12 @@ async function main(): Promise<void> {
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.
   registerIpc(startStorage());
-  mainWindow = createMainWindow(BrowserWindow, { preloadPath });
+  mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
+  log('info', 'main', 'window.created', {});
 }
 
 main().catch((error: unknown) => {
+  reportFault(log, 'main', 'main-start', error);
   console.error(error);
   app.exit(1);
 });

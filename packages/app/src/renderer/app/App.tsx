@@ -7,13 +7,14 @@ import { LocaleProvider } from './locale-provider.tsx';
 interface AppProps {
   readonly host: Host;
   readonly i18n: I18n;
+  readonly onExportDiagnostics: () => void;
 }
 
-export function App({ host, i18n }: AppProps) {
+export function App({ host, i18n, onExportDiagnostics }: AppProps) {
   return (
     <LocaleProvider i18n={i18n}>
       <ErrorBoundary onReload={host.retry}>
-        <MapHost host={host} />
+        <MapHost host={host} onExportDiagnostics={onExportDiagnostics} />
       </ErrorBoundary>
     </LocaleProvider>
   );

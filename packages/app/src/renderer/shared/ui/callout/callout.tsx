@@ -5,6 +5,8 @@ import styles from './callout.module.css';
 export interface CalloutAction {
   readonly label: string;
   readonly onPress: () => void;
+  /** As the `icon` of a `Button`. */
+  readonly icon?: ReactNode;
 }
 
 export interface CalloutProps {
@@ -30,7 +32,7 @@ export function Callout({ tone, role = 'note', title, children, actions = [] }: 
         {actions.length > 0 && (
           <div className={styles['actions']}>
             {actions.map((action) => (
-              <Button key={action.label} onPress={action.onPress}>
+              <Button key={action.label} icon={action.icon} onPress={action.onPress}>
                 {action.label}
               </Button>
             ))}

@@ -5,13 +5,14 @@
  * @remarks
  * Owns: the message shapes, matching each reply to its request, and the fallback: when the thread
  * cannot open the database, or dies, settings are kept in memory for the rest of the session, so the
- * application still starts and works on the defaults.
+ * application still starts and works on the defaults. The thread's `error` event is its top-level
+ * handler (STD-ERR-02): what nothing in the thread caught is reported from here.
  * Does not own: what the thread does (`worker.ts`) or starting it (the composition root).
  * Runs in: Electron main.
  *
  * SECURITY: operations are named; no SQL text crosses the thread (DB-16).
  */
-import type { SettingKey } from '@miltiadis/domain';
+import { errorFacts, type ErrorFacts, type SettingKey } from '@miltiadis/domain';
 import type { StorageEvent } from './open.ts';
 import type { SettingsRows } from './repos/settings-repo.ts';
 
@@ -51,7 +52,8 @@ export type StorageReport =
       readonly version: number;
       readonly ms: number;
     }
-  | { readonly event: 'storage.opened'; readonly ok: false; readonly code: string };
+  | { readonly event: 'storage.opened'; readonly ok: false; readonly code: string }
+  | ({ readonly event: 'error.uncaught'; readonly source: 'storage-thread' } & ErrorFacts);
 
 /** The part of a `worker_threads` `Worker` that the client uses. */
 export interface ThreadPort {
@@ -94,7 +96,10 @@ export function createStorageClient(
     pending.get(reply.id)?.(reply);
     pending.delete(reply.id);
   });
-  thread.on('error', lose);
+  thread.on('error', (error) => {
+    options.report({ event: 'error.uncaught', source: 'storage-thread', ...errorFacts(error) });
+    lose();
+  });
   thread.on('exit', lose);
 
   const request = (operation: Operation): Promise<DbReply> =>

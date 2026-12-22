@@ -2,10 +2,10 @@
  * Renderer entry and composition root of the shell (M0 plan 2.7; STD-PAT-15).
  *
  * @remarks
- * Owns: the start order: Zod in `jitless` mode, the styles, the reporter, the message catalogue and its
- * language, the graphics check, the map host and React's root with its error callbacks (STD-REACT-09).
- * Does not own: what each part does (`app/`), or errors outside React, whose handlers come with the
- * diagnostics log (M00-T20).
+ * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
+ * message catalogue and its language, the graphics check, the map host and React's root with its error
+ * callbacks (STD-REACT-09).
+ * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
 // First: no schema may be made before it.
@@ -19,15 +19,13 @@ import { loadMap } from './app/map-host/load-map.ts';
 import { detectGraphics } from './app/map-host/detect-graphics.ts';
 import { graphicsClassOf } from './app/map-host/graphics.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
-import { createReport } from './app/report.ts';
+import { createReport, installWindowHandlers } from './app/report.ts';
 import { createApi } from './shared/api/index.ts';
 import { createI18n, followLocale } from './shared/i18n/index.ts';
 
 const api = createApi();
 const report = createReport(api.diagnostics);
-document.addEventListener('securitypolicyviolation', (event) => {
-  report.policyViolation(event.effectiveDirective, event.blockedURI);
-});
+installWindowHandlers(window, report);
 refuseContextMenu(document);
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
@@ -46,6 +44,11 @@ const host = createMapHost({
   },
 });
 
+// A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
+const exportDiagnostics = (): void => {
+  void api.diagnostics.exportBundle();
+};
+
 const root = document.getElementById('root');
 if (root === null) throw new Error('renderer.root-missing');
 createRoot(root, {
@@ -60,6 +63,6 @@ createRoot(root, {
   },
 }).render(
   <StrictMode>
-    <App host={host} i18n={i18n} />
+    <App host={host} i18n={i18n} onExportDiagnostics={exportDiagnostics} />
   </StrictMode>,
 );

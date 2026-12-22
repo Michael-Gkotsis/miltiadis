@@ -5,12 +5,26 @@
  * Later tasks add their steps to this file: the performance overlay toggles by key and by switch and
  * its setting is seen after a restart (the overlay's task).
  */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DiagnosticRecord } from '@miltiadis/domain';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
 
 const NOTHING = { violations: [], blocked: [], errors: [] };
 const SETTING = 'dev.overlay.visible';
+
+/** Every line of the diagnostics log under `userData`, each held to the schema of a record. */
+const logged = (userData: string): DiagnosticRecord[] => {
+  const folder = join(userData, 'diagnostics');
+  return readdirSync(folder).flatMap((name) =>
+    readFileSync(join(folder, name), 'utf8')
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => DiagnosticRecord.parse(JSON.parse(line))),
+  );
+};
 
 const readSetting = (): Promise<unknown> =>
   // SAFETY: the preload puts the bridge on every page of the application.
@@ -28,6 +42,18 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await expect(page.getByRole('alert')).toContainText('The map cannot start on this computer');
       await expect(page.locator('canvas')).toHaveCount(0);
       await expectAccessible(page);
+      expect(await shell.problems()).toEqual(NOTHING);
+
+      // The save dialog is the system's, which a test cannot press: its answer is put in its place in
+      // main, which only an end-to-end package lets Playwright reach.
+      const target = join(shell.userData, '..', 'diagnostics.zip');
+      await shell.app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+      }, target);
+      await page.getByRole('button', { name: 'Export diagnostics' }).click();
+      await expect
+        .poll(() => existsSync(target) && readFileSync(target).includes('app-1.jsonl'))
+        .toBe(true);
       expect(await shell.problems()).toEqual(NOTHING);
       await shell.quit();
     });
@@ -88,5 +114,19 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
     await expect(shell.page.locator('html')).toHaveAttribute('lang', 'el');
     expect(await shell.problems()).toEqual(NOTHING);
     await shell.quit();
+
+    // What all the launches left in the log: whole records, the life of a start, nothing amiss.
+    const records = logged(shell.userData);
+    expect(records.map((record) => record.event)).toEqual(
+      expect.arrayContaining([
+        'app.start',
+        'storage.opened',
+        'window.created',
+        'graphics.checked',
+        'app.ready',
+        'app.exit',
+      ]),
+    );
+    expect(records.filter((record) => record.level !== 'info')).toEqual([]);
   });
 });

@@ -7,9 +7,10 @@ import { SoftwareWarning } from './software-warning.tsx';
 
 interface MapHostProps {
   readonly host: Host;
+  readonly onExportDiagnostics: () => void;
 }
 
-export function MapHost({ host }: MapHostProps) {
+export function MapHost({ host, onExportDiagnostics }: MapHostProps) {
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
@@ -19,7 +20,11 @@ export function MapHost({ host }: MapHostProps) {
     <ErrorBoundary>
       <PlanPage
         map={map}
-        blocker={graphics.kind === 'blocked' ? <NoGraphics onRetry={host.retry} /> : null}
+        blocker={
+          graphics.kind === 'blocked' ? (
+            <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />
+          ) : null
+        }
         notice={
           graphics.kind === 'software' && graphics.isWarningShown ? (
             <SoftwareWarning onDismiss={host.dismissWarning} />

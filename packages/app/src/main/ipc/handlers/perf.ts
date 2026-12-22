@@ -2,12 +2,12 @@
  * The handler of `perf:mark` (M0 plan 2.7, 7.4).
  *
  * @remarks
- * Owns: the time since the process was created, and the `READY <milliseconds>` line on standard
- * output at the first map frame, which `pnpm tools release:smoke` waits for.
- * Does not own: writing the mark to the diagnostics log (M00-T20).
+ * Owns: the time since the process was created and, at the first map frame, the `app.ready` record
+ * and the line `READY <milliseconds>` on standard output, which `pnpm tools release:smoke` waits for.
+ * Does not own: the log (`../../diagnostics/log.ts`).
  * Runs in: Electron main.
  */
-import { ok } from '@miltiadis/domain';
+import { ok, type LogDiagnostic } from '@miltiadis/domain';
 import { perfMark } from '../../../ipc-contract/perf.ts';
 import type { RegisterChannel } from '../register.ts';
 
@@ -19,13 +19,18 @@ export interface PerfDeps {
   readonly now: () => number;
   /** Writes one line to standard output. */
   readonly print: (line: string) => void;
+  readonly log: LogDiagnostic;
 }
 
 /** Registers `perf:mark`. */
 export function registerPerfHandlers(register: RegisterChannel, deps: PerfDeps): void {
   register(perfMark, ({ name }) => {
     const sinceProcessStartMs = Math.max(0, deps.now() - deps.processStartMs);
-    if (name === 'first-map-frame') deps.print(`READY ${String(Math.round(sinceProcessStartMs))}`);
+    if (name === 'first-map-frame') {
+      const ms = Math.round(sinceProcessStartMs);
+      deps.print(`READY ${String(ms)}`);
+      deps.log('info', 'main', 'app.ready', { ms });
+    }
     return ok({ sinceProcessStartMs });
   });
 }

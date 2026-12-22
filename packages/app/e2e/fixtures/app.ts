@@ -51,7 +51,7 @@ export const SOFTWARE_GL =
 export interface Problems {
   /** Refusals of the content security policy. */
   readonly violations: readonly string[];
-  /** Requests that the application cancelled (`request.blocked`; `net.blocked` in the plan). */
+  /** Requests that the application cancelled (`net.blocked`). */
   readonly blocked: readonly string[];
   /** Everything else: uncaught errors, console errors and refusals that main prints. */
   readonly errors: readonly string[];
@@ -60,10 +60,10 @@ export interface Problems {
 /** Lines of main's output that are errors. */
 const MAIN_ERRORS: readonly RegExp[] = [
   /^(protocol\.rejected|ipc\.rejected|build\.manifest-invalid)\b/,
+  /^diagnostics\.(write-failed|refused)\b/,
   /^storage\.rebuilt|^storage\.\w+ .*ok=false/,
   /Uncaught|Unhandled|JavaScript error occurred|error\.uncaught/,
-  // The `diagnostics` channels get their handlers in M00-T20; this exception goes with them.
-  /Error occurred in handler for (?!'diagnostics:log')/,
+  /Error occurred in handler for /,
 ];
 
 /** A running application and its one window. */
@@ -72,6 +72,8 @@ export interface Shell {
   readonly page: Page;
   /** The touch screen of the window; only in a launch by touch. */
   readonly touch: () => Touch;
+  /** The user-data folder of this launch, which every launch of one test shares. */
+  readonly userData: string;
   /** What main has printed since Playwright attached. */
   readonly output: () => string;
   readonly problems: () => Promise<Problems>;
@@ -166,6 +168,7 @@ async function start(
   return {
     app,
     page,
+    userData,
     touch() {
       if (touch === undefined) throw new Error('e2e: this launch has no touch screen');
       return touch;
@@ -180,7 +183,7 @@ async function start(
           ...(await reported(page)),
           ...consoleErrors.filter((text) => policy.test(text)),
         ],
-        blocked: lines.filter((line) => line.startsWith('request.blocked')),
+        blocked: lines.filter((line) => line.startsWith('net.blocked')),
         errors: [
           ...consoleErrors.filter((text) => !policy.test(text)),
           ...lines.filter((line) => MAIN_ERRORS.some((pattern) => pattern.test(line))),

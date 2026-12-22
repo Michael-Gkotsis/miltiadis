@@ -14,6 +14,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - A released migration and a committed database fixture are never edited. A new migration adds its `.sql` file, its line in `migrations/index.ts`, its step in `migrate.ts`, its hash in `checksums.json` and its fingerprint.
 - Every text a person reads is a key in `renderer/shared/i18n/locales/en/`, written out where it is used; no literal text in JSX (`i18next/no-literal-string`, `local/static-message-key`). A technical quantity is formatted by `formatMeasure` (`shared/lib`), never by `{x, number}` in a message.
 - Storage reads no clock: main passes times in. No SQL text crosses the database thread.
+- Every thread and process has one top-level handler that records `error.uncaught` with `errorFacts`, never a message or a path; a new worker or process brings its own. One log writer, in main (`main/diagnostics/log.ts`).
 - What a package holds is an allow-list (`packages/tools/src/release/archive.ts`); a new kind of build output is added there on purpose. No source maps.
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - A page that shows a base component holds `<template id="react-aria-pressable-style">` in its head; without it React Aria adds a `<style>` element, which the policy refuses.

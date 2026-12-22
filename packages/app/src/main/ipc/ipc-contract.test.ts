@@ -29,7 +29,10 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { key: 'ui.theme', value: 'el' },
   ],
   'perf:mark': [{ name: 'first-map-frame', tMs: -1 }],
-  'diagnostics:log': [{ level: 'info', event: 'app.start', data: {} }],
+  'diagnostics:log': [
+    { level: 'info', event: 'app.start', data: {} },
+    { level: 'error', event: 'csp.violation', data: { directive: 'img-src', file: 'alpha' } },
+  ],
   'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
 };
 

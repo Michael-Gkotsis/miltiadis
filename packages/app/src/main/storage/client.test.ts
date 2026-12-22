@@ -11,7 +11,11 @@ function fakeThread(answer: (request: DbRequest) => object) {
     on: (event, listener) => listeners.set(event, listener),
     terminate: () => Promise.resolve(0),
   };
-  return { thread, die: () => listeners.get('exit')?.(1) };
+  return {
+    thread,
+    die: () => listeners.get('exit')?.(1),
+    fail: (error: Error) => listeners.get('error')?.(error),
+  };
 }
 
 test(
@@ -50,5 +54,17 @@ test(
       ok: false,
       code: 'storage.thread-lost',
     });
+
+    // What nothing in the thread caught is recorded by its class, never its message.
+    reports.length = 0;
+    const faulty = fakeThread(() => ({ ok: false, code: 'storage.newer' }));
+    createStorageClient(faulty.thread, { report });
+    faulty.fail(new RangeError('/home/pat/catalogue.db'));
+    expect(reports[0]).toMatchObject({
+      event: 'error.uncaught',
+      source: 'storage-thread',
+      name: 'RangeError',
+    });
+    expect(JSON.stringify(reports)).not.toContain('pat');
   },
 );
