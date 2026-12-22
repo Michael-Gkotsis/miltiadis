@@ -431,8 +431,26 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits cbbfff5 (packages), 4a5c4a3 (packaging, release checks, CI steps) and b0f414d (Windows installer, exit status) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)', 60 tests",
+        "pnpm package --flavour both --installer: AppImage of 116 MB on Linux, unsigned NSIS installer of 103 MB (103,385,759 bytes) on Windows",
+        "release:check-fuses: ok, the nine fuses are the release table's, on the Linux and Windows folders and on the AppImage; the end-to-end flavour differs only where the plan says",
+        "release:smoke in CI: READY 1438 (Linux folder), READY 1285 (AppImage), READY 918 (Windows folder), each quits with status 0",
+        "Spikes S-01, S-02, S-03, S-11, S-12 pass and S-17 fallback-taken on both systems",
+        "A package that fails now ends with status 1: tried with a wrong artefact name, 1 with the fix and 0 without it",
+        "Supply-chain checks: docs/security/audit-2026-12-11.md, addendum M00-T17",
+        "CI green on b0f414d: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51180180015 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6, which also wrote b0f414d.",
+        "The first push was red on Windows. electron-builder starts NSIS through a batch file, and cross-spawn 7.1 quotes for it in a form that makensis.exe misreads (electron-builder issue 10689, fixed for version 27 only). The packager starts makensis.exe itself, as the upstream fix does. The usual way round it, cross-spawn 7.0.6, has CVE-2026-137199 and was not taken. Remove useNsisDirectly with the upgrade to electron-builder 27.",
+        "S-17 took its planned fallback: the fuses are written in afterPack. To be recorded in the decision record of M00-T30.",
+        "Different from the plan: it keeps installers for the full tier. The Linux AppImage is built on every run by the owner's rule of 11 Dec 2026; the Windows installer is built on every run too, because it was the only thing that showed the fault above. The whole Windows build job takes 4 minutes.",
+        "The Windows installer is built and its application folder is started in CI; the installer itself has not been run on a Windows machine.",
+        "For the owner at stop A: the AppImage adds --no-sandbox by itself where the system restricts unprivileged user namespaces (Ubuntu 24.04), and a deb would keep the sandbox; no application icon yet; no single-instance lock in the plan; whether the release refuses --remote-debugging-port."
+      ]
     },
     {
       "id": "M00-T18",
