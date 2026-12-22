@@ -6,7 +6,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
 - Last task done: M00-T13 (Electron shell, app://bundle, lock-down; S-01 and S-03 pass; Linux build artifact on every CI run)
-- Next task: M00-T14. PAUSED on Michael's word (11 Dec 2026, 09:10 UTC): resume only when he says so
+- Next task: M00-T14. Resumed by Michael 22 Dec 2026; work moves to a new thread (Opus 5.6 orchestrating, Sonnet 5.6 for most tasks)
+- 22 Dec 2026: age and safety recheck on resume done (c8bb20d): all pins >= 7 days, no advisories; pnpm 12.28.0, typescript-eslint 8.75.0, vite 8.4.2 moved to the plan's versions. Owner questions: Node 24.23.0 -> 24.24.0 (security release, 16 CVEs, 4 High); Electron 45.6.1 -> 45.8.2 on 25 Dec (Chromium security fixes) or 45.7.0 now
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
 - Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
