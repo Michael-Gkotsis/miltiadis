@@ -1,6 +1,6 @@
 /**
  * The Electron spike launcher: `pnpm spike S-01`, `S-02`, `S-03`, `S-11`, `S-12` and `S-17`
- * (M0 plan 7.9, 10.4).
+ * (M0 plan 7.9, 10.4), and the writer of the spike report.
  *
  * @remarks
  * Owns: building the application in spike mode; packaging that build for S-12 and S-17; starting
@@ -10,10 +10,10 @@
  * `docs/spikes/M0-spike-report.<system>.json` (M0 plan 3.10).
  * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; S-12's in
  * `packages/app/src/main/spike/s12-run.ts`, S-17's inside the application in `s17-run.ts`), the driver
- * in main (`packages/app/src/main/spike/run-spike.ts`), packaging (`../release/package.ts`) or the
+ * in main (`packages/app/src/main/spike/run-spike.ts`), packaging (`../release/package.ts`), the
+ * spikes that Playwright drives (`playwright-spike.ts`), running them all (`suite.ts`) or the
  * hand-written decision text of the report.
- * Runs in: Node 24 and 26 only. T18 wraps the same pages in the Playwright spike suite and leaves their
- * criteria unchanged.
+ * Runs in: Node 24 and 26 only.
  *
  * S-12 must hold in the packaged application with the fuses set, and S-17 is about the package, so
  * both run a packaged spike build, made in a temporary folder and removed afterwards. It is never a
@@ -107,6 +107,19 @@ function commit(root: string): string {
   return result.status === 0 ? result.stdout.trim() : 'unknown';
 }
 
+/** Builds the application with the spike pages into `packages/app/out/spike`. */
+export function buildSpikeMode(root: string): void {
+  const appDir = join(root, 'packages', 'app');
+  const viteBin = join(appDir, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js');
+  const build = run(
+    process.execPath,
+    [viteBin, 'build', '--mode', 'spike', '--outDir', 'out/spike'],
+    appDir,
+    300_000,
+  );
+  if (build.status !== 0) throw new Error(`the spike build failed:\n${build.text}`);
+}
+
 /** How S-17's record is completed by what only the launcher can see. */
 function packagingRecord(
   root: string,
@@ -144,14 +157,7 @@ export async function runElectronSpike(
     const kernels = runKernelsBuild(root, ['--check']);
     if (kernels.status !== 0) throw new Error(kernels.output.join('\n'));
   }
-  const viteBin = join(appDir, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js');
-  const build = run(
-    process.execPath,
-    [viteBin, 'build', '--mode', 'spike', '--outDir', 'out/spike'],
-    appDir,
-    300_000,
-  );
-  if (build.status !== 0) throw new Error(`the spike build failed:\n${build.text}`);
+  buildSpikeMode(root);
 
   const outFile = join(appDir, 'out', 'spike', `result-${id}.json`);
   rmSync(outFile, { force: true });

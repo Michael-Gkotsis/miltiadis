@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "cbbfff543575651119f040b0ec3bcf84f1d5feaf",
+  "commit": "bd2f441224fb2fb60d1eb408ed1873a258d6ff56",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -48,20 +48,66 @@
         "ranges": 200,
         "rangeBytes": 65536,
         "fileBytes": 67108864,
-        "p50Ms": 2.32,
-        "p95Ms": 3.17,
-        "maxMs": 5.14,
-        "rangedMbPerS": 25.8,
-        "sequentialMbPerS": 282,
+        "p50Ms": 2.36,
+        "p95Ms": 3.58,
+        "maxMs": 7.21,
+        "rangedMbPerS": 24.7,
+        "sequentialMbPerS": 245,
         "problems": "none",
         "netFetchHandler.result": "ok",
-        "netFetchHandler.p50Ms": 2.18,
-        "netFetchHandler.p95Ms": 4.87,
+        "netFetchHandler.p50Ms": 2.16,
+        "netFetchHandler.p95Ms": 4.68,
         "registerSource.result": "ok",
-        "registerSource.p50Ms": 1.57,
-        "registerSource.p95Ms": 2.59
+        "registerSource.p50Ms": 1.49,
+        "registerSource.p95Ms": 2.89
       },
       "note": "handler path with the file in the system cache, not the disk (plan 4.9)"
+    },
+    {
+      "id": "S-06",
+      "title": "Touch injection and the input contract: pan within 2 px, pinch zoom, onPress once on a tap, a long-press menu",
+      "outcome": "fallback-taken",
+      "measured": {
+        "panWithinTolerance": true,
+        "pinchChangesZoom": true,
+        "onPressOnceOnTap": true,
+        "noChromiumContextMenu": true,
+        "noTextSelection": true,
+        "noPolicyViolation": true,
+        "maxTouchPoints": 5,
+        "dragPx": "200,120",
+        "panErrorXPx": 0,
+        "panErrorYPx": 0,
+        "pinchZoomMilliBefore": 10000,
+        "pinchZoomMilliAfter": 11415,
+        "pressesAfterOneTap": 1,
+        "longPressMs": 800,
+        "longPressBy": "Emulation.setEmitTouchEventsForMouse"
+      },
+      "note": "Drag, pinch and tap by Input.dispatchTouchEvent. It made no long press; that is held under Emulation.setEmitTouchEventsForMouse (mobile), Chromium's own touch emulation and gesture recogniser: a substitute for the plan's two fallbacks."
+    },
+    {
+      "id": "S-08",
+      "title": "Private stacks per instance on one shared memory (WASM-13), Node worker threads",
+      "outcome": "pass",
+      "measured": {
+        "threads": 3,
+        "rounds": 10000,
+        "depth": 24,
+        "privateMismatches": 0,
+        "privateCanariesIntact": true,
+        "privateStatusOk": true,
+        "privateTraps": 0,
+        "privateSelfTestsOk": true,
+        "privateSlowestThreadMs": 1056,
+        "controlDepth": 6,
+        "controlMismatches": 102602260,
+        "controlTraps": 0,
+        "controlSlowestThreadMs": 640,
+        "runtime": "node v24.24.0",
+        "system": "linux"
+      },
+      "note": "Private stacks hold: no word changed in 30,000 probes at depth 24 and every canary is intact; the shared-stack control run shows the fault."
     },
     {
       "id": "S-11",
@@ -148,10 +194,23 @@
         "utilityThread.greekPath": true,
         "utilityThread.opensAfterKill": true,
         "databaseThread.ok": true,
-        "databaseThread.openMs": 7,
+        "databaseThread.openMs": 8,
         "packagedWithReleaseFuses": true
       },
       "note": "the six points of DB-13 in all four hosts, on the built app"
+    },
+    {
+      "id": "S-15",
+      "title": "The map without a GPU: drawn in software with --enable-unsafe-swiftshader, the blocking message without it",
+      "outcome": "pass",
+      "measured": {
+        "withSwitchClass": "software",
+        "withSwitchMapDrawn": true,
+        "withSwitchRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "withoutSwitchClass": "none",
+        "withoutSwitchRenderer": "none"
+      },
+      "note": "the map draws in software with the switch; without it the blocking message appears; no fallback needed"
     },
     {
       "id": "S-16",

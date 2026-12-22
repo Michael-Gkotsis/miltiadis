@@ -7,7 +7,8 @@
  * `Dialog` in a `Modal` (ours) and a `Popover` open, trap and restore focus and close by `Esc`, in
  * the React Compiler build; `usePress` adds no `<style>` element and its rule comes from our
  * stylesheet; no policy violation in the whole run. It also shows every base component and measures
- * each interactive element against 44 by 44 (the component test of M0 plan 8 until M00-T18).
+ * each interactive element against 44 by 44 (the component test of M0 plan 8: the journeys measure
+ * only what the application's own pages show).
  * Does not own: the fallbacks (a CSP hash source, or a pnpm patch), which are the owner's to take.
  * Runs in: Electron renderer (sandboxed).
  */
@@ -35,12 +36,12 @@ import {
   checkCloseButton,
   checkOutsidePress,
   checkTrapAndEscape,
-  measureTargets,
   sleep,
   until,
   whileOpen,
   type OverlayCase,
 } from './s11-drive.ts';
+import { measureTargets } from './measure-targets.ts';
 import { publishError, publishResult } from './spike-result.ts';
 import styles from './s11.module.css';
 

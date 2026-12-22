@@ -30,6 +30,8 @@ export interface MapAdapter {
   onFirstFrame(listener: () => void): () => void;
   /** Calls `listener` with the time between two frames of one movement; feeds the frame ring. */
   onFrame(listener: (intervalMs: number) => void): () => void;
+  /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
+  onMoveEnd(listener: () => void): () => void;
   panBy(dxPx: number, dyPx: number): void;
   /** The centre in degrees times ten million, longitude within -180 to 180. */
   getCenterE7(): { lonE7: number; latE7: number };
@@ -79,6 +81,10 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
   let lastFrameMs: number | null = null;
   const firstFrameListeners = new Set<() => void>();
   const frameListeners = new Set<(intervalMs: number) => void>();
+  const moveEndListeners = new Set<() => void>();
+  map.on('moveend', () => {
+    for (const listener of moveEndListeners) listener();
+  });
   void map.once('load', () => {
     hasLoaded = true;
     for (const listener of firstFrameListeners) listener();
@@ -111,6 +117,10 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
       frameListeners.add(listener);
       return () => frameListeners.delete(listener);
     },
+    onMoveEnd(listener) {
+      moveEndListeners.add(listener);
+      return () => moveEndListeners.delete(listener);
+    },
     panBy(dxPx, dyPx) {
       map.panBy([dxPx, dyPx]);
     },
@@ -124,6 +134,7 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     destroy() {
       firstFrameListeners.clear();
       frameListeners.clear();
+      moveEndListeners.clear();
       map.remove();
       host.remove();
     },

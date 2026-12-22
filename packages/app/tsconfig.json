@@ -16,6 +16,7 @@
     { "path": "src/ipc-contract" },
     { "path": "src/main" },
     { "path": "src/preload" },
-    { "path": "src/renderer" }
+    { "path": "src/renderer" },
+    { "path": "e2e" }
   ]
 }

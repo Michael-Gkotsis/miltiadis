@@ -19,6 +19,8 @@
     "package": "node packages/tools/src/cli.ts package",
     "package:e2e": "node packages/tools/src/cli.ts package --flavour e2e",
     "spike": "node packages/tools/src/cli.ts spike",
+    "test:e2e": "node packages/tools/src/cli.ts test:e2e",
+    "test:spikes": "node packages/tools/src/cli.ts test:spikes",
     "tools": "node packages/tools/src/cli.ts"
   },
   "devDependencies": {

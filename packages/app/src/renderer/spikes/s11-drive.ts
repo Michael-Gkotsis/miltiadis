@@ -2,13 +2,14 @@
  * What the S-11 page does to its own components, and what it measures on them.
  *
  * @remarks
- * Owns: pressing, keys, the focus-trap and focus-restore checks, and the size of every interactive
- * element.
- * Does not own: the page or the pass criterion (`s11.tsx`).
+ * Owns: pressing, keys, and the focus-trap and focus-restore checks.
+ * Does not own: the page or the pass criterion (`s11.tsx`), or measuring the targets
+ * (`measure-targets.ts`).
  * Runs in: Electron renderer.
  *
  * The events are made by script, which React Aria handles as it handles a person's: it moves focus
- * itself on `Tab`. Real keys, mouse and touch come with the Playwright suite (M00-T18).
+ * itself on `Tab`. Real keys and pointers reach a base component with the first journey that opens one
+ * in the application.
  */
 
 export const sleep = (ms: number): Promise<void> =>
@@ -133,38 +134,4 @@ export async function whileOpen<T>(overlay: OverlayCase, look: () => T): Promise
   pressKey('Escape');
   await isClosedAndRestored(overlay);
   return seen;
-}
-
-const INTERACTIVE =
-  'button, a[href], input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
-
-/** True inside React Aria's `VisuallyHidden`: nothing there is a target for a pointer. */
-function isScreenReaderOnly(element: Element): boolean {
-  for (let node: Element | null = element; node !== null; node = node.parentElement) {
-    const { width, height, overflow } = getComputedStyle(node);
-    if (width === '1px' && height === '1px' && overflow === 'hidden') return true;
-  }
-  return false;
-}
-
-/**
- * The size of every interactive element of the page against `--size-target-min` (STD-A11Y-02). A
- * hidden input is measured by the label around it, which is what a pointer presses.
- */
-export function measureTargets(into: Map<Element, string | null>): void {
-  const target = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue('--size-target-min'),
-  );
-  for (const found of document.querySelectorAll(INTERACTIVE)) {
-    const element = found.matches('input') ? (found.closest('label') ?? found) : found;
-    if (isScreenReaderOnly(element)) continue;
-    const { width, height } = element.getBoundingClientRect();
-    const name = element.getAttribute('aria-label') ?? element.textContent;
-    into.set(
-      element,
-      width >= target && height >= target
-        ? null
-        : `${name === '' ? element.tagName : name} ${width.toFixed(1)}x${height.toFixed(1)}`,
-    );
-  }
 }

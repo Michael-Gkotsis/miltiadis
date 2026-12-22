@@ -5,7 +5,9 @@ The development tools: lint rules, documentation and CI checks, the kernel build
 Node 24 and 26 only. Never shipped with the application.
 
 ## Public interface
-- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `spike`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `ci-times`.
+- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `ci-times`.
+- `src/spikes/`: the spike launcher (`spike`), the spikes that Playwright drives and the suite (`test:spikes`); one writer of the spike report (`electron-spike.ts`).
+- `src/e2e/`: runs Playwright on `packages/app/e2e/` (`test:e2e`), under `xvfb-run` where there is no display.
 - `src/release/`: packaging with electron-builder from a clean staging folder, the fuse table, the build manifest and the checks of a packaged artefact (an unpacked folder or the AppImage).
 - `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
 - `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).

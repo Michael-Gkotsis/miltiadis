@@ -8,6 +8,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
 - Design tokens: `pnpm tools tokens [--check]`.
 - Workflows: `pnpm tools workflow-lint`; supply chain: `pnpm tools supply-chain [--online]`.
+- Spikes: `pnpm spike <id>`, `pnpm test:spikes`; journeys: `pnpm test:e2e --project=mouse|touch` (after `pnpm package:e2e`).
 - Packaging: `pnpm package [--installer]`, `pnpm package:e2e`; then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
 - Kernel module: `pnpm kernels:build [--check]`; tests: `pnpm --filter @miltiadis/tools test` (after `pnpm kernels:build`).
 - Everything a pull request needs: `pnpm check`.

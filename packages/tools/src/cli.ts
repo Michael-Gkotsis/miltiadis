@@ -5,7 +5,8 @@
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
  * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 by M00-T13, S-12 by M00-T15, S-02 and S-11 by M00-T16,
- * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17).
+ * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
+ * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -18,14 +19,15 @@ import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci
 import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
+import { runPlaywright } from './e2e/playwright.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runCheckFuses } from './release/check-fuses.ts';
 import type { Flavour } from './release/fuses.ts';
 import { packageApplication } from './release/package.ts';
 import { runSmoke } from './release/smoke.ts';
-import { ELECTRON_SPIKES, runElectronSpike, writeSpikeRecord } from './spikes/electron-spike.ts';
 import { runS08 } from './spikes/s08.ts';
+import { runAndRecord, runSpikeSuite, SPIKES } from './spikes/suite.ts';
 import { runTokens } from './tokens/generate.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
@@ -103,23 +105,35 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one spike and prints its spike-report record; exit 0 when it passes or takes its planned fallback [S-08: private stacks on Node worker threads; S-01, S-02, S-03, S-11: Electron; S-12, S-17: a packaged spike build; merged into docs/spikes/M0-spike-report.<system>.json]',
+    help: 'runs one spike and prints its spike-report record; exit 0 unless it fails [S-08: private stacks on Node worker threads; S-01, S-02, S-03, S-11: Electron; S-06: Playwright on a packaged spike build; S-12, S-17: a packaged spike build; S-15: Playwright on the e2e package; all but S-08 merged into docs/spikes/M0-spike-report.<system>.json]',
     run: async (args) => {
       const id = args[0];
-      const usage = 'spike takes one id: S-01, S-02, S-03, S-08, S-11, S-12 or S-17';
+      const usage = `spike takes one id: ${[...SPIKES].sort().join(', ')}`;
       if (args.length !== 1 || id === undefined) throw new Error(usage);
       if (id === 'S-08') {
         const record = await runS08(root);
         console.log(JSON.stringify(record, null, 2));
         return record.outcome === 'pass' ? 0 : 1;
       }
-      const known = ELECTRON_SPIKES.find((spike) => spike === id);
-      if (known === undefined) throw new Error(usage);
-      const { record, versions } = await runElectronSpike(root, known);
-      const file = writeSpikeRecord(root, record, versions);
+      const known = SPIKES.find((spike) => spike === id);
+      if (known === undefined || known === 'S-08') throw new Error(usage);
+      const { record, file } = await runAndRecord(root, known);
       console.log(JSON.stringify(record, null, 2));
       console.log(`spike ${known}: ${record.outcome}; record merged into ${file}`);
       return record.outcome === 'fail' ? 1 : 0;
+    },
+  },
+  'test:e2e': {
+    help: 'the end-to-end journeys on the packaged end-to-end flavour, under Xvfb when there is no display [Playwright options, such as --project=mouse|touch or --grep=@touch]',
+    run: (args) => Promise.resolve(runPlaywright(root, args)),
+  },
+  'test:spikes': {
+    help: 'runs every spike and merges each record into docs/spikes/M0-spike-report.<system>.json (needs `pnpm package:e2e` for S-15)',
+    run: async (args) => {
+      if (args.length > 0) throw new Error('test:spikes takes no arguments');
+      const { output, status } = await runSpikeSuite(root);
+      for (const line of output) console.log(line);
+      return status;
     },
   },
   package: {

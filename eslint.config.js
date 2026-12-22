@@ -25,7 +25,7 @@ import {
 } from './packages/tools/eslint-plugin-local/config.js';
 
 /** Source files that a `tsconfig.json` of a package compiles; they get the type-aware presets. */
-const typed = ['packages/*/src/**/*.{ts,tsx}'];
+const typed = ['packages/*/src/**/*.{ts,tsx}', 'packages/app/e2e/**/*.ts'];
 /** Scripts outside every `tsconfig` (CI, configuration): linted without type information. */
 const scripts = [
   '*.{js,mjs}',
