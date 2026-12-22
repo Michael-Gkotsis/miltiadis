@@ -2,9 +2,11 @@
  * The electron-vite build of the application (M0 plan 7.9: `pnpm build`).
  *
  * @remarks
- * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM), the preload
- * (`src/preload/index.ts`, one CommonJS file) and the renderer (`src/renderer/index.html`, and in a
- * build made with `--mode spike` the two spike pages). The workers join in M00-T21.
+ * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM, with the database
+ * thread as a chunk of its own, asked for with `?nodeWorker`), the preload (`src/preload/index.ts`,
+ * one CommonJS file) and the renderer (`src/renderer/index.html`). A build made with `--mode spike`
+ * adds the two spike pages and the entry of the S-12 threads and processes. The web workers join in
+ * M00-T21.
  * Does not own: packaging (`electron-builder`, M00-T17) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
  *
@@ -25,8 +27,21 @@ import { defineConfig } from 'electron-vite';
 export default defineConfig(({ mode }) => {
   /** @param {string} file A path below `src/renderer`. */
   const renderer = (file) => resolve(import.meta.dirname, 'src/renderer', file);
+  /** @param {string} file A path below `src/main`. */
+  const main = (file) => resolve(import.meta.dirname, 'src/main', file);
   return {
-    main: { build: { externalizeDeps: false } },
+    main: {
+      build: {
+        externalizeDeps: false,
+        ...(mode === 'spike'
+          ? {
+              rolldownOptions: {
+                input: { index: main('index.ts'), 's12-entry': main('spike/s12-entry.ts') },
+              },
+            }
+          : {}),
+      },
+    },
     preload: {
       build: {
         externalizeDeps: false,

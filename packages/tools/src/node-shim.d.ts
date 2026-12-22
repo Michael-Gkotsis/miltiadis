@@ -7,7 +7,8 @@
  * `WebAssembly`, `TextEncoder` and `TextDecoder` are globals of Node that the `es2024` library does not
  * declare; the kernel build and its tests (M00-T11) use the members below. `node:worker_threads` and
  * `performance` are for the kernel thread tests and spike S-08 (M00-T12); `rmSync` and `userInfo` are for
- * the Electron spike launcher, `cpSync` and `renameSync` for the unpacked-app assembly (M00-T13).
+ * the Electron spike launcher, `cpSync` and `renameSync` for the unpacked-app assembly (M00-T13);
+ * `mkdtempSync` and `tmpdir` are for the throw-away user-data folder of spike S-12 (M00-T15).
  *
  * REMOVE THIS FILE when `@types/node` is added (it would declare the same modules twice): put
  * `"types": ["node"]` into `packages/tools/tsconfig.json` in the same change.
@@ -18,6 +19,7 @@ declare module 'node:fs' {
   export function readFileSync(path: string): Uint8Array;
   export function copyFileSync(from: string, to: string): void;
   export function mkdirSync(path: string, options?: { recursive: true }): void;
+  export function mkdtempSync(prefix: string): string;
   export function readdirSync(path: string, options?: { recursive: true }): string[];
   export function existsSync(path: string): boolean;
   export function appendFileSync(path: string, data: string): void;
@@ -75,6 +77,7 @@ declare module 'node:worker_threads' {
 declare module 'node:os' {
   export function homedir(): string;
   export function userInfo(): { uid: number };
+  export function tmpdir(): string;
 }
 
 declare module 'node:crypto' {

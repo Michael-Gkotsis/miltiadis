@@ -1,12 +1,13 @@
 /**
- * The Electron spike launcher: `pnpm spike S-01` and `pnpm spike S-03` (M0 plan 7.9, 10.4).
+ * The Electron spike launcher: `pnpm spike S-01`, `S-03` and `S-12` (M0 plan 7.9, 10.4).
  *
  * @remarks
- * Owns: building the application in spike mode, starting Electron on a spike page (under Xvfb when
- * there is no display), reading the page's result, and merging the record into the per-system spike
+ * Owns: building the application in spike mode, starting Electron on a spike (under Xvfb when there
+ * is no display; S-12 with a throw-away user-data folder), reading its result, and merging the record into the per-system spike
  * report `docs/spikes/M0-spike-report.<system>.json` (M0 plan 3.10).
- * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`), the driver in
- * main (`packages/app/src/main/spike/run-spike.ts`) or the hand-written decision text of the report.
+ * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; S-12's in
+ * `packages/app/src/main/spike/s12-run.ts`), the driver in main
+ * (`packages/app/src/main/spike/run-spike.ts`) or the hand-written decision text of the report.
  * Runs in: Node 24 and 26 only. T18 wraps the same pages in the Playwright spike suite and leaves their
  * criteria unchanged.
  *
@@ -15,19 +16,21 @@
  * start for root. The window option `sandbox: true` is a separate setting and stays on.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { userInfo } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { SpikeReport } from '@miltiadis/domain';
 import type { SpikeRecord } from './s08.ts';
 
 /** The spikes this launcher runs. */
-export const ELECTRON_SPIKES = ['S-01', 'S-03'] as const;
+export const ELECTRON_SPIKES = ['S-01', 'S-03', 'S-12'] as const;
 
 const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
   'S-01':
     'Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker',
   'S-03': 'Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)',
+  'S-12':
+    'node:sqlite (DB-13): the six points in main, a database thread, the utility process and a thread inside it',
 };
 
 /** What main writes for the launcher (`packages/app/src/main/spike/run-spike.ts`). */
@@ -99,6 +102,9 @@ export function runElectronSpike(
   const outFile = join(appDir, 'out', 'spike', `result-${id}.json`);
   rmSync(outFile, { force: true });
   const flags: string[] = [];
+  // S-12 writes databases into the user-data folder, so it gets one of its own.
+  const userData = id === 'S-12' ? mkdtempSync(join(tmpdir(), 'miltiadis-s12-')) : undefined;
+  if (userData !== undefined) flags.push(`--user-data-dir=${userData}`);
   if (process.platform === 'linux' && userInfo().uid === 0) flags.push('--no-sandbox');
   if (process.env['CI'] === 'true') flags.push('--enable-unsafe-swiftshader');
   const electronArgs = [
@@ -113,6 +119,7 @@ export function runElectronSpike(
   const launched = needsDisplay
     ? run('xvfb-run', ['-a', electron, ...electronArgs], appDir, 180_000)
     : run(electron, electronArgs, appDir, 180_000);
+  if (userData !== undefined) rmSync(userData, { recursive: true, force: true });
   if (!existsSync(outFile)) {
     throw new Error(
       `${id}: Electron wrote no result (exit ${String(launched.status)}):\n${launched.text.slice(-2000)}`,

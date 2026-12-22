@@ -1,15 +1,17 @@
 # @miltiadis/app: instructions for coding agents
 
-The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15).
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes S-01 and S-03: `pnpm spike S-01`, `pnpm spike S-03` (the launcher needs a display; it uses `xvfb-run` when there is none).
+- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes: `pnpm spike S-01`, `S-03`, `S-12` (the launcher needs a display; it uses `xvfb-run` when there is none).
 - End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch` (from M00-T18).
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries
 - A channel is declared in `src/ipc-contract/`, served only through `main/ipc/register.ts`, and reached only through `preload/bridge.ts` and `renderer/shared/api/`. A change to the bridge's surface fails a test until `etc/app-bridge.api.md` is rewritten (`vitest run packages/app/src/preload -u`).
+- A released migration and a committed database fixture are never edited. A new migration adds its `.sql` file, its line in `migrations/index.ts`, its step in `migrate.ts`, its hash in `checksums.json` and its fingerprint.
+- Storage reads no clock: main passes times in. No SQL text crosses the database thread.
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
 - Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre, workers and SQLite. FSD only inside `src/renderer/`. No network request of any kind.
