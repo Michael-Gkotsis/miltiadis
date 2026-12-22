@@ -539,8 +539,24 @@
         "M00-T18"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits dfd24a5 and c125431 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)'",
+        "S-04 pass on Linux and Windows: three threads of a utility process share one Wasm memory in three blocks, golden digests equal in TypeScript and Wasm, clean exits",
+        "S-05 pass on both: every ceiling at the cap of 4 GiB, beyond the limit an exception. Windows charges commit on reserve: 1,026 MiB of private bytes for one untouched memory of 1 GiB (WASM-14)",
+        "S-08 pass on both, Node threads and Web Workers: 0 mismatches with private stacks; the shared-stack control shows 117 to 141 million",
+        "S-09 pass on both: compileStreaming through app:// (28.7 ms on Windows), self-tests and golden digests right in two workers",
+        "S-10 pass on both: 200 of 200 ranges read straight into shared Wasm memory",
+        "CI green on c125431, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51193169874"
+      ],
+      "notes": [
+        "Written by the orchestrating session on claude-opus-5-6 (Opus 5.6).",
+        "Differences from plan 7.6: the messages create-memory and golden; the reply kind is attach; stack-stress also reports a trap and the status; a step and resume exchange carries the marker before each allocation; createWorkerClient takes the URL and options.",
+        "kernels.wasm lies only at out/renderer/kernels.wasm, served at app://bundle/kernels.wasm; main reads the same file. pnpm build needs pnpm kernels:build first.",
+        "For M2: Windows charges the whole reservation at once, so M2 risk 1 applies there (one memory class down, chosen at start from the profile). For the owner at stop A.",
+        "An unhandled rejection in Electron's utility process is only a warning; the process installs its own handler (c125431)."
+      ]
     },
     {
       "id": "M00-StopT21",
@@ -550,8 +566,11 @@
       ],
       "kind": "owner-review",
       "condition": "S-01, S-07, S-08 or S-12 took a fallback",
-      "status": "todo",
-      "evidence": [],
+      "status": "skipped",
+      "evidence": [
+        "No fallback: S-01, S-08 and S-12 show pass in the records of both systems; S-07 passed on route A (evidence of the kernel build task), and both systems build that module in every run",
+        "CI run with the records: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51193169874"
+      ],
       "approvedBy": null
     },
     {
