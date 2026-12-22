@@ -1,0 +1,7 @@
+{
+  "probe": {
+    "workers": "{count, plural, one {# worker thread} other {# worker threads}}",
+    "graphics": "{graphicsClass, select, hardware {Hardware graphics} software {Software graphics} other {No graphics}}",
+    "readSpeed": "{mibPerSecond, number} MiB/s"
+  }
+}

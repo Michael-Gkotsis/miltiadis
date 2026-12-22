@@ -19,6 +19,7 @@ import { rule as noUnsafeApis } from './rules/no-unsafe-apis.js';
 import { rule as packageBoundaries } from './rules/package-boundaries.js';
 import { rule as singleDoor } from './rules/single-door.js';
 import { rule as sqlConstantText } from './rules/sql-constant-text.js';
+import { rule as staticMessageKey } from './rules/static-message-key.js';
 import { rule as suppressionReason } from './rules/suppression-reason.js';
 import { rule as tsdocSyntax } from './rules/tsdoc-syntax.js';
 
@@ -33,6 +34,7 @@ export default {
     'package-boundaries': packageBoundaries,
     'single-door': singleDoor,
     'sql-constant-text': sqlConstantText,
+    'static-message-key': staticMessageKey,
     'suppression-reason': suppressionReason,
     'tsdoc-syntax': tsdocSyntax,
   },

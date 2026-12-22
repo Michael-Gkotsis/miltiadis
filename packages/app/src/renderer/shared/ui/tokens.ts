@@ -165,7 +165,7 @@ export const COMPONENT_SIZE = {
 /** The `font` group of the source, the same in every theme. */
 export const FONT = {
   'font-sans': "Inter, system-ui, 'Segoe UI', sans-serif",
-  'font-mono': "'JetBrains Mono', ui-monospace, Consolas, monospace",
+  'font-mono': "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
 } as const;
 
 /** The `type` group of the source, the same in every theme. */
@@ -241,35 +241,35 @@ export const TYPE = {
     letterSpacingPx: 1.2,
   },
   'mono-value': {
-    family: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+    family: "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
     sizePx: 20,
     weight: 700,
     lineHeightPx: 26,
     letterSpacingPx: 0,
   },
   'mono-time': {
-    family: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+    family: "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
     sizePx: 13,
     weight: 500,
     lineHeightPx: 16,
     letterSpacingPx: 0,
   },
   mono: {
-    family: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+    family: "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
     sizePx: 12,
     weight: 400,
     lineHeightPx: 16,
     letterSpacingPx: 0,
   },
   'mono-small': {
-    family: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+    family: "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
     sizePx: 11,
     weight: 400,
     lineHeightPx: 14,
     letterSpacingPx: 0,
   },
   'mono-tick': {
-    family: "'JetBrains Mono', ui-monospace, Consolas, monospace",
+    family: "'JetBrains Mono', Inter, ui-monospace, Consolas, monospace",
     sizePx: 10.5,
     weight: 400,
     lineHeightPx: 14,

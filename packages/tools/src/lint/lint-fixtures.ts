@@ -175,15 +175,18 @@ function fixtureFiles(root: string): string[] {
 
 export async function runLintFixtures(root: string): Promise<{ output: string[]; status: number }> {
   const load = (path: string): Promise<unknown> => import(pathToFileURL(join(root, path)).href);
-  const { localBlocks, commentBlocks, docBlocks, docFixtureRules, reactBlocks, reactFixtureRules } =
-    (await load(`${PLUGIN_DIR}/config.js`)) as {
-      localBlocks: Linter.Config[];
-      commentBlocks: Linter.Config[];
-      docBlocks: Linter.Config[];
-      docFixtureRules: string[];
-      reactBlocks: Linter.Config[];
-      reactFixtureRules: string[];
-    };
+  const { localBlocks, commentBlocks, docBlocks, docFixtureRules, ...others } = (await load(
+    `${PLUGIN_DIR}/config.js`,
+  )) as {
+    localBlocks: Linter.Config[];
+    i18nBlocks: Linter.Config[];
+    commentBlocks: Linter.Config[];
+    docBlocks: Linter.Config[];
+    docFixtureRules: string[];
+    reactBlocks: Linter.Config[];
+    reactFixtureRules: string[];
+  };
+  const { reactBlocks, reactFixtureRules, i18nBlocks } = others;
   const plugin = ((await load(`${PLUGIN_DIR}/index.js`)) as { default: PluginShape }).default;
   const { parser } = (await import('typescript-eslint')) as unknown as { parser: Linter.Parser };
 
@@ -195,10 +198,13 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
   const config = [...base, ...localBlocks];
   // The comment rules and the JSDoc rules read every comment, so only the fixtures of `comments/` meet them.
   const commentConfig = [...config, ...commentBlocks, ...docBlocks];
-  // Likewise the React rules and the fixtures of `react/`.
-  const reactConfig = [...config, ...reactBlocks];
-  const configFor = (name: string): Linter.Config[] =>
-    name.startsWith('comments/') ? commentConfig : name.startsWith('react/') ? reactConfig : config;
+  // Likewise the React rules and `react/`, and the message rules and `i18n/`.
+  const byFolder: Readonly<Record<string, Linter.Config[]>> = {
+    comments: commentConfig,
+    react: [...config, ...reactBlocks],
+    i18n: [...config, ...i18nBlocks],
+  };
+  const configFor = (name: string): Linter.Config[] => byFolder[name.split('/')[0] ?? ''] ?? config;
   const linter = new Linter({ cwd: root, configType: 'flat' });
   const failures: string[] = [];
   const covered = new Set<Obligation>();
@@ -255,7 +261,7 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
 
   // The local rules and restrictions, plus the third-party JSDoc rules that STD-CMT-19 names. The rest of
   // that plugin's preset is the plugin's own, not ours to fixture.
-  const required = obligations([...localBlocks, ...commentBlocks], plugin);
+  const required = obligations([...localBlocks, ...commentBlocks, ...i18nBlocks], plugin);
   for (const rule of [...docFixtureRules, ...reactFixtureRules]) required.add(rule);
   for (const item of [...required].sort()) {
     // A core rule wraps the configured message in its own sentence, so its entries match by inclusion.

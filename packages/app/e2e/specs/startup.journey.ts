@@ -54,6 +54,13 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       expect(await worker.evaluate(() => crossOriginIsolated)).toBe(true);
     }
 
+    // The bundled interface font is the one that draws: the policy and the protocol let it load.
+    expect(
+      await page.evaluate(() =>
+        document.fonts.load('400 13px Inter').then((faces) => faces.map((face) => face.status)),
+      ),
+    ).toEqual(['loaded']);
+
     await expect.poll(shell.output).toMatch(/^READY \d+\r?$/m);
     await expectAccessible(page);
     expect(await shell.problems()).toEqual(NOTHING);
@@ -66,12 +73,19 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       SETTING,
     );
     expect(stored).toEqual({ ok: true, value: {} });
+    // The document's language follows the setting, at once and, below, from the start.
+    await page.evaluate(() =>
+      // SAFETY: as above.
+      (window as unknown as { bridge: Bridge }).bridge.settings.set('ui.locale', 'el'),
+    );
+    await expect(page.locator('html')).toHaveAttribute('lang', 'el');
     await shell.quit();
   });
 
   await test.step('after a restart the setting is still there', async () => {
     const shell = await launch();
     expect(await shell.page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
+    await expect(shell.page.locator('html')).toHaveAttribute('lang', 'el');
     expect(await shell.problems()).toEqual(NOTHING);
     await shell.quit();
   });

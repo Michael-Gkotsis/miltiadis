@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapCanvas } from '@/widgets/map-canvas/index.ts';
-import { MESSAGES } from '../config/messages.ts';
 import styles from './plan-page.module.css';
 
 interface PlanPageProps {
@@ -13,11 +13,12 @@ interface PlanPageProps {
 }
 
 export function PlanPage({ map, blocker, notice }: PlanPageProps) {
+  const { t } = useTranslation('shell');
   return (
     <main className={styles['page']}>
       {blocker ?? <MapCanvas map={map} />}
       {notice !== null && <div className={styles['notice']}>{notice}</div>}
-      <p className={styles['version']}>{MESSAGES.version(__APP_VERSION__)}</p>
+      <p className={styles['version']}>{t('version', { version: __APP_VERSION__ })}</p>
     </main>
   );
 }

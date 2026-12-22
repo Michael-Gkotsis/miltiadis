@@ -48,6 +48,10 @@ const tags = [
     name: 'exit:M00-7',
     description: 'guard tag: exit item M00-X07 (the spikes; S-15, graphics class)',
   },
+  {
+    name: 'exit:M00-14',
+    description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
@@ -125,8 +129,8 @@ export default defineConfig({
           exclude: [TYPE_TESTS],
           typecheck: {
             enabled: true,
-            include: [`packages/app/src/ipc-contract/${TYPE_TESTS}`],
-            tsconfig: 'packages/app/src/ipc-contract/tsconfig.typecheck.json',
+            include: [`packages/app/src/{ipc-contract,renderer}/${TYPE_TESTS}`],
+            tsconfig: 'packages/app/tsconfig.typecheck.json',
           },
         },
       },

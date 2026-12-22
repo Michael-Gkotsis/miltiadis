@@ -2,8 +2,8 @@
  * Renderer entry and composition root of the shell (M0 plan 2.7; STD-PAT-15).
  *
  * @remarks
- * Owns: the start order: Zod in `jitless` mode, the styles, the reporter, the graphics check, the map
- * host and React's root with its error callbacks (STD-REACT-09).
+ * Owns: the start order: Zod in `jitless` mode, the styles, the reporter, the message catalogue and its
+ * language, the graphics check, the map host and React's root with its error callbacks (STD-REACT-09).
  * Does not own: what each part does (`app/`), or errors outside React, whose handlers come with the
  * diagnostics log (M00-T20).
  * Runs in: Electron renderer (sandboxed, no Node).
@@ -21,6 +21,7 @@ import { graphicsClassOf } from './app/map-host/graphics.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { createReport } from './app/report.ts';
 import { createApi } from './shared/api/index.ts';
+import { createI18n, followLocale } from './shared/i18n/index.ts';
 
 const api = createApi();
 const report = createReport(api.diagnostics);
@@ -28,6 +29,9 @@ document.addEventListener('securitypolicyviolation', (event) => {
   report.policyViolation(event.effectiveDirective, event.blockedURI);
 });
 refuseContextMenu(document);
+// English until the stored language is read; the first frame does not wait for it.
+const i18n = createI18n();
+followLocale(i18n, api.settings, document.documentElement);
 
 const host = createMapHost({
   check: () => {
@@ -56,6 +60,6 @@ createRoot(root, {
   },
 }).render(
   <StrictMode>
-    <App host={host} />
+    <App host={host} i18n={i18n} />
   </StrictMode>,
 );

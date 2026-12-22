@@ -32,6 +32,8 @@ export interface MapAdapter {
   onFrame(listener: (intervalMs: number) => void): () => void;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
   onMoveEnd(listener: () => void): () => void;
+  /** The accessible name of the canvas, in the language of the interface. */
+  setLabel(label: string): void;
   panBy(dxPx: number, dyPx: number): void;
   /** The centre in degrees times ten million, longitude within -180 to 180. */
   getCenterE7(): { lonE7: number; latE7: number };
@@ -120,6 +122,9 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     onMoveEnd(listener) {
       moveEndListeners.add(listener);
       return () => moveEndListeners.delete(listener);
+    },
+    setLabel(label) {
+      map.getCanvas().setAttribute('aria-label', label);
     },
     panBy(dxPx, dyPx) {
       map.panBy([dxPx, dyPx]);

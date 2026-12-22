@@ -27,7 +27,7 @@ Node 24 and 26 only. Never shipped with the application.
 - Comment tags come from one file, `eslint-plugin-local/tags.json`, for TypeScript and Rust.
 
 ## Test
-`pnpm --filter @miltiadis/tools test` (Vitest: the module checks, spikes S-07 and S-20, the token check; needs `pnpm kernels:build` first), `pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.
+`pnpm --filter @miltiadis/tools test` (Vitest: the module checks, spikes S-07 and S-20, the token check, the pressable-style check and the glyph coverage of the app's fonts over its locale files; needs `pnpm kernels:build` first), `pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.
 
 ## Decisions
 - ADR-0001: the package boundaries; `tools` never imports `app`.

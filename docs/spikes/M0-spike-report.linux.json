@@ -249,6 +249,22 @@
         "kernelsMatchBuild": true
       },
       "note": "Fallback: @electron/fuses in an afterPack hook, because electronFuses has no wasmTrapHandlers. Nine fuses read back as set; kernels.wasm read from app.asar without extraction."
+    },
+    {
+      "id": "S-19",
+      "title": "ICU messages: the plugin with the pinned i18next, and the three Greek expectations of M0 plan 10.2",
+      "outcome": "pass",
+      "measured": {
+        "i18next": "27.2.13",
+        "i18nextIcu": "2.7.1",
+        "intlMessageformat": "12.2.1",
+        "pluginPeerRange": "intl-messageformat >=10.3.3 <13.0.0; none on i18next",
+        "greekPluralOneAndOther": true,
+        "greekSelect": true,
+        "greekNumber": "1.234,5",
+        "noPolicyViolation": true
+      },
+      "note": "the plugin formats with the pinned i18next; the Greek expectations hold (Vitest, Node 24) and the shell formats its messages under the policy (startup journey); no fallback needed"
     }
   ]
 }

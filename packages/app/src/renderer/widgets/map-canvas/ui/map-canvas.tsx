@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { MESSAGES } from '../config/messages.ts';
 import styles from './map-canvas.module.css';
 
 interface MapCanvasProps {
@@ -33,6 +33,11 @@ function publishView(map: MapAdapter, region: HTMLElement): () => void {
 
 export function MapCanvas({ map }: MapCanvasProps) {
   const region = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation('map-canvas');
+  const label = t('label');
+  useEffect(() => {
+    map?.setLabel(label);
+  }, [map, label]);
   useEffect(() => {
     const element = region.current;
     if (map === null || element === null) return;
@@ -40,12 +45,5 @@ export function MapCanvas({ map }: MapCanvasProps) {
     map.mount(element);
     return publishView(map, element);
   }, [map]);
-  return (
-    <div
-      ref={region}
-      className={styles['region']}
-      role="application"
-      aria-label={MESSAGES.mapLabel}
-    />
-  );
+  return <div ref={region} className={styles['region']} role="application" aria-label={label} />;
 }

@@ -1,0 +1,7 @@
+{
+  "probe": {
+    "workers": "{count, plural, one {# νήμα εργασίας} other {# νήματα εργασίας}}",
+    "graphics": "{graphicsClass, select, hardware {Γραφικά με επιτάχυνση υλικού} software {Γραφικά με λογισμικό} other {Χωρίς γραφικά}}",
+    "readSpeed": "{mibPerSecond, number} MiB/s"
+  }
+}

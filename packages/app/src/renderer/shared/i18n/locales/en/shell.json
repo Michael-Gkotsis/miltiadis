@@ -1,0 +1,16 @@
+{
+  "version": "v{version}",
+  "graphics": {
+    "dismiss": "Dismiss",
+    "retry": "Retry",
+    "software": {
+      "title": "The map runs without graphics acceleration",
+      "text": "This computer gives the map a software renderer, so panning and large scenarios will be slow. Planning, analysis and simulation results are not affected."
+    },
+    "blocked": {
+      "title": "The map cannot start on this computer",
+      "text": "Miltiadis needs hardware WebGL2 to draw the map. This computer reports none. Update the graphics driver or enable hardware acceleration, then restart. Your scenarios are safe and can still be opened on another computer.",
+      "detail": "Graphics class: none · WebGL2 not available"
+    }
+  }
+}

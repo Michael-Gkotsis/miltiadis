@@ -4,8 +4,9 @@
  * @remarks
  * Owns: the scoping of the package-boundary, determinism, single-door, SQL, security, guard-tag,
  * comment-tag, module-header, suppression and TSDoc rules (`localBlocks`), of the JSDoc rules of
- * `eslint-plugin-jsdoc` (`docBlocks`) and of the React hooks and compiler rules of
- * `eslint-plugin-react-hooks` (`reactBlocks`) (M0 plan 9.1, 9.2). `eslint.config.js` spreads them; the fixture check (`pnpm tools
+ * `eslint-plugin-jsdoc` (`docBlocks`), of the React hooks and compiler rules of
+ * `eslint-plugin-react-hooks` (`reactBlocks`) and of the message catalogue rules (`i18nBlocks`)
+ * (M0 plan 9.1, 9.2). `eslint.config.js` spreads them; the fixture check (`pnpm tools
  * lint-fixtures`) runs the same arrays, so a rule that is registered but scoped wrongly fails its
  * fixture. Every restriction message below is unique: a fixture names it and the check demands one
  * failing fixture for each.
@@ -18,6 +19,7 @@
  *
  * @packageDocumentation
  */
+import i18next from 'eslint-plugin-i18next';
 import jsdoc from 'eslint-plugin-jsdoc';
 import reactHooks from 'eslint-plugin-react-hooks';
 import { builtinModules } from 'node:module';
@@ -315,4 +317,45 @@ export const reactFixtureRules = [
   'react-hooks/exhaustive-deps',
   'react-hooks/refs',
   'react-hooks/set-state-in-render',
+];
+
+/** Attributes of a component whose text value is a name for code, never shown to a person. */
+const CODE_ATTRIBUTES = [
+  'className',
+  'role',
+  'slot',
+  'tone',
+  'variant',
+  'type',
+  'key',
+  'id',
+  'width',
+  'height',
+  'style',
+];
+
+/**
+ * The rules of the message catalogue (STD-I18N-01, -02; M0 plan 8, 10.2): no literal text in JSX and
+ * no message key built at run time, in the renderer. The spike pages, which no release holds, and the
+ * tests are left out.
+ */
+export const i18nBlocks = [
+  {
+    name: 'miltiadis/i18n',
+    files: RENDERER,
+    ignores: ['packages/app/src/renderer/spikes/**', '**/*.test.{ts,tsx}'],
+    plugins: { i18next },
+    rules: {
+      'i18next/no-literal-string': [
+        'error',
+        {
+          // Text and attributes, template literals included.
+          mode: 'jsx-only',
+          'should-validate-template': true,
+          'jsx-attributes': { exclude: CODE_ATTRIBUTES },
+        },
+      ],
+      'local/static-message-key': 'error',
+    },
+  },
 ];

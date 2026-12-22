@@ -6,7 +6,7 @@
  * set-up (`projectService` over the same `tsconfig` files that `tsc --build` compiles).
  * Does not own: the local rules and the third-party rule sets for documentation and React
  * (`packages/tools/eslint-plugin-local`; their blocks and scopes are in its `config.js`, M00-T04,
- * M00-T05 and M00-T16).
+ * M00-T05, M00-T16 and M00-T19).
  *
  * Every rule is `error` and ESLint runs with `--max-warnings 0` (`ci/check.mjs`); unused
  * suppressions are errors too. Two compilers read the same files: `tsc` (TypeScript 7) compiles,
@@ -20,6 +20,7 @@ import tseslint from 'typescript-eslint';
 import {
   commentBlocks,
   docBlocks,
+  i18nBlocks,
   localBlocks,
   reactBlocks,
 } from './packages/tools/eslint-plugin-local/config.js';
@@ -102,4 +103,6 @@ export default defineConfig([
   ...docBlocks,
   // M00-T16  React hooks and compiler rules for `packages/app/src/renderer/**` (STD-REACT-01).
   ...reactBlocks,
+  // M00-T19  No literal text in JSX and no built message key in the renderer (STD-I18N).
+  ...i18nBlocks,
 ]);
