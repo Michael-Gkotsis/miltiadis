@@ -7,8 +7,8 @@
  * depth 24, each on its own stack in its worker block, give zero mismatches with every canary
  * intact; and the control run, with the stack pointer left at the module's default (one stack shared
  * by all threads), gives mismatches above zero, which shows the probe can see the fault.
- * Does not own: the threads (`src/kernels/kernel-threads.ts`); the spike report file (M00-T18 and
- * M00-T29 collect the records); S-08 in Web Workers (M00-T21).
+ * Does not own: the threads (`src/kernels/kernel-threads.ts`); the spike report file (`suite.ts`); S-08
+ * in Web Workers (`packages/app/src/renderer/spikes/s08.ts`), which `mergeS08` joins with this one.
  * Runs in: Node 24 and 26 only.
  *
  * The control run uses depth 6, not 24: the default stack is the linker's 64 KiB at the bottom of the
@@ -29,6 +29,23 @@ export interface SpikeRecord {
   readonly outcome: 'pass' | 'fail' | 'fallback-taken' | 'not-run';
   readonly measured: Readonly<Record<string, number | boolean | string>>;
   readonly note: string;
+}
+
+/** The one record of S-08 from its two halves: Node worker threads and Web Workers. */
+export function mergeS08(node: SpikeRecord, web: SpikeRecord): SpikeRecord {
+  const prefixed = (prefix: string, { measured }: SpikeRecord) =>
+    Object.entries(measured).map(([name, value]) => [`${prefix}.${name}`, value]);
+  const failed = [node, web].find((half) => half.outcome === 'fail');
+  return {
+    ...web,
+    title: `${web.title}, Node worker threads and Web Workers`,
+    outcome: failed === undefined ? 'pass' : 'fail',
+    measured: Object.fromEntries([...prefixed('node', node), ...prefixed('web', web)]) as Record<
+      string,
+      number | boolean | string
+    >,
+    note: (failed ?? node).note,
+  };
 }
 
 const THREADS = 3;

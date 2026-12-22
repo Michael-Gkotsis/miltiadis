@@ -3,7 +3,7 @@
  * spike memory (M0 plan 4.4 steps 1 to 4, 7.2; IMP-01 in miniature).
  *
  * @remarks
- * Owns: `compileKernels`, `instantiateKernels`, the attach checks (heap base, header against the
+ * Owns: `compileKernels`, `instantiateKernels`, `defaultStackPointer`, the attach checks (heap base, header against the
  * generated ABI and the module's own answers), the slot claim with `Atomics.add`, the private stack
  * (WASM-13), the context block and the canary.
  * Does not own: the self-test (step 5, `self-test.ts`); the addresses (`memory-plan.ts`); creating
@@ -148,4 +148,14 @@ export function instantiateKernels(
   );
   const counters = new Uint32Array(memory.buffer, ctx + LAYOUT.ctx.counters, LAYOUT.counterSlots);
   return ok({ workerIndex: index, ctx, exports, counters, memory });
+}
+
+/**
+ * The stack pointer that the linker gave the module: the one stack all instances share until
+ * `instantiateKernels` moves each to its own (WASM-13). For control runs only.
+ */
+export function defaultStackPointer(module: WasmModule, memory: WasmMemory): number {
+  const { exports } = new (webAssembly().Instance)(module, { env: { memory } });
+  // SAFETY: the same module that `instantiateKernels` accepted, whose exports it checked.
+  return (exports as unknown as KernelExports).__stack_pointer.value;
 }

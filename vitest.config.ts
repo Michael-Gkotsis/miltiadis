@@ -46,7 +46,7 @@ const tags = [
   // Pattern tags in use, declared by name (see the file header).
   {
     name: 'exit:M00-7',
-    description: 'guard tag: exit item M00-X07 (the spikes; S-15, graphics class)',
+    description: 'guard tag: exit item M00-X07 (the spikes: S-05, S-15 and the worker messages)',
   },
   {
     name: 'exit:M00-14',

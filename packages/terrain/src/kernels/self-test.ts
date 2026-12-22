@@ -1,10 +1,11 @@
 /**
  * The kernel self-test, run in every thread after it attaches (M0 plan 4.4 step 5, 4.2; the seed of
- * IMP-01), and the TypeScript reference of the self-test checksum.
+ * IMP-01), the stack stress of spike S-08, and the TypeScript reference of the self-test checksum.
  *
  * @remarks
  * Owns: `runSelfTest`, which checks known answers of the attached instance on this thread's own
- * block, and `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
+ * block; `stressStack`, many rounds of the stack probe with the canary read after each (WASM-13); and
+ * `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
  * Does not own: the attach (`load.ts`); the SHA-256 padding (`createSha256` in `domain`); what the
  * caller does on a failure (log `kernel.selftest` and use the TypeScript implementations).
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
@@ -18,7 +19,7 @@
 import { InvariantError, createSha256, imul, toHex, type CompressFn } from '@miltiadis/domain';
 import { LAYOUT, STATUS } from './abi.generated.ts';
 import type { KernelInstance } from './load.ts';
-import { SHA_PATTERN, TEST_WORDS, canaryOffset, scratchOffset } from './memory-plan.ts';
+import { SHA_PATTERN, TEST_WORDS, canaryOffset, scratchOffset, stackTop } from './memory-plan.ts';
 
 /** The checksum of no words, the FNV offset basis. */
 const CHECKSUM_SEED = 0x811c9dc5;
@@ -157,4 +158,54 @@ export function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResu
 
   if (!canaryIntact(k)) return finish('canary');
   return finish(null);
+}
+
+/** What `stressStack` runs. */
+export interface StackStressJob {
+  /** Calls of `tk_stack_probe`, each with the seed XORed with its round. */
+  readonly rounds: number;
+  /** Levels of recursion in each call, 8 KiB of stack each. */
+  readonly depth: number;
+  readonly seed: number;
+  /**
+   * The fault that private stacks prevent, for a control run: the module's default stack, from
+   * `defaultStackPointer`, which every thread that passes it then shares. Absent for the own stack.
+   */
+  readonly sharedStackPointer?: number;
+}
+
+/** What `stressStack` found. */
+export interface StackStressResult {
+  /** Words that changed under a call; 0 on a private stack. */
+  readonly mismatches: number;
+  /** The canary held after every call. */
+  readonly canaryIntact: boolean;
+  /** Every call left status 0 in `lastError`. */
+  readonly statusOk: boolean;
+  /** A call trapped, which ended the run. */
+  readonly trapped: boolean;
+}
+
+/**
+ * Calls the stack probe `rounds` times on this thread and checks `lastError` and the canary after each
+ * call (spike S-08). The instance is back on its own stack when this returns.
+ */
+export function stressStack(k: KernelInstance, job: StackStressJob): StackStressResult {
+  const lastError = new Uint32Array(k.memory.buffer, k.ctx + LAYOUT.ctx.lastError, 1);
+  let mismatches = 0;
+  let canary = true;
+  let statusOk = true;
+  let trapped = false;
+  k.exports.__stack_pointer.value = job.sharedStackPointer ?? stackTop(k.workerIndex);
+  try {
+    for (let round = 0; round < job.rounds; round += 1) {
+      mismatches += k.exports.tk_stack_probe(k.ctx, job.depth, (job.seed ^ round) >>> 0) >>> 0;
+      statusOk &&= lastError[0] === STATUS.ok;
+      canary &&= canaryIntact(k);
+    }
+  } catch {
+    trapped = true;
+  }
+  k.exports.__stack_pointer.value = stackTop(k.workerIndex);
+  return { mismatches, canaryIntact: canary, statusOk, trapped };
 }

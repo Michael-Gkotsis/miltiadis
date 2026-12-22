@@ -10,14 +10,14 @@
  * `window/`) or the hardware probe (M00-T22).
  * Runs in: Electron main.
  *
- * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or S-12 in main)
+ * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or a part of main)
  * and exits with its result; in every other mode that branch is removed from the bundle.
  *
  * @see docs/plans/M00-foundations.md sections 2.4, 2.5, 2.7 and 3.4
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
@@ -33,6 +33,7 @@ import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
+import { bufferCapBytes } from './probe/memory.ts';
 import { writeProbeFile } from './probe/probe-file.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
@@ -41,12 +42,20 @@ import { APP_ORIGIN, APP_SCHEME, registerSchemePrivileges } from './protocol/sch
 import { applyLockdown } from './security/lockdown.ts';
 import { applySwitches } from './security/switches.ts';
 import {
+  isMainSpike,
   readSpikeRequest,
   SPIKE_PAGES,
   waitForPageResult,
   writeSpikeOutput,
+  type MainSpikeId,
+  type PageResult,
+  type SpikeId,
+  type SpikeOutput,
   type SpikeRequest,
 } from './spike/run-spike.ts';
+import { runS04 } from './spike/s04-run.ts';
+import { measureCommit } from './spike/s05-commit.ts';
+import { runS10 } from './spike/s10-run.ts';
 import { runS12 } from './spike/s12-run.ts';
 import { runS17 } from './spike/s17-run.ts';
 import { timeRanges } from './spike/source-comparison.ts';
@@ -66,6 +75,10 @@ const spikeBuild = import.meta.env.MODE === 'spike';
 const mainDir = dirname(fileURLToPath(import.meta.url));
 /** The renderer build: `out/renderer` beside `out/main`, inside the ASAR archive when packaged. */
 const bundleDir = join(mainDir, '..', 'renderer');
+/** The kernel module, which the build puts beside the pages: workers fetch it from `app://bundle`. */
+const kernelsFile = join(bundleDir, 'kernels.wasm');
+/** The entry of the probe utility process, a file of its own in the build. */
+const utilityEntry = join(mainDir, 'utility-entry.js');
 /** The preload build, CommonJS because the window is sandboxed. */
 const preloadPath = join(mainDir, '..', 'preload', 'index.cjs');
 /** When the process was created, in milliseconds since the Unix epoch. */
@@ -235,48 +248,63 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
+/** Runs a spike that has no page; `folder` is its own and is removed afterwards. */
+function runMainSpike(id: MainSpikeId, folder: string): Promise<PageResult> {
+  switch (id) {
+    case 'S-04':
+      return runS04(utilityEntry, kernelsFile);
+    case 'S-10':
+      return runS10(utilityEntry, folder);
+    case 'S-12':
+      return runS12(join(mainDir, 's12-entry.js'));
+    case 'S-17':
+      return runS17(kernelsFile, app.getAppPath(), tmpdir());
+  }
+}
+
+/** What main measures around a spike's page, once the page has passed. */
+async function measureBesidePage(
+  id: SpikeId,
+  window: BrowserWindow,
+): Promise<SpikeOutput['extra']> {
+  const fetchFromMain = (url: string, init: { headers: Record<string, string> }) =>
+    net.fetch(url, init);
+  if (id === 'S-05') return measureCommit(window.webContents, () => app.getAppMetrics());
+  if (id !== 'S-03') return {};
+  return {
+    ...(await timeRanges(fetchFromMain, `${APP_ORIGIN}/~probe/probe.bin`, 'netFetchHandler')),
+    ...(await timeRanges(fetchFromMain, `${SOURCE_SCHEME}://probe/probe.bin`, 'registerSource')),
+  };
+}
+
 /** Runs one spike and writes its record for the launcher (spike builds only). */
 async function runSpike(
   request: SpikeRequest,
   roots: ReturnType<typeof createRootRegistry>,
 ): Promise<void> {
+  const { id } = request;
   const versions = runtimeVersions();
-  if (request.id === 'S-12' || request.id === 'S-17') {
-    const page =
-      request.id === 'S-12'
-        ? await runS12(join(mainDir, 's12-entry.js'))
-        : await runS17(app.getAppPath(), tmpdir());
-    await writeSpikeOutput(request, { id: request.id, page, extra: {}, versions });
-    app.exit(page.outcome === 'pass' ? 0 : 1);
-    return;
-  }
   const dir = await mkdtemp(join(tmpdir(), 'miltiadis-spike-'));
-  if (request.id === 'S-03') {
-    await writeProbeFile(dir, PROBE_SEED, PROBE_FILE_BYTES);
-    roots.mount('~probe', dir);
-    protocol.registerSource(SOURCE_SCHEME, {
-      routes: [{ match: { host: 'probe' }, source: { type: 'directory', root: dir } }],
-    });
+  let page: PageResult | null;
+  let extra: SpikeOutput['extra'] = {};
+  if (isMainSpike(id)) {
+    page = await runMainSpike(id, dir);
+  } else {
+    if (id === 'S-03') {
+      await writeProbeFile(dir, PROBE_SEED, PROBE_FILE_BYTES);
+      roots.mount('~probe', dir);
+      protocol.registerSource(SOURCE_SCHEME, {
+        routes: [{ match: { host: 'probe' }, source: { type: 'directory', root: dir } }],
+      });
+    }
+    // The handler refuses a query, so what a page is told stands in the fragment.
+    const fragment = id === 'S-05' ? `#${String(bufferCapBytes(freemem()))}` : '';
+    const url = `${APP_ORIGIN}${SPIKE_PAGES[id]}${fragment}`;
+    const window = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure, url);
+    page = await waitForPageResult(window.webContents, 120_000);
+    if (page?.outcome === 'pass') extra = await measureBesidePage(id, window);
   }
-  const url = `${APP_ORIGIN}${SPIKE_PAGES[request.id]}`;
-  const window = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure, url);
-  const page = await waitForPageResult(window.webContents, 120_000);
-  const extra =
-    request.id === 'S-03' && page?.outcome === 'pass'
-      ? {
-          ...(await timeRanges(
-            (url, init) => net.fetch(url, init),
-            `${APP_ORIGIN}/~probe/probe.bin`,
-            'netFetchHandler',
-          )),
-          ...(await timeRanges(
-            (url, init) => net.fetch(url, init),
-            `${SOURCE_SCHEME}://probe/probe.bin`,
-            'registerSource',
-          )),
-        }
-      : {};
-  await writeSpikeOutput(request, { id: request.id, page, extra, versions });
+  await writeSpikeOutput(request, { id, page, extra, versions });
   await rm(dir, { recursive: true, force: true });
   app.exit(page?.outcome === 'pass' ? 0 : 1);
 }

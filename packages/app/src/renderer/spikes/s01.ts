@@ -8,14 +8,8 @@
  * a loopback server), which the plan applies only if this fails.
  * Runs in: Electron renderer (sandboxed).
  */
-import { startWorker } from '../shared/worker-client/index.ts';
-import workerUrl from './s01.worker.ts?worker&url';
+import { askProbeWorker, startProbeWorker } from './probe-client.ts';
 import { publishError, publishResult } from './spike-result.ts';
-
-interface WorkerReport {
-  readonly crossOriginIsolated: boolean;
-  readonly sabConstructs: boolean;
-}
 
 function sabConstructs(): boolean {
   try {
@@ -25,27 +19,10 @@ function sabConstructs(): boolean {
   }
 }
 
-function askWorker(): Promise<WorkerReport> {
-  return new Promise((resolve, reject) => {
-    const worker = startWorker(workerUrl);
-    const timer = setTimeout(() => {
-      worker.terminate();
-      reject(new Error('the worker did not answer within 10 s'));
-    }, 10_000);
-    worker.onmessage = (event: MessageEvent<WorkerReport>): void => {
-      clearTimeout(timer);
-      worker.terminate();
-      resolve(event.data);
-    };
-    worker.onerror = (event: ErrorEvent): void => {
-      clearTimeout(timer);
-      reject(new Error(`worker error: ${event.message}`));
-    };
-  });
-}
-
 try {
-  const inWorker = await askWorker();
+  const worker = startProbeWorker();
+  const inWorker = await askProbeWorker(worker, { kind: 'isolation' });
+  worker.close();
   const inWindow = {
     crossOriginIsolated: self.crossOriginIsolated,
     sabConstructs: sabConstructs(),
@@ -54,14 +31,14 @@ try {
     inWindow.crossOriginIsolated &&
     inWindow.sabConstructs &&
     inWorker.crossOriginIsolated &&
-    inWorker.sabConstructs;
+    inWorker.sharedArrayBuffer;
   publishResult({
     outcome: pass ? 'pass' : 'fail',
     measured: {
       windowCrossOriginIsolated: inWindow.crossOriginIsolated,
       windowSharedArrayBuffer: inWindow.sabConstructs,
       workerCrossOriginIsolated: inWorker.crossOriginIsolated,
-      workerSharedArrayBuffer: inWorker.sabConstructs,
+      workerSharedArrayBuffer: inWorker.sharedArrayBuffer,
       measureUserAgentSpecificMemory:
         typeof (performance as { measureUserAgentSpecificMemory?: unknown })
           .measureUserAgentSpecificMemory === 'function',

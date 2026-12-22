@@ -9,7 +9,7 @@
  * Runs in: Node 24 and 26 only.
  */
 import { Worker } from 'node:worker_threads';
-import type { WasmMemory, WasmModule } from '@miltiadis/terrain/kernels';
+import type { StackStressResult, WasmMemory, WasmModule } from '@miltiadis/terrain/kernels';
 
 /** What each thread does after it attaches. */
 export interface KernelThreadJob {
@@ -28,18 +28,13 @@ export interface KernelThreadJob {
 /** What one thread reports. */
 export type KernelThreadResult =
   | { readonly attachError: string }
-  | {
+  | (StackStressResult & {
       readonly workerIndex: number;
       /** The self-test's verdict, or null when it was not asked for. */
       readonly selfTestOk: boolean | null;
-      readonly mismatches: number;
-      readonly canaryIntact: boolean;
-      /** Every call left status 0 in `lastError`. */
-      readonly statusOk: boolean;
-      /** A call trapped (for example a stack that ran out of the memory). */
-      readonly trapped: boolean;
+      /** How long the stress took. */
       readonly ms: number;
-    };
+    });
 
 /**
  * Starts `threads` threads on `module` and `memory`, opens the gate when all are ready, and

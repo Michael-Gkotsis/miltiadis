@@ -6,7 +6,7 @@
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
  * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 by M00-T13, S-12 by M00-T15, S-02 and S-11 by M00-T16,
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
- * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18).
+ * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -105,21 +105,21 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one spike and prints its spike-report record; exit 0 unless it fails [S-08: private stacks on Node worker threads; S-01, S-02, S-03, S-11: Electron; S-06: Playwright on a packaged spike build; S-12, S-17: a packaged spike build; S-15: Playwright on the e2e package; all but S-08 merged into docs/spikes/M0-spike-report.<system>.json]',
+    help: 'runs one spike and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-06, S-12 and S-17 run a packaged spike build; S-15 needs `pnpm package:e2e` first]',
     run: async (args) => {
-      const id = args[0];
-      const usage = `spike takes one id: ${[...SPIKES].sort().join(', ')}`;
-      if (args.length !== 1 || id === undefined) throw new Error(usage);
-      if (id === 'S-08') {
+      const id = SPIKES.find((spike) => spike === args[0]);
+      const web = args[1] === '--web';
+      if (id === undefined || args.length > (web && id === 'S-08' ? 2 : 1)) {
+        throw new Error(`spike takes one id: ${SPIKES.join(', ')}; S-08 also takes --web`);
+      }
+      if (id === 'S-08' && !web) {
         const record = await runS08(root);
         console.log(JSON.stringify(record, null, 2));
         return record.outcome === 'pass' ? 0 : 1;
       }
-      const known = SPIKES.find((spike) => spike === id);
-      if (known === undefined || known === 'S-08') throw new Error(usage);
-      const { record, file } = await runAndRecord(root, known);
+      const { record, file } = await runAndRecord(root, id);
       console.log(JSON.stringify(record, null, 2));
-      console.log(`spike ${known}: ${record.outcome}; record merged into ${file}`);
+      console.log(`spike ${id}: ${record.outcome}; record merged into ${file}`);
       return record.outcome === 'fail' ? 1 : 0;
     },
   },

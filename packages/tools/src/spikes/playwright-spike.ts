@@ -12,7 +12,6 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runPlaywright } from '../e2e/playwright.ts';
-import { runKernelsBuild } from '../kernels/build.ts';
 import { packageSpikeBuild } from '../release/package.ts';
 import { buildSpikeMode } from './electron-spike.ts';
 import type { SpikeRecord } from './s08.ts';
@@ -43,8 +42,6 @@ export async function runPlaywrightSpike(
     const out = join(temporary, 'result.json');
     const env: Record<string, string> = { MILTIADIS_SPIKE_OUT: out };
     if (id === 'S-06') {
-      const kernels = runKernelsBuild(root, ['--check']);
-      if (kernels.status !== 0) throw new Error(kernels.output.join('\n'));
       buildSpikeMode(root);
       env['MILTIADIS_SPIKE_APP'] = await packageSpikeBuild(root, join(temporary, 'package'), 'e2e');
     }

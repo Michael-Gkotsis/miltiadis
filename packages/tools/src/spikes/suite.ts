@@ -11,57 +11,42 @@
  * Runs in: Node 24 and 26 only.
  *
  * The suite runs the same launchers on the same pages as `pnpm spike`, so there is one path to a
- * record. S-08 runs in Node; its record joins the report under the runtime of the last spike that
- * named one, and only here: `pnpm tools spike S-08`, which every check runs, leaves the report alone.
+ * record. S-08 has two halves, Node worker threads and Web Workers, and one record. The check runs its
+ * Node half alone (`pnpm tools spike S-08`), which needs no Electron and leaves the report alone;
+ * `--web` runs both.
  */
-import { runKernelsBuild } from '../kernels/build.ts';
 import { ELECTRON_SPIKES, runElectronSpike, writeSpikeRecord } from './electron-spike.ts';
 import { PLAYWRIGHT_SPIKES, runPlaywrightSpike } from './playwright-spike.ts';
-import { runS08, type SpikeRecord } from './s08.ts';
+import { mergeS08, runS08, type SpikeRecord } from './s08.ts';
 
-/** A spike that runs in the application. */
-export type AppSpike = (typeof ELECTRON_SPIKES)[number] | (typeof PLAYWRIGHT_SPIKES)[number];
+/** A spike by its id. */
+export type SpikeId = (typeof ELECTRON_SPIKES)[number] | (typeof PLAYWRIGHT_SPIKES)[number];
 
-/** Every spike that has a launcher, in the order of the suite: S-08 last (see the header). */
-export const SPIKES: readonly (AppSpike | 'S-08')[] = [
-  ...[...ELECTRON_SPIKES, ...PLAYWRIGHT_SPIKES].sort(),
-  'S-08',
-];
+/** Every spike that has a launcher, in the order of the suite. */
+export const SPIKES: readonly SpikeId[] = [...ELECTRON_SPIKES, ...PLAYWRIGHT_SPIKES].sort();
 
-type Versions = Readonly<Record<string, string>>;
-
-/** Runs one spike in the application and merges its record into the report; returns both. */
+/** Runs one spike, whole, and merges its record into the report; returns both. */
 export async function runAndRecord(
   root: string,
-  id: AppSpike,
-): Promise<{ record: SpikeRecord; versions: Versions; file: string }> {
+  id: SpikeId,
+): Promise<{ record: SpikeRecord; file: string }> {
   const driven = PLAYWRIGHT_SPIKES.find((spike) => spike === id);
   const launched = ELECTRON_SPIKES.find((spike) => spike === id);
-  const { record, versions } =
-    driven !== undefined
-      ? await runPlaywrightSpike(root, driven)
-      : await runElectronSpike(root, launched ?? 'S-01');
-  return { record, versions, file: writeSpikeRecord(root, record, versions) };
+  const run =
+    launched === undefined
+      ? await runPlaywrightSpike(root, driven ?? 'S-06')
+      : await runElectronSpike(root, launched);
+  const record = id === 'S-08' ? mergeS08(await runS08(root), run.record) : run.record;
+  return { record, file: writeSpikeRecord(root, record, run.versions) };
 }
 
 /** Runs every spike; a spike that cannot run is named and fails the suite, and the others go on. */
 export async function runSpikeSuite(root: string): Promise<{ output: string[]; status: number }> {
   const output: string[] = [];
   let status = 0;
-  let versions: Versions = {};
   for (const id of SPIKES) {
     try {
-      let record: SpikeRecord;
-      if (id === 'S-08') {
-        const kernels = runKernelsBuild(root, ['--check']);
-        if (kernels.status !== 0) throw new Error(kernels.output.join('\n'));
-        record = await runS08(root);
-        writeSpikeRecord(root, record, versions);
-      } else {
-        const run = await runAndRecord(root, id);
-        record = run.record;
-        versions = run.versions;
-      }
+      const { record } = await runAndRecord(root, id);
       output.push(`test:spikes: ${id} ${record.outcome}`);
       if (record.outcome === 'fail') {
         output.push(`test:spikes: ${id}: ${record.note}`);

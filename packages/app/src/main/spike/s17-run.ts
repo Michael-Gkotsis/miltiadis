@@ -44,11 +44,15 @@ async function copiesUnder(folder: string, size: number, sha256: string): Promis
 /**
  * Runs the spike.
  *
+ * @param file - `kernels.wasm` inside the archive.
  * @param appPath - `app.getAppPath()`: the archive in a packaged application.
  * @param temporary - The temporary folder of the process, empty of kernel modules at start.
  */
-export async function runS17(appPath: string, temporary: string): Promise<PageResult> {
-  const file = join(appPath, 'kernels.wasm');
+export async function runS17(
+  file: string,
+  appPath: string,
+  temporary: string,
+): Promise<PageResult> {
   const bytes = await readFile(file);
   const sha256 = digest(bytes);
   const copiesAfterRead = await copiesUnder(temporary, bytes.length, sha256);

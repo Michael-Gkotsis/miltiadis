@@ -17,6 +17,7 @@
     { "path": "src/main" },
     { "path": "src/preload" },
     { "path": "src/renderer" },
+    { "path": "src/workers" },
     { "path": "e2e" }
   ]
 }

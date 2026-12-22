@@ -6,7 +6,9 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./src/renderer/app/zod-jitless.ts"
+    "./src/renderer/app/zod-jitless.ts",
+    "./src/workers/zod-jitless.ts",
+    "./src/workers/*.worker.ts"
   ],
   "exports": {
     ".": {

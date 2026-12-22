@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "44ebb6fcc2fe636024ec59fd8ed3e52951feee1f",
+  "commit": "b70bcfe6277c73fc4b05da441f83fc01d716a4bb",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -48,20 +48,51 @@
         "ranges": 200,
         "rangeBytes": 65536,
         "fileBytes": 67108864,
-        "p50Ms": 2.36,
-        "p95Ms": 3.58,
-        "maxMs": 7.21,
-        "rangedMbPerS": 24.7,
-        "sequentialMbPerS": 245,
+        "p50Ms": 2.39,
+        "p95Ms": 3.29,
+        "sequentialMbPerS": 309,
         "problems": "none",
         "netFetchHandler.result": "ok",
-        "netFetchHandler.p50Ms": 2.16,
-        "netFetchHandler.p95Ms": 4.68,
+        "netFetchHandler.p50Ms": 2.27,
+        "netFetchHandler.p95Ms": 3.94,
         "registerSource.result": "ok",
-        "registerSource.p50Ms": 1.49,
-        "registerSource.p95Ms": 2.89
+        "registerSource.p50Ms": 1.32,
+        "registerSource.p95Ms": 2.04
       },
-      "note": "handler path with the file in the system cache, not the disk (plan 4.9)"
+      "note": "read by the probe worker; handler path with the file in the system cache, not the disk (plan 4.9)"
+    },
+    {
+      "id": "S-04",
+      "title": "worker_threads inside a utility process: 3 threads attach to one shared Wasm memory",
+      "outcome": "pass",
+      "measured": {
+        "threads": 3,
+        "attached": 3,
+        "distinctBlocks": 3,
+        "selfTestsOk": true,
+        "goldenTs": true,
+        "goldenWasm": true,
+        "cleanExits": 3,
+        "ms": 130
+      },
+      "note": "three threads of one utility process share one Wasm memory; no fallback needed"
+    },
+    {
+      "id": "S-05",
+      "title": "Buffer ceiling and behaviour at the limit; commit charged on reserve (Windows)",
+      "outcome": "pass",
+      "measured": {
+        "capBytes": 4294967296,
+        "maxSingleSharedBytes": 4294967296,
+        "maxTotalSharedBytes": 4294967296,
+        "maxWasmSharedPages": 65536,
+        "atLimit": "not-reached",
+        "beyondLimit": "exception",
+        "attempts": 37,
+        "ms": 46,
+        "commitChargedOnReserve": "not measurable"
+      },
+      "note": "the limit is an exception; no attempt ended the process"
     },
     {
       "id": "S-06",
@@ -88,26 +119,60 @@
     },
     {
       "id": "S-08",
-      "title": "Private stacks per instance on one shared memory (WASM-13), Node worker threads",
+      "title": "Private stacks per instance on one shared memory (WASM-13), Node worker threads and Web Workers",
       "outcome": "pass",
       "measured": {
-        "threads": 3,
-        "rounds": 10000,
-        "depth": 24,
-        "privateMismatches": 0,
-        "privateCanariesIntact": true,
-        "privateStatusOk": true,
-        "privateTraps": 0,
-        "privateSelfTestsOk": true,
-        "privateSlowestThreadMs": 1056,
-        "controlDepth": 6,
-        "controlMismatches": 102602260,
-        "controlTraps": 0,
-        "controlSlowestThreadMs": 640,
-        "runtime": "node v24.24.0",
-        "system": "linux"
+        "node.threads": 3,
+        "node.rounds": 10000,
+        "node.depth": 24,
+        "node.privateMismatches": 0,
+        "node.privateCanariesIntact": true,
+        "node.privateStatusOk": true,
+        "node.privateTraps": 0,
+        "node.privateSelfTestsOk": true,
+        "node.privateSlowestThreadMs": 572,
+        "node.controlDepth": 6,
+        "node.controlMismatches": 120982762,
+        "node.controlTraps": 0,
+        "node.controlSlowestThreadMs": 627,
+        "node.runtime": "node v24.24.0",
+        "node.system": "linux",
+        "web.workers": 3,
+        "web.rounds": 10000,
+        "web.privateMismatches": 0,
+        "web.privateCanariesAndStatusOk": true,
+        "web.privateSelfTestsOk": true,
+        "web.privateMs": 551,
+        "web.controlMismatches": 123099570,
+        "web.controlMs": 670
       },
       "note": "Private stacks hold: no word changed in 30,000 probes at depth 24 and every canary is intact; the shared-stack control run shows the fault."
+    },
+    {
+      "id": "S-09",
+      "title": "Wasm loading in the renderer: compileStreaming through app://, instantiated in Web Workers",
+      "outcome": "pass",
+      "measured": {
+        "compileStreamingMs": 8.57,
+        "workers": 2,
+        "distinctBlocks": 2,
+        "selfTestsOk": true,
+        "slowestSelfTestMs": 10.13,
+        "goldenTs": true,
+        "goldenWasm": true
+      },
+      "note": "compiled as it streamed through app:// under the strict policy, posted to workers and instantiated there"
+    },
+    {
+      "id": "S-10",
+      "title": "Positional file read into the shared Wasm memory in the utility process (Node 24)",
+      "outcome": "pass",
+      "measured": {
+        "ranges": 200,
+        "right": 200,
+        "fileBytes": 67108864
+      },
+      "note": "Node reads a file at a position into a view of the shared Wasm memory; no copy needed"
     },
     {
       "id": "S-11",

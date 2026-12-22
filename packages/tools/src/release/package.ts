@@ -35,7 +35,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Arch, build, Platform, type AfterPackContext, type Configuration } from 'electron-builder';
 import { runKernelsBuild } from '../kernels/build.ts';
-import { manifestText, packageVersion, readBuildFacts, readKernels } from './build-manifest.ts';
+import { manifestText, packageVersion, readBuildFacts } from './build-manifest.ts';
 import { checkArtefact } from './check-fuses.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
 import { stageApp } from './stage.ts';
@@ -201,7 +201,6 @@ export async function packageApplication(root: string, request: PackageRequest):
       const staging = join(temporary, 'app');
       stageApp(staging, {
         buildDir: join(appDir, 'out'),
-        kernels: readKernels(root).path,
         name: 'miltiadis',
         productName: 'Miltiadis',
         version: facts.appVersion,
@@ -241,7 +240,6 @@ export async function packageSpikeBuild(
   mkdirSync(into);
   stageApp(staging, {
     buildDir: join(appDir, 'out', 'spike'),
-    kernels: readKernels(root).path,
     name: 'miltiadis-spike',
     productName: 'MiltiadisSpike',
     version: packageVersion(appDir),

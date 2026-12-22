@@ -2,7 +2,7 @@
  * The staging folder that a package is made from: nothing but the application's own build.
  *
  * @remarks
- * Owns: assembling `out/main`, `out/preload`, `out/renderer`, `kernels.wasm`, the manifest and a
+ * Owns: assembling `out/main`, `out/preload`, `out/renderer` (with `kernels.wasm`), the manifest and a
  * `package.json` without dependencies into an empty folder.
  * Does not own: building those files (`electron-vite`, `pnpm kernels:build`) or packaging the folder
  * (`package.ts`).
@@ -12,7 +12,7 @@
  * package, although the build is bundled and needs none. `archive.ts` refuses an archive that holds
  * anything else.
  */
-import { copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The parts of the electron-vite build, each with the file that shows it was built. */
@@ -22,8 +22,6 @@ const BUILT = { main: 'index.js', preload: 'index.cjs', renderer: 'index.html' }
 export interface StageInput {
   /** The electron-vite output folder: `packages/app/out`, or `out/spike` for a spike build. */
   readonly buildDir: string;
-  /** The built `kernels.wasm`. */
-  readonly kernels: string;
   /** The `name` and `productName` of the package; together they name the user-data folder. */
   readonly name: string;
   readonly productName: string;
@@ -43,7 +41,6 @@ export function stageApp(folder: string, input: StageInput): void {
   for (const part of Object.keys(BUILT)) {
     cpSync(join(input.buildDir, part), join(folder, 'out', part), { recursive: true });
   }
-  copyFileSync(input.kernels, join(folder, 'kernels.wasm'));
   if (input.manifest !== undefined) {
     writeFileSync(join(folder, 'build-manifest.json'), input.manifest);
   }

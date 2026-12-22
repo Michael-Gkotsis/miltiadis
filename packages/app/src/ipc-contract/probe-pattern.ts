@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the one definition of the probe file's content, so main (which writes it) and a probe or
  * spike worker (which checks every byte it reads back through `app://bundle/~probe/`) cannot drift apart.
- * Does not own: writing the file (`main/probe/probe-file.ts`), the ranged reads (`renderer/spikes/s03.ts`) or the
+ * Does not own: writing the file (`main/probe/probe-file.ts`), the ranged reads (`workers/probe/ranged-read.ts`) or the
  * channels that hand these numbers over (`probe.ts`, answered from M00-T22).
  * Runs in: Electron main and renderer (both may import `src/ipc-contract`; no DOM, no Node imports).
  *

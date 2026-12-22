@@ -15,6 +15,7 @@
   "references": [
     { "path": "../../../domain" },
     { "path": "../ipc-contract" },
-    { "path": "../preload" }
+    { "path": "../preload" },
+    { "path": "../workers" }
   ]
 }

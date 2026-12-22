@@ -29,6 +29,6 @@ export {
   stackTop,
 } from './memory-plan.ts';
 export type { KernelAttachError, KernelInstance } from './load.ts';
-export { compileKernels, instantiateKernels } from './load.ts';
-export type { SelfTestResult } from './self-test.ts';
-export { canaryIntact, checksumU16Ts, runSelfTest } from './self-test.ts';
+export { compileKernels, defaultStackPointer, instantiateKernels } from './load.ts';
+export type { SelfTestResult, StackStressJob, StackStressResult } from './self-test.ts';
+export { canaryIntact, checksumU16Ts, runSelfTest, stressStack } from './self-test.ts';

@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { BuildManifest } from '@miltiadis/domain';
-import { archiveProblems, readArchive, type Archive } from './archive.ts';
+import { archiveProblems, KERNELS_PATH, readArchive, type Archive } from './archive.ts';
 import { openArtefact } from './artefact.ts';
 import { fuseProblems, fuseTable, type Flavour } from './fuses.ts';
 
@@ -41,7 +41,7 @@ function manifestProblems(archive: Archive, folder: string, flavour: Flavour): s
   ) {
     problems.push(`build-manifest.json: fuses differ from the ${flavour} table`);
   }
-  const kernels = archive.read('kernels.wasm');
+  const kernels = archive.read(KERNELS_PATH);
   const sha256 = createHash('sha256').update(kernels).digest('hex');
   if (sha256 !== manifest.kernels.sha256 || kernels.length !== manifest.kernels.bytes) {
     problems.push('kernels.wasm: not the module that build-manifest.json describes');

@@ -1,6 +1,5 @@
 /**
- * The Electron spike launcher: `pnpm spike S-01`, `S-02`, `S-03`, `S-11`, `S-12` and `S-17`
- * (M0 plan 7.9, 10.4), and the writer of the spike report.
+ * The Electron spike launcher (M0 plan 7.9, 10.4): `pnpm spike <id>` for each of `ELECTRON_SPIKES`, and the writer of the spike report.
  *
  * @remarks
  * Owns: building the application in spike mode; packaging that build for S-12 and S-17; starting
@@ -8,8 +7,8 @@
  * folder); reading its result; for S-17 the fuse read-back and the digest of the built kernel module;
  * and merging the record into the per-system spike report
  * `docs/spikes/M0-spike-report.<system>.json` (M0 plan 3.10).
- * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; S-12's in
- * `packages/app/src/main/spike/s12-run.ts`, S-17's inside the application in `s17-run.ts`), the driver
+ * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; those
+ * of S-04, S-10, S-12 and S-17 in `packages/app/src/main/spike/`), S-08's half on Node (`s08.ts`), the driver
  * in main (`packages/app/src/main/spike/run-spike.ts`), packaging (`../release/package.ts`), the
  * spikes that Playwright drives (`playwright-spike.ts`), running them all (`suite.ts`) or the
  * hand-written decision text of the report.
@@ -43,7 +42,19 @@ import { packageSpikeBuild } from '../release/package.ts';
 import type { SpikeRecord } from './s08.ts';
 
 /** The spikes this launcher runs. */
-export const ELECTRON_SPIKES = ['S-01', 'S-02', 'S-03', 'S-11', 'S-12', 'S-17'] as const;
+export const ELECTRON_SPIKES = [
+  'S-01',
+  'S-02',
+  'S-03',
+  'S-04',
+  'S-05',
+  'S-08',
+  'S-09',
+  'S-10',
+  'S-11',
+  'S-12',
+  'S-17',
+] as const;
 
 /** The spikes that run in a packaged spike build. */
 const PACKAGED: readonly string[] = ['S-12', 'S-17'];
@@ -53,6 +64,12 @@ const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
     'Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker',
   'S-02': 'Shared memory between window, worker and a second worker: Atomics.add and Atomics.wait',
   'S-03': 'Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)',
+  'S-04': 'worker_threads inside a utility process: 3 threads attach to one shared Wasm memory',
+  'S-05': 'Buffer ceiling and behaviour at the limit; commit charged on reserve (Windows)',
+  'S-08': 'Private stacks per instance on one shared memory (WASM-13)',
+  'S-09':
+    'Wasm loading in the renderer: compileStreaming through app://, instantiated in Web Workers',
+  'S-10': 'Positional file read into the shared Wasm memory in the utility process (Node 24)',
   'S-11':
     'MapLibre, React, React Aria and Zod under the strict policy: no violation, dialog and popover focus, targets of 44 px',
   'S-12':
@@ -109,6 +126,9 @@ function commit(root: string): string {
 
 /** Builds the application with the spike pages into `packages/app/out/spike`. */
 export function buildSpikeMode(root: string): void {
+  // The build takes the kernel module in.
+  const kernels = runKernelsBuild(root, ['--check']);
+  if (kernels.status !== 0) throw new Error(kernels.output.join('\n'));
   const appDir = join(root, 'packages', 'app');
   const viteBin = join(appDir, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js');
   const build = run(
@@ -153,10 +173,6 @@ export async function runElectronSpike(
 ): Promise<{ record: SpikeRecord; versions: Readonly<Record<string, string>>; log: string }> {
   const appDir = join(root, 'packages', 'app');
   const packaged = PACKAGED.includes(id);
-  if (packaged) {
-    const kernels = runKernelsBuild(root, ['--check']);
-    if (kernels.status !== 0) throw new Error(kernels.output.join('\n'));
-  }
   buildSpikeMode(root);
 
   const outFile = join(appDir, 'out', 'spike', `result-${id}.json`);

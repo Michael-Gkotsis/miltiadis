@@ -28,11 +28,12 @@ const file = (path: string): ArchiveEntry => ({ path, kind: 'file', unpacked: fa
 const BUILT = [
   'package.json',
   'build-manifest.json',
-  'kernels.wasm',
   'out/main/index.js',
+  'out/main/utility-entry.js',
   'out/main/worker-BUdpvp2l.js',
   'out/preload/index.cjs',
   'out/renderer/index.html',
+  'out/renderer/kernels.wasm',
   'out/renderer/assets/index-C38vejX3.js',
   'out/renderer/assets/index-hVK1g7Nz.css',
 ].map(file);
@@ -55,6 +56,6 @@ test(
     for (const stray of strays) {
       expect(archiveProblems([...BUILT, stray]), stray.path).toHaveLength(1);
     }
-    expect(archiveProblems(BUILT.filter((e) => e.path !== 'kernels.wasm'))).toHaveLength(1);
+    expect(archiveProblems(BUILT.filter((e) => !e.path.endsWith('kernels.wasm')))).toHaveLength(1);
   },
 );

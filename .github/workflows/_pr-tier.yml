@@ -4,7 +4,7 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01, S-02, S-03, S-06, S-11, S-12, S-15, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-15, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch, on the folders that build-linux uploaded
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
 #   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (no upload yet)
@@ -165,8 +165,18 @@ jobs:
         run: pnpm spike S-02
       - name: Spike S-03
         run: pnpm spike S-03
+      - name: Spike S-04
+        run: pnpm spike S-04
+      - name: Spike S-05
+        run: pnpm spike S-05
       - name: Spike S-06
         run: pnpm spike S-06
+      - name: Spike S-08
+        run: pnpm spike S-08 --web
+      - name: Spike S-09
+        run: pnpm spike S-09
+      - name: Spike S-10
+        run: pnpm spike S-10
       - name: Spike S-11
         run: pnpm spike S-11
       - name: Spike S-12
@@ -309,8 +319,18 @@ jobs:
         run: pnpm spike S-02
       - name: Spike S-03
         run: pnpm spike S-03
+      - name: Spike S-04
+        run: pnpm spike S-04
+      - name: Spike S-05
+        run: pnpm spike S-05
       - name: Spike S-06
         run: pnpm spike S-06
+      - name: Spike S-08
+        run: pnpm spike S-08 --web
+      - name: Spike S-09
+        run: pnpm spike S-09
+      - name: Spike S-10
+        run: pnpm spike S-10
       - name: Spike S-11
         run: pnpm spike S-11
       - name: Spike S-12

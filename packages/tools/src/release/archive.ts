@@ -94,14 +94,17 @@ export function readArchive(file: string): Archive {
   };
 }
 
+/** The kernel module's path in the archive. */
+export const KERNELS_PATH = 'out/renderer/kernels.wasm';
+
 /** What an archive may hold. */
 const ALLOWED: readonly RegExp[] = [
   /^package\.json$/,
   /^build-manifest\.json$/,
-  /^kernels\.wasm$/,
   /^out\/main\/[\w-]+\.js$/,
   /^out\/preload\/index\.cjs$/,
   /^out\/renderer\/index\.html$/,
+  /^out\/renderer\/kernels\.wasm$/,
   /^out\/renderer\/assets\/[\w.-]+\.(js|css|woff2)$/,
 ];
 
@@ -109,10 +112,11 @@ const ALLOWED: readonly RegExp[] = [
 const REQUIRED: readonly string[] = [
   'package.json',
   'build-manifest.json',
-  'kernels.wasm',
   'out/main/index.js',
   'out/preload/index.cjs',
+  'out/main/utility-entry.js',
   'out/renderer/index.html',
+  KERNELS_PATH,
 ];
 
 /** The name of a spike's page, script or entry (`s01.html`, `s12-entry.js`). */

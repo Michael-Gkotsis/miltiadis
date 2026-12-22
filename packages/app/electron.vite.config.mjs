@@ -3,11 +3,13 @@
  *
  * @remarks
  * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM, with the database
- * thread as a chunk of its own, asked for with `?nodeWorker`), the preload (`src/preload/index.ts`,
+ * thread as a chunk of its own, asked for with `?nodeWorker`, and the probe utility process as a second
+ * entry), the preload (`src/preload/index.ts`,
  * one CommonJS file) and the renderer (`src/renderer/index.html`: React with the React Compiler preset,
- * the `@/` alias of the Feature-Sliced layers, the app version as a constant). A build made with `--mode spike`
- * adds the spike pages and the entry of the S-12 threads and processes. The web workers join in
- * M00-T21.
+ * the `@/` alias of the Feature-Sliced layers, the app version as a constant, and `kernels.wasm` beside
+ * the page, where a worker fetches it). A Web Worker is a bundle of its own, asked for with
+ * `?worker&url`. A build made with `--mode spike` adds the spike pages and the entry of the S-12 threads
+ * and processes.
  * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
  *
@@ -24,9 +26,27 @@
  */
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
+
+/** Where `pnpm kernels:build` writes the kernel module. */
+const KERNELS = new URL('../terrain/dist/kernels/kernels.wasm', import.meta.url);
+
+/**
+ * Puts the one kernel module at `kernels.wasm` in the renderer's build, under its own name: main and the
+ * package checks read the same file.
+ *
+ * @returns {import('vite').Plugin}
+ */
+const kernelsPlugin = () => ({
+  name: 'miltiadis:kernels',
+  generateBundle() {
+    if (!existsSync(KERNELS))
+      this.error('kernels.wasm is not built: run `pnpm kernels:build` first');
+    this.emitFile({ type: 'asset', fileName: 'kernels.wasm', source: readFileSync(KERNELS) });
+  },
+});
 
 /** The application's version, which the Plan page shows. */
 const { version } = /** @type {{ version: string }} */ (
@@ -42,13 +62,14 @@ export default defineConfig(({ mode }) => {
     main: {
       build: {
         externalizeDeps: false,
-        ...(mode === 'spike'
-          ? {
-              rolldownOptions: {
-                input: { index: main('index.ts'), 's12-entry': main('spike/s12-entry.ts') },
-              },
-            }
-          : {}),
+        rolldownOptions: {
+          input: {
+            index: main('index.ts'),
+            'utility-entry': main('probe/utility-entry.ts'),
+            ...(mode === 'spike' ? { 's12-entry': main('spike/s12-entry.ts') } : {}),
+          },
+          output: { chunkFileNames: '[name]-[hash].js' },
+        },
       },
     },
     preload: {
@@ -60,7 +81,7 @@ export default defineConfig(({ mode }) => {
     renderer: {
       base: './',
       // React Compiler runs as a Babel preset after the React transform (STD-REACT-01, spike S-16).
-      plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+      plugins: [react(), babel({ presets: [reactCompilerPreset()] }), kernelsPlugin()],
       define: { __APP_VERSION__: JSON.stringify(version) },
       resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer') } },
       build: {
@@ -75,7 +96,10 @@ export default defineConfig(({ mode }) => {
                   s01: renderer('spikes/s01.html'),
                   s02: renderer('spikes/s02.html'),
                   s03: renderer('spikes/s03.html'),
+                  s05: renderer('spikes/s05.html'),
                   s06: renderer('spikes/s06.html'),
+                  s08: renderer('spikes/s08.html'),
+                  s09: renderer('spikes/s09.html'),
                   s11: renderer('spikes/s11.html'),
                 }
               : {}),

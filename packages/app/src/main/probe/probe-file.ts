@@ -4,7 +4,7 @@
  * @remarks
  * Owns: writing the probe file, 64 MiB of the seeded pattern, into a folder that main then mounts as `~probe`.
  * Does not own: the pattern (`ipc-contract/probe-pattern.ts`), the mount (`protocol/roots.ts`) or the
- * probe that reads it (M00-T21, T22).
+ * reads (`../../workers/probe/ranged-read.ts`, `utility-entry.ts`).
  * Runs in: Electron main.
  */
 import { open } from 'node:fs/promises';

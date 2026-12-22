@@ -15,22 +15,24 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-/**
- * The spikes that run at M0 through the launcher. S-12 and S-17 have no page: main runs them
- * (`s12-run.ts`, `s17-run.ts`).
- */
-export type SpikeId = 'S-01' | 'S-02' | 'S-03' | 'S-11' | 'S-12' | 'S-17';
-
-/** The spikes without a page. */
-type MainSpikeId = 'S-12' | 'S-17';
+/** The spikes without a page: main runs them (`s04-run.ts`, `s10-run.ts`, `s12-run.ts`, `s17-run.ts`). */
+const MAIN_SPIKES = ['S-04', 'S-10', 'S-12', 'S-17'] as const;
+/** One of them. */
+export type MainSpikeId = (typeof MAIN_SPIKES)[number];
 
 /** The page of each spike that has one, under `app://bundle`. */
-export const SPIKE_PAGES: Readonly<Record<Exclude<SpikeId, MainSpikeId>, string>> = {
+export const SPIKE_PAGES = {
   'S-01': '/spikes/s01.html',
   'S-02': '/spikes/s02.html',
   'S-03': '/spikes/s03.html',
+  'S-05': '/spikes/s05.html',
+  'S-08': '/spikes/s08.html',
+  'S-09': '/spikes/s09.html',
   'S-11': '/spikes/s11.html',
-};
+} as const;
+
+/** The spikes that run at M0 through the launcher. */
+export type SpikeId = keyof typeof SPIKE_PAGES | MainSpikeId;
 
 /** What the launcher asked for, from the command line. */
 export interface SpikeRequest {
@@ -42,8 +44,11 @@ export interface SpikeRequest {
 const ID_FLAG = '--miltiadis-spike=';
 const OUT_FLAG = '--miltiadis-spike-out=';
 
-const isSpikeId = (id: string): id is SpikeId =>
-  id === 'S-12' || id === 'S-17' || Object.hasOwn(SPIKE_PAGES, id);
+/** Whether main runs the spike itself. */
+export const isMainSpike = (id: string): id is MainSpikeId =>
+  (MAIN_SPIKES as readonly string[]).includes(id);
+
+const isSpikeId = (id: string): id is SpikeId => isMainSpike(id) || Object.hasOwn(SPIKE_PAGES, id);
 
 /** Reads the launcher's arguments; `null` when the process was not started as a spike. */
 export function readSpikeRequest(argv: readonly string[]): SpikeRequest | null {
@@ -85,7 +90,7 @@ export async function waitForPageResult(
 export interface SpikeOutput {
   readonly id: SpikeId;
   readonly page: PageResult | null;
-  /** Further measurements main took itself (S-03's `registerSource` comparison). */
+  /** Further measurements main took itself (S-03's `registerSource` comparison, S-05's commit). */
   readonly extra: Readonly<Record<string, number | boolean | string>>;
   readonly versions: Readonly<Record<string, string>>;
 }
