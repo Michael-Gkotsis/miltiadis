@@ -5,6 +5,9 @@
  * Criterion: with `--enable-unsafe-swiftshader`, added by the launcher only, the canvas renders and
  * the graphics class is `software`; without it the blocking message appears. A machine that draws
  * with a graphics processor cannot show either half, and the spike says `not-run` there.
+ * Windows has a software adapter of its own (Microsoft Basic Render Driver), so a Windows machine
+ * without a graphics processor never lacks WebGL2: there the map must draw, as `software`, without
+ * the switch too. Linux shows the blocking message.
  * Runs on the packaged end-to-end flavour (`pnpm spike S-15`, after `pnpm package:e2e`).
  */
 import type { Page } from '@playwright/test';
@@ -57,6 +60,7 @@ test('S-15: the map draws in software with the switch and not without it @exit:M
       withSwitchMapDrawn: withSwitch.isDrawn,
       withSwitchRenderer: withSwitch.renderer,
       withoutSwitchClass: without.graphicsClass,
+      withoutSwitchMapDrawn: without.isDrawn,
       withoutSwitchRenderer: without.renderer,
     };
     if (withSwitch.graphicsClass === 'hardware' || without.graphicsClass === 'hardware') {
@@ -66,15 +70,20 @@ test('S-15: the map draws in software with the switch and not without it @exit:M
         note: 'This machine draws with a graphics processor, so the criterion cannot be tried on it: run on a machine without one.',
       };
     }
+    const byWindows = process.platform === 'win32' && without.renderer.includes('Basic Render');
     const holds =
       withSwitch.graphicsClass === 'software' &&
       withSwitch.isDrawn &&
-      without.graphicsClass === 'none';
+      (byWindows
+        ? without.graphicsClass === 'software' && without.isDrawn
+        : without.graphicsClass === 'none');
     return {
       outcome: holds ? 'pass' : 'fail',
       measured,
       note: holds
-        ? 'the map draws in software with the switch; without it the blocking message appears; no fallback needed'
+        ? byWindows
+          ? "the map draws in software with the switch, and without it on Windows' own software adapter; no fallback needed"
+          : 'the map draws in software with the switch; without it the blocking message appears; no fallback needed'
         : 'the criterion does not hold on this machine; see the measured classes and renderers',
     };
   });
