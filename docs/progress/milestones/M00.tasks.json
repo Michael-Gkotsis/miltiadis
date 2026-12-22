@@ -405,8 +405,24 @@
         "M00-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 0caa719 (packages), 7f5b46c (part 1: shell, map host, adapter, compiler, Steiger, S-02) and b45625a (part 2: base components, S-11) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)', with Steiger and the hooks and compiler lint fixtures; --group unit: 'check: ok (3 of 21 steps)', 57 tests",
+        "Spikes S-01, S-02, S-03, S-11 and S-12: outcome pass on Linux (docs/spikes/M0-spike-report.linux.json) and in CI on Linux and Windows. S-11: 19 interactive elements measured, none under 44 by 44 px; focus trapped and restored, Esc, close button and outside press; no policy violation",
+        "Entry chunk 375,195 bytes of the 450,000 budget (336,779 before the base components); MapLibre in its own chunk of 1,072,425 bytes",
+        "Supply-chain check of the 105 new packages: docs/security/audit-2026-12-11.md, addendum M00-T16",
+        "CI green on 7f5b46c: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51157855351 and on b45625a: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51161475367 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by two subagents on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "S-11, the usePress style element (risk R-16): React Aria creates it and the policy refuses it. Neither fallback was taken: the page holds an element with the id the library looks for, so it adds nothing, and base.css carries the one rule. This relies on the library's own duplicate check, not on a documented option; a test compares id and rule with the pinned library, so an upgrade that changes either fails. To be recorded in the decision record of M00-T30.",
+        "S-16: the React Compiler part passes. The record says not-run because API Extractor is not admitted.",
+        "steiger gets chokidar 5.0.0 by override, because 4.0.3 lost its provenance.",
+        "Budget risk for T19: Zod is about 91,000 bytes of the entry chunk and the plan expects about 100,000 for the i18n libraries, so the 450,000 budget is likely to be reached.",
+        "For T18: the 44 px check on every journey page, the touch label of IconButton, and real keys in the dialog. For T19: React Aria's own texts (Dismiss) need its I18nProvider. For T22: the diagnostics mockup draws a wider dialog (720) than the design system (560).",
+        "The published design-system page does not show ProgressBar yet; its source and generator do."
+      ]
     },
     {
       "id": "M00-T17",
