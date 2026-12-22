@@ -21,8 +21,10 @@
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
+    "@feature-sliced/steiger-plugin": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
+    "steiger": "catalog:",
     "typescript": "catalog:",
     "typescript-7": "catalog:",
     "typescript-eslint": "catalog:",

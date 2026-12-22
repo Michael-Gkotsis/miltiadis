@@ -22,10 +22,21 @@
     "@miltiadis/terrain": "workspace:*",
     "@miltiadis/sim": "workspace:*",
     "@miltiadis/symbology": "workspace:*",
-    "zod": "catalog:"
+    "maplibre-gl": "catalog:",
+    "react": "catalog:",
+    "react-aria-components": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
   },
   "devDependencies": {
+    "@babel/core": "catalog:",
+    "@rolldown/plugin-babel": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
     "electron": "catalog:",
     "electron-vite": "catalog:",
     "vite": "catalog:"

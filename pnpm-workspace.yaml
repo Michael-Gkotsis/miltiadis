@@ -14,6 +14,11 @@ allowBuilds: # the complete list of packages allowed to run install scripts
 trustPolicy: no-downgrade # refuse a release with weaker provenance than earlier ones
 savePrefix: '' # exact versions, never a range
 
+# steiger asks for chokidar ^4.0.3, which was published without the provenance that 4.0.0 had, so trustPolicy
+# refuses it. 5.0.0 has provenance. steiger uses it for `--watch` only, which this repository does not run.
+overrides:
+  'steiger>chokidar': 5.0.0 # M00-T16: published 25 Nov 2025
+
 # One version per dependency across the workspace. Packages write "catalog:".
 # Pins follow the release-age rule: the newest version at least 7 days old on the day
 # the task that adds it was done (M00-T01, 11 Dec 2026). The dates are in the task evidence.
@@ -44,3 +49,20 @@ catalog:
   # Electron's own dependency resolves to, so there is one copy (owner, 22 Dec 2026).
   '@types/node': 24.19.4 # published 25 Nov 2026
   electron-vite: 6.0.0 # M00-T13: published 14 Oct 2026
+  # The renderer shell (M00-T16; M0 plan 2.1, 8, 9.1; R1 STD-REACT-01). React Compiler runs as a Babel preset through
+  # @rolldown/plugin-babel, whose required peer is @babel/core (the version electron-vite already brings).
+  react: 19.3.1 # published 14 Oct 2026
+  react-dom: 19.3.1 # published 14 Oct 2026
+  '@types/react': 19.3.4 # published 14 Dec 2026
+  '@types/react-dom': 19.3.0 # published 8 Sep 2026
+  '@vitejs/plugin-react': 6.3.1 # published 1 Dec 2026
+  '@rolldown/plugin-babel': 0.3.2 # published 27 Nov 2026
+  '@babel/core': 7.29.17
+  babel-plugin-react-compiler: 1.0.0 # published 7 Oct 2025; exact, a change of memoisation can change behaviour
+  eslint-plugin-react-hooks: 7.1.1 # published 17 Apr 2026 (hooks and compiler rules)
+  react-aria-components: 1.23.0 # published 2 Dec 2026
+  zustand: 5.1.0 # published 6 Nov 2026
+  maplibre-gl: 6.21.0 # published 4 Dec 2026
+  # Feature-Sliced Design lint of src/renderer (M0 plan 9.1)
+  steiger: 0.10.0 # published 9 Nov 2026
+  '@feature-sliced/steiger-plugin': 0.8.2 # published 1 Nov 2026

@@ -21,6 +21,7 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-jsdoc": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "typescript-eslint": "catalog:"
   },
   "dependencies": {
