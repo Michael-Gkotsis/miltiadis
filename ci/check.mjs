@@ -120,6 +120,22 @@ const steps = [
           /^packages\/[^/]+\/package\.json$/.test(f),
       ),
   },
+  // Design tokens (M00-T31; M0 plan 7.9, section 8): tokens.css and tokens.ts must be what
+  // `pnpm tools tokens` writes from docs/design/tokens/tokens.json. The local tier runs it when the
+  // source, the generator or one of the two generated files changed.
+  {
+    name: 'design tokens (generated tokens.css and tokens.ts are current)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'tokens', '--check'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f === 'docs/design/tokens/tokens.json' ||
+          f.startsWith('packages/tools/src/tokens/') ||
+          f === 'packages/app/src/renderer/app/styles/tokens.css' ||
+          f === 'packages/app/src/renderer/shared/ui/tokens.ts',
+      ),
+  },
   // Rust (M00-T10; M0 plan 7.9, 11.4). Every cargo command runs with --locked --offline against
   // vendor/cargo; rust-toolchain.toml selects the pinned compiler. The local tier runs them only when a
   // Rust input changed.

@@ -9,7 +9,8 @@ The Miltiadis look lives in two linked places. The design system is the source o
 
 ## Rules
 
-- Change a value in `design-system/tokens.py` first, then regenerate the mockups. Never change a colour or size in a mockup alone.
+- Change a value in `tokens/tokens.json` first (the one token source, Design Tokens Community Group format 2025.10), then run `pnpm tools tokens` for the application's `tokens.css` and `tokens.ts` and regenerate the mockups. `design-system/tokens.py` only loads that file. Never change a colour or size in a mockup alone.
+- The `component-size`, `motion` and `opacity` tokens are values that `design-system/bundle.css` holds as literals; only the application reads them, so change both together.
 - `mockups/build_all.py` prints, per screen, any colour that is not a design-system token. Keep it at "all colours are tokens".
 - Every interactive element is at least 44 by 44 px (`size-target-min`), for mouse and touch alike.
 - The app implements each component on React Aria Components with CSS Modules, reading the same custom properties (`--surface`, `--accent`, ...). The `window.Tactical` bundle in the design system is a reference rendering for review, not app code.

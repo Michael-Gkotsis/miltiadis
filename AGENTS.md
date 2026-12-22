@@ -33,6 +33,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 ## Commands (run from the repository root; later tasks add the rest of section 7.9 of the M0 plan)
 - Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
 - Set up a new machine or agent environment, or check the pinned Node, pnpm and Rust toolchain: `bash ci/setup.sh` (`--check` installs nothing).
+- Design tokens: `docs/design/tokens/tokens.json` is the one source; after a change run `pnpm tools tokens` and commit `tokens.css` and `tokens.ts` (`pnpm check` runs it with `--check`).
 - Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.

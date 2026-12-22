@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 and `app:unpacked` by M00-T13, S-12 by M00-T15).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 and `app:unpacked` by M00-T13, S-12 by M00-T15, `tokens` by M00-T31).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -22,6 +22,7 @@ import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { ELECTRON_SPIKES, runElectronSpike, writeSpikeRecord } from './spikes/electron-spike.ts';
 import { runS08 } from './spikes/s08.ts';
+import { runTokens } from './tokens/generate.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -85,6 +86,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     help: 'builds kernels.wasm, checks it against crates/kernels-wasm/abi.json, generates abi.generated.ts and copies the module into packages/terrain/dist/kernels [--check: the generated file must be current]',
     run: (args) => {
       const { output, status } = runKernelsBuild(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  tokens: {
+    help: "writes the application's tokens.css and tokens.ts from docs/design/tokens/tokens.json [--check: both files must be current]",
+    run: (args) => {
+      const { output, status } = runTokens(root, args);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
     },
