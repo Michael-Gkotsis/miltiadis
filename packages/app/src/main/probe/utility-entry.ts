@@ -80,10 +80,12 @@ function perform(request: UtilityRequest): Promise<UtilityReply> {
   }
 }
 
-// A rejection that nothing handles arrives here too (Node's default).
-process.on('uncaughtException', (error) => {
+const fault = (error: unknown): void => {
   reply({ kind: 'fault', facts: errorFacts(error) });
-});
+};
+process.on('uncaughtException', fault);
+// Electron only warns of an unhandled rejection; Node's default would raise it as an exception.
+process.on('unhandledRejection', fault);
 process.parentPort.once('message', ({ data }) => {
   // Main has the answer when it writes again: only then is it safe to end.
   process.parentPort.once('message', () => {
