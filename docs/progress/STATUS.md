@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T19 (languages, fonts, schemas on zod/mini); T18 (end to end, spikes S-06 and S-15) before it
-- Next task: M00-T20 (diagnostics). Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
+- Last task done: M00-T20 (diagnostics log, last-resort handlers, export)
+- Next task: M00-T21 (workers and platform spikes). Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`)
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none

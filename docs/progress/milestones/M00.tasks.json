@@ -514,8 +514,22 @@
         "M00-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit fc28d64 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (70 tests)",
+        "diagnostics.test.ts: every event takes only its declared keys, by type and at run time; rotation at 2 MiB keeps five files; the export's entries equal the list in its README.txt; no record holds a path or a host name",
+        "startup.journey holds every line of the log to its schema after the last launch and exports the bundle from the no-graphics message; the exceptions that hid the missing handlers are gone from the smoke start and the journeys",
+        "CI green on fc28d64, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51190399239"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "A record has no kind or schemaVersion, as plan 3.5 sketches it; STD-SCHEMA-01 asks for both on persisted files. Open point for the owner at stop A.",
+        "After an error that nothing caught, main goes on running and the person sees nothing; it is in the log. Open point for the owner at stop A.",
+        "The no-graphics message says nothing when an export fails; the diagnostics dialog of M00-T22 does.",
+        "README.txt inside the export is in English: main has no message catalogue.",
+        "The top-level handlers of Web Workers and the utility process come with those runtimes in M00-T21."
+      ]
     },
     {
       "id": "M00-T21",
