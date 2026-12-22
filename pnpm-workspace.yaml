@@ -18,6 +18,22 @@ savePrefix: '' # exact versions, never a range
 # refuses it. 5.0.0 has provenance. steiger uses it for `--watch` only, which this repository does not run.
 overrides:
   'steiger>chokidar': 5.0.0 # M00-T16: published 25 Nov 2025
+  # electron-builder 26 asks for versions with open advisories; these are the fixed ones (M00-T17).
+  'app-builder-lib>tar': 8.1.8 # published 12 Dec 2026; unpacks the build tools it downloads
+  'app-builder-lib>plist': 5.2.2 # published 15 Dec 2026; macOS only, but loaded at start
+  'app-builder-lib>semver': 7.8.6 # published 2 Nov 2026
+  'app-builder-lib>minimatch': 11.0.13 # published 12 Dec 2026
+  'global-agent>semver': 7.8.6
+  # Parts for macOS, Flatpak, Squirrel and native modules, none of which this project builds. Left out, so
+  # their 100 or so packages and one install script are never downloaded.
+  'app-builder-lib>dmg-builder': '-'
+  'app-builder-lib>electron-builder-squirrel-windows': '-'
+  'app-builder-lib>@electron/notarize': '-'
+  'app-builder-lib>@electron/osx-sign': '-'
+  'app-builder-lib>@electron/rebuild': '-'
+  'app-builder-lib>@electron/universal': '-'
+  'app-builder-lib>@malept/flatpak-bundler': '-'
+  'electron-builder>dmg-builder': '-'
 
 # One version per dependency across the workspace. Packages write "catalog:".
 # Pins follow the release-age rule: the newest version at least 7 days old on the day
@@ -66,3 +82,7 @@ catalog:
   # Feature-Sliced Design lint of src/renderer (M0 plan 9.1)
   steiger: 0.10.0 # published 9 Nov 2026
   '@feature-sliced/steiger-plugin': 0.8.2 # published 1 Nov 2026
+  # Packaging (M00-T17; M0 plan 11.2, S-17). electron-builder is the newest release of the 26 line; 26.18.1 renames
+  # the Windows error-reporting helper that Electron 45 ships (26.18.0, the plan's version, leaves it unfound).
+  electron-builder: 26.18.1 # published 26 Oct 2026
+  '@electron/fuses': 2.1.3 # published 29 Jun 2026; reads the fuses back from the packaged executable
