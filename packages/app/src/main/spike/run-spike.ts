@@ -15,11 +15,17 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-/** The spikes that run at M0 through the launcher. S-12 has no page: main runs it (`s12-run.ts`). */
-export type SpikeId = 'S-01' | 'S-02' | 'S-03' | 'S-11' | 'S-12';
+/**
+ * The spikes that run at M0 through the launcher. S-12 and S-17 have no page: main runs them
+ * (`s12-run.ts`, `s17-run.ts`).
+ */
+export type SpikeId = 'S-01' | 'S-02' | 'S-03' | 'S-11' | 'S-12' | 'S-17';
+
+/** The spikes without a page. */
+type MainSpikeId = 'S-12' | 'S-17';
 
 /** The page of each spike that has one, under `app://bundle`. */
-export const SPIKE_PAGES: Readonly<Record<Exclude<SpikeId, 'S-12'>, string>> = {
+export const SPIKE_PAGES: Readonly<Record<Exclude<SpikeId, MainSpikeId>, string>> = {
   'S-01': '/spikes/s01.html',
   'S-02': '/spikes/s02.html',
   'S-03': '/spikes/s03.html',
@@ -36,7 +42,8 @@ export interface SpikeRequest {
 const ID_FLAG = '--miltiadis-spike=';
 const OUT_FLAG = '--miltiadis-spike-out=';
 
-const isSpikeId = (id: string): id is SpikeId => id === 'S-12' || Object.hasOwn(SPIKE_PAGES, id);
+const isSpikeId = (id: string): id is SpikeId =>
+  id === 'S-12' || id === 'S-17' || Object.hasOwn(SPIKE_PAGES, id);
 
 /** Reads the launcher's arguments; `null` when the process was not started as a spike. */
 export function readSpikeRequest(argv: readonly string[]): SpikeRequest | null {

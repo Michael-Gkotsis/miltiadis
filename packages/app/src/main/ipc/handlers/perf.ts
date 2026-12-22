@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the time since the process was created, and the `READY <milliseconds>` line on standard
- * output at the first map frame, which the smoke start of a release waits for (M00-T17).
+ * output at the first map frame, which `pnpm tools release:smoke` waits for.
  * Does not own: writing the mark to the diagnostics log (M00-T20).
  * Runs in: Electron main.
  */

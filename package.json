@@ -16,6 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "kernels:build": "node packages/tools/src/cli.ts kernels:build",
+    "package": "node packages/tools/src/cli.ts package",
+    "package:e2e": "node packages/tools/src/cli.ts package --flavour e2e",
     "spike": "node packages/tools/src/cli.ts spike",
     "tools": "node packages/tools/src/cli.ts"
   },

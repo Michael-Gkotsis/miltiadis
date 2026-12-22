@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `app:getBuildInfo`: the build manifest plus the versions of the running runtime.
- * Does not own: writing the manifest or answering the channel (M00-T17).
+ * Does not own: writing the manifest (`@miltiadis/tools`) or answering the channel (`../main/ipc/handlers/app.ts`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  */
 import { BuildManifest, HardwareProfile } from '@miltiadis/domain';

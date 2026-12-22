@@ -61,7 +61,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 - [crates (the Rust kernels): instructions for coding agents](../crates/AGENTS.md): The Rust kernels of terrain and simulation, built as one WebAssembly module, with their native tests.
 - [crates](../crates/README.md): The Rust kernels of terrain and simulation, built as one WebAssembly module, with their native tests.
-- [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15).
+- [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17).
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
@@ -72,8 +72,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/symbology](../packages/symbology/README.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
 - [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
-- [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and CI checks, and later the benchmark harness, the kernel build and the release checks.
-- [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and CI checks, and later the benchmark harness, the kernel build and the release checks.
+- [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and later the benchmark harness.
+- [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and later the benchmark harness.
 
 ## Plans
 

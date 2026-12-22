@@ -8,7 +8,8 @@
  * Does not own: the checks (`s12-probe.ts`) or the report file (`@miltiadis/tools`).
  * Runs in: Electron main, in a build made with `--mode spike` only.
  *
- * The packaged run with fuses set follows with the packaging of M00-T17.
+ * The launcher runs it in a packaged spike build with the release fuses, so the four hosts and their
+ * code lie inside the ASAR archive.
  */
 import { randomUUID } from 'node:crypto';
 import { cpSync, rmSync } from 'node:fs';
@@ -117,7 +118,7 @@ export async function runS12(entry: string): Promise<PageResult> {
     measured,
     note:
       failed.length === 0
-        ? 'the six points of DB-13 in all four hosts, on the built app; the packaged run with fuses follows with M00-T17'
+        ? 'the six points of DB-13 in all four hosts, on the built app'
         : `failed in: ${failed.join(', ')}`,
   };
 }

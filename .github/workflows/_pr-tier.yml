@@ -4,7 +4,7 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   electron-vite build, the unpacked app (T17: two flavours, the installer), spikes S-01, S-02, S-03, S-11 and S-12, uploaded as an artefact on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01, S-02, S-03, S-11, S-12, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
 #   build-windows    T13 onward   the same build and spikes on Windows (no upload yet)
@@ -92,10 +92,11 @@ jobs:
       - name: pnpm check --group unit
         run: pnpm check --group unit
 
-  # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T13): the
-  # electron-vite build and the Electron runtime as a runnable folder, archived with its file modes
-  # and uploaded; spikes S-01, S-02, S-03, S-11 and S-12 run against a spike-mode build of the same sources. T17 replaces
-  # the folder with electron-builder's output and adds the installer. Kernels are not part of the app yet.
+  # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T17): the
+  # kernels, one electron-vite build packaged as the release and the end-to-end flavour, and the
+  # release AppImage. The release artefacts are checked (fuses, content) and started; the spikes run
+  # against a spike-mode build of the same sources. The spikes rewrite a tracked report, so they
+  # come after the package, whose manifest records whether the tree was clean.
   build-linux:
     name: build (linux)
     runs-on: ubuntu-24.04
@@ -143,19 +144,21 @@ jobs:
         with:
           path: ${{ runner.temp }}/electron-cache
           key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
-      - name: pnpm build
-        run: pnpm build
-      - name: Unpacked app
-        run: pnpm tools app:unpacked --out "$RUNNER_TEMP/app"
-      # The unpacked app starts and keeps running (exit 124 is `timeout` ending it). Root in the
-      # container cannot start Chromium's process sandbox, so this CI launcher passes --no-sandbox,
-      # and the software-GL flag of M0 plan 1.4 row 11.
-      - name: Start check
+      # Two flavours as folders, and the AppImage of the release (tools held to SHA-256 values).
+      - name: Package
+        run: pnpm package --flavour both --installer
+      - name: Fuses and content
         run: |
-          set +e
-          timeout 10 xvfb-run -a "$RUNNER_TEMP/app/miltiadis-linux-x64/miltiadis" --no-sandbox --enable-unsafe-swiftshader
-          status=$?
-          if [ "$status" -ne 124 ]; then echo "the app exited with status $status within 10 s" >&2; exit 1; fi
+          out=packages/app/out/package
+          pnpm tools release:check-fuses "$out/release/linux-unpacked" --e2e "$out/e2e/linux-unpacked"
+          pnpm tools release:check-fuses "$out"/release/Miltiadis-*-linux-x64.AppImage
+      # Root in the container cannot start Chromium's process sandbox, so the launcher passes
+      # --no-sandbox, and the software-GL flag of M0 plan 1.4 row 11. The application never does.
+      - name: Smoke start
+        run: |
+          out=packages/app/out/package
+          pnpm tools release:smoke "$out/release/linux-unpacked"
+          pnpm tools release:smoke "$out"/release/Miltiadis-*-linux-x64.AppImage
       - name: Spike S-01
         run: pnpm spike S-01
       - name: Spike S-02
@@ -166,18 +169,32 @@ jobs:
         run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
+      - name: Spike S-17
+        run: pnpm spike S-17
       - name: Archive
         id: archive
         run: |
+          out=packages/app/out/package
           name="miltiadis-linux-x64-${GITHUB_SHA::7}"
-          tar -C "$RUNNER_TEMP/app" -czf "$RUNNER_TEMP/$name.tar.gz" miltiadis-linux-x64
+          mkdir "$RUNNER_TEMP/upload"
+          cp "$out"/release/Miltiadis-*-linux-x64.AppImage "$RUNNER_TEMP/upload/"
+          tar -C "$out" -czf "$RUNNER_TEMP/$name-folders.tar.gz" release/linux-unpacked e2e/linux-unpacked
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "file=$RUNNER_TEMP/$name.tar.gz" >> "$GITHUB_OUTPUT"
-      - name: Upload the Linux build
+      # The installer of every run. Downloaded files lose their mode: chmod +x before starting it.
+      - name: Upload the AppImage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.archive.outputs.name }}
-          path: ${{ steps.archive.outputs.file }}
+          path: ${{ runner.temp }}/upload/*.AppImage
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      # Both flavours as folders, for the jobs that run them (M00-T18, T26).
+      - name: Upload the folders
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.archive.outputs.name }}-folders
+          path: ${{ runner.temp }}/${{ steps.archive.outputs.name }}-folders.tar.gz
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
@@ -189,7 +206,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The same build and spikes on Windows (M00-T13); the Windows upload and the smoke journeys come with T17 and T18.
+  # The same package, checks and spikes on Windows (M00-T13, T17). No upload yet: the smoke journeys
+  # that use the folders come with T18.
   build-windows:
     name: build (windows)
     runs-on: windows-2022
@@ -223,10 +241,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/electron-cache
           key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
-      - name: pnpm build
-        run: pnpm build
-      - name: Unpacked app
-        run: pnpm tools app:unpacked --out "$RUNNER_TEMP/app"
+      - name: Package
+        run: pnpm package --flavour both --installer
+      - name: Fuses and content
+        run: |
+          out=packages/app/out/package
+          ls -l "$out/release"
+          pnpm tools release:check-fuses "$out/release/win-unpacked" --e2e "$out/e2e/win-unpacked"
+      - name: Smoke start
+        run: pnpm tools release:smoke packages/app/out/package/release/win-unpacked
       - name: Spike S-01
         run: pnpm spike S-01
       - name: Spike S-02
@@ -237,6 +260,8 @@ jobs:
         run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
+      - name: Spike S-17
+        run: pnpm spike S-17
       - name: Upload the spike record
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

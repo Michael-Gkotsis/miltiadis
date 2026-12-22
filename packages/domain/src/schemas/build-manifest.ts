@@ -4,7 +4,7 @@
  * @remarks
  * Owns: `BuildManifest`, `build-manifest.json`, written at package time inside the ASAR archive and
  * read by the About and diagnostics dialog (IMP-21).
- * Does not own: the packaging step that writes it (M00-T17).
+ * Does not own: the packaging step that writes it (`@miltiadis/tools`, `release/`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * Every field carries a description (STD-CMT-21).
@@ -19,7 +19,9 @@ export const BuildManifest = z.strictObject({
   kind: z.literal('build-manifest').describe('File kind; always build-manifest.'),
   schemaVersion: z.literal(1).describe('Format version; this schema reads only 1.'),
   appVersion: z.string().describe('Application version.'),
-  commit: z.string().describe('Source commit of the build.'),
+  commit: z
+    .string()
+    .describe('Source commit of the build; ends in -dirty when the tree differed from it.'),
   flavour: z.enum(['release', 'e2e']).describe('Build flavour (M0 plan 11.2).'),
   electron: z.string().describe('Electron version.'),
   node: z.string().describe('Node.js version of the build.'),
@@ -42,7 +44,9 @@ export const BuildManifest = z.strictObject({
     .describe('The Wasm kernel module that the build ships.'),
   fuses: z
     .record(z.string(), z.boolean())
-    .describe('Electron fuse names and whether each is on, read back after packaging.'),
+    .describe(
+      'Electron fuse names and whether packaging switched each on; release checks read them back.',
+    ),
 });
 
 /** A parsed build manifest. */

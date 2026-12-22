@@ -1,6 +1,6 @@
 # @miltiadis/tools: instructions for coding agents
 
-The development tools: lint rules, documentation and CI checks, and later the benchmark harness, the kernel build and the release checks.
+The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and later the benchmark harness.
 Runs in: Node 24 and 26 only. Never shipped with the application.
 
 ## Commands (run from the repository root)
@@ -8,6 +8,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
 - Design tokens: `pnpm tools tokens [--check]`.
 - Workflows: `pnpm tools workflow-lint`; supply chain: `pnpm tools supply-chain [--online]`.
+- Packaging: `pnpm package [--installer]`, `pnpm package:e2e`; then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
 - Kernel module: `pnpm kernels:build [--check]`; tests: `pnpm --filter @miltiadis/tools test` (after `pnpm kernels:build`).
 - Everything a pull request needs: `pnpm check`.
 

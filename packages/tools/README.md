@@ -1,11 +1,12 @@
 # @miltiadis/tools
-The development tools: lint rules, documentation and CI checks, and later the benchmark harness, the kernel build and the release checks.
+The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and later the benchmark harness.
 
 ## Runs in
 Node 24 and 26 only. Never shipped with the application.
 
 ## Public interface
-- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `ci-times`.
+- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `spike`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `ci-times`.
+- `src/release/`: packaging with electron-builder from a clean staging folder, the fuse table, the build manifest and the checks of a packaged artefact (an unpacked folder or the AppImage).
 - `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
 - `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
 - `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
@@ -20,6 +21,7 @@ Node 24 and 26 only. Never shipped with the application.
 - The kernel module ships only when its imports, exports, instructions, size, ABI version and layout hash match `crates/kernels-wasm/abi.json`: `pnpm kernels:build`.
 - `docs/INDEX.md` is current: `pnpm tools docs:index --check`.
 - The generated token files are current: `pnpm tools tokens --check`.
+- A package holds only the application's own build, and its executable carries the nine fuses of M0 plan 11.2: `pnpm package` fails otherwise, and `pnpm tools release:check-fuses <artefact> [--e2e <artefact>]` reads it back.
 - Comment tags come from one file, `eslint-plugin-local/tags.json`, for TypeScript and Rust.
 
 ## Test

@@ -3,8 +3,9 @@
  *
  * @remarks
  * Owns: the start-up order: the command-line switches and the privileged scheme (before `ready`), then
- * after `ready` the root registry, the `app://` handler, the lock-down, the database thread, the IPC
- * handlers and the window; and on quit the clean close of the database.
+ * after `ready` the root registry, the `app://` handler, the lock-down, the database thread, the one
+ * read of the build manifest, the IPC handlers and the window; and on quit the clean close of the
+ * database.
  * Does not own: what each part does (`protocol/`, `security/`, `ipc/`, `storage/`, `window/`) or the
  * hardware probe (M00-T22).
  * Runs in: Electron main.
@@ -12,17 +13,18 @@
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or S-12 in main)
  * and exits with its result; in every other mode that branch is removed from the bundle.
  *
- * @see docs/plans/M00-foundations.md sections 2.4, 2.5 and 2.7
+ * @see docs/plans/M00-foundations.md sections 2.4, 2.5, 2.7 and 3.4
  */
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
-import type { Settings } from '@miltiadis/domain';
+import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES, PROBE_SEED } from '../ipc-contract/probe-pattern.ts';
+import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
@@ -42,6 +44,7 @@ import {
   type SpikeRequest,
 } from './spike/run-spike.ts';
 import { runS12 } from './spike/s12-run.ts';
+import { runS17 } from './spike/s17-run.ts';
 import { timeRanges } from './spike/source-comparison.ts';
 import { createStorageClient, type StorageReport } from './storage/client.ts';
 import { createSettings } from './storage/repos/settings-repo.ts';
@@ -107,9 +110,34 @@ function startStorage(): Settings {
   });
 }
 
+/** The versions of the running runtime. */
+function runtimeVersions(): HardwareProfile['runtime'] {
+  return {
+    electron: process.versions.electron,
+    chromium: process.versions.chrome,
+    node: process.versions.node,
+    v8: process.versions.v8,
+    sqlite: process.versions['sqlite'] ?? 'unknown',
+  };
+}
+
+/**
+ * Reads the build manifest from the root of the archive, once. A packaged application without a
+ * valid one says so; a development build has none.
+ */
+function startBuildInfo(): Promise<BuildManifest | null> {
+  const manifest = readBuildManifest(() =>
+    readFile(join(app.getAppPath(), 'build-manifest.json'), 'utf8'),
+  );
+  void manifest.then((read) => {
+    if (read === null && app.isPackaged) console.warn('build.manifest-invalid');
+  });
+  return manifest;
+}
+
 /**
  * Serves the channels that have their handlers. The others get theirs with their tasks:
- * `app:getBuildInfo` in M00-T17, `diagnostics:log` and `diagnostics:export` in M00-T20,
+ * `diagnostics:log` and `diagnostics:export` in M00-T20,
  * `probe:begin`, `probe:sample` and `probe:finish` in M00-T22. Until then Electron rejects such a call and the renderer gets
  * `ipc.handler-failed`.
  */
@@ -125,6 +153,7 @@ function registerIpc(settings: Settings): void {
     },
     validateResponses: import.meta.env.MODE !== 'production',
   });
+  registerAppHandlers(register, { manifest: startBuildInfo(), runtime: runtimeVersions() });
   registerSettingsHandlers(register, {
     settings,
     notify: (key) => {
@@ -163,15 +192,12 @@ async function runSpike(
   request: SpikeRequest,
   roots: ReturnType<typeof createRootRegistry>,
 ): Promise<void> {
-  const versions = {
-    electron: process.versions.electron,
-    chromium: process.versions.chrome,
-    node: process.versions.node,
-    v8: process.versions.v8,
-    sqlite: process.versions['sqlite'] ?? 'unknown',
-  };
-  if (request.id === 'S-12') {
-    const page = await runS12(join(mainDir, 's12-entry.js'));
+  const versions = runtimeVersions();
+  if (request.id === 'S-12' || request.id === 'S-17') {
+    const page =
+      request.id === 'S-12'
+        ? await runS12(join(mainDir, 's12-entry.js'))
+        : await runS17(app.getAppPath(), tmpdir());
     await writeSpikeOutput(request, { id: request.id, page, extra: {}, versions });
     app.exit(page.outcome === 'pass' ? 0 : 1);
     return;

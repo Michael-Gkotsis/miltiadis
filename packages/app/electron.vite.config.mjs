@@ -8,7 +8,7 @@
  * the `@/` alias of the Feature-Sliced layers, the app version as a constant). A build made with `--mode spike`
  * adds the spike pages and the entry of the S-12 threads and processes. The web workers join in
  * M00-T21.
- * Does not own: packaging (`electron-builder`, M00-T17) or the content policy (`src/main/protocol/headers.ts`).
+ * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
  *
  * A plain `.mjs` with JSDoc types: a TypeScript file at the package root would sit outside every
