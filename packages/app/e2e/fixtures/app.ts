@@ -87,6 +87,8 @@ export interface LaunchOptions {
   readonly input?: InputMode;
   /** Another packaged application than the end-to-end one (the spike build). */
   readonly executable?: string;
+  /** More switches of the application, such as the probe's cap of an end-to-end build. */
+  readonly switches?: readonly string[];
 }
 
 /** Waits until the shell shows its map, drawn, or the message that stands in its place. */
@@ -131,6 +133,7 @@ async function start(
           ...switches,
           `--user-data-dir=${userData}`,
           ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+          ...options.switches,
         ],
         env,
         chromiumSandbox: !root,
@@ -216,6 +219,7 @@ export const test = base.extend<{
           softwareGl: options.softwareGl ?? SOFTWARE_GL,
           input: options.input ?? input,
           executable: options.executable ?? e2eExecutable(),
+          switches: options.switches ?? [],
         },
         running,
       ),

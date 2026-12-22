@@ -65,6 +65,8 @@ export interface ThreadPort {
 /** Main's handle on the thread: the stored settings and the clean close. */
 export interface StorageClient {
   readonly rows: SettingsRows;
+  /** The migration the database is at; `null` when it did not open. */
+  readonly version: Promise<number | null>;
   /** Closes the database cleanly and ends the thread; gives up on the close after `timeoutMs`. */
   close(timeoutMs: number): Promise<void>;
 }
@@ -117,24 +119,25 @@ export function createStorageClient(
   const opened = request({ op: 'meta.info' }).then((reply) => {
     if (!reply.ok) {
       if (!lost) options.report({ event: 'storage.opened', ok: false, code: reply.code });
-      return false;
+      return null;
     }
     // SAFETY: the reply to `meta.info` is a `MetaInfo`.
     const info = reply.value as MetaInfo;
     for (const event of info.events) options.report(event);
     options.report({ event: 'storage.opened', ok: true, version: info.version, ms: info.openMs });
-    return true;
+    return info.version;
   });
 
   /** The thread's reply, or `undefined` when settings live in memory. */
   const stored = async (operation: Operation): Promise<DbReply | undefined> => {
-    if (!(await opened) || lost) return undefined;
+    if ((await opened) === null || lost) return undefined;
     const reply = await request(operation);
     if (!reply.ok) throw new Error(reply.code);
     return reply;
   };
 
   return {
+    version: opened,
     rows: {
       async read(key) {
         const reply = await stored({ op: 'settings.get', key });

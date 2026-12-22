@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { graphicsClassOf, type GraphicsReport } from '@/shared/graphics/index.ts';
 import {
-  graphicsClassOf,
   initialGraphicsState,
   transition,
   type GraphicsEvent,
-  type GraphicsReport,
   type GraphicsState,
 } from './graphics.ts';
 

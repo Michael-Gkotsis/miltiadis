@@ -1,9 +1,9 @@
-import { aHardwareProfile } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import * as z from 'zod/mini';
 import { defineChannel } from '../../ipc-contract/define-channel.ts';
 import { ALL_CHANNELS } from '../../ipc-contract/index.ts';
 import { CHANNEL_NAMES, type ChannelName } from '../../ipc-contract/names.ts';
+import { aRendererProbePart } from '../probe/renderer-part.testing.ts';
 import { createRegisterChannel, type Rejection } from './register.ts';
 import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
 
@@ -17,7 +17,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'diagnostics:export': {},
   'probe:begin': {},
   'probe:sample': { label: 'after-wasm-reserve' },
-  'probe:finish': { rendererPart: { isolation: aHardwareProfile().isolation } },
+  'probe:finish': { rendererPart: aRendererProbePart() },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */

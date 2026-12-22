@@ -10,11 +10,11 @@
  * showing anything (`map-host.tsx`).
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { GraphicsClass } from '@/shared/graphics/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import {
   initialGraphicsState,
   transition,
-  type GraphicsClass,
   type GraphicsEvent,
   type GraphicsState,
 } from './graphics.ts';

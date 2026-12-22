@@ -263,7 +263,19 @@ jobs:
           tar -C "$RUNNER_TEMP/folders" -xzf "$RUNNER_TEMP/folders/${{ steps.artefact.outputs.name }}.tar.gz" e2e/linux-unpacked
           echo "MILTIADIS_E2E_APP=$RUNNER_TEMP/folders/e2e/linux-unpacked" >> "$GITHUB_ENV"
       - name: Journeys by mouse
-        run: pnpm test:e2e --project=mouse
+        run: |
+          export MILTIADIS_PROBE_OUT="$RUNNER_TEMP/hardware-profile.json"
+          pnpm test:e2e --project=mouse
+          cat "$MILTIADIS_PROBE_OUT"
+      # The profile of the quick probe in the diagnostics journey: the cloud-VM value of the derating
+      # factor (M0 plan 4.9) is the median of the last five of these.
+      - name: Upload the hardware profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hardware-profile-linux-${{ github.sha }}
+          path: ${{ runner.temp }}/hardware-profile.json
+          retention-days: 90
+          if-no-files-found: error
       - name: Journeys by touch
         run: pnpm test:e2e --project=touch --grep=@touch
 

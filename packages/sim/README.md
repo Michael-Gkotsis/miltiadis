@@ -6,7 +6,7 @@ Web Worker, Node worker thread, utility process. No DOM.
 
 ## Public interface
 - `@miltiadis/sim`: `src/index.ts`: `createWasmHasherFactory(k)`, the `sha256-wasm` `Hasher` over an attached kernel instance.
-- `@miltiadis/sim/probe-loops`: the four measurement loops of the hardware probe (M00-T22).
+- `@miltiadis/sim/probe-loops`: the measurement loops of the hardware probe, four with the shape of a kernel and two for calibration.
 - API report `etc/sim.api.md` once spike S-16 shows API Extractor runs; until then a generated export list stands in.
 
 ## Depends on / must not import

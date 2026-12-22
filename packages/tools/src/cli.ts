@@ -6,7 +6,8 @@
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
  * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 by M00-T13, S-12 by M00-T15, S-02 and S-11 by M00-T16,
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
- * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21).
+ * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
+ * by M00-T22).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -19,6 +20,7 @@ import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci
 import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
+import { runProbeReport } from './bench/probe-report.ts';
 import { runPlaywright } from './e2e/playwright.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
@@ -170,6 +172,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const { output, status } = await runSmoke(args);
       for (const line of output) console.log(line);
       return status;
+    },
+  },
+  'probe:report': {
+    help: 'a hardware profile as Markdown, and docs/performance/budgets-restated-M0.md <profile> [--cloud <profile>...] [--out <folder>]',
+    run: (args) => {
+      const { output, status } = runProbeReport(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
     },
   },
   'ci-times': {

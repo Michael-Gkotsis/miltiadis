@@ -1,5 +1,6 @@
 {
   "version": "v{version}",
+  "openAbout": "v{version}: About and diagnostics",
   "graphics": {
     "dismiss": "Dismiss",
     "retry": "Retry",

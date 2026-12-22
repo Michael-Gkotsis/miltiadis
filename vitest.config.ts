@@ -49,6 +49,10 @@ const tags = [
     description: 'guard tag: exit item M00-X07 (the spikes: S-05, S-15 and the worker messages)',
   },
   {
+    name: 'exit:M00-8',
+    description: 'guard tag: exit item M00-X08 (the hardware probe runs and gives a profile)',
+  },
+  {
     name: 'exit:M00-14',
     description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
   },

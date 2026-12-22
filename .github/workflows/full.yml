@@ -6,9 +6,8 @@
 #   digest matrix (17 runs per golden)   M2 onward, when engine goldens exist
 #   every journey by mouse and by touch  T15 onward, on both systems
 #   platform canaries, installers        T15 and T14 onward (NSIS and AppImage; attached to the run)
-# The probe tier (`tier: probe`, the quick-mode probe on the Linux runner) is a workflow of its own,
-# probe.yml, added by T22 with the probe it runs; GitHub runs a dispatch from a branch only once the
-# file exists there.
+# The probe tier of the plan (a quick hardware probe on the Linux runner) needs no workflow of its own:
+# the diagnostics journey runs that probe on every push, and `_pr-tier.yml` uploads its profile.
 name: full
 
 on:

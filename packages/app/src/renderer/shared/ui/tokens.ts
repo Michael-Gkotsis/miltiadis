@@ -160,6 +160,7 @@ export const COMPONENT_SIZE = {
   'size-progress-track': 6,
   'size-message': 520,
   'size-dialog': 560,
+  'size-dialog-wide': 720,
 } as const;
 
 /** The `font` group of the source, the same in every theme. */

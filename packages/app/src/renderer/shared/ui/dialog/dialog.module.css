@@ -13,9 +13,16 @@
 
   .modal {
     display: flex;
-    width: var(--size-dialog);
     max-width: 100%;
     max-height: 100%;
+  }
+
+  .default {
+    width: var(--size-dialog);
+  }
+
+  .wide {
+    width: var(--size-dialog-wide);
   }
 
   .dialog {
@@ -45,6 +52,20 @@
     font-size: var(--type-title-font-size);
     font-weight: var(--type-title-font-weight);
     line-height: var(--type-title-line-height);
+  }
+
+  .aside {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  /* The mockup's shortcut beside the close button. */
+  .note {
+    color: var(--muted);
+    font-family: var(--type-mono-tick-font-family);
+    font-size: var(--type-mono-tick-font-size);
+    line-height: var(--type-mono-tick-line-height);
   }
 
   .body {

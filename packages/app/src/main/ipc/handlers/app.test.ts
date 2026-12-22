@@ -18,6 +18,7 @@ const manifest = {
 } as const;
 
 const runtime = { electron: '1', chromium: '2', node: '3', v8: '4', sqlite: '5' };
+const installed = { catalogueVersion: Promise.resolve(1), dataFolder: 'example' };
 
 /** Serves `app:getBuildInfo` over a packaged `build-manifest.json` and returns its answer. */
 async function answer(readFile: () => Promise<string>): Promise<unknown> {
@@ -32,7 +33,11 @@ async function answer(readFile: () => Promise<string>): Promise<unknown> {
     report: () => undefined,
     validateResponses: true,
   });
-  registerAppHandlers(register, { manifest: readBuildManifest(readFile), runtime });
+  registerAppHandlers(register, {
+    manifest: readBuildManifest(readFile),
+    runtime,
+    ...installed,
+  });
   return listener?.(undefined as never, {});
 }
 
@@ -42,7 +47,7 @@ test(
   async () => {
     expect(await answer(() => Promise.resolve(JSON.stringify(manifest)))).toEqual({
       ok: true,
-      value: { ...manifest, runtime },
+      value: { ...manifest, runtime, catalogueVersion: 1, dataFolder: 'example' },
     });
     const refused = { ok: false, error: { code: 'ipc.handler-failed' } };
     const newer = JSON.stringify({ ...manifest, schemaVersion: 2 });

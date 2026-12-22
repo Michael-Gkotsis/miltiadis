@@ -4,10 +4,11 @@
  * @remarks
  * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
  * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
- * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the IPC
- * handlers and the window; on quit the clean close of the database; and which events each part logs.
- * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `storage/`,
- * `window/`) or the hardware probe (M00-T22).
+ * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
+ * hardware probe's system facts, the IPC handlers and the window; on quit the clean close of the
+ * database; and which events each part logs.
+ * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `probe/`,
+ * `storage/`, `window/`).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or a part of main)
@@ -20,7 +21,16 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  net,
+  powerMonitor,
+  protocol,
+  session,
+} from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES, PROBE_SEED } from '../ipc-contract/probe-pattern.ts';
@@ -30,14 +40,18 @@ import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts'
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
+import { registerProbeHandlers } from './ipc/handlers/probe.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
-import { bufferCapBytes } from './probe/memory.ts';
+import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
+import { readMachine } from './probe/machine.ts';
+import { bufferCapBytes, privateBytesOf } from './probe/memory.ts';
 import { writeProbeFile } from './probe/probe-file.ts';
+import { askProbeUtility } from './probe/utility-client.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
-import { createRootRegistry } from './protocol/roots.ts';
+import { createRootRegistry, type RootRegistry } from './protocol/roots.ts';
 import { APP_ORIGIN, APP_SCHEME, registerSchemePrivileges } from './protocol/scheme.ts';
 import { applyLockdown } from './security/lockdown.ts';
 import { applySwitches } from './security/switches.ts';
@@ -108,11 +122,17 @@ function reportStorage(entry: StorageReport): void {
   log(level, 'storage', event, data);
 }
 
+/** What the running application takes from the database thread. */
+interface Storage {
+  readonly settings: Settings;
+  readonly catalogueVersion: Promise<number | null>;
+}
+
 /**
  * Starts the database thread, which opens the catalogue while the window is being made, and returns
- * the settings over it. Quitting waits for the clean close.
+ * the settings over it and its version. Quitting waits for the clean close.
  */
-function startStorage(): Settings {
+function startStorage(): Storage {
   const workerData: ThreadData = {
     folder: join(app.getPath('userData'), 'catalogue'),
     nowMs: Date.now(),
@@ -131,12 +151,13 @@ function startStorage(): Settings {
       app.quit();
     });
   });
-  return createSettings(client.rows, {
+  const settings = createSettings(client.rows, {
     now: Date.now,
     reportInvalid: (key) => {
       reportStorage({ event: 'storage.rebuilt', key });
     },
   });
+  return { settings, catalogueVersion: client.version };
 }
 
 /** The versions of the running runtime. */
@@ -175,12 +196,40 @@ async function chooseExportTarget(suggestedName: string): Promise<string | null>
   return choice.canceled || choice.filePath === '' ? null : choice.filePath;
 }
 
-/**
- * Serves the channels that have their handlers. `probe:begin`, `probe:sample` and `probe:finish` get
- * theirs in M00-T22; until then Electron rejects such a call and the renderer gets
- * `ipc.handler-failed`.
- */
-function registerIpc(settings: Settings): void {
+/** Makes main's hardware probe and ties it to the life of the window and of the application. */
+function startProbe(manifest: Promise<BuildManifest | null>, roots: RootRegistry): HardwareProbe {
+  const probe = createHardwareProbe({
+    folder: app.getPath('userData'),
+    roots,
+    manifest,
+    runtime: runtimeVersions(),
+    machine: readMachine,
+    freeBytes: freemem,
+    onBattery: () => powerMonitor.isOnBatteryPower(),
+    rendererPrivateBytes: () =>
+      mainWindow === undefined || mainWindow.isDestroyed()
+        ? null
+        : privateBytesOf(app.getAppMetrics(), mainWindow.webContents.getOSProcessId()),
+    ask: askProbeUtility,
+    utilityEntry,
+    kernelsFile,
+    fileBytes: PROBE_FILE_BYTES,
+    capSwitchMiB: app.commandLine.getSwitchValue('probe-cap-mib'),
+    now: Date.now,
+    log,
+  });
+  app.on('render-process-gone', (_event, _contents, { reason }) => {
+    // A window that is closed on purpose ends its process too.
+    if (reason !== 'clean-exit') probe.windowGone();
+  });
+  app.on('will-quit', () => {
+    probe.quit();
+  });
+  return probe;
+}
+
+/** Serves every channel. */
+function registerIpc({ settings, catalogueVersion }: Storage, roots: RootRegistry): void {
   const register = createRegisterChannel({
     ipcMain,
     isAllowedSender: createSenderCheck(
@@ -192,7 +241,15 @@ function registerIpc(settings: Settings): void {
     },
     validateResponses: import.meta.env.MODE !== 'production',
   });
-  registerAppHandlers(register, { manifest: startBuildInfo(), runtime: runtimeVersions() });
+  const manifest = startBuildInfo();
+  const probe = startProbe(manifest, roots);
+  registerAppHandlers(register, {
+    manifest,
+    runtime: runtimeVersions(),
+    catalogueVersion,
+    dataFolder: app.getPath('userData'),
+  });
+  registerProbeHandlers(register, probe);
   registerSettingsHandlers(register, {
     settings,
     notify: (key) => {
@@ -207,6 +264,9 @@ function registerIpc(settings: Settings): void {
       console.log(line);
     },
     log,
+    onMapFrame: (ms) => {
+      probe.noteMapFrame(ms);
+    },
   });
   registerDiagnosticsHandlers(register, {
     log,
@@ -278,10 +338,7 @@ async function measureBesidePage(
 }
 
 /** Runs one spike and writes its record for the launcher (spike builds only). */
-async function runSpike(
-  request: SpikeRequest,
-  roots: ReturnType<typeof createRootRegistry>,
-): Promise<void> {
+async function runSpike(request: SpikeRequest, roots: RootRegistry): Promise<void> {
   const { id } = request;
   const versions = runtimeVersions();
   const dir = await mkdtemp(join(tmpdir(), 'miltiadis-spike-'));
@@ -348,7 +405,7 @@ async function main(): Promise<void> {
     return;
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.
-  registerIpc(startStorage());
+  registerIpc(startStorage(), roots);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
   log('info', 'main', 'window.created', {});
 }

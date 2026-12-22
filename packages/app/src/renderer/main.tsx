@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
  * message catalogue and its language, the graphics check, the map host and React's root with its error
- * callbacks (STD-REACT-09).
+ * callbacks (STD-REACT-09), and the store of the diagnostics dialog with its shortcut.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
@@ -14,19 +14,21 @@ import './app/styles/index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
-import { refuseContextMenu } from './app/input-rules.ts';
+import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
-import { detectGraphics } from './app/map-host/detect-graphics.ts';
-import { graphicsClassOf } from './app/map-host/graphics.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createApi } from './shared/api/index.ts';
+import { detectGraphics, graphicsClassOf } from './shared/graphics/index.ts';
 import { createI18n, followLocale } from './shared/i18n/index.ts';
+import { createDiagnostics } from './widgets/diagnostics-panel/index.ts';
 
 const api = createApi();
 const report = createReport(api.diagnostics);
 installWindowHandlers(window, report);
 refuseContextMenu(document);
+const diagnostics = createDiagnostics();
+onShortcut(window, 'KeyD', diagnostics.open);
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
 followLocale(i18n, api.settings, document.documentElement);
@@ -63,6 +65,13 @@ createRoot(root, {
   },
 }).render(
   <StrictMode>
-    <App host={host} i18n={i18n} onExportDiagnostics={exportDiagnostics} />
+    <App
+      host={host}
+      i18n={i18n}
+      api={api}
+      report={report}
+      diagnostics={diagnostics}
+      onExportDiagnostics={exportDiagnostics}
+    />
   </StrictMode>,
 );

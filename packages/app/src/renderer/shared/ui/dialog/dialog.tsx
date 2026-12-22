@@ -12,6 +12,10 @@ export interface DialogProps {
   readonly title: string;
   readonly closeLabel: string;
   readonly children: ReactNode;
+  /** `wide` for two columns of content. */
+  readonly size?: 'default' | 'wide';
+  /** Short text before the close button, such as the shortcut that opens the dialog. */
+  readonly headerNote?: string;
   /** Buttons under the content, the primary one last. */
   readonly footer?: ReactNode;
 }
@@ -26,7 +30,16 @@ const CLOSE_GLYPH = (
  * A modal task that is finished or cancelled before work goes on. Focus moves into it, stays there,
  * and returns to where it was on close.
  */
-export function Dialog({ isOpen, onOpenChange, title, closeLabel, children, footer }: DialogProps) {
+export function Dialog({
+  isOpen,
+  onOpenChange,
+  title,
+  closeLabel,
+  children,
+  size = 'default',
+  headerNote,
+  footer,
+}: DialogProps) {
   return (
     <ModalOverlay
       isDismissable
@@ -34,13 +47,16 @@ export function Dialog({ isOpen, onOpenChange, title, closeLabel, children, foot
       onOpenChange={onOpenChange}
       className={styles['overlay'] ?? ''}
     >
-      <Modal className={styles['modal'] ?? ''}>
+      <Modal className={`${styles['modal'] ?? ''} ${styles[size] ?? ''}`}>
         <AriaDialog className={styles['dialog'] ?? ''}>
           <div className={styles['header']}>
             <Heading slot="title" className={styles['title'] ?? ''}>
               {title}
             </Heading>
-            <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />
+            <span className={styles['aside']}>
+              {headerNote !== undefined && <span className={styles['note']}>{headerNote}</span>}
+              <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />
+            </span>
           </div>
           <div className={styles['body']}>{children}</div>
           {footer !== undefined && <div className={styles['footer']}>{footer}</div>}

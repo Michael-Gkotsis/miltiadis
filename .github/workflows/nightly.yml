@@ -7,9 +7,8 @@
 #   full journeys on Windows, platform canaries      T15 onward
 #   ci-ratio against the previous nightly            T26
 #   the offline build job                            T14
-#   the quick-mode probe on the Linux runner         T22 to T29 (section 4.9)
 #   large fixtures through `pnpm fixtures:fetch`     from M1
-# Before M0 merges no nightly exists: probe runs go by workflow_dispatch on the milestone branch.
+# The quick-mode probe on the Linux runner (section 4.9) is part of `tier`: the diagnostics journey.
 name: nightly
 
 on:

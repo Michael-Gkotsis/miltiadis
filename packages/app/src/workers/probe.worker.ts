@@ -23,7 +23,8 @@ import {
   type KernelInstance,
 } from '@miltiadis/terrain/kernels';
 import { ProbeRequest, type ProbeReply } from './probe-messages.ts';
-import { measureBuffers } from './probe/buffers.ts';
+import { measureBuffers, reserveMemory } from './probe/buffers.ts';
+import { calibrate, runSustained, timeKernelLoop } from './probe/loops.ts';
 import { measureRangedRead } from './probe/ranged-read.ts';
 import { serve, type Step } from './serve.ts';
 
@@ -94,6 +95,14 @@ async function answer(request: ProbeRequest, step: Step): Promise<ProbeReply> {
     }
     case 'scaling-step':
       return { kind, blocks: hashFor(request.ms) };
+    case 'reserve':
+      return { kind, ok: await reserveMemory(step) };
+    case 'calibration':
+      return { kind, part: calibrate() };
+    case 'loop':
+      return { kind, nsPerOp: timeKernelLoop(request.loop, request.ms, request.warmUpMs) };
+    case 'sustained':
+      return { kind, roundsPerS: runSustained(request.windows, request.windowMs) };
   }
 }
 

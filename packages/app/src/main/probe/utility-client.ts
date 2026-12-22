@@ -13,10 +13,13 @@ import type { UtilityReply, UtilityRequest } from './utility-messages.ts';
 /** The reply to a request of the kind `K`. */
 type ReplyTo<K extends UtilityRequest['kind']> = Extract<UtilityReply, { readonly kind: K }>;
 
+/** A request takes a few seconds; a process that says nothing for this long is ended. */
+const ANSWER_MS = 60_000;
+
 /**
  * Starts a utility process on `entry`, gives it `request` and resolves with its answer. Rejects with
  * `InvariantError` `probe.utility-fault` when something in it was not caught (reported to `onFault`), and
- * `probe.utility-exit` when it ended without an answer.
+ * `probe.utility-exit` when it ended without an answer, or was ended for giving none in a minute.
  */
 export function askProbeUtility<R extends UtilityRequest>(
   entry: string,
@@ -25,7 +28,9 @@ export function askProbeUtility<R extends UtilityRequest>(
 ): Promise<ReplyTo<R['kind']>> {
   return new Promise((resolve, reject) => {
     const child = utilityProcess.fork(entry, [], { serviceName: 'Miltiadis probe' });
+    const timer = setTimeout(() => child.kill(), ANSWER_MS);
     child.once('message', (message: UtilityReply) => {
+      clearTimeout(timer);
       if (message.kind === 'fault') {
         onFault(message.facts);
         reject(new InvariantError('probe.utility-fault', { data: { name: message.facts.name } }));
@@ -37,6 +42,7 @@ export function askProbeUtility<R extends UtilityRequest>(
       child.postMessage(null);
     });
     child.once('exit', (exitCode) => {
+      clearTimeout(timer);
       // After an answer this changes nothing: the promise is settled.
       reject(new InvariantError('probe.utility-exit', { data: { exitCode } }));
     });

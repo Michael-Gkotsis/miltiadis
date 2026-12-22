@@ -34,7 +34,8 @@ export interface MapAdapter {
   onMoveEnd(listener: () => void): () => void;
   /** The accessible name of the canvas, in the language of the interface. */
   setLabel(label: string): void;
-  panBy(dxPx: number, dyPx: number): void;
+  /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
+  panBy(dxPx: number, dyPx: number, durationMs?: number): void;
   /** The centre in degrees times ten million, longitude within -180 to 180. */
   getCenterE7(): { lonE7: number; latE7: number };
   /** The zoom level times one thousand. */
@@ -126,8 +127,8 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     setLabel(label) {
       map.getCanvas().setAttribute('aria-label', label);
     },
-    panBy(dxPx, dyPx) {
-      map.panBy([dxPx, dyPx]);
+    panBy(dxPx, dyPx, durationMs) {
+      map.panBy([dxPx, dyPx], durationMs === undefined ? {} : { duration: durationMs });
     },
     getCenterE7() {
       const center = map.getCenter().wrap();

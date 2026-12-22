@@ -8,7 +8,8 @@
  *
  * Beyond the plan's list: `create-memory` (the window may not run engine code, so a worker makes the
  * shared memory that the window then hands to the others) and `golden` (the digest matrix of plan
- * 10.3); `stack-stress` also reports a trap and a bad status. A part of the profile leaves out the
+ * 10.3), `reserve` (one untouched memory of 1 GiB, held during a step, for main's commit question),
+ * `loop`, `calibration` and `sustained` (4.8, 4.9). `stack-stress` also reports a trap and a bad status. A part of the profile leaves out the
  * field that only main can fill.
  */
 import type { HardwareProfile } from '@miltiadis/domain';
@@ -42,6 +43,15 @@ export const ProbeRequest = z.discriminatedUnion('kind', [
     seed: count,
   }),
   z.strictObject({ kind: z.literal('scaling-step'), ms: count }),
+  z.strictObject({ kind: z.literal('reserve') }),
+  z.strictObject({ kind: z.literal('calibration') }),
+  z.strictObject({
+    kind: z.literal('loop'),
+    loop: z.enum(['sightLine', 'astar', 'threefry', 'recordEncode']),
+    ms: count,
+    warmUpMs: count,
+  }),
+  z.strictObject({ kind: z.literal('sustained'), windows: count, windowMs: count }),
 ]);
 /** A parsed request. */
 export type ProbeRequest = z.infer<typeof ProbeRequest>;
@@ -65,4 +75,10 @@ export type ProbeReply =
   | { readonly kind: 'buffers'; readonly part: BuffersPart }
   | { readonly kind: 'ranged-read'; readonly part: RangedReadPart }
   | { readonly kind: 'scaling-step'; readonly blocks: number }
+  /** `ok` is false when the runtime refused the memory. */
+  | { readonly kind: 'reserve'; readonly ok: boolean }
+  | { readonly kind: 'calibration'; readonly part: HardwareProfile['calibration'] }
+  | { readonly kind: 'loop'; readonly nsPerOp: number }
+  /** Per window, the rounds of the four loops (`SUSTAINED_ROUND`) that this worker did in a second. */
+  | { readonly kind: 'sustained'; readonly roundsPerS: readonly number[] }
   | { readonly kind: 'failed'; readonly step: ProbeRequest['kind']; readonly code: string };

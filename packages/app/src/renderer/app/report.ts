@@ -4,15 +4,15 @@
  *
  * @remarks
  * Owns: the shape of each report, and the window's `error`, `unhandledrejection` and
- * `securitypolicyviolation` handlers. Errors also go to the console.
+ * `securitypolicyviolation` handlers. Errors also go to the console; a worker's fault is only logged.
  * Does not own: the log (main writes it) or React's root callbacks (`../main.tsx` passes them on).
  *
  * SECURITY: an error is reported by its class name, code and place only (`errorFacts`). Its message
  * can hold a path or content.
  */
-import { errorFacts } from '@miltiadis/domain';
+import { errorFacts, type ErrorFacts } from '@miltiadis/domain';
 import type { Api } from '@/shared/api/index.ts';
-import type { GraphicsClass } from './map-host/graphics.ts';
+import type { GraphicsClass } from '@/shared/graphics/index.ts';
 
 /** What the renderer reports. */
 export interface Report {
@@ -20,6 +20,8 @@ export interface Report {
   /** `blocked` is the URL or keyword the policy refused; only its scheme is sent. */
   readonly policyViolation: (directive: string, blocked: string) => void;
   readonly error: (source: string, error: unknown) => void;
+  /** What a worker reported: the facts, because the error itself stays in the worker. */
+  readonly fault: (source: string, facts: ErrorFacts) => void;
 }
 
 /** The longest string a diagnostics record takes. */
@@ -28,7 +30,15 @@ const SCHEME = /^[a-z][a-z0-9+.-]{0,30}$/i;
 
 /** Makes the reporter over the diagnostics channel. */
 export function createReport(diagnostics: Api['diagnostics']): Report {
+  const fault: Report['fault'] = (source, facts) => {
+    void diagnostics.log({
+      level: 'error',
+      event: 'error.uncaught',
+      data: { source, ...facts },
+    });
+  };
   return {
+    fault,
     graphicsChecked(graphicsClass, renderer) {
       void diagnostics.log({
         level: 'info',
@@ -49,11 +59,7 @@ export function createReport(diagnostics: Api['diagnostics']): Report {
     },
     error(source, error) {
       console.error(error);
-      void diagnostics.log({
-        level: 'error',
-        event: 'error.uncaught',
-        data: { source, ...errorFacts(error) },
-      });
+      fault(source, errorFacts(error));
     },
   };
 }

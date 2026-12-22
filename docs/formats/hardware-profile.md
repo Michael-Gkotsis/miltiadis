@@ -9,15 +9,15 @@ The record of one machine's measured capabilities: processor, memory, shared-mem
 | Schema | [`HardwareProfile`](../../packages/domain/src/schemas/hardware-profile.ts) (the one definition) |
 | Plan | [M0 plan 3.1](../plans/M00-foundations.md) |
 | Written by | The hardware probe (M00-T22); the WebGPU part by the GPU probe worker (M00-T24) |
-| Read by | `pnpm bench` and the gate (to name the machine), the diagnostics export |
+| Read by | `pnpm tools probe:report`, `pnpm bench` and the gate (to name the machine), the diagnostics export |
 
 ## Rules
 
 - Every object is strict: an unknown field is refused, and so is any `schemaVersion` other than `1`. A newer version is never read as an older one.
 - The profile holds hardware names and no user name, host name or path (STD-LOG-02).
-- `profileId` is the SHA-256 of the canonical text of `cpu`, `memory.totalBytes`, `os`, `graphics` and `runtime`, as 64 lower-case hexadecimal characters. Two probes of the same machine give the same id.
+- `profileId` is the SHA-256 of the canonical text of `cpu`, `memory.totalBytes`, `os`, `graphics` and `runtime`, as 64 lower-case hexadecimal characters. That canonical text is the JSON of `{ cpu, graphics, memory: { totalBytes }, os, runtime }` with the keys of every object sorted and no white space. Two probes of the same machine give the same id.
 - The file is never digested, so `capturedAtMs` is wall-clock time and measured times may carry fractions of a millisecond. Counts and sizes are integers.
-- `webgpu` and `sustained` are unions on `status`. A software WebGPU adapter is `unavailable` with reason `software-adapter`. A finished sustained run has exactly 30 windows of 10 s.
+- `webgpu` and `sustained` are unions on `status`. A software WebGPU adapter is `unavailable` with reason `software-adapter`. A finished sustained run has exactly 30 windows of 10 s; its operation is one round of the four kernel loops (`SUSTAINED_ROUND` of `@miltiadis/sim/probe-loops`).
 - `cpu.physicalCores` is `null` on Windows at M0; the worker scaling knee stands in for it.
 - Text form (all files of section 3): UTF-8 without a byte-order mark, LF line ends, keys in sorted order.
 

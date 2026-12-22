@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the search for the largest single `SharedArrayBuffer`, the largest total and the largest fixed
- * shared `WebAssembly.Memory`, each up to the cap.
+ * shared `WebAssembly.Memory`, each up to the cap; and the reserved memory of the commit question.
  * Does not own: the cap (main), the marker that main keeps for an attempt that ends the process, or
  * whether Windows charges a reserved memory (main measures it).
  * Runs in: Web Worker. The allocator is an argument, so a test needs no gigabytes.
@@ -36,6 +36,26 @@ const runtime: Allocator = {
   shared: (bytes) => new SharedArrayBuffer(bytes),
   wasm: (pages) => new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true }),
 };
+
+/** The memory of the commit question: 1 GiB (M0 plan 4.9). */
+const RESERVE_PAGES = 16_384;
+
+/**
+ * Makes one untouched fixed memory of 1 GiB and holds it during the step `reserve.held`, so that main can
+ * compare the process's private bytes with those at `reserve.before`. Returns whether it was made.
+ */
+export async function reserveMemory(step: Step): Promise<boolean> {
+  await step('reserve.before');
+  let held: unknown;
+  try {
+    held = runtime.wasm(RESERVE_PAGES);
+  } catch {
+    return false;
+  }
+  await step('reserve.held');
+  // Used after the step, so the memory is alive until main has read the figure.
+  return held !== undefined;
+}
 
 /** Measures the ceilings up to `capBytes`. */
 export async function measureBuffers(
