@@ -8,7 +8,7 @@ Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer an
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries
-- Imports Zod only. Schemas live in `src/schemas/` (the sub-project without `isolatedDeclarations`). Integers, no `Date`, no `Intl`, `Math` only through `det-math/exact.ts` (the lint block enforces it; do not suppress it).
+- Imports Zod only, as `import * as z from 'zod/mini'` (lint refuses `zod`): checks go in `.check(...)`, limits first and `z.describe` last. Schemas live in `src/schemas/` (the sub-project without `isolatedDeclarations`). Integers, no `Date`, no `Intl`, `Math` only through `det-math/exact.ts` (the lint block enforces it; do not suppress it).
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means

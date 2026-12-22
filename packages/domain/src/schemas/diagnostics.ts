@@ -17,7 +17,7 @@
  *
  * @see docs/plans/M00-foundations.md section 3.5
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { EpochMs } from './primitives.ts';
 
 /** Every event the application may log at M0. */
@@ -40,23 +40,25 @@ export const DiagnosticEvent = z
     'probe.completed',
     'error.uncaught',
   ])
-  .describe('The event name; a closed set.');
+  .check(z.describe('The event name; a closed set.'));
 
 /** One diagnostics record: one line of a log file. */
 export const DiagnosticRecord = z.strictObject({
-  ts: EpochMs.describe('When the event happened, wall clock.'),
-  level: z.enum(['error', 'warn', 'info', 'debug']).describe('Severity.'),
+  ts: EpochMs.check(z.describe('When the event happened, wall clock.')),
+  level: z.enum(['error', 'warn', 'info', 'debug']).check(z.describe('Severity.')),
   pkg: z
     .enum(['main', 'renderer', 'worker', 'utility', 'storage'])
-    .describe('The part of the application that wrote the record.'),
+    .check(z.describe('The part of the application that wrote the record.')),
   event: DiagnosticEvent,
   data: z
     .record(
-      z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
-      z.union([z.number(), z.boolean(), z.string().max(120)]),
+      z.string().check(z.regex(/^[a-z][a-zA-Z0-9]*$/)),
+      z.union([z.number(), z.boolean(), z.string().check(z.maxLength(120))]),
     )
-    .describe(
-      'Small facts about the event under camelCase keys; strings are at most 120 characters.',
+    .check(
+      z.describe(
+        'Small facts about the event under camelCase keys; strings are at most 120 characters.',
+      ),
     ),
 });
 

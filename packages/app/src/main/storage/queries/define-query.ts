@@ -10,18 +10,18 @@
  * A test walks every declared query against a fresh database and compares its columns with the keys
  * of `row`. Rows are parsed in development and test builds only (DB-44).
  */
-import type { z } from 'zod';
+import type * as z from 'zod/mini';
 import type { SqlValue, Stmt } from '../driver.ts';
 
 /** One statement: its text, the tuple it binds and the shape of a row (`{}` when it returns none). */
-export interface Query<P extends z.ZodTuple, R extends z.ZodObject> {
+export interface Query<P extends z.ZodMiniTuple, R extends z.ZodMiniObject> {
   readonly sql: string;
   readonly params: P;
   readonly row: R;
 }
 
 /** Declares a query. */
-export function defineQuery<P extends z.ZodTuple, R extends z.ZodObject>(
+export function defineQuery<P extends z.ZodMiniTuple, R extends z.ZodMiniObject>(
   query: Query<P, R>,
 ): Query<P, R> {
   return Object.freeze(query);
@@ -35,7 +35,7 @@ export interface BoundQuery<P, R> {
 }
 
 /** Types `statement`, the prepared form of `query`; `validateRows` also parses each row. */
-export function bindQuery<P extends z.ZodTuple, R extends z.ZodObject>(
+export function bindQuery<P extends z.ZodMiniTuple, R extends z.ZodMiniObject>(
   query: Query<P, R>,
   statement: Stmt<readonly SqlValue[], unknown>,
   validateRows: boolean,

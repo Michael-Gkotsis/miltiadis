@@ -7,7 +7,7 @@
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  */
 import { BuildManifest, HardwareProfile } from '@miltiadis/domain';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 

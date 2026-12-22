@@ -7,7 +7,7 @@
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  */
 import { SettingSchemas, type SettingKey } from '@miltiadis/domain';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 
@@ -26,12 +26,12 @@ export const settingsGet = defineChannel({
 /** `settings:set`. A value that breaks the schema of its key is a bad request. */
 export const settingsSet = defineChannel({
   name: CHANNEL_NAMES.settingsSet,
-  request: z
-    .strictObject({ key: Key, value: z.unknown() })
-    .refine(({ key, value }) => SettingSchemas[key].safeParse(value).success, {
+  request: z.strictObject({ key: Key, value: z.unknown() }).check(
+    z.refine(({ key, value }) => SettingSchemas[key].safeParse(value).success, {
       path: ['value'],
       error: 'the value breaks the schema of its key',
     }),
+  ),
   response: z.strictObject({}),
 });
 

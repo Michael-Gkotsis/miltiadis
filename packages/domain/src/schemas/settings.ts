@@ -13,21 +13,25 @@
  *
  * @see docs/plans/M00-foundations.md section 3.6
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /** The schema of each setting, by key. */
 export const SettingSchemas = {
-  'ui.locale': z.enum(['en', 'el']).describe('Interface language: English or Greek.'),
-  'dev.overlay.visible': z.boolean().describe('Whether the performance overlay is shown.'),
+  'ui.locale': z.enum(['en', 'el']).check(z.describe('Interface language: English or Greek.')),
+  'dev.overlay.visible': z.boolean().check(z.describe('Whether the performance overlay is shown.')),
   'window.bounds': z
     .strictObject({
-      x: z.number().int().describe('Left edge of the window, in screen pixels.'),
-      y: z.number().int().describe('Top edge of the window, in screen pixels.'),
-      width: z.number().int().min(800).describe('Window width, in pixels; at least 800.'),
-      height: z.number().int().min(600).describe('Window height, in pixels; at least 600.'),
-      maximised: z.boolean().describe('Whether the window is maximised.'),
+      x: z.number().check(z.int(), z.describe('Left edge of the window, in screen pixels.')),
+      y: z.number().check(z.int(), z.describe('Top edge of the window, in screen pixels.')),
+      width: z
+        .number()
+        .check(z.int(), z.gte(800), z.describe('Window width, in pixels; at least 800.')),
+      height: z
+        .number()
+        .check(z.int(), z.gte(600), z.describe('Window height, in pixels; at least 600.')),
+      maximised: z.boolean().check(z.describe('Whether the window is maximised.')),
     })
-    .describe('Position and size of the main window.'),
+    .check(z.describe('Position and size of the main window.')),
 } as const;
 
 /** The key of a setting. */

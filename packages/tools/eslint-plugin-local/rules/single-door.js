@@ -6,7 +6,8 @@
  * `node:sqlite` only in `node-sqlite-driver.ts`; `maplibre-gl` only in `shared/map-adapter`;
  * `new Worker` only in `shared/worker-client`; `window.bridge` only in `shared/api`;
  * `ipcMain.handle` (and the other ways to receive a message) only in `main/ipc/register.ts`;
- * `contextBridge` only in the preload.
+ * `contextBridge` only in the preload; and the classic `zod` entry nowhere, because every schema is
+ * written with `zod/mini`, which the bundler can tree-shake out of the renderer's entry chunk.
  * Does not own: the content of a door. One table here, instead of one core `no-restricted-*` rule
  * per door, because a flat config keeps only the last options of a core rule that several blocks
  * set for the same file.
@@ -21,7 +22,7 @@ import { listen, repoPath, staticString } from '../util.js';
  * @property {string} id The message id.
  * @property {string} message
  * @property {RegExp} scope Repository paths the door guards.
- * @property {RegExp} allowedIn Repository paths that may pass it.
+ * @property {RegExp} [allowedIn] Repository paths that may pass it; absent when none may.
  * @property {RegExp} [module] A module specifier that may not be imported (static, dynamic, re-export).
  * @property {{ module: RegExp, name: string }} [importedName] A name that may not be imported from a module.
  * @property {string} [selector] A syntax pattern that may not appear.
@@ -74,6 +75,13 @@ export const DOORS = [
     importedName: { module: /^electron(?:\/.*)?$/, name: 'contextBridge' },
     selector: "MemberExpression[property.name='contextBridge']",
   },
+  {
+    id: 'classicZod',
+    message:
+      "Import `zod/mini` (`import * as z from 'zod/mini'`), not the classic `zod` entry, which is not tree-shaken.",
+    scope: /^packages\//,
+    module: /^zod(?:$|\/(?!mini$))/,
+  },
 ];
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -86,7 +94,9 @@ export const rule = {
   },
   create(context) {
     const path = repoPath(context);
-    const doors = DOORS.filter((door) => door.scope.test(path) && !door.allowedIn.test(path));
+    const doors = DOORS.filter(
+      (door) => door.scope.test(path) && door.allowedIn?.test(path) !== true,
+    );
     /** @type {Record<string, (node: never) => void>} */
     const listeners = {};
     /** @param {Door} door @param {import('estree').Node} node */

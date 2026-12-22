@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { aBenchResult, aHardwareProfile } from '../testing/builders.ts';
 import { BenchResult, BudgetFile, PerfBudget } from '../schemas/bench.ts';
 import { BuildManifest } from '../schemas/build-manifest.ts';

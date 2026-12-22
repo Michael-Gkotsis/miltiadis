@@ -8,7 +8,7 @@ export { b } from '@miltiadis/sim';
 import { c } from '../../terrain/src/index.ts';
 import { d } from './own.ts';
 import { e } from '@miltiadis/domain';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 export { a, c, d, e, z };
 
 // @path packages/terrain/src/direction.ts

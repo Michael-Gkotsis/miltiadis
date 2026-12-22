@@ -11,17 +11,21 @@
  *
  * @see docs/plans/M00-foundations.md section 3
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /** A SHA-256 digest as 64 lower-case hexadecimal characters. */
 export const Sha256Hex = z
   .string()
-  .regex(/^[0-9a-f]{64}$/)
-  .describe('A SHA-256 digest: 64 lower-case hexadecimal characters.');
+  .check(
+    z.regex(/^[0-9a-f]{64}$/),
+    z.describe('A SHA-256 digest: 64 lower-case hexadecimal characters.'),
+  );
 
 /** A wall-clock time in whole milliseconds since 1970-01-01T00:00:00Z. Never part of a digest. */
 export const EpochMs = z
   .number()
-  .int()
-  .nonnegative()
-  .describe('Wall-clock time in whole milliseconds since the Unix epoch.');
+  .check(
+    z.int(),
+    z.gte(0),
+    z.describe('Wall-clock time in whole milliseconds since the Unix epoch.'),
+  );

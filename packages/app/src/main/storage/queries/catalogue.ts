@@ -8,7 +8,7 @@
  * Does not own: when they run (`../open.ts`, `../migrate.ts`, `../fingerprint.ts`).
  * Runs in: the database thread.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { defineQuery } from './define-query.ts';
 
 const Text = z.string();
@@ -39,7 +39,14 @@ export const insertMeta = defineQuery({
 export const insertMigration = defineQuery({
   sql: `INSERT INTO schema_migration (version, name, checksum, app_version, applied_at_ms, duration_ms)
         VALUES (?, ?, ?, ?, ?, ?)`,
-  params: z.tuple([z.number().int(), Text, z.instanceof(Uint8Array), Text, z.number(), z.number()]),
+  params: z.tuple([
+    z.number().check(z.int()),
+    Text,
+    z.instanceof(Uint8Array),
+    Text,
+    z.number(),
+    z.number(),
+  ]),
   row: z.strictObject({}),
 });
 
@@ -47,5 +54,5 @@ export const insertMigration = defineQuery({
 export const selectSchema = defineQuery({
   sql: 'SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name',
   params: z.tuple([]),
-  row: z.strictObject({ type: Text, name: Text, tbl_name: Text, sql: Text.nullable() }),
+  row: z.strictObject({ type: Text, name: Text, tbl_name: Text, sql: z.nullable(Text) }),
 });

@@ -12,36 +12,37 @@
  *
  * @see docs/plans/M00-foundations.md sections 3.10 and 10.4
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { HardwareProfile } from './hardware-profile.ts';
 
 /** The spike report file, version 1. */
 export const SpikeReport = z.strictObject({
-  kind: z.literal('spike-report').describe('File kind; always spike-report.'),
-  schemaVersion: z.literal(1).describe('Format version; this schema reads only 1.'),
-  system: z.enum(['win32', 'linux']).describe('The system the suite ran on.'),
-  commit: z.string().describe('Source commit that was tested.'),
+  kind: z.literal('spike-report').check(z.describe('File kind; always spike-report.')),
+  schemaVersion: z.literal(1).check(z.describe('Format version; this schema reads only 1.')),
+  system: z.enum(['win32', 'linux']).check(z.describe('The system the suite ran on.')),
+  commit: z.string().check(z.describe('Source commit that was tested.')),
   runtime: HardwareProfile.shape.runtime,
   spikes: z
     .array(
       z.strictObject({
-        id: z
-          .string()
-          .regex(/^S-\d{2}$/)
-          .describe('Spike id such as S-01.'),
-        title: z.string().describe('What the spike proves.'),
+        id: z.string().check(z.regex(/^S-\d{2}$/), z.describe('Spike id such as S-01.')),
+        title: z.string().check(z.describe('What the spike proves.')),
         outcome: z
           .enum(['pass', 'fail', 'fallback-taken', 'not-run'])
-          .describe(
-            'Result against the spike criterion; a fallback taken is recorded in a decision.',
+          .check(
+            z.describe(
+              'Result against the spike criterion; a fallback taken is recorded in a decision.',
+            ),
           ),
         measured: z
           .record(z.string(), z.union([z.number(), z.boolean(), z.string()]))
-          .describe('The numbers and facts the spike recorded, by name.'),
-        note: z.string().max(400).describe('A short note for the reader of the report.'),
+          .check(z.describe('The numbers and facts the spike recorded, by name.')),
+        note: z
+          .string()
+          .check(z.maxLength(400), z.describe('A short note for the reader of the report.')),
       }),
     )
-    .describe('One entry per spike that ran or was skipped.'),
+    .check(z.describe('One entry per spike that ran or was skipped.')),
 });
 
 /** A parsed spike report. */

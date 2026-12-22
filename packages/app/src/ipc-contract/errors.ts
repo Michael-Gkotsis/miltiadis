@@ -10,7 +10,7 @@
  * a payload or a path (STD-LOG-02).
  */
 import type { Result } from '@miltiadis/domain';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import type { AnyChannel, ResponseOf } from './define-channel.ts';
 
 /** Why a call failed: the contract's codes. */
@@ -36,7 +36,7 @@ const IpcErrorSchema = z.strictObject({
 });
 
 /** The schema of a whole reply whose value is held to `response`. */
-export function replySchema<Res extends z.ZodType>(response: Res) {
+export function replySchema<Res extends z.ZodMiniType>(response: Res) {
   return z.discriminatedUnion('ok', [
     z.strictObject({ ok: z.literal(true), value: response }),
     z.strictObject({ ok: z.literal(false), error: IpcErrorSchema }),

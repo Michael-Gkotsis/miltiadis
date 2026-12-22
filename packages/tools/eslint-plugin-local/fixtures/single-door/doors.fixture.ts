@@ -24,6 +24,16 @@ import maplibre from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 export { maplibre };
 
+// @path packages/app/src/ipc-contract/probe.ts
+// @fails local/single-door classicZod
+import { z } from 'zod';
+// @fails local/single-door classicZod
+export type { ZodType } from 'zod/v4';
+// @fails local/single-door classicZod
+export const lazy = await import('zod/v4/classic');
+import * as mini from 'zod/mini';
+export { mini, z };
+
 // @path packages/app/src/renderer/shared/lib/spawn.ts
 // @fails local/single-door worker
 export const a = new Worker(new URL('./w.ts', import.meta.url));

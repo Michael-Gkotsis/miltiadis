@@ -1,6 +1,6 @@
 import { aHardwareProfile } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { defineChannel } from '../../ipc-contract/define-channel.ts';
 import { ALL_CHANNELS } from '../../ipc-contract/index.ts';
 import { CHANNEL_NAMES, type ChannelName } from '../../ipc-contract/names.ts';

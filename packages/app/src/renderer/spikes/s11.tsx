@@ -20,7 +20,7 @@ import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Dialog as AriaDialog, DialogTrigger } from 'react-aria-components/Dialog';
 import { Popover } from 'react-aria-components/Popover';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import {
   Button,
   Callout,
@@ -143,7 +143,7 @@ async function drawsEmptyMap(): Promise<boolean> {
 }
 
 function parsesJitless(): boolean {
-  const schema = z.object({ count: z.number().int() });
+  const schema = z.object({ count: z.number().check(z.int()) });
   return z.config().jitless === true && schema.parse({ count: 2 }).count === 2;
 }
 

@@ -9,6 +9,6 @@
  * refuses (no `'unsafe-eval'`). `package.json` lists this file under `sideEffects`, so the bundler
  * keeps the bare import.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 z.config({ jitless: true });

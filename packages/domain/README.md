@@ -10,7 +10,7 @@ Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. N
 - API report `etc/domain.api.md` once spike S-16 shows API Extractor runs on the TypeScript 6 package; until then a generated export list stands in.
 
 ## Depends on / must not import
-- Imports Zod only (`zod` 4.6.7, M00-T09). It imports no other workspace package and nothing that touches a database, the DOM or Node.
+- Imports Zod only (`zod` 4.6.7, M00-T09), through `zod/mini`: the classic `zod` entry is not tree-shaken, and lint refuses it everywhere (`local/single-door`). Developer-facing parse errors therefore carry each issue's code, path and limits, and "Invalid input" as its text. It imports no other workspace package and nothing that touches a database, the DOM or Node.
 - Schemas live in `src/schemas/`, a sub-project with its own `tsconfig.json` and `isolatedDeclarations` off (STD-TS-12): Zod's inferred types cannot be written out, so that project would not compile with the flag on (spike S-16). The rest of `domain` references it and compiles with the flag on, and the schemas import nothing from the rest of `domain`, so the project references have no cycle. Tests that use the builders sit in `src/formats/`, outside the sub-project, for the same reason.
 
 ## Invariants

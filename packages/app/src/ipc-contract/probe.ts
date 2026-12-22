@@ -11,11 +11,11 @@
  * top-level entries, each held to its own schema. M00-T22 may narrow it.
  */
 import { HardwareProfile } from '@miltiadis/domain';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 
-const ProbePart = HardwareProfile.partial();
+const ProbePart = z.partial(HardwareProfile);
 
 /** `probe:begin`. `probeUrl` is the one probe file under `app://bundle`, never a path on disk. */
 export const probeBegin = defineChannel({
@@ -23,8 +23,8 @@ export const probeBegin = defineChannel({
   request: z.strictObject({}),
   response: z.strictObject({
     probeUrl: z.literal('~probe/probe.bin'),
-    fileBytes: z.number().int().nonnegative(),
-    capBytes: z.number().int().nonnegative(),
+    fileBytes: z.number().check(z.int(), z.gte(0)),
+    capBytes: z.number().check(z.int(), z.gte(0)),
     utilityPart: ProbePart,
   }),
 });
@@ -32,10 +32,10 @@ export const probeBegin = defineChannel({
 /** `probe:sample`: memory figures of the running processes at a named step. */
 export const probeSample = defineChannel({
   name: CHANNEL_NAMES.probeSample,
-  request: z.strictObject({ label: z.string().max(120) }),
+  request: z.strictObject({ label: z.string().check(z.maxLength(120)) }),
   response: z.strictObject({
-    rendererPrivateBytes: z.number().int().nonnegative(),
-    freeBytes: z.number().int().nonnegative(),
+    rendererPrivateBytes: z.number().check(z.int(), z.gte(0)),
+    freeBytes: z.number().check(z.int(), z.gte(0)),
   }),
 });
 
