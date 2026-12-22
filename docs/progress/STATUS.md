@@ -5,9 +5,9 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T14 (IPC contract, sender check, preload bridge, shared/api)
-- Next task: M00-T15 (storage). Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
-- 22 Dec 2026: age and safety recheck on resume done (c8bb20d): all pins >= 7 days, no advisories; pnpm 12.28.0, typescript-eslint 8.75.0, vite 8.4.2 moved to the plan's versions. Owner questions: Node 24.23.0 -> 24.24.0 (security release, 16 CVEs, 4 High); Electron 45.6.1 -> 45.8.2 on 25 Dec (Chromium security fixes) or 45.7.0 now
+- Last task done: M00-T15 (catalogue database, migrations, settings on a database thread, spike S-12)
+- Next task: M00-T31 (design tokens), then M00-T16. Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
+- 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`)
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
@@ -43,4 +43,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 11 Dec 2026 (Michael, card): the ChainDrop incident entry blocks the exact compromised @cacheable versions, not the whole scope
 - 11 Dec 2026 (Michael, card): T10 split. The cargo workspace lands now; cargo-deny 0.22.3 and cargo-about 0.9.3 are added about 16 Dec, when serde_json 1.0.157 and serde 1.0.230 are 7 days old (their locked sets carry serde_json 1.0.154 with RUSTSEC-2026-0649/0650/0659 and a yanked serde 1.0.229)
 - 11 Dec 2026 (Michael, card): cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows)
+- 22 Dec 2026 (Michael, cards): Node 24.24.0 and Electron 45.8.2 now, with a one-time exception to the 7-day rule for Electron 45.8.2 only; `@types/node` declared directly (it replaced the hand-written Node types of the tools)
 - (one line each, with the ADR number)

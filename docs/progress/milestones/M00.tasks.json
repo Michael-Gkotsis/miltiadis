@@ -358,8 +358,21 @@
         "M00-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 6bdf111 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (16 of 19 steps)'; --group unit: 'check: ok (3 of 19 steps)' (all 19 steps)",
+        "pnpm spike S-12: pass on Linux and Windows, all six points of DB-13 in main, a worker thread, the utility process and a thread inside it; SQLite 3.54.1; the product's database thread opens a new catalogue in 8 ms (budget 50 ms)",
+        "Built app run on Linux: a setting survives a restart, settings:changed arrives, opening takes 4 to 15 ms, a newer file is left byte for byte as it was, a foreign file becomes catalogue.broken-1.db, modes are 700 and 600",
+        "pnpm build: no spike code in the production output",
+        "CI green on 6bdf111, with spike S-12 as a step of both build jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51150552247 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6. The app-run line of the evidence is the subagent's report; the other lines were run or read by the reviewer.",
+        "Migration 0001_foundation is the plan's DDL; only its header comment changed, to name docs/plans/. Its hash, the fingerprint and the fixture catalogue.v1.db are fixed from this commit on.",
+        "A newer database file: the plan (4.7) is followed, keep the file and use defaults in memory for the session. DB-43 words it differently.",
+        "T17: run S-12 on the packaged app with fuses. T20: the diagnostics log replaces the console reports of storage; its closed event set has no storage.unavailable. T21: fingerprint on Node 26. T25: add catalogue.v1.db (110592 bytes, SHA-256 6b71a094ddff7e5ab05dcb8414710f4fcf15f379b8be1c76b58aef3b78fc7f41) to tests/fixtures.lock.json. M1: backup before migration 0002, and recovery of library_root, recent_file and pin in a rebuild."
+      ]
     },
     {
       "id": "M00-T31",
