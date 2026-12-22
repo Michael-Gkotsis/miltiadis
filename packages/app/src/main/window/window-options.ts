@@ -27,8 +27,8 @@ export function windowOptions(input: WindowOptionsInput = {}): BrowserWindowCons
   return {
     width: 1280,
     height: 800,
-    minWidth: 800,
-    minHeight: 600,
+    minWidth: 1280, // shared decisions 6.3
+    minHeight: 720,
     show: false,
     title: 'Miltiadis',
     backgroundColor: BACKGROUND,

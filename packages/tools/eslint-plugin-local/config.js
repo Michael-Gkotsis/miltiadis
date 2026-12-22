@@ -3,9 +3,10 @@
  *
  * @remarks
  * Owns: the scoping of the package-boundary, determinism, single-door, SQL, security, guard-tag,
- * comment-tag, module-header, suppression and TSDoc rules (`localBlocks`), and of the JSDoc rules of
- * `eslint-plugin-jsdoc` (`docBlocks`) (M0 plan 9.1, 9.2). `eslint.config.js` spreads `localBlocks`; the fixture check (`pnpm tools
- * lint-fixtures`) runs the same array, so a rule that is registered but scoped wrongly fails its
+ * comment-tag, module-header, suppression and TSDoc rules (`localBlocks`), of the JSDoc rules of
+ * `eslint-plugin-jsdoc` (`docBlocks`) and of the React hooks and compiler rules of
+ * `eslint-plugin-react-hooks` (`reactBlocks`) (M0 plan 9.1, 9.2). `eslint.config.js` spreads them; the fixture check (`pnpm tools
+ * lint-fixtures`) runs the same arrays, so a rule that is registered but scoped wrongly fails its
  * fixture. Every restriction message below is unique: a fixture names it and the check demands one
  * failing fixture for each.
  * Does not own: the typescript-eslint presets or the parser set-up (`eslint.config.js`).
@@ -18,6 +19,7 @@
  * @packageDocumentation
  */
 import jsdoc from 'eslint-plugin-jsdoc';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { builtinModules } from 'node:module';
 import plugin from './index.js';
 import { EXACT_MATH_MEMBERS } from './util.js';
@@ -36,7 +38,9 @@ const HEADERED = [
   'packages/app/src/main/storage/worker.ts',
 ];
 /** The TypeScript of the packages: where doc comments are TSDoc and JSDoc rules apply. */
-const PACKAGE_TS = ['packages/*/src/**/*.ts'];
+const PACKAGE_TS = ['packages/*/src/**/*.{ts,tsx}'];
+/** Feature-Sliced Design and React live here only. */
+const RENDERER = ['packages/app/src/renderer/**/*.{ts,tsx}'];
 const GLOBAL_OBJECTS = '(?:globalThis|self|window|global)';
 
 /** Globals an engine may not read, with the reason shown to the author. */
@@ -288,4 +292,27 @@ export const commentBlocks = [
     files: PACKAGE_TS,
     rules: { 'local/tsdoc-syntax': 'error' },
   },
+];
+
+const REACT_PRESET = reactHooks.configs.flat['recommended-latest'];
+
+/**
+ * The rules of React and of the React Compiler (STD-REACT-01; M0 plan 9.1): the `recommended-latest`
+ * preset of `eslint-plugin-react-hooks`, with its two warnings raised, since every rule is `error`.
+ */
+export const reactBlocks = [
+  {
+    name: 'miltiadis/react',
+    files: RENDERER,
+    plugins: REACT_PRESET.plugins,
+    rules: Object.fromEntries(Object.keys(REACT_PRESET.rules).map((name) => [name, 'error'])),
+  },
+];
+
+/** The rules of `reactBlocks` that must have a failing fixture (STD-TEST-15): both kinds of the preset. */
+export const reactFixtureRules = [
+  'react-hooks/rules-of-hooks',
+  'react-hooks/exhaustive-deps',
+  'react-hooks/refs',
+  'react-hooks/set-state-in-render',
 ];

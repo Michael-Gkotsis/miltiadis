@@ -43,6 +43,11 @@ const tags = [
   ...vocabulary.guard.fixed.map((name) => ({ name, description: 'guard tag' })),
   ...vocabulary.guard.hot.map((id) => ({ name: `hot:${id}`, description: 'guard tag: hot path' })),
   ...vocabulary.modifiers.map((name) => ({ name, description: 'modifier tag' })),
+  // Pattern tags in use, declared by name (see the file header).
+  {
+    name: 'exit:M00-7',
+    description: 'guard tag: exit item M00-X07 (the spikes; S-15, graphics class)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
@@ -110,6 +115,8 @@ export default defineConfig({
       },
       {
         extends: true,
+        // The renderer's one alias, as `electron.vite.config.mjs` and its `tsconfig.json` set it.
+        resolve: { alias: { '@': `${import.meta.dirname}/packages/app/src/renderer` } },
         test: {
           // The Electron application (M00-T13 on): main-process code that takes its Electron members as
           // arguments, so it runs in Node with no Electron. No engine set-up: `app` may use any Node API.

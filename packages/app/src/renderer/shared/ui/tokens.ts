@@ -158,6 +158,7 @@ export const COMPONENT_SIZE = {
   'size-switch-height': 16,
   'size-switch-thumb': 12,
   'size-progress-track': 6,
+  'size-message': 520,
 } as const;
 
 /** The `font` group of the source, the same in every theme. */

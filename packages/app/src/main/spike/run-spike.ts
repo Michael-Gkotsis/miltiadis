@@ -16,11 +16,12 @@
 import { writeFile } from 'node:fs/promises';
 
 /** The spikes that run at M0 through the launcher. S-12 has no page: main runs it (`s12-run.ts`). */
-export type SpikeId = 'S-01' | 'S-03' | 'S-12';
+export type SpikeId = 'S-01' | 'S-02' | 'S-03' | 'S-12';
 
 /** The page of each spike that has one, under `app://bundle`. */
 export const SPIKE_PAGES: Readonly<Record<Exclude<SpikeId, 'S-12'>, string>> = {
   'S-01': '/spikes/s01.html',
+  'S-02': '/spikes/s02.html',
   'S-03': '/spikes/s03.html',
 };
 
@@ -39,7 +40,8 @@ export function readSpikeRequest(argv: readonly string[]): SpikeRequest | null {
   const id = argv.find((a) => a.startsWith(ID_FLAG))?.slice(ID_FLAG.length);
   const outFile = argv.find((a) => a.startsWith(OUT_FLAG))?.slice(OUT_FLAG.length);
   if (id === undefined || outFile === undefined) return null;
-  if (id !== 'S-01' && id !== 'S-03' && id !== 'S-12') throw new Error(`spike.unknown: ${id}`);
+  if (id !== 'S-01' && id !== 'S-02' && id !== 'S-03' && id !== 'S-12')
+    throw new Error(`spike.unknown: ${id}`);
   return { id, outFile };
 }
 

@@ -6,7 +6,9 @@
  * intended" (M0 plan 9.1 and 13). It runs the blocks of `eslint-plugin-local/config.js` (the same
  * array `eslint.config.js` uses, with the JSDoc blocks) over each file in `eslint-plugin-local/fixtures/` as if the file sat
  * at the path its first line names, and compares the reports with the markers in the file.
- * Does not own: the rules themselves, or the lint of the real tree (`pnpm exec eslint .`).
+ * It also runs Steiger over the tree `fixtures/steiger/`, which breaks the Feature-Sliced Design
+ * rules on purpose, so a change that stops a rule from seeing anything fails here (M00-T16).
+ * Does not own: the rules themselves, or the lint of the real tree (`pnpm exec eslint .`, `steiger`).
  * Runs in: Node 24 and 26 only.
  *
  * A fixture file starts with `// @path <repository path>` (where the linter believes the file is); a
@@ -23,6 +25,7 @@
  * @packageDocumentation
  */
 import { Linter } from 'eslint';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -47,6 +50,39 @@ interface PluginShape {
 
 /** One thing that must have a failing fixture: `rule`, `rule#messageId` or `rule: message`. */
 export type Obligation = string;
+
+/** The Steiger rules that `fixtures/steiger/` breaks: two of the recommended set and the two we add. */
+const STEIGER_RULES = [
+  'fsd/forbidden-imports',
+  'fsd/no-public-api-sidestep',
+  'fsd/no-wildcard-exports',
+  'fsd/import-locality',
+];
+
+/** Problems found running Steiger, with the repository's configuration, over its fixture tree. */
+function steigerProblems(root: string): string[] {
+  const run = spawnSync(
+    process.execPath,
+    [
+      join(root, 'node_modules', 'steiger', 'dist', 'cli.mjs'),
+      join(root, PLUGIN_DIR, 'fixtures', 'steiger'),
+      '--config',
+      join(root, 'steiger.config.js'),
+      '--reporter',
+      'json',
+    ],
+    { cwd: root, encoding: 'utf8', timeout: 60_000 },
+  );
+  let reported: readonly { readonly ruleName: string }[];
+  try {
+    reported = JSON.parse(run.stdout) as readonly { readonly ruleName: string }[];
+  } catch {
+    return [`steiger gave no report on its fixture: ${run.stderr.slice(-500)}`];
+  }
+  return STEIGER_RULES.filter((rule) => !reported.some((entry) => entry.ruleName === rule)).map(
+    (rule) => `no failing fixture report for ${rule}`,
+  );
+}
 
 type RuleEntry = string | readonly [string, ...unknown[]];
 
@@ -139,14 +175,15 @@ function fixtureFiles(root: string): string[] {
 
 export async function runLintFixtures(root: string): Promise<{ output: string[]; status: number }> {
   const load = (path: string): Promise<unknown> => import(pathToFileURL(join(root, path)).href);
-  const { localBlocks, commentBlocks, docBlocks, docFixtureRules } = (await load(
-    `${PLUGIN_DIR}/config.js`,
-  )) as {
-    localBlocks: Linter.Config[];
-    commentBlocks: Linter.Config[];
-    docBlocks: Linter.Config[];
-    docFixtureRules: string[];
-  };
+  const { localBlocks, commentBlocks, docBlocks, docFixtureRules, reactBlocks, reactFixtureRules } =
+    (await load(`${PLUGIN_DIR}/config.js`)) as {
+      localBlocks: Linter.Config[];
+      commentBlocks: Linter.Config[];
+      docBlocks: Linter.Config[];
+      docFixtureRules: string[];
+      reactBlocks: Linter.Config[];
+      reactFixtureRules: string[];
+    };
   const plugin = ((await load(`${PLUGIN_DIR}/index.js`)) as { default: PluginShape }).default;
   const { parser } = (await import('typescript-eslint')) as unknown as { parser: Linter.Parser };
 
@@ -158,6 +195,10 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
   const config = [...base, ...localBlocks];
   // The comment rules and the JSDoc rules read every comment, so only the fixtures of `comments/` meet them.
   const commentConfig = [...config, ...commentBlocks, ...docBlocks];
+  // Likewise the React rules and the fixtures of `react/`.
+  const reactConfig = [...config, ...reactBlocks];
+  const configFor = (name: string): Linter.Config[] =>
+    name.startsWith('comments/') ? commentConfig : name.startsWith('react/') ? reactConfig : config;
   const linter = new Linter({ cwd: root, configType: 'flat' });
   const failures: string[] = [];
   const covered = new Set<Obligation>();
@@ -170,7 +211,7 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
     const { segments, problems } = parseFixture(text);
     for (const problem of problems) failures.push(`${name}: ${problem}`);
     for (const { path, text: part, expectations } of segments) {
-      const messages = linter.verify(part, name.startsWith('comments/') ? commentConfig : config, {
+      const messages = linter.verify(part, configFor(name), {
         filename: join(root, path),
       });
       for (const message of messages) {
@@ -215,7 +256,7 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
   // The local rules and restrictions, plus the third-party JSDoc rules that STD-CMT-19 names. The rest of
   // that plugin's preset is the plugin's own, not ours to fixture.
   const required = obligations([...localBlocks, ...commentBlocks], plugin);
-  for (const rule of docFixtureRules) required.add(rule);
+  for (const rule of [...docFixtureRules, ...reactFixtureRules]) required.add(rule);
   for (const item of [...required].sort()) {
     // A core rule wraps the configured message in its own sentence, so its entries match by inclusion.
     const cut = item.indexOf(': ');
@@ -227,10 +268,11 @@ export async function runLintFixtures(root: string): Promise<{ output: string[];
     if (!hit) failures.push(`no failing fixture for ${item}`);
   }
 
+  failures.push(...steigerProblems(root));
   const output = failures.map((line) => `FAIL ${line}`);
   output.push(
     failures.length === 0
-      ? `lint-fixtures: ok (${String(files.length)} fixtures, ${String(expected)} reports as intended, ${String(required.size)} rules and restrictions each failing)`
+      ? `lint-fixtures: ok (${String(files.length)} fixtures, ${String(expected)} reports as intended, ${String(required.size)} rules and restrictions each failing; Steiger fails on its tree)`
       : `lint-fixtures: ${String(failures.length)} problem(s)`,
   );
   return { output, status: failures.length === 0 ? 0 : 1 };

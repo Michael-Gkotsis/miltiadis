@@ -3,10 +3,13 @@
   "compilerOptions": {
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["vite/client"],
+    "jsx": "react-jsx",
     "rootDir": ".",
     "outDir": "../../dist/renderer",
     "emitDeclarationOnly": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // One alias: an import that leaves its slice is written from here (STD-FSD-11, import-locality).
+    "paths": { "@/*": ["./*"] }
   },
   "include": ["."],
   "references": [

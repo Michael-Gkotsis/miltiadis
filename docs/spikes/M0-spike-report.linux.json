@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "6bdf111fc57ce5de2eba958ea6f5c5d0ef665b2e",
+  "commit": "0caa719ddc6064e110a0c869b350b59a485222f6",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -24,6 +24,21 @@
         "origin": "app://bundle"
       },
       "note": "isolated in the window and in a worker with the headers of M0 plan 4.6; no fallback needed"
+    },
+    {
+      "id": "S-02",
+      "title": "Shared memory between window, worker and a second worker: Atomics.add and Atomics.wait",
+      "outcome": "pass",
+      "measured": {
+        "workers": 2,
+        "addsPerWorker": 1000000,
+        "sumSeenByWindow": 2000000,
+        "sharedInWindow": true,
+        "sharedInWorkers": true,
+        "workersWoken": 2,
+        "waitResults": "ok,ok"
+      },
+      "note": "one shared WebAssembly.Memory in window and two workers; adds sum exactly, wait and notify work; no fallback needed"
     },
     {
       "id": "S-03",
@@ -110,6 +125,27 @@
         "databaseThread.openMs": 9
       },
       "note": "the six points of DB-13 in all four hosts, on the built app; the packaged run with fuses follows with M00-T17"
+    },
+    {
+      "id": "S-16",
+      "title": "The compiler set-up: TypeScript 7 build, lint on TypeScript 6, isolatedDeclarations, React Compiler in electron-vite 6, API Extractor",
+      "outcome": "not-run",
+      "measured": {
+        "compilerPair": "pass (M00-T03)",
+        "isolatedDeclarations": "pass (M00-T09)",
+        "reactCompiler": "pass (M00-T16)",
+        "apiExtractor": "not run",
+        "memoCacheCallsInEntryChunk": 7,
+        "buildMsWithCompiler": 1547,
+        "buildMsWithoutCompiler": 869,
+        "rendererBuildMsWithCompiler": 1170,
+        "rendererBuildMsWithoutCompiler": 478,
+        "buildRunsPerCase": 7,
+        "cpuCount": 4,
+        "entryChunkBytesWithCompiler": 336779,
+        "entryChunkBytesWithoutCompiler": 335020
+      },
+      "note": "React part passes with no fallback: medians of 7 production builds (all three targets, and the renderer alone) with and without the compiler preset. Open: API Extractor is not admitted or run; the bridge's surface is listed by a test instead (etc/app-bridge.api.md)."
     }
   ]
 }

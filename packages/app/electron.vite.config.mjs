@@ -4,8 +4,9 @@
  * @remarks
  * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM, with the database
  * thread as a chunk of its own, asked for with `?nodeWorker`), the preload (`src/preload/index.ts`,
- * one CommonJS file) and the renderer (`src/renderer/index.html`). A build made with `--mode spike`
- * adds the two spike pages and the entry of the S-12 threads and processes. The web workers join in
+ * one CommonJS file) and the renderer (`src/renderer/index.html`: React with the React Compiler preset,
+ * the `@/` alias of the Feature-Sliced layers, the app version as a constant). A build made with `--mode spike`
+ * adds the spike pages and the entry of the S-12 threads and processes. The web workers join in
  * M00-T21.
  * Does not own: packaging (`electron-builder`, M00-T17) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
@@ -21,8 +22,16 @@
  * `base: './'` makes the renderer's asset URLs relative, so they resolve under `app://bundle/`.
  * Pages carry no inline script, because the policy forbids it.
  */
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
+
+/** The application's version, which the Plan page shows. */
+const { version } = /** @type {{ version: string }} */ (
+  JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'))
+);
 
 export default defineConfig(({ mode }) => {
   /** @param {string} file A path below `src/renderer`. */
@@ -50,12 +59,23 @@ export default defineConfig(({ mode }) => {
     },
     renderer: {
       base: './',
+      // React Compiler runs as a Babel preset after the React transform (STD-REACT-01, spike S-16).
+      plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+      define: { __APP_VERSION__: JSON.stringify(version) },
+      resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer') } },
       build: {
+        // electron-vite leaves code unminified by default; the entry-chunk budget counts minified bytes
+        // (M0 plan 5.1).
+        minify: true,
         rolldownOptions: {
           input: {
             index: renderer('index.html'),
             ...(mode === 'spike'
-              ? { s01: renderer('spikes/s01.html'), s03: renderer('spikes/s03.html') }
+              ? {
+                  s01: renderer('spikes/s01.html'),
+                  s02: renderer('spikes/s02.html'),
+                  s03: renderer('spikes/s03.html'),
+                }
               : {}),
           },
         },

@@ -1,0 +1,5 @@
+/* The order of the cascade layers is fixed here, before anything else is read (STD-REACT-11). */
+@layer reset, tokens, base, components;
+
+@import './tokens.css' layer(tokens);
+@import './base.css';

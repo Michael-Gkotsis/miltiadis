@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `perf:mark`.
- * Does not own: answering it (`../main/ipc/handlers/perf.ts`) or sending it (M00-T16).
+ * Does not own: answering it (`../main/ipc/handlers/perf.ts`) or sending it (the renderer's `app/map-host`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  */
 import { z } from 'zod';

@@ -1,5 +1,5 @@
 /**
- * The Electron spike launcher: `pnpm spike S-01`, `S-03` and `S-12` (M0 plan 7.9, 10.4).
+ * The Electron spike launcher: `pnpm spike S-01`, `S-02`, `S-03` and `S-12` (M0 plan 7.9, 10.4).
  *
  * @remarks
  * Owns: building the application in spike mode, starting Electron on a spike (under Xvfb when there
@@ -23,11 +23,12 @@ import { SpikeReport } from '@miltiadis/domain';
 import type { SpikeRecord } from './s08.ts';
 
 /** The spikes this launcher runs. */
-export const ELECTRON_SPIKES = ['S-01', 'S-03', 'S-12'] as const;
+export const ELECTRON_SPIKES = ['S-01', 'S-02', 'S-03', 'S-12'] as const;
 
 const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
   'S-01':
     'Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker',
+  'S-02': 'Shared memory between window, worker and a second worker: Atomics.add and Atomics.wait',
   'S-03': 'Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)',
   'S-12':
     'node:sqlite (DB-13): the six points in main, a database thread, the utility process and a thread inside it',

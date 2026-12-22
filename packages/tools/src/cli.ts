@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 and `app:unpacked` by M00-T13, S-12 by M00-T15, `tokens` by M00-T31).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 and `app:unpacked` by M00-T13, S-12 by M00-T15, S-02 by M00-T16,
+ * `tokens` by M00-T31).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -99,18 +100,19 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one spike and prints its spike-report record; exit 1 unless it passes [S-08: private stacks on Node worker threads; S-01, S-03, S-12: Electron, merged into docs/spikes/M0-spike-report.<system>.json]',
+    help: 'runs one spike and prints its spike-report record; exit 1 unless it passes [S-08: private stacks on Node worker threads; S-01, S-02, S-03, S-12: Electron, merged into docs/spikes/M0-spike-report.<system>.json]',
     run: async (args) => {
       const id = args[0];
       if (args.length !== 1 || id === undefined)
-        throw new Error('spike takes one id: S-01, S-03, S-08 or S-12');
+        throw new Error('spike takes one id: S-01, S-02, S-03, S-08 or S-12');
       if (id === 'S-08') {
         const record = await runS08(root);
         console.log(JSON.stringify(record, null, 2));
         return record.outcome === 'pass' ? 0 : 1;
       }
       const known = ELECTRON_SPIKES.find((spike) => spike === id);
-      if (known === undefined) throw new Error('spike takes one id: S-01, S-03, S-08 or S-12');
+      if (known === undefined)
+        throw new Error('spike takes one id: S-01, S-02, S-03, S-08 or S-12');
       const { record, versions } = runElectronSpike(root, known);
       const file = writeSpikeRecord(root, record, versions);
       console.log(JSON.stringify(record, null, 2));

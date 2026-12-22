@@ -94,6 +94,20 @@ const steps = [
       ];
     },
   },
+  // Feature-Sliced Design of the renderer (M00-T16; M0 plan 7.9, 9.1; STD-FSD-11), after ESLint.
+  // It needs the whole tree, so the local tier runs it whole when the renderer or its rules changed.
+  {
+    name: 'Steiger (Feature-Sliced Design of the renderer)',
+    group: 'static',
+    command: ['pnpm', 'exec', 'steiger', 'packages/app/src/renderer', '--fail-on-warnings'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f.startsWith('packages/app/src/renderer/') ||
+          f === 'steiger.config.js' ||
+          f === 'pnpm-lock.yaml',
+      ),
+  },
   {
     name: 'lint fixtures (every local rule fails on its fixture as intended)',
     group: 'static',
@@ -102,6 +116,7 @@ const steps = [
       files.some(
         (f) =>
           f === 'eslint.config.js' ||
+          f === 'steiger.config.js' ||
           f.startsWith('packages/tools/eslint-plugin-local/') ||
           f.startsWith('packages/tools/src/lint/'),
       ),
@@ -311,7 +326,7 @@ const steps = [
 ];
 
 /** A file ESLint reads (the config's own ignore list drops the rest, so a stray match is harmless). */
-const lintable = (/** @type {string} */ file) => /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(file);
+const lintable = (/** @type {string} */ file) => /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/.test(file);
 
 /** A file that can change the result of a cargo step. */
 const rustInput = (/** @type {string} */ file) =>
