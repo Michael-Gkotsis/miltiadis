@@ -4,7 +4,7 @@ The Electron application: main, preload, renderer, workers and the utility proce
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes: `pnpm spike S-01`, `S-02`, `S-03`, `S-12` (the launcher needs a display; it uses `xvfb-run` when there is none).
+- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes: `pnpm spike S-01`, `S-02`, `S-03`, `S-11`, `S-12` (the launcher needs a display; it uses `xvfb-run` when there is none).
 - End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch` (from M00-T18).
 - Everything a pull request needs: `pnpm check`.
 
@@ -13,6 +13,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - A released migration and a committed database fixture are never edited. A new migration adds its `.sql` file, its line in `migrations/index.ts`, its step in `migrate.ts`, its hash in `checksums.json` and its fingerprint.
 - Storage reads no clock: main passes times in. No SQL text crosses the database thread.
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
+- A page that shows a base component holds `<template id="react-aria-pressable-style">` in its head; without it React Aria adds a `<style>` element, which the policy refuses.
 - Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
 - Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre, workers and SQLite. FSD only inside `src/renderer/` (`pnpm check` runs Steiger on it); an import of another slice or layer is written `@/...`, one inside a slice is relative. No network request of any kind.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.

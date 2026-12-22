@@ -4,13 +4,13 @@ The Miltiadis look lives in two linked places. The design system is the source o
 
 | What | Where | Source here |
 |---|---|---|
-| Design system: tokens, 28 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
+| Design system: tokens, 29 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
 | 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
 
 - Change a value in `tokens/tokens.json` first (the one token source, Design Tokens Community Group format 2025.10), then run `pnpm tools tokens` for the application's `tokens.css` and `tokens.ts` and regenerate the mockups. `design-system/tokens.py` only loads that file. Never change a colour or size in a mockup alone.
-- The `component-size`, `motion` and `opacity` tokens are values that `design-system/bundle.css` holds as literals; only the application reads them, so change both together.
+- The `component-size`, `motion` and `opacity` tokens are values that `design-system/bundle.css` holds as literals (`opacity-scrim`: `mockups/s_diag.py`); only the application reads them, so change both together.
 - `mockups/build_all.py` prints, per screen, any colour that is not a design-system token. Keep it at "all colours are tokens".
 - Every interactive element is at least 44 by 44 px (`size-target-min`), for mouse and touch alike.
 - The app implements each component on React Aria Components with CSS Modules, reading the same custom properties (`--surface`, `--accent`, ...). The `window.Tactical` bundle in the design system is a reference rendering for review, not app code.

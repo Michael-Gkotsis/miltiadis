@@ -1,0 +1,65 @@
+/* The design system's `IconButton`. */
+@layer components {
+  .button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    min-width: var(--size-control);
+    min-height: var(--size-control);
+    padding: 0;
+    border: var(--size-border) solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .button[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+
+  .icon {
+    display: inline-flex;
+  }
+
+  .icon > svg {
+    width: var(--space-16);
+    height: var(--space-16);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .label {
+    display: none;
+  }
+
+  /*
+   * A tooltip does not appear on touch, so a device with any touch point shows the label
+   * (shared decisions 6.3). A laptop with a touch screen and a mouse counts.
+   */
+  @media (any-pointer: coarse) {
+    .button {
+      padding: var(--space-6) var(--space-10);
+    }
+
+    .label {
+      display: inline;
+    }
+  }
+
+  @media (hover: hover) {
+    .button[data-hovered] {
+      background: var(--control);
+      color: var(--ink-strong);
+    }
+  }
+}

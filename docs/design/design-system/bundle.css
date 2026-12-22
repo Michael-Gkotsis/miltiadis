@@ -161,6 +161,12 @@ textarea.tx-input { resize: vertical; }
 .tone-success { background: var(--success); } .tone-warning { background: var(--accent); } .tone-info { background: var(--info); }
 .tone-neutral { background: var(--muted); } .tone-danger { background: var(--danger); } .tone-fire { background: var(--fire); } .tone-key { background: var(--key-event); }
 
+/* Progress bar (the look of mockups/s_diag.py) */
+.tx-progress { display: flex; flex-direction: column; gap: var(--space-8); }
+.tx-progress__track { height: 6px; background: var(--track); border-radius: var(--radius-sm); }
+.tx-progress__fill { height: 100%; background: var(--accent); border-radius: var(--radius-sm); }
+.tx-progress__text { font-size: 11px; line-height: 14px; color: var(--muted); }
+
 /* Event log */
 .tx-log { list-style: none; margin: 0; padding: 0; }
 .tx-log__item { display: flex; gap: var(--space-8); padding: 7px var(--space-14); border-bottom: 1px solid var(--line-subtle); font-size: 12px; line-height: 16px; }

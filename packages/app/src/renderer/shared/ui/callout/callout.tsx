@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '../button/button.tsx';
 import styles from './callout.module.css';
 
 export interface CalloutAction {
@@ -29,15 +30,9 @@ export function Callout({ tone, role = 'note', title, children, actions = [] }: 
         {actions.length > 0 && (
           <div className={styles['actions']}>
             {actions.map((action) => (
-              // A plain button until `shared/ui` has its own on React Aria (the other half of M00-T16).
-              <button
-                key={action.label}
-                type="button"
-                className={styles['action']}
-                onClick={action.onPress}
-              >
+              <Button key={action.label} onPress={action.onPress}>
                 {action.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}

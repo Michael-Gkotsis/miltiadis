@@ -1,0 +1,28 @@
+/* The look of the approved mockup `docs/design/mockups/s_diag.py`. */
+@layer components {
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .track {
+    display: block;
+    width: 100%;
+    height: var(--size-progress-track);
+    border-radius: var(--radius-sm);
+    background: var(--track);
+  }
+
+  .fill {
+    fill: var(--accent);
+    rx: var(--radius-sm);
+  }
+
+  .text {
+    color: var(--muted);
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+    line-height: var(--type-mono-small-line-height);
+  }
+}

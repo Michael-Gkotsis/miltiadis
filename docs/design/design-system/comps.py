@@ -274,6 +274,20 @@ A labelled bar for a unit's state: strength, suppression, morale, ammunition, fu
 - React Aria: `Meter`.
 """)
 
+comp("ProgressBar", "Data", 150, """
+h('div',{className:'tx-demo tx-demo--col',style:{width:'340px',background:'var(--surface)'}}, h(T.ProgressBar,{label:'Hardware probe',value:0,valueText:'About 8:00 left · keep the laptop plugged in'}), h(T.ProgressBar,{label:'Hardware probe',value:71,valueText:'About 2:20 left · keep the laptop plugged in'}), h(T.ProgressBar,{label:'Export',value:100}))
+""", """# ProgressBar
+How far an operation that takes a while has come: the hardware probe, an import, a batch of runs.
+
+**Provide:** `label` (names it for assistive tech; the surface shows its own heading), `value` (0 to 100), optional `valueText` (written under the bar and read out in place of the percentage: "About 2:20 left").
+
+- Track `size-progress-track` (6px) `track`, `radius-sm`; fill `accent`. 8px to the text under it: 11px mono `muted`.
+- Say under the bar what is left or what the planner must do, so the bar is never the only signal.
+- A value in a range that is not progress (strength, suppression) is a Meter.
+- Not focusable. No animation that runs on its own.
+- React Aria: `ProgressBar`.
+""")
+
 comp("EventLog", "Data", 240, """
 h('div',{style:{width:'340px',background:'var(--surface)'}}, h(T.EventLog,{events:[{time:'04:56:40',kind:'Fire',text:'MG 1 fires on EN MG, 570 m · 60 rds',tone:'fire'},{time:'04:56:52',kind:'Detect',text:'2nd Sqd detected by EN MG (Blue does not know)',tone:'danger'},{time:'04:57:06',kind:'Effect',text:'2nd Sqd suppressed 35%, 1 wounded',tone:'warning'},{time:'04:57:20',kind:'Order',text:'PL: mortars on AB 1001 · delay 1:30',tone:'info'},{time:'04:58:00',kind:'Key',text:'Decision point DP2 reached',tone:'warning'}]}))
 """, """# EventLog

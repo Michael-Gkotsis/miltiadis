@@ -63,23 +63,4 @@
     gap: var(--space-8);
     margin-top: var(--space-10);
   }
-
-  .action {
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
-    padding: var(--space-6) var(--space-10);
-    border: var(--size-border) solid var(--line-control);
-    border-radius: var(--radius-md);
-    background: var(--control);
-    color: var(--ink);
-    font-size: var(--type-control-font-size);
-    line-height: var(--type-control-line-height);
-    cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    .action:hover {
-      border-color: var(--line-selected);
-    }
-  }
 }

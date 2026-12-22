@@ -4,7 +4,7 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   electron-vite build, the unpacked app (T17: two flavours, the installer), spikes S-01, S-02, S-03 and S-12, uploaded as an artefact on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   electron-vite build, the unpacked app (T17: two flavours, the installer), spikes S-01, S-02, S-03, S-11 and S-12, uploaded as an artefact on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T15 onward   the journeys by mouse and touch, downloading the artefact
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
 #   build-windows    T13 onward   the same build and spikes on Windows (no upload yet)
@@ -94,7 +94,7 @@ jobs:
 
   # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T13): the
   # electron-vite build and the Electron runtime as a runnable folder, archived with its file modes
-  # and uploaded; spikes S-01, S-02, S-03 and S-12 run against a spike-mode build of the same sources. T17 replaces
+  # and uploaded; spikes S-01, S-02, S-03, S-11 and S-12 run against a spike-mode build of the same sources. T17 replaces
   # the folder with electron-builder's output and adds the installer. Kernels are not part of the app yet.
   build-linux:
     name: build (linux)
@@ -162,6 +162,8 @@ jobs:
         run: pnpm spike S-02
       - name: Spike S-03
         run: pnpm spike S-03
+      - name: Spike S-11
+        run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
       - name: Archive
@@ -231,6 +233,8 @@ jobs:
         run: pnpm spike S-02
       - name: Spike S-03
         run: pnpm spike S-03
+      - name: Spike S-11
+        run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
       - name: Upload the spike record

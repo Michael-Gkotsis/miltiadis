@@ -25,6 +25,15 @@
   textarea {
     font: inherit;
   }
+
+  /*
+   * The one rule of the `<style>` element that React Aria's `usePress` adds, which the policy
+   * refuses. `index.html` holds that element's id, so the library adds nothing; a test compares this
+   * rule with the pinned library's (M0 plan 10.4, S-11).
+   */
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
 }
 
 @layer base {

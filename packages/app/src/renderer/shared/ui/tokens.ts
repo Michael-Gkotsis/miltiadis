@@ -159,6 +159,7 @@ export const COMPONENT_SIZE = {
   'size-switch-thumb': 12,
   'size-progress-track': 6,
   'size-message': 520,
+  'size-dialog': 560,
 } as const;
 
 /** The `font` group of the source, the same in every theme. */
@@ -284,4 +285,5 @@ export const MOTION = {
 /** The `opacity` group of the source, the same in every theme. */
 export const OPACITY = {
   'opacity-disabled': 0.45,
+  'opacity-scrim': 0.55,
 } as const;
