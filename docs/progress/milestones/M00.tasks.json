@@ -332,8 +332,24 @@
         "M00-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit b6322ae pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (16 of 19 steps)'; --group unit: 'check: ok (3 of 19 steps)' (all 19 steps; 7 new tests, net +6, tagged security or format)",
+        "Contract test walks all 9 channels: bad payloads give ipc.bad-request, 9 kinds of wrong sender give ipc.bad-sender, neither reaches the handler; each guard was broken in turn and a test failed each time",
+        "Built app run under xvfb (pnpm build, pnpm tools app:unpacked): window.bridge present and frozen at every level; perf.mark answered {\"ok\":true,\"value\":{\"sinceProcessStartMs\":1343}}; a bad name gave ipc.bad-request; output 'READY 1343'",
+        "pnpm spike S-01: 'outcome: pass' with the preload in place",
+        "pnpm tools supply-chain --online --require-online --list: 'supply-chain: ok' (no new package; app now declares the already locked zod 4.6.7)",
+        "CI green on b6322ae: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51145340146 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "Only perf:mark has a handler. Still to come: settings:get, settings:set and the settings:changed event at T15, app:getBuildInfo at T17, diagnostics:* at T20, probe:* at T22.",
+        "Preload is one CommonJS file (out/preload/index.cjs): a sandboxed preload cannot be an ES module. Main now bundles domain and zod, since the built folder has no node_modules.",
+        "The bridge surface is listed in packages/app/etc/app-bridge.api.md (the plan's stand-in for API Extractor); a test fails when it is stale.",
+        "T16: set Zod jitless as the first import of main.tsx, before shared/api. T22: the probe parts are HardwareProfile.partial(), to be narrowed.",
+        "For T17: the built app accepts --remote-debugging-port although devTools is false, and no fuse of plan 11.2 covers it. Decide there whether the release build strips the switch."
+      ]
     },
     {
       "id": "M00-T15",

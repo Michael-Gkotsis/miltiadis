@@ -5,12 +5,12 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T13 (Electron shell, app://bundle, lock-down; S-01 and S-03 pass; Linux build artifact on every CI run)
-- Next task: M00-T14. Resumed by Michael 22 Dec 2026; work moves to a new thread (Opus 5.6 orchestrating, Sonnet 5.6 for most tasks)
+- Last task done: M00-T14 (IPC contract, sender check, preload bridge, shared/api)
+- Next task: M00-T15 (storage). Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
 - 22 Dec 2026: age and safety recheck on resume done (c8bb20d): all pins >= 7 days, no advisories; pnpm 12.28.0, typescript-eslint 8.75.0, vite 8.4.2 moved to the plan's versions. Owner questions: Node 24.23.0 -> 24.24.0 (security release, 16 CVEs, 4 High); Electron 45.6.1 -> 45.8.2 on 25 Dec (Chromium security fixes) or 45.7.0 now
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
-- Models (Michael, 11 Dec 2026): Sonnet 5.5 at high effort writes most tasks; Opus 5.5 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
+- Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
