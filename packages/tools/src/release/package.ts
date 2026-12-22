@@ -30,6 +30,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Arch, build, Platform, type AfterPackContext, type Configuration } from 'electron-builder';
@@ -74,6 +75,32 @@ export function buildApplication(root: string, args: readonly string[] = []): vo
     timeout: 300_000,
   });
   if (result.status !== 0) throw new Error('package: the electron-vite build failed');
+}
+
+/** The part of `app-builder-lib/out/toolsets/windows.js` that `useNsisDirectly` calls. */
+interface WindowsToolsets {
+  getMakeNsisPath(version: string): Promise<{ path: string }>;
+}
+
+/**
+ * Makes electron-builder start `makensis.exe` itself, not the `makensis.cmd` around it.
+ *
+ * @remarks
+ * `cross-spawn` 7.1 (which fixes CVE-2026-137199) passes quotes to a batch file in a form that
+ * `makensis.exe` misreads, so every installer fails. electron-builder fixed it as here in pull request
+ * 10676, for version 27 only. Remove this function with the upgrade to 27.
+ */
+async function useNsisDirectly(version: string): Promise<void> {
+  const toolsets = createRequire(createRequire(import.meta.url).resolve('electron-builder'))(
+    'app-builder-lib/out/toolsets/windows',
+  ) as WindowsToolsets;
+  // Downloads the bundle and checks its SHA-256 value on first use.
+  const wrapper = await toolsets.getMakeNsisPath(version);
+  const folder = join(dirname(wrapper.path), 'windows');
+  if (!existsSync(join(folder, 'Bin', 'makensis.exe'))) {
+    throw new Error(`package: no Bin/makensis.exe in the NSIS bundle ${folder}`);
+  }
+  process.env['ELECTRON_BUILDER_NSIS_DIR'] = folder;
 }
 
 interface BuilderRun {
@@ -125,6 +152,12 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
   rmSync(run.out, { recursive: true, force: true });
   const installerTarget = platform === 'win32' ? 'nsis' : 'AppImage';
   const targets = run.installer ? ['dir', installerTarget] : ['dir'];
+  if (run.installer && platform === 'win32') {
+    const nsis = product.toolsets?.nsis;
+    if (typeof nsis !== 'string')
+      throw new Error('package: electron-builder.json pins no NSIS version');
+    await useNsisDirectly(nsis);
+  }
   await build({
     projectDir: project,
     targets: (platform === 'win32' ? Platform.WINDOWS : Platform.LINUX).createTarget(

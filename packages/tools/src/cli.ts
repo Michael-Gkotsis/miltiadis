@@ -177,10 +177,15 @@ if (command === undefined) {
     console.error(`  ${key.padEnd(20)} ${value.help}`);
   process.exitCode = 2;
 } else {
+  let status = 1;
+  // `async-exit-hook`, inside electron-builder, ends the process with status 0 once Node has nothing left
+  // to do, whatever `process.exitCode` says. A value set in an `exit` listener is the last word.
+  process.on('exit', () => {
+    process.exitCode = status;
+  });
   try {
-    process.exitCode = await command.run(rest);
+    status = await command.run(rest);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
   }
 }
