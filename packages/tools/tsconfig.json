@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2024"],
-    "types": [],
+    "types": ["node"],
     "rootDir": "src",
     "outDir": "dist",
     "emitDeclarationOnly": true,

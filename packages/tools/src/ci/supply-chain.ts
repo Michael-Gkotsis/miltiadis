@@ -14,7 +14,8 @@
  *   directory source);
  * - no locked package or workflow action is on the incident list;
  * - the pnpm settings that enforce the policy are all present (release age 7 days or more, no
- *   exotic sub-dependencies, strict builds, trust policy, exact versions, no build-everything).
+ *   exotic sub-dependencies, strict builds, trust policy, exact versions, no build-everything), and
+ *   pnpm skips the release age only for the exact versions the owner admitted.
  *
  * Online checks (`--online`; CI and the dependency-admitting task run them; they need the network):
  * - the registry's advisory database knows no advisory for any locked version (the bulk endpoint
@@ -23,7 +24,7 @@
  *   the locked integrity equals the registry's;
  * - no version lost its provenance (an earlier version has a SLSA attestation and this one has none);
  * - no install script or `binding.gyp` unless pnpm allows the build or a person reviewed it;
- * - every version is at least as old as `minimumReleaseAge`;
+ * - every version is at least as old as `minimumReleaseAge`, or an exception of the owner (a note);
  * - every pinned action SHA is the commit that the official tag points at (`git ls-remote`);
  * - `ci/node-checksums.txt` equals nodejs.org's SHASUMS256.txt for `.node-version`;
  * - the container digest in `ci/images.json` is compared with Docker Hub's current official one.
@@ -80,6 +81,8 @@ export interface Incident {
 export interface Policy {
   readonly checked: string;
   readonly reviewedInstallScripts: Readonly<Record<string, string>>;
+  /** `name@version` of a release the owner admitted before it was old enough, to who decided and why. */
+  readonly releaseAgeExceptions: Readonly<Record<string, string>>;
   readonly incidents: readonly Incident[];
 }
 
@@ -210,7 +213,7 @@ export function checkOffline(root: string): { findings: Finding[]; packages: Loc
 
   const settings = readSettings(root);
   if (typeof settings === 'string') fail('pnpm-workspace.yaml', settings);
-  else findings.push(...settingFindings(settings));
+  else findings.push(...settingFindings(settings, policy));
   return { findings, packages };
 }
 
@@ -228,7 +231,7 @@ function readSettings(root: string): Settings | string {
 
 const MINIMUM_AGE_MINUTES = 10080;
 
-function settingFindings(s: Settings): Finding[] {
+function settingFindings(s: Settings, policy: Policy): Finding[] {
   const out: Finding[] = [];
   const need = (ok: boolean, setting: string, want: string): void => {
     if (!ok)
@@ -243,10 +246,17 @@ function settingFindings(s: Settings): Finding[] {
     'minimumReleaseAge',
     `${String(MINIMUM_AGE_MINUTES)} (7 days) or more`,
   );
+  // Exact versions only: a bare package name would let every later release of it through.
+  const excluded = s['minimumReleaseAgeExclude'] ?? [];
+  const exceptions = Object.keys(policy.releaseAgeExceptions);
   need(
-    s['minimumReleaseAgeExclude'] === undefined,
+    Array.isArray(excluded) &&
+      excluded.length === exceptions.length &&
+      excluded.every(
+        (e) => typeof e === 'string' && /.@\d+\.\d+\.\d+$/.test(e) && exceptions.includes(e),
+      ),
     'minimumReleaseAgeExclude',
-    'absent (no exclusions)',
+    'exactly the versions of releaseAgeExceptions in ci/supply-chain.json (absent when there are none)',
   );
   need(s['blockExoticSubdeps'] === true, 'blockExoticSubdeps', 'true');
   need(s['strictDepBuilds'] === true, 'strictDepBuilds', 'true');
@@ -456,8 +466,15 @@ async function checkRegistry(
 
     // Release age.
     const ageDays = (now - Date.parse(published)) / 86400000;
+    const exception = policy.releaseAgeExceptions[id];
     if (ageDays * 1440 < minimumAgeMinutes)
-      add('FAIL', id, `published ${ageDays.toFixed(1)} days ago, younger than the release age`);
+      add(
+        exception === undefined ? 'FAIL' : 'NOTE',
+        id,
+        `published ${ageDays.toFixed(1)} days ago, younger than the release age${exception === undefined ? '' : `; exception: ${exception}`}`,
+      );
+    else if (exception !== undefined)
+      add('NOTE', id, 'old enough now: recheck it and remove its release-age exception');
 
     // Publisher change against the release just before.
     const publisher = doc._npmUser?.name ?? '?';

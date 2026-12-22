@@ -70,7 +70,7 @@ note when the tag has moved on (it is rebuilt every few weeks); updating the dig
   (the online check compares them). By hand, once per Node version, verify the signature of that file:
 
   ```bash
-  curl -O https://nodejs.org/dist/v24.23.0/SHASUMS256.txt -O https://nodejs.org/dist/v24.23.0/SHASUMS256.txt.asc
+  curl -O https://nodejs.org/dist/v24.24.0/SHASUMS256.txt -O https://nodejs.org/dist/v24.24.0/SHASUMS256.txt.asc
   gpg --verify SHASUMS256.txt.asc            # note the key id of the signer
   # get the key of that id from https://github.com/nodejs/release-keys (keys/<fingerprint>.asc),
   # check that its fingerprint is in that repository's keys.list and in nodejs/node README.md
@@ -152,13 +152,21 @@ crate of both lockfiles is at least 7 days old, and every other check of this se
 four are 7 days old: repeat steps 2 to 8 for them (yanked, advisories, owners, incident search) and
 record the result in that addendum.
 
+**Exception, 22 Dec 2026 (owner, Michael, decision card).** `electron` 45.8.2 is admitted four days after its
+release (18 Dec 2026), because it carries the Chromium security fixes of December and Node 24.24.0. The
+exception covers this one version: `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` and
+`releaseAgeExceptions` in `ci/supply-chain.json` name it exactly, the offline check fails when the two lists
+differ or an entry is not an exact version, and every other check of section 1 was made (addendum "Node 24.24.0,
+Electron 45.8.2 and @types/node"). **Recheck on 25 Dec 2026** and remove both entries.
+
 ## The pnpm settings that enforce it
 
 All in `pnpm-workspace.yaml` (the offline check fails when one is missing or weakened):
 
 | Setting                                     | Effect                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `minimumReleaseAge: 10080`, no exclusions   | pnpm refuses a version younger than 7 days, even when a range or `latest` would pick it     |
+| `minimumReleaseAge: 10080`                  | pnpm refuses a version younger than 7 days, even when a range or `latest` would pick it     |
+| `minimumReleaseAgeExclude`                  | only the exact versions the owner admitted early (`releaseAgeExceptions` in `ci/supply-chain.json`, checked to be the same list); absent otherwise |
 | `blockExoticSubdeps: true`                  | a transitive dependency from git or a tarball URL is refused                                |
 | `strictDepBuilds: true` and `allowBuilds`   | an install script of a package not listed in `allowBuilds` fails the install                |
 | `trustPolicy: no-downgrade`                 | a version with weaker provenance than an earlier one is refused                             |

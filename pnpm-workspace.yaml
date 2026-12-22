@@ -4,7 +4,9 @@ packages:
   - packages/*
 
 # Hardening (STD-DEP-01)
-minimumReleaseAge: 10080 # minutes: a release must be 7 days old (shared decisions 6.1); no exclusions
+minimumReleaseAge: 10080 # minutes: a release must be 7 days old (shared decisions 6.1)
+minimumReleaseAgeExclude: # exact versions the owner admitted early, the same as in ci/supply-chain.json
+  - electron@45.8.2 # owner, 22 Dec 2026: security fixes; remove on 25 Dec 2026, when it is 7 days old
 blockExoticSubdeps: true # no git or tarball transitive dependencies
 strictDepBuilds: true # an install script that is not allowed below fails the install
 allowBuilds: # the complete list of packages allowed to run install scripts
@@ -35,7 +37,10 @@ catalog:
   vite: 8.4.2 # M00-T07: published 8 Dec 2026 (Vitest's required peer)
   # The one run-time dependency of `domain` (M00-T09; build plan versions table: Zod 4.6.7).
   zod: 4.6.7 # M00-T09: published 12 Oct 2026, provenance, no dependencies, no install script
-  # The Electron shell (M00-T13). Electron 45.7.0 (9 Dec) and 45.6.2 (8 Dec) were under 7 days old, so 45.6.1 is the
-  # newest at 7 days; electron-vite 6.0.0 is the plan's build tool (S-16); Vite is the catalog entry above.
-  electron: 45.6.1 # M00-T13: published 3 Dec 2026
+  # The Electron shell (M00-T13). 45.8.2 has the Chromium fixes of December 2026 and Node 24.24.0, the pinned
+  # Node (45.6.1 until 22 Dec 2026; the release-age exception is above). electron-vite 6.0.0 is the plan's build tool (S-16); Vite is the catalog entry above.
+  electron: 45.8.2 # published 18 Dec 2026
+  # Node's types, for code that runs in Node and in Electron main; the line of the pinned Node, and the version
+  # Electron's own dependency resolves to, so there is one copy (owner, 22 Dec 2026).
+  '@types/node': 24.19.4 # published 25 Nov 2026
   electron-vite: 6.0.0 # M00-T13: published 14 Oct 2026

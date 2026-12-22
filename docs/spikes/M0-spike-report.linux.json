@@ -2,12 +2,12 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "f0b7b93cd69ec14e42ea95037d56a67ddb4eccca",
+  "commit": "6bdf111fc57ce5de2eba958ea6f5c5d0ef665b2e",
   "runtime": {
-    "electron": "45.6.1",
-    "chromium": "156.0.8078.129",
-    "node": "24.23.0",
-    "v8": "15.6.75.95-electron.3a67486a9f260d90",
+    "electron": "45.8.2",
+    "chromium": "156.0.8078.159",
+    "node": "24.24.0",
+    "v8": "15.6.75.113-electron.c7ba4130c1049e77",
     "sqlite": "3.54.1"
   },
   "spikes": [
@@ -33,18 +33,18 @@
         "ranges": 200,
         "rangeBytes": 65536,
         "fileBytes": 67108864,
-        "p50Ms": 1.96,
-        "p95Ms": 2.84,
-        "maxMs": 7.03,
-        "rangedMbPerS": 29.9,
-        "sequentialMbPerS": 283,
+        "p50Ms": 2.45,
+        "p95Ms": 3.49,
+        "maxMs": 5.46,
+        "rangedMbPerS": 24.4,
+        "sequentialMbPerS": 251,
         "problems": "none",
         "netFetchHandler.result": "ok",
-        "netFetchHandler.p50Ms": 2.13,
-        "netFetchHandler.p95Ms": 3.72,
+        "netFetchHandler.p50Ms": 2.41,
+        "netFetchHandler.p95Ms": 4.52,
         "registerSource.result": "ok",
-        "registerSource.p50Ms": 1.28,
-        "registerSource.p95Ms": 2.2
+        "registerSource.p50Ms": 1.53,
+        "registerSource.p95Ms": 2.82
       },
       "note": "handler path with the file in the system cache, not the disk (plan 4.9)"
     },
@@ -107,7 +107,7 @@
         "utilityThread.greekPath": true,
         "utilityThread.opensAfterKill": true,
         "databaseThread.ok": true,
-        "databaseThread.openMs": 8
+        "databaseThread.openMs": 9
       },
       "note": "the six points of DB-13 in all four hosts, on the built app; the packaged run with fuses follows with M00-T17"
     }

@@ -25,6 +25,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "electron": "catalog:",
     "electron-vite": "catalog:",
     "vite": "catalog:"

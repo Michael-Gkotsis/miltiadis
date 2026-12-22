@@ -131,7 +131,7 @@ export function obligations(
 
 function fixtureFiles(root: string): string[] {
   const directory = join(root, PLUGIN_DIR, 'fixtures');
-  return readdirSync(directory, { recursive: true })
+  return readdirSync(directory, { recursive: true, encoding: 'utf8' })
     .map((name) => name.replaceAll('\\', '/'))
     .filter((name) => /\.fixture\.tsx?$/.test(name))
     .sort();
