@@ -165,7 +165,7 @@ All in `pnpm-workspace.yaml` (the offline check fails when one is missing or wea
 | `savePrefix: ''` and exact catalog versions | no range can pull a newer, unchecked version; the lockfile is installed with `--frozen-lockfile` |
 
 `ci/setup.sh` installs pnpm itself with `--ignore-scripts` on Linux. On Windows it runs the install script
-of `pnpm@12.26.0` (it links the native binary); that package is listed in `reviewedInstallScripts`.
+of `pnpm@12.28.0` (it links the native binary); that package is listed in `reviewedInstallScripts`.
 
 ## Where it runs
 
@@ -184,10 +184,10 @@ of `pnpm@12.26.0` (it links the native binary); that package is listed in `revie
 
 ## Incident list
 
-Kept in `ci/supply-chain.json` (machine-checked) with the source of each entry. Checked on 11 Dec 2026.
+Kept in `ci/supply-chain.json` (machine-checked) with the source of each entry. Checked on 11 and 22 Dec 2026
+(the second search added no entry: docs/security/audit-2026-12-11.md, addendum of 22 Dec).
 Nothing below names a package, crate, version or action that this repository uses. No incident of November or
-December 2026 involving npm, GitHub Actions, Docker Hub or nodejs.org came up in the searches made on that
-date; a December 2026 headline about a HashiCorp CI breach was seen without detail and is not on the list.
+December 2026 involving npm, GitHub Actions, Docker Hub or nodejs.org came up in the searches made on 11 Dec; a December 2026 headline about a HashiCorp CI breach was seen without detail and is not on the list.
 
 | Date | Incident | In the machine list | Source |
 | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ date; a December 2026 headline about a HashiCorp CI breach was seen without deta
 | 5 Oct 2026 | `@subql/common` 5.8.3 (publish workflow modified) | version | [AgentBeam tracker](https://agentbeam.com/blog/october-2026-software-supply-chain-incidents-tracker) |
 
 The pnpm line itself is clean: the advisories found (path traversal in the global virtual store, CVE-2026-145650)
-affect 12.0.0 to 12.9.x and are fixed in 12.10.0; the pin is 12.26.0. Sources for the tools:
+affect 12.0.0 to 12.9.x and are fixed in 12.10.0; the pin is 12.28.0 (22 Dec 2026). Sources for the tools:
 [Safeguard](https://safeguard.sh/resources/blog/pnpm-cve-2026-145650-path-traversal-global-virtual-store),
 [OX Security](https://www.ox.security/ox-radar/npm/pnpm/). The weekly job reads the registry's advisory
 database, which is the authority for later findings.

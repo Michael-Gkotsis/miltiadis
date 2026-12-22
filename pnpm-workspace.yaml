@@ -25,14 +25,14 @@ catalog:
   typescript: npm:@typescript/typescript6@6.0.2 # M00-T03: published 6 Jul 2026
   typescript-7: npm:typescript@7.0.2 # M00-T01: published 8 Jul 2026
   eslint: 10.16.0 # M00-T03: published 27 Nov 2026
-  typescript-eslint: 8.74.0 # M00-T03: published 23 Nov 2026 (8.75.0 was 3 days old)
+  typescript-eslint: 8.75.0 # M00-T03: published 7 Dec 2026 (the plan's version; 8.74.0 until it was 7 days old)
   eslint-plugin-jsdoc: 65.7.0 # M00-T05: published 4 Dec 2026 (65.7.1 and later were under 7 days old)
   '@microsoft/tsdoc': 0.17.1 # M00-T05: published 29 Sep 2026 (the parser behind eslint-plugin-tsdoc)
   '@microsoft/tsdoc-config': 0.18.3 # M00-T05: published 29 Sep 2026
   # Unit, property and type tests (M00-T07; build plan versions table, R1 STD-TEST-02, -17). Vite is the
-  # required peer of Vitest; 8.4.2 (the plan's table) was 3 days old, so 8.4.1 is the newest at 7 days.
+  # required peer of Vitest; 8.4.2 is the plan's version, taken once it was 7 days old (22 Dec 2026).
   vitest: 5.1.2 # M00-T07: published 25 Nov 2026
-  vite: 8.4.1 # M00-T07: published 2 Dec 2026 (Vitest's required peer; 8.4.2 of 8 Dec was under 7 days old)
+  vite: 8.4.2 # M00-T07: published 8 Dec 2026 (Vitest's required peer)
   # The one run-time dependency of `domain` (M00-T09; build plan versions table: Zod 4.6.7).
   zod: 4.6.7 # M00-T09: published 12 Oct 2026, provenance, no dependencies, no install script
   # The Electron shell (M00-T13). Electron 45.7.0 (9 Dec) and 45.6.2 (8 Dec) were under 7 days old, so 45.6.1 is the
