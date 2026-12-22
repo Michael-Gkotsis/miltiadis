@@ -6,7 +6,7 @@
  * field when they are known), `InvariantError` (a bug) and `AbortError` (cancelled), and the `code`
  * and `data` every one of them carries.
  * Does not own: the translated message shown to a person (the interface chooses it by `code`); the
- * plain-data form that crosses IPC or a worker boundary (`{ code, message, data }`, M00-T14).
+ * plain-data forms that cross IPC (`IpcError`, in `app`'s IPC contract) or a worker boundary.
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * A code is a stable dotted name such as `det.math.banned`. It is the contract: tests, the

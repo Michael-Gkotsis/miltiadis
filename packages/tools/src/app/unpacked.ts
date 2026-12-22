@@ -4,7 +4,7 @@
  * @remarks
  * Owns: assembling the electron-vite build and the Electron runtime into `miltiadis-<system>-x64/`:
  * the Electron files, the executable renamed to `miltiadis`, and `resources/app/` with `package.json`
- * and `out/main`, `out/renderer`. This is the folder that CI's `build (linux)` job archives and uploads
+ * and `out/main`, `out/preload`, `out/renderer`. This is the folder that CI's `build (linux)` job archives and uploads
  * on every run (owner rule of 11 Dec 2026).
  * Does not own: the electron-vite build (`pnpm build`), packaging, fuses, the build manifest or the
  * installer (electron-builder, M00-T17, which replaces this).
@@ -24,6 +24,9 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+/** The parts of the electron-vite build, each with the file that shows it was built. */
+const BUILT = { main: 'index.js', preload: 'index.cjs', renderer: 'index.html' } as const;
+
 /** The result of assembling. */
 export interface UnpackedResult {
   /** The folder that was written. */
@@ -35,8 +38,8 @@ export interface UnpackedResult {
 /** Assembles the folder under `outDir`; `root` is the repository root. */
 export function assembleUnpacked(root: string, outDir: string): UnpackedResult {
   const appDir = join(root, 'packages', 'app');
-  for (const part of ['main', 'renderer']) {
-    if (!existsSync(join(appDir, 'out', part, part === 'main' ? 'index.js' : 'index.html'))) {
+  for (const [part, entry] of Object.entries(BUILT)) {
+    if (!existsSync(join(appDir, 'out', part, entry))) {
       throw new Error(
         `app:unpacked: packages/app/out/${part} is missing; run \`pnpm build\` first`,
       );
@@ -67,7 +70,8 @@ export function assembleUnpacked(root: string, outDir: string): UnpackedResult {
     join(app, 'package.json'),
     `${JSON.stringify({ name: 'miltiadis', productName: 'Miltiadis', version: pkg.version, type: 'module', main: 'out/main/index.js' }, null, 2)}\n`,
   );
-  cpSync(join(appDir, 'out', 'main'), join(app, 'out', 'main'), { recursive: true });
-  cpSync(join(appDir, 'out', 'renderer'), join(app, 'out', 'renderer'), { recursive: true });
+  for (const part of Object.keys(BUILT)) {
+    cpSync(join(appDir, 'out', part), join(app, 'out', part), { recursive: true });
+  }
   return { folder, executable: join(folder, executable) };
 }

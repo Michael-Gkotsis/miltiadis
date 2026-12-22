@@ -15,6 +15,7 @@
     { "path": "../symbology" },
     { "path": "src/ipc-contract" },
     { "path": "src/main" },
+    { "path": "src/preload" },
     { "path": "src/renderer" }
   ]
 }

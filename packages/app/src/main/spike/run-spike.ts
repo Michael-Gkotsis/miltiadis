@@ -10,8 +10,8 @@
  * Runs in: Electron main, in a build made with `--mode spike` only: the composition root reaches this
  * module through a branch on `import.meta.env.MODE`, which the bundler removes from every other mode.
  *
- * The page's result is read with `executeJavaScript` in the page's world: no IPC channel exists for
- * it and none is added (M00-T14 owns the channels).
+ * The page's result is read with `executeJavaScript` in the page's world: no IPC channel carries it
+ * and none is added for it.
  */
 import { writeFile } from 'node:fs/promises';
 

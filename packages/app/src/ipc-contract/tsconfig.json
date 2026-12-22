@@ -8,5 +8,6 @@
     "emitDeclarationOnly": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["."]
+  "include": ["."],
+  "references": [{ "path": "../../../domain" }]
 }

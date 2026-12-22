@@ -9,5 +9,9 @@
     "allowImportingTsExtensions": true
   },
   "include": ["."],
-  "references": [{ "path": "../ipc-contract" }]
+  "references": [
+    { "path": "../../../domain" },
+    { "path": "../ipc-contract" },
+    { "path": "../preload" }
+  ]
 }

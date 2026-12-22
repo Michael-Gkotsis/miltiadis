@@ -6,7 +6,7 @@
  * Does not own: the spike report record (`@miltiadis/tools`, which adds id, title and the runtime
  * versions) or the pass criteria (each spike page).
  * Runs in: Electron renderer. Main reads `globalThis.__spikeResult` with `executeJavaScript`; no IPC
- * channel exists for it, and none is added (M00-T14 owns the channels).
+ * channel carries it, and none is added for it.
  */
 
 /** What a spike page measured and decided. */

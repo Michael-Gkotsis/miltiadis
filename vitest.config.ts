@@ -115,6 +115,12 @@ export default defineConfig({
           // arguments, so it runs in Node with no Electron. No engine set-up: `app` may use any Node API.
           name: 'app',
           include: ['packages/app/src/**/*.test.ts'],
+          exclude: [TYPE_TESTS],
+          typecheck: {
+            enabled: true,
+            include: [`packages/app/src/ipc-contract/${TYPE_TESTS}`],
+            tsconfig: 'packages/app/src/ipc-contract/tsconfig.typecheck.json',
+          },
         },
       },
       {

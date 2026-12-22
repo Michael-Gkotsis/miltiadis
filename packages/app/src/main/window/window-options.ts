@@ -18,7 +18,7 @@ const BACKGROUND = '#0d1117';
 
 /** What the options depend on. */
 export interface WindowOptionsInput {
-  /** Absolute path of the preload bundle (M00-T14); absent until the preload exists. */
+  /** Absolute path of the preload bundle; without it the window has no bridge. */
   readonly preloadPath?: string;
 }
 

@@ -1,0 +1,154 @@
+import { aHardwareProfile } from '@miltiadis/domain/testing';
+import { expect, test } from 'vitest';
+import { z } from 'zod';
+import { defineChannel } from '../../ipc-contract/define-channel.ts';
+import { ALL_CHANNELS } from '../../ipc-contract/index.ts';
+import { CHANNEL_NAMES, type ChannelName } from '../../ipc-contract/names.ts';
+import { createRegisterChannel, type Rejection } from './register.ts';
+import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
+
+/** One payload each channel accepts; the type demands one for every name. */
+const GOOD: Readonly<Record<ChannelName, unknown>> = {
+  'app:getBuildInfo': {},
+  'settings:get': { key: 'ui.locale' },
+  'settings:set': { key: 'ui.locale', value: 'el' },
+  'perf:mark': { name: 'shell-mounted', tMs: 12.5 },
+  'diagnostics:log': { level: 'error', event: 'csp.violation', data: { directive: 'img-src' } },
+  'diagnostics:export': {},
+  'probe:begin': {},
+  'probe:sample': { label: 'after-wasm-reserve' },
+  'probe:finish': { rendererPart: { isolation: aHardwareProfile().isolation } },
+};
+
+/** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
+const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
+  'settings:get': [{ key: 'ui.theme' }],
+  'settings:set': [
+    { key: 'ui.locale', value: 'fr' },
+    { key: 'ui.locale' },
+    { key: 'ui.theme', value: 'el' },
+  ],
+  'perf:mark': [{ name: 'first-map-frame', tMs: -1 }],
+  'diagnostics:log': [{ level: 'info', event: 'app.start', data: {} }],
+  'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
+};
+
+const appContents = { name: 'the main window' };
+
+const frame = (changed: Partial<SenderFrame> = {}): SenderFrame => ({
+  origin: 'app://bundle',
+  parent: null,
+  detached: false,
+  isDestroyed: () => false,
+  ...changed,
+});
+
+const from = (senderFrame: SenderFrame | null, sender: unknown = appContents): SenderEvent => ({
+  sender,
+  senderFrame,
+});
+
+/** Every sender that is not the live main frame of our window at `app://bundle`. */
+const WRONG_SENDERS: Readonly<Record<string, SenderEvent>> = {
+  'a subframe': from(frame({ parent: {} })),
+  'another origin': from(frame({ origin: 'https://example.com' })),
+  'a look-alike origin': from(frame({ origin: 'app://bundle.example' })),
+  'an opaque origin': from(frame({ origin: 'null' })),
+  'no frame': from(null),
+  'a destroyed frame': from(frame({ isDestroyed: () => true })),
+  'a detached frame': from(frame({ detached: true })),
+  'a disposed frame, which throws when read': from({
+    ...frame(),
+    get origin(): string {
+      throw new Error('Render frame was disposed before WebFrameMain could be accessed');
+    },
+  }),
+  'another web contents': from(frame(), { name: 'some other contents' }),
+};
+
+/** A register function over a fake `ipcMain`, with the listeners it installed and what it reported. */
+function harness() {
+  const listeners = new Map<string, (event: SenderEvent, request: unknown) => Promise<unknown>>();
+  const reported: Rejection[] = [];
+  const register = createRegisterChannel({
+    ipcMain: {
+      handle: (channel, listener) => {
+        listeners.set(channel, listener);
+      },
+    },
+    isAllowedSender: createSenderCheck((contents) => contents === appContents),
+    report: (rejection) => reported.push(rejection),
+    validateResponses: true,
+  });
+  const call = (channel: string, event: SenderEvent, request: unknown): Promise<unknown> =>
+    listeners.get(channel)?.(event, request) ?? Promise.reject(new Error('no handler'));
+  return { register, call, reported };
+}
+
+const refusedWith = (code: string) => ({ ok: false, error: { code } });
+
+test(
+  'every channel passes a good request from our window to its handler, and refuses a bad payload or a wrong sender before it',
+  { tags: ['security'] },
+  async () => {
+    expect(ALL_CHANNELS.map((channel) => channel.name)).toEqual(Object.values(CHANNEL_NAMES));
+    for (const channel of ALL_CHANNELS) {
+      const { register, call, reported } = harness();
+      const handled: unknown[] = [];
+      register(channel, (request) => {
+        handled.push(request);
+        return { ok: false, error: { code: 'user.cancelled', message: 'recorded' } };
+      });
+      const name = channel.name;
+      const good = GOOD[name];
+
+      for (const bad of [undefined, 'text', { unexpected: true }, ...(WRONG[name] ?? [])]) {
+        const label = `${name} ${bad === undefined ? 'nothing' : JSON.stringify(bad)}`;
+        expect
+          .soft(await call(name, from(frame()), bad), label)
+          .toMatchObject(refusedWith('ipc.bad-request'));
+      }
+      for (const [label, event] of Object.entries(WRONG_SENDERS)) {
+        expect
+          .soft(await call(name, event, good), `${name} from ${label}`)
+          .toMatchObject(refusedWith('ipc.bad-sender'));
+      }
+      expect.soft(handled, `${name}: nothing refused reaches the handler`).toEqual([]);
+
+      expect
+        .soft(await call(name, from(frame()), good))
+        .toMatchObject(refusedWith('user.cancelled'));
+      expect.soft(handled, name).toEqual([good]);
+      // A handler's own refusal is not a rejection, and a report holds the channel and the code only.
+      expect
+        .soft(new Set(reported.map((r) => r.code)), name)
+        .toEqual(new Set(['ipc.bad-request', 'ipc.bad-sender']));
+      for (const rejection of reported) {
+        expect.soft(Object.keys(rejection).sort()).toEqual(['channel', 'code']);
+      }
+    }
+  },
+);
+
+test(
+  'a handler that throws, or answers outside the response schema, gives ipc.handler-failed without its details',
+  { tags: ['security'] },
+  async () => {
+    const throwing = defineChannel({
+      name: 'perf:mark',
+      request: z.strictObject({}),
+      response: z.strictObject({ n: z.number() }),
+    });
+    for (const handler of [
+      () => Promise.reject(new Error('/home/someone/secret.db')),
+      () => ({ ok: true as const, value: { n: 1, extra: '/home/someone' } }),
+    ]) {
+      const { register, call, reported } = harness();
+      register(throwing, handler);
+      const reply = await call('perf:mark', from(frame()), {});
+      expect(reply).toMatchObject(refusedWith('ipc.handler-failed'));
+      expect(JSON.stringify([reply, reported])).not.toContain('someone');
+      expect(reported).toEqual([{ channel: 'perf:mark', code: 'ipc.handler-failed' }]);
+    }
+  },
+);

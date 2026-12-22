@@ -1,6 +1,6 @@
 # @miltiadis/app: instructions for coding agents
 
-The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14).
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
@@ -9,6 +9,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries
+- A channel is declared in `src/ipc-contract/`, served only through `main/ipc/register.ts`, and reached only through `preload/bridge.ts` and `renderer/shared/api/`. A change to the bridge's surface fails a test until `etc/app-bridge.api.md` is rewritten (`vitest run packages/app/src/preload -u`).
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
 - Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre, workers and SQLite. FSD only inside `src/renderer/`. No network request of any kind.

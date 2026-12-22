@@ -3,9 +3,9 @@
  *
  * @remarks
  * Owns: the start-up order: the command-line switches and the privileged scheme (before `ready`), then
- * after `ready` the root registry, the `app://` handler, the lock-down and the window.
- * Does not own: what each part does (`protocol/`, `security/`, `window/`), the IPC handlers
- * (M00-T14), the database thread (M00-T15) or the hardware probe (M00-T22).
+ * after `ready` the root registry, the `app://` handler, the lock-down, the IPC handlers and the window.
+ * Does not own: what each part does (`protocol/`, `security/`, `ipc/`, `window/`), the database
+ * thread (M00-T15) or the hardware probe (M00-T22).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike page and exits with its
@@ -17,8 +17,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, net, protocol, session } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
 import { PROBE_FILE_BYTES, PROBE_SEED } from '../ipc-contract/probe-pattern.ts';
+import { registerPerfHandlers } from './ipc/handlers/perf.ts';
+import { createRegisterChannel } from './ipc/register.ts';
+import { createSenderCheck } from './ipc/sender.ts';
 import { writeProbeFile } from './probe/probe-file.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
@@ -42,6 +45,41 @@ const spikeBuild = import.meta.env.MODE === 'spike';
 
 /** The renderer build: `out/renderer` beside `out/main`, inside the ASAR archive when packaged. */
 const bundleDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'renderer');
+/** The preload build, CommonJS because the window is sandboxed. */
+const preloadPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'preload', 'index.cjs');
+/** When the process was created, in milliseconds since the Unix epoch. */
+const processStartMs = process.getCreationTime() ?? Date.now() - process.uptime() * 1000;
+
+/** The one application window, whose web contents alone may call a channel. */
+let mainWindow: BrowserWindow | undefined;
+
+/**
+ * Serves the channels that have their handlers. The others get theirs with their tasks:
+ * `settings:get`, `settings:set` and the `settings:changed` event in M00-T15, `app:getBuildInfo` in
+ * M00-T17, `diagnostics:log` and `diagnostics:export` in M00-T20, `probe:begin`, `probe:sample` and
+ * `probe:finish` in M00-T22. Until then Electron rejects such a call and the renderer gets
+ * `ipc.handler-failed`.
+ */
+function registerIpc(): void {
+  const register = createRegisterChannel({
+    ipcMain,
+    isAllowedSender: createSenderCheck(
+      (contents) => mainWindow !== undefined && contents === mainWindow.webContents,
+    ),
+    // Channel and code only, never the payload (M0 plan 7.4). The diagnostics log is M00-T20.
+    report: ({ channel, code }) => {
+      console.warn(`ipc.rejected channel=${channel} code=${code}`);
+    },
+    validateResponses: import.meta.env.MODE !== 'production',
+  });
+  registerPerfHandlers(register, {
+    processStartMs,
+    now: Date.now,
+    print: (line) => {
+      console.log(line);
+    },
+  });
+}
 
 applySwitches(app.commandLine);
 registerSchemePrivileges(
@@ -73,7 +111,8 @@ async function runSpike(
       routes: [{ match: { host: 'probe' }, source: { type: 'directory', root: dir } }],
     });
   }
-  const window = createMainWindow(BrowserWindow, {}, `${APP_ORIGIN}${SPIKE_PAGES[request.id]}`);
+  const url = `${APP_ORIGIN}${SPIKE_PAGES[request.id]}`;
+  const window = createMainWindow(BrowserWindow, { preloadPath }, url);
   const page = await waitForPageResult(window.webContents, 120_000);
   const extra =
     request.id === 'S-03' && page?.outcome === 'pass'
@@ -139,7 +178,8 @@ async function main(): Promise<void> {
     await runSpike(spike, roots);
     return;
   }
-  createMainWindow(BrowserWindow);
+  registerIpc();
+  mainWindow = createMainWindow(BrowserWindow, { preloadPath });
 }
 
 main().catch((error: unknown) => {

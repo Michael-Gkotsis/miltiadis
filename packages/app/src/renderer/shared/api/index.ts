@@ -1,0 +1,78 @@
+/**
+ * The only door to the preload bridge: typed clients for the channels and the `Settings` adapter
+ * (M0 plan 7.5; STD-FSD-07).
+ *
+ * @remarks
+ * Owns: the one read of `window.bridge`, and `createApi`, which parses every reply.
+ * Does not own: the channels (`ipc-contract/`), the bridge (`preload/`) or what a caller does with a
+ * result.
+ * Runs in: Electron renderer.
+ *
+ * No call rejects: each returns a `Result`. The schemas are Zod, which the content security policy
+ * needs in `jitless` mode: the renderer entry sets it before it loads this slice (M00-T16).
+ */
+import type { Settings } from '@miltiadis/domain';
+import { getBuildInfo } from '../../../ipc-contract/app.ts';
+import type { RequestOf } from '../../../ipc-contract/define-channel.ts';
+import { diagnosticsExport, diagnosticsLog } from '../../../ipc-contract/diagnostics.ts';
+import type { IpcReply } from '../../../ipc-contract/errors.ts';
+import { perfMark } from '../../../ipc-contract/perf.ts';
+import { probeBegin, probeFinish, probeSample } from '../../../ipc-contract/probe.ts';
+import type { Bridge } from '../../../preload/bridge.ts';
+import { receive } from './receive.ts';
+import { createIpcSettings } from './settings.ts';
+
+declare global {
+  interface Window {
+    /** Put there by the preload. */
+    readonly bridge: Bridge;
+  }
+}
+
+/** Everything the renderer can ask of main. */
+export interface Api {
+  readonly settings: Settings;
+  readonly app: { readonly getBuildInfo: () => Promise<IpcReply<typeof getBuildInfo>> };
+  readonly perf: {
+    readonly mark: (
+      name: RequestOf<typeof perfMark>['name'],
+      tMs: number,
+    ) => Promise<IpcReply<typeof perfMark>>;
+  };
+  readonly diagnostics: {
+    readonly log: (
+      entry: RequestOf<typeof diagnosticsLog>,
+    ) => Promise<IpcReply<typeof diagnosticsLog>>;
+    readonly exportBundle: () => Promise<IpcReply<typeof diagnosticsExport>>;
+  };
+  readonly probe: {
+    readonly begin: () => Promise<IpcReply<typeof probeBegin>>;
+    readonly sample: (label: string) => Promise<IpcReply<typeof probeSample>>;
+    readonly finish: (
+      rendererPart: RequestOf<typeof probeFinish>['rendererPart'],
+    ) => Promise<IpcReply<typeof probeFinish>>;
+  };
+}
+
+/** Makes the typed API over `bridge`; without one it reads the window's. */
+export function createApi(bridge: Bridge = window.bridge): Api {
+  return {
+    settings: createIpcSettings(bridge),
+    app: {
+      getBuildInfo: () => receive(getBuildInfo, () => bridge.app.getBuildInfo()),
+    },
+    perf: {
+      mark: (name, tMs) => receive(perfMark, () => bridge.perf.mark(name, tMs)),
+    },
+    diagnostics: {
+      log: ({ level, event, data }) =>
+        receive(diagnosticsLog, () => bridge.diagnostics.log(level, event, data)),
+      exportBundle: () => receive(diagnosticsExport, () => bridge.diagnostics.exportBundle()),
+    },
+    probe: {
+      begin: () => receive(probeBegin, () => bridge.probe.begin()),
+      sample: (label) => receive(probeSample, () => bridge.probe.sample(label)),
+      finish: (part) => receive(probeFinish, () => bridge.probe.finish(part)),
+    },
+  };
+}

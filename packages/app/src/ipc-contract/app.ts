@@ -1,0 +1,19 @@
+/**
+ * The channel about the application itself (M0 plan 7.4).
+ *
+ * @remarks
+ * Owns: `app:getBuildInfo`: the build manifest plus the versions of the running runtime.
+ * Does not own: writing the manifest or answering the channel (M00-T17).
+ * Runs in: Electron main and renderer. No DOM, no Node imports.
+ */
+import { BuildManifest, HardwareProfile } from '@miltiadis/domain';
+import { z } from 'zod';
+import { defineChannel } from './define-channel.ts';
+import { CHANNEL_NAMES } from './names.ts';
+
+/** `app:getBuildInfo`. */
+export const getBuildInfo = defineChannel({
+  name: CHANNEL_NAMES.getBuildInfo,
+  request: z.strictObject({}),
+  response: z.strictObject({ ...BuildManifest.shape, runtime: HardwareProfile.shape.runtime }),
+});

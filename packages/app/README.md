@@ -1,5 +1,5 @@
 # @miltiadis/app
-The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13; the React shell, IPC and packaging follow in T14, T16 and T17).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13 and IPC of M00-T14; the React shell and packaging follow in T16 and T17).
 
 ## Runs in
 Electron main, preload, renderer, Web Workers and the utility process, each its own project.
@@ -8,9 +8,10 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 - `@miltiadis/app`: `src/index.ts`, a marker; the application is its projects below.
 - `src/main/`: the composition root (`index.ts`), the `app://bundle` scheme and handler (`protocol/`), the window options (`window/`), the lock-down (`security/`), the S-03 probe file (`probe/`) and the spike runner (`spike/`, spike builds only).
 - `src/renderer/`: a placeholder page (`index.html`), the single door for workers (`shared/worker-client`) and the spike pages (`spikes/`, spike builds only). The React shell is M00-T16.
-- `src/ipc-contract/`: what main and renderer share (today the probe pattern of S-03).
+- `src/ipc-contract/`: every channel and event, declared once, and the probe pattern of S-03. `src/main/ipc/`: registration and the sender check.
+- `src/preload/`: `window.bridge`, one frozen object with one function per channel, listed in [etc/app-bridge.api.md](etc/app-bridge.api.md). `src/renderer/shared/api/`: typed clients and the `Settings` adapter over it.
 - Commands from the repository root: `pnpm build` (electron-vite, output `packages/app/out/`), `pnpm dev` (runs the built app), `pnpm spike S-01|S-03` (builds with `--mode spike`, runs Electron, merges the record into `docs/spikes/M0-spike-report.<system>.json`), `pnpm tools app:unpacked` (the runnable Linux or Windows folder that CI uploads).
-- The IPC contract and the preload bridge (M00-T14): one frozen object, one function per channel.
+- Handlers so far: `perf:mark`. Settings (T15), build info (T17), diagnostics (T20) and probe (T22) calls answer `ipc.handler-failed` until their tasks.
 
 ## Depends on / must not import
 - Imports `domain`; types from the engines anywhere; engine run-time code only in `workers/` and `main/probe/`.
@@ -22,7 +23,7 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 - No `eval`, `new Function`, `dangerouslySetInnerHTML`, `shell.openExternal` or `sendSync`: `no-eval`, `no-new-func`, `local/no-unsafe-apis`.
 
 ## Test
-`pnpm --filter @miltiadis/app test` (unit tests of the handler, the window options and the lock-down); `pnpm test:e2e --project=mouse|touch` from M00-T18.
+`pnpm --filter @miltiadis/app test` (unit, contract and type tests of the protocol handler, the window options, the lock-down, IPC, the bridge and its adapter); `pnpm test:e2e --project=mouse|touch` from M00-T18.
 
 ## Decisions
 - ADR-0001: the package boundaries; `app` imports the four library packages.

@@ -20,7 +20,7 @@ test(
     expect.soft(prefs.experimentalFeatures).toBe(false);
     expect.soft(prefs.v8CacheOptions).toBe('bypassHeatCheck'); // plan 11.1
     expect.soft('enableBlinkFeatures' in prefs).toBe(false);
-    expect.soft('preload' in prefs, 'no preload until M00-T14 builds one').toBe(false);
+    expect.soft('preload' in prefs, 'no preload unless the caller names one').toBe(false);
     expect.soft(options.show, 'created hidden, shown when ready').toBe(false);
     expect
       .soft(windowOptions({ preloadPath: '/x/preload.cjs' }).webPreferences?.preload)
