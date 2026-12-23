@@ -6,7 +6,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
 - Last tasks done: M00-T26 (offline test) and M00-T28 (start-up, S-13)
-- Next task: M00-T29: the spike report, ADR-0032 to ADR-0040 (proposed) and the export lists are written; the run on the reference laptop is open and needs the owner (`docs/runbooks/reference-machine.md`). M00-T27 (licence report) is written and green, and closes with the owner's answer on four development licences. Resumed by Michael 22 Dec 2026, in the thread "Finish building M0 foundations"
+- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half is done. M00-T27 is green and closes with the owner's answer on four development licences. In the thread "Finish building M0 foundations"
+- 23 Dec 2026: independent review before Stop A (on c6d67cc): the evidence reproduces, six gaps. Closed: the flaky startup journey, touch on the full tier, the installer upload, T01's run link. Open: the known answers on Node 26 (M00-X04; 26.15.1 is 7 days old on 24 Dec, 17:10 UTC) and the 80 % line floor (plan 10.1; the owner is asked about `@vitest/coverage-v8`). The review runs again after both
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`)
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
