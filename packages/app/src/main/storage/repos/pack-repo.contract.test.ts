@@ -1,6 +1,6 @@
 import { utimesSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ExtentE7, PackDetail } from '@miltiadis/domain';
+import { utmFromGeodetic, type ExtentE7, type PackDetail } from '@miltiadis/domain';
 import { checkPackCatalogueContract, createMemoryPackCatalogue } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import { foldText } from '../../../common/text-fold.ts';
@@ -9,13 +9,31 @@ import { NOW_MS, openLibrary } from '../library.testing.ts';
 import { temporaryCatalogue } from '../temp-folder.ts';
 import { createSqlPackCatalogue } from './pack-repo.ts';
 
-/** A box of one hundredth of a degree with its south-west corner `east` hundredths along. */
+/** A box of two hundredths of a degree with its south-west corner `east` such widths along. */
 const box = (east: number): ExtentE7 => ({
-  minLonE7: 200_000_000 + east * 100_000,
+  minLonE7: 200_000_000 + east * 200_000,
   minLatE7: 370_000_000,
-  maxLonE7: 200_100_000 + east * 100_000,
-  maxLatE7: 370_100_000,
+  maxLonE7: 200_200_000 + east * 200_000,
+  maxLatE7: 370_200_000,
 });
+
+/** A frame of 512 m near the middle of `extent`: a manifest's box must hold its frame. */
+function frameIn(extent: ExtentE7) {
+  const middle = utmFromGeodetic({
+    latDeg: (extent.minLatE7 + extent.maxLatE7) / 2e7,
+    lonDeg: (extent.minLonE7 + extent.maxLonE7) / 2e7,
+  });
+  if (!middle.ok) throw new Error(middle.error.code);
+  const { zone, eastingM, northingM } = middle.value;
+  return {
+    utmZone: zone,
+    hemisphere: 'N' as const,
+    originEastingM: Math.floor(eastingM / 512) * 512,
+    originNorthingM: Math.floor(northingM / 512) * 512,
+    widthM: 512,
+    heightM: 512,
+  };
+}
 
 /**
  * The packs of the suite, as `[folder, name, box, time of the manifest in seconds]`, in the order
@@ -40,7 +58,12 @@ test(
     try {
       const held = PACKS.map(([folder, name, east, seconds], index): PackDetail => {
         const written = shelf.pack(`maps/${folder}`, {
-          manifest: { id: `pack-${folder}`, name, extentE7: box(east) },
+          manifest: {
+            id: `pack-${folder}`,
+            name,
+            frame: frameIn(box(east)),
+            extentE7: box(east),
+          },
         });
         utimesSync(join(written.folder, 'manifest.json'), seconds, seconds);
         const { manifest } = written;
