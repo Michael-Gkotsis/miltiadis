@@ -296,7 +296,8 @@
         "No dependency added. KernelInstance gained a memory field; runSelfTest takes an optional clock (engines may not read performance). wasm-types.ts instead of an ambient .d.ts.",
         "The golden on Node 26, the Electron worker and the utility process (exit item M00-X04) is done at T21 with the digest-matrix job and a second pinned Node under the supply-chain rule.",
         "S-08 runs in the PR tier's unit group (about 3 s) until T30 moves it to the canaries (test-strategy C7).",
-        "Eight-thread attach check lives in tools/src/kernels/kernel-threads.test.ts (engines cannot import node:worker_threads)."
+        "Eight-thread attach check lives in tools/src/kernels/kernel-threads.test.ts (engines cannot import node:worker_threads).",
+        "23 Dec 2026: the golden on Node 26 came later than T21: ci/second-node.sh runs the known answers of SHA-256 (TypeScript and Wasm) and the schema fingerprint on Node 26.15.1 on both systems, green on 38ace94: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601. The Electron worker's golden is still in spike S-09 and moves at T30, before the spike is deleted."
       ]
     },
     {
@@ -674,7 +675,8 @@
         "The ids app.frame.empty-map.p95 and .p99 are two budgets, because a result carries no statistic name.",
         "The nightly Stryker run is a full one (about 2 minutes) instead of incremental.",
         "Overrides for Stryker's own dependencies: minimatch 11.0.13 and qs 6.16.3 (advisories), rxjs 7.8.1 (7.8.2 lost its provenance).",
-        "ci-ratio runs on main and nightly only, so it first runs after the merge of M0."
+        "ci-ratio runs on main and nightly only, so it first runs after the merge of M0.",
+        "23 Dec 2026: the coverage rules of plan 10.1 were missing and are added (4772801): 80 % of lines in domain (97 %), terrain (84 %) and sim (98 %), and the changed lines of the hot paths (99.2 %; the plan gives no number for these, 80 % is taken). Green on 38ace94: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601"
       ]
     },
     {
@@ -711,8 +713,21 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 6b931a3 and c8db0ce pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (22 of 31 steps)'; --group unit 'check: ok (5 of 31 steps)'",
+        "pnpm tools licences --check: 'licences: 690 packages installed, 58 in the program, crates checked: 0 problem(s)'",
+        "AppImage: fuse and content check ok, smoke 'READY 984'; an AppImage built the old way is refused (12 findings in usr/lib)",
+        "The packaging fails when the bundler takes a module of a package that does not ship; the notices travel with every artefact (release:check-fuses)",
+        "CI green on 38ace94, which contains both commits, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; the AppImage part by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "The owner allowed four development packages by name (card, 23 Dec 2026): argparse (PSF-2.0), prexit and truncate-utf8-bytes (WTFPL), spdx-exceptions (CC-BY-3.0); ADR-0040 (proposed).",
+        "electron-builder copies libindicator3 and libappindicator3 (GPL-3) and four more unused libraries into every AppImage; package.ts builds it without them.",
+        "For stop A: the AppImage runtime contains libfuse and Electron ships libffmpeg (both LGPL), two NSIS plug-ins are LGPL and four state no licence; LGPL is not on the shipped list (packages/tools/src/licences/installer-parts.json)."
+      ]
     },
     {
       "id": "M00-T28",
