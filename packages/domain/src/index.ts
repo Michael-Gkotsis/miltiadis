@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the frame of a terrain pack and the grid lines of the map.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -41,6 +41,18 @@ export {
 } from './det-math/exact.ts';
 export type { DeflatePort } from './ports/deflate.ts';
 export type { Settings, SettingsError } from './ports/settings.ts';
+export type {
+  CatalogueError,
+  ExtentE7,
+  ItemId,
+  PackCatalogue,
+  PackCursor,
+  PackDetail,
+  PackDetailLayer,
+  PackSort,
+  PackStatus,
+  PackSummary,
+} from './ports/pack-catalogue.ts';
 export { SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
@@ -82,6 +94,8 @@ export type { GeodesicLine } from './geo/geodesic.ts';
 export { geodesicDirect, geodesicInverse } from './geo/geodesic.ts';
 export type { PolygonMeasures } from './geo/area.ts';
 export { polygonArea } from './geo/area.ts';
+export type { WmmAnswer } from './geo/magnetic/wmm.ts';
+export { wmmDeclination } from './geo/magnetic/wmm.ts';
 export type { PackFrame } from './geo/pack-frame.ts';
 export {
   frameExtentE7,

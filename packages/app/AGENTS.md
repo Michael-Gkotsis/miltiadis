@@ -1,6 +1,6 @@
 # @miltiadis/app: instructions for coding agents
 
-The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17).
+The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17, the pack library of M01-T15).
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
@@ -14,6 +14,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - A released migration and a committed database fixture are never edited. A new migration adds its `.sql` file, its line in `migrations/index.ts`, its step in `migrate.ts`, its hash in `checksums.json` and its fingerprint.
 - Every text a person reads is a key in `renderer/shared/i18n/locales/en/`, written out where it is used; no literal text in JSX (`i18next/no-literal-string`, `local/static-message-key`). A technical quantity is formatted by `formatMeasure` (`shared/lib`), never by `{x, number}` in a message.
 - No channel takes a path, and no pack channel sends one back. A pack file is reached through the handle that `main/packs` opened and checked, never by a name from a request.
+- A table that only the database has (`setting`, `library_root`, `recent_file`, `pin`) is restored by `storage/open.ts`; a new such table is added there.
 - Storage reads no clock: main passes times in. No SQL text crosses the database thread.
 - A number that changes at frame rate never passes through React state: the frame ring or the counter block holds it, and a callback writes the DOM (`widgets/perf-overlay`; PERF-UI-01). A new counter is a named slot in `shared/perf/counter-block.ts`.
 - Every thread and process has one top-level handler that records `error.uncaught` with `errorFacts`, never a message or a path; a new worker or process brings its own. One log writer, in main (`main/diagnostics/log.ts`).

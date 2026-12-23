@@ -9,6 +9,10 @@
  * Runs in: the database thread.
  */
 import foundationSql from './0001_foundation.sql?raw';
+import terrainSql from './0002_terrain.sql?raw';
 
 /** Migration 1, M0: the catalogue's first tables. */
 export const FOUNDATION = { version: 1, name: '0001_foundation', sql: foundationSql } as const;
+
+/** Migration 2, M1: the rows of the terrain packs. */
+export const TERRAIN = { version: 2, name: '0002_terrain', sql: terrainSql } as const;

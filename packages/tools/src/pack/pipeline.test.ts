@@ -5,22 +5,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { parsePackBuildConfig } from './config.ts';
 import { RecordedRunner, type GdalCall } from './gdal/recorded-runner.ts';
 import { buildPack } from './pipeline.ts';
-import type { FrameGeodesy } from './steps/frame.ts';
 import { aBuildConfig } from './testing.ts';
-
-/** Any geodesy: what it answers only has to reach the command lines. */
-const geodesy: FrameGeodesy = {
-  utmZoneOf: () => ({ ok: true, value: 34 }),
-  tmForward: (_lon0, _south, lat, lon, out) => {
-    out.set([763_000 + (lon - 23.996) * 1e5, 4_210_000 + (lat - 37.998) * 1e5]);
-    return 0;
-  },
-  tmInverse: (_lon0, _south, easting, northing, out) => {
-    out.set([37.998 + (northing - 4_210_000) / 1e5, 23.996 + (easting - 763_000) / 1e5]);
-    return 0;
-  },
-  fitGrid: () => ({ maxScaleErrorPpm: 0, convergence: { c0: 0, cE: 0, cN: 0, maxFitError: 0 } }),
-};
 
 /** A configuration in a folder of its own, with stand-ins for its inputs. */
 function project(elevation = 'heights') {
@@ -82,7 +67,6 @@ test(
       const runner = recorded();
       const context = {
         runner,
-        geodesy,
         workDir: join(folder, 'w'),
         outDir: join(folder, 'o'),
       };
@@ -155,7 +139,7 @@ test(
   async () => {
     const { folder, config } = project();
     const stops = async (runner: RecordedRunner) => {
-      const context = { runner, geodesy, workDir: join(folder, 'w'), outDir: join(folder, 'o') };
+      const context = { runner, workDir: join(folder, 'w'), outDir: join(folder, 'o') };
       const built = await buildPack(config, context);
       return built.ok ? 'built' : `${built.error.code}: ${built.error.message}`;
     };

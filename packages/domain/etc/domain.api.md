@@ -119,6 +119,7 @@ export declare const BuildManifest: z.ZodMiniObject<{
     fuses: z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniBoolean<boolean>>;
 }, z.core.$strict>;
 export type BuildManifest = z.infer<typeof BuildManifest>;
+export type CatalogueError = DataError;
 export type CompressFn = (state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number) => void;
 export declare class DataError extends CodedError {
     readonly name: string;
@@ -196,6 +197,29 @@ export declare const DiagnosticData: {
     'probe.completed': z.ZodMiniObject<{
         ms: z.ZodMiniNumber<number>;
     }, z.core.$strict>;
+    'library.scanned': z.ZodMiniObject<{
+        roots: z.ZodMiniNumber<number>;
+        scanned: z.ZodMiniNumber<number>;
+        indexed: z.ZodMiniNumber<number>;
+        problems: z.ZodMiniNumber<number>;
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.indexed': z.ZodMiniObject<{
+        status: z.ZodMiniString<string>;
+        layers: z.ZodMiniNumber<number>;
+        bytes: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.hash-mismatch': z.ZodMiniObject<{
+        code: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'pack.opened': z.ZodMiniObject<{
+        layers: z.ZodMiniNumber<number>;
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.open-failed': z.ZodMiniObject<{
+        code: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'pack.closed': z.ZodMiniObject<{}, z.core.$strict>;
     'error.uncaught': z.ZodMiniObject<{
         source: z.ZodMiniString<string>;
         name: z.ZodMiniOptional<z.ZodMiniString<string>>;
@@ -215,7 +239,13 @@ export declare const DiagnosticEvent: z.ZodMiniEnum<{
     "graphics.checked": "graphics.checked";
     "ipc.rejected": "ipc.rejected";
     "kernel.selftest": "kernel.selftest";
+    "library.scanned": "library.scanned";
     "net.blocked": "net.blocked";
+    "pack.closed": "pack.closed";
+    "pack.hash-mismatch": "pack.hash-mismatch";
+    "pack.indexed": "pack.indexed";
+    "pack.open-failed": "pack.open-failed";
+    "pack.opened": "pack.opened";
     "probe.completed": "probe.completed";
     "protocol.rejected": "protocol.rejected";
     "storage.migrated": "storage.migrated";
@@ -249,7 +279,13 @@ export declare const DiagnosticRecord: z.ZodMiniObject<{
         "graphics.checked": "graphics.checked";
         "ipc.rejected": "ipc.rejected";
         "kernel.selftest": "kernel.selftest";
+        "library.scanned": "library.scanned";
         "net.blocked": "net.blocked";
+        "pack.closed": "pack.closed";
+        "pack.hash-mismatch": "pack.hash-mismatch";
+        "pack.indexed": "pack.indexed";
+        "pack.open-failed": "pack.open-failed";
+        "pack.opened": "pack.opened";
         "probe.completed": "probe.completed";
         "protocol.rejected": "protocol.rejected";
         "storage.migrated": "storage.migrated";
@@ -275,6 +311,12 @@ export interface ErrorFacts {
     readonly name: string;
     readonly code?: string;
     readonly place?: string;
+}
+export interface ExtentE7 {
+    readonly minLonE7: number;
+    readonly minLatE7: number;
+    readonly maxLonE7: number;
+    readonly maxLatE7: number;
 }
 export interface GeoError {
     readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.no-convergence' | 'mgrs.polar';
@@ -492,6 +534,7 @@ export interface HasherFactory {
 export declare class InvariantError extends CodedError {
     readonly name: string;
 }
+export type ItemId = number;
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
 export type MagneticBearing = Brand<number, 'MagneticBearing'>;
 export interface MgrsCell {
@@ -536,6 +579,34 @@ export interface MgrsSquareLabel {
     readonly lonDeg: number;
 }
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export interface PackCatalogue {
+    list(query: {
+        readonly sort: PackSort;
+        readonly after?: PackCursor | undefined;
+        readonly limit: number;
+    }): Promise<Result<{
+        readonly rows: readonly PackSummary[];
+        readonly next: PackCursor | null;
+    }, CatalogueError>>;
+    get(item: ItemId): Promise<Result<PackDetail, CatalogueError>>;
+    intersecting(extent: ExtentE7): Promise<Result<readonly PackSummary[], CatalogueError>>;
+}
+export interface PackCursor {
+    readonly key: string | number;
+    readonly item: ItemId;
+}
+export interface PackDetail extends PackSummary {
+    readonly layers: readonly PackDetailLayer[];
+    readonly sources: PackManifest['sources'];
+}
+export interface PackDetailLayer {
+    readonly key: string;
+    readonly format: 'pmtiles' | 'gridstore';
+    readonly cellMm: number | null;
+    readonly path: string;
+    readonly bytes: number;
+    readonly contentHash: string;
+}
 export interface PackFrame {
     readonly utmZone: UtmZone;
     readonly hemisphere: 'N' | 'S';
@@ -676,6 +747,22 @@ export declare const PackManifestV1: z.ZodMiniObject<{
         noDataFilled: z.ZodMiniBoolean<boolean>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
+export type PackSort = 'recent' | 'name';
+export type PackStatus = 'ok' | 'missing' | 'invalid' | 'newer_schema';
+export interface PackSummary {
+    readonly item: ItemId;
+    readonly uid: string | null;
+    readonly name: string;
+    readonly contentHash: string | null;
+    readonly utmZone: number | null;
+    readonly finestCellMm: number | null;
+    readonly verticalDatum: string | null;
+    readonly licence: string | null;
+    readonly bytes: number;
+    readonly extent: ExtentE7 | null;
+    readonly status: PackStatus;
+    readonly modifiedAtMs: number;
+}
 export declare const PerfBudget: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     fixture: z.ZodMiniString<string>;
@@ -732,6 +819,7 @@ export declare const SettingDefaults: {
         readonly height: 900;
         readonly maximised: true;
     };
+    readonly 'library.lastPack': null;
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -747,6 +835,10 @@ export declare const SettingSchemas: {
         height: z.ZodMiniNumber<number>;
         maximised: z.ZodMiniBoolean<boolean>;
     }, z.core.$strict>;
+    readonly 'library.lastPack': z.ZodMiniNullable<z.ZodMiniObject<{
+        uid: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {
@@ -800,6 +892,11 @@ export interface UtmPoint {
     readonly northingM: number;
 }
 export type UtmZone = Brand<number, 'UtmZone'>;
+export interface WmmAnswer {
+    readonly declination: Declination;
+    readonly annualChange: Declination;
+    readonly outsideValidity: boolean;
+}
 export declare const abs: (x: number) => number;
 export declare function assertLittleEndian(): void;
 export declare function assertNever(x: never): never;
@@ -833,7 +930,7 @@ export declare function mgrsGridLines(view: GridView, zoom: number, out: MgrsGri
 export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
-export declare const packFrameOf: (m: PackManifest) => PackFrame;
+export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
@@ -852,6 +949,7 @@ export declare const trunc: (x: number) => number;
 export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<UtmPoint, GeoError>;
 export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
+export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
 ```
 
 ## `@miltiadis/domain/det-math`
@@ -955,7 +1053,9 @@ export declare function aHardwareProfile(overrides?: Partial<HardwareProfile>): 
 export declare function aPackLayer(key: PackLayer['key'], overrides?: Partial<PackLayer>): PackLayer;
 export declare function aPackManifest(overrides?: Partial<PackManifest>): PackManifest;
 export declare function checkHasherContract(factory: HasherFactory, vectorsText: string): string[];
+export declare function checkPackCatalogueContract(catalogue: PackCatalogue, held: readonly PackDetail[], sortName: (name: string) => string): Promise<string[]>;
 export declare function checkSettingsContract(settings: Settings): Promise<string[]>;
+export declare function createMemoryPackCatalogue(packs: readonly PackDetail[], sortName: (name: string) => string): PackCatalogue;
 export declare function createMemorySettings(initial?: MemorySettingsInit): Settings;
 export declare function installThrowingMath(): () => void;
 export declare function readSha256Vectors(text: string): {
@@ -963,4 +1063,5 @@ export declare function readSha256Vectors(text: string): {
     readonly problems: readonly string[];
 };
 export declare function seededInts(seed: number): SeededInts;
+export declare function toPackSummary(pack: PackDetail): PackSummary;
 ```

@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { createPackMounts } from '../../packs/mounts.ts';
 import { packShelf, recordingOpen } from '../../packs/pack-folder.testing.ts';
 import { createRegisterChannel } from '../register.ts';
+import type { CatalogueCall } from '../../storage/operations.ts';
 import type { SenderEvent } from '../sender.ts';
 import { registerPackHandlers } from './packs.ts';
 
@@ -18,9 +19,18 @@ function harness(folders: readonly string[]) {
   });
   const mounts = createPackMounts();
   const files = recordingOpen();
+  /** A catalogue that knows where each item lies, and nothing else. */
+  const catalogue = ((op: string, { item }: { item: number }) => {
+    const folder = folders[item - 1];
+    const place = folder === undefined ? null : { folder, damaged: false };
+    return Promise.resolve(op === 'packs.place' ? place : null);
+  }) as unknown as CatalogueCall;
   registerPackHandlers(register, {
-    folders: { folderOf: (item) => Promise.resolve(folders[item - 1] ?? null) },
+    catalogue,
     mounts,
+    chooseFolder: () => Promise.resolve(null),
+    now: () => 0,
+    log: () => undefined,
     open: files.open,
   });
   const replies: unknown[] = [];

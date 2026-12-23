@@ -1,0 +1,85 @@
+/**
+ * The terrain packs over the bridge: the `PackCatalogue` port and the calls that open and close a
+ * pack (M1 plan 2.4, 7.4).
+ *
+ * @remarks
+ * Owns: `createIpcPacks`, the IPC adapter of `PackCatalogue`, held to the same port suite as the
+ * SQL and in-memory adapters, and the typed calls beside it.
+ * Does not own: the port (`@miltiadis/domain`), the channels (`ipc-contract/`) or the catalogue
+ * (main).
+ * Runs in: Electron renderer.
+ *
+ * A failed call of the port is a `DataError` that carries the IPC code, because the port's error
+ * type is `DataError`.
+ */
+import {
+  DataError,
+  err,
+  ok,
+  type ExtentE7,
+  type ItemId,
+  type PackCatalogue,
+  type PackSummary,
+} from '@miltiadis/domain';
+import type { IpcReply } from '../../../ipc-contract/errors.ts';
+import {
+  packsClose,
+  packsGet,
+  packsList,
+  packsOpen,
+  packsOpenFolder,
+  packsRecent,
+} from '../../../ipc-contract/packs.ts';
+import type { Bridge } from '../../../preload/bridge.ts';
+import { receive } from './receive.ts';
+
+/** The pack catalogue, and what only the window asks: recent, open and close. */
+export interface Packs extends PackCatalogue {
+  readonly recent: (limit: number) => Promise<IpcReply<typeof packsRecent>>;
+  readonly open: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
+  readonly openFolder: () => Promise<IpcReply<typeof packsOpenFolder>>;
+  readonly close: (mountId: string) => Promise<IpcReply<typeof packsClose>>;
+}
+
+/** Whether two boxes meet, edges included. */
+function meets(a: ExtentE7, b: ExtentE7): boolean {
+  return (
+    a.minLonE7 <= b.maxLonE7 &&
+    a.maxLonE7 >= b.minLonE7 &&
+    a.minLatE7 <= b.maxLatE7 &&
+    a.maxLatE7 >= b.minLatE7
+  );
+}
+
+/** Makes the packs that talk to main through `bridge`. */
+export function createIpcPacks(bridge: Bridge): Packs {
+  const list: PackCatalogue['list'] = async ({ sort, after, limit }) => {
+    const reply = await receive(packsList, () => bridge.packs.list(sort, after, limit));
+    return reply.ok ? ok(reply.value) : err(new DataError(reply.error.code));
+  };
+
+  return {
+    list,
+    async get(item) {
+      const reply = await receive(packsGet, () => bridge.packs.get(item));
+      return reply.ok ? ok(reply.value) : err(new DataError(reply.error.code));
+    },
+    // The contract has no channel for a box: the list is read by name, which is the port's order,
+    // and filtered here. A library is some tens of packs.
+    async intersecting(extent) {
+      const found: PackSummary[] = [];
+      let after: Parameters<PackCatalogue['list']>[0]['after'];
+      do {
+        const page = await list({ sort: 'name', after, limit: 200 });
+        if (!page.ok) return page;
+        found.push(...page.value.rows.filter((row) => row.extent && meets(row.extent, extent)));
+        after = page.value.next ?? undefined;
+      } while (after !== undefined);
+      return ok(found);
+    },
+    recent: (limit) => receive(packsRecent, () => bridge.packs.recent(limit)),
+    open: (item) => receive(packsOpen, () => bridge.packs.open(item)),
+    openFolder: () => receive(packsOpenFolder, () => bridge.packs.openFolder()),
+    close: (mountId) => receive(packsClose, () => bridge.packs.close(mountId)),
+  };
+}

@@ -1,6 +1,6 @@
 /**
- * The only door to the preload bridge: typed clients for the channels and the `Settings` adapter
- * (M0 plan 7.5; STD-FSD-07).
+ * The only door to the preload bridge: typed clients for the channels, the `Settings` adapter and
+ * the `PackCatalogue` adapter (M0 plan 7.5; M1 plan 2.4; STD-FSD-07).
  *
  * @remarks
  * Owns: the one read of `window.bridge`, and `createApi`, which parses every reply.
@@ -19,6 +19,8 @@ import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import { perfMark } from '../../../ipc-contract/perf.ts';
 import { probeBegin, probeFinish, probeSample } from '../../../ipc-contract/probe.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
+import { createIpcLibrary, type Library } from './library.ts';
+import { createIpcPacks, type Packs } from './packs.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
 
@@ -32,6 +34,8 @@ declare global {
 /** Everything the renderer can ask of main. */
 export interface Api {
   readonly settings: Settings;
+  readonly packs: Packs;
+  readonly library: Library;
   readonly app: { readonly getBuildInfo: () => Promise<IpcReply<typeof getBuildInfo>> };
   readonly perf: {
     readonly mark: (
@@ -58,6 +62,8 @@ export interface Api {
 export function createApi(bridge: Bridge = window.bridge): Api {
   return {
     settings: createIpcSettings(bridge),
+    packs: createIpcPacks(bridge),
+    library: createIpcLibrary(bridge),
     app: {
       getBuildInfo: () => receive(getBuildInfo, () => bridge.app.getBuildInfo()),
     },

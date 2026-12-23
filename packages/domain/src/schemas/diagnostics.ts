@@ -17,11 +17,12 @@
  * the owner.
  *
  * @see docs/plans/M00-foundations.md section 3.5
+ * @see docs/plans/M01-offline-map.md section 3.8
  */
 import * as z from 'zod/mini';
 import { EpochMs } from './primitives.ts';
 
-/** Every event the application may log at M0. */
+/** Every event the application may log. */
 export const DiagnosticEvent = z
   .enum([
     'app.start',
@@ -39,6 +40,12 @@ export const DiagnosticEvent = z
     'graphics.checked',
     'gpu.probed',
     'probe.completed',
+    'library.scanned',
+    'pack.indexed',
+    'pack.hash-mismatch',
+    'pack.opened',
+    'pack.open-failed',
+    'pack.closed',
     'error.uncaught',
   ])
   .check(z.describe('The event name; a closed set.'));
@@ -95,6 +102,18 @@ export const DiagnosticData = {
   }),
   'gpu.probed': z.strictObject({ status: token, reason: none }),
   'probe.completed': z.strictObject({ ms: count }),
+  'library.scanned': z.strictObject({
+    roots: count,
+    scanned: count,
+    indexed: count,
+    problems: count,
+    ms: count,
+  }),
+  'pack.indexed': z.strictObject({ status: token, layers: count, bytes: count }),
+  'pack.hash-mismatch': z.strictObject({ code: token }),
+  'pack.opened': z.strictObject({ layers: count, ms: count }),
+  'pack.open-failed': z.strictObject({ code: token }),
+  'pack.closed': z.strictObject({}),
   'error.uncaught': z.strictObject({
     source: token,
     name: none,

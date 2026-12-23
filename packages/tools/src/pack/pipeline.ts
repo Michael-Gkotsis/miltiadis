@@ -15,14 +15,13 @@ import type { GdalRunner } from './gdal/runner.ts';
 import { basemap } from './steps/basemap.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm, type UtmDem } from './steps/dem-utm.ts';
-import { frame, type FrameGeodesy, type PackFraming } from './steps/frame.ts';
+import { frame, type PackFraming } from './steps/frame.ts';
 import type { VectorArchive } from './steps/pmtiles-archive.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
 
 /** What the pipeline needs besides the configuration. */
 export interface BuildContext {
   readonly runner: GdalRunner;
-  readonly geodesy: FrameGeodesy;
   /** The folder of intermediate files; no part of the pack. */
   readonly workDir: string;
   /** The `.tpack` folder. */
@@ -43,13 +42,13 @@ export async function buildPack(
   config: PackBuildConfig,
   context: BuildContext,
 ): Promise<Result<PackBuild, PackError>> {
-  const { runner, geodesy } = context;
+  const { runner } = context;
   const workDir = resolve(context.workDir);
   const outDir = resolve(context.outDir);
 
   const validated = await validate(config, runner);
   if (!validated.ok) return validated;
-  const framing = frame(config, geodesy);
+  const framing = frame(config);
   if (!framing.ok) return framing;
   for (const folder of [workDir, outDir]) mkdirSync(folder, { recursive: true });
   const dem = await demUtm(config, validated.value, framing.value.frame, runner, workDir);

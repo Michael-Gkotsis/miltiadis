@@ -14,5 +14,15 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.probe.begin`: invoke `probe:begin` with `{}`
 - `bridge.probe.sample`: invoke `probe:sample` with `{ label }`
 - `bridge.probe.finish`: invoke `probe:finish` with `{ rendererPart }`
+- `bridge.packs.list`: invoke `packs:list` with `{ sort, after, limit }`
+- `bridge.packs.get`: invoke `packs:get` with `{ item }`
+- `bridge.packs.recent`: invoke `packs:recent` with `{ limit }`
 - `bridge.packs.open`: invoke `packs:open` with `{ item }`
+- `bridge.packs.openFolder`: invoke `packs:openFolder` with `{}`
 - `bridge.packs.close`: invoke `packs:close` with `{ mountId }`
+- `bridge.library.listRoots`: invoke `library:listRoots` with `{}`
+- `bridge.library.addRoot`: invoke `library:addRoot` with `{}`
+- `bridge.library.removeRoot`: invoke `library:removeRoot` with `{ rootId }`
+- `bridge.library.rescan`: invoke `library:rescan` with `{}`
+- `bridge.library.listProblems`: invoke `library:listProblems` with `{ after, limit }`
+- `bridge.library.onChanged`: listen to `catalogue:changed`

@@ -49,7 +49,7 @@ const codeOf = (status: GeoStatus): GeoError['code'] =>
   status === GeoStatus.Range ? 'geo.range' : 'geo.out-of-zone';
 
 /** The frame that a parsed manifest describes. */
-export const packFrameOf = (m: PackManifest): PackFrame => ({
+export const packFrameOf = (m: Pick<PackManifest, 'frame'>): PackFrame => ({
   ...m.frame,
   utmZone: utmZone(m.frame.utmZone),
 });

@@ -10,13 +10,14 @@ The application settings: one key each, with a typed value. They are stored in t
 | Plan | [M0 plan 3.6](../plans/M00-foundations.md) |
 | Written and read by | The storage adapter in main (M00-T15) and the IPC adapter in the renderer |
 
-## Keys at M0
+## Keys
 
 | Key | Value | Default |
 |---|---|---|
 | `ui.locale` | `en` or `el` | `en` |
 | `dev.overlay.visible` | boolean | `false` |
 | `window.bounds` | `{ x, y, width, height, maximised }`, integers, `width` at least 800 and `height` at least 600 | `{ x: 0, y: 0, width: 1440, height: 900, maximised: true }` |
+| `library.lastPack` | `null`, or `{ uid, contentHash }` of the pack to open at the next start (M1; nothing writes it yet) | `null` |
 
 ## Rules
 

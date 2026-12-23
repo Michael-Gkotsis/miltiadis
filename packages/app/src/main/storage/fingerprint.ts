@@ -23,6 +23,7 @@ import { bindQuery } from './queries/define-query.ts';
 /** The fingerprint a sound file has at each `user_version`. A migration adds its line. */
 export const SCHEMA_FINGERPRINTS: Readonly<Record<number, string>> = {
   1: 'd4ed176c955742b03746b333722605a0caa6ad40a924104c72b61c6e417e4fcc',
+  2: 'c1a0de84202f44b15148110c6890f41d83051892b2377ab634ebab12bc9c8ed1',
 };
 
 /** The fingerprint of the schema in the open database, as lower-case hex. */

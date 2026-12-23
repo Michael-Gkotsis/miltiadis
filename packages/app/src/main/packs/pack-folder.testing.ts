@@ -3,13 +3,22 @@
  * holds it.
  *
  * @remarks
- * Owns: a temporary folder with pack folders in it (a manifest and archives that start as PMTiles
- * version 3 and hold a made-up pattern, no terrain) and an `OpenFile` that keeps every handle, so a
- * test can ask which are still open.
+ * Owns: a temporary folder with pack folders in it (a manifest with the digests of its archives,
+ * which start as PMTiles version 3 and hold a made-up pattern, no terrain) and an `OpenFile` that
+ * keeps every handle, so a test can ask which are still open.
  * Does not own: the manifest builders (`@miltiadis/domain/testing`) or what is under test.
  * Runs in: Node 24 and 26 (tests).
  */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,24 +50,38 @@ export function writeManifest(folder: string, manifest: unknown): void {
 /** A temporary folder for packs; `remove` deletes it. */
 export function packShelf(): {
   readonly root: string;
-  /** A pack of a basemap and an elevation archive under `name`. */
-  pack(name: string, change?: { contentHash?: string; basemapBytes?: number }): PackFolder;
+  /** A pack of a basemap and an elevation archive under `name`, a path below `root`. */
+  pack(
+    name: string,
+    change?: { contentHash?: string; basemapBytes?: number; manifest?: Partial<PackManifest> },
+  ): PackFolder;
   remove(): void;
 } {
   // The native realpath spells a Windows 8.3 short name in full.
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'miltiadis-packs-')));
   return {
     root,
-    pack(name, { contentHash, basemapBytes = ARCHIVE_BYTES } = {}) {
+    pack(name, { contentHash, basemapBytes = ARCHIVE_BYTES, manifest: fields = {} } = {}) {
       const folder = join(root, `${name}.tpack`);
-      mkdirSync(folder);
+      mkdirSync(folder, { recursive: true });
       writeFileSync(join(folder, 'basemap.pmtiles'), anArchive(1));
       // A larger basemap is sparse, so a test of the 8 MiB cap writes a few kilobytes.
       truncateSync(join(folder, 'basemap.pmtiles'), basemapBytes);
       writeFileSync(join(folder, 'elevation.pmtiles'), anArchive(2));
+      const digestOf = (file: string): string =>
+        createHash('sha256')
+          .update(readFileSync(join(folder, file)))
+          .digest('hex');
       const manifest = aPackManifest({
         ...(contentHash === undefined ? {} : { contentHash }),
-        layers: [aPackLayer('basemap', { bytes: basemapBytes }), aPackLayer('elevation')],
+        ...fields,
+        layers: [
+          aPackLayer('basemap', {
+            bytes: basemapBytes,
+            fileSha256: digestOf('basemap.pmtiles'),
+          }),
+          aPackLayer('elevation', { fileSha256: digestOf('elevation.pmtiles') }),
+        ],
       });
       writeManifest(folder, manifest);
       return { folder, manifest };

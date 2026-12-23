@@ -45,8 +45,40 @@ export interface Bridge {
     readonly finish: (rendererPart: unknown) => Promise<unknown>;
   };
   readonly packs: {
+    readonly list: (sort: string, after: unknown, limit: number) => Promise<unknown>;
+    readonly get: (item: number) => Promise<unknown>;
+    readonly recent: (limit: number) => Promise<unknown>;
     readonly open: (item: number) => Promise<unknown>;
+    readonly openFolder: () => Promise<unknown>;
     readonly close: (mountId: string) => Promise<unknown>;
+  };
+  readonly library: {
+    readonly listRoots: () => Promise<unknown>;
+    readonly addRoot: () => Promise<unknown>;
+    readonly removeRoot: (rootId: number) => Promise<unknown>;
+    readonly rescan: () => Promise<unknown>;
+    readonly listProblems: (after: unknown, limit: number) => Promise<unknown>;
+    /** Calls `listener` with the kinds after the catalogue changed; returns the function that stops it. */
+    readonly onChanged: (listener: (kinds: unknown) => void) => () => void;
+  };
+}
+
+/**
+ * Calls `listener` with `pick` of each payload of the event `name`; returns the function that stops
+ * it. The event object stays here.
+ */
+function subscribe<T>(
+  ipc: IpcRendererPort,
+  name: string,
+  pick: (payload: unknown) => T,
+  listener: (value: T) => void,
+): () => void {
+  const forward = (_event: unknown, payload: unknown): void => {
+    listener(pick(payload));
+  };
+  ipc.on(name, forward);
+  return () => {
+    ipc.removeListener(name, forward);
   };
 }
 
@@ -59,17 +91,15 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
     settings: Object.freeze({
       get: (key: string) => ipc.invoke(CHANNEL_NAMES.settingsGet, { key }),
       set: (key: string, value: unknown) => ipc.invoke(CHANNEL_NAMES.settingsSet, { key, value }),
-      onChanged: (listener: (key: string) => void) => {
-        // SAFETY: only main sends this event, with the payload of `settingsChanged`; the event
-        // object stays here, and the renderer's adapter checks the key.
-        const forward = (_event: unknown, payload: unknown): void => {
-          listener((payload as { readonly key: string }).key);
-        };
-        ipc.on(EVENT_NAMES.settingsChanged, forward);
-        return () => {
-          ipc.removeListener(EVENT_NAMES.settingsChanged, forward);
-        };
-      },
+      onChanged: (listener: (key: string) => void) =>
+        // SAFETY: only main sends this event, with the payload of `settingsChanged`; the renderer's
+        // adapter checks the key.
+        subscribe(
+          ipc,
+          EVENT_NAMES.settingsChanged,
+          (payload) => (payload as { readonly key: string }).key,
+          listener,
+        ),
     }),
     perf: Object.freeze({
       mark: (name: string, tMs: number) => ipc.invoke(CHANNEL_NAMES.perfMark, { name, tMs }),
@@ -85,8 +115,30 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
       finish: (rendererPart: unknown) => ipc.invoke(CHANNEL_NAMES.probeFinish, { rendererPart }),
     }),
     packs: Object.freeze({
+      list: (sort: string, after: unknown, limit: number) =>
+        ipc.invoke(CHANNEL_NAMES.packsList, { sort, after, limit }),
+      get: (item: number) => ipc.invoke(CHANNEL_NAMES.packsGet, { item }),
+      recent: (limit: number) => ipc.invoke(CHANNEL_NAMES.packsRecent, { limit }),
       open: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpen, { item }),
+      openFolder: () => ipc.invoke(CHANNEL_NAMES.packsOpenFolder, {}),
       close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
+    }),
+    library: Object.freeze({
+      listRoots: () => ipc.invoke(CHANNEL_NAMES.libraryListRoots, {}),
+      addRoot: () => ipc.invoke(CHANNEL_NAMES.libraryAddRoot, {}),
+      removeRoot: (rootId: number) => ipc.invoke(CHANNEL_NAMES.libraryRemoveRoot, { rootId }),
+      rescan: () => ipc.invoke(CHANNEL_NAMES.libraryRescan, {}),
+      listProblems: (after: unknown, limit: number) =>
+        ipc.invoke(CHANNEL_NAMES.libraryListProblems, { after, limit }),
+      onChanged: (listener: (kinds: unknown) => void) =>
+        // SAFETY: only main sends this event, with the payload of `catalogueChanged`; the
+        // renderer's adapter checks the kinds.
+        subscribe(
+          ipc,
+          EVENT_NAMES.catalogueChanged,
+          (payload) => (payload as { readonly kinds: unknown }).kinds,
+          listener,
+        ),
     }),
   });
 }

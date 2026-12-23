@@ -8,7 +8,6 @@ Projection, references and bearings for the map, the measuring tools and the pac
 - True bearing = grid bearing + convergence. Convergence is positive east of the central meridian in the northern hemisphere.
 - Magnetic bearing = true bearing - declination. Declination is positive east.
 - Bearings, convergence and declination are whole numbers of 2^-32 turns, each kind a brand of its own; the brands are made in `bearing.ts` only.
-
 - Grid millimetres are whole numbers from the south-western corner of a pack's frame, in the zone and hemisphere that the frame names, whatever the true zone of the point is.
 
 ## References
@@ -27,6 +26,7 @@ Projection, references and bearings for the map, the measuring tools and the pac
 | `geodesic.ts` | Length and direction of the shortest line, and the end of a line |
 | `area.ts` | Area and perimeter of a polygon, and whether it crosses itself |
 | `bearing.ts` | The bearing brands, their conversions, whole degrees and mils |
+| `magnetic/` | The magnetic declination by the World Magnetic Model 2025, and its coefficients |
 | `pack-frame.ts` | The frame of a terrain pack: grid millimetres, the box in degrees, the convergence plane and the scale error |
 | `mgrs-grid.ts` | The lines and labels of the MGRS grid over a map view |
 

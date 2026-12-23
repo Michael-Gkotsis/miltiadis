@@ -3,49 +3,31 @@
  * manifest and the WGS 84 box around the rectangle (M1 plan 4.4, 4.9).
  *
  * @remarks
- * Owns: `FrameGeodesy` (what the step takes from `domain`), the frame of an extent and its box.
- * Does not own: zones, the projection, or the convergence fit and the scale error, which are `domain`'s
- * (`geo`); the step is given them.
+ * Owns: the choice of the zone and the rectangle that holds an extent.
+ * Does not own: zones, the projection, the box of a rectangle, the convergence fit and the scale error,
+ * which are `domain`'s (`geo`).
  * Runs in: Node 24 and 26 only.
  *
  * DETERMINISM: the same extent, zone and `domain` give the same integers: points are taken along the
- * edges at fixed positions, and every result is rounded outward. Test: `frame.test.ts`.
+ * edges at fixed positions, and the rectangle is rounded outward. Test: `frame.test.ts`.
  */
-import { DataError, err, ok, type PackManifest, type Result } from '@miltiadis/domain';
+import {
+  DataError,
+  err,
+  frameExtentE7,
+  frameGrid,
+  GeoStatus,
+  ok,
+  type PackManifest,
+  packFrameOf,
+  type Result,
+  tmForward,
+  utmZoneOf,
+} from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
 
 /** The rectangle of a pack in its working zone, as the manifest holds it. */
 export type Frame = PackManifest['frame'];
-
-/**
- * The geodesy of `domain` that the step needs, with the signatures of M1 plan 7.1. A status of 0 is
- * success (`GeoStatus.Ok`).
- */
-export interface FrameGeodesy {
-  /** The UTM zone of a position, with the exceptions of the zone rules. */
-  readonly utmZoneOf: (position: {
-    readonly latDeg: number;
-    readonly lonDeg: number;
-  }) => { readonly ok: true; readonly value: number } | { readonly ok: false };
-  /** UNITS: `out` is [easting m, northing m, convergence rad, point scale]. */
-  readonly tmForward: (
-    lon0Deg: number,
-    south: boolean,
-    latDeg: number,
-    lonDeg: number,
-    out: Float64Array,
-  ) => number;
-  /** UNITS: `out` is [latitude deg, longitude deg, convergence rad, point scale]. */
-  readonly tmInverse: (
-    lon0Deg: number,
-    south: boolean,
-    eastingM: number,
-    northingM: number,
-    out: Float64Array,
-  ) => number;
-  /** The convergence fit and the largest scale error over the frame (M1 plan 4.4). */
-  readonly fitGrid: (frame: Frame) => PackManifest['grid'];
-}
 
 /** What the step makes. */
 export interface PackFraming {
@@ -95,15 +77,12 @@ function invalid(code: string, message: string): Result<never, DataError> {
 }
 
 /** The frame, grid figures and WGS 84 box of the extent of `config`. */
-export function frame(
-  config: PackBuildConfig,
-  geodesy: FrameGeodesy,
-): Result<PackFraming, DataError> {
+export function frame(config: PackBuildConfig): Result<PackFraming, DataError> {
   const { minLon, minLat, maxLon, maxLat } = config.extent;
   const centre = { latDeg: (minLat + maxLat) / 2, lonDeg: (minLon + maxLon) / 2 };
   let zone: number;
   if (config.utmZone === 'auto') {
-    const found = geodesy.utmZoneOf(centre);
+    const found = utmZoneOf(centre);
     if (!found.ok) return invalid('pack.extent-out-of-zone', 'its centre lies in no UTM zone');
     zone = found.value;
   } else {
@@ -126,7 +105,7 @@ export function frame(
     ]),
   ];
   for (const [lat = 0, lon = 0] of corners) {
-    if (geodesy.tmForward(lon0, south, lat, lon, out) !== 0) {
+    if (tmForward(lon0, south, lat, lon, out) !== GeoStatus.Ok) {
       return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
     }
     grid.add(out[0] ?? 0, out[1] ?? 0);
@@ -145,35 +124,11 @@ export function frame(
     return invalid('pack.extent-too-large', 'a side of the pack is over 100 km');
   }
 
-  // The frame back in WGS 84: along a line of constant northing the latitude turns at the central
-  // meridian, whose easting is 500 km.
-  const geodetic = new Bounds();
-  const east = originEastingM + made.widthM;
-  const north = originNorthingM + made.heightM;
-  const edges = [
-    ...positions(originEastingM, east, 500_000).flatMap((e) => [
-      [e, originNorthingM],
-      [e, north],
-    ]),
-    ...positions(originNorthingM, north, 0).flatMap((n) => [
-      [originEastingM, n],
-      [east, n],
-    ]),
-  ];
-  for (const [easting = 0, northing = 0] of edges) {
-    if (geodesy.tmInverse(lon0, south, easting, northing, out) !== 0) {
-      return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
-    }
-    geodetic.add(out[1] ?? 0, out[0] ?? 0);
+  const packFrame = packFrameOf({ frame: made });
+  const extentE7 = frameExtentE7(packFrame);
+  const figures = frameGrid(packFrame);
+  if (!extentE7.ok || !figures.ok) {
+    return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
   }
-  return ok({
-    frame: made,
-    grid: geodesy.fitGrid(made),
-    extentE7: {
-      minLonE7: Math.floor(geodetic.minX * 1e7),
-      minLatE7: Math.floor(geodetic.minY * 1e7),
-      maxLonE7: Math.ceil(geodetic.maxX * 1e7),
-      maxLatE7: Math.ceil(geodetic.maxY * 1e7),
-    },
-  });
+  return ok({ frame: made, grid: figures.value, extentE7: extentE7.value });
 }

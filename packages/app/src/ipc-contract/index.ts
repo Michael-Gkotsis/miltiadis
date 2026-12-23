@@ -12,7 +12,21 @@
  */
 import { getBuildInfo } from './app.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
-import { packsClose, packsOpen } from './packs.ts';
+import {
+  libraryAddRoot,
+  libraryListProblems,
+  libraryListRoots,
+  libraryRemoveRoot,
+  libraryRescan,
+} from './library.ts';
+import {
+  packsClose,
+  packsGet,
+  packsList,
+  packsOpen,
+  packsOpenFolder,
+  packsRecent,
+} from './packs.ts';
 import { perfMark } from './perf.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
 import { settingsGet, settingsSet } from './settings.ts';
@@ -22,15 +36,26 @@ export { defineChannel } from './define-channel.ts';
 export type { IpcError, IpcReply, PackErrorCode } from './errors.ts';
 export { replySchema } from './errors.ts';
 export type { ChannelName } from './names.ts';
+export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
+export { catalogueChanged } from './packs.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
 export {
   diagnosticsExport,
   diagnosticsLog,
   getBuildInfo,
+  libraryAddRoot,
+  libraryListProblems,
+  libraryListRoots,
+  libraryRemoveRoot,
+  libraryRescan,
   packsClose,
+  packsGet,
+  packsList,
   packsOpen,
+  packsOpenFolder,
+  packsRecent,
   perfMark,
   probeBegin,
   probeFinish,
@@ -50,6 +75,15 @@ export const ALL_CHANNELS = [
   probeBegin,
   probeSample,
   probeFinish,
+  packsList,
+  packsGet,
+  packsRecent,
   packsOpen,
+  packsOpenFolder,
   packsClose,
+  libraryListRoots,
+  libraryAddRoot,
+  libraryRemoveRoot,
+  libraryRescan,
+  libraryListProblems,
 ] as const;

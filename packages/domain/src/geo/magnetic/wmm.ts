@@ -21,15 +21,10 @@
  */
 import { InvariantError } from '../../core/errors.ts';
 import { abs, atan2, cos, sin, sqrt } from '../../det-math/index.ts';
+import { type Declination, declinationFromDegrees } from '../bearing.ts';
+import { WGS84 } from '../ellipsoid.ts';
+import { DEGREES_PER_RADIAN, type Geodetic, RADIANS_PER_DEGREE } from '../geodetic.ts';
 import { WMM_COEFFICIENTS, WMM_DEGREE, WMM_EPOCH } from './wmm2025.generated.ts';
-
-const RAD_PER_DEG = 0.017453292519943295;
-const DEG_PER_RAD = 57.29577951308232;
-
-// WGS 84. The coordinate modules of `geo` need the same two numbers.
-const SEMI_MAJOR_M = 6_378_137;
-const FLATTENING = 1 / 298.257223563;
-const ECCENTRICITY_SQUARED = FLATTENING * (2 - FLATTENING);
 
 /** The radius of the sphere to which the coefficients refer, in metres. */
 const REFERENCE_RADIUS_M = 6_371_200;
@@ -66,11 +61,12 @@ interface Site {
 }
 
 function siteOf(latDeg: number, lonDeg: number, heightM: number): Site {
-  const sinGeodetic = sin(latDeg * RAD_PER_DEG);
-  const cosGeodetic = cos(latDeg * RAD_PER_DEG);
-  const normalM = SEMI_MAJOR_M / sqrt(1 - ECCENTRICITY_SQUARED * sinGeodetic * sinGeodetic);
+  const sinGeodetic = sin(latDeg * RADIANS_PER_DEGREE);
+  const cosGeodetic = cos(latDeg * RADIANS_PER_DEGREE);
+  const normalM =
+    WGS84.semiMajorM / sqrt(1 - WGS84.eccentricitySquared * sinGeodetic * sinGeodetic);
   const fromAxisM = (normalM + heightM) * cosGeodetic;
-  const abovePlaneM = (normalM * (1 - ECCENTRICITY_SQUARED) + heightM) * sinGeodetic;
+  const abovePlaneM = (normalM * (1 - WGS84.eccentricitySquared) + heightM) * sinGeodetic;
   const radiusM = sqrt(fromAxisM * fromAxisM + abovePlaneM * abovePlaneM);
   const sinLat = abovePlaneM / radiusM;
   const cosLat = fromAxisM / radiusM;
@@ -79,8 +75,8 @@ function siteOf(latDeg: number, lonDeg: number, heightM: number): Site {
     cosLat,
     sinTilt: sinLat * cosGeodetic - cosLat * sinGeodetic,
     cosTilt: cosLat * cosGeodetic + sinLat * sinGeodetic,
-    sinLon: sin(lonDeg * RAD_PER_DEG),
-    cosLon: cos(lonDeg * RAD_PER_DEG),
+    sinLon: sin(lonDeg * RADIANS_PER_DEGREE),
+    cosLon: cos(lonDeg * RADIANS_PER_DEGREE),
     radiusRatio: REFERENCE_RADIUS_M / radiusM,
   };
 }
@@ -191,12 +187,35 @@ export function declinationDeg(
   const rate = horizontalField(site, 0, 1);
   const squared = field.north * field.north + field.east * field.east;
   return {
-    declinationDeg: atan2(field.east, field.north) * DEG_PER_RAD,
+    declinationDeg: atan2(field.east, field.north) * DEGREES_PER_RADIAN,
     // The derivative of atan2; it has none where the horizontal field is exactly 0.
     annualChangeDeg:
       squared === 0
         ? 0
-        : ((field.north * rate.east - field.east * rate.north) / squared) * DEG_PER_RAD,
+        : ((field.north * rate.east - field.east * rate.north) / squared) * DEGREES_PER_RADIAN,
     outsideValidity: years < 0 || years > VALID_YEARS,
+  };
+}
+
+/** The declination in the units of the bearings. */
+export interface WmmAnswer {
+  readonly declination: Declination;
+  /** The change in one year, east positive. */
+  readonly annualChange: Declination;
+  /** True for a date before 2025.0 or after 2030.0: the value is an extrapolation to warn about. */
+  readonly outsideValidity: boolean;
+}
+
+/**
+ * `declinationDeg` for a position, as the angle that `magneticFromTrue` and `trueFromMagnetic` take.
+ *
+ * @throws InvariantError `geo.range`, as `declinationDeg` does.
+ */
+export function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer {
+  const model = declinationDeg(p.latDeg, p.lonDeg, heightM, decimalYear);
+  return {
+    declination: declinationFromDegrees(model.declinationDeg),
+    annualChange: declinationFromDegrees(model.annualChangeDeg),
+    outsideValidity: model.outsideValidity,
   };
 }

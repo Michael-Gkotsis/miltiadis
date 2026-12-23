@@ -14,6 +14,7 @@
  * @see docs/plans/M00-foundations.md section 3.6
  */
 import * as z from 'zod/mini';
+import { Sha256Hex } from './primitives.ts';
 
 /** The schema of each setting, by key. */
 export const SettingSchemas = {
@@ -32,6 +33,14 @@ export const SettingSchemas = {
       maximised: z.boolean().check(z.describe('Whether the window is maximised.')),
     })
     .check(z.describe('Position and size of the main window.')),
+  'library.lastPack': z
+    .nullable(
+      z.strictObject({
+        uid: z.string().check(z.maxLength(48), z.describe('The `id` of the pack in its manifest.')),
+        contentHash: Sha256Hex.check(z.describe('The content hash of the pack.')),
+      }),
+    )
+    .check(z.describe('The terrain pack that was on the map last, or null.')),
 } as const;
 
 /** The key of a setting. */
@@ -45,4 +54,5 @@ export const SettingDefaults = {
   'ui.locale': 'en',
   'dev.overlay.visible': false,
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
+  'library.lastPack': null,
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

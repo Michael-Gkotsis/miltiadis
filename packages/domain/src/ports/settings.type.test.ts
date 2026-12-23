@@ -13,7 +13,13 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     height: number;
     maximised: boolean;
   }>();
-  expectTypeOf<SettingKey>().toEqualTypeOf<'ui.locale' | 'dev.overlay.visible' | 'window.bounds'>();
+  expectTypeOf<SettingValue<'library.lastPack'>>().toEqualTypeOf<{
+    uid: string;
+    contentHash: string;
+  } | null>();
+  expectTypeOf<SettingKey>().toEqualTypeOf<
+    'ui.locale' | 'dev.overlay.visible' | 'window.bounds' | 'library.lastPack'
+  >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');
   expectTypeOf<ReturnType<Settings['get']>>().toEqualTypeOf<

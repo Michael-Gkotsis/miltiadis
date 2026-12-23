@@ -36,6 +36,12 @@ const SAMPLE: Readonly<Record<DiagnosticEvent, Readonly<Record<string, unknown>>
   'graphics.checked': { graphicsClass: 'hardware', renderer: 'Radeon Vega (radeonsi, LLVM 15)' },
   'gpu.probed': { status: 'unavailable', reason: 'no-adapter' },
   'probe.completed': { ms: 9000 },
+  'library.scanned': { roots: 1, scanned: 2, indexed: 2, problems: 0, ms: 40 },
+  'pack.indexed': { status: 'ok', layers: 2, bytes: 8192 },
+  'pack.hash-mismatch': { code: 'hash' },
+  'pack.opened': { layers: 2, ms: 12 },
+  'pack.open-failed': { code: 'pack.missing' },
+  'pack.closed': {},
   'error.uncaught': { source: 'window-error', name: 'TypeError', place: 'index.js:1:2' },
 };
 
