@@ -32,5 +32,3 @@ jobs:
   offline-build:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/milestone/')
     uses: ./.github/workflows/_offline-build.yml
-    permissions:
-      contents: read

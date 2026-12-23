@@ -22,8 +22,6 @@ jobs:
   # Install, build and package with the network off (M00-T26; M0 plan 11.5).
   offline-build:
     uses: ./.github/workflows/_offline-build.yml
-    permissions:
-      contents: read
 
   # The ci-ratio gate (M00-T25; M0 plan 4.8): the hash rates of this commit against the first parent, in 10
   # alternating pairs, each half run by that checkout's own code. A base without benchmarks is not

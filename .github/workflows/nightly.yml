@@ -28,8 +28,6 @@ jobs:
   # Install, build and package with the network off (M00-T26; M0 plan 11.5).
   offline-build:
     uses: ./.github/workflows/_offline-build.yml
-    permissions:
-      contents: read
 
   # Mutation testing (M00-T25; test-strategy.md Rule 5): the gate on the hot paths and the redundancy report.
   mutation:
