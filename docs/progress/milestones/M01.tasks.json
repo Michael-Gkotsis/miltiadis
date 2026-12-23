@@ -314,8 +314,15 @@
         "M01-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Go-to, Copy MGRS and long press tried in the packaged application",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). The go-to and bearing popovers are not in the mockups: shown to the owner in the demo"
+      ]
     },
     {
       "id": "M01-T19",
@@ -325,8 +332,15 @@
         "M01-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Zone border at 24 E checked by eye on the fixture and the sample pack",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. The grid is drawn on the empty ground too"
+      ]
     },
     {
       "id": "M01-T20",
@@ -337,8 +351,15 @@
         "M01-T18"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Alpha to bravo reads 1000 m, 088 degrees grid, by mouse and by taps",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups"
+      ]
     },
     {
       "id": "M01-T21",
@@ -347,8 +368,15 @@
         "M01-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Right drag turns the map and opens no menu, right click opens it: tried on the merged build",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. MapLibre's own handlers: a right drag also tilts when it moves up or down"
+      ]
     },
     {
       "id": "M01-T22",
