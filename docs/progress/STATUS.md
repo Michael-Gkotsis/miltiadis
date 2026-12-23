@@ -32,6 +32,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
   - The release build accepts `--remote-debugging-port`; the AppImage where unprivileged user namespaces are restricted (`--no-sandbox` or a `deb`)
   - Gates added since T14 to confirm: offline job, licence check, export lists, line floor, 80 % for changed lines of hot paths (the plan gives no number), Node 26 step, `tier` input
   - Decision records 0032 to 0040 are `proposed`
+  - Windows charges a shared memory when it is reserved (WASM-14; measured in CI): by M2's plan the terrain memory class is then one lower on Windows. The probe journey caps its buffers at 4 GiB, not the 512 MiB of plan 10.5 (T22 note)
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)

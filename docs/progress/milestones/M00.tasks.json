@@ -599,7 +599,8 @@
         "No probe.yml: GitHub runs a dispatch only when the workflow file is on the default branch, so it could not run before M0 merges. The quick probe of the diagnostics journey runs on the Linux runner at every push instead; CI prints and uploads its profile, which gives the cloud-VM values.",
         "The dialog follows the approved drawing with one more row (fuses, plan 8) and a corrected privacy line: the export holds versions, the probe report and the log, and no settings. For the owner at stop A.",
         "A development build has no build manifest and cannot run the probe. The WebGPU entry is a placeholder until M00-T24; the second and third start stay null until M00-T28.",
-        "probe:report floors the terrain workers at 1 where knee - 2 gives less (plan 5.2 does not say)."
+        "probe:report floors the terrain workers at 1 where knee - 2 gives less (plan 5.2 does not say).",
+        "23 Dec 2026: the probe said on a real Windows PC that a reserved memory is not charged; spike S-05 said that it is. The probe was wrong: the search for the ceilings came first and left gigabytes that Windows freed between the two readings. The question is now asked first (de54e81). The diagnostics journey holds the answer on Windows and failed on 399e9bd before the fix. For that its buffers are capped at 4 GiB (and 60 % of free memory), not the 512 MiB of plan 10.5; at 1 GiB the fault does not show. Green on both systems: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51303687732"
       ]
     },
     {
