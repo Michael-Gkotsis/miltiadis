@@ -67,7 +67,7 @@ test(
       'a UDP socket to [2001:db8::1]:443, nothing sent',
     ]);
     expect(scanNetLog(log([connect, ['UDP_BYTES_SENT', { byte_count: 20 }]])).findings).toEqual([
-      'a socket to [2001:db8::1]:443',
+      'a socket to [2001:db8::1]:443 (UDP_CONNECT)',
     ]);
 
     // A log that cannot be read in full, or whose names have changed, must not pass.

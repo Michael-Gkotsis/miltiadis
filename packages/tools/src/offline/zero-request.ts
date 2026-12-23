@@ -38,7 +38,7 @@ import { openArtefact } from '../release/artefact.ts';
 import { packagedManifest } from '../release/check-fuses.ts';
 import { startOnce } from '../release/smoke.ts';
 import { writeSpikeRecord } from '../spikes/electron-spike.ts';
-import { scanNetLog } from './netlog-scan.ts';
+import { scanNetLog, traceNetLog } from './netlog-scan.ts';
 
 /** How long the watched session runs after `READY`. */
 const SESSION_MS = 60_000;
@@ -253,6 +253,11 @@ export async function runZeroRequest(
     problems.push(
       ...left.map((finding) => `control: the lock-down let a planted request out: ${finding}`),
     );
+    const addresses = left.flatMap((finding) => /a socket to (\S+)/.exec(finding)?.[1] ?? []);
+    if (addresses.length > 0) {
+      const trace = traceNetLog(readLog(controlLog), addresses).slice(0, 40);
+      output.push(...trace.map((line) => `offline: control: ${line.slice(0, 300)}`));
+    }
     output.push(
       `offline: control: planted requests recorded: ${String(recorded)}, let out: ${String(left.length)}`,
     );

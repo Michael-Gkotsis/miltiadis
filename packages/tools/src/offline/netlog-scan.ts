@@ -124,7 +124,9 @@ export function scanNetLog(text: string): NetLogScan {
         if (typeof address === 'string' && !isLoopback(address)) {
           const silent = name === 'UDP_CONNECT' && !senders.has(event.source?.id);
           findings.add(
-            silent ? `a UDP socket to ${address}, nothing sent` : `a socket to ${address}`,
+            silent
+              ? `a UDP socket to ${address}, nothing sent`
+              : `a socket to ${address} (${name})`,
           );
         }
       }
@@ -146,4 +148,28 @@ export function scanNetLog(text: string): NetLogScan {
     findings.add(`a host resolution (${resolution})`);
   }
   return { events: events.length, findings: [...findings] };
+}
+
+/**
+ * The events of every source that names one of `words`, one line each, to read a finding by.
+ *
+ * @param text - A complete network log.
+ * @param words - Parts of addresses or names, as a finding gives them.
+ */
+export function traceNetLog(text: string, words: readonly string[]): string[] {
+  const { constants, events = [] } = JSON.parse(text) as Log;
+  const names = new Map(
+    Object.entries(constants?.logEventTypes ?? {}).map(([name, number]) => [number, name]),
+  );
+  const named = events.filter((event) => {
+    const params = JSON.stringify(event.params ?? {});
+    return words.some((word) => params.includes(word));
+  });
+  const sources = new Set(named.map((event) => event.source?.id));
+  return events
+    .filter((event) => sources.has(event.source?.id))
+    .map(
+      (event) =>
+        `${String(event.source?.id)} ${names.get(event.type) ?? String(event.type)} ${JSON.stringify(event.params ?? {})}`,
+    );
 }
