@@ -30,7 +30,7 @@ order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
 | `roads` | tracks and paths, casing, bridges, carriageway | `basemap` |
 | `buildings` | buildings | `basemap` |
 | `labels` | road names and places, `name_el` in Greek | `basemap` |
-| `mgrs-grid` | none yet (M01-T19) | |
+| `mgrs-grid` | the grid lines and their values (`widgets/map-canvas`) | GeoJSON |
 | `measure`, `range-rings` | the overlays of `features/measure` | GeoJSON |
 
 `background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
@@ -41,7 +41,7 @@ hillshade would draw along its edge.
 `createGeoJsonOverlay` makes one: a GeoJSON source and layers of one group, which lie at the place
 that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
 `setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
-`setStyle` drops what was only added to the map. Colours and type sizes come from the design tokens.
+`setStyle` drops what was only added to the map. Text is drawn in the one font of the map. Colours and type sizes come from the design tokens.
 
 ## Must not import
 `entities`, `features`, `widgets`, `pages`, `app`, React.

@@ -121,7 +121,7 @@ export type {
   MgrsLineLabel,
   MgrsSquareLabel,
 } from './geo/mgrs-grid.ts';
-export { mgrsGridLines, referenceGridLines } from './geo/mgrs-grid.ts';
+export { gridSpacingM, mgrsGridLines, referenceGridLines } from './geo/mgrs-grid.ts';
 export type { DatumId } from './geo/datum.ts';
 export { datumFromWgs84, wgs84FromDatum } from './geo/datum.ts';
 export type { ReferenceSystem, ReferenceSystemId, SheetGrid, SheetGridId } from './geo/crs.ts';

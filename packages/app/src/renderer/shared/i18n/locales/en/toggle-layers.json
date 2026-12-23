@@ -29,6 +29,7 @@
     "label": "Place names",
     "description": "Places, summits and roads"
   },
+  "mgrsGrid": { "label": "MGRS grid", "description": "100 m to 100 km apart, by zoom" },
   "measure": {
     "label": "Measurements"
   },

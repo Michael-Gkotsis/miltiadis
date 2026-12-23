@@ -1016,6 +1016,7 @@ export declare function gridConvergenceAt(p: Geodetic, zone?: UtmZone): Result<G
 export declare function gridFromGeodetic(grid: SheetGrid, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
 export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
+export declare const gridSpacingM: (view: GridView, zoom: number) => number;
 export declare const imul: (a: number, b: number) => number;
 export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
 export declare const max: (...values: number[]) => number;

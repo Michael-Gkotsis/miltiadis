@@ -28,6 +28,7 @@ const BASE: readonly SwitchedGroup[] = [
   'water',
   'buildings',
   'labels',
+  'mgrs-grid',
 ];
 
 /** The rows of "Overlays": what is drawn over the terrain. */

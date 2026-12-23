@@ -348,6 +348,25 @@ function levelOf(view: GridView, zoom: number): (typeof LEVELS)[number] | undefi
   return LEVELS.find(({ levelM, minZoom }) => zoom >= minZoom && spanM / levelM <= MAX_LINES);
 }
 
+/** The part of a view that UTM covers and its spacing at a zoom, or undefined where no grid fits. */
+function fittingOf(view: GridView, zoom: number) {
+  const isRectangle =
+    view.west < view.east &&
+    view.south < view.north &&
+    abs(view.west) <= 540 &&
+    view.east - view.west <= 360;
+  const inside = { ...view, south: max(view.south, -80), north: min(view.north, 84) };
+  const level = isRectangle && inside.south < inside.north ? levelOf(inside, zoom) : undefined;
+  return level === undefined ? undefined : { inside, level };
+}
+
+/**
+ * The distance between the lines that `mgrsGridLines` draws over a view at a zoom, in metres; 0 when no
+ * grid fits. A caller that keeps a grid draws it again when this changes.
+ */
+export const gridSpacingM = (view: GridView, zoom: number): number =>
+  fittingOf(view, zoom)?.level.levelM ?? 0;
+
 /** The regions of a view for a grid with zones, or the whole view for one with a single central meridian. */
 const regionsIn = (view: GridView, tm: TmGrid, lon0Deg: number | null): readonly Region[] =>
   lon0Deg === null ? regionsOf(view, tm) : [{ ...view, tm, zone: null, lon0Deg }];
@@ -364,14 +383,9 @@ function writeGrid(
   out: MgrsGridBuffers,
 ): MgrsGridCounts {
   const writer = new LineWriter(out);
-  const isRectangle =
-    view.west < view.east &&
-    view.south < view.north &&
-    abs(view.west) <= 540 &&
-    view.east - view.west <= 360;
-  const inside = { ...view, south: max(view.south, -80), north: min(view.north, 84) };
-  const level = isRectangle && inside.south < inside.north ? levelOf(inside, zoom) : undefined;
-  if (level !== undefined) {
+  const fitting = fittingOf(view, zoom);
+  if (fitting !== undefined) {
+    const { inside, level } = fitting;
     for (const region of regionsIn(inside, tm, lon0Deg)) {
       const bounds = boundsOf(region);
       writeLines(region, bounds, 'easting', level, writer, out);
@@ -382,7 +396,7 @@ function writeGrid(
     }
   }
   writer.finish();
-  return { lines: writer.lines, vertices: writer.vertices, levelM: level?.levelM ?? 0 };
+  return { lines: writer.lines, vertices: writer.vertices, levelM: fitting?.level.levelM ?? 0 };
 }
 
 /**

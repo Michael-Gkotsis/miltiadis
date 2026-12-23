@@ -45,5 +45,19 @@ export function MapCanvas({ map }: MapCanvasProps) {
     map.mount(element);
     return publishView(map, element);
   }, [map]);
+  useEffect(() => {
+    const element = region.current;
+    if (map === null || element === null) return undefined;
+    let grid: { stop(): void } | undefined;
+    let isGone = false;
+    // The grid draws with the projections of `domain`: loaded after the shell (entry budget).
+    void import('../model/mgrs-grid-controller.ts').then(({ followGrid }) => {
+      if (!isGone) grid = followGrid(map, element);
+    });
+    return () => {
+      isGone = true;
+      grid?.stop();
+    };
+  }, [map]);
   return <div ref={region} className={styles['region']} role="application" aria-label={label} />;
 }

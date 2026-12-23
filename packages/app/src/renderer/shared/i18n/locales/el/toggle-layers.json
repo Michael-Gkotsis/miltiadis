@@ -29,6 +29,7 @@
     "label": "Τοπωνύμια",
     "description": "Τόποι, κορυφές και δρόμοι"
   },
+  "mgrsGrid": { "label": "Πλέγμα MGRS", "description": "Ανά 100 m έως 100 km, κατά την εστίαση" },
   "measure": {
     "label": "Μετρήσεις"
   },

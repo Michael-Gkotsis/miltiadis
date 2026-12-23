@@ -13,6 +13,7 @@ export type SwitchedGroup =
   | 'roads'
   | 'buildings'
   | 'labels'
+  | 'mgrs-grid'
   | 'measure'
   | 'range-rings';
 
@@ -28,6 +29,7 @@ function useTexts(): Record<SwitchedGroup, { label: string; description?: string
     water: { label: t('water.label'), description: t('water.description') },
     buildings: { label: t('buildings.label') },
     labels: { label: t('labels.label'), description: t('labels.description') },
+    'mgrs-grid': { label: t('mgrsGrid.label'), description: t('mgrsGrid.description') },
     measure: { label: t('measure.label') },
     'range-rings': { label: t('rangeRings.label') },
   };
