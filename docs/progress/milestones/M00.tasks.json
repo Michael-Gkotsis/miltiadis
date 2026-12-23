@@ -683,8 +683,24 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 5577324, 9523a71, 94fa7a2, bb4df4b and 3fdc0b7 pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (22 of 30 steps)'; --group unit 'check: ok (4 of 30 steps)', 'test-budget: ok'",
+        "pnpm spike S-18 (pnpm tools offline <release folder> --netns), Linux: 'control: planted requests recorded: true, let out: 0'; 'session of 60 s: 12 events in the network log, 0 findings, 0 net.blocked'; 'namespace without a network: READY 622, quit'; 'offline: ok: no request seen'",
+        "Windows, CI: 'control: planted requests recorded: true, let out: 0'; 'session of 60 s: 12 events in the network log, 0 findings, 0 net.blocked'; 'audit: 0 blocked of the application, 2 of the control program'; 'offline: ok: no request seen'",
+        "Journeys: the network log of every start scanned, mouse 5 logs and touch 2 logs, 0 findings",
+        "Offline build on CI (job offline build (linux)): installed, built and packaged without a network",
+        "pnpm tools offline --static: a step of pnpm check --group static",
+        "CI green on 3fdc0b7, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51226020553"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; the lock-down of the shell and the fixes of the scan by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "The control start found two ways out below the session's request filter that the application never used: a page's dns-prefetch sent DNS queries, and WebRTC sent datagrams and tried a TCP tunnel. Closed by two switches (host-resolver-rules, proxy-server) and the WebRTC policy; ADR-0037 (proposed).",
+        "Three CI runs failed on the control: Chromium's resolver connects one UDP socket to a public address to ask the system for an IPv6 route, and sends nothing. The scan names it as such and the control accepts only that; in a session it is still a finding.",
+        "No advisory database is vendored (fallback of S-18): cargo deny reads it in the networked weekly job, which runs from main only and so has not run yet; ADR-0036 (proposed).",
+        "New CI: job offline (linux), workflow _offline-build.yml, and the audit step in build (windows). The offline job widens its container (SYS_ADMIN, seccomp and AppArmor off) because unshare --net needs it."
+      ]
     },
     {
       "id": "M00-T27",
@@ -704,8 +720,22 @@
         "M00-T25"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 310ee21 pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (21 of 29 steps)'; --group unit 'check: ok (4 of 29 steps)' (91 tests, 102 of 120 new tests, 'test-budget: ok')",
+        "Spike S-13 on Linux: pass; medians of five rounds to READY: first 602 ms, second 575 ms, third 574 ms, without the code cache 599 ms; 10 cache files, 1,204,727 bytes",
+        "Spike S-13 on Windows, CI: pass; first 557 ms, second 445 ms, third 453 ms, without the code cache 513 ms (CI's Linux runner: 1,079, 1,034, 1,025 and 1,082 ms)",
+        "First start on the cloud machine: phases total 1,030 ms (plan 1,250 ms, budget 3,000 ms), so nothing was tuned",
+        "Node's compile cache for the tools: pnpm tools --help from 1,381 to 944 ms",
+        "CI green on 3fdc0b7, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51226020553"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "The kernel module and the probe workers do not load at start.",
+        "secondMs and thirdMs of the hardware profile stay null: one start cannot measure them; S-13 does, and the runbook runs it on the reference machine.",
+        "The figures of evidence line 3 are from the cloud machine and a tree with uncommitted changes; the committed records of both systems are from CI on 3fdc0b7."
+      ]
     },
     {
       "id": "M00-T29",
