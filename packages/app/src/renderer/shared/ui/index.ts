@@ -31,4 +31,4 @@ export { Toolbar } from './toolbar/toolbar.tsx';
 export type { ToolbarProps } from './toolbar/toolbar.tsx';
 export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
 export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
-export { COLORS } from './tokens.ts';
+export { COLORS, TYPE } from './tokens.ts';

@@ -1,9 +1,16 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
 import { PlanPage } from '@/pages/plan/index.ts';
 import { ErrorBoundary } from '../error-boundary.tsx';
 import type { MapHost as Host } from './host-store.ts';
-import { NoGraphics } from './no-graphics.tsx';
-import { SoftwareWarning } from './software-warning.tsx';
+
+// The messages of a computer without graphics acceleration, loaded only there: they and the
+// components they draw with stay out of the entry chunk.
+const NoGraphics = lazy(() =>
+  import('./no-graphics.tsx').then((loaded) => ({ default: loaded.NoGraphics })),
+);
+const SoftwareWarning = lazy(() =>
+  import('./software-warning.tsx').then((loaded) => ({ default: loaded.SoftwareWarning })),
+);
 
 interface MapHostProps {
   readonly host: Host;
@@ -28,12 +35,16 @@ export function MapHost(props: MapHostProps) {
         pack={pack}
         blocker={
           graphics.kind === 'blocked' ? (
-            <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />
+            <Suspense fallback={null}>
+              <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />
+            </Suspense>
           ) : null
         }
         notice={
           graphics.kind === 'software' && graphics.isWarningShown ? (
-            <SoftwareWarning onDismiss={host.dismissWarning} />
+            <Suspense fallback={null}>
+              <SoftwareWarning onDismiss={host.dismissWarning} />
+            </Suspense>
           ) : null
         }
       />

@@ -1,28 +1,42 @@
 /**
- * The only door to MapLibre: the map adapter (M0 plan 7.8; STD-FSD-07, STD-PAT-06).
+ * The only door to MapLibre and to `pmtiles`: the map adapter (M0 plan 7.8; M1 plan 3.5, 7.2;
+ * STD-FSD-07, STD-PAT-06).
  *
  * @remarks
- * Owns: every import of `maplibre-gl`, its stylesheet and its worker file; the one canvas and its
- * input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom; north stays up).
- * Does not own: how many maps exist or when one is made (`app/map-host`). Callers load this module
- * with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
+ * Owns: every import of `maplibre-gl`, its stylesheet and its worker file, and of `pmtiles`; the one
+ * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
+ * north stays up); the style of the mounted terrain pack and which layer groups it shows.
+ * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
+ * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
+ * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
  * Runs in: Electron renderer. MapLibre draws with one worker of its own, loaded from this origin.
  *
- * SECURITY: the style holds no URL (no glyphs, sprites, tiles or text plugin), so MapLibre asks for
- * nothing. The worker is a file of the application, which `worker-src 'self'` allows.
+ * SECURITY: the style holds no URL of a server (`style/build-style.ts`): every tile is a range of an
+ * archive of the mounted pack, read from this application's own origin. The worker is a file of the
+ * application, which `worker-src 'self'` allows.
  */
-import { Map as MapLibreMap, setWorkerCount, setWorkerUrl } from 'maplibre-gl';
+import {
+  addProtocol,
+  Map as MapLibreMap,
+  removeProtocol,
+  setWorkerCount,
+  setWorkerUrl,
+  type GetResourceResponse,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import type { LayerGroupId } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
+import { createPackProtocol } from './pmtiles/protocol.ts';
+import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import { groupOf } from './style/group.ts';
+import { viewOf, type ViewState } from './view.ts';
 
-/** A style with a background and nothing on it. */
-export interface EmptyStyle {
-  /** A CSS colour from the tokens. */
-  readonly backgroundColor: string;
-}
+export type { BasePack, MapLook } from './style/build-style.ts';
+export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
+export type { ViewState } from './view.ts';
 
-/** What the application does with the map. M1 adds sources and layers. */
+/** What the application does with the map. */
 export interface MapAdapter {
   /** Moves the one canvas into `container`; never creates a second map. */
   mount(container: HTMLElement): void;
@@ -31,7 +45,7 @@ export interface MapAdapter {
   /** Calls `listener` with the time between two frames of one movement; feeds the frame ring. */
   onFrame(listener: (intervalMs: number) => void): () => void;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
-  onMoveEnd(listener: () => void): () => void;
+  onMoveEnd(listener: (view: ViewState) => void): () => void;
   /** The accessible name of the canvas, in the language of the interface. */
   setLabel(label: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
@@ -40,6 +54,16 @@ export interface MapAdapter {
   getCenterE7(): { lonE7: number; latE7: number };
   /** The zoom level times one thousand. */
   getZoomMilli(): number;
+  /**
+   * Shows the terrain of `pack`, or only the ground for `null`, and resolves once that is drawn.
+   *
+   * @remarks
+   * Every new manifest object is an opening: its archives are read with empty caches, and a mount
+   * other than the one on the map is brought into view. Call it before the earlier mount is closed.
+   */
+  setBasePack(pack: BasePack | null): Promise<void>;
+  /** Shows or hides one layer group, of the pack on the map and of every later one. */
+  setGroupVisible(group: LayerGroupId, visible: boolean): void;
   destroy(): void;
 }
 
@@ -52,27 +76,32 @@ export function mapWorkerUrl(): URL {
 }
 
 /** Creates the map in an element of its own, which `mount` then places. */
-export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): MapAdapter {
-  setWorkerUrl(opts.workerUrl.href);
+export function createMapAdapter({
+  workerUrl,
+  look,
+}: {
+  workerUrl: URL;
+  look: MapLook;
+}): MapAdapter {
+  setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
+  const protocol = createPackProtocol();
+  // SAFETY: MapLibre's type has no `null`, which it takes for a picture that does not exist.
+  addProtocol(
+    'pmtiles',
+    (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
+  );
+  const hidden = new Set<LayerGroupId>();
+  let shown: BasePack | null = null;
+  const style = () => buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl });
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
     container: host,
-    style: {
-      version: 8,
-      sources: {},
-      layers: [
-        {
-          id: 'background',
-          type: 'background',
-          paint: { 'background-color': opts.style.backgroundColor },
-        },
-      ],
-    },
+    style: style(),
     center: [0, 0],
     zoom: START_ZOOM,
-    attributionControl: false, // nothing on the map has a source to credit
+    attributionControl: false, // no control on the canvas
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
@@ -84,9 +113,21 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
   let lastFrameMs: number | null = null;
   const firstFrameListeners = new Set<() => void>();
   const frameListeners = new Set<(intervalMs: number) => void>();
-  const moveEndListeners = new Set<() => void>();
+  const moveEndListeners = new Set<(view: ViewState) => void>();
   map.on('moveend', () => {
-    for (const listener of moveEndListeners) listener();
+    if (moveEndListeners.size === 0) return;
+    const view = viewOf(map);
+    for (const listener of moveEndListeners) listener(view);
+  });
+  const show = (id: string, visible: boolean): void => {
+    map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+  };
+  // A group may be switched while a new style loads; the style then has the earlier choice.
+  map.on('style.load', () => {
+    for (const id of map.getLayersOrder()) {
+      const group = groupOf(map.getLayer(id) ?? {});
+      if (group !== undefined) show(id, !hidden.has(group));
+    }
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -137,12 +178,39 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     getZoomMilli() {
       return Math.round(map.getZoom() * 1000);
     },
+    setBasePack(pack) {
+      const isOpening = pack?.manifest !== shown?.manifest || pack?.mountId !== shown?.mountId;
+      const isElsewhere = pack !== null && pack.mountId !== shown?.mountId;
+      shown = pack;
+      if (isOpening) {
+        const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
+        if (pack === null) protocol.clear();
+        else protocol.show(pack.mountId, files);
+      }
+      // A new opening loads every source again; another language only changes the names.
+      map.setStyle(style(), { diff: !isOpening });
+      if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
+      return new Promise((resolve) => {
+        void map.once('idle', () => {
+          resolve();
+        });
+        map.triggerRepaint(); // so that `idle` comes when the style did not change
+      });
+    },
+    setGroupVisible(group, visible) {
+      if (visible) hidden.delete(group);
+      else hidden.add(group);
+      for (const id of map.getLayersOrder()) {
+        if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
+      }
+    },
     destroy() {
       firstFrameListeners.clear();
       frameListeners.clear();
       moveEndListeners.clear();
       map.remove();
       host.remove();
+      removeProtocol('pmtiles');
     },
   };
 }

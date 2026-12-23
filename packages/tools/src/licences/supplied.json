@@ -7,5 +7,9 @@
   "murmurhash-js@1.0.0": {
     "copyright": "Copyright (c) 2011 Gary Court",
     "from": "The section 'License (MIT)' of its README.md."
+  },
+  "pmtiles@4.5.0": {
+    "copyright": "Copyright 2021 Protomaps LLC",
+    "from": "The LICENSE of github.com/protomaps/PMTiles, the repository its package.json points to, has this line and the BSD-3-Clause text."
   }
 }

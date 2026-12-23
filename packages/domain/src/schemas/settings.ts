@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: `SettingSchemas`, the one definition of every setting key and the shape of its value,
- * `SettingDefaults`, and the types `SettingKey` and `SettingValue<K>`.
+ * `SettingDefaults`, the types `SettingKey` and `SettingValue<K>`, and `LAYER_GROUP_IDS`, the layer
+ * groups of the map in their draw order (M1 plan 7.2).
  * Does not own: storage. Settings are rows of the `setting` table, one key each, the value as JSON
  * (M00-T15); the port is `../ports/settings.ts`.
  * Runs in: every runtime. No DOM, no Node imports.
@@ -15,6 +16,24 @@
  */
 import * as z from 'zod/mini';
 import { Sha256Hex } from './primitives.ts';
+
+/** The layer groups of the map, from the bottom of the drawing to the top (M1 plan 7.2). */
+export const LAYER_GROUP_IDS = [
+  'imagery',
+  'landcover',
+  'water',
+  'hillshade',
+  'contours',
+  'roads',
+  'buildings',
+  'labels',
+  'mgrs-grid',
+  'measure',
+  'range-rings',
+] as const;
+
+/** A layer group of the map: what a person shows or hides as one. */
+export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 
 /** The schema of each setting, by key. */
 export const SettingSchemas = {

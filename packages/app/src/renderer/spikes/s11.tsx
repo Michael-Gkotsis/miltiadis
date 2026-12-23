@@ -164,7 +164,7 @@ async function drawsEmptyMap(): Promise<boolean> {
   const { createMapAdapter, mapWorkerUrl } = await import('../shared/map-adapter/index.ts');
   const map = createMapAdapter({
     workerUrl: mapWorkerUrl(),
-    style: { backgroundColor: COLORS.dark['map-ground'] },
+    look: { palette: COLORS.dark, textPx: { large: 13, medium: 12, small: 11, line: 10 } },
   });
   const container = document.getElementById('map');
   if (container === null) return false;

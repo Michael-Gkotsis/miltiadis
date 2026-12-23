@@ -53,8 +53,8 @@ export type {
   PackStatus,
   PackSummary,
 } from './ports/pack-catalogue.ts';
-export { SettingDefaults, SettingSchemas } from './schemas/settings.ts';
-export type { SettingKey, SettingValue } from './schemas/settings.ts';
+export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
+export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
 export { GpuProbe, HardwareProfile } from './schemas/hardware-profile.ts';
 export { BenchResult, BudgetFile, PerfBudget } from './schemas/bench.ts';

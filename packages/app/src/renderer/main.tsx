@@ -19,6 +19,7 @@ import { App } from './app/App.tsx';
 import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
+import { showPack } from './app/map-host/show-pack.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createPackStore } from './entities/terrain-pack/index.ts';
 import { createApi } from './shared/api/index.ts';
@@ -58,7 +59,11 @@ const host = createMapHost({
     report.graphicsChecked(graphicsClass, (graphics.strict ?? graphics.lenient)?.renderer ?? '');
     return graphicsClass;
   },
-  loadMap: () => loadMap(api.perf, stats, gpu.ensureWhenIdle),
+  loadMap: async () => {
+    const map = await loadMap(api.perf, stats, gpu.ensureWhenIdle);
+    showPack(map, packs, i18n);
+    return map;
+  },
   reportFailure: (error) => {
     report.error('map-load', error);
   },

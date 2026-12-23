@@ -23,7 +23,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - A page that shows a base component holds `<template id="react-aria-pressable-style">` in its head; without it React Aria adds a `<style>` element, which the policy refuses.
 - Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
-- Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre, workers and SQLite. FSD only inside `src/renderer/` (`pnpm check` runs Steiger on it); an import of another slice or layer is written `@/...`, one inside a slice is relative. No network request of any kind.
+- Main, preload, renderer and workers are separate projects. One door each for the bridge, MapLibre with `pmtiles`, workers and SQLite. FSD only inside `src/renderer/` (`pnpm check` runs Steiger on it); an import of another slice or layer is written `@/...`, one inside a slice is relative. No network request of any kind.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means

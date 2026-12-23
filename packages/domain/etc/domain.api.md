@@ -559,6 +559,20 @@ export declare class InvariantError extends CodedError {
     readonly name: string;
 }
 export type ItemId = number;
+export declare const LAYER_GROUP_IDS: readonly [
+    'imagery',
+    'landcover',
+    'water',
+    'hillshade',
+    'contours',
+    'roads',
+    'buildings',
+    'labels',
+    'mgrs-grid',
+    'measure',
+    'range-rings'
+];
+export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
 export type MagneticBearing = Brand<number, 'MagneticBearing'>;
 export interface MgrsCell {

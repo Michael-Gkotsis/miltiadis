@@ -42,6 +42,9 @@ const normalise = (text: string): string =>
 
 const read = (...path: string[]): string => normalise(readFileSync(join(...path), 'utf8'));
 
+/** The licences whose standard text may stand in for a licence file that a package lacks. */
+const SUPPLIABLE: readonly string[] = ['BSD-3-Clause', 'MIT'];
+
 const standardText = (name: string): string =>
   normalise(readFileSync(new URL(`texts/${name}.txt`, import.meta.url), 'utf8'));
 
@@ -72,7 +75,7 @@ function packageComponent(
   }
   if (texts.length === 0) {
     const copyright = supplied[`${name}@${version}`]?.copyright;
-    if (copyright === undefined || licence !== 'MIT') {
+    if (copyright === undefined || !SUPPLIABLE.includes(licence)) {
       problems.push(
         `${name}@${version}: no licence file; supplied.json needs its copyright line (and texts/ the text of ${licence})`,
       );
