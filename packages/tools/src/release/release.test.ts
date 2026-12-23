@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { archiveProblems, type ArchiveEntry } from './archive.ts';
+import { withNsisChecksum } from './cross-windows.ts';
 import { fuseTable } from './fuses.ts';
 
 test(
@@ -57,5 +58,21 @@ test(
       expect(archiveProblems([...BUILT, stray]), stray.path).toHaveLength(1);
     }
     expect(archiveProblems(BUILT.filter((e) => !e.path.endsWith('kernels.wasm')))).toHaveLength(1);
+  },
+);
+
+test(
+  'an uninstaller carries the checksum that its own integrity check expects',
+  { tags: ['format'] },
+  () => {
+    // The published CRC-32 check value: 0xcbf43926 for "123456789". NSIS leaves out the first 512 bytes.
+    const program = Buffer.concat([
+      Buffer.alloc(512, 7),
+      Buffer.from('123456789'),
+      Buffer.alloc(4),
+    ]);
+    const out = Buffer.from(withNsisChecksum(program));
+    expect(out.subarray(-4).toString('hex')).toBe('2639f4cb');
+    expect(out.subarray(0, -4)).toEqual(program.subarray(0, -4));
   },
 );

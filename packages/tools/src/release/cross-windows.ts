@@ -101,8 +101,9 @@ export function withNsisChecksum(program: Uint8Array): Uint8Array {
  * @remarks
  * NSIS writes an uninstaller only when an installer runs, so electron-builder runs a small one under
  * Wine and builds the real one with the result. On macOS it reads the uninstaller out of the file
- * instead; this takes the same function on Linux and corrects its checksum. The Wine that electron-builder 26.18 offers for Linux
- * has no Windows libraries and cannot start. Wine has no other use in a build without an MSI.
+ * instead; this takes the same function on Linux and corrects its checksum. The Wine that
+ * electron-builder 26.18 offers for Linux has no Windows libraries and cannot start. Wine has no other
+ * use in a build without an MSI.
  */
 export function readUninstallerWithoutWine(): void {
   const from = createRequire(createRequire(import.meta.url).resolve('electron-builder'));

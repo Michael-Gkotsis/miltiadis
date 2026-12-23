@@ -124,6 +124,11 @@ pnpm tools probe:report <path to hardware-profile.json> --out /tmp/miltiadis-rep
 
 **Your part:** agree the table, or say what must change before M1 and M2 start.
 
+## Afterwards: remove it again (optional)
+
+Windows, setup file: Settings, Apps, Miltiadis, Uninstall. Its folder and both shortcuts go. The zip and
+the AppImage: delete the file or folder. Your settings and logs stay in the data folder until you delete it.
+
 ## Still open
 
 - The benchmark run on the laptop is not done. You moved it into M1; it is due before M1 closes.

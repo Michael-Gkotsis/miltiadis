@@ -90,7 +90,12 @@ case "${1:-}" in
   advisories)
     check
     say "workspace"
-    (cd "$root" && PATH="$bin:$PATH" cargo deny --locked check advisories)
+    # From a copy without .cargo/: with crates.io replaced by vendor/cargo, cargo-deny finds no index and
+    # only warns that it could not look for yanked crates.
+    dir="$(mktemp -d)"
+    cp -r "$root/Cargo.toml" "$root/Cargo.lock" "$root/deny.toml" "$root/crates" "$dir/"
+    (cd "$dir" && RUSTUP_TOOLCHAIN="$want_rust" PATH="$bin:$PATH" cargo deny --locked check advisories)
+    rm -r "$dir"
     for pin in "${pins[@]}"; do
       tool="${pin% *}"
       say "the lockfile of cargo-$tool (ci/tools/cargo-$tool)"

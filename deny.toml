@@ -14,8 +14,8 @@ targets = []
 all-features = true
 
 [advisories]
-# RustSec, read from the network by the weekly job. S-18 (M00-T26) adds the vendored database that
-# lets `pnpm check` run this offline. Vulnerabilities, unsound and notice advisories always fail.
+# RustSec and the registry, read from the network by `pnpm check:full` (`ci/cargo-tools.sh advisories`,
+# ADR-0036 and ADR-0043); `pnpm check` runs offline and skips this part. Vulnerabilities, unsound and notice advisories always fail.
 unmaintained = "all"
 yanked = "deny"
 ignore = []

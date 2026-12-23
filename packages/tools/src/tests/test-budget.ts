@@ -30,6 +30,8 @@ interface LayerBudget {
   readonly count: number;
   /** The time of one test. */
   readonly testMs: number;
+  /** Path endings of the tests with a time of their own, and that time. */
+  readonly longer?: Readonly<Record<string, number>>;
   /** The total of the layer on the pull-request tier. */
   readonly seconds: number;
   /** Path endings of the layer's test files. */
@@ -77,6 +79,10 @@ const layerOf = (budget: TestBudget, { file, layer }: TestRun): string =>
   )?.[0] ??
   'unit';
 
+/** The time that one test of `file` may take. */
+const timeOf = ({ testMs, longer = {} }: LayerBudget, file: string): number =>
+  Object.entries(longer).find(([end]) => file.endsWith(end))?.[1] ?? testMs;
+
 /** What the suite comes to: the lines to print, and what is over its ceiling. */
 export function judgeSuite(
   budget: TestBudget,
@@ -103,9 +109,9 @@ export function judgeSuite(
     limit(`${name} tests`, own.length, layer.count);
     limit(`${name} total`, seconds, layer.seconds, ' s');
     for (const { file, title, ms, isSlow } of own) {
-      if (ms !== null && ms > layer.testMs && !isSlow) {
+      if (ms !== null && ms > timeOf(layer, file) && !isSlow) {
         slow.push(
-          `${String(Math.round(ms))} ms, ${name} limit ${String(layer.testMs)} ms: ${file}: ${title}`,
+          `${String(Math.round(ms))} ms, ${name} limit ${String(timeOf(layer, file))} ms: ${file}: ${title}`,
         );
       }
     }
@@ -214,9 +220,16 @@ export function runTestBudget(
     const runs = files.flatMap((file) => journeyRuns(json(resolve(file))));
     const seconds = Math.round(runs.reduce((sum, { ms }) => sum + (ms ?? 0), 0) / 1000);
     const ceiling = budget.layers['journey']?.seconds ?? 0;
+    const { slow } = judgeSuite(budget, runs);
     const line = `test-budget: ${String(runs.length)} journey runs, ${String(seconds)} s of ${String(ceiling)} s`;
     const isOver = runs.length === 0 || seconds > ceiling;
-    return { output: [isOver ? `${line}: FAILED` : `${line}: ok`], status: isOver ? 1 : 0 };
+    return {
+      output: [
+        ...slow.map((note) => `note: over the time of one test: ${note}`),
+        isOver ? `${line}: FAILED` : `${line}: ok`,
+      ],
+      status: isOver ? 1 : 0,
+    };
   }
   if (files.length > 0 || (flag !== undefined && flag !== '--slowest')) throw new Error(USAGE);
   const tests = [...vitestRuns(root), ...lintRules(root), ...listedJourneys(root)];

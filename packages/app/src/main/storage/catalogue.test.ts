@@ -56,9 +56,10 @@ function randomBytes(seed: number): Uint8Array {
   return Uint8Array.from({ length: 8192 }, () => next.below(256));
 }
 
+// slow: it writes a real database file twice, and waits for the disk.
 test(
   'a new catalogue is migrated, checked and marked as ours, and a second open changes nothing',
-  { tags: ['format'] },
+  { tags: ['format', 'slow'] },
   () => {
     const options = setUp();
     // A folder and an empty file that someone made with wider rights are narrowed.

@@ -7,8 +7,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: milestone/m0
 - Last task done: M00-T30 (thirteen spikes retired, demo, changelog), Stop A approved by Michael on 23 Dec 2026, and the hosted CI removed (ADR-0043)
 - Next: `pnpm check:full` on the final commit, the independent review, the pull request and its merge, then M00-Close: Michael tries the builds and approves M0. In the thread "Finish building M0 foundations"
-- Reviews of 23 Dec 2026: before Stop A, READY FOR OWNER REVIEW on 92b34e2; after T30 (a5cd79a) no fault in the code, three open points, all since closed or with the owner
-- Net test count of M0 (Rule 5): unit 78, property 2, contract 11, lint 11 = 102 of 120; journeys 3 of 3; platform canaries 8 of 8
+- Reviews of 23 Dec 2026: READY FOR OWNER REVIEW on 92b34e2 (before Stop A) and on b6e7267 (after T30 and the CI removal), 0 failures; its notes are closed except the edit hook below
+- Net test count of M0 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - Waiting for the owner: M00-Close; nothing else. **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
@@ -32,7 +32,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
   - M2: Windows charges a shared memory when it is reserved (WASM-14), so the terrain memory class is one lower there
   - M8: decide on the speed targets that the laptop is estimated to miss (500 runs: about 16 minutes against 5)
   - Before the first release: refuse `--remote-debugging-port`; settle or replace the installer parts without a stated licence (WinShell, SpiderBanner, nsProcess, UAC) and the LGPL ones (`packages/tools/src/licences/installer-parts.json`)
-- For M00-Close: M00-X02 (touch journeys never ran on Windows) and M00-X09 (laptop benchmarks, postponed into M1 by Michael) are not met; asked by card: more time for `diagnostics.journey` (39 s, limit 30) and canary S-18 (68 s, limit 60), whose measuring times the plan sets
+- For M00-Close: M00-X02 (touch journeys never ran on Windows) and M00-X09 (laptop benchmarks, postponed into M1 by Michael) are not met. `.claude/hooks/guard-edits.mjs` still guards the deleted workflows and not `ci/check.mjs` and `ci/full-check.sh`
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
@@ -45,7 +45,6 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 10 Dec 2026: M0 end-to-end = 3 journeys (startup, map-input, diagnostics), the 5 earlier specs merged with every assertion kept (Michael's card; M0 plan 10.5)
 - 10 Dec 2026: Gate 0 answers in docs/plans/00-shared-decisions.md 2.9 (machine, graphics, systems, contrast fixes)
 - 10 Dec 2026: foundation review applied ("apply all with defaults"): shared decisions 2.10, 2.11 and section 6; M0 plan amended (CI design 11.6, names, React Aria, tokens T31, fonts, probe loops, stop A); kit fixed (Stop hook, edit guard, permissions, `Mxx-Close` owner stops, root AGENTS.md)
-- 11 Dec 2026 (Michael): CI produces a Linux build on every run (app from T13, installer from T17), not only on the full tier
 - 11 Dec 2026 (Michael): every dependency, action, crate, image and tool is checked for compromise before use (docs/security/supply-chain.md); results go in the task evidence
 - 11 Dec 2026 (Michael, card): the ChainDrop incident entry blocks the exact compromised @cacheable versions, not the whole scope
 - 11 Dec 2026 (Michael, card): T10 split. The cargo workspace lands now; cargo-deny 0.22.3 and cargo-about 0.9.3 are added about 16 Dec, when serde_json 1.0.157 and serde 1.0.230 are 7 days old (their locked sets carry serde_json 1.0.154 with RUSTSEC-2026-0649/0650/0659 and a yanked serde 1.0.229)
@@ -56,5 +55,6 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only
 - 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
 - 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
-- 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run
+- 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
+- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); no other test gets more time
 - (one line each, with the ADR number)

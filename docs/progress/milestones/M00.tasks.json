@@ -812,17 +812,17 @@
       "evidence": [
         "Commits a5cd79a (spikes retired, demo, changelog), 623ec3e (hosted CI removed, Windows builds made on Linux)",
         "`pnpm check:full` on 623ec3e: 'ok' for package 46 s, journeys 109 s, canaries 41 s, offline 70 s, second-node 7 s, mutation 182 s, ratio 33 s, supply-chain 17 s, offline-build 91 s, windows 364 s; check: 30 of 30 steps on the same tree",
-        "Net test count (Rule 5): unit 78, property 2, contract 11, lint 11 = 102 of 120 allowed; journeys 3 of 3; platform canaries 8 of 8; golden and component 0",
+        "Net test count (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120 allowed; journeys 3 of 3; platform canaries 8 of 8; golden and component 0",
         "Redundancy (`pnpm tools mutation`): 81.2 % on the hot path of domain, target 80 %; no two tests cover the same mutants; nine tests of domain cover no mutant and stay, because they hold formats, contracts and published answers, not mutated code",
-        "Slowest tests: probe loops 1376 ms, kernel threads 1134 ms, digest parity 955 ms, checksum parity 500 ms; each is within its layer's limit or tagged slow with a reason",
+        "The 20 slowest tests (`pnpm tools test-budget --slowest`): 1574 ms probe-loops.test.ts, 926 ms kernel-threads.test.ts, 842 ms sha256.parity.test.ts, 513 ms checksum.parity.test.ts, 501 ms diagnostics.test.ts, 264 ms sha256-node.test.ts, 262 ms load.test.ts, 205 ms self-test.test.ts, 190 ms sha256-wasm.test.ts, 178 ms static-checks.test.ts, 162 ms sha256.test.ts, 130 ms i18n.test.ts, 91 ms stats.test.ts, 86 ms hardware-probe.test.ts, 71 ms catalogue.test.ts, 65 ms memory-plan.test.ts, 61 ms i18n.test.ts, 56 ms glyph-coverage.test.ts, 43 ms catalogue.test.ts, 38 ms handler.test.ts",
         "Flake log: no part of this full check needed a second run; in CI run 51383159754 the job offline (linux) hung in a download and was cancelled, no test failed",
         "docs/demos/M0-demo.md, CHANGELOG.md; ADR-0041 (what the retired spikes found), ADR-0042 (pins since T10), ADR-0043 (no hosted CI)"
       ],
       "notes": [
         "Written by claude-sonnet-5-6; the Windows build on Linux by claude-opus-5-6, which reviewed all of it.",
         "The removal of the hosted CI is in commit 623ec3e, whose message names only Stop A: the commit meant for it was refused by commitlint, and pushed history is not rewritten.",
-        "Over the per-run limits of tests/budget.json: diagnostics.journey 39 s against 30 s, canary S-18 68 s against 60 s. Plan 10.5 and 10.6 set their measuring times. Asked the owner on 23 Dec 2026.",
-        "Installer trial under Wine 9.0 by hand: `/S` installs every file of win-unpacked and both shortcuts, the uninstaller removes all of it. The window does not draw there; the owner tries the build on Windows."
+        "Over the per-run limits of tests/budget.json: diagnostics.journey 39 s against 30 s, canary S-18 68 s against 60 s. Plan 10.5 and 10.6 set their measuring times. The owner allowed these two only, 60 s and 75 s (card, 23 Dec 2026, 18:19 UTC); `longer` in tests/budget.json.",
+        "The owner tried the Windows builds of 623ec3e on their Windows PC: \"The installer and the portable worked\" (23 Dec 2026, 18:21 UTC). Before that, by hand under Ubuntu's Wine 9.0, `/S` installed every file of win-unpacked and both shortcuts and the uninstaller removed them; that needs a prefix without the WindowsPowerShell folders (system32 and syswow64), or the installer takes Wine's stub for a running application and exits 2."
       ]
     },
     {
@@ -875,7 +875,7 @@
       "text": "`pnpm check` is green on Windows and Linux: format, both compilers, ESLint with every fixture failing as intended, Steiger, Clippy, `cargo deny`, kernel build and module checks, native and Vitest suites, documentation checks, licence report, counter gates.",
       "passes": true,
       "evidence": [
-        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part check: 'check: ok (30 steps)' in its three groups (static 21, unit 5 with 'Tests 91 passed (91)', gates 4)",
+        "Linux: `pnpm check` on the tree of 623ec3e and on b6e7267, 23 Dec 2026: 'check: ok (30 of 30 steps)'; its three groups (static 21, unit 5 with 'Tests 91 passed (91)', gates 4)",
         "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, jobs static (windows) and build (windows): 'check: ok (21 of 31 steps)', 'check: ok (5 of 31 steps)', gates green; cargo deny runs on Linux only by the owner's choice of 11 Dec 2026"
       ],
       "notes": [
