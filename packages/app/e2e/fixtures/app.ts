@@ -32,6 +32,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import type { Bridge } from '../../src/preload/bridge.ts';
 import { launchLoaded } from './attach.ts';
 import { e2eExecutable } from './artefact.ts';
 import { createTouch, type Touch } from './touch.ts';
@@ -100,6 +101,21 @@ async function settled(page: Page): Promise<void> {
   await expect(page.locator('[data-zoom-milli]').or(page.getByRole('alert'))).toBeVisible({
     timeout: START_MS,
   });
+}
+
+/**
+ * Waits for the kernel self-test of an overlay that is shown from the start: a reload would abort its
+ * fetch, which the application then rightly reports as an error.
+ */
+async function overlayDone(page: Page): Promise<void> {
+  const setting = await page.evaluate(() =>
+    // SAFETY: the preload puts the bridge on every page of the application.
+    (window as unknown as { bridge: Bridge }).bridge.settings.get('dev.overlay.visible'),
+  );
+  if (JSON.stringify(setting) !== JSON.stringify({ ok: true, value: { value: true } })) return;
+  await expect(page.getByRole('region', { name: 'Performance overlay' })).toContainText(
+    /self-test (pass|fail)/,
+  );
 }
 
 /** Policy violations of the current document, those from before this call included. */
@@ -174,6 +190,7 @@ async function start(
   await settled(page);
   for (const message of await page.consoleMessages({ filter: 'all' })) note(message);
   const firstViolations = await reported(page);
+  await overlayDone(page);
   await page.reload();
   await settled(page);
 
