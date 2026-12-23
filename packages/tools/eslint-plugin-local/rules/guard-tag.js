@@ -4,7 +4,7 @@
  * @remarks
  * Owns: test-strategy.md Rule 1 (change C1). A `test` or `it` call (also `.skip`, `.only`, `.each`,
  * `.concurrent` and the Playwright forms) must carry exactly one guard tag from `guard-tags.json`:
- * `hot:<id>`, `format`, `security`, `determinism`, `exit:<Mxx-n>`, `regression:<issue>` or `journey`.
+ * `hot:<id>`, `format`, `security`, `determinism`, `exit:<Mxx-Xnn>`, `regression:<issue>` or `journey`.
  * A tag comes from the options object (`{ tags: [...] }` for Vitest, `{ tag: [...] }` for Playwright),
  * from a tagged enclosing `describe`, and, in `e2e` files, from `@name` words in the title. The modifier tags
  * `slow` and `touch` may accompany it. An unknown tag, a tag that is not a literal and a
@@ -137,7 +137,7 @@ export const rule = {
     schema: [],
     messages: {
       noGuard:
-        'A test carries exactly one guard tag: hot:<id>, format, security, determinism, exit:<Mxx-n>, regression:<issue> or journey (test-strategy.md Rule 1).',
+        'A test carries exactly one guard tag: hot:<id>, format, security, determinism, exit:<Mxx-Xnn>, regression:<issue> or journey (test-strategy.md Rule 1).',
       manyGuards: 'A test carries exactly one guard tag, not {{count}} ({{tags}}).',
       unknownTag: 'The tag `{{tag}}` is not in packages/tools/eslint-plugin-local/guard-tags.json.',
       dynamicTags:

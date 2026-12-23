@@ -304,8 +304,9 @@ const steps = [
   },
   // Spike S-08 on Node worker threads (M00-T12; M0 plan 10.4, risk R-03): 3 threads x 10,000 stack
   // probes at depth 24 on private stacks, and the shared-stack control run; about 3 s. In the `unit`
-  // group, after the kernel build, so both systems run it; it prints the spike-report record. After M0
-  // it becomes a platform canary (test-strategy C7, M00-T30).
+  // group, after the kernel build, so both systems run it; it prints the spike-report record. It is the
+  // Node half of platform canary S-08 and stays in every check: a kernel change can break private
+  // stacks (test-strategy C7, ADR-0041).
   {
     name: 'spike S-08 (private Wasm stacks on Node worker threads)',
     group: 'unit',

@@ -1,5 +1,5 @@
 /**
- * Playwright configuration of the end-to-end suite and the spikes (M0 plan 10.5;
+ * Playwright configuration of the end-to-end suite (M0 plan 10.5;
  * `test-strategy.md` sections 3 and 5).
  *
  * @remarks
@@ -9,19 +9,13 @@
  * under Xvfb when there is none).
  * Runs in: Node 24 (Playwright's runner).
  *
- * No retries: a journey that fails once is a failure. The `spikes` project exists only when the spike
- * launcher (`pnpm spike S-06`, `S-15`, `pnpm test:spikes`) asks for a record, and the `bench` project
- * only when `pnpm bench` asks for figures, so `pnpm test:e2e` runs neither.
+ * No retries: a journey that fails once is a failure. The `bench` project exists only when
+ * `pnpm bench` asks for figures, so `pnpm test:e2e` does not run it.
  */
 import { defineConfig } from '@playwright/test';
 import type { InputMode } from './fixtures/app.ts';
 
 const JOURNEYS = '**/*.journey.ts';
-const spikes =
-  process.env['MILTIADIS_SPIKE_OUT'] === undefined
-    ? []
-    : [{ name: 'spikes', testMatch: '**/spikes/*.spike.ts' }];
-
 const bench =
   process.env['MILTIADIS_BENCH_OUT'] === undefined
     ? []
@@ -47,7 +41,6 @@ export default defineConfig<{ input: InputMode }>({
   projects: [
     { name: 'mouse', testMatch: JOURNEYS, use: { input: 'mouse' } },
     { name: 'touch', testMatch: JOURNEYS, use: { input: 'touch' } },
-    ...spikes,
     ...bench,
   ],
 });

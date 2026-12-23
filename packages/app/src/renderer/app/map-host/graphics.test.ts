@@ -13,7 +13,7 @@ describe('the graphics check of the shell', () => {
   // The names are those of M0 plan 4.10.
   test(
     'calls a graphics adapter hardware only when the strict context gives a real renderer',
-    { tags: ['exit:M00-7'] },
+    { tags: ['exit:M00-X07'] },
     () => {
       const rows: readonly (readonly [GraphicsReport, string])[] = [
         [{ strict: gpu, lenient: gpu }, 'hardware'],
@@ -31,7 +31,7 @@ describe('the graphics check of the shell', () => {
 
   test(
     'leaves blocked only through a new check and lets only a shown warning be dismissed',
-    { tags: ['exit:M00-7'] },
+    { tags: ['exit:M00-X07'] },
     () => {
       const ok: GraphicsState = { kind: 'ok' };
       const shown: GraphicsState = { kind: 'software', isWarningShown: true };

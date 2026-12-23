@@ -4,7 +4,7 @@
  * @remarks
  * Owns: pressing, keys, and the focus-trap and focus-restore checks.
  * Does not own: the page or the pass criterion (`s11.tsx`), or measuring the targets
- * (`measure-targets.ts`).
+ * (`../shared/lib/measure-targets.ts`).
  * Runs in: Electron renderer.
  *
  * The events are made by script, which React Aria handles as it handles a person's: it moves focus

@@ -12,9 +12,11 @@ import {
   stackTop,
 } from './memory-plan.ts';
 
+// `slow` (test-strategy Rule 4): about 60 ms in a whole run against the 50 ms cap of a unit test; it
+// makes the 8 MiB memory and writes its 2 MiB test region.
 test(
   'the memory plan generated from abi.json is the layout of plan 3.8, and createSpikeMemory writes its header and test region',
-  { tags: ['format'] },
+  { tags: ['format', 'slow'] },
   () => {
     // Expected values: the M0 plan 3.8 tables and arithmetic, and the first words of the test region
     // from plan 10.3 (computed there by an independent script).

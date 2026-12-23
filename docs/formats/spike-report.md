@@ -18,6 +18,7 @@ The result of the M0 spikes on one system: for each spike its outcome against th
 - `measured` holds numbers, booleans and short strings by name; `note` is at most 400 characters.
 - `runtime` has the same shape as the `runtime` of the [hardware profile](hardware-profile.md).
 - Text form: UTF-8 without a byte-order mark, LF line ends, keys in sorted order.
+- After M0 only the platform canaries ([ADR-0041](../decisions/0041-answers-of-the-spikes-deleted-after-m0.md)) write records. A run replaces the record of its own canary, keeps the others and sets `commit` and `runtime` to its own. The two committed files are the history of M0, so those changes are not committed.
 
 ## Fields
 

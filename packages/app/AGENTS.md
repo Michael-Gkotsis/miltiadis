@@ -4,7 +4,7 @@ The Electron application: main, preload, renderer, workers and the utility proce
 Runs in: Electron main, preload, renderer, Web Workers and the utility process, each its own project.
 
 ## Commands (run from the repository root)
-- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Spikes: `pnpm spike <id>` (S-01 to S-06, S-08 to S-12, S-14, S-15, S-17; S-08 with `--web`), or all of them by `pnpm test:spikes` (the launcher needs a display; it uses `xvfb-run` when there is none). S-15 needs `pnpm package:e2e` first.
+- Tests: `pnpm --filter @miltiadis/app test`. Build: `pnpm build`. Platform canaries (ADR-0041): `pnpm spike <id>` (S-01, S-02, S-04, S-08, S-11, S-12, S-17; S-08 with `--web`), or all of them by `pnpm test:spikes` (the launcher needs a display; it uses `xvfb-run` when there is none). CI runs them on the full tier, S-04 on every tier. A change to Electron, Node or Rust runs them all.
 - Package: `pnpm package [--installer]`, then `pnpm tools release:check-fuses <artefact>` and `release:smoke <artefact>`.
 - End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`. `MILTIADIS_E2E_APP` names another unpacked end-to-end folder; `--trace=on` records a trace.
 - Everything a pull request needs: `pnpm check`.

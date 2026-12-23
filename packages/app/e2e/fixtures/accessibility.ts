@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: running axe-core on the page and the 44 by 44 check of every interactive element.
- * Does not own: the measuring (`measureTargets`, shared with spike S-11).
+ * Does not own: the measuring (`measureTargets`, shared with canary S-11).
  * Runs in: Node 24 (Playwright's runner).
  *
  * axe-core's source is put into the page by the test, through the DevTools protocol; the application
@@ -11,7 +11,7 @@
  */
 import { expect, type Page } from '@playwright/test';
 import axe from 'axe-core';
-import { measureTargets } from '../../src/renderer/spikes/measure-targets.ts';
+import { measureTargets } from '../../src/renderer/shared/lib/measure-targets.ts';
 
 /** Expects no finding of axe-core's rules and no interactive element under the minimum size. */
 export async function expectAccessible(page: Page): Promise<void> {

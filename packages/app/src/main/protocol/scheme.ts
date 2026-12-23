@@ -33,13 +33,7 @@ export interface SchemeRegistrar {
   registerSchemesAsPrivileged(schemes: CustomScheme[]): void;
 }
 
-/** Registers the privileged schemes; call once, before the `ready` event. */
-export function registerSchemePrivileges(
-  protocol: SchemeRegistrar,
-  extra: readonly CustomScheme[] = [],
-): void {
-  protocol.registerSchemesAsPrivileged([
-    { scheme: APP_SCHEME, privileges: APP_SCHEME_PRIVILEGES },
-    ...extra,
-  ]);
+/** Registers the privileged scheme; call once, before the `ready` event. */
+export function registerSchemePrivileges(protocol: SchemeRegistrar): void {
+  protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: APP_SCHEME_PRIVILEGES }]);
 }

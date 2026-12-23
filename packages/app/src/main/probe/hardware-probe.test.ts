@@ -75,9 +75,11 @@ const sustained: RendererProbePart['sustained'] = {
   singleSustainedOpsPerS: 1,
 };
 
+// `slow` (test-strategy Rule 4): about 120 ms against the 50 ms cap of a unit test; several probes
+// in a row write and read their marker, probe file and profile on disk.
 test(
   'only a crash leaves a marker, the next probe stays below that attempt, and one machine keeps one id',
-  { tags: ['format'] },
+  { tags: ['format', 'slow'] },
   async () => {
     const { deps, events, state, start } = setUp();
     const full = 4 * GIB;

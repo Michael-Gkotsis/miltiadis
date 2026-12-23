@@ -8,6 +8,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Start here
 
 - [Instructions for coding agents (repository root)](../AGENTS.md): Miltiadis is an offline, map-based tactical planning, simulation and after-action review tool for the desktop, for platoon planning.
+- [Changelog](../CHANGELOG.md): What changed in Miltiadis, for the people who use it and build it.
 - [Miltiadis](../README.md): Miltiadis is an offline tactical planning, simulation and after-action review tool for platoon level.
 
 ## Standards
@@ -60,6 +61,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Write every schema with zod/mini, because classic Zod breaks the entry chunk budget](decisions/0038-schemas-use-zod-mini.md): The renderer's entry chunk has a budget of 450,000 bytes.
 - [Keep React Aria's injected style element out: the page holds its id and our style sheet carries its rule](decisions/0039-react-aria-style-rule-in-our-style-sheet.md): React Aria's usePress adds a <style> element at run time.
 - [Allow development-only licences by package name, check the bundle against the notices and build the AppImage without GPL libraries](decisions/0040-licence-rules-for-what-ships.md): Shipped code may carry the licences of STD-DEP-04 plus Zlib; development-only tools may carry a few more, and never reach the installer (shared decisions 2.10).
+- [Keep eight spikes as platform canaries and keep the answers of the other thirteen in this record](decisions/0041-answers-of-the-spikes-deleted-after-m0.md): M0 answered 21 spikes.
+- [Admit the versions that M0 pinned after ADR-0031](decisions/0042-pins-admitted-during-m0.md): ADR-0031 records the pins of the tasks up to M00-T10.
 
 ## Decision sources
 
@@ -165,6 +168,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 ## Other documents
 
+- [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
 - [Format: budget file (version 1)](formats/budget-file.md): The list of performance budgets: what is measured, the limit, and how the gate compares a result with it.
 - [Format: build manifest (version 1)](formats/build-manifest.md): What a build is made of: application version and commit, tool versions, the digests of both lockfiles, the Wasm kernel module and the Electron fuses.

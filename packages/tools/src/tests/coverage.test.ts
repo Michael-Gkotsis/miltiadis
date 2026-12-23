@@ -27,7 +27,7 @@ const file = (runs: Readonly<Record<number, number>>): CoverageReport[string] =>
 
 test(
   'a changed line of a hot path that no test runs is named, and no other line is',
-  { tags: ['exit:M00-1'] },
+  { tags: ['exit:M00-X01'] },
   () => {
     const changed = changedLines(DIFF);
     expect(changed.get('hot/a.ts')).toEqual(new Set([2, 3]));

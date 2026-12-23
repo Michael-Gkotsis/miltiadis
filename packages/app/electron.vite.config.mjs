@@ -133,13 +133,8 @@ export default defineConfig(({ mode }) => {
               ? {
                   s01: renderer('spikes/s01.html'),
                   s02: renderer('spikes/s02.html'),
-                  s03: renderer('spikes/s03.html'),
-                  s05: renderer('spikes/s05.html'),
-                  s06: renderer('spikes/s06.html'),
                   s08: renderer('spikes/s08.html'),
-                  s09: renderer('spikes/s09.html'),
                   s11: renderer('spikes/s11.html'),
-                  s14: renderer('spikes/s14.html'),
                 }
               : {}),
           },

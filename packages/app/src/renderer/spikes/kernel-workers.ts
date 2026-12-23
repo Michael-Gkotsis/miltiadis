@@ -1,5 +1,5 @@
 /**
- * Probe workers attached to one shared memory, for S-08 and S-09.
+ * Probe workers attached to one shared memory, for canary S-08.
  *
  * @remarks
  * Owns: the streamed compile of `app://bundle/kernels.wasm` in the window, and handing the module and

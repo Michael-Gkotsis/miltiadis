@@ -3,8 +3,9 @@
  * (STD-A11Y-02; M0 plan 8).
  *
  * @remarks
- * Owns: what counts as interactive, what is measured for it and the comparison. Spike S-11 and the
- * end-to-end journeys use this one function.
+ * Owns: what counts as interactive, what is measured for it and the comparison. Canary S-11 and the
+ * end-to-end journeys use this one function. Nothing of the application calls it, so no shipped
+ * build holds it.
  * Does not own: opening what is to be measured (the caller).
  * Runs in: Electron renderer. The journeys send the function's source to the page
  * (`page.evaluate`), so it uses nothing from outside its own body.

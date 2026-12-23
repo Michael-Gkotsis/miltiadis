@@ -82,7 +82,7 @@ async function figures(page: Page) {
   return found;
 }
 
-test('bench ipc: settings.get round trips over the bridge @exit:M00-9', async ({ launch }) => {
+test('bench ipc: settings.get round trips over the bridge @exit:M00-X09', async ({ launch }) => {
   test.setTimeout(LAUNCHES * 60_000);
   const ipcMs: number[][] = [];
   for (let run = 0; run < LAUNCHES; run += 1) {
@@ -93,7 +93,7 @@ test('bench ipc: settings.get round trips over the bridge @exit:M00-9', async ({
   handOver({ ipcMs });
 });
 
-test('bench frames: a pan of the empty map, overlay hidden and shown @exit:M00-9', async ({
+test('bench frames: a pan of the empty map, overlay hidden and shown @exit:M00-X09', async ({
   launch,
 }) => {
   test.setTimeout(LAUNCHES * 90_000);

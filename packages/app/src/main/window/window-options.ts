@@ -47,7 +47,7 @@ export function windowOptions(input: WindowOptionsInput = {}): BrowserWindowCons
       safeDialogs: true,
       navigateOnDragDrop: false,
       experimentalFeatures: false,
-      v8CacheOptions: 'bypassHeatCheck', // code cache for app:// from the first run (S-13 measures it)
+      v8CacheOptions: 'bypassHeatCheck', // code cache for app:// from the first run (ADR-0041)
       ...(input.preloadPath === undefined ? {} : { preload: input.preloadPath }),
     },
   };

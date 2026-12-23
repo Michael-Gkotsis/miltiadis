@@ -33,7 +33,7 @@ const FULL = [
 
 test(
   'the test budget fails one test, one journey or one tenth of a second too many, and only names a slow test',
-  { tags: ['exit:M00-1'] },
+  { tags: ['exit:M00-X01'] },
   () => {
     const over = (tests: readonly TestRun[]) => judgeSuite(BUDGET, tests).over;
     expect(over(FULL)).toEqual([]);

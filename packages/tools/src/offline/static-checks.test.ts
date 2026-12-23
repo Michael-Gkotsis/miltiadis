@@ -83,9 +83,11 @@ const withSource = (path: string, code: string): StaticInput => ({
   sources: { ...CLEAN.sources, [path]: `${CLEAN.sources[path] ?? ''}\n${code}` },
 });
 
+// `slow` (test-strategy Rule 4): about 190 ms against the 50 ms cap of a unit test; it loads the
+// TypeScript parser and judges sixteen small repositories.
 test(
   'an updater, a crash reporter, a publish target, a spell checker or a socket of Node in what ships is refused',
-  { tags: ['security'] },
+  { tags: ['security', 'slow'] },
   () => {
     expect(staticProblems(CLEAN)).toEqual([]);
     const faults: readonly (readonly [string, StaticInput])[] = [

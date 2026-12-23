@@ -9,9 +9,9 @@
  * stays.
  * Runs in: Node 24 and 26 only. Stryker works on a copy below `target/`, which it removes.
  *
- * The options are given here and not in a file in the root, because Stryker reads such a file by
- * itself and the spike S-21 runs it on other files. No reporter sends anything: the `dashboard`
- * reporter, the one that does, is never named.
+ * The options are given here and not in a file in the root, because Stryker would read such a file
+ * in every run by itself. No reporter sends anything: the `dashboard` reporter, the one that does, is
+ * never named.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ export interface MutationReport {
 }
 
 /** What one Stryker run is given. */
-export interface MutationRun {
+interface MutationRun {
   /** The files to mutate, as Stryker's patterns. */
   readonly mutate: readonly string[];
   readonly vitestConfig: string;
@@ -50,7 +50,7 @@ export interface MutationRun {
 }
 
 /** Runs Stryker from the repository root and returns its report. */
-export function runStryker(root: string, run: MutationRun): MutationReport {
+function runStryker(root: string, run: MutationRun): MutationReport {
   const temporary = mkdtempSync(join(tmpdir(), 'miltiadis-mutation-'));
   try {
     const report = join(temporary, 'report.json');

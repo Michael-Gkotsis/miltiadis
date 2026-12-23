@@ -4,11 +4,11 @@
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
  * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 by M00-T13, S-12 by M00-T15, S-02 and S-11 by M00-T16,
- * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
- * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
- * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check`, `mutation` and S-21 by M00-T25,
- * `offline` and S-18 by M00-T26, `licences` by M00-T27, S-13 by M00-T28, `api-report` and `coverage` by M00-T29).
+ * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12,
+ * `tokens` by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17,
+ * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
+ * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
+ * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -34,10 +34,7 @@ import { runCheckFuses } from './release/check-fuses.ts';
 import type { Flavour } from './release/fuses.ts';
 import { packageApplication } from './release/package.ts';
 import { runSmoke } from './release/smoke.ts';
-import { writeSpikeRecord } from './spikes/electron-spike.ts';
 import { runS08 } from './spikes/s08.ts';
-import { runS13 } from './spikes/s13.ts';
-import { runS21 } from './spikes/s21.ts';
 import { runAndRecord, runSpikeSuite, SPIKES } from './spikes/suite.ts';
 import { runFixturesCheck } from './tests/fixtures-lock.ts';
 import { runMutation } from './tests/mutation.ts';
@@ -69,7 +66,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'compiler-pair': {
-    help: 'TypeScript 7 (tsc) and the TypeScript 6 alias (tsc6) report the same diagnostics on the probe file (spike S-16, compiler part)',
+    help: 'TypeScript 7 (tsc) and the TypeScript 6 alias (tsc6) report the same diagnostics on the probe file (ADR-0041, spike S-16)',
     run: (args) => {
       if (args.length > 0) throw new Error('compiler-pair takes no arguments');
       const { output, status } = runCompilerPair(root);
@@ -145,23 +142,9 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one spike and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-06, S-12 and S-17 run a packaged spike build; S-15 needs `pnpm package:e2e` first; S-13 starts the release folder of `pnpm package`; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
+    help: 'runs one platform canary (a spike of M0) and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-12 and S-17 run a packaged spike build; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
     run: async (args) => {
-      // In Node, on its own and not part of `test:spikes` (M0 plan 10.4).
-      if (args.length === 1 && args[0] === 'S-21') {
-        const record = runS21(root);
-        console.log(JSON.stringify(record, null, 2));
-        console.log(`spike S-21: ${record.outcome}; ${writeSpikeRecord(root, record, {})}`);
-        return record.outcome === 'pass' ? 0 : 1;
-      }
-      // On the release package, like S-18; not part of `test:spikes`.
-      if (args.length === 1 && args[0] === 'S-13') {
-        const record = await runS13(root);
-        console.log(JSON.stringify(record, null, 2));
-        console.log(`spike S-13: ${record.outcome}; ${writeSpikeRecord(root, record, {})}`);
-        return record.outcome === 'fail' ? 1 : 0;
-      }
-      // On the release package, with rights the other spikes do not need; not part of `test:spikes`.
+      // On the release package, with rights the other canaries do not need; not part of `test:spikes`.
       if (args.length === 1 && args[0] === 'S-18') {
         const windows = process.platform === 'win32';
         const unpacked = windows ? 'win-unpacked' : 'linux-unpacked';
@@ -176,9 +159,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const id = SPIKES.find((spike) => spike === args[0]);
       const web = args[1] === '--web';
       if (id === undefined || args.length > (web && id === 'S-08' ? 2 : 1)) {
-        throw new Error(
-          `spike takes one id: ${SPIKES.join(', ')}, S-13, S-18, S-21; S-08 also takes --web`,
-        );
+        throw new Error(`spike takes one id: ${SPIKES.join(', ')}, S-18; S-08 also takes --web`);
       }
       if (id === 'S-08' && !web) {
         const record = await runS08(root);
@@ -196,7 +177,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     run: (args) => Promise.resolve(runJourneys(root, args)),
   },
   'test:spikes': {
-    help: 'runs every spike and merges each record into docs/spikes/M0-spike-report.<system>.json (needs `pnpm package:e2e` for S-15)',
+    help: 'runs every platform canary that Electron runs and merges each record into docs/spikes/M0-spike-report.<system>.json (S-18 is apart: `spike S-18`)',
     run: async (args) => {
       if (args.length > 0) throw new Error('test:spikes takes no arguments');
       const { output, status } = await runSpikeSuite(root);

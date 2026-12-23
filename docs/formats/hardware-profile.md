@@ -19,7 +19,7 @@ The record of one machine's measured capabilities: processor, memory, shared-mem
 - The file is never digested, so `capturedAtMs` is wall-clock time and measured times may carry fractions of a millisecond. Counts and sizes are integers.
 - `webgpu` and `sustained` are unions on `status`. A software WebGPU adapter is `unavailable` with reason `software-adapter`. A finished sustained run has exactly 30 windows of 10 s; its operation is one round of the four kernel loops (`SUSTAINED_ROUND` of `@miltiadis/sim/probe-loops`).
 - `cpu.physicalCores` is `null` on Windows at M0; the worker scaling knee stands in for it.
-- `startup.coldFirstMapFrameMs` is the time to the first map frame of the start in which the probe ran. `startup.secondMs` and `thirdMs` are `null` at M0: the application does not start itself. Three starts with one profile are measured from outside by spike S-13 (`pnpm spike S-13`), whose medians are in the spike report.
+- `startup.coldFirstMapFrameMs` is the time to the first map frame of the start in which the probe ran. `startup.secondMs` and `thirdMs` are `null` at M0: the application does not start itself. Spike S-13 measured three starts with one profile from outside at M0; its medians are in [ADR-0041](../decisions/0041-answers-of-the-spikes-deleted-after-m0.md). No check measures them now.
 - Text form (all files of section 3): UTF-8 without a byte-order mark, LF line ends, keys in sorted order.
 
 ## Fields

@@ -295,14 +295,10 @@ export async function packageApplication(root: string, request: PackageRequest):
 }
 
 /**
- * Packages the spike build of `packages/app/out/spike` into `into`, with the fuses of `flavour` (the
- * end-to-end fuses let Playwright attach, spike S-06), and returns its executable.
+ * Packages the spike build of `packages/app/out/spike` into `into`, with the fuses of the release
+ * flavour, and returns its executable.
  */
-export async function packageSpikeBuild(
-  root: string,
-  into: string,
-  flavour: Flavour = 'release',
-): Promise<string> {
+export async function packageSpikeBuild(root: string, into: string): Promise<string> {
   const appDir = join(root, 'packages', 'app');
   const staging = join(into, 'app');
   mkdirSync(into);
@@ -318,7 +314,7 @@ export async function packageSpikeBuild(
     // relative to the project folder.
     out: join(into, 'dist'),
     installer: false,
-    fuses: fuseTable(flavour),
+    fuses: fuseTable('release'),
     override: {
       appId: 'gr.miltiadis.spike',
       productName: 'MiltiadisSpike',

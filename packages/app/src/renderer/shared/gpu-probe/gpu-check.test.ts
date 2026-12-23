@@ -8,7 +8,7 @@ afterEach(() => {
 
 test(
   'a GPU probe worker that never answers is ended at the time limit as device-failed, and one start asks only once',
-  { tags: ['exit:M00-7'] },
+  { tags: ['exit:M00-X07'] },
   async () => {
     vi.useFakeTimers();
     let started = 0;

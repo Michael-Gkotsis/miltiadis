@@ -1,17 +1,17 @@
 /**
- * The Electron spike launcher (M0 plan 7.9, 10.4): `pnpm spike <id>` for each of `ELECTRON_SPIKES`, and the writer of the spike report.
+ * The Electron canary launcher (M0 plan 7.9, 10.4): `pnpm spike <id>` for each of `ELECTRON_SPIKES`,
+ * and the writer of the spike report.
  *
  * @remarks
  * Owns: building the application in spike mode; packaging that build for S-12 and S-17; starting
- * Electron on a spike (under Xvfb when there is no display; S-12 and S-17 with a throw-away user-data
+ * Electron on a canary (under Xvfb when there is no display; S-12 and S-17 with a throw-away user-data
  * folder); reading its result; for S-17 the fuse read-back and the digest of the built kernel module;
  * and merging the record into the per-system spike report
  * `docs/spikes/M0-spike-report.<system>.json` (M0 plan 3.10).
  * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; those
- * of S-04, S-10, S-12 and S-17 in `packages/app/src/main/spike/`), S-08's half on Node (`s08.ts`), the driver
- * in main (`packages/app/src/main/spike/run-spike.ts`), packaging (`../release/package.ts`), the
- * spikes that Playwright drives (`playwright-spike.ts`), running them all (`suite.ts`) or the
- * hand-written decision text of the report.
+ * of S-04, S-12 and S-17 in `packages/app/src/main/spike/`), S-08's half on Node (`s08.ts`), the driver
+ * in main (`packages/app/src/main/spike/run-spike.ts`), packaging (`../release/package.ts`), running
+ * them all (`suite.ts`) or the hand-written decision text of the report.
  * Runs in: Node 24 and 26 only.
  *
  * S-12 must hold in the packaged application with the fuses set, and S-17 is about the package, so
@@ -41,42 +41,22 @@ import { launchFlags, withDisplay } from '../release/launch.ts';
 import { packageSpikeBuild } from '../release/package.ts';
 import type { SpikeRecord } from './s08.ts';
 
-/** The spikes this launcher runs. */
-export const ELECTRON_SPIKES = [
-  'S-01',
-  'S-02',
-  'S-03',
-  'S-04',
-  'S-05',
-  'S-08',
-  'S-09',
-  'S-10',
-  'S-11',
-  'S-12',
-  'S-14',
-  'S-17',
-] as const;
+/** The canaries this launcher runs. */
+export const ELECTRON_SPIKES = ['S-01', 'S-02', 'S-04', 'S-08', 'S-11', 'S-12', 'S-17'] as const;
 
-/** The spikes that run in a packaged spike build. */
+/** The canaries that run in a packaged spike build. */
 const PACKAGED: readonly string[] = ['S-12', 'S-17'];
 
 const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
   'S-01':
     'Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker',
   'S-02': 'Shared memory between window, worker and a second worker: Atomics.add and Atomics.wait',
-  'S-03': 'Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)',
   'S-04': 'worker_threads inside a utility process: 3 threads attach to one shared Wasm memory',
-  'S-05': 'Buffer ceiling and behaviour at the limit; commit charged on reserve (Windows)',
   'S-08': 'Private stacks per instance on one shared memory (WASM-13)',
-  'S-09':
-    'Wasm loading in the renderer: compileStreaming through app://, instantiated in Web Workers',
-  'S-10': 'Positional file read into the shared Wasm memory in the utility process (Node 24)',
   'S-11':
     'MapLibre, React, React Aria and Zod under the strict policy: no violation, dialog and popover focus, targets of 44 px',
   'S-12':
     'node:sqlite (DB-13): the six points in main, a database thread, the utility process and a thread inside it',
-  'S-14':
-    "WebGPU probe: a valid GpuProbe from the product's worker; a software adapter is unavailable",
   'S-17':
     'Packaging: all nine fuses set, confirmed by read-back; kernels.wasm read from app.asar with no temporary extraction',
 };
@@ -89,7 +69,6 @@ interface SpikeOutput {
     readonly measured: Readonly<Record<string, number | boolean | string>>;
     readonly note: string;
   } | null;
-  readonly extra: Readonly<Record<string, number | boolean | string>>;
   readonly versions: Readonly<Record<string, string>>;
 }
 
@@ -218,7 +197,6 @@ export async function runElectronSpike(
             outcome: wrongFuses.length === 0 ? (page?.outcome ?? 'fail') : 'fail',
             measured: {
               ...(page?.measured ?? {}),
-              ...output.extra,
               ...(packaged ? { packagedWithReleaseFuses: wrongFuses.length === 0 } : {}),
             },
             note: (page?.note ?? 'the page gave no result within 120 s').slice(0, 400),

@@ -4,11 +4,11 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-15, S-17, S-21; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and platform canary S-04 (`tier: full`: S-01, S-02, S-08, S-11, S-12 and S-17 too); the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch (`tier: full`: every one), on the folders that build-linux uploaded
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process (the offline test is `offline-linux` below, T26)
 #   offline-linux    T26          the release folder under the network log, and its start without a network (spike S-18)
-#   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (`tier: full`: by touch too); the installer is uploaded
+#   build-windows    T13 onward   the same build and canaries on Windows, then every journey by mouse (`tier: full`: by touch too); the installer is uploaded
 #   static-windows is below; it runs `--group unit` after `--group static` (the plan's
 #                    static-and-unit job; its check name stays `static (windows)`); smoke-windows (three journeys, goldens) follows build-windows
 #   gates            T25          `pnpm check --group gates` (counter gates and the gate table, in the job
@@ -18,12 +18,17 @@
 # `cargo deny check bans licenses sources` (offline) is a step of the same group on Linux only
 # (ci/cargo-tools.sh says why); the setup action restores cargo-deny and cargo-about from their cache
 # or builds them from ci/tools. The cargo-about licence report joins in T27.
+# The platform canaries are the spikes of M0 that stay (test-strategy C7, M00-T30): S-01, S-02, S-04, S-08,
+# S-11, S-12 and S-17 as steps of the build jobs, S-18 as the offline test. S-04 and S-18 run on every tier:
+# S-04 holds the golden digest in a utility process (M0 plan 10.3), S-18 is the offline gate. The others
+# run on the full tier.
 name: pr-tier
 
 on:
   workflow_call:
     inputs:
-      # `full` adds every journey by touch, on both systems (main, nightly and the `ci:full` label).
+      # `full` adds every journey by touch and the platform canaries, on both systems (main, nightly, the
+      # `ci:full` label and a change of a pinned runtime).
       tier:
         description: "'pr' (default) or 'full'"
         type: string
@@ -104,15 +109,14 @@ jobs:
       # The golden digest and the schema fingerprint on a second Node major (exit item M00-X04).
       - name: Known answers on Node 26
         run: bash ci/second-node.sh
-      # The rest of spike S-21: Stryker on `domain` within 10 minutes on this runner. The nightly run takes
-      # over when the spikes are retired (M00-T30).
-      - name: Mutation testing (S-21)
+      # Stryker on `domain`, within 10 minutes on this runner: the gate on the hot paths.
+      - name: Mutation testing
         run: pnpm tools mutation
 
   # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T17): the
   # kernels, one electron-vite build packaged as the release and the end-to-end flavour, and the
-  # release AppImage. The release artefacts are checked (fuses, content) and started; the spikes run
-  # against a spike-mode build of the same sources. The spikes rewrite a tracked report, so they
+  # release AppImage. The release artefacts are checked (fuses, content) and started; the canaries run
+  # against a spike-mode build of the same sources. They rewrite a tracked report, so they
   # come after the package, whose manifest records whether the tree was clean.
   build-linux:
     name: build (linux)
@@ -181,37 +185,25 @@ jobs:
           pnpm tools release:smoke "$out/release/linux-unpacked"
           pnpm tools release:smoke "$out"/release/Miltiadis-*-linux-x64.AppImage
       - name: Spike S-01
+        if: inputs.tier == 'full'
         run: pnpm spike S-01
       - name: Spike S-02
+        if: inputs.tier == 'full'
         run: pnpm spike S-02
-      - name: Spike S-03
-        run: pnpm spike S-03
       - name: Spike S-04
         run: pnpm spike S-04
-      - name: Spike S-05
-        run: pnpm spike S-05
-      - name: Spike S-06
-        run: pnpm spike S-06
       - name: Spike S-08
+        if: inputs.tier == 'full'
         run: pnpm spike S-08 --web
-      - name: Spike S-09
-        run: pnpm spike S-09
-      - name: Spike S-10
-        run: pnpm spike S-10
       - name: Spike S-11
+        if: inputs.tier == 'full'
         run: pnpm spike S-11
       - name: Spike S-12
+        if: inputs.tier == 'full'
         run: pnpm spike S-12
-      - name: Spike S-13
-        run: pnpm spike S-13
-      - name: Spike S-14
-        run: pnpm spike S-14
-      - name: Spike S-15
-        run: pnpm spike S-15
       - name: Spike S-17
+        if: inputs.tier == 'full'
         run: pnpm spike S-17
-      - name: Spike S-21
-        run: pnpm spike S-21
       - name: Archive
         id: archive
         run: |
@@ -362,7 +354,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The same package, checks and spikes on Windows (M00-T13, T17), and the journeys on the folder it
+  # The same package, checks and canaries on Windows (M00-T13, T17), and the journeys on the folder it
   # has just made (M00-T18), so only the installer is uploaded.
   build-windows:
     name: build (windows)
@@ -427,37 +419,25 @@ jobs:
         if: inputs.tier == 'full'
         run: pnpm test:e2e --project=touch
       - name: Spike S-01
+        if: inputs.tier == 'full'
         run: pnpm spike S-01
       - name: Spike S-02
+        if: inputs.tier == 'full'
         run: pnpm spike S-02
-      - name: Spike S-03
-        run: pnpm spike S-03
       - name: Spike S-04
         run: pnpm spike S-04
-      - name: Spike S-05
-        run: pnpm spike S-05
-      - name: Spike S-06
-        run: pnpm spike S-06
       - name: Spike S-08
+        if: inputs.tier == 'full'
         run: pnpm spike S-08 --web
-      - name: Spike S-09
-        run: pnpm spike S-09
-      - name: Spike S-10
-        run: pnpm spike S-10
       - name: Spike S-11
+        if: inputs.tier == 'full'
         run: pnpm spike S-11
       - name: Spike S-12
+        if: inputs.tier == 'full'
         run: pnpm spike S-12
-      - name: Spike S-13
-        run: pnpm spike S-13
-      - name: Spike S-14
-        run: pnpm spike S-14
-      - name: Spike S-15
-        run: pnpm spike S-15
       - name: Spike S-17
+        if: inputs.tier == 'full'
         run: pnpm spike S-17
-      - name: Spike S-21
-        run: pnpm spike S-21
       - name: Upload the spike record
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

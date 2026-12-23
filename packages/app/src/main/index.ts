@@ -11,29 +11,20 @@
  * `storage/`, `window/`).
  * Runs in: Electron main.
  *
- * A build made with `--mode spike` (`pnpm spike <id>`) also runs one spike (a page, or a part of main)
- * and exits with its result; in every other mode that branch is removed from the bundle.
+ * A build made with `--mode spike` (`pnpm spike <id>`) also runs one platform canary (a page, or a
+ * part of main) and exits with its result; in every other mode that branch is removed from the bundle.
  *
  * @see docs/plans/M00-foundations.md sections 2.4, 2.5, 2.7 and 3.4
  */
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  ipcMain,
-  net,
-  powerMonitor,
-  protocol,
-  session,
-} from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
-import { PROBE_FILE_BYTES, PROBE_SEED } from '../ipc-contract/probe-pattern.ts';
+import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
@@ -46,8 +37,7 @@ import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
 import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
 import { readMachine } from './probe/machine.ts';
-import { bufferCapBytes, privateBytesOf } from './probe/memory.ts';
-import { writeProbeFile } from './probe/probe-file.ts';
+import { privateBytesOf } from './probe/memory.ts';
 import { askProbeUtility } from './probe/utility-client.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
@@ -63,16 +53,11 @@ import {
   writeSpikeOutput,
   type MainSpikeId,
   type PageResult,
-  type SpikeId,
-  type SpikeOutput,
   type SpikeRequest,
 } from './spike/run-spike.ts';
 import { runS04 } from './spike/s04-run.ts';
-import { measureCommit } from './spike/s05-commit.ts';
-import { runS10 } from './spike/s10-run.ts';
 import { runS12 } from './spike/s12-run.ts';
 import { runS17 } from './spike/s17-run.ts';
-import { timeRanges } from './spike/source-comparison.ts';
 import { createStorageClient, type StorageReport } from './storage/client.ts';
 import { createSettings } from './storage/repos/settings-repo.ts';
 import createStorageThread from './storage/worker.ts?nodeWorker';
@@ -81,8 +66,6 @@ import { createMainWindow } from './window/create-window.ts';
 
 /** How long quitting waits for the database to close before it ends the thread. */
 const STORAGE_CLOSE_MS = 3000;
-/** The second scheme of the S-03 comparison; registered in a spike build only. */
-const SOURCE_SCHEME = 'probesrc';
 const spikeBuild = import.meta.env.MODE === 'spike';
 
 /** The folder of this file in the build: `out/main`. */
@@ -292,29 +275,17 @@ app.on('quit', (_event, code) => {
   diagnostics.close();
 });
 applySwitches(app.commandLine);
-registerSchemePrivileges(
-  protocol,
-  spikeBuild
-    ? [
-        {
-          scheme: SOURCE_SCHEME,
-          privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
-        },
-      ]
-    : [],
-);
+registerSchemePrivileges(protocol);
 
 app.on('window-all-closed', () => {
   app.quit();
 });
 
-/** Runs a spike that has no page; `folder` is its own and is removed afterwards. */
-function runMainSpike(id: MainSpikeId, folder: string): Promise<PageResult> {
+/** Runs a canary that has no page. */
+function runMainSpike(id: MainSpikeId): Promise<PageResult> {
   switch (id) {
     case 'S-04':
       return runS04(utilityEntry, kernelsFile);
-    case 'S-10':
-      return runS10(utilityEntry, folder);
     case 'S-12':
       return runS12(join(mainDir, 's12-entry.js'));
     case 'S-17':
@@ -322,47 +293,18 @@ function runMainSpike(id: MainSpikeId, folder: string): Promise<PageResult> {
   }
 }
 
-/** What main measures around a spike's page, once the page has passed. */
-async function measureBesidePage(
-  id: SpikeId,
-  window: BrowserWindow,
-): Promise<SpikeOutput['extra']> {
-  const fetchFromMain = (url: string, init: { headers: Record<string, string> }) =>
-    net.fetch(url, init);
-  if (id === 'S-05') return measureCommit(window.webContents, () => app.getAppMetrics());
-  if (id !== 'S-03') return {};
-  return {
-    ...(await timeRanges(fetchFromMain, `${APP_ORIGIN}/~probe/probe.bin`, 'netFetchHandler')),
-    ...(await timeRanges(fetchFromMain, `${SOURCE_SCHEME}://probe/probe.bin`, 'registerSource')),
-  };
-}
-
-/** Runs one spike and writes its record for the launcher (spike builds only). */
-async function runSpike(request: SpikeRequest, roots: RootRegistry): Promise<void> {
+/** Runs one canary and writes its record for the launcher (spike builds only). */
+async function runSpike(request: SpikeRequest): Promise<void> {
   const { id } = request;
-  const versions = runtimeVersions();
-  const dir = await mkdtemp(join(tmpdir(), 'miltiadis-spike-'));
   let page: PageResult | null;
-  let extra: SpikeOutput['extra'] = {};
   if (isMainSpike(id)) {
-    page = await runMainSpike(id, dir);
+    page = await runMainSpike(id);
   } else {
-    if (id === 'S-03') {
-      await writeProbeFile(dir, PROBE_SEED, PROBE_FILE_BYTES);
-      roots.mount('~probe', dir);
-      protocol.registerSource(SOURCE_SCHEME, {
-        routes: [{ match: { host: 'probe' }, source: { type: 'directory', root: dir } }],
-      });
-    }
-    // The handler refuses a query, so what a page is told stands in the fragment.
-    const fragment = id === 'S-05' ? `#${String(bufferCapBytes(freemem()))}` : '';
-    const url = `${APP_ORIGIN}${SPIKE_PAGES[id]}${fragment}`;
+    const url = `${APP_ORIGIN}${SPIKE_PAGES[id]}`;
     const window = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure, url);
     page = await waitForPageResult(window.webContents, 120_000);
-    if (page?.outcome === 'pass') extra = await measureBesidePage(id, window);
   }
-  await writeSpikeOutput(request, { id, page, extra, versions });
-  await rm(dir, { recursive: true, force: true });
+  await writeSpikeOutput(request, { id, page, versions: runtimeVersions() });
   app.exit(page === null || page.outcome === 'fail' ? 1 : 0);
 }
 
@@ -396,12 +338,11 @@ async function main(): Promise<void> {
       }
       log('warn', 'main', 'net.blocked', { scheme });
     },
-    extraLocalSchemes: spikeBuild ? [SOURCE_SCHEME] : [],
   });
 
   const spike = spikeBuild ? readSpikeRequest(process.argv) : null;
   if (spike !== null) {
-    await runSpike(spike, roots);
+    await runSpike(spike);
     return;
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.

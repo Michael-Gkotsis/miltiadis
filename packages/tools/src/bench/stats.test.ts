@@ -5,9 +5,11 @@ import { compareRatio, statOf } from './stats.ts';
 const runs = (low: number, high: number, lows: number): number[] =>
   Array.from({ length: 10 }, (_, i) => (i < lows ? low : high));
 
+// `slow` (test-strategy Rule 4): about 70 ms in a whole run against the 50 ms cap of a unit test; five
+// bootstrap comparisons draw their resamples.
 test(
   'a ratio gate fails a clear regression, and neither noise nor an interval that only touches 1.05',
-  { tags: ['exit:M00-9'] },
+  { tags: ['exit:M00-X09', 'slow'] },
   () => {
     const forty = Array.from({ length: 40 }, (_, i) => 40 - i);
     // Nearest rank: the 38th of 40 values is the p95; the median of four is the mean of the middle two.

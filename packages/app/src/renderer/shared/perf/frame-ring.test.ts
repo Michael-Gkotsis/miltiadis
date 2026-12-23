@@ -3,7 +3,7 @@ import { createFrameRing, FRAME_RING_SLOTS } from './frame-ring.ts';
 
 test(
   'the frame ring summarises the newest intervals, before and after it wraps',
-  { tags: ['exit:M00-9'] },
+  { tags: ['exit:M00-X09'] },
   () => {
     const ring = createFrameRing();
     const newest = new Float32Array(4);

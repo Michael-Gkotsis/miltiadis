@@ -18,7 +18,7 @@ const machine = (single: number, wasmPages: number): Allocator => ({
 
 test(
   'the buffer search finds a ceiling to 64 MiB, never asks above the cap, and announces each attempt first',
-  { tags: ['exit:M00-7'] },
+  { tags: ['exit:M00-X07'] },
   async () => {
     // Expected: M0 plan 4.9. 1,500 MiB lies between two steps of 64 MiB, 1,472 and 1,536.
     const steps: string[] = [];

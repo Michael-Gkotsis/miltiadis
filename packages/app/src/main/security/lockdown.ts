@@ -69,15 +69,10 @@ export interface GuardedApp {
 export interface LockdownOptions {
   /** Called with the URL of every request that was cancelled (the log writes the scheme only). */
   readonly onBlocked?: (url: string) => void;
-  /** Further schemes that count as local (a spike's second scheme); none in a product build. */
-  readonly extraLocalSchemes?: readonly string[];
 }
 
-/**
- * True for a URL the application itself serves: `app://bundle/...`, `blob:app://bundle/...` and `data:`;
- * and for an extra scheme the caller named.
- */
-export function isLocalUrl(url: string, extraLocalSchemes: readonly string[] = []): boolean {
+/** True for a URL the application itself serves: `app://bundle/...`, `blob:app://bundle/...` and `data:`. */
+export function isLocalUrl(url: string): boolean {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -88,7 +83,7 @@ export function isLocalUrl(url: string, extraLocalSchemes: readonly string[] = [
   if (scheme === APP_SCHEME) return parsed.host === APP_HOST;
   if (scheme === 'data') return true;
   if (scheme === 'blob') return parsed.pathname.startsWith(`${APP_SCHEME}://${APP_HOST}/`);
-  return extraLocalSchemes.includes(scheme);
+  return false;
 }
 
 /** Locks one `WebContents`: no navigation, no new window, no web view, no socket of WebRTC. */
@@ -117,7 +112,7 @@ export function lockSession(session: GuardedSession, options: LockdownOptions = 
   session.setPermissionCheckHandler(() => false);
   session.setDevicePermissionHandler(() => false);
   session.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
-    const local = isLocalUrl(details.url, options.extraLocalSchemes);
+    const local = isLocalUrl(details.url);
     if (!local) options.onBlocked?.(details.url);
     callback({ cancel: !local });
   });

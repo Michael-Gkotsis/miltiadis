@@ -15,7 +15,7 @@
       "replay",
       "batch"
     ],
-    "exitPattern": "^M\\d{2}-\\d+$",
+    "exitPattern": "^M\\d{2}-X\\d{2}$",
     "regressionPattern": "^[1-9]\\d*$"
   },
   "modifiers": ["slow", "touch"]

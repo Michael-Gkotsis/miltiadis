@@ -3,7 +3,7 @@
  * settings, read for what the running application must not have (M0 plan 10.6; STD-SEC-04).
  *
  * @remarks
- * Owns: the rules and their two exceptions, and reading the repository for them.
+ * Owns: the rules, which have no exception, and reading the repository for them.
  * - No updater or network-client package in the shipped tree (the `dependencies` of `app`, `domain`,
  *   `terrain`, `sim` and `symbology`, followed to the end) and none imported. `undici` and `got` are in the
  *   lockfile, but only under `electron-builder` and `@electron/get`, which build the application.
@@ -38,14 +38,6 @@ const NODE_MODULES = /^(node:)?(dgram|dns|http|http2|https|net|tls)(\/|$)/;
 
 /** Code under these paths can run in Node: main, and the engines in main, threads and processes. */
 const NODE_SIDE = /^packages\/(app\/src\/main|domain\/src|terrain\/src|sim\/src|symbology\/src)\//;
-
-/** The uses that are allowed, each in one file. Both leave with spike S-03 (M00-T30). */
-const EXCEPTIONS: readonly (readonly [file: string, what: string])[] = [
-  // The comparison of S-03, in spike builds only: the release bundle drops it.
-  ['packages/app/src/main/index.ts', "imports Electron's net"],
-  // Its parameter named `fetch`, which `index.ts` above gives Electron's net.
-  ['packages/app/src/main/spike/source-comparison.ts', 'calls the global fetch in Node'],
-];
 
 /** The settings that must be there, not only not be switched the other way. */
 const SPELL_WINDOW = 'packages/app/src/main/window/window-options.ts';
@@ -201,10 +193,7 @@ export function staticProblems(input: StaticInput): string[] {
     const read = readSource(path, text);
     if (path === SPELL_WINDOW) spellcheckOff = read.spellcheckOff;
     if (path === SPELL_SESSION) sessionOff = read.sessionOff;
-    for (const problem of read.problems) {
-      if (EXCEPTIONS.some(([file, what]) => file === path && what === problem)) continue;
-      problems.push(`${path}: ${problem}`);
-    }
+    for (const problem of read.problems) problems.push(`${path}: ${problem}`);
   }
   if (!spellcheckOff) problems.push(`${SPELL_WINDOW}: does not set spellcheck: false`);
   if (!sessionOff) {

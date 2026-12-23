@@ -3,7 +3,7 @@
 test('a format is round-trippable', { tags: ['format'] }, () => {});
 test('a hot path', { tags: ['hot:los', 'slow'] }, () => {});
 test('a single string tag', { tags: 'determinism' }, () => {});
-test('an exit item', { tags: ['exit:M06-3'] }, () => {});
+test('an exit item', { tags: ['exit:M06-X03'] }, () => {});
 test('a regression', { tags: ['regression:42'] }, () => {});
 test.each([1, 2])('a table %s', { tags: ['format'] }, () => {});
 describe('a tagged suite', { tags: ['security'] }, () => {
@@ -29,6 +29,10 @@ test('a misspelt tag', { tags: ['fromat'] }, () => {});
 // @fails local/guard-tag unknownTag
 // @fails local/guard-tag noGuard
 test('an unknown hot path', { tags: ['hot:nothing'] }, () => {});
+// An exit item is named as the tasks file names it.
+// @fails local/guard-tag unknownTag
+// @fails local/guard-tag noGuard
+test('an exit item without its X', { tags: ['exit:M06-3'] }, () => {});
 // @fails local/guard-tag dynamicTags
 test('a tag that is not a literal', { tags: [kind] }, () => {});
 // @fails local/guard-tag moduleTag

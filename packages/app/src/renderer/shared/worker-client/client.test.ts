@@ -34,7 +34,7 @@ function pair(handle: (request: unknown, step: Step) => Promise<string>) {
 
 test(
   'overlapping requests to a worker get their own replies, and a step holds the worker until the window has handled it',
-  { tags: ['exit:M00-7'] },
+  { tags: ['exit:M00-X07'] },
   async () => {
     const order: string[] = [];
     const { client } = pair(async (request, step) => {
@@ -58,7 +58,7 @@ test(
 
 test(
   'a fault or an abort ends the worker and rejects what is open, and a fault is reported without its message',
-  { tags: ['exit:M00-7'] },
+  { tags: ['exit:M00-X07'] },
   async () => {
     const never = () => new Promise<string>(() => undefined);
     const broken = pair(never);

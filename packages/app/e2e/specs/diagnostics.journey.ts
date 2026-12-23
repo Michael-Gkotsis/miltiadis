@@ -6,8 +6,8 @@
  * Owns: the steps, and a copy of the profile for CI where `MILTIADIS_PROBE_OUT` names a file: a runner's
  * profile is the cloud-VM value of the derating factor (M0 plan 4.9).
  *
- * The probe's buffers are capped at 4 GiB, as on a desk (spike S-05 asks a runner for the same), and at
- * 60 % of the free memory. Only an end-to-end build takes the cap from a switch.
+ * The probe's buffers are capped at 4 GiB, as on a desk, and at 60 % of the free memory. Only an
+ * end-to-end build takes the cap from a switch.
  */
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -61,8 +61,10 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
     if (copy !== undefined) copyFileSync(file, copy);
     expect(profile.app.flavour).toBe('e2e');
     expect(profile.sustained).toEqual({ status: 'not-run', reason: 'quick-mode' });
+    // The utility process reads ranges of the file straight into a shared Wasm memory (ADR-0041).
+    expect(profile.rangedRead.nodeReadIntoShared).toBe(true);
     expect(profile.buffers.maxTotalSharedBytes).toBeLessThanOrEqual(CAP_MIB * 1024 * 1024);
-    // Windows charges a shared Wasm memory when it is reserved (spike S-05); Linux does not say.
+    // Windows charges a shared Wasm memory when it is reserved (ADR-0041); Linux does not say.
     expect(profile.buffers.commitChargedOnReserve).toBe(process.platform === 'win32' ? true : null);
   });
 

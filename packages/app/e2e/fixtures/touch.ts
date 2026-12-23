@@ -1,5 +1,5 @@
 /**
- * A touch screen for a window, through a DevTools protocol session (M0 plan 10.4 S-06, 10.5).
+ * A touch screen for a window, through a DevTools protocol session (M0 plan 10.5; ADR-0034).
  *
  * @remarks
  * Owns: making the page touch-capable and the gestures: tap, drag, pinch, hold and long press.
@@ -11,7 +11,7 @@
  * event handlers. It lasts as long as the session.
  *
  * Touches are `Input.dispatchTouchEvent`, which goes through Chromium's input pipeline: taps, drags
- * and pinches behave as from a screen. It makes no long press (spike S-06), so `longPress` holds the
+ * and pinches behave as from a screen. It makes no long press (ADR-0034), so `longPress` holds the
  * mouse button under `Emulation.setEmitTouchEventsForMouse`: Chromium's own touch emulation, whose
  * gesture recogniser turns that into touch events, a long press and its `contextmenu`.
  */

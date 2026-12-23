@@ -31,6 +31,7 @@ import {
   Switch,
   VisuallyHidden,
 } from '../shared/ui/index.ts';
+import { measureTargets } from '../shared/lib/index.ts';
 import {
   button,
   checkCloseButton,
@@ -41,7 +42,6 @@ import {
   whileOpen,
   type OverlayCase,
 } from './s11-drive.ts';
-import { measureTargets } from './measure-targets.ts';
 import { publishError, publishResult } from './spike-result.ts';
 import styles from './s11.module.css';
 

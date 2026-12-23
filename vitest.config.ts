@@ -14,7 +14,7 @@
  * A tag name may hold a colon: Vitest 5.1.2 refuses only spaces, `!`, `*`, `&`, `|`, `(`, `)` and the
  * words `and`, `or`, `not` in a name, and its `--tags-filter` reads `hot:detmath` as one tag.
  *
- * Tags that are patterns in `guard-tags.json` (`exit:<Mxx-n>`, `regression:<issue>`) cannot be declared
+ * Tags that are patterns in `guard-tags.json` (`exit:<Mxx-Xnn>`, `regression:<issue>`) cannot be declared
  * ahead of their use, so with strict tags on a test that carries one fails until its name is added
  * here. Unit, property and type tests get no retries (STD-TEST-11).
  *
@@ -45,23 +45,24 @@ const tags = [
   ...vocabulary.modifiers.map((name) => ({ name, description: 'modifier tag' })),
   // Pattern tags in use, declared by name (see the file header).
   {
-    name: 'exit:M00-1',
+    name: 'exit:M00-X01',
     description: 'guard tag: exit item M00-X01 (`pnpm check`: the gates themselves)',
   },
   {
-    name: 'exit:M00-7',
-    description: 'guard tag: exit item M00-X07 (the spikes: S-05, S-15 and the worker messages)',
+    name: 'exit:M00-X07',
+    description:
+      'guard tag: exit item M00-X07 (the answers of spikes S-05 and S-15, and the worker messages)',
   },
   {
-    name: 'exit:M00-8',
+    name: 'exit:M00-X08',
     description: 'guard tag: exit item M00-X08 (the hardware probe runs and gives a profile)',
   },
   {
-    name: 'exit:M00-9',
+    name: 'exit:M00-X09',
     description: 'guard tag: exit item M00-X09 (the empty-map frame time is recorded)',
   },
   {
-    name: 'exit:M00-14',
+    name: 'exit:M00-X14',
     description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
   },
 ];

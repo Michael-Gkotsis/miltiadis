@@ -15,24 +15,20 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-/** The spikes without a page: main runs them (`s04-run.ts`, `s10-run.ts`, `s12-run.ts`, `s17-run.ts`). */
-const MAIN_SPIKES = ['S-04', 'S-10', 'S-12', 'S-17'] as const;
+/** The canaries without a page: main runs them (`s04-run.ts`, `s12-run.ts`, `s17-run.ts`). */
+const MAIN_SPIKES = ['S-04', 'S-12', 'S-17'] as const;
 /** One of them. */
 export type MainSpikeId = (typeof MAIN_SPIKES)[number];
 
-/** The page of each spike that has one, under `app://bundle`. */
+/** The page of each canary that has one, under `app://bundle`. */
 export const SPIKE_PAGES = {
   'S-01': '/spikes/s01.html',
   'S-02': '/spikes/s02.html',
-  'S-03': '/spikes/s03.html',
-  'S-05': '/spikes/s05.html',
   'S-08': '/spikes/s08.html',
-  'S-09': '/spikes/s09.html',
   'S-11': '/spikes/s11.html',
-  'S-14': '/spikes/s14.html',
 } as const;
 
-/** The spikes that run at M0 through the launcher. */
+/** The platform canaries that run through the launcher. */
 export type SpikeId = keyof typeof SPIKE_PAGES | MainSpikeId;
 
 /** What the launcher asked for, from the command line. */
@@ -91,8 +87,6 @@ export async function waitForPageResult(
 export interface SpikeOutput {
   readonly id: SpikeId;
   readonly page: PageResult | null;
-  /** Further measurements main took itself (S-03's `registerSource` comparison, S-05's commit). */
-  readonly extra: Readonly<Record<string, number | boolean | string>>;
   readonly versions: Readonly<Record<string, string>>;
 }
 

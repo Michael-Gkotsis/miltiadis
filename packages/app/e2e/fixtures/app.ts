@@ -90,8 +90,6 @@ export interface Shell {
 export interface LaunchOptions {
   readonly softwareGl?: boolean;
   readonly input?: InputMode;
-  /** Another packaged application than the end-to-end one (the spike build). */
-  readonly executable?: string;
   /** More switches of the application, such as the probe's cap of an end-to-end build. */
   readonly switches?: readonly string[];
 }
@@ -133,7 +131,7 @@ const reported = (page: Page): Promise<string[]> =>
 
 async function start(
   folder: string,
-  options: Required<Omit<LaunchOptions, 'executable'>> & {
+  options: Required<LaunchOptions> & {
     readonly executable: string;
     /** Where Chromium writes its network log; it is complete once the application has quit. */
     readonly netLog: string | undefined;
@@ -261,7 +259,7 @@ export const test = base.extend<{
         {
           softwareGl: options.softwareGl ?? SOFTWARE_GL,
           input: options.input ?? input,
-          executable: options.executable ?? e2eExecutable(),
+          executable: e2eExecutable(),
           switches: options.switches ?? [],
           netLog: netLog(),
         },

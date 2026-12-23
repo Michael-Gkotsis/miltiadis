@@ -70,7 +70,7 @@ const verdicts = (input: GateInput): Record<string, string> =>
 
 test(
   'the gate fails a missing or unknown result and a broken limit, and judges a timing on the reference machine only',
-  { tags: ['exit:M00-9'] },
+  { tags: ['exit:M00-X09'] },
   () => {
     // Off the reference machine: counters gate; timings and a ratio without a base are not judged.
     expect(verdicts(run())).toEqual({

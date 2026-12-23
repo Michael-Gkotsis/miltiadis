@@ -79,13 +79,7 @@ pnpm bench:gate --ref
 ```
 `bench --ref` takes about 5 to 10 minutes (estimate) and ends with a table and `bench: written to bench-results/<run>.json`. `bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the three `hash.*` speed rows say `not evaluated (no base)`: that is correct here.
 
-Then measure the second and third start, which the hardware profile does not hold (spike S-13; application windows open and close by themselves for about a minute):
-```bash
-pnpm package
-pnpm spike S-13
-git restore docs/spikes
-```
-**Keep the record that it prints** for the pull request. The last command leaves the committed spike report, which is the cloud machine's, as it was.
+This repository no longer measures the second and third start (ADR-0041). The M0 run still to do on the laptop measures them: it uses commit 8d0a67b, through the script that the owner has.
 
 ## 7. Save the results and open the pull request
 Run the gate (step 6) **before** you copy the baseline, or the run is compared with itself.

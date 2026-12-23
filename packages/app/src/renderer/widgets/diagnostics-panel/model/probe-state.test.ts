@@ -9,7 +9,7 @@ const after = (...events: readonly ProbeEvent[]): ProbeState => events.reduce(tr
 
 test(
   'a probe runs from idle to done, failed or idle again, and a finished run hears nothing more',
-  { tags: ['exit:M00-8'] },
+  { tags: ['exit:M00-X08'] },
   () => {
     // The states of M0 plan 6.
     const running = after(started, { kind: 'step', run: 1, step: 'scaling', atMs: 20 });

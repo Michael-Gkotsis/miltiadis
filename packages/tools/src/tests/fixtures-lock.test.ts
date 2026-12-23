@@ -15,7 +15,7 @@ const abc = new TextEncoder().encode('abc');
 
 test(
   'a committed fixture that is unlisted, changed, missing or too large fails the lock check',
-  { tags: ['exit:M00-1'] },
+  { tags: ['exit:M00-X01'] },
   () => {
     const found = fixturesOf([PATH, 'packages/a/src/fixtures/write.ts', 'packages/a/src/a.db']);
     expect(found).toEqual([PATH]);

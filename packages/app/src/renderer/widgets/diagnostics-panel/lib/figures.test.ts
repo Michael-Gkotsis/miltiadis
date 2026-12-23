@@ -3,7 +3,7 @@ import { framePercentiles, kneeOf, sustainedFigures } from './figures.ts';
 
 test(
   'the knee, the frame percentiles and the sustained figures follow their rules',
-  { tags: ['exit:M00-8'] },
+  { tags: ['exit:M00-X08'] },
   () => {
     // M0 plan 4.9: the largest n whose ratio gained at least 0.5 over n - 1; one worker if none did.
     const scaling = [1, 1.9, 2.7, 3.2, 3.4, 4].map((throughputRatio, i) => ({
