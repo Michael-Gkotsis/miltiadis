@@ -8,6 +8,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Last task done: M00-T30 (thirteen spikes retired, demo, changelog), Stop A approved by Michael on 23 Dec 2026, and the hosted CI removed (ADR-0043)
 - Next: `pnpm check:full` on the final commit, the independent review, the pull request and its merge, then M00-Close: Michael tries the builds and approves M0. In the thread "Finish building M0 foundations"
 - Reviews of 23 Dec 2026: before Stop A, READY FOR OWNER REVIEW on 92b34e2; after T30 (a5cd79a) no fault in the code, three open points, all since closed or with the owner
+- Net test count of M0 (Rule 5): unit 78, property 2, contract 11, lint 11 = 102 of 120; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - Waiting for the owner: M00-Close; nothing else. **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
@@ -31,7 +32,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
   - M2: Windows charges a shared memory when it is reserved (WASM-14), so the terrain memory class is one lower there
   - M8: decide on the speed targets that the laptop is estimated to miss (500 runs: about 16 minutes against 5)
   - Before the first release: refuse `--remote-debugging-port`; settle or replace the installer parts without a stated licence (WinShell, SpiderBanner, nsProcess, UAC) and the LGPL ones (`packages/tools/src/licences/installer-parts.json`)
-- For M00-Close: the limit of 60 s for one platform canary; S-18 takes 68 s, because plan 10.6 sets its session at 60 s
+- For M00-Close: M00-X02 (touch journeys never ran on Windows) and M00-X09 (laptop benchmarks, postponed into M1 by Michael) are not met; asked by card: more time for `diagnostics.journey` (39 s, limit 30) and canary S-18 (68 s, limit 60), whose measuring times the plan sets
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)

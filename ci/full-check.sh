@@ -21,7 +21,7 @@
 #   ratio          the benchmarks against the base of the branch, and the gate (the ci-ratio budgets)
 #   supply-chain   the online supply-chain checks and the cargo advisories
 #   offline-build  install, build and package with the network off (root)
-#   windows        the Windows build and its installer, made on this machine
+#   windows        the Windows build, its installer and portable zip, made on this machine; fuses
 #
 # Needs: Linux, the pinned tools on PATH (`bash ci/setup.sh`), the packages of ci/apt-packages.txt,
 # `origin/main` fetched, and the network for install, supply-chain, ratio, second-node and offline-build.
@@ -186,6 +186,7 @@ part_offline_build() {
 
 part_windows() {
   pnpm package --installer --system windows
+  pnpm tools release:check-fuses packages/app/out/package/release-win32/win-unpacked
 }
 
 for part in "${selected[@]}"; do

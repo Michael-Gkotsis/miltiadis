@@ -808,8 +808,22 @@
         "M00-StopA"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits a5cd79a (spikes retired, demo, changelog), 623ec3e (hosted CI removed, Windows builds made on Linux)",
+        "`pnpm check:full` on 623ec3e: 'ok' for package 46 s, journeys 109 s, canaries 41 s, offline 70 s, second-node 7 s, mutation 182 s, ratio 33 s, supply-chain 17 s, offline-build 91 s, windows 364 s; check: 30 of 30 steps on the same tree",
+        "Net test count (Rule 5): unit 78, property 2, contract 11, lint 11 = 102 of 120 allowed; journeys 3 of 3; platform canaries 8 of 8; golden and component 0",
+        "Redundancy (`pnpm tools mutation`): 81.2 % on the hot path of domain, target 80 %; no two tests cover the same mutants; nine tests of domain cover no mutant and stay, because they hold formats, contracts and published answers, not mutated code",
+        "Slowest tests: probe loops 1376 ms, kernel threads 1134 ms, digest parity 955 ms, checksum parity 500 ms; each is within its layer's limit or tagged slow with a reason",
+        "Flake log: no part of this full check needed a second run; in CI run 51383159754 the job offline (linux) hung in a download and was cancelled, no test failed",
+        "docs/demos/M0-demo.md, CHANGELOG.md; ADR-0041 (what the retired spikes found), ADR-0042 (pins since T10), ADR-0043 (no hosted CI)"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6; the Windows build on Linux by claude-opus-5-6, which reviewed all of it.",
+        "The removal of the hosted CI is in commit 623ec3e, whose message names only Stop A: the commit meant for it was refused by commitlint, and pushed history is not rewritten.",
+        "Over the per-run limits of tests/budget.json: diagnostics.journey 39 s against 30 s, canary S-18 68 s against 60 s. Plan 10.5 and 10.6 set their measuring times. Asked the owner on 23 Dec 2026.",
+        "Installer trial under Wine 9.0 by hand: `/S` installs every file of win-unpacked and both shortcuts, the uninstaller removes all of it. The window does not draw there; the owner tries the build on Windows."
+      ]
     },
     {
       "id": "M00-Close",
@@ -859,56 +873,97 @@
     {
       "id": "M00-X01",
       "text": "`pnpm check` is green on Windows and Linux: format, both compilers, ESLint with every fixture failing as intended, Steiger, Clippy, `cargo deny`, kernel build and module checks, native and Vitest suites, documentation checks, licence report, counter gates.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part check: 'check: ok (30 steps)' in its three groups (static 21, unit 5 with 'Tests 91 passed (91)', gates 4)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, jobs static (windows) and build (windows): 'check: ok (21 of 31 steps)', 'check: ok (5 of 31 steps)', gates green; cargo deny runs on Linux only by the owner's choice of 11 Dec 2026"
+      ],
+      "notes": [
+        "No check has run on Windows since a5cd79a. The code of the application did not change after it, except comments and one journey constant."
+      ]
     },
     {
       "id": "M00-X02",
       "text": "End-to-end specs pass in the `mouse` and `touch` projects on both systems, with zero policy violations and zero blocked requests.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part journeys: mouse '3 passed (50.6s)', touch '3 passed (50.7s)', 'offline: 5 network log(s) of the journeys scanned, 0 finding(s)' twice; each journey asserts zero policy violations and zero blocked requests",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): 'pnpm test:e2e --project=mouse', '3 passed (40.8s)'"
+      ],
+      "notes": [
+        "Not met in full: the touch project never ran on Windows, and no machine of ours can run it there without hosted CI. For the owner at M00-Close: accept it, or try touch on a Windows PC."
+      ]
     },
     {
       "id": "M00-X03",
       "text": "`self.crossOriginIsolated` is true in the window and in a worker (PA-2), or the S-01 fallback is recorded and accepted by the owner.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "S-01 'pass' in docs/spikes/M0-spike-report.linux.json and .win32.json; the platform canary S-01 checks it again (part canaries on 623ec3e: ok); the hardware profiles of both of the owner's machines record isolation in window and worker"
+      ]
     },
     {
       "id": "M00-X04",
       "text": "The golden SHA-256 value is equal on Node 24, Node 26, the Electron worker and the utility process, on both systems, for the TypeScript and Wasm implementations.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "S-09 'pass' in both system reports: TypeScript and Wasm in the Electron worker and the utility process (Windows: CI run 51369481059 on a09a488)",
+        "Node 24: packages/domain/src/hash/sha256.test.ts and packages/sim/src/digest/sha256-wasm.test.ts on both systems (CI run 51383159754)",
+        "Node 26.15.1: `bash ci/second-node.sh`, part second-node on 623ec3e: ok"
+      ],
+      "notes": [
+        "S-09 is retired (ADR-0041); canary S-08 holds its golden value. No kernel or digest code changed between a09a488 and 623ec3e."
+      ]
     },
     {
       "id": "M00-X05",
       "text": "The offline zero-request test passes in all three layers; the offline build job passes.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, parts check (static scan), journeys (network logs, 0 findings), offline (S-18 with a network namespace: ok, 70 s) and offline-build (ok, 91 s)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): 'offline: ok: no request seen: packages/app/out/package/release/win-unpacked'"
+      ]
     },
     {
       "id": "M00-X06",
       "text": "`release:check-fuses` passes on the release artefact; the end-to-end artefact differs by one fuse; `release:smoke` prints `READY`.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part package: 'release:check-fuses: ok, the nine fuses' of the release folder and of the AppImage, the end-to-end flavour differs by one; 'release:smoke: ok, READY 1017, quit with status 0' (folder), 'READY 890' (AppImage)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): check-fuses ok, 'release:smoke: ok, READY 995, quit with status 0'"
+      ],
+      "notes": [
+        "The Windows artefacts that the owner receives are made on Linux since ADR-0043; their folder on 623ec3e: 'release:check-fuses: ok, the nine fuses'. From the next commit on the part windows checks it."
+      ]
     },
     {
       "id": "M00-X07",
       "text": "Spikes S-01 to S-21 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "docs/spikes/M0-spike-report.md: 21 of 21 spikes 'pass' or 'fallback-taken' on both systems; its table names the decision record of every fallback (ADR-0032 to ADR-0040)"
+      ]
     },
     {
       "id": "M00-X08",
       "text": "The hardware probe has run on the reference machine; `hardware-profile.json` is committed as a baseline; `budgets-restated-M0.md` is generated and signed by the owner (PA-1).",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "packages/tools/src/bench/baselines/reference.hardware-profile.json: full probe of the reference laptop, 23 Dec 2026, on mains power",
+        "docs/performance/budgets-restated-M0.md, generated by `pnpm tools probe:report`; approved by the owner at M00-StopA"
+      ]
     },
     {
       "id": "M00-X09",
       "text": "Baseline `M0.<machine>.json` is committed; `pnpm bench:gate --ref` passes against `budgets.json` on the reference machine and `pnpm bench:gate` passes in CI (section 4.8); cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "The owner's probe records the first cold start, the empty-map frame time, the buffer ceiling and the ranged-read speed of the reference machine",
+        "`pnpm bench:gate` passes: part ratio on 623ec3e, ok"
+      ],
+      "notes": [
+        "Postponed by the owner (card, 23 Dec 2026, 15:30 UTC: \"Continue, run it during M1\"): baseline M0.<machine>.json and `bench:gate --ref` on the laptop. Due before M1 closes."
+      ]
     },
     {
       "id": "M00-X10",
@@ -925,26 +980,39 @@
     {
       "id": "M00-X12",
       "text": "The 10-minute tier (the pull-request tier of section 11.6) has a p50 wall time within 10 minutes over the last 10 runs on `milestone/m0`, read by `pnpm tools ci-times --runs 10`; `pnpm tools workflow-lint` passes (read-all permissions, actions pinned by hash, no `pull_request_target`, no secrets on pull-request events, pinned runner images).",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`pnpm tools ci-times --runs 10`, 23 Dec 2026, before the removal: p50 511 s against 600 s: within",
+        "`pnpm tools workflow-lint`: ok, a step of 'pnpm check --group static' in CI run 51383159754"
+      ],
+      "notes": [
+        "Both tools left with the hosted CI (ADR-0043). Nothing takes their place, because no workflow exists."
+      ]
     },
     {
       "id": "M00-X13",
       "text": "`docs/design/tokens/tokens.json` is the one token source; `pnpm tools tokens --check` passes in CI and fails on a stale `tokens.css` or `tokens.ts` (shown by its failing fixture); `tokens.py` reads the JSON and the design build output is unchanged by the switch.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`pnpm tools tokens --check` is a step of `pnpm check` (green on 623ec3e) with its failing fixture; the token source and tokens.py: evidence of M00-T31"
+      ]
     },
     {
       "id": "M00-X14",
       "text": "Inter and JetBrains Mono are bundled as WOFF2 with pinned versions and OFL notices in `THIRD-PARTY-NOTICES.txt`; the glyph-coverage test passes over every locale file.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Fonts and their OFL notices: packages/app/THIRD-PARTY-NOTICES.txt, held by `pnpm tools licences --check`: '0 problem(s)'; the glyph-coverage test is one of the 91 tests that pass"
+      ]
     },
     {
       "id": "M00-X15",
       "text": "The reference-machine probe includes the four kernel probe loops and the 5-minute, 3-worker sustained run on mains power; `budgets-restated-M0.md` publishes the derating factor against the cloud-VM figures; the owner has reviewed it at stop A.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "reference.hardware-profile.json: four kernel loops, sustained run of 300 s with 3 workers, on mains at start and end",
+        "docs/performance/budgets-restated-M0.md: derating factor 2.32 against the cloud figures; reviewed by the owner at M00-StopA"
+      ]
     }
   ],
   "notes": [
