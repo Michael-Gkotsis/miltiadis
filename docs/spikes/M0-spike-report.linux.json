@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "5fcfeebf898aa40b456ef33cb29bdf16594225ae",
+  "commit": "6b931a35d2de34643cdca9bf7a1b428a5906edf7",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -265,6 +265,23 @@
       "note": "the six points of DB-13 in all four hosts, on the built app"
     },
     {
+      "id": "S-13",
+      "title": "Code cache for app://: three starts with one profile, the third not slower than the first",
+      "outcome": "pass",
+      "measured": {
+        "rounds": 5,
+        "firstStartMs": 602,
+        "secondStartMs": 575,
+        "thirdStartMs": 574,
+        "withoutCodeCacheMs": 599,
+        "codeCacheFiles": 10,
+        "codeCacheBytes": 1204727,
+        "appCommit": "6b931a35d2de34643cdca9bf7a1b428a5906edf7-dirty",
+        "system": "linux"
+      },
+      "note": "Medians of READY. The first start also makes the profile; the start with the code cache removed shows what the cache alone does."
+    },
+    {
       "id": "S-14",
       "title": "WebGPU probe: a valid GpuProbe from the product's worker; a software adapter is unavailable",
       "outcome": "pass",
@@ -336,7 +353,7 @@
       "outcome": "pass",
       "measured": {
         "sessionSeconds": 60,
-        "netLogEvents": 11,
+        "netLogEvents": 12,
         "netLogFindings": 0,
         "blockedRecords": 0,
         "controlRecorded": true,

@@ -12,7 +12,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Benchmarks: `pnpm bench [filter]`, then `pnpm bench:gate`; the Electron cases (`app.`, `storage.`, `ipc.`) need `pnpm package:e2e`; `--ref` runs on the reference machine only; CI compares two checkouts with `pnpm bench --ratio <base checkout>`.
 - Test suite: `pnpm tools test-budget [--slowest]` (after `pnpm check --group unit`), `pnpm tools fixtures:check`, `pnpm tools mutation` (about 2 minutes).
 - Workflows: `pnpm tools workflow-lint`; supply chain: `pnpm tools supply-chain [--online]`.
-- Spikes: `pnpm spike <id>`, `pnpm test:spikes`; journeys: `pnpm test:e2e --project=mouse|touch` (after `pnpm package:e2e`; the network log of every start is scanned).
+- Spikes: `pnpm spike <id>`, `pnpm test:spikes` (S-13, the starts and the code cache, needs `pnpm package` and is not in the suite); journeys: `pnpm test:e2e --project=mouse|touch` (after `pnpm package:e2e`; the network log of every start is scanned).
 - Offline: `pnpm tools offline --static`; after `pnpm package`, `pnpm tools offline <artefact> [--netns]` (about 70 s; `--netns` needs root; Windows needs an administrator and changes firewall and audit settings while it runs). It rewrites the S-18 record. The build without a network: `bash ci/offline-build.sh` (Linux, root; it proves the commit, not the working tree).
 - Packaging: `pnpm package [--installer]`, `pnpm package:e2e`; then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
 - Kernel module: `pnpm kernels:build [--check]`; tests: `pnpm --filter @miltiadis/tools test` (after `pnpm kernels:build`).
