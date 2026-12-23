@@ -24,6 +24,13 @@
     cursor: not-allowed;
   }
 
+  /* The design system's chosen state, as of the active tool of a `ToolRail`. */
+  .button[data-selected] {
+    border-color: var(--line-selected);
+    background: var(--selected);
+    color: var(--ink-strong);
+  }
+
   .icon {
     display: inline-flex;
   }
@@ -57,7 +64,7 @@
   }
 
   @media (hover: hover) {
-    .button[data-hovered] {
+    .button[data-hovered]:not([data-selected]) {
       background: var(--control);
       color: var(--ink-strong);
     }

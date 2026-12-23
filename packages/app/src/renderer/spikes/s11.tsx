@@ -3,9 +3,9 @@
  * and R-16).
  *
  * @remarks
- * Owns: the S-11 criterion: the empty map renders; Zod parses in `jitless` mode; a React Aria
- * `Dialog` in a `Modal` (ours) and a `Popover` open, trap and restore focus and close by `Esc`, in
- * the React Compiler build; `usePress` adds no `<style>` element and its rule comes from our
+ * Owns: the S-11 criterion: the empty map renders; Zod parses in `jitless` mode; our `Dialog` and
+ * `Popover` open, trap and restore focus and close by `Esc`, and our `ContextMenu` opens at a point,
+ * takes focus and gives it back on `Esc`, in the React Compiler build; `usePress` adds no `<style>` element and its rule comes from our
  * stylesheet; no policy violation in the whole run. It also shows every base component and measures
  * each interactive element against 44 by 44 (the component test of M0 plan 8: the journeys measure
  * only what the application's own pages show).
@@ -18,23 +18,27 @@ import '../app/zod-jitless.ts';
 import '../app/styles/index.css';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Dialog as AriaDialog, DialogTrigger } from 'react-aria-components/Dialog';
-import { Popover } from 'react-aria-components/Popover';
 import * as z from 'zod/mini';
 import {
   Button,
   Callout,
   COLORS,
+  ContextMenu,
   Dialog,
   IconButton,
+  List,
+  ListRow,
+  Popover,
   ProgressBar,
   Switch,
+  Toolbar,
   VisuallyHidden,
 } from '../shared/ui/index.ts';
 import { measureTargets } from '../shared/lib/index.ts';
 import {
   button,
   checkCloseButton,
+  checkMenu,
   checkOutsidePress,
   checkTrapAndEscape,
   sleep,
@@ -48,6 +52,8 @@ import styles from './s11.module.css';
 const DIALOG: OverlayCase = { trigger: 'Open dialog', title: 'Spike dialog' };
 const POPOVER: OverlayCase = { trigger: 'Open popover', title: 'Spike popover' };
 
+const MENU = { trigger: 'Open menu', title: 'Spike menu' };
+
 const GLYPH = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" />
@@ -60,6 +66,7 @@ const nothing = (): void => {
 
 function Gallery() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; pointer: string } | null>(null);
   return (
     <main className={styles['page']}>
       <div className={styles['column']}>
@@ -71,15 +78,29 @@ function Gallery() {
           >
             {DIALOG.trigger}
           </Button>
-          <DialogTrigger>
-            <Button>{POPOVER.trigger}</Button>
-            <Popover className={styles['popover'] ?? ''}>
-              <AriaDialog aria-label={POPOVER.title} className={styles['row'] ?? ''}>
-                <Button>First</Button>
-                <Button>Second</Button>
-              </AriaDialog>
-            </Popover>
-          </DialogTrigger>
+          <Popover trigger={<Button>{POPOVER.trigger}</Button>} label={POPOVER.title}>
+            <Button>First</Button>
+            <Button>Second</Button>
+          </Popover>
+          <Button
+            onPress={() => {
+              setMenuAt({ x: 200, y: 200, pointer: 'keyboard' });
+            }}
+          >
+            {MENU.trigger}
+          </Button>
+          <ContextMenu
+            at={menuAt}
+            label={MENU.title}
+            items={[
+              { id: 'first', label: 'First item', onAction: nothing },
+              { id: 'second', label: 'Second item', onAction: nothing },
+              { id: 'third', label: 'Disabled item', isDisabled: true, onAction: nothing },
+            ]}
+            onClose={() => {
+              setMenuAt(null);
+            }}
+          />
         </div>
         <div className={styles['row']}>
           <Button variant="primary" icon={GLYPH}>
@@ -92,7 +113,20 @@ function Gallery() {
         <div className={styles['row']}>
           <IconButton label="Export" icon={GLYPH} />
           <IconButton label="Export disabled" icon={GLYPH} isDisabled />
+          <Toolbar label="Tools">
+            <IconButton label="Chosen tool" icon={GLYPH} isSelected />
+            <IconButton label="Other tool" icon={GLYPH} isSelected={false} />
+          </Toolbar>
+          <Toolbar label="Controls" orientation="vertical">
+            <IconButton label="Zoom" icon={GLYPH} />
+          </Toolbar>
         </div>
+        <List label="List">
+          <ListRow label="Row" detail="With a detail">
+            <IconButton label="Remove row" icon={GLYPH} />
+          </ListRow>
+          <ListRow label="Row without a control" />
+        </List>
         <Callout tone="warning" title="Callout" actions={[{ label: 'Dismiss', onPress: nothing }]}>
           A callout with one action.
         </Callout>
@@ -175,6 +209,9 @@ try {
   await whileOpen(POPOVER, () => {
     measureTargets(targets);
   });
+  const menu = await checkMenu(MENU, () => {
+    measureTargets(targets);
+  });
   const underTarget = [...targets.values()].filter((small) => small !== null);
 
   // `usePress` adds its element in an effect of the first pressable component.
@@ -193,6 +230,8 @@ try {
     dialogOutsidePress,
     popoverTrapsFocus: popoverKeys.traps,
     popoverEscapeClosesAndRestores: popoverKeys.escapeClosesAndRestores,
+    menuTakesFocus: menu.takesFocus,
+    menuEscapeClosesAndRestores: menu.escapeClosesAndRestores,
     noLibraryStyleElement: libraryStyleElements === 0,
     pressableRuleApplies: pressableTouchAction !== 'auto',
     allTargetsAtLeastMinimum: underTarget.length === 0,

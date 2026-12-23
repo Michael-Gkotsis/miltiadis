@@ -2,7 +2,7 @@
  * What the S-11 page does to its own components, and what it measures on them.
  *
  * @remarks
- * Owns: pressing, keys, and the focus-trap and focus-restore checks.
+ * Owns: pressing, keys, and the focus-trap, focus-restore and menu checks.
  * Does not own: the page or the pass criterion (`s11.tsx`), or measuring the targets
  * (`../shared/lib/measure-targets.ts`).
  * Runs in: Electron renderer.
@@ -125,6 +125,25 @@ export async function checkOutsidePress(overlay: OverlayCase): Promise<boolean> 
   if (ground === null || ground === undefined) return false;
   pointerPress(ground);
   return staysOpen && (await isClosedAndRestored(overlay));
+}
+
+/**
+ * Opens the menu by its button, runs `look` while it is open and closes it with `Esc`: focus goes
+ * into the menu and back to the button.
+ */
+export async function checkMenu(
+  { trigger, title }: OverlayCase,
+  look: () => void,
+): Promise<{ takesFocus: boolean; escapeClosesAndRestores: boolean }> {
+  const menu = (): Element | null => document.querySelector(`[role="menu"][aria-label="${title}"]`);
+  press(button(trigger));
+  const takesFocus = await until(() => menu()?.contains(document.activeElement) === true);
+  look();
+  pressKey('Escape');
+  const escapeClosesAndRestores = await until(
+    () => menu() === null && document.activeElement === button(trigger),
+  );
+  return { takesFocus, escapeClosesAndRestores };
 }
 
 /** Runs `look` while the dialog is open. */

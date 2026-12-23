@@ -1,0 +1,49 @@
+/* The design system's `Menu`. React Aria places it and sets the data attributes. */
+@layer components {
+  .popover {
+    display: flex;
+    flex-direction: column;
+    min-width: var(--size-menu);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-menu);
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+    /* The box may take focus on opening; it is not a control, so it draws no ring. */
+    outline: none;
+  }
+
+  .menu {
+    min-height: 0;
+    padding: var(--space-4);
+    overflow: auto;
+    outline: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-width: var(--size-target-min);
+    min-height: var(--size-control);
+    padding: 0 var(--space-10);
+    border-radius: var(--radius-menu-item);
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* React Aria focuses the row under a mouse and the row the arrow keys reach. */
+  .item[data-focused] {
+    background: var(--selected);
+  }
+
+  .item[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .item[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+}

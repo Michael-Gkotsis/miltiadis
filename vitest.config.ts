@@ -66,6 +66,10 @@ const tags = [
     name: 'exit:M00-X14',
     description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
   },
+  {
+    name: 'exit:M01-X04',
+    description: 'guard tag: exit item M01-X04 (the gestures behind the mouse and touch flows)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
