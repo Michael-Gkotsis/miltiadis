@@ -8,8 +8,9 @@
  *
  * Method: a transverse Mercator at scale 1 on the mean longitude of the vertices, then the shoelace
  * formula; the perimeter is the sum of the geodesics. The projection enlarges areas away from its
- * meridian, so the relative error grows with the square of the width: 4e-7 at 17 km, about 2e-5 at 100 km,
- * the widest pack. Test: `reference.golden.test.ts`, against GeographicLib.
+ * meridian, so the relative error grows with the square of the width. Against GeographicLib the largest
+ * of 300 random polygons was 4e-7 at 17 km and 1.1e-5 at 100 km, the widest pack.
+ * Test: `reference.golden.test.ts`.
  *
  * DETERMINISM: the sums run in the order of the vertices. Test: `geo.golden.test.ts`.
  */

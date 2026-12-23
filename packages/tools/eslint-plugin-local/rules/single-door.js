@@ -6,8 +6,9 @@
  * `node:sqlite` only in `node-sqlite-driver.ts`; `maplibre-gl` only in `shared/map-adapter`;
  * `new Worker` only in `shared/worker-client`; `window.bridge` only in `shared/api`;
  * `ipcMain.handle` (and the other ways to receive a message) only in `main/ipc/register.ts`;
- * `contextBridge` only in the preload; and the classic `zod` entry nowhere, because every schema is
- * written with `zod/mini`, which the bundler can tree-shake out of the renderer's entry chunk.
+ * `contextBridge` only in the preload; `proj4` not in what ships (the engines have their own ban, in the
+ * determinism block); and the classic `zod` entry nowhere, because every schema is written with
+ * `zod/mini`, which the bundler can tree-shake out of the renderer's entry chunk.
  * Does not own: the content of a door. One table here, instead of one core `no-restricted-*` rule
  * per door, because a flat config keeps only the last options of a core rule that several blocks
  * set for the same file.
@@ -81,6 +82,13 @@ export const DOORS = [
       "Import `zod/mini` (`import * as z from 'zod/mini'`), not the classic `zod` entry, which is not tree-shaken.",
     scope: /^packages\//,
     module: /^zod(?:$|\/(?!mini$))/,
+  },
+  {
+    id: 'proj4',
+    message:
+      '`proj4` is a second opinion for the tests of `tools`; geodesy comes from `@miltiadis/domain`.',
+    scope: /^packages\/(?:app|symbology)\//,
+    module: /^proj4(?:\/.*)?$/,
   },
 ];
 

@@ -22,7 +22,8 @@
  * too (M0 plan 3.9: three implementations, one answer). Engine tests import no Node module, so this
  * file reads each one and provides its text; the files are rerun triggers, so `vitest run --changed`
  * reruns everything when a vector changes. The vector files of `det-math` lie in
- * `packages/domain/fixtures/det-math/` and only the `domain` project is given them.
+ * `packages/domain/fixtures/det-math/`, the reference files of `geo` in `packages/domain/fixtures/geo/`, and
+ * only the `domain` project is given them.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -108,6 +109,18 @@ const detMathVectorsHex = (): Record<string, string> => {
   );
 };
 
+/** The coordinates, references and geodesics of PROJ and GeographicLib (M1 plan 3.9, 10.2). */
+const GEO_REFERENCES = 'packages/domain/fixtures/geo';
+
+/** The text of `<name>-reference.v1.csv`, by name. */
+const geoReferenceText = (): Record<string, string> =>
+  Object.fromEntries(
+    ['utm', 'mgrs', 'geodesic'].map((name) => [
+      name,
+      readFileSync(new URL(`${GEO_REFERENCES}/${name}-reference.v1.csv`, import.meta.url), 'utf8'),
+    ]),
+  );
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -139,6 +152,7 @@ export default defineConfig({
       ...configDefaults.forceRerunTriggers,
       `${VECTORS}/**`,
       `${DET_MATH_VECTORS}/**`,
+      `${GEO_REFERENCES}/**`,
       KERNELS_WASM,
     ],
     projects: [
@@ -146,7 +160,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'domain',
-          provide: { detMathVectorsHex: detMathVectorsHex() },
+          provide: { detMathVectorsHex: detMathVectorsHex(), geoReferenceText: geoReferenceText() },
           include: ['packages/domain/src/**/*.test.ts'],
           exclude: [TYPE_TESTS],
           setupFiles: [ENGINE_SETUP],

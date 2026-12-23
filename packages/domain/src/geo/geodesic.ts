@@ -12,7 +12,7 @@
  * GeographicLib's. Test: `reference.golden.test.ts`.
  *
  * DETERMINISM: `+ - * /`, `sqrt`, `abs` and `det-math` in one fixed order. Both loops end when a step
- * is below 10^-12 radian; every operation gives the same bits everywhere, so the same input takes the same
+ * is below 10^-14 radian; every operation gives the same bits everywhere, so the same input takes the same
  * number of steps. Test: `geo.golden.test.ts`.
  */
 import { err, ok, type Result } from '../core/result.ts';
@@ -43,8 +43,11 @@ export interface GeodesicLine {
 
 const PI = 3.141592653589793;
 
-/** 0.006 mm on the ground. */
-const LAST_STEP = 1e-12;
+/**
+ * A step below this many radians is the last one: 0.00006 mm. The result comes from the values before
+ * the step, so a wider limit would show in the bearing of a short line.
+ */
+const LAST_STEP = 1e-14;
 const MAX_STEPS = 30;
 
 /** Half the way round the Earth is 20,004 km: a longer line is not the shortest one. */

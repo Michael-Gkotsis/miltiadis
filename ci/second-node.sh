@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The tests that must give the same answer on a second Node major (M0 plan 10.3 and 10.7; exit item
 # M00-X04): the known answers of SHA-256 with the golden value, on the TypeScript and the Wasm
-# implementation, the outputs of the float functions of det-math (M01-T01), and the fingerprint of the
-# catalogue's schema.
+# implementation, the outputs of the float functions of det-math (M01-T01) and of the
+# geodesy built on them (M01-T05), and the fingerprint of the catalogue's schema.
 #
 # Usage: bash ci/second-node.sh      after `pnpm install` and `pnpm kernels:build`; Linux, or Git Bash on Windows
 #
@@ -40,5 +40,6 @@ cd "$root"
 "$node" node_modules/vitest/vitest.mjs run \
   packages/domain/src/hash/sha256.test.ts \
   packages/domain/src/det-math/det-math.golden.test.ts \
+  packages/domain/src/geo/geo.golden.test.ts \
   packages/sim/src/digest/sha256-wasm.test.ts \
   packages/app/src/main/storage/catalogue.test.ts

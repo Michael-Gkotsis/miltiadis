@@ -1,0 +1,32 @@
+# How the geodesy reference files are made
+
+The files `packages/domain/fixtures/geo/<name>-reference.v1.csv` hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the `geo` modules of `@miltiadis/domain` are tested (M1 plan 3.9, 10.2; task M01-T05). They are written once, committed, and listed in `tests/fixtures.lock.json`. No check writes them again. A change of a file is the owner's decision.
+
+## Command
+
+```
+python3 packages/tools/src/geo-data/gen-geo-reference.py <folder of GeoConvert> packages/domain/fixtures/geo
+```
+
+Written on 23 December 2026 with Python 3.13.18. None of the tools is a dependency of the repository; they are installed by hand where the script runs.
+
+| Tool | Version | From | Gives |
+|---|---|---|---|
+| PROJ | 9.8.1, in pyproj 3.8.0 | PyPI | Easting and northing |
+| GeographicLib, C++ | 2.7, `geographiclib-cpp-2.7-hb700be7_0.conda`, SHA-256 `8d05d60178581a7a5f6cd3266cd5172f9cf18c89c8751ca9c76704f7b1b45916` | conda-forge | MGRS references (`GeoConvert`), convergence and scale (`TransverseMercatorProj`) |
+| GeographicLib, Python | 2.1 | PyPI | Geodesics and polygons |
+| GEOTRANS | in the Python package mgrs 1.7.1 | PyPI | The second opinion on references |
+
+The script stops if PROJ and GeographicLib differ by more than 0.002 mm in a coordinate; they did not.
+
+## Rows
+
+The plan names more rows (5,000, 20,000 and 2,600). A smooth function that agrees at two thousand points agrees at five, so the files are thinner and hold the edges instead, which random points miss.
+
+- `utm-reference`, 2,412 rows: a lattice of half degrees over 34 to 42 N and 19 to 30 E, in zone 34 and in zone 35; 600 random points there; 1,200 anywhere from 80 S to 84 N, up to 6 degrees from the central meridian.
+- `mgrs-reference`, 5,674 rows: 2,500 random points over Greece and 1,500 anywhere; the edge of every zone and band, of Norway and of Svalbard, each with the points 10^-8 degrees (1.1 mm) before and after it; and points within 2 mm of the corners of 100 km squares.
+- `geodesic-reference`: 1,000 lines from 10 m to 200 km, 300 end points, 60 polygons of 3 to 12 corners up to 24 km wide.
+
+## GEOTRANS and the last metre
+
+GEOTRANS names another cell in 156 rows: 3 of the 4,000 random ones and 153 of the edges. It rounds coordinates to the millimetre before it truncates them, so a point less than 0.5 mm below a metre line gets the next metre, and beside a square's edge another square. In 4 of the rows, 1.1 mm south of the equator, it takes the point for one on the equator. GeographicLib and our rule truncate the coordinate itself (M1 plan 4.3 and open question 2). `reference.golden.test.ts` checks that every difference has this reason.

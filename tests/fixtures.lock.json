@@ -122,6 +122,30 @@
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/geodesic-reference.v1.csv",
+      "bytes": 134401,
+      "sha256": "4f9e506319d9754c4c594d82bec3a30d36a9d71734fabb5a1b0e9cd0e02c5300",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/mgrs-reference.v1.csv",
+      "bytes": 238838,
+      "sha256": "3b939116d7da2b23fce7d35504e5839c96bc1f780263a3e331b6f5dc6241276e",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/utm-reference.v1.csv",
+      "bytes": 205429,
+      "sha256": "73a7c8d4b23969a10a01b4311ae203299352c3084daa459f680358694f4abc05",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
     }
   ]
 }
