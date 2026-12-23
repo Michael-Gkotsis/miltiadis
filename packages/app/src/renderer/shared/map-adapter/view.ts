@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `ViewState` and reading it from the map.
- * Does not own: moving the view (`index.ts`; the camera of M1 plan 7.2 comes later).
+ * Does not own: moving the view (`camera.ts`).
  * Runs in: Electron renderer.
  */
 import type { Map as MapLibreMap } from 'maplibre-gl';

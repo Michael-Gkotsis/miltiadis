@@ -27,11 +27,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { LayerGroupId } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
+import { createCamera, type MapCamera } from './camera.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { groupOf } from './style/group.ts';
 import { viewOf, type ViewState } from './view.ts';
 
+export type { CameraPose, MapCamera } from './camera.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
 export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type { ViewState } from './view.ts';
@@ -46,6 +48,8 @@ export interface MapAdapter {
   onFrame(listener: (intervalMs: number) => void): () => void;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
   onMoveEnd(listener: (view: ViewState) => void): () => void;
+  /** The view, moved by call. */
+  readonly camera: MapCamera;
   /** The accessible name of the canvas, in the language of the interface. */
   setLabel(label: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
@@ -147,6 +151,7 @@ export function createMapAdapter({
   });
 
   return {
+    camera: createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest))),
     mount(container) {
       if (host.parentElement === container) return;
       container.append(host);
