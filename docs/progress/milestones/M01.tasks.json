@@ -312,16 +312,6 @@
       "evidence": []
     },
     {
-      "id": "M01-T27",
-      "title": "Spike A1-S1: pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures",
-      "needs": [
-        "M01-T12"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
       "id": "M01-T28",
       "title": "Ellipsoid parameter for the transverse Mercator; `geo/datum.ts`; `geo/crs.ts`; coordinate text parsing; reference values from PROJ committed",
       "needs": [
@@ -334,18 +324,8 @@
       "evidence": []
     },
     {
-      "id": "M01-T29",
-      "title": "`georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages",
-      "needs": [
-        "M01-T28"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
       "id": "M01-T30",
-      "title": "Move the PMTiles header and directory code to `domain/pmtiles`; `DeflatePort`; sheet content hash",
+      "title": "PMTiles header, directory and Hilbert id code in `domain/pmtiles`, used by the writer in `tools`; `DeflatePort`",
       "needs": [
         "M01-T09"
       ],
@@ -354,94 +334,12 @@
       "evidence": []
     },
     {
-      "id": "M01-T31",
-      "title": "`terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity",
-      "needs": [
-        "M01-T29",
-        "M01-T30"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T32",
-      "title": "Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests",
-      "needs": [
-        "M01-T12",
-        "M01-T15",
-        "M01-T30"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T33",
-      "title": "Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports",
-      "needs": [
-        "M01-T27",
-        "M01-T32"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T34",
-      "title": "Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress",
-      "needs": [
-        "M01-T31",
-        "M01-T33"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T35",
-      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
+      "id": "M01-T39",
+      "title": "Coordinate reference setting: WGS 84 MGRS (default), ED50 MGRS, or Greek Grid TM87 easting and northing, for the pointer readout, go-to, copy and the grid lines; the name of the system stands beside every reference",
       "needs": [
         "M01-T18",
-        "M01-T29",
-        "M01-T33"
-      ],
-      "needsNote": "T18, T29, T33, mock-up (question A1-6)",
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T36",
-      "title": "Import wizard; \"Map sheets\" section, display, opacity, order, basemap role, settings",
-      "needs": [
-        "M01-T14",
-        "M01-T34",
-        "M01-T35"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T37",
-      "title": "`pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters",
-      "needs": [
-        "M01-T29",
-        "M01-T31"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T38",
-      "title": "Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs",
-      "needs": [
-        "M01-T34",
-        "M01-T35",
-        "M01-T36",
-        "M01-T37"
+        "M01-T19",
+        "M01-T28"
       ],
       "kind": "task",
       "status": "todo",
@@ -477,18 +375,9 @@
         "M01-T24",
         "M01-T25",
         "M01-T26",
-        "M01-T27",
         "M01-T28",
-        "M01-T29",
         "M01-T30",
-        "M01-T31",
-        "M01-T32",
-        "M01-T33",
-        "M01-T34",
-        "M01-T35",
-        "M01-T36",
-        "M01-T37",
-        "M01-T38"
+        "M01-T39"
       ],
       "kind": "owner-review",
       "status": "todo",
@@ -559,25 +448,7 @@
     },
     {
       "id": "M01-X11",
-      "text": "The A1 unit, property, golden, parity and security tests of section 10.7 pass on Windows and Linux; the PNG fixture sheet has the same content hash from the app and from `pnpm tools sheet import` on both systems; the PDF result across machines is in the report.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X12",
-      "text": "The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X13",
-      "text": "On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X14",
-      "text": "The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.",
+      "text": "The readout, go-to, copy and grid lines work in WGS 84 MGRS, ED50 MGRS and Greek Grid TM87; positions agree with the committed PROJ values within 1 mm, and every reference on screen and on the clipboard names its system.",
       "passes": false,
       "evidence": []
     }

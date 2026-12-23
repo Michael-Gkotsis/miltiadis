@@ -29,8 +29,9 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Performance overlay | M0 | approved 10 Dec 2026 (`s_diag.py`) |
 | No-graphics message | M0 | approved 10 Dec 2026, with the software-graphics warning (`s_nogfx.py`) |
 | Open-pack dialog at first start | M1 | compose from components |
-| Map sheet import wizard | M1 | mockup needed |
-| Georeference workspace (blocks M1 T35, question A1-6) | M1 | mockup needed |
+| "New pack from files" | M2 | mockup needed |
+| Map sheet import wizard | M15 (after M2) | mockup needed |
+| Georeference workspace (blocks M15 T07, question A1-6) | M15 (after M2) | mockup needed |
 | Settings | M3 | compose from components |
 | Scenario new, open, save as and recover dialogs | M3 | compose from components |
 | Capability CSV import | M3 | mockup needed |

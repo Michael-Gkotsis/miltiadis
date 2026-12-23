@@ -64,6 +64,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep eight spikes as platform canaries and keep the answers of the other thirteen in this record](decisions/0041-answers-of-the-spikes-deleted-after-m0.md): M0 answered 21 spikes.
 - [Admit the versions that M0 pinned after ADR-0031](decisions/0042-pins-admitted-during-m0.md): ADR-0031 records the pins of the tasks up to M00-T10.
 - [Run every check and build in the agent's session, without hosted CI](decisions/0043-run-every-check-and-build-without-hosted-ci.md): M0 ran its checks and builds as GitHub Actions workflows, on Linux and Windows.
+- [Give map sheet import its own milestone, and let planners build their own packs](decisions/0044-split-map-sheet-import-from-m1.md): With the import of CorelDRAW and LibreOffice sheets, M1 was about twice the size of any other milestone and stood in front of M2, which carries the most technical risk.
 
 ## Decision sources
 
@@ -111,6 +112,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Written 10 December 2026.
 - [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Written 10 December 2026.
 - [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Written 10 December 2026.
+- [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 
@@ -135,6 +137,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 ## Progress
 
+- [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
 - [Delivery status](progress/STATUS.md): Read at the start of every session (the SessionStart hook prints it).
 
 ## Reviews

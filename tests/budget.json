@@ -5,11 +5,11 @@
   "total": 1250,
   "reserve": 50,
   "milestone": {
-    "id": "M0",
-    "testsAtStart": 0,
-    "journeysAtStart": 0,
-    "newTests": 120,
-    "newJourneys": 3
+    "id": "M1",
+    "testsAtStart": 103,
+    "journeysAtStart": 3,
+    "newTests": 110,
+    "newJourneys": 4
   },
   "layers": {
     "unit": { "count": 800, "testMs": 50, "seconds": 40, "files": [] },

@@ -6,10 +6,11 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Milestone: M1 Offline map, started (Michael approved M0 and the start of M1 on 23 Dec 2026)
 - Branch: milestone/m1
 - Last task done: M00-Close. M0 is merged: https://github.com/Michael-Gkotsis/miltiadis/pull/13, 98f1388
-- Next: the rest of the `milestone-start` skill for M1: reconcile (`docs/progress/M1-reconcile.md`), library versions, the owner questions of the plan's section 13, the two mockups (map sheet import wizard, georeference workspace); then M01-T01
-- Tests at the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120; journeys 3 of 3; platform canaries 8 of 8
+- M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)
+- Next: M01-T01
+- Tests at the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
-- Waiting for the owner: the M1 questions once asked. **No status check may be required on `main`**: no job reports one any more
+- Waiting for the owner: nothing now. **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
@@ -56,4 +57,4 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
 - 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
 - 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); no other test gets more time
-- (one line each, with the ADR number)
+- 23 Dec 2026 (Michael, cards): map sheet import is its own milestone, M15, after M2; "New pack from files" in the app at M2; ED50 and Greek Grid coordinates in M1 (ADR-0044)

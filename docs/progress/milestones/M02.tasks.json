@@ -302,6 +302,17 @@
       "evidence": []
     },
     {
+      "id": "M02-T26",
+      "title": "\"New pack from files\" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with a GDAL that the user installed; it finds and checks that GDAL, runs it with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository",
+      "needs": [
+        "M02-T03",
+        "M02-T16"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-Close",
       "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
       "needs": [
@@ -329,7 +340,8 @@
         "M02-T22",
         "M02-T23",
         "M02-T24",
-        "M02-T25"
+        "M02-T25",
+        "M02-T26"
       ],
       "kind": "owner-review",
       "status": "todo",
