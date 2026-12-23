@@ -13,9 +13,11 @@ function fakeContents(): {
   contents: GuardedContents;
   fire(event: GuardedEvent): boolean;
   openHandler(): { action: 'deny' } | undefined;
+  webRtcPolicy(): string | undefined;
 } {
   const listeners = new Map<GuardedEvent, (event: Preventable) => void>();
   let handler: (() => { action: 'deny' }) | undefined;
+  let policy: string | undefined;
   return {
     contents: {
       on(event, listener) {
@@ -24,6 +26,9 @@ function fakeContents(): {
       setWindowOpenHandler(next) {
         handler = next;
       },
+      setWebRTCIPHandlingPolicy(next) {
+        policy = next;
+      },
     },
     fire(event) {
       let prevented = false;
@@ -31,6 +36,7 @@ function fakeContents(): {
       return prevented;
     },
     openHandler: () => handler?.(),
+    webRtcPolicy: () => policy,
   };
 }
 
@@ -62,7 +68,7 @@ function fakeSession() {
 }
 
 test(
-  'every web contents that is created denies navigation, redirects, new windows and web views',
+  'every web contents that is created denies navigation, redirects, new windows, web views and direct WebRTC',
   { tags: ['security'] },
   () => {
     let created: ((event: unknown, contents: GuardedContents) => void) | undefined;
@@ -83,6 +89,7 @@ test(
       expect.soft(page.fire(event), event).toBe(true);
     }
     expect.soft(page.openHandler()).toEqual({ action: 'deny' });
+    expect.soft(page.webRtcPolicy()).toBe('disable_non_proxied_udp');
   },
 );
 

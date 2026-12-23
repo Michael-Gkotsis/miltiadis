@@ -1,0 +1,47 @@
+# The offline build job (M00-T26; M0 plan 11.5, STD-DEP-02): install, build and package with the network
+# off. A reusable workflow, so main, nightly and the milestone branches run the same job; ci/offline-build.sh says what it does.
+#
+# It restores no cache: the script fills a store and caches of its own with the network on, from the
+# lockfiles and checksums, and then uses only those. ci/setup.sh installs the pinned tools, checked by hash.
+name: offline-build
+
+on:
+  workflow_call:
+
+permissions: read-all
+
+jobs:
+  offline-build:
+    name: offline build (linux)
+    runs-on: ubuntu-24.04
+    # `unshare --net` needs CAP_SYS_ADMIN, and Docker's default seccomp and AppArmor profiles refuse it.
+    container:
+      image: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+      options: --cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # git for the checkout and the clean clones, curl and xz for ci/setup.sh and the control, gcc and
+      # libc6-dev as the linker of cargo's native build.
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils gcc libc6-dev
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The checkout runs as another user than the container's, which makes git refuse the folder, also
+      # as the source of a clone.
+      - name: Trust the workspace
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.git"
+      - name: Pinned tools (ci/setup.sh)
+        run: bash ci/setup.sh
+      - name: Install, build and package without a network
+        run: bash ci/offline-build.sh

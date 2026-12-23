@@ -1,7 +1,6 @@
 # Push to main: the full tier after every merge (M0 plan 11.6).
 #
 # Added here by the tasks that make them, as jobs beside `full-tier`:
-#   the offline build job               T14 and the offline test of section 10.6
 #   installers (NSIS, AppImage)         T14 onward, attached to the run
 # Every merge runs to the end (no cancel): each one has its own ci-ratio against its first parent.
 name: main
@@ -19,6 +18,12 @@ concurrency:
 jobs:
   full-tier:
     uses: ./.github/workflows/_pr-tier.yml
+
+  # Install, build and package with the network off (M00-T26; M0 plan 11.5).
+  offline-build:
+    uses: ./.github/workflows/_offline-build.yml
+    permissions:
+      contents: read
 
   # The ci-ratio gate (M00-T25; M0 plan 4.8): the hash rates of this commit against the first parent, in 10
   # alternating pairs, each half run by that checkout's own code. A base without benchmarks is not

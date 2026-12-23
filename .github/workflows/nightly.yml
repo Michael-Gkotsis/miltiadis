@@ -4,7 +4,6 @@
 # The nightly-only jobs arrive with the tasks that make them, beside `tier`:
 #   property tests with fresh seeds at 10,000 runs   T07 onward (the property harness)
 #   full journeys on Windows, platform canaries      T15 onward
-#   the offline build job                            T14
 #   large fixtures through `pnpm fixtures:fetch`     from M1
 # Stryker runs in full (`mutation`): `domain` takes about 2 minutes, so the incremental mode of the plan waits
 # until the full run is too long for a night.
@@ -25,6 +24,12 @@ concurrency:
 jobs:
   tier:
     uses: ./.github/workflows/_pr-tier.yml
+
+  # Install, build and package with the network off (M00-T26; M0 plan 11.5).
+  offline-build:
+    uses: ./.github/workflows/_offline-build.yml
+    permissions:
+      contents: read
 
   # Mutation testing (M00-T25; test-strategy.md Rule 5): the gate on the hot paths and the redundancy report.
   mutation:

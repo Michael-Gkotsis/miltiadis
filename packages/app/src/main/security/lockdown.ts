@@ -15,7 +15,9 @@
  * are not granted yet). In the session the spell checker is off (it would download a dictionary),
  * and every request whose URL is not `app://bundle`, `blob:` of that origin or `data:` is cancelled.
  * Chromium has background traffic that never reaches this filter (the dictionary download was one);
- * the offline test observes the process from outside (M00-T26). `shell.openExternal` is not used.
+ * the offline test observes the process from outside (M00-T26). WebRTC does not reach it either: its
+ * policy lets it use nothing but a proxy, and `switches.ts` names one that does not exist.
+ * `shell.openExternal` is not used.
  */
 import { APP_HOST, APP_SCHEME } from '../protocol/scheme.ts';
 
@@ -32,6 +34,7 @@ export type GuardedEvent =
 export interface GuardedContents {
   on(event: GuardedEvent, listener: (event: Preventable) => void): unknown;
   setWindowOpenHandler(handler: () => { action: 'deny' }): void;
+  setWebRTCIPHandlingPolicy(policy: 'disable_non_proxied_udp'): void;
 }
 
 /** The members of a `Session` that the lock-down uses. */
@@ -88,7 +91,7 @@ export function isLocalUrl(url: string, extraLocalSchemes: readonly string[] = [
   return extraLocalSchemes.includes(scheme);
 }
 
-/** Locks one `WebContents`: no navigation, no new window, no web view. */
+/** Locks one `WebContents`: no navigation, no new window, no web view, no socket of WebRTC. */
 export function lockContents(contents: GuardedContents): void {
   const prevent = (event: Preventable): void => {
     event.preventDefault();
@@ -98,6 +101,7 @@ export function lockContents(contents: GuardedContents): void {
   contents.on('will-frame-navigate', prevent);
   contents.on('will-attach-webview', prevent);
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
 }
 
 /** Locks the session: every permission is refused and every non-local request is cancelled. */

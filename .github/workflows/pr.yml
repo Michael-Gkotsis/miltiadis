@@ -26,3 +26,11 @@ jobs:
   pr-tier:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     uses: ./.github/workflows/_pr-tier.yml
+
+  # The offline build of main and nightly, also on every push to a milestone branch: the exit list of a
+  # milestone asks for its result before the merge (M00-T26; M0 plan 11.5). Not part of the 10-minute tier.
+  offline-build:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/milestone/')
+    uses: ./.github/workflows/_offline-build.yml
+    permissions:
+      contents: read

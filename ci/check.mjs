@@ -328,6 +328,21 @@ const steps = [
           f.startsWith('packages/tools/src/ci/supply-chain'),
       ),
   },
+  // The static half of the offline test (M00-T26; M0 plan 10.6): no updater or network client in what
+  // ships, no publish target, no crash reporter, no spell checker, no socket of Node.
+  {
+    name: 'offline rules (shipped source, dependency tree, packaging settings)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'offline', '--static'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          /^packages\/(?:app|domain|terrain|sim|symbology)\/src\//.test(f) ||
+          f === 'packages/app/electron-builder.json' ||
+          f === 'pnpm-lock.yaml' ||
+          f.startsWith('packages/tools/src/offline/'),
+      ),
+  },
   {
     name: 'fixture lock (every committed fixture is listed with its hash)',
     group: 'static',

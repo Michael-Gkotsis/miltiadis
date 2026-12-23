@@ -5,7 +5,8 @@
  * @remarks
  * Owns: the launch with a throw-away user-data folder, the wait for the `READY` line, the clean quit
  * and the reading of the output for what must not be there. The cold-start benchmark
- * (`../bench/cases/launch.bench.ts`) starts the application through `startOnce` too.
+ * (`../bench/cases/launch.bench.ts`) and the offline test (`../offline/zero-request.ts`) start the
+ * application through `startOnce` too.
  * Does not own: what the package holds (`check-fuses.ts`), the flags of a build machine (`launch.ts`)
  * or the journeys (Playwright, M00-T18).
  * Runs in: Node 24 and 26 only.
@@ -110,8 +111,24 @@ interface Run {
   readonly userData: string;
 }
 
+/** What a start may differ in. */
+export interface StartOptions {
+  /** Further switches of the application. */
+  readonly flags?: readonly string[];
+  /** A command that runs the whole start, such as a network namespace: it gets the start as arguments. */
+  readonly wrapper?: readonly [string, ...string[]];
+  /** Runs once `READY` is printed, while the application is up. A rejection fails the start. */
+  readonly ready?: (userData: string) => Promise<void> | void;
+  /** How long the application then runs on before it is asked to quit. */
+  readonly settleMs?: number;
+}
+
 /** Starts the artefact once with a new profile in `temporary`, waits for `READY` and quits it. */
-export async function startOnce(artefact: Artefact, temporary: string): Promise<Run> {
+export async function startOnce(
+  artefact: Artefact,
+  temporary: string,
+  options: StartOptions = {},
+): Promise<Run> {
   const linux = process.platform === 'linux';
   const userData = linux ? join(temporary, 'config', 'Miltiadis') : join(temporary, 'user-data');
   const softwareGl = process.env['CI'] === 'true' || (linux && !existsSync('/dev/dri'));
@@ -119,8 +136,12 @@ export async function startOnce(artefact: Artefact, temporary: string): Promise<
     ...launchFlags(softwareGl),
     '--enable-logging',
     ...(linux ? [] : [`--user-data-dir=${userData}`]),
+    ...(options.flags ?? []),
   ];
-  const [file, args] = withDisplay(...command(artefact, flags));
+  const start = withDisplay(...command(artefact, flags));
+  const [wrapper, ...wrapping] = options.wrapper ?? [];
+  const [file, args] =
+    wrapper === undefined ? start : [wrapper, [...wrapping, start[0], ...start[1]]];
   const child = spawn(file, args, {
     detached: linux,
     env: {
@@ -151,7 +172,12 @@ export async function startOnce(artefact: Artefact, temporary: string): Promise<
           : `ended with ${ended} before READY`,
       );
     } else {
-      await sleep(SETTLE_MS);
+      try {
+        await options.ready?.(userData);
+      } catch (error) {
+        problems.push(error instanceof Error ? error.message : String(error));
+      }
+      await sleep(options.settleMs ?? SETTLE_MS);
       if (ended === undefined && !askToQuit(child, artefact)) {
         problems.push('the application could not be asked to quit');
       }

@@ -6,7 +6,8 @@
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
 #   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-14, S-15, S-17, S-21; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch, on the folders that build-linux uploaded
-#   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
+#   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process (the offline test is `offline-linux` below, T26)
+#   offline-linux    T26          the release folder under the network log, and its start without a network (spike S-18)
 #   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (no upload yet)
 #   static-windows is below; it runs `--group unit` after `--group static` (the plan's
 #                    static-and-unit job; its check name stays `static (windows)`); smoke-windows (three journeys, goldens) follows build-windows
@@ -295,6 +296,59 @@ jobs:
       - name: Journey time
         run: pnpm tools test-budget --journeys "$RUNNER_TEMP/mouse.json" "$RUNNER_TEMP/touch.json"
 
+  # The offline zero-request test on the release folder that build-linux made (M00-T26; M0 plan 10.6,
+  # spike S-18): the control, the 60 s session under Chromium's network log, and the start in a network
+  # namespace without a network.
+  offline-linux:
+    name: offline (linux)
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    # Making a network namespace (`unshare --net`) needs CAP_SYS_ADMIN, and Docker's default seccomp and
+    # AppArmor profiles refuse it. This job and the offline build are the only ones that widen the container.
+    container:
+      image: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+      options: --cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Electron runtime libraries and Xvfb
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get install -y --no-install-recommends $(grep -vE '^\s*(#|$)' ci/apt-packages.txt)
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: Artefact name
+        id: artefact
+        run: echo "name=miltiadis-linux-x64-${GITHUB_SHA::7}-folders" >> "$GITHUB_OUTPUT"
+      - name: Download the folders
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.artefact.outputs.name }}
+          path: ${{ runner.temp }}/folders
+      - name: Unpack the release flavour
+        run: tar -C "$RUNNER_TEMP/folders" -xzf "$RUNNER_TEMP/folders/${{ steps.artefact.outputs.name }}.tar.gz" release/linux-unpacked
+      - name: Offline zero-request test (spike S-18)
+        run: pnpm tools offline "$RUNNER_TEMP/folders/release/linux-unpacked" --netns
+      - name: Upload the spike record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-report-linux-offline-${{ github.sha }}
+          path: docs/spikes/M0-spike-report.linux.json
+          retention-days: 7
+          if-no-files-found: error
+
   # The same package, checks and spikes on Windows (M00-T13, T17), and the journeys on the folder it
   # has just made (M00-T18), so nothing is uploaded.
   build-windows:
@@ -341,6 +395,11 @@ jobs:
           pnpm tools release:check-fuses "$out/release/win-unpacked" --e2e "$out/e2e/win-unpacked"
       - name: Smoke start
         run: pnpm tools release:smoke packages/app/out/package/release/win-unpacked
+      # The control, the 60 s session under the network log and, around it, the firewall audit
+      # (M00-T26; M0 plan 10.6). The runner has the administrator rights that the audit needs. The
+      # S-18 record goes into the spike report that is uploaded below.
+      - name: Offline zero-request test (spike S-18)
+        run: pnpm tools offline packages/app/out/package/release/win-unpacked
       - name: Journeys by mouse
         run: pnpm test:e2e --project=mouse
       - name: Spike S-01

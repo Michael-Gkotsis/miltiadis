@@ -4,10 +4,10 @@
  * @remarks
  * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
- * went wrong in it, the press by the project's input, the clean quit, and the removal of what the
- * launch wrote.
- * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`) or the
- * expectations (the specs).
+ * went wrong in it, the press by the project's input, the clean quit, the removal of what the
+ * launch wrote, and Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder.
+ * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`), the expectations
+ * (the specs) or the scan of the network logs (`pnpm test:e2e`, in `@miltiadis/tools`, after the run).
  * Runs in: Node 24 (Playwright's runner).
  *
  * Playwright attaches after the application has started, so what it printed or asked for in between
@@ -22,7 +22,7 @@
  */
 import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   _electron as electron,
   test as base,
@@ -117,7 +117,11 @@ const reported = (page: Page): Promise<string[]> =>
 
 async function start(
   folder: string,
-  options: Required<Omit<LaunchOptions, 'executable'>> & { readonly executable: string },
+  options: Required<Omit<LaunchOptions, 'executable'>> & {
+    readonly executable: string;
+    /** Where Chromium writes its network log; it is complete once the application has quit. */
+    readonly netLog: string | undefined;
+  },
   running: ElectronApplication[],
 ): Promise<Shell> {
   const userData = join(folder, 'user-data');
@@ -137,6 +141,7 @@ async function start(
           ...switches,
           `--user-data-dir=${userData}`,
           ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+          ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
           ...options.switches,
         ],
         env,
@@ -222,7 +227,14 @@ export const test = base.extend<{
   launch: (options?: LaunchOptions) => Promise<Shell>;
 }>({
   input: ['mouse', { option: true }],
-  launch: async ({ input }, use) => {
+  launch: async ({ input }, use, testInfo) => {
+    const netLogs = process.env['MILTIADIS_NETLOG_DIR'];
+    let starts = 0;
+    const netLog = (): string | undefined => {
+      starts += 1;
+      const name = `${basename(testInfo.file, '.ts')}-${testInfo.project.name}-${testInfo.testId}`;
+      return netLogs === undefined ? undefined : join(netLogs, `${name}-${String(starts)}.json`);
+    };
     // The long name: Windows gives a temporary folder in its 8.3 form.
     const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'miltiadis-e2e-')));
     const running: ElectronApplication[] = [];
@@ -234,6 +246,7 @@ export const test = base.extend<{
           input: options.input ?? input,
           executable: options.executable ?? e2eExecutable(),
           switches: options.switches ?? [],
+          netLog: netLog(),
         },
         running,
       ),

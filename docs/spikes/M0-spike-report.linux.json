@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "651d776e31fb36962967ee0a7aaa87df9376d696",
+  "commit": "5fcfeebf898aa40b456ef33cb29bdf16594225ae",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -329,6 +329,21 @@
         "kernelsMatchBuild": true
       },
       "note": "Fallback: @electron/fuses in an afterPack hook, because electronFuses has no wasmTrapHandlers. Nine fuses read back as set; kernels.wasm read from app.asar without extraction."
+    },
+    {
+      "id": "S-18",
+      "title": "Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)",
+      "outcome": "pass",
+      "measured": {
+        "sessionSeconds": 60,
+        "netLogEvents": 11,
+        "netLogFindings": 0,
+        "blockedRecords": 0,
+        "controlRecorded": true,
+        "controlLetOut": 0,
+        "namespaceReady": true
+      },
+      "note": "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
     },
     {
       "id": "S-19",
