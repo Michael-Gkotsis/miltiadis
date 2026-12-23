@@ -14,8 +14,20 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 2a68c45; pnpm check on 37d0aa0: ok (30 of 30 steps), 111 tests passed",
+        "accuracy: every one of 26,624 vector rows within one double of the correctly rounded value; also about 52 million random arguments a function against libquadmath",
+        "identity digest c7ae646c2c47fec18fd4a95b1de5bdd3740acf77ab7f9c7a20b4176758cb879d on Node 24.24.0, Node 26.15.1 (ci/second-node.sh) and with --jitless",
+        "mutation hot:detmath 92.1 % (target 80 %)"
+      ],
+      "notes": [
+        "Model: claude-opus-5-6",
+        "2,048 rows a function, not 10,000: about 160 to 1,010 chosen edges, the rest hard cases and random (gen-det-math-vectors.md)",
+        "fdlibm itself is up to two doubles off in atan2, sinh, asinh and atanh; the ports use corrected forms",
+        "Electron renderer and utility process: with the exit item M01-X02",
+        "The Sun notice of fdlibm ships in THIRD-PARTY-NOTICES.txt; tell the owner"
+      ]
     },
     {
       "id": "M01-T02",
@@ -143,8 +155,16 @@
         "M01-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 877e8c4; pnpm check: ok (30 of 30 steps)",
+        "3 security tests and two channels in the contract table; 8 guards broken one at a time, each failed a test"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "packs:open answers pack.missing until T15 brings the catalogue, so T15 comes before T13",
+        "Not done here: the diagnostic events of plan 3.8 (T15), closing the pmtiles directory cache on reopen (T13)"
+      ]
     },
     {
       "id": "M01-T13",
@@ -195,8 +215,16 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 37d0aa0; pnpm check: ok (30 of 30 steps)",
+        "pnpm spike S-11 (Electron, strict policy): pass, 27 targets, none under 44 px",
+        "looked at by mouse, keyboard and emulated touch in Chromium"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "A mouse opens the menu by right click only; waiting makes a long press for touch and pen"
+      ]
     },
     {
       "id": "M01-T18",
