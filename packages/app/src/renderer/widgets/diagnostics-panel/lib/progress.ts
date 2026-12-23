@@ -22,7 +22,7 @@ const SECONDS: Readonly<Record<ProbeMode, Readonly<Record<ProbeStep, number>>>> 
 
 /** Where a running probe stands. */
 export interface Progress {
-  /** 0 to 100. */
+  /** 0 to 99. */
   readonly percent: number;
   readonly remainingS: number;
 }
@@ -44,7 +44,8 @@ export function progressOf(
   }
   done += Math.min(Math.max(0, inStepS), seconds[step]);
   return {
-    percent: Math.round((100 * done) / total),
+    // 100 is for a probe that has finished: a slow machine can outlast the estimate.
+    percent: Math.min(99, Math.round((100 * done) / total)),
     remainingS: Math.round(total - done),
   };
 }
