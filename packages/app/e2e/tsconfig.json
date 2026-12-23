@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "../dist/e2e",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."],
+  "references": [
+    { "path": "../../domain" },
+    { "path": "../src/ipc-contract" },
+    { "path": "../src/preload" },
+    { "path": "../src/renderer" }
+  ]
+}

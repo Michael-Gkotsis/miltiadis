@@ -1,0 +1,34 @@
+/**
+ * The names of the IPC channels and events (M0 plan 7.4).
+ *
+ * @remarks
+ * Owns: the one list of channel names, which the channel declarations and the preload both read.
+ * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`).
+ * Runs in: Electron main, preload and renderer. No imports.
+ *
+ * INVARIANT: this file imports nothing. It is the only file of the contract the preload loads, so no
+ * schema library reaches the preload bundle.
+ *
+ * SECURITY: a new name is a new way into the main process and needs the owner.
+ */
+
+/** The request channels: the renderer asks, main answers. */
+export const CHANNEL_NAMES = {
+  getBuildInfo: 'app:getBuildInfo',
+  settingsGet: 'settings:get',
+  settingsSet: 'settings:set',
+  perfMark: 'perf:mark',
+  diagnosticsLog: 'diagnostics:log',
+  diagnosticsExport: 'diagnostics:export',
+  probeBegin: 'probe:begin',
+  probeSample: 'probe:sample',
+  probeFinish: 'probe:finish',
+} as const;
+
+/** The events main sends to the window. */
+export const EVENT_NAMES = {
+  settingsChanged: 'settings:changed',
+} as const;
+
+/** The name of a request channel. */
+export type ChannelName = (typeof CHANNEL_NAMES)[keyof typeof CHANNEL_NAMES];

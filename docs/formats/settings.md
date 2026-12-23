@@ -1,0 +1,26 @@
+# Format: settings
+
+The application settings: one key each, with a typed value. They are stored in the catalogue database, in the table `setting`, one row per key with the value as JSON. They are never part of a scenario file.
+
+| | |
+|---|---|
+| Stored in | The `setting` table of [the catalogue database](catalogue-database.md) |
+| Schema | [`SettingSchemas`](../../packages/domain/src/schemas/settings.ts), with `SettingDefaults`, `SettingKey` and `SettingValue<K>` |
+| Port | [`Settings`](../../packages/domain/src/ports/settings.ts) |
+| Plan | [M0 plan 3.6](../plans/M00-foundations.md) |
+| Written and read by | The storage adapter in main (M00-T15) and the IPC adapter in the renderer |
+
+## Keys at M0
+
+| Key | Value | Default |
+|---|---|---|
+| `ui.locale` | `en` or `el` | `en` |
+| `dev.overlay.visible` | boolean | `false` |
+| `window.bounds` | `{ x, y, width, height, maximised }`, integers, `width` at least 800 and `height` at least 600 | `{ x: 0, y: 0, width: 1440, height: 900, maximised: true }` |
+
+## Rules
+
+- The registry is the single definition. A new key needs a schema and a default there.
+- A stored value that fails its schema is replaced by the default and reported as `storage.rebuilt` with the key name.
+- A `set` with a value that breaks the schema is refused and changes nothing.
+- A setting has no `schemaVersion` of its own, because it is a row and not a file; a change to the schema of a key is a schema version change (an owner decision, `packages/domain/AGENTS.md`).

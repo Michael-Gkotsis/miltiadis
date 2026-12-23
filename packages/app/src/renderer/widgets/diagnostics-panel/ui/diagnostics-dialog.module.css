@@ -1,0 +1,174 @@
+/* The look of the approved mockup `docs/design/mockups/s_diag.py`. */
+@layer components {
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-18);
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    min-width: 0;
+  }
+
+  /* Holds the probe's start or cancel at the left of the footer. */
+  .start {
+    margin-right: auto;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    text-align: left;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-6) var(--space-8);
+    border-bottom: var(--size-border) solid var(--line-subtle);
+    vertical-align: top;
+  }
+
+  .table tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .table th {
+    width: 42%;
+    color: var(--muted);
+    font-weight: var(--type-body-font-weight);
+    text-align: left;
+  }
+
+  /* A version or a folder breaks anywhere rather than widening the column. */
+  .table td {
+    font-family: var(--type-mono-font-family);
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .privacy {
+    padding: var(--space-8) var(--space-10);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--ink-2);
+    font-size: var(--type-small-font-size);
+    line-height: var(--type-small-line-height);
+  }
+
+  .glyph > svg,
+  .mark > svg {
+    width: var(--space-12);
+    height: var(--space-12);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .glyph > svg {
+    vertical-align: middle;
+  }
+
+  .note,
+  .failure {
+    color: var(--muted);
+    font-size: var(--type-small-font-size);
+    line-height: var(--type-small-line-height);
+  }
+
+  .failure {
+    color: var(--danger);
+  }
+
+  .probeHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .heading {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  .chip {
+    padding: var(--space-2) var(--space-8);
+    border: var(--size-border) solid var(--success-line);
+    border-radius: var(--radius-pill);
+    color: var(--success);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+    white-space: nowrap;
+  }
+
+  .battery {
+    border-color: var(--accent-line);
+    color: var(--accent);
+  }
+
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) 0;
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-body-line-height);
+  }
+
+  .mark {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: var(--space-12);
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .detail {
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+    line-height: var(--type-mono-small-line-height);
+    white-space: nowrap;
+  }
+
+  .done .mark,
+  .done .detail {
+    color: var(--success);
+  }
+
+  .running .mark,
+  .running .detail {
+    color: var(--accent);
+  }
+
+  .failed .mark {
+    color: var(--danger);
+  }
+
+  .toDo .name {
+    color: var(--muted);
+  }
+
+  .toDo .detail {
+    color: var(--faint);
+  }
+}

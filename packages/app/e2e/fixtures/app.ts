@@ -1,0 +1,281 @@
+/**
+ * The launch fixture: the application as a planner starts it, observed (M0 plan 10.5).
+ *
+ * @remarks
+ * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
+ * switch of a machine without graphics, one whole page load under observation, what was refused or
+ * went wrong in it, the press by the project's input, the clean quit, the removal of what the
+ * launch wrote, and Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder.
+ * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`), the expectations
+ * (the specs) or the scan of the network logs (`pnpm test:e2e`, in `@miltiadis/tools`, after the run).
+ * Runs in: Node 24 (Playwright's runner).
+ *
+ * Playwright attaches after the application has started, so what it printed or asked for in between
+ * is not seen. The fixture therefore waits for the first load and loads the page a second time with
+ * every listener in place: that second load is observed from its first request, and main prints its
+ * `READY` line again.
+ *
+ * Playwright attaches once the window has loaded (`attach.ts` says why).
+ *
+ * SECURITY: `--no-sandbox` is passed only as root on Linux (a container that runs as root), by
+ * Playwright on this fixture's word; the application never adds it.
+ */
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir, userInfo } from 'node:os';
+import { basename, join } from 'node:path';
+import {
+  _electron as electron,
+  test as base,
+  expect,
+  type ConsoleMessage,
+  type ElectronApplication,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import type { Bridge } from '../../src/preload/bridge.ts';
+import { launchLoaded } from './attach.ts';
+import { e2eExecutable } from './artefact.ts';
+import { createTouch, type Touch } from './touch.ts';
+
+/** How a project drives the application. */
+export type InputMode = 'mouse' | 'touch';
+
+/** The first frame of a map drawn in software on a busy machine can take a while. */
+const START_MS = 30_000;
+
+/** A start takes a few seconds at most, on a busy machine too. */
+const ATTACH_MS = 20_000;
+
+/** True where the map is drawn in software: with `CI=true`, or Linux without a graphics device. */
+export const SOFTWARE_GL =
+  process.env['CI'] === 'true' || (process.platform === 'linux' && !existsSync('/dev/dri'));
+
+/** What a load must not have produced. */
+export interface Problems {
+  /** Refusals of the content security policy. */
+  readonly violations: readonly string[];
+  /** Requests that the application cancelled (`net.blocked`). */
+  readonly blocked: readonly string[];
+  /** Everything else: uncaught errors, console errors and refusals that main prints. */
+  readonly errors: readonly string[];
+}
+
+/** Lines of main's output that are errors. */
+const MAIN_ERRORS: readonly RegExp[] = [
+  /^(protocol\.rejected|ipc\.rejected|build\.manifest-invalid)\b/,
+  /^diagnostics\.(write-failed|refused)\b/,
+  /^storage\.rebuilt|^storage\.\w+ .*ok=false/,
+  /Uncaught|Unhandled|JavaScript error occurred|error\.uncaught/,
+  /Error occurred in handler for /,
+];
+
+/** A running application and its one window. */
+export interface Shell {
+  readonly app: ElectronApplication;
+  readonly page: Page;
+  /** The touch screen of the window; only in a launch by touch. */
+  readonly touch: () => Touch;
+  /** A click in a launch by mouse, a tap in one by touch. */
+  readonly press: (target: Locator) => Promise<void>;
+  /** The user-data folder of this launch, which every launch of one test shares. */
+  readonly userData: string;
+  /** What main has printed since Playwright attached. */
+  readonly output: () => string;
+  readonly problems: () => Promise<Problems>;
+  /** Quits as the system would ask it to, and expects exit status 0. */
+  readonly quit: () => Promise<void>;
+}
+
+/** What a launch may differ in. */
+export interface LaunchOptions {
+  readonly softwareGl?: boolean;
+  readonly input?: InputMode;
+  /** More switches of the application, such as the probe's cap of an end-to-end build. */
+  readonly switches?: readonly string[];
+}
+
+/** Waits until the shell shows its map, drawn, or the message that stands in its place. */
+async function settled(page: Page): Promise<void> {
+  await expect(page.locator('[data-zoom-milli]').or(page.getByRole('alert'))).toBeVisible({
+    timeout: START_MS,
+  });
+}
+
+/**
+ * Waits for the kernel self-test of an overlay that is shown from the start: a reload would abort its
+ * fetch, which the application then rightly reports as an error.
+ */
+async function overlayDone(page: Page): Promise<void> {
+  const setting = await page.evaluate(() =>
+    // SAFETY: the preload puts the bridge on every page of the application.
+    (window as unknown as { bridge: Bridge }).bridge.settings.get('dev.overlay.visible'),
+  );
+  if (JSON.stringify(setting) !== JSON.stringify({ ok: true, value: { value: true } })) return;
+  await expect(page.getByRole('region', { name: 'Performance overlay' })).toContainText(
+    /self-test (pass|fail)/,
+  );
+}
+
+/** Policy violations of the current document, those from before this call included. */
+const reported = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const observer = new ReportingObserver(() => undefined, {
+      types: ['csp-violation'],
+      buffered: true,
+    });
+    observer.observe();
+    const reports = observer.takeRecords();
+    observer.disconnect();
+    return reports.map((report) => JSON.stringify(report.body));
+  });
+
+async function start(
+  folder: string,
+  options: Required<LaunchOptions> & {
+    readonly executable: string;
+    /** Where Chromium writes its network log; it is complete once the application has quit. */
+    readonly netLog: string | undefined;
+  },
+  running: ElectronApplication[],
+): Promise<Shell> {
+  const userData = join(folder, 'user-data');
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value !== undefined) env[name] = value;
+  }
+  // On Linux, so that nothing of Chromium's lands in the real configuration and cache folders.
+  env['XDG_CONFIG_HOME'] = join(folder, 'config');
+  env['XDG_CACHE_HOME'] = join(folder, 'cache');
+  const root = process.platform === 'linux' && userInfo().uid === 0;
+  const app = await launchLoaded(
+    (switches) =>
+      electron.launch({
+        executablePath: options.executable,
+        args: [
+          ...switches,
+          `--user-data-dir=${userData}`,
+          ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+          ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
+          ...options.switches,
+        ],
+        env,
+        chromiumSandbox: !root,
+        timeout: ATTACH_MS,
+      }),
+    ATTACH_MS,
+  );
+  running.push(app);
+  const child = app.process();
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) {
+    stream?.on('data', (text: Buffer) => (output += text.toString('utf8')));
+  }
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+
+  const page = await app.firstWindow();
+  const used = await app.evaluate(({ app: main }) => main.getPath('userData'));
+  expect(realpathSync.native(used), 'the throw-away user-data folder is the one in use').toBe(
+    realpathSync.native(userData),
+  );
+  const consoleErrors: string[] = [];
+  const note = (message: ConsoleMessage): void => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  };
+  page.on('console', note);
+  page.on('pageerror', (error) => consoleErrors.push(`${error.name}: ${error.message}`));
+  const touch = options.input === 'touch' ? await createTouch(page) : undefined;
+
+  await settled(page);
+  for (const message of await page.consoleMessages({ filter: 'all' })) note(message);
+  const firstViolations = await reported(page);
+  await overlayDone(page);
+  await page.reload();
+  await settled(page);
+
+  return {
+    app,
+    page,
+    userData,
+    async press(target) {
+      if (touch === undefined) {
+        await target.click();
+        return;
+      }
+      await expect(target).toBeEnabled();
+      const box = await target.boundingBox();
+      if (box === null) throw new Error('e2e: nothing to tap');
+      await touch.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
+    touch() {
+      if (touch === undefined) throw new Error('e2e: this launch has no touch screen');
+      return touch;
+    },
+    output: () => output,
+    async problems() {
+      const lines = output.split(/\r?\n/);
+      const policy = /csp\.violation|Content Security Policy/i;
+      return {
+        violations: [
+          ...firstViolations,
+          ...(await reported(page)),
+          ...consoleErrors.filter((text) => policy.test(text)),
+        ],
+        blocked: lines.filter((line) => line.startsWith('net.blocked')),
+        errors: [
+          ...consoleErrors.filter((text) => !policy.test(text)),
+          ...lines.filter((line) => MAIN_ERRORS.some((pattern) => pattern.test(line))),
+        ],
+      };
+    },
+    async quit() {
+      await app.close();
+      expect(await exited, 'exit status after a quit').toBe(0);
+      running.splice(running.indexOf(app), 1);
+    },
+  };
+}
+
+/** Playwright's `test` with a project's input mode and the launch of the application. */
+export const test = base.extend<{
+  input: InputMode;
+  /** Every launch of one test shares one user-data folder, so a setting can be seen to persist. */
+  launch: (options?: LaunchOptions) => Promise<Shell>;
+}>({
+  input: ['mouse', { option: true }],
+  launch: async ({ input }, use, testInfo) => {
+    const netLogs = process.env['MILTIADIS_NETLOG_DIR'];
+    let starts = 0;
+    const netLog = (): string | undefined => {
+      starts += 1;
+      const name = `${basename(testInfo.file, '.ts')}-${testInfo.project.name}-${testInfo.testId}`;
+      return netLogs === undefined ? undefined : join(netLogs, `${name}-${String(starts)}.json`);
+    };
+    // The long name: Windows gives a temporary folder in its 8.3 form.
+    const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'miltiadis-e2e-')));
+    const running: ElectronApplication[] = [];
+    await use((options = {}) =>
+      start(
+        folder,
+        {
+          softwareGl: options.softwareGl ?? SOFTWARE_GL,
+          input: options.input ?? input,
+          executable: e2eExecutable(),
+          switches: options.switches ?? [],
+          netLog: netLog(),
+        },
+        running,
+      ),
+    );
+    // What a failed test left running; a quit that hangs is ended.
+    for (const app of running) {
+      const child = app.process();
+      const force = setTimeout(() => child.kill('SIGKILL'), 10_000);
+      await app.close().catch(() => undefined);
+      clearTimeout(force);
+    }
+    // Chromium's child processes may still be writing for a moment after the main process has ended.
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  },
+});
+
+export { expect };

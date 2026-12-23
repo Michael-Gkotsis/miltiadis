@@ -9,7 +9,7 @@ Usage (from the repository root):
 Optional positional arguments: plans folder, output folder.
 
 Progress fields (status, passes, evidence, approvedBy, notes) belong to the agents and the
-owner; every other field belongs to this generator. CI runs `--check`, which is the real
+owner; every other field belongs to this generator. `pnpm check` runs `--check`, which is the real
 guarantee that nobody rewrote a tasks file by hand (the edit hook cannot see Bash edits).
 
 Owner stops (shared decisions 6.1, review D9):

@@ -1,0 +1,48 @@
+/**
+ * The settings registry (M0 plan 3.6; `docs/formats/settings.md`).
+ *
+ * @remarks
+ * Owns: `SettingSchemas`, the one definition of every setting key and the shape of its value,
+ * `SettingDefaults`, and the types `SettingKey` and `SettingValue<K>`.
+ * Does not own: storage. Settings are rows of the `setting` table, one key each, the value as JSON
+ * (M00-T15); the port is `../ports/settings.ts`.
+ * Runs in: every runtime. No DOM, no Node imports.
+ *
+ * A stored value that fails its schema is replaced by the default and reported as `storage.rebuilt`
+ * with the key name. Settings never go into a scenario file.
+ *
+ * @see docs/plans/M00-foundations.md section 3.6
+ */
+import * as z from 'zod/mini';
+
+/** The schema of each setting, by key. */
+export const SettingSchemas = {
+  'ui.locale': z.enum(['en', 'el']).check(z.describe('Interface language: English or Greek.')),
+  'dev.overlay.visible': z.boolean().check(z.describe('Whether the performance overlay is shown.')),
+  'window.bounds': z
+    .strictObject({
+      x: z.number().check(z.int(), z.describe('Left edge of the window, in screen pixels.')),
+      y: z.number().check(z.int(), z.describe('Top edge of the window, in screen pixels.')),
+      width: z
+        .number()
+        .check(z.int(), z.gte(800), z.describe('Window width, in pixels; at least 800.')),
+      height: z
+        .number()
+        .check(z.int(), z.gte(600), z.describe('Window height, in pixels; at least 600.')),
+      maximised: z.boolean().check(z.describe('Whether the window is maximised.')),
+    })
+    .check(z.describe('Position and size of the main window.')),
+} as const;
+
+/** The key of a setting. */
+export type SettingKey = keyof typeof SettingSchemas;
+
+/** The value type of the setting with key `K`. */
+export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
+
+/** The value each setting has until a person changes it. */
+export const SettingDefaults = {
+  'ui.locale': 'en',
+  'dev.overlay.visible': false,
+  'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
+} as const satisfies { [K in SettingKey]: SettingValue<K> };

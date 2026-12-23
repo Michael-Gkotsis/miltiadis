@@ -1,0 +1,55 @@
+{
+  "name": "@miltiadis/app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Electron application: main, preload, renderer, workers and the utility process.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/renderer/app/zod-jitless.ts",
+    "./src/workers/zod-jitless.ts",
+    "./src/workers/*.worker.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "electron-vite build",
+    "dev": "electron-vite preview",
+    "test": "vitest run --root ../.. --project app"
+  },
+  "dependencies": {
+    "@miltiadis/domain": "workspace:*",
+    "@miltiadis/sim": "workspace:*",
+    "@miltiadis/symbology": "workspace:*",
+    "@miltiadis/terrain": "workspace:*",
+    "i18next": "catalog:",
+    "i18next-icu": "catalog:",
+    "intl-messageformat": "catalog:",
+    "maplibre-gl": "catalog:",
+    "react": "catalog:",
+    "react-aria-components": "catalog:",
+    "react-dom": "catalog:",
+    "react-i18next": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@playwright/test": "catalog:",
+    "@rolldown/plugin-babel": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "axe-core": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
+    "electron": "catalog:",
+    "electron-vite": "catalog:",
+    "vite": "catalog:"
+  }
+}

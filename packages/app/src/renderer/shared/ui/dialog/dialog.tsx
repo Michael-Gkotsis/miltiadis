@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
+import { Heading } from 'react-aria-components/Heading';
+import { Modal, ModalOverlay } from 'react-aria-components/Modal';
+import { CLOSE_GLYPH } from '../glyphs.tsx';
+import { IconButton } from '../icon-button/icon-button.tsx';
+import styles from './dialog.module.css';
+
+export interface DialogProps {
+  readonly isOpen: boolean;
+  /** Called with `false` by `Esc`, the close button, a press outside and a `close` slot button. */
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly title: string;
+  readonly closeLabel: string;
+  readonly children: ReactNode;
+  /** `wide` for two columns of content. */
+  readonly size?: 'default' | 'wide';
+  /** Short text before the close button, such as the shortcut that opens the dialog. */
+  readonly headerNote?: string;
+  /** Buttons under the content, the primary one last. */
+  readonly footer?: ReactNode;
+}
+
+/**
+ * A modal task that is finished or cancelled before work goes on. Focus moves into it, stays there,
+ * and returns to where it was on close.
+ */
+export function Dialog({
+  isOpen,
+  onOpenChange,
+  title,
+  closeLabel,
+  children,
+  size = 'default',
+  headerNote,
+  footer,
+}: DialogProps) {
+  return (
+    <ModalOverlay
+      isDismissable
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      className={styles['overlay'] ?? ''}
+    >
+      <Modal className={`${styles['modal'] ?? ''} ${styles[size] ?? ''}`}>
+        <AriaDialog className={styles['dialog'] ?? ''}>
+          <div className={styles['header']}>
+            <Heading slot="title" className={styles['title'] ?? ''}>
+              {title}
+            </Heading>
+            <span className={styles['aside']}>
+              {headerNote !== undefined && <span className={styles['note']}>{headerNote}</span>}
+              <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />
+            </span>
+          </div>
+          <div className={styles['body']}>{children}</div>
+          {footer !== undefined && <div className={styles['footer']}>{footer}</div>}
+        </AriaDialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}

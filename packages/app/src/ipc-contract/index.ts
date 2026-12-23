@@ -1,0 +1,49 @@
+/**
+ * The IPC contract: every channel between the renderer and main, declared once (M0 plan 7.4;
+ * STD-SEC-06).
+ *
+ * @remarks
+ * Owns: the public surface of the contract and `ALL_CHANNELS`, which the contract test walks.
+ * Does not own: registration (`../main/ipc/`), the bridge (`../preload/`) or the typed clients
+ * (`../renderer/shared/api/`).
+ * Runs in: Electron main and renderer. The preload imports `names.ts` alone.
+ *
+ * No channel takes a path, SQL text or a table name.
+ */
+import { getBuildInfo } from './app.ts';
+import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
+import { perfMark } from './perf.ts';
+import { probeBegin, probeFinish, probeSample } from './probe.ts';
+import { settingsGet, settingsSet } from './settings.ts';
+
+export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
+export { defineChannel } from './define-channel.ts';
+export type { IpcError, IpcReply } from './errors.ts';
+export { replySchema } from './errors.ts';
+export type { ChannelName } from './names.ts';
+export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
+export { settingsChanged } from './settings.ts';
+export {
+  diagnosticsExport,
+  diagnosticsLog,
+  getBuildInfo,
+  perfMark,
+  probeBegin,
+  probeFinish,
+  probeSample,
+  settingsGet,
+  settingsSet,
+};
+
+/** Every request channel, in the order of `CHANNEL_NAMES`. */
+export const ALL_CHANNELS = [
+  getBuildInfo,
+  settingsGet,
+  settingsSet,
+  perfMark,
+  diagnosticsLog,
+  diagnosticsExport,
+  probeBegin,
+  probeSample,
+  probeFinish,
+] as const;

@@ -1,0 +1,159 @@
+/**
+ * The startup journey (M0 plan 10.5): the shell and graphics steps, and the performance overlay,
+ * which toggles by key and by the dialog's switch and is still shown after a restart.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DiagnosticRecord } from '@miltiadis/domain';
+import type { Bridge } from '../../src/preload/bridge.ts';
+import { expectAccessible } from '../fixtures/accessibility.ts';
+import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
+
+const NOTHING = { violations: [], blocked: [], errors: [] };
+
+/** Every line of the diagnostics log under `userData`, each held to the schema of a record. */
+const logged = (userData: string): DiagnosticRecord[] => {
+  const folder = join(userData, 'diagnostics');
+  return readdirSync(folder).flatMap((name) =>
+    readFileSync(join(folder, name), 'utf8')
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => DiagnosticRecord.parse(JSON.parse(line))),
+  );
+};
+
+const readSetting = (): Promise<unknown> =>
+  // SAFETY: the preload puts the bridge on every page of the application.
+  (window as unknown as { bridge: Bridge }).bridge.settings.get('dev.overlay.visible');
+
+test('startup: the shell starts, says what the machine can draw and keeps a setting @journey', async ({
+  launch,
+}) => {
+  // Chromium has no fallback to software WebGL on Linux, so only a machine without graphics hardware
+  // and without the switch shows the message.
+  if (process.platform === 'linux' && SOFTWARE_GL) {
+    await test.step('without the software-GL switch: the blocking message', async () => {
+      const shell = await launch({ softwareGl: false });
+      const { page } = shell;
+      await expect(page.getByRole('alert')).toContainText('The map cannot start on this computer');
+      await expect(page.locator('canvas')).toHaveCount(0);
+      await expectAccessible(page);
+      expect(await shell.problems()).toEqual(NOTHING);
+
+      // The save dialog is the system's, which a test cannot press: its answer is put in its place in
+      // main, which only an end-to-end package lets Playwright reach.
+      const target = join(shell.userData, '..', 'diagnostics.zip');
+      await shell.app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+      }, target);
+      await page.getByRole('button', { name: 'Export diagnostics' }).click();
+      await expect
+        .poll(() => existsSync(target) && readFileSync(target).includes('app-1.jsonl'))
+        .toBe(true);
+      expect(await shell.problems()).toEqual(NOTHING);
+      await shell.quit();
+    });
+  }
+
+  await test.step('the window opens with one drawn map', async () => {
+    const shell = await launch();
+    const { page } = shell;
+    const map = page.getByRole('application', { name: 'Map' });
+    await expect(map).toHaveAttribute('data-zoom-milli', /^\d+$/);
+    // One canvas in the whole page: nothing has made a second map.
+    await expect(page.locator('canvas')).toHaveCount(1);
+    const size = await map.locator('canvas').boundingBox();
+    expect(size?.width).toBeGreaterThan(0);
+    expect(size?.height).toBeGreaterThan(0);
+    if (SOFTWARE_GL) {
+      await expect(page.getByRole('status')).toContainText('without graphics acceleration');
+    }
+
+    // Cross-origin isolation in the window and in a worker: MapLibre's own, reached by the protocol.
+    expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+    await expect.poll(() => page.workers().length).toBeGreaterThan(0);
+    for (const worker of page.workers()) {
+      expect(await worker.evaluate(() => crossOriginIsolated)).toBe(true);
+    }
+
+    // The bundled interface font is the one that draws: the policy and the protocol let it load.
+    expect(
+      await page.evaluate(() =>
+        document.fonts.load('400 13px Inter').then((faces) => faces.map((face) => face.status)),
+      ),
+    ).toEqual(['loaded']);
+
+    await expect.poll(shell.output).toMatch(/^READY \d+\r?$/m);
+    await expectAccessible(page);
+    expect(await shell.problems()).toEqual(NOTHING);
+
+    const overlay = page.getByRole('region', { name: 'Performance overlay' });
+    await test.step('Ctrl+Alt+P shows the overlay with its figures, and its button hides it', async () => {
+      await expect(overlay).toHaveCount(0);
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(overlay).toContainText('self-test pass');
+      // The WebGPU probe of this start has answered: its row ends in one of the two states.
+      await expect(overlay).toContainText(/WebGPU.*(available|off)Kernels/);
+      // A movement of the map reaches the figures through the frame ring.
+      await map.locator('canvas').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(overlay).toContainText(/\d+\.\d \/ \d+\.\d \/ \d+\.\d ms/);
+      await shell.press(overlay.getByRole('button', { name: 'Hide performance overlay' }));
+      await expect(overlay).toHaveCount(0);
+    });
+
+    await test.step('the switch in the dialog shows it beside the dialog', async () => {
+      const dialog = page.getByRole('dialog', { name: 'About and diagnostics' });
+      await shell.press(page.getByRole('button', { name: /About and diagnostics/ }));
+      const toggle = dialog.getByRole('switch', { name: 'Performance overlay' });
+      await expect(toggle).not.toBeChecked();
+      await shell.press(dialog.getByText('Also Ctrl+Alt+P'));
+      await expect(overlay).toBeVisible();
+      await expectAccessible(page);
+      // The key writes the same setting, which the switch follows.
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(toggle).not.toBeChecked();
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(toggle).toBeChecked();
+      // A press on the overlay is not a press outside the dialog.
+      await shell.press(overlay.getByText('Map frames drawn'));
+      await shell.press(dialog.getByRole('button', { name: 'Close' }));
+      await expect(dialog).toBeHidden();
+      await expect(overlay).toBeVisible();
+    });
+    expect(await shell.problems()).toEqual(NOTHING);
+    expect(await page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
+
+    // The document's language follows the setting, at once and, below, from the start.
+    await page.evaluate(() =>
+      // SAFETY: as above.
+      (window as unknown as { bridge: Bridge }).bridge.settings.set('ui.locale', 'el'),
+    );
+    await expect(page.locator('html')).toHaveAttribute('lang', 'el');
+    await shell.quit();
+  });
+
+  await test.step('after a restart the setting is still there', async () => {
+    const shell = await launch();
+    expect(await shell.page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
+    await expect(shell.page.getByRole('region', { name: 'Performance overlay' })).toBeVisible();
+    await expect(shell.page.locator('html')).toHaveAttribute('lang', 'el');
+    expect(await shell.problems()).toEqual(NOTHING);
+    await shell.quit();
+
+    // What all the launches left in the log: whole records, the life of a start, nothing amiss.
+    const records = logged(shell.userData);
+    expect(records.map((record) => record.event)).toEqual(
+      expect.arrayContaining([
+        'app.start',
+        'storage.opened',
+        'window.created',
+        'graphics.checked',
+        'gpu.probed',
+        'app.ready',
+        'app.exit',
+      ]),
+    );
+    expect(records.filter((record) => record.level !== 'info')).toEqual([]);
+  });
+});

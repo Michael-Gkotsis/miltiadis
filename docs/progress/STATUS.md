@@ -3,26 +3,36 @@
 Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
 
 ## Now
-- Milestone: none started (M0 next)
-- Branch: main
-- Last task done: none
-- Next task: M00-T01
-- Blockers: none; M0 waits for Michael's go (CI workflow is built in M00-T02)
+- Milestone: M0 Foundations, in review (Michael's go, 11 Dec 2026)
+- Branch: milestone/m0
+- Last task done: M00-T30 (thirteen spikes retired, demo, changelog), Stop A approved by Michael on 23 Dec 2026, and the hosted CI removed (ADR-0043)
+- Next: the merge of https://github.com/Michael-Gkotsis/miltiadis/pull/13, then M00-Close: Michael approves M0. After that M1 with the `milestone-start` skill
+- Reviews of 23 Dec 2026: READY FOR OWNER REVIEW on 92b34e2 (before Stop A) and on b6e7267 (after T30 and the CI removal), 0 failures; its notes are closed except the edit hook below
+- Net test count of M0 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120; journeys 3 of 3; platform canaries 8 of 8
+- **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
+- Waiting for the owner: M00-Close; nothing else. **No status check may be required on `main`**: no job reports one any more
+- Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
+- Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
 - [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
-- [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); required status checks are added once M00-T02 creates CI; agents merge their own PRs once checks pass
-- [x] CI service: GitHub Actions (free on the public repository); Linux jobs in an `ubuntu:22.04` container on `ubuntu-24.04`, Windows on `windows-2022` (shared decisions 2.10; workflow built in M00-T02)
+- [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); no required status checks (ADR-0043)
+- [x] CI service: GitHub Actions until 23 Dec 2026, then none (ADR-0043): checks and builds run in the agent's session
 - [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
 - [x] Graphics: integrated graphics assumed; hardware WebGL2 is the floor (10 Dec 2026)
 - [x] (10 Dec 2026, PR #5) Cross-plan reconcile pass done (docs/plans/README.md, 10 points), M8 formats folded in, test strategy changes C1 to C11 folded into the plans and M0 tasks
-- [ ] GreekArmy repository or folder shared for standards reconciliation (optional for M0)
 
 ## Open owner questions
-- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. M0 asks at stop A: reference-machine route and Windows gating (M0 question 9)
+- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. The GreekArmy folder for the standards reconciliation is still not shared (optional)
+- Taken on at Stop A, each due later:
+  - M1: one instance at a time; a message after a serious background error (mockup first); recovery of settings in a second database file
+  - M2: Windows charges a shared memory when it is reserved (WASM-14), so the terrain memory class is one lower there
+  - M8: decide on the speed targets that the laptop is estimated to miss (500 runs: about 16 minutes against 5)
+  - Before the first release: refuse `--remote-debugging-port`; settle or replace the installer parts without a stated licence (WinShell, SpiderBanner, nsProcess, UAC) and the LGPL ones (`packages/tools/src/licences/installer-parts.json`)
+- For M00-Close: M00-X02 (touch journeys never ran on Windows) and M00-X09 (laptop benchmarks, postponed into M1 by Michael) are not met. `.claude/hooks/guard-edits.mjs` still guards the deleted workflows and not `ci/check.mjs` and `ci/full-check.sh`
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
@@ -35,4 +45,16 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 10 Dec 2026: M0 end-to-end = 3 journeys (startup, map-input, diagnostics), the 5 earlier specs merged with every assertion kept (Michael's card; M0 plan 10.5)
 - 10 Dec 2026: Gate 0 answers in docs/plans/00-shared-decisions.md 2.9 (machine, graphics, systems, contrast fixes)
 - 10 Dec 2026: foundation review applied ("apply all with defaults"): shared decisions 2.10, 2.11 and section 6; M0 plan amended (CI design 11.6, names, React Aria, tokens T31, fonts, probe loops, stop A); kit fixed (Stop hook, edit guard, permissions, `Mxx-Close` owner stops, root AGENTS.md)
+- 11 Dec 2026 (Michael): every dependency, action, crate, image and tool is checked for compromise before use (docs/security/supply-chain.md); results go in the task evidence
+- 11 Dec 2026 (Michael, card): the ChainDrop incident entry blocks the exact compromised @cacheable versions, not the whole scope
+- 11 Dec 2026 (Michael, card): T10 split. The cargo workspace lands now; cargo-deny 0.22.3 and cargo-about 0.9.3 are added about 16 Dec, when serde_json 1.0.157 and serde 1.0.230 are 7 days old (their locked sets carry serde_json 1.0.154 with RUSTSEC-2026-0649/0650/0659 and a yanked serde 1.0.229)
+- 11 Dec 2026 (Michael, card): cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows)
+- 22 Dec 2026 (Michael, cards): Node 24.24.0 and Electron 45.8.2 now, with a one-time exception to the 7-day rule for Electron 45.8.2 only; `@types/node` declared directly (it replaced the hand-written Node types of the tools)
+- 23 Dec 2026 (Michael, card): four development packages allowed by name under licences outside the list of shared decisions 2.10: `argparse` (PSF-2.0), `prexit` and `truncate-utf8-bytes` (WTFPL), `spdx-exceptions` (CC-BY-3.0); ADR-0040
+- 23 Dec 2026 (Michael, card): `@vitest/coverage-v8` added for the 80 % line floor of the engine packages (plan 10.1)
+- 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only
+- 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
+- 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
+- 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
+- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); no other test gets more time
 - (one line each, with the ADR number)

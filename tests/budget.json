@@ -1,0 +1,65 @@
+{
+  "$comment": "The test budget (docs/plans/test-strategy.md Rule 4, sections 5 and 7), checked by `pnpm tools test-budget`. A layer lists the test files that belong to it, by path ending; a file that no layer lists is in the unit layer. `longer` names the tests that the owner gave more time than `testMs`. Raising a ceiling is the owner's decision.",
+  "kind": "test-budget",
+  "schemaVersion": 1,
+  "total": 1250,
+  "reserve": 50,
+  "milestone": {
+    "id": "M0",
+    "testsAtStart": 0,
+    "journeysAtStart": 0,
+    "newTests": 120,
+    "newJourneys": 3
+  },
+  "layers": {
+    "unit": { "count": 800, "testMs": 50, "seconds": 40, "files": [] },
+    "property": {
+      "count": 150,
+      "testMs": 2000,
+      "seconds": 300,
+      "files": [".property.test.ts", ".parity.test.ts"]
+    },
+    "contract": {
+      "count": 40,
+      "testMs": 1000,
+      "seconds": 40,
+      "files": [
+        ".contract.test.ts",
+        "packages/app/src/main/ipc/ipc-contract.test.ts",
+        "packages/app/src/main/storage/driver.test.ts",
+        "packages/app/src/main/storage/repos/settings-repo.test.ts",
+        "packages/app/src/renderer/shared/api/api.test.ts",
+        "packages/domain/src/hash/sha256.test.ts",
+        "packages/domain/src/testing/memory-settings.test.ts",
+        "packages/sim/src/digest/sha256-wasm.test.ts",
+        "packages/tools/src/hash/sha256-node.test.ts"
+      ]
+    },
+    "golden": { "count": 40, "testMs": 5000, "seconds": 100, "files": [".golden.test.ts"] },
+    "component": { "count": 60, "testMs": 500, "seconds": 30, "files": [".browser.test.tsx"] },
+    "lint": { "count": 60, "testMs": 200, "seconds": 12, "files": [] },
+    "journey": {
+      "count": 40,
+      "testMs": 30000,
+      "longer": { "diagnostics.journey.ts": 60000 },
+      "seconds": 880,
+      "files": []
+    },
+    "canary": {
+      "count": 8,
+      "testMs": 60000,
+      "longer": { "S-18": 75000 },
+      "seconds": 480,
+      "files": []
+    }
+  },
+  "hotPaths": {
+    "detmath": ["packages/domain/src/hash/", "packages/domain/src/det-math/"]
+  },
+  "tiers": {
+    "local": 90,
+    "pullRequest": 600,
+    "enginePaths": 300,
+    "main": 1500
+  }
+}

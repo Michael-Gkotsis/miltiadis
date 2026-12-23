@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"],
+  "exclude": ["src/ci/fixtures"], // deliberately bad inputs of the self-tests (own project for the probe)
+  "references": [
+    {
+      "path": "../domain"
+    },
+    {
+      "path": "../terrain"
+    },
+    {
+      "path": "../sim"
+    },
+    {
+      "path": "../symbology"
+    }
+  ]
+}

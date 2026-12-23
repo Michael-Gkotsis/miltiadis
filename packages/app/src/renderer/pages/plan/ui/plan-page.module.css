@@ -1,0 +1,48 @@
+@layer components {
+  .page {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .notice {
+    position: absolute;
+    top: var(--space-14);
+    right: var(--space-14);
+    left: var(--space-14);
+  }
+
+  /* The status corner: a target of the minimum size, its label in the corner of it. */
+  .version {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* The mockups' status bar type on its ground. */
+  .versionText {
+    padding: var(--space-6) var(--space-12);
+    border-radius: var(--radius-md) 0 0;
+    background: var(--chrome);
+    color: var(--muted);
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+    line-height: var(--type-mono-small-line-height);
+  }
+
+  /* Inside the label, where the window's edge cannot cut it. */
+  .version[data-focus-visible] .versionText {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+}

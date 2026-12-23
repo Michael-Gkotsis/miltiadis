@@ -1,0 +1,25 @@
+# Build manifest of cargo-about 0.9.3 (M0 plan 11.5; the licence report of M00-T27 runs it), not part
+# of the cargo workspace.
+#
+# `cargo install --locked cargo-about` would use the lockfile published with the crate, which carries
+# serde_json 1.0.154 (RUSTSEC-2026-0649, -0650, -0659), the yanked serde 1.0.229, url 2.5.8
+# (RUSTSEC-2026-0592) and zstd 0.13.3 with zstd-safe 7.3.0 (RUSTSEC-2026-0391, -0395 to -0406). This
+# package depends on the tool, and Cargo.lock beside it is that published lockfile with only those fix
+# releases changed (zstd, zstd-safe, zstd-sys and form_urlencoded at the versions cargo-deny's own
+# lockfile carries; the tool's dev-dependencies dropped). ci/cargo-tools.sh copies this folder outside
+# the repository (where .cargo/config.toml does not replace crates.io with vendor/cargo) and runs
+# `cargo build --release --locked -p cargo-about --bin cargo-about`; cargo checks every crate against
+# the checksums in Cargo.lock. Admission and the owner's exception for the fix releases:
+# docs/security/audit-2026-12-11.md, addendum "M00-T10 follow-up". A change here is an owner decision.
+[package]
+name = "miltiadis-cargo-about"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, so cargo never takes it for a member of the repository's workspace.
+[workspace]
+
+[dependencies]
+# The binary needs the `cli` feature (its `required-features`); upstream installs it the same way.
+cargo-about = { version = "=0.9.3", features = ["cli"] }

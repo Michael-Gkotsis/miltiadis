@@ -1,0 +1,10 @@
+/**
+ * The settings that more than one part of the renderer follows (M0 plan 8; STD-REACT-04).
+ *
+ * @remarks
+ * Owns: the public API of the `config` segment of `shared`.
+ * Does not own: the settings schemas (`@miltiadis/domain`) or their storage (main).
+ * Runs in: Electron renderer.
+ */
+export { createOverlaySetting } from './overlay-setting.ts';
+export type { OverlaySetting } from './overlay-setting.ts';

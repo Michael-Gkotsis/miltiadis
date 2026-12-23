@@ -1,6 +1,6 @@
 // Stop hook: Claude may not end a turn with a red tree in packages it touched.
 // Runs the fast part of the check on changed packages only; the full `pnpm check`
-// is run by the milestone-task skill before each commit and by CI on both systems.
+// is run by the milestone-task skill before each commit and by `pnpm check:full` before a merge.
 // Exit 2 sends the failure output back to Claude. Docs-only changes skip the check.
 // When the hook already fired once this turn (`stop_hook_active`), the failure is printed as a
 // warning and the hook exits 0, so Claude can stop and ask the owner instead of looping.

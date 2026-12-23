@@ -1,0 +1,19 @@
+[package]
+name = "kernels-check"
+description = "Native tests of the kernel crates: known-answer vectors shared with Vitest, one property test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The crates under test are path dependencies of this workspace; third-party crates are dev-dependencies
+# only, vendored in vendor/cargo (M0 plan 2.3, 11.4). tests/workspace.rs asserts both rules.
+[dependencies]
+sk-core = { path = "../sk-core" }
+
+[dev-dependencies]
+tk-core = { path = "../tk-core" }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

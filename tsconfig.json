@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/domain" },
+    { "path": "packages/terrain" },
+    { "path": "packages/sim" },
+    { "path": "packages/symbology" },
+    { "path": "packages/app" },
+    { "path": "packages/tools" }
+  ]
+}

@@ -1,0 +1,96 @@
+/* The design system's `Dialog`; the dimmed ground is the approved mockup's (`s_diag.py`). */
+@layer components {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-20);
+    background: color-mix(in srgb, var(--bg) calc(var(--opacity-scrim) * 100%), transparent);
+  }
+
+  /*
+   * A developer panel stands at the right (`data-side-panel`, the performance overlay): the dialog
+   * takes the middle of what is left of it, as in the approved mockup (`s_diag.py`).
+   */
+  :global(body:has(> [data-side-panel])) .overlay {
+    padding-right: calc(var(--size-panel) + 3 * var(--space-20));
+  }
+
+  .modal {
+    display: flex;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .default {
+    width: var(--size-dialog);
+  }
+
+  .wide {
+    width: var(--size-dialog-wide);
+  }
+
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-2xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-dialog);
+    /* The box takes focus on opening; it is not a control, so it draws no ring. */
+    outline: none;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    min-height: var(--size-target-min);
+    padding: 0 var(--space-8) 0 var(--space-14);
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .title {
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  .aside {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  /* The mockup's shortcut beside the close button. */
+  .note {
+    color: var(--muted);
+    font-family: var(--type-mono-tick-font-family);
+    font-size: var(--type-mono-tick-font-size);
+    line-height: var(--type-mono-tick-line-height);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-14);
+    min-height: 0;
+    padding: var(--space-16) var(--space-20);
+    overflow: auto;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-14);
+    border-top: var(--size-border) solid var(--line);
+  }
+}

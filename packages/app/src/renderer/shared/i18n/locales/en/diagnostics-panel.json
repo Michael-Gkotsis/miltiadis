@@ -1,0 +1,85 @@
+{
+  "title": "About and diagnostics",
+  "close": "Close",
+  "shortcut": "Ctrl+Alt+D",
+  "about": {
+    "label": "Build and computer",
+    "version": "Version",
+    "versionValue": "{version} · build {commit}",
+    "runtime": "Electron · Chromium · Node",
+    "runtimeValue": "{electron} · {chromium} · {node}",
+    "kernels": "Kernels",
+    "kernelsValue": "wasm, hash {hash} · {selfTest, select, pass {self-test pass} fail {self-test failed} other {self-test running}}",
+    "database": "Database",
+    "databaseValue": "catalogue v{version} · SQLite {sqlite}",
+    "databaseClosed": "catalogue not open · SQLite {sqlite}",
+    "fuses": "Fuses",
+    "fusesValue": "{on} on · {off} off",
+    "dataFolder": "Data folder",
+    "machine": "Machine",
+    "machineValue": "{cores, plural, one {# logical core} other {# logical cores}} · 8 GB budget"
+  },
+  "overlay": {
+    "label": "Performance overlay",
+    "description": "Also Ctrl+Alt+P"
+  },
+  "privacy": "Diagnostics stay on this computer. The export holds no scenario content: versions, the probe report and the log only.",
+  "probe": {
+    "workers": "{count, plural, one {# worker thread} other {# worker threads}}",
+    "graphics": "{graphicsClass, select, hardware {Hardware graphics} software {Software graphics} other {No graphics}}",
+    "readSpeed": "{mibPerSecond, number} MiB/s",
+    "heading": "Hardware probe",
+    "headingFull": "Hardware probe · full",
+    "headingQuick": "Hardware probe · quick",
+    "onMains": "On mains power",
+    "onBattery": "On battery",
+    "intro": "Measures memory, workers, file reads, graphics and speed on this computer. The full probe takes about 8 minutes and needs mains power for its sustained run. The quick probe takes about a minute.",
+    "cancelled": "The probe was cancelled.",
+    "needsGraphics": "The probe needs the map, which this computer cannot draw.",
+    "needsMap": "The probe can start once the map has loaded.",
+    "timeLeft": "About {time} left",
+    "timeLeftPlugged": "About {time} left · keep the laptop plugged in",
+    "finishing": "Finishing",
+    "finished": "Finished · the profile is in the data folder",
+    "failedAt": "The probe stopped at: {step}. The log holds the reason.",
+    "announceRunning": "Hardware probe running: {step}",
+    "announceDone": "Hardware probe finished."
+  },
+  "steps": {
+    "isolation": "Cross-origin isolation",
+    "buffers": "Shared memory ceiling",
+    "scaling": "Worker scaling",
+    "rangedRead": "Ranged reads",
+    "graphics": "Graphics and WebGPU",
+    "loops": "Kernel probe loops",
+    "sustained": "Sustained run, 3 workers",
+    "single": "Single-worker baseline",
+    "stateDone": "done",
+    "stateRunning": "running",
+    "stateToDo": "to do",
+    "stateFailed": "failed"
+  },
+  "values": {
+    "isolation": "{isolated, select, true {yes} other {no}}",
+    "gib": "{value} GiB",
+    "knee": "knee at {knee}",
+    "p95": "p95 {ms} ms",
+    "graphicsClass": "{graphicsClass, select, hardware {hardware} software {software} other {none}}",
+    "ofTotal": "{done} of {total}",
+    "time": "{minutes}:{seconds}",
+    "roundsPerS": "{rate} rounds/s",
+    "quickProbe": "not in a quick probe",
+    "onBattery": "skipped: on battery",
+    "cancelled": "cancelled"
+  },
+  "actions": {
+    "full": "Run hardware probe",
+    "quick": "Run quick probe",
+    "cancel": "Cancel probe",
+    "export": "Export diagnostics"
+  },
+  "export": {
+    "saved": "Diagnostics exported.",
+    "failed": "The diagnostics could not be exported."
+  }
+}

@@ -1,0 +1,163 @@
+//! The one module that turns a host offset into a reference (M0 plan 2.3, 7.3; R4 WASM-11).
+//!
+//! Owns: the range, floor and alignment checks on every offset that comes from the host, and the
+//! writes into a worker's context block (`lastError` and the counters).
+//! Does not own: what an export does with the memory (`exports.rs`); the layout itself, which
+//! `abi.json` describes (M0 plan 3.8) and whose hash `exports::LAYOUT_HASH` carries.
+//! Runs in: the kernel module, one instance per worker on the shared memory.
+//!
+//! SAFETY: offsets are untrusted. A range is handed out only when it starts at or above
+//! `HOST_FLOOR` (so it never touches the linker's data or any instance's default stack, and never
+//! address 0), ends inside the memory, and is aligned for its element type. The memory never grows
+//! (initial equals maximum, plan 3.8), so a range checked here stays inside it.
+//! THREAD: the shared memory is written by other workers. A worker passes only its own context
+//! block and scratch arena as writable ranges, and the test region is read-only after the creator
+//! thread fills it (plan 3.8); the references made here rely on that rule, which the loader (T12)
+//! keeps by giving each worker its own block.
+#![allow(unsafe_code)] // SAFETY: the one module allowed to make references from offsets (see above).
+
+/// Bytes of one WebAssembly page.
+const PAGE_BYTES: u32 = 65_536;
+
+/// The lowest offset a host range may start at: the control header (plan 3.8). Everything below is
+/// the linker's static data and default stack; the loader checks `__heap_base` against it.
+pub const HOST_FLOOR: u32 = 0x0010_0000;
+
+/// Bytes of a worker's context block (plan 3.8).
+pub const CTX_BYTES: u32 = 256;
+
+/// UNITS: byte offsets inside the context block (plan 3.8; `abi.json` `layout.ctx`).
+const CTX_LAST_ERROR: u32 = 8;
+/// UNITS: byte offset of `workerIndex`, a `u32`.
+const CTX_WORKER_INDEX: u32 = 12;
+/// UNITS: byte offset of `counters[16]`, `u32` each.
+const CTX_COUNTERS: u32 = 16;
+/// Number of counter slots.
+const COUNTER_SLOTS: u32 = 16;
+
+/// Status codes of the exports (M0 plan 7.3; `abi.json` `status`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Status {
+    /// The call did its work.
+    Ok = 0,
+    /// A range starts below `HOST_FLOOR`, leaves the memory, or two ranges of one call overlap.
+    Range = 1,
+    /// An offset is not aligned for its element type.
+    Misaligned = 2,
+    /// A count is above the export's limit (`abi.json`).
+    CountAboveLimit = 3,
+}
+
+/// A checked worker context block: its offset is inside the memory and 4-byte aligned.
+#[derive(Clone, Copy)]
+pub struct Ctx(u32);
+
+/// Current memory size in bytes. Native builds (Clippy only) have no linear memory: every range fails.
+fn memory_bytes() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    let pages = core::arch::wasm32::memory_size::<0>() as u64;
+    #[cfg(not(target_arch = "wasm32"))]
+    let pages = 0u64;
+    pages * u64::from(PAGE_BYTES)
+}
+
+/// Checks `offset .. offset + len` against the floor, the memory size and `align`.
+fn check(offset: u32, len: u64, align: u32) -> Result<(), Status> {
+    if offset < HOST_FLOOR || u64::from(offset) + len > memory_bytes() {
+        return Err(Status::Range);
+    }
+    if !offset.is_multiple_of(align) {
+        return Err(Status::Misaligned);
+    }
+    Ok(())
+}
+
+/// Whether two byte ranges share a byte.
+pub fn overlap(a: u32, a_len: u64, b: u32, b_len: u64) -> bool {
+    u64::from(a) < u64::from(b) + b_len && u64::from(b) < u64::from(a) + a_len
+}
+
+/// Checks a context block offset.
+pub fn ctx(offset: u32) -> Result<Ctx, Status> {
+    check(offset, u64::from(CTX_BYTES), 4).map(|()| Ctx(offset))
+}
+
+impl Ctx {
+    /// Byte offset of the block.
+    pub fn offset(self) -> u32 {
+        self.0
+    }
+
+    /// Reads the `u32` at `field` inside the block.
+    fn read(self, field: u32) -> u32 {
+        let ptr = core::ptr::with_exposed_provenance::<u32>((self.0 + field) as usize);
+        // SAFETY: `ctx()` checked that the whole block lies inside the memory and is 4-byte aligned,
+        // and `field` is a constant below CTX_BYTES and a multiple of 4. Volatile, because other
+        // threads own the memory around this block and the compiler must not cache the value.
+        unsafe { ptr.read_volatile() }
+    }
+
+    /// Writes the `u32` at `field` inside the block.
+    fn write(self, field: u32, value: u32) {
+        let ptr = core::ptr::with_exposed_provenance_mut::<u32>((self.0 + field) as usize);
+        // SAFETY: as in `read`; the block belongs to the calling worker (THREAD rule in the header),
+        // and no reference into it is alive while this write happens.
+        unsafe { ptr.write_volatile(value) }
+    }
+
+    /// The worker's index, written by the loader at attach.
+    pub fn worker_index(self) -> u32 {
+        self.read(CTX_WORKER_INDEX)
+    }
+
+    /// Records `status` in `lastError` and returns it as the export's result.
+    pub fn finish(self, status: Status) -> u32 {
+        self.write(CTX_LAST_ERROR, status as u32);
+        status as u32
+    }
+
+    /// Adds `n` to counter `slot`.
+    pub fn add_counter(self, slot: u32, n: u32) {
+        debug_assert!(slot < COUNTER_SLOTS, "counter slot");
+        let field = CTX_COUNTERS + 4 * (slot % COUNTER_SLOTS);
+        // DETERMINISM: counters wrap modulo 2^32, as the `Uint32Array` of the TypeScript reference does.
+        self.write(field, self.read(field).wrapping_add(n));
+    }
+}
+
+/// Borrows `len` bytes at `offset`, read-only.
+///
+/// # Safety
+/// No other thread may write the range while the reference lives (THREAD rule in the module header).
+pub unsafe fn bytes<'a>(offset: u32, len: u32) -> Result<&'a [u8], Status> {
+    check(offset, u64::from(len), 1)?;
+    let ptr = core::ptr::with_exposed_provenance::<u8>(offset as usize);
+    // SAFETY: the range is inside the memory and above the floor (checked), so it is valid, non-null
+    // memory that no Rust object of this instance occupies; the caller keeps other writers away.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, len as usize) })
+}
+
+/// Borrows `n_words` little-endian `u16` words at `offset`, read-only.
+///
+/// # Safety
+/// As for [`bytes`].
+pub unsafe fn words_u16<'a>(offset: u32, n_words: u32) -> Result<&'a [u16], Status> {
+    check(offset, 2 * u64::from(n_words), 2)?;
+    let ptr = core::ptr::with_exposed_provenance::<u16>(offset as usize);
+    // SAFETY: as in `bytes`, and the offset is 2-byte aligned (checked). WebAssembly is little-endian,
+    // as the host is (asserted at start, SIM-DET-08), so the words read as the `Uint16Array` wrote them.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, n_words as usize) })
+}
+
+/// Borrows the eight-word SHA-256 state at `offset`, writable.
+///
+/// # Safety
+/// The range belongs to the calling worker, and no other reference to it is alive (THREAD rule).
+pub unsafe fn state_mut<'a>(offset: u32) -> Result<&'a mut [u32; 8], Status> {
+    check(offset, 32, 4)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<[u32; 8]>(offset as usize);
+    // SAFETY: as in `bytes`, the offset is 4-byte aligned (checked), and the caller guarantees the
+    // reference is unique.
+    Ok(unsafe { &mut *ptr })
+}

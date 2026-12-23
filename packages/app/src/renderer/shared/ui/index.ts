@@ -1,0 +1,26 @@
+/**
+ * The design system of the renderer: base components and the token values code needs
+ * (M0 plan 8; STD-FSD-02, -07).
+ *
+ * @remarks
+ * Owns: the public API of the `ui` segment of `shared`. Each component takes its texts as props;
+ * behaviour comes from React Aria Components, the look from the tokens.
+ * Does not own: the token values (`tokens.ts`, generated from `docs/design/tokens/tokens.json`).
+ * Runs in: Electron renderer.
+ */
+export { Button } from './button/button.tsx';
+export type { ButtonProps } from './button/button.tsx';
+export { Callout } from './callout/callout.tsx';
+export type { CalloutAction, CalloutProps } from './callout/callout.tsx';
+export { Dialog } from './dialog/dialog.tsx';
+export type { DialogProps } from './dialog/dialog.tsx';
+export { CLOSE_GLYPH } from './glyphs.tsx';
+export { IconButton } from './icon-button/icon-button.tsx';
+export type { IconButtonProps } from './icon-button/icon-button.tsx';
+export { ProgressBar } from './progress-bar/progress-bar.tsx';
+export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
+export { Switch } from './switch/switch.tsx';
+export type { SwitchProps } from './switch/switch.tsx';
+export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
+export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
+export { COLORS } from './tokens.ts';

@@ -1,0 +1,23 @@
+{
+  "appId": "gr.miltiadis.app",
+  "productName": "Miltiadis",
+  "asar": true,
+  "npmRebuild": false,
+  "publish": null,
+  "electronLanguages": ["en-US", "el"],
+  "toolsets": { "appimage": "1.0.3", "nsis": "1.2.1", "winCodeSign": "1.1.0" },
+  "linux": {
+    "category": "Office",
+    "executableName": "miltiadis",
+    "syncDesktopName": true,
+    "artifactName": "Miltiadis-${version}-linux-x64.${ext}"
+  },
+  "win": { "artifactName": "Miltiadis-${version}-win-x64-portable.${ext}" },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "packElevateHelper": false,
+    "differentialPackage": false,
+    "artifactName": "Miltiadis-Setup-${version}-x64.${ext}"
+  }
+}

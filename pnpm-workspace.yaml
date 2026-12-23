@@ -1,0 +1,109 @@
+# Workspace, supply-chain hardening and the one dependency catalogue.
+# Plan: docs/plans/M00-foundations.md section 11.3 (settings of STD-DEP-01, exactly).
+packages:
+  - packages/*
+
+# Hardening (STD-DEP-01)
+minimumReleaseAge: 10080 # minutes: a release must be 7 days old (shared decisions 6.1)
+minimumReleaseAgeExclude: # exact versions the owner admitted early, the same as in ci/supply-chain.json
+  - electron@45.8.2 # owner, 22 Dec 2026: security fixes; remove on 25 Dec 2026, when it is 7 days old
+blockExoticSubdeps: true # no git or tarball transitive dependencies
+strictDepBuilds: true # an install script that is not allowed below fails the install
+allowBuilds: # the complete list of packages allowed to run install scripts
+  electron: true
+trustPolicy: no-downgrade # refuse a release with weaker provenance than earlier ones
+savePrefix: '' # exact versions, never a range
+
+# steiger asks for chokidar ^4.0.3, which was published without the provenance that 4.0.0 had, so trustPolicy
+# refuses it. 5.0.0 has provenance. steiger uses it for `--watch` only, which this repository does not run.
+overrides:
+  'steiger>chokidar': 5.0.0 # M00-T16: published 25 Nov 2025
+  # electron-builder 26 asks for versions with open advisories; these are the fixed ones (M00-T17).
+  'app-builder-lib>tar': 8.1.8 # published 12 Dec 2026; unpacks the build tools it downloads
+  'app-builder-lib>plist': 5.2.2 # published 15 Dec 2026; macOS only, but loaded at start
+  'app-builder-lib>semver': 7.8.6 # published 2 Nov 2026
+  'app-builder-lib>minimatch': 11.0.13 # published 12 Dec 2026
+  'global-agent>semver': 7.8.6
+  # Parts for macOS, Flatpak, Squirrel and native modules, none of which this project builds. Left out, so
+  # their 100 or so packages and one install script are never downloaded.
+  'app-builder-lib>dmg-builder': '-'
+  'app-builder-lib>electron-builder-squirrel-windows': '-'
+  'app-builder-lib>@electron/notarize': '-'
+  'app-builder-lib>@electron/osx-sign': '-'
+  'app-builder-lib>@electron/rebuild': '-'
+  'app-builder-lib>@electron/universal': '-'
+  'app-builder-lib>@malept/flatpak-bundler': '-'
+  'electron-builder>dmg-builder': '-'
+  # Stryker 10 (M00-T25). Its ranges allow versions with open advisories, or without the provenance of an
+  # earlier release (rxjs 7.8.2); these have neither problem.
+  '@stryker-mutator/core>minimatch': 11.0.13 # published 12 Dec 2026
+  '@stryker-mutator/core>rxjs': 7.8.1 # published 26 Apr 2023, before any provenance
+  'typed-rest-client>qs': 6.16.3 # published 10 Dec 2026; behind the dashboard reporter, which is never on
+
+# One version per dependency across the workspace. Packages write "catalog:".
+# Pins follow the release-age rule: the newest version at least 7 days old on the day
+# the task that adds it was done (M00-T01, 11 Dec 2026). The dates are in the task evidence.
+catalog:
+  '@commitlint/cli': 21.3.0 # M00-T02: published 28 Nov 2026
+  prettier: 3.10.2 # M00-T02: published 3 Dec 2026
+  # Two compilers, one truth (STD-TS-02, M0 plan 9.1; M00-T03). `typescript` is the alias that
+  # typescript-eslint loads (TypeScript 6 API, which typescript-eslint's peer range <6.1.0 accepts);
+  # `typescript-7` is the native compiler behind `tsc`. `@typescript/typescript6` re-exports its
+  # dependency `typescript@^6` (6.0.3 in the lockfile) and adds the `tsc6` command.
+  typescript: npm:@typescript/typescript6@6.0.2 # M00-T03: published 6 Jul 2026
+  typescript-7: npm:typescript@7.0.2 # M00-T01: published 8 Jul 2026
+  eslint: 10.16.0 # M00-T03: published 27 Nov 2026
+  typescript-eslint: 8.75.0 # M00-T03: published 7 Dec 2026 (the plan's version; 8.74.0 until it was 7 days old)
+  eslint-plugin-jsdoc: 65.7.0 # M00-T05: published 4 Dec 2026 (65.7.1 and later were under 7 days old)
+  '@microsoft/tsdoc': 0.17.1 # M00-T05: published 29 Sep 2026 (the parser behind eslint-plugin-tsdoc)
+  '@microsoft/tsdoc-config': 0.18.3 # M00-T05: published 29 Sep 2026
+  # Unit, property and type tests (M00-T07; build plan versions table, R1 STD-TEST-02, -17). Vite is the
+  # required peer of Vitest; 8.4.2 is the plan's version, taken once it was 7 days old (22 Dec 2026).
+  vitest: 5.1.2 # M00-T07: published 25 Nov 2026
+  # Line coverage of the engine packages (M0 plan 10.1, test-strategy C3); always the version of Vitest.
+  '@vitest/coverage-v8': 5.1.2 # published 25 Nov 2026
+  vite: 8.4.2 # M00-T07: published 8 Dec 2026 (Vitest's required peer)
+  # The one run-time dependency of `domain` (M00-T09; build plan versions table: Zod 4.6.7).
+  zod: 4.6.7 # M00-T09: published 12 Oct 2026, provenance, no dependencies, no install script
+  # The Electron shell (M00-T13). 45.8.2 has the Chromium fixes of December 2026 and Node 24.24.0, the pinned
+  # Node (45.6.1 until 22 Dec 2026; the release-age exception is above). electron-vite 6.0.0 is the plan's build tool (S-16); Vite is the catalog entry above.
+  electron: 45.8.2 # published 18 Dec 2026
+  # Node's types, for code that runs in Node and in Electron main; the line of the pinned Node, and the version
+  # Electron's own dependency resolves to, so there is one copy (owner, 22 Dec 2026).
+  '@types/node': 24.19.4 # published 25 Nov 2026
+  electron-vite: 6.0.0 # M00-T13: published 14 Oct 2026
+  # The renderer shell (M00-T16; M0 plan 2.1, 8, 9.1; R1 STD-REACT-01). React Compiler runs as a Babel preset through
+  # @rolldown/plugin-babel, whose required peer is @babel/core (the version electron-vite already brings).
+  react: 19.3.1 # published 14 Oct 2026
+  react-dom: 19.3.1 # published 14 Oct 2026
+  '@types/react': 19.3.4 # published 14 Dec 2026
+  '@types/react-dom': 19.3.0 # published 8 Sep 2026
+  '@vitejs/plugin-react': 6.3.1 # published 1 Dec 2026
+  '@rolldown/plugin-babel': 0.3.2 # published 27 Nov 2026
+  '@babel/core': 7.29.17
+  babel-plugin-react-compiler: 1.0.0 # published 7 Oct 2025; exact, a change of memoisation can change behaviour
+  eslint-plugin-react-hooks: 7.1.1 # published 17 Apr 2026 (hooks and compiler rules)
+  react-aria-components: 1.23.0 # published 2 Dec 2026
+  zustand: 5.1.0 # published 6 Nov 2026
+  maplibre-gl: 6.21.0 # published 4 Dec 2026
+  # Feature-Sliced Design lint of src/renderer (M0 plan 9.1)
+  steiger: 0.10.0 # published 9 Nov 2026
+  '@feature-sliced/steiger-plugin': 0.8.2 # published 1 Nov 2026
+  # Packaging (M00-T17; M0 plan 11.2, S-17). electron-builder is the newest release of the 26 line; 26.18.1 renames
+  # the Windows error-reporting helper that Electron 45 ships (26.18.0, the plan's version, leaves it unfound).
+  electron-builder: 26.18.1 # published 26 Oct 2026
+  '@electron/fuses': 2.1.3 # published 29 Jun 2026; reads the fuses back from the packaged executable
+  # End to end (M00-T18; M0 plan 10.5). Playwright drives the packaged application; no browser is downloaded.
+  # axe-core runs inside the page, without the @axe-core/playwright wrapper, which opens pages Electron cannot.
+  '@playwright/test': 1.65.2 # published 1 Dec 2026 (the plan's version)
+  axe-core: 4.14.1 # published 16 Nov 2026
+  # Languages (M00-T19; M0 plan 8, S-19). ICU messages through i18next; the literal-string rule of the interface.
+  i18next: 27.2.13 # published 15 Dec 2026 (the plan's 27.2.11 plus fixes; 27.2.14 to 16 are under 7 days old)
+  react-i18next: 18.0.3 # published 19 Nov 2026
+  i18next-icu: 2.7.1 # published 19 Nov 2026
+  intl-messageformat: 12.2.1 # published 23 Nov 2026; i18next-icu takes it as a peer, below 13
+  eslint-plugin-i18next: 6.1.5 # published 28 Jun 2026
+  # Benchmarks and mutation testing (M00-T25; M0 plan 4.8, 10.4 S-21; test-strategy.md rule 5)
+  tinybench: 6.2.5 # published 23 Nov 2026 (the plan's version; 6.2.6 is under 7 days old)
+  '@stryker-mutator/core': 10.1.1 # published 23 Oct 2026 (10.2.0 is under 7 days old)
+  '@stryker-mutator/vitest-runner': 10.1.1 # published 23 Oct 2026

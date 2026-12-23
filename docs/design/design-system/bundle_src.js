@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Tactical","components":[{"name":"Icon"},{"name":"Button"},{"name":"IconButton"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"TextField"},{"name":"Slider"},{"name":"Chip"},{"name":"Callout"},{"name":"MapNotice"},{"name":"ExportBanner"},{"name":"Panel"},{"name":"SettingRow"},{"name":"Card"},{"name":"FloatingPanel"},{"name":"Dialog"},{"name":"Menu"},{"name":"Table"},{"name":"Meter"},{"name":"EventLog"},{"name":"Legend"},{"name":"TopBar"},{"name":"StatusBar"},{"name":"TimeBar"},{"name":"MapControls"},{"name":"ToolRail"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Tactical","components":[{"name":"Icon"},{"name":"Button"},{"name":"IconButton"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"RadioGroup"},{"name":"TextField"},{"name":"Slider"},{"name":"Chip"},{"name":"Callout"},{"name":"MapNotice"},{"name":"ExportBanner"},{"name":"Panel"},{"name":"SettingRow"},{"name":"Card"},{"name":"FloatingPanel"},{"name":"Dialog"},{"name":"Menu"},{"name":"Table"},{"name":"Meter"},{"name":"ProgressBar"},{"name":"EventLog"},{"name":"Legend"},{"name":"TopBar"},{"name":"StatusBar"},{"name":"TimeBar"},{"name":"MapControls"},{"name":"ToolRail"}]} */
 (function () {
   var React = window.React;
   var h = React.createElement;
@@ -179,6 +179,14 @@
       h("span", { className: "tx-meter__value tx-mono" }, p.valueText || pct + "%"));
   }
 
+  function ProgressBar(p) {
+    var pct = Math.max(0, Math.min(100, p.value));
+    return h("div", { className: "tx-progress" },
+      h("div", { className: "tx-progress__track", role: "progressbar", "aria-label": p.label, "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuetext": p.valueText },
+        h("div", { className: "tx-progress__fill", style: { width: pct + "%" } })),
+      p.valueText ? h("div", { className: "tx-progress__text tx-mono" }, p.valueText) : null);
+  }
+
   function EventLog(p) {
     return h("ol", { className: "tx-log", "aria-label": p.label || "Event log" }, p.events.map(function (e, i) {
       return h("li", { key: i, className: "tx-log__item" },
@@ -261,6 +269,6 @@
     }));
   }
 
-  var api = { Icon: Icon, Button: Button, IconButton: IconButton, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, RadioGroup: RadioGroup, TextField: TextField, Slider: Slider, Chip: Chip, Callout: Callout, MapNotice: MapNotice, ExportBanner: ExportBanner, Panel: Panel, SettingRow: SettingRow, Card: Card, FloatingPanel: FloatingPanel, Dialog: Dialog, Menu: Menu, Table: Table, Meter: Meter, EventLog: EventLog, Legend: Legend, TopBar: TopBar, StatusBar: StatusBar, TimeBar: TimeBar, MapControls: MapControls, ToolRail: ToolRail, ICON_NAMES: Object.keys(ICONS) };
+  var api = { Icon: Icon, Button: Button, IconButton: IconButton, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, RadioGroup: RadioGroup, TextField: TextField, Slider: Slider, Chip: Chip, Callout: Callout, MapNotice: MapNotice, ExportBanner: ExportBanner, Panel: Panel, SettingRow: SettingRow, Card: Card, FloatingPanel: FloatingPanel, Dialog: Dialog, Menu: Menu, Table: Table, Meter: Meter, ProgressBar: ProgressBar, EventLog: EventLog, Legend: Legend, TopBar: TopBar, StatusBar: StatusBar, TimeBar: TimeBar, MapControls: MapControls, ToolRail: ToolRail, ICON_NAMES: Object.keys(ICONS) };
   window.Tactical = Object.assign(window.Tactical || {}, api);
 })();

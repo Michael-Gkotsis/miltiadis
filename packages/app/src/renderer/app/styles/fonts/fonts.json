@@ -1,0 +1,33 @@
+{
+  "$comment": "The bundled fonts, their release versions and SHA-256 values (OFL-1.1; the licence texts are beside them). The glyph-coverage test (packages/tools/src/app/glyph-coverage.test.ts) checks every value; the source archives are in docs/security/audit-2026-12-11.md, addendum M00-T19.",
+  "fonts": [
+    {
+      "file": "InterVariable.woff2",
+      "family": "Inter",
+      "version": "4.1",
+      "licence": "Inter-OFL.txt",
+      "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+    },
+    {
+      "file": "JetBrainsMono-Regular.woff2",
+      "family": "JetBrains Mono",
+      "version": "2.304",
+      "licence": "JetBrainsMono-OFL.txt",
+      "sha256": "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2"
+    },
+    {
+      "file": "JetBrainsMono-Medium.woff2",
+      "family": "JetBrains Mono",
+      "version": "2.304",
+      "licence": "JetBrainsMono-OFL.txt",
+      "sha256": "086c48dfbea9ddaff1320f7e09399b8e2924e88ce67453721255db3bdbb5a353"
+    },
+    {
+      "file": "JetBrainsMono-Bold.woff2",
+      "family": "JetBrains Mono",
+      "version": "2.304",
+      "licence": "JetBrainsMono-OFL.txt",
+      "sha256": "c503cc5ec5f8b2c7666b7ecda1adf44bd45f2e6579b2eba0fc292150416588a2"
+    }
+  ]
+}

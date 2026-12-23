@@ -1,0 +1,52 @@
+# @miltiadis/tools
+The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+
+## Runs in
+Node 24 and 26 only. Never shipped with the application.
+
+## Public interface
+- `pnpm tools <command>`: `src/cli.ts`, which turns on Node's compile cache (in the system's temporary folder, PERF-BLD-02) and loads the command table, `src/commands.ts`. Commands today: `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `api-report`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `licences`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `offline`, `probe:report`, `bench` (also `pnpm bench`), `bench:gate` (also `pnpm bench:gate`), `test-budget`, `coverage`, `fixtures:check`, `mutation`.
+- `src/spikes/`: the launcher of the platform canaries, the spikes of M0 that stay (`spike`, `test:spikes`; ADR-0041); one writer of the spike report (`electron-spike.ts`). `s08.ts` is S-08's half on Node worker threads.
+- `src/docs/`: the documentation checks and index, and `api-report [--check]`, which writes `etc/<package>.api.md` of `domain`, `terrain`, `sim` and `symbology` from the built declarations (run `tsc --build` first).
+- `src/e2e/`: runs Playwright on `packages/app/e2e/` (`test:e2e`), under `xvfb-run` where there is no display.
+- `src/release/`: packaging with electron-builder from a clean staging folder, the fuse table, the build manifest, a Windows package made on Linux (`cross-windows.ts`) and the checks of a packaged artefact (an unpacked folder or the AppImage).
+- `src/offline/`: the offline rule, checked (M0 plan 10.6). `offline <release artefact> [--netns]` watches the release from outside: a control start whose planted requests the log must hold, a 60 s session under Chromium's network log (`netlog-scan.ts`), and a start in a network namespace (`--netns`, Linux, as root; `linux-netns.sh`) or a firewall audit (Windows, as administrator; `windows-audit.ps1`); it writes canary S-18's record (also `pnpm spike S-18`, on the release folder of `pnpm package`). `offline --static` reads the shipped source, its dependency tree and the packaging settings. `test:e2e` scans the network log of every start of the journeys. The build without a network is `ci/offline-build.sh`.
+- `src/bench/`: `probe:report <profile> [--cloud <profile>...] [--out <folder>]` turns a hardware profile into a Markdown report and writes `docs/performance/budgets-restated-M0.md` (M0 plan 4.9, 5.2). `bench [filter] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]` runs the cases of `registry.ts` and `cases/` and writes `bench-results/<runId>.json`; `bench:gate [--ref] [<result>]` judges it against `budgets.json` and the baselines (M0 plan 4.8, 5.5). Reference runs: `docs/runbooks/reference-machine.md`.
+- `src/tests/`: the test budget (`tests/budget.json`: counts and total seconds per layer, the allowance of the milestone), the fixture lock (`tests/fixtures.lock.json`) and mutation testing of `domain` with Stryker, with its gate on the hot paths.
+- `src/licences/`: the licence report and the third-party notices (M0 plan 11.5). `licences [--check]` holds every installed package (`pnpm -r licenses list`) and, on Linux, every crate (cargo-about) to `allow-list.json` (shipped code) or `dev-allow.json` (development only, each licence with the packages that may use it), and writes `packages/app/THIRD-PARTY-NOTICES.txt` from what ships (`shipped.ts`: the lockfile walk and the build tools that put code into the bundle), the fonts and Rust's `core`. A shipped package without a licence file needs its copyright line in `supplied.json`. `package` fails when the bundler took a module of any other package; `release:check-fuses` fails when the file beside the program is missing or differs.
+- `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
+- `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
+- `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
+
+## Depends on / must not import
+- Imports every package except `app`; never `app`.
+- Node only: no DOM, no network in the checks except `supply-chain --online`; the control start of `offline` has the application ask for two reserved addresses that nothing answers.
+
+## Invariants
+- Every local lint rule has a fixture that must fail: `pnpm tools lint-fixtures`.
+- Every documentation check has a failing tree: `pnpm tools docs:check`.
+- The kernel module ships only when its imports, exports, instructions, size, ABI version and layout hash match `crates/kernels-wasm/abi.json`: `pnpm kernels:build`.
+- `docs/INDEX.md` is current: `pnpm tools docs:index --check`.
+- The export lists of the engine packages are current: `pnpm tools api-report --check`.
+- The generated token files are current: `pnpm tools tokens --check`.
+- Every package and crate has an allowed licence, and the notices file is current and the same on both systems: `pnpm tools licences --check`. The bundle holds shipped packages only: `pnpm package` fails otherwise.
+- The application makes no network request: no finding in the network log of the release and of the journeys, no `net.blocked`, and none of what `offline --static` refuses in the shipped source. A log that is empty, cut off or renames an event type fails.
+- A package holds only the application's own build, and its executable carries the nine fuses of M0 plan 11.2: `pnpm package` fails otherwise, and `pnpm tools release:check-fuses <artefact> [--e2e <artefact>]` reads it back.
+- Comment tags come from one file, `eslint-plugin-local/tags.json`, for TypeScript and Rust.
+- Every case has a budget and every budget a result: `bench` and `bench:gate` fail otherwise. A timing with a limit gates on the reference machine only, and Windows timings never gate.
+
+## Test
+`pnpm --filter @miltiadis/tools test` (Vitest: the module checks, spikes S-07 and S-20, the token check, the network-log scan, the offline static rules, the licence rules and the bundle check, the pressable-style check and the glyph coverage of the app's fonts over its locale files; needs `pnpm kernels:build` first), `pnpm tools lint-fixtures`, `pnpm tools docs:check`; the whole set is `pnpm check`, and `pnpm check:full` before a merge.
+
+## Decisions
+- ADR-0001: the package boundaries; `tools` never imports `app`.
+- ADR-0006: the terrain pack builder (from M1).
+- ADR-0016: the offline rule and the supply chain are enforced by checks (`src/offline/`, `src/ci/supply-chain.ts`).
+- ADR-0017: the benchmark harness and gate (PA-1).
+- ADR-0029: the comment and documentation checks that live here.
+- ADR-0031: the compiler pair, the release-age rule and the supply-chain checks.
+- ADR-0032: fuses written in `afterPack`. ADR-0040: the licence rules.
+- ADR-0033: our own parser checks the kernel module.
+- ADR-0035: generated export lists.
+- ADR-0036: advisories from the network in the full check, and the offline test.
+- ADR-0043: no hosted CI; every check and build runs in the agent's session.

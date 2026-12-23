@@ -1,0 +1,37 @@
+/* The layout of the S-11 page: the components down the left, the empty map beside them. */
+@layer components {
+  .page {
+    display: flex;
+    height: 100%;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-12);
+    width: var(--size-dialog);
+    padding: var(--space-14);
+    overflow: auto;
+    background: var(--surface);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  .map {
+    position: relative;
+    flex: 1;
+  }
+
+  .popover {
+    padding: var(--space-8);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+}

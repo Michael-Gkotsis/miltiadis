@@ -1,0 +1,13 @@
+@layer components {
+  .region {
+    position: absolute;
+    inset: 0;
+    /* The map pans and pinches itself (shared decisions 6.3). */
+    touch-action: none;
+  }
+
+  /* The canvas fills the region, so its focus ring is drawn inside it. */
+  .region :focus-visible {
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+}

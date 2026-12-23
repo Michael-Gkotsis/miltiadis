@@ -3,7 +3,7 @@
   "title": "M0 Foundations: technical plan",
   "plan": "docs/plans/M00-foundations.md",
   "branch": "milestone/m0",
-  "status": "not-started",
+  "status": "review",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -12,8 +12,22 @@
       "title": "Workspace: `pnpm-workspace.yaml` with hardening and catalog, six package skeletons under the `@miltiadis` scope with `exports` maps, `tsconfig.base.json`, solution file and project references, `.editorconfig`, `.gitattributes`, the `pnpm check` and `pnpm check:changed` skeletons (section 7.9), `ci/setup.sh`; every dependency pinned under the release-age rule with the real pins in the evidence (section 11.3); the root `AGENTS.md` extended per section 9.3",
       "needs": [],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit ce31cad40e5445d6bae4305d69a54d46d3721223 pushed to milestone/m0",
+        "pnpm install --frozen-lockfile: '✓ Lockfile passes supply-chain policies', 'Done in 30ms using pnpm v12.26.0'",
+        "pnpm check (Node 24.23.0): 'ok tools: pinned Node and pnpm', 'ok tsc --build (solution)', 'check: ok (2 of 2 steps)'",
+        "pnpm check:changed: 'check:changed: ok (2 of 2 steps)'",
+        "Pins (release-age rule, 2026-12-11): typescript 7.0.2 (2026-07-08), pnpm 12.26.0 (2026-12-02), Node 24.23.0 (2026-11-30)",
+        "CI: no workflow existed yet (before M00-T02); the first run that contains the commit is green: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48723091966 (on 6d39210)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported its own model id.",
+        "Plan 11.3 names pnpm 12.28.0, published 2026-12-07; the release-age rule (no exclusions) gives 12.26.0, pinned instead.",
+        "@types/node is not named for T01; tools and app use types: [] until the task that needs Node types adds it.",
+        "ci/setup.sh installs Node only on Linux; Windows CI installs Node through setup-node (T02). apt-packages.txt and images.json are T02 work.",
+        "Package README/AGENTS/CLAUDE files are T05 work."
+      ]
     },
     {
       "id": "M00-T02",
@@ -22,8 +36,26 @@
         "M00-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 33a00ab, 6d39210 (CI fixes), 4a93fad (supply-chain audit) pushed to milestone/m0",
+        "pnpm check: 'check: ok (7 of 7 steps)' (pinned tools, format, tsc --build, commitlint range, workflow-lint, tasks-file check, supply-chain)",
+        "pnpm tools workflow-lint: 'workflow-lint: 7 file(s) read, no findings', '9 fixture(s) checked, ok'",
+        "pnpm tools ci-times --runs 10: 'tier p50 49 s against a budget of 600 s: within (1 run(s))'",
+        "CI green on 6d39210: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48723091966 (pr-tier / static (linux) success 29 s; pr-tier / static (windows) success 45 s)",
+        "CI green on 4a93fad: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48724662396 (both systems)",
+        "Pins: prettier 3.10.2 (2026-12-03), @commitlint/cli 21.3.0 (2026-11-28); actions/checkout v7.0.1 3d3c42e5, actions/setup-node v7.2.0 8fccf151, actions/cache v6.1.0 55cc8345; ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "Supply-chain audit (Michael's rule, 11 Dec 2026): 109 locked versions, 0 advisories, 109/109 registry signatures verified, no incident-list hits, all >= 7 days old, action SHAs equal official tags, image digest equals Docker Hub library/ubuntu:22.04, Node 24.23.0 SHASUMS GPG-verified; docs/security/audit-2026-12-11.md"
+      ],
+      "notes": [
+        "Written by subagents on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as they reported (T02 build and the supply-chain audit).",
+        "GitHub runners: 4 CPUs, ~16 GB RAM on both systems (plan 13.2).",
+        "full.yml, main.yml, nightly.yml, weekly.yml parse and pass workflow-lint but have not run on GitHub yet (they register on a PR or on main).",
+        "No YAML library admitted: workflow-lint uses a strict YAML-subset parser (mini-yaml.ts). No @types/node yet: packages/tools/src/node-shim.d.ts stands in.",
+        "Supply-chain check added at the owner's request: pnpm tools supply-chain (offline, in pnpm check) and --online in the weekly workflow; procedure in docs/security/supply-chain.md.",
+        "Michael (11 Dec 2026): CI builds Linux every run. To be added as the build-linux job uploading the app from T13 and the Linux installer from T17.",
+        "Required status checks for the main ruleset now: 'pr-tier / static (linux)', 'pr-tier / static (windows)'."
+      ]
     },
     {
       "id": "M00-T03",
@@ -32,8 +64,21 @@
         "M00-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 4c9bc4a (ESLint flat config, compiler pair) and cadbdef (incident list narrowed on the owner's decision) pushed to milestone/m0",
+        "pnpm check: 'check: ok (9 of 9 steps)' (adds eslint --max-warnings 0 and compiler-pair)",
+        "pnpm tools compiler-pair: 'compiler-pair: ok (12 diagnostic lines, identical in TypeScript 7 and 6)' (S-16 compiler part: pass, no fallback)",
+        "pnpm tools supply-chain --online: '204 locked packages, 11 incidents on the list', 'supply-chain: ok'",
+        "CI green on cadbdef: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48727581661 (static linux success 46 s; static windows success 51 s)",
+        "Pins: eslint 10.16.0 (2026-11-27), typescript-eslint 8.74.0 (2026-11-23), typescript = npm:@typescript/typescript6@6.0.2 (2026-07-06, resolves typescript 6.0.3), typescript-7 = npm:typescript@7.0.2; audit addendum in docs/security/audit-2026-12-11.md"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported. The incident-list change was made by the orchestrating session (claude-opus-5-5) after the owner's decision.",
+        "typescript-eslint 8.74.0, not the plan's 8.75.0: 8.75.0 was published 2026-12-07, under the 7-day rule.",
+        "Owner decision (Michael, 11 Dec 2026, card 'Block exact bad versions only'): the ChainDrop incident entry names the compromised @cacheable versions instead of the whole scope.",
+        "S-16 remaining parts (isolatedDeclarations at T09, React Compiler at T16, API Extractor) belong to their tasks."
+      ]
     },
     {
       "id": "M00-T04",
@@ -42,8 +87,22 @@
         "M00-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit e3b7b80 pushed to milestone/m0",
+        "pnpm tools lint-fixtures: 'lint-fixtures: ok (10 fixtures, 97 reports as intended, 50 rules and restrictions each failing)'",
+        "pnpm check: 'check: ok (10 of 10 steps)'",
+        "pnpm tools supply-chain --online --list: ok, 204 locked packages, no advisories; no new package (eslint and typescript-eslint as catalog dev dependencies of @miltiadis/tools)",
+        "CI green on e3b7b80: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48729286654 (static linux success 37 s; static windows success 57 s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Rules: determinism block (13 banned globals, 9 syntax bans incl. ** and Math outside the 12-member allow-list, 3 import bans), local/exact-math-only-in-det-math, local/package-boundaries, local/single-door (6 doors), local/sql-constant-text, local/no-unsafe-apis, local/guard-tag with guard-tags.json.",
+        "Strict Vitest tags: vitest.config.ts waits for Vitest's admission (T07); it must set strictTags and read guard-tags.json. Whether ':' is allowed in a Vitest tag name is to be proved then.",
+        "Lint fixtures run as pnpm tools lint-fixtures (ESLint Linter), not as a Vitest suite.",
+        "T07's installThrowingMath() touches Math in domain/src/testing and will need a file-scoped lint exception: an owner decision (lint configuration).",
+        "The .tsx and e2e parsers are not configured yet (T16, T18)."
+      ]
     },
     {
       "id": "M00-T05",
@@ -52,8 +111,22 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 9028dac pushed to milestone/m0",
+        "pnpm check: 'check: ok (15 of 15 steps)'",
+        "pnpm tools lint-fixtures: 'ok (15 fixtures, 139 reports as intended, 74 rules and restrictions each failing)'",
+        "pnpm tools docs:check: 'ok (9 rules, 18 failing trees and the passing tree checked)'",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (237 packages); new pins eslint-plugin-jsdoc 65.7.0 (2026-12-04, provenance), @microsoft/tsdoc 0.17.1 and @microsoft/tsdoc-config 0.18.3 (2026-09-29); 33 new packages, no install scripts; audit addendum M00-T05",
+        "CI green on 9028dac: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48733437055 (static linux success 1m23s; static windows success 1m27s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "eslint-plugin-tsdoc not admitted: it pulls minimatch 10.2.6 with GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Replaced by local/tsdoc-syntax over @microsoft/tsdoc (the plugin's own parser).",
+        "Not installed because the plan's table does not list them: STD-CMT-10 (commented-out code, sonarjs) and the STD-CMT-01 comment-form rule; noted in docs/standards/comments.md.",
+        "T06 fills each README's Decisions section. T25 creates the budgets file that local/comment-tags reads for PERF: tags.",
+        "Licences for T27: spdx-exceptions (CC-BY-3.0) and spdx-license-ids (CC0) are data licences in the dev tree."
+      ]
     },
     {
       "id": "M00-T06",
@@ -62,8 +135,18 @@
         "M00-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 7b864b0 (ADR-0001 to ADR-0031, README decision sections, index) and d5fe0ec (wording) pushed to milestone/m0",
+        "pnpm tools docs:index: 'wrote docs/INDEX.md (295 files read)'; pnpm tools docs:check: 'ok (9 rules, 18 failing trees and the passing tree checked)'",
+        "pnpm check: 'check: ok (15 of 15 steps)'",
+        "CI green on d5fe0ec: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48734873454 (static linux success 1m20s; static windows success 1m28s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "ADR-0031 holds the pins up to T10 and the owner's decisions of 11 Dec. Accepted records are not edited, so pins admitted after T06 are collected in a successor record at T30 (orchestrator's decision under the never-edit rule).",
+        "ADR-0003 records that the plan's 12-member Math allow-list, the ** ban and Threefry take precedence over DR-3's wording. ADR-0014 is partly superseded by ADR-0027."
+      ]
     },
     {
       "id": "M00-T07",
@@ -72,8 +155,21 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 8335c21 pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; pnpm --filter @miltiadis/domain test: 4 files, 6 tests passed, no type errors",
+        "Vitest strict tags: misspelt tags fail with 'The tag ... is not defined in the configuration'; colon tags legal (vitest run --tags-filter hot:detmath ran exactly 3 tests)",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (293 packages); pins vitest 5.1.2 (2026-11-25, provenance), vite 8.4.1 (2026-12-02, provenance; plan's 8.4.2 is under 7 days); fsevents 2.3.3 tarball read: no install script, recorded as reviewed; audit addendum M00-T07",
+        "CI green on 8335c21: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48740501196 (static linux 1m10s; unit linux 42s; static windows incl. unit 1m27s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported (determinism work goes to Opus).",
+        "Determinism lint: two single-line eslint-disable-next-line local/exact-math-only-in-det-math with SAFETY reasons (testing/throwing-math.ts and det-math/exact.test.ts); no config exception. To confirm with the owner.",
+        "New required check for the main ruleset: 'pr-tier / unit (linux)'. The Windows job keeps its name and also runs the unit group.",
+        "guard-tags.json exitPattern ^M\\d{2}-\\d+$ does not match real exit ids (M00-X01); proposed fix ^M\\d{2}-X\\d{2}$ with exit tags generated from the tasks files: to settle before the first exit-tagged test.",
+        "Testing builders and createMemorySettings() follow with T09 and the Settings port. Per-test time caps and tests/budget.json are T25."
+      ]
     },
     {
       "id": "M00-T08",
@@ -82,8 +178,20 @@
         "M00-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 8b0b39e pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; domain project: 5 files, 8 tests passed, no type errors",
+        "Known answers: all 9 rows of crates/kernels-check/vectors/sha256.json (the one vector file, shared with the Rust tests through Vitest provide/inject); a one-character change to the golden row fails the test",
+        "Cross-check (not committed) against Node crypto: 0 mismatches over 429 lengths 0 to 2,996 bytes; TypeScript SHA-256 about 89 MB/s vs Node crypto 1,286 MB/s on a 2.1 GHz Xeon",
+        "CI green on 8b0b39e: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48741667793 (static linux 56 s; unit linux 58 s; static windows incl. unit 1m25s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "compressTs is exported (plan 4.1 and T12 parity need it, though 7.1 does not list it). Error codes hash.finished and hash.compress.range.",
+        "The sha256-ts factory object, the shared vector reader (into domain/testing) and the Node crypto implementation (sha256-node, in tools/main) are left for T12's port suite.",
+        "The known-answer test (41 to 57 ms, includes the 1 MiB FIPS row) carries the slow modifier with its reason."
+      ]
     },
     {
       "id": "M00-T09",
@@ -92,8 +200,22 @@
         "M00-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 643191c pushed to milestone/m0",
+        "pnpm check: 'check: ok (17 of 17 steps)'; pnpm --filter @miltiadis/domain test: 8 files, 18 tests passed, no type errors (10 new, tag format)",
+        "S-16 isolatedDeclarations part: pass, no fallback (schemas compile in their own project with the flag off: 192 TS90xx errors with it on; rest of domain keeps it on; tsc --build green from clean dist; compiler-pair ok)",
+        "Schema mutations (drop a description, loosen strict, change version literal, 30 to min(1), min(800) to min(80)) each caught by the tests",
+        "pnpm tools supply-chain --online --list: 'supply-chain: ok' (294 packages); pin zod 4.6.7 (2026-10-12, provenance, no dependencies, tarball read: no install scripts); audit addendum M00-T09 records the reverted Sep 2026 malicious commit on Zod's main branch (not in 4.6.7)",
+        "CI green on 643191c: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48743344184 (unit linux 50 s; static linux 1m08s; static windows 1m22s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Schemas 3.1 to 3.6 and 3.10 in packages/domain/src/schemas (separate composite project); 10 format pages in docs/formats; Settings port, builders and createMemorySettings() in domain/testing.",
+        "DiagnosticRecord has no kind or schemaVersion (plan 3.5 sketch) though STD-SCHEMA-01 asks for both on persisted files: open point for T20 / the owner.",
+        "SettingsError is a DataError with code settings.invalid (plan names it, does not define it); T15 may refine.",
+        "Per-event data keys of the diagnostics union are T20. Zod jitless config is T16."
+      ]
     },
     {
       "id": "M00-T10",
@@ -102,8 +224,32 @@
         "M00-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 76957b0 (cargo workspace, four crates, native tests) and 7a62045 (cargo checks in pnpm check and CI) pushed to milestone/m0",
+        "cargo test --workspace --locked --offline: 4 tests pass (checksum known answers, SHA-256 known answers, split-invariance property, kernel crates have no third-party dependencies)",
+        "cargo clippy --workspace --all-targets --locked --offline -- -D warnings: clean; kernels-wasm on wasm32: clean; cargo fmt --all --check: clean",
+        "pnpm check: 'check: ok (14 of 14 steps)'",
+        "CI green on 7a62045: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48730851083 (static linux success 1m39s; static windows success 1m21s)",
+        "Supply chain: Rust 1.100.1 manifest PGP-verified (key 108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE); rustup 1.29.3 checksum; proptest =1.12.0 tree of 16 crates all >= 7 days, not yanked, checksums match crates.io, no RustSec advisory (advisory-db b6bd079d), build scripts of libc, num-traits, getrandom reviewed; docs/security/audit-2026-12-11.md T10 addendum",
+        "Follow-up commit fcbd619 (cargo-deny 0.22.3 and cargo-about 0.9.3 admitted, deny.toml, cargo deny check) pushed to milestone/m0",
+        "pnpm check: 'check: ok (16 of 16 steps)'; cargo deny --frozen check bans licenses sources: bans ok, licenses ok, sources ok; ci/cargo-tools.sh advisories: advisories ok (workspace and both tool lockfiles)",
+        "CI green on fcbd619: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48738277214 (static linux success 3m08s incl. first tool build; static windows success 1m12s, cargo deny skipped: Linux only)",
+        "Supply chain: 252 crate versions across both tool lockfiles; exception crates serde_json 1.0.157 (2026-12-07) and serde, serde_core, serde_derive 1.0.230 (2026-12-08), published by dtolnay, commits equal upstream tags; url 2.5.9, zstd 0.13.6, zstd-safe 7.4.2 over 7 days old; no advisories on locked versions; audit addendum 'M00-T10 follow-up'"
+      ],
+      "notes": [
+        "Built by subagents on model claude-opus-5-5 (Opus 5.5), effort high, as they reported (Rust work goes to Opus).",
+        "Owner decision (Michael, 11 Dec 2026, card 'Split T10, add the tools ~16 Dec'): cargo-deny 0.22.3 and cargo-about 0.9.3 are deferred; their locked sets carry serde_json 1.0.154 (RUSTSEC-2026-0649, -0650, -0659) and yanked serde 1.0.229, and the fixes are under 7 days old. FOLLOW-UP about 16 Dec: admit both, write deny.toml, replace the PLACEHOLDER in ci/check.mjs with cargo deny check, add the weekly advisory job; cargo-about feeds T27.",
+        "Lowered for the release-age rule: rand 0.10.4, getrandom 0.4.3 (r-efi 6.0.0), cpufeatures 0.3.1.",
+        "cargo test runs in the static group until T11 adds kernels:build (plan 7.9 order). The Linux container adds gcc and libc6-dev (a linker). Windows uses the runner image's rustup 1.29.3.",
+        "vectors/sha256.json was created here because the native tests need it (plan lists it in T08).",
+        "Follow-up built by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "Owner exception (Michael, 11 Dec 2026, in words): the fixed serde_json 1.0.157 and serde 1.0.230 are admitted under 7 days old to avoid blocking M0; 7-day recheck scheduled for 15 Dec 2026.",
+        "Tools are built from ci/tools/<tool>/Cargo.lock (published lockfile with only the fix releases changed), outside the repo's vendored source, and cached in CI.",
+        "cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows); owner asked on a card, 11 Dec. deny.toml sets include-dev = true, without which the licence check skipped all our (dev-only) crates.",
+        "about.toml and the licence report are T27.",
+        "15 Dec 2026: 7-day recheck of the exception crates done: serde_json 1.0.157 and serde, serde_core, serde_derive 1.0.230 not yanked, published by dtolnay, no RustSec advisory (advisory-db e6a4960), no incident found; exception closed (audit addendum of 15 Dec)."
+      ]
     },
     {
       "id": "M00-T11",
@@ -112,8 +258,22 @@
         "M00-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 444d9d4 pushed to milestone/m0",
+        "pnpm check: 'check: ok (18 of 18 steps)'; pnpm kernels:build: 'ok, packages/terrain/dist/kernels/kernels.wasm: 4063 bytes, sha256 e62b0a44…a9d3, ABI 1'; pnpm --filter @miltiadis/tools test: 3 passed",
+        "S-07: pass on route A (stable Rust 1.100.1 with +atomics; only import env.memory, shared, max 128 pages); R-14 holds (64-page shared memory accepted; 129-page and non-shared refused). Fallback wasm32-wasip1-threads not taken.",
+        "S-20: pass criterion met with the plan's fallback (own module parser and full instruction decoder in check-module.ts): extra/missing/unexpected export, non-shared memory, wrong maximum, missing memory, invalid body, relaxed SIMD, tail call and +relaxed-simd target feature all refused; plain SIMD accepted",
+        "CI green on 444d9d4: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48745957787 (static linux 1m22s; unit linux 58s; static windows 1m29s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "RISK R-02 seen: rustc 1.100.1 warns that +atomics in -Ctarget-feature is being phased out and will become a hard error in a future release (rust-lang/rust #162235). Harmless on the pinned toolchain; route B is unverified on 1.100.1. For the spike report and stop A.",
+        "S-20 took the validator fallback: needs a decision record at T29.",
+        "kernels.wasm is built (packages/terrain/dist/kernels, gitignored) with kernels.json; Windows hash 1eaaef1c…b0b0 differs from Linux (path strings in panic locations), reported under WASM-40 item 7; Linux CI build is canonical (plan 3.4).",
+        "No --remap-path-prefix (departs from plan 7.3): the build fails if a machine path appears in the module instead.",
+        "Layout hash = SHA of the layout object as JSON with sorted keys and no white space (0x31E69EF7). T12's memory-plan takes its numbers from abi.generated.ts."
+      ]
     },
     {
       "id": "M00-T12",
@@ -123,8 +283,22 @@
         "M00-T11"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 9ad7a9f pushed to milestone/m0",
+        "pnpm check: 'check: ok (19 of 19 steps)'; vitest run: 18 files, 28 tests passed, no type errors",
+        "Parity and golden on Node 24: Hasher port suite passes for sha256-ts, sha256-wasm and sha256-node (Node crypto) on Linux and Windows; checksum parity TS vs Wasm passes; planted defects each fail the right test",
+        "S-08 (Node worker threads): pass on Linux and Windows. 3 threads x 10,000 rounds at depth 24 on one shared memory: 0 mismatches, canaries intact (Windows slowest thread 1,050 ms). Control run with the default stack pointer: 92,195,910 mismatches (CI Linux), proving the check bites. R-03 holds.",
+        "CI green on 9ad7a9f: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48748560667 (unit linux 58 s; static linux 1m15s; static windows 1m50s)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-opus-5-5 (Opus 5.5), effort high, as it reported.",
+        "No dependency added. KernelInstance gained a memory field; runSelfTest takes an optional clock (engines may not read performance). wasm-types.ts instead of an ambient .d.ts.",
+        "The golden on Node 26, the Electron worker and the utility process (exit item M00-X04) is done at T21 with the digest-matrix job and a second pinned Node under the supply-chain rule.",
+        "S-08 runs in the PR tier's unit group (about 3 s) until T30 moves it to the canaries (test-strategy C7).",
+        "Eight-thread attach check lives in tools/src/kernels/kernel-threads.test.ts (engines cannot import node:worker_threads).",
+        "23 Dec 2026: the golden on Node 26 came later than T21: ci/second-node.sh runs the known answers of SHA-256 (TypeScript and Wasm) and the schema fingerprint on Node 26.15.1 on both systems, green on 38ace94: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601. The Electron worker's golden is still in spike S-09 and moves at T30, before the spike is deleted."
+      ]
     },
     {
       "id": "M00-T13",
@@ -133,8 +307,23 @@
         "M00-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 46db706, bdb789e, c472c31, d26f3e4 pushed to milestone/m0",
+        "pnpm check: 'check: ok (19 of 19 steps)' (adds Vitest project app: 4 files, 10 tests, security or format tagged)",
+        "S-01: pass, no fallback. self.crossOriginIsolated true under app://bundle in Electron 45.6.1 (Chromium 156) in the window and a worker; SharedArrayBuffer constructible; local and CI on Linux and Windows",
+        "S-03: pass on Linux and Windows. 200 seeded 64 KiB ranges byte for byte plus sequential, suffix, open-ended, 416 and multi-range; Linux CI p95 1.31 ms, 506 MB/s; Windows CI p95 2.04 ms, 247 MB/s",
+        "pnpm tools supply-chain --online --list: '361 locked packages, 11 incidents on the list ... supply-chain: ok'; pins electron 45.6.1 (2026-12-03), electron-vite 6.0.0 (2026-10-14), actions/upload-artifact v7.0.2 cf430e030ddbb5b0abf93d22962f4752f3646cd9; Electron zip checked against checksums.json in the npm package; audit addendum M00-T13",
+        "CI green on d26f3e4: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48754489448 (static linux 1m12s; static windows 1m34s; unit linux 45s; build linux 1m19s; build windows 1m17s); artifact miltiadis-linux-x64-d26f3e4 (unpacked Linux app, 124 MB, 7 days)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported.",
+        "Owner rule met: build (linux) builds, start-checks and uploads the unpacked Linux app on every PR-tier run; T17 replaces it with the installer.",
+        "Windows bug found by CI: realpathSync keeps 8.3 short names; fixed with realpathSync.native in roots.ts.",
+        "Chromium fetched the spell-check dictionary (redirector.gvt1.com) even with spellcheck false, unseen by webRequest; lockSession disables the session spell checker. T26's offline test must cover it.",
+        "Open for the owner: add 'pr-tier / build (linux)', 'pr-tier / build (windows)' and 'pr-tier / unit (linux)' to the required checks; admit @types/node directly (now transitive 24.19.4 via electron); spike pages in src/renderer/spikes may need a Steiger exception or a move at T16.",
+        "Departures: 405 with Allow for methods other than GET/HEAD; app.enableSandbox() not called (window sandbox: true is set; --no-sandbox only as root on Linux); electron.vite.config.mjs instead of .ts."
+      ]
     },
     {
       "id": "M00-T14",
@@ -144,8 +333,24 @@
         "M00-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit b6322ae pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (16 of 19 steps)'; --group unit: 'check: ok (3 of 19 steps)' (all 19 steps; 7 new tests, net +6, tagged security or format)",
+        "Contract test walks all 9 channels: bad payloads give ipc.bad-request, 9 kinds of wrong sender give ipc.bad-sender, neither reaches the handler; each guard was broken in turn and a test failed each time",
+        "Built app run under xvfb (pnpm build, pnpm tools app:unpacked): window.bridge present and frozen at every level; perf.mark answered {\"ok\":true,\"value\":{\"sinceProcessStartMs\":1343}}; a bad name gave ipc.bad-request; output 'READY 1343'",
+        "pnpm spike S-01: 'outcome: pass' with the preload in place",
+        "pnpm tools supply-chain --online --require-online --list: 'supply-chain: ok' (no new package; app now declares the already locked zod 4.6.7)",
+        "CI green on b6322ae: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51145340146 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "Only perf:mark has a handler. Still to come: settings:get, settings:set and the settings:changed event at T15, app:getBuildInfo at T17, diagnostics:* at T20, probe:* at T22.",
+        "Preload is one CommonJS file (out/preload/index.cjs): a sandboxed preload cannot be an ES module. Main now bundles domain and zod, since the built folder has no node_modules.",
+        "The bridge surface is listed in packages/app/etc/app-bridge.api.md (the plan's stand-in for API Extractor); a test fails when it is stale.",
+        "T16: set Zod jitless as the first import of main.tsx, before shared/api. T22: the probe parts are HardwareProfile.partial(), to be narrowed.",
+        "For T17: the built app accepts --remote-debugging-port although devTools is false, and no fuse of plan 11.2 covers it. Decide there whether the release build strips the switch."
+      ]
     },
     {
       "id": "M00-T15",
@@ -154,8 +359,21 @@
         "M00-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 6bdf111 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (16 of 19 steps)'; --group unit: 'check: ok (3 of 19 steps)' (all 19 steps)",
+        "pnpm spike S-12: pass on Linux and Windows, all six points of DB-13 in main, a worker thread, the utility process and a thread inside it; SQLite 3.54.1; the product's database thread opens a new catalogue in 8 ms (budget 50 ms)",
+        "Built app run on Linux: a setting survives a restart, settings:changed arrives, opening takes 4 to 15 ms, a newer file is left byte for byte as it was, a foreign file becomes catalogue.broken-1.db, modes are 700 and 600",
+        "pnpm build: no spike code in the production output",
+        "CI green on 6bdf111, with spike S-12 as a step of both build jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51150552247 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6. The app-run line of the evidence is the subagent's report; the other lines were run or read by the reviewer.",
+        "Migration 0001_foundation is the plan's DDL; only its header comment changed, to name docs/plans/. Its hash, the fingerprint and the fixture catalogue.v1.db are fixed from this commit on.",
+        "A newer database file: the plan (4.7) is followed, keep the file and use defaults in memory for the session. DB-43 words it differently.",
+        "T17: run S-12 on the packaged app with fuses. T20: the diagnostics log replaces the console reports of storage; its closed event set has no storage.unavailable. T21: fingerprint on Node 26. T25: add catalogue.v1.db (110592 bytes, SHA-256 6b71a094ddff7e5ab05dcb8414710f4fcf15f379b8be1c76b58aef3b78fc7f41) to tests/fixtures.lock.json. M1: backup before migration 0002, and recovery of library_root, recent_file and pin in a rebuild."
+      ]
     },
     {
       "id": "M00-T31",
@@ -164,8 +382,21 @@
         "M00-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 53c05e8 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (17 of 20 steps)', with the new step 'design tokens (generated tokens.css and tokens.ts are current)'; --group unit: 'check: ok (3 of 20 steps)', 54 tests",
+        "Design build before and after the switch of tokens.py: 152 output files, the same SHA-256 manifest b311c835fe0fedb12cb06e0d95ac70d0d86baa77ce80ffbaf14980d3b41eb75f, empty diff -r (matplotlib is not installed here, so the two base-map pictures of terrain.py were stand-ins in both runs; that script reads no token)",
+        "pnpm tools tokens --check exits 1 on a changed tokens.css and on a changed tokens.ts (test 'generate.test.ts', and by hand on the real files), 0 after restoring",
+        "CI green on 53c05e8: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51153526130 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6. The design-build comparison was run by the subagent; the reviewer compared the two manifests.",
+        "Format: Design Tokens Community Group 2025.10. It has no theme concept, so themes are groups under semantic.themes; day and night-map are empty slots.",
+        "Eight names for the application only (size-border, size-focus-offset, size-switch-width, size-switch-height, size-switch-thumb, size-progress-track, motion-short, opacity-disabled) take the values bundle.css and the diagnostics mockup already use. No visible value changed.",
+        "Left for T19: the monospace fallback stack of section 8 (JetBrains Mono, Inter). The current value is kept.",
+        "Section 8 says colour pairs in the tokens meet 4.5:1; no task checks pairs directly. axe-core on the shell and the dialog (T18, T20) is the planned check. A calculation gave 4.56 as the lowest text ratio on allowed grounds."
+      ]
     },
     {
       "id": "M00-T16",
@@ -175,8 +406,24 @@
         "M00-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 0caa719 (packages), 7f5b46c (part 1: shell, map host, adapter, compiler, Steiger, S-02) and b45625a (part 2: base components, S-11) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)', with Steiger and the hooks and compiler lint fixtures; --group unit: 'check: ok (3 of 21 steps)', 57 tests",
+        "Spikes S-01, S-02, S-03, S-11 and S-12: outcome pass on Linux (docs/spikes/M0-spike-report.linux.json) and in CI on Linux and Windows. S-11: 19 interactive elements measured, none under 44 by 44 px; focus trapped and restored, Esc, close button and outside press; no policy violation",
+        "Entry chunk 375,195 bytes of the 450,000 budget (336,779 before the base components); MapLibre in its own chunk of 1,072,425 bytes",
+        "Supply-chain check of the 105 new packages: docs/security/audit-2026-12-11.md, addendum M00-T16",
+        "CI green on 7f5b46c: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51157855351 and on b45625a: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51161475367 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by two subagents on model claude-sonnet-5-6 (Sonnet 5.6), started at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "S-11, the usePress style element (risk R-16): React Aria creates it and the policy refuses it. Neither fallback was taken: the page holds an element with the id the library looks for, so it adds nothing, and base.css carries the one rule. This relies on the library's own duplicate check, not on a documented option; a test compares id and rule with the pinned library, so an upgrade that changes either fails. To be recorded in the decision record of M00-T30.",
+        "S-16: the React Compiler part passes. The record says not-run because API Extractor is not admitted.",
+        "steiger gets chokidar 5.0.0 by override, because 4.0.3 lost its provenance.",
+        "Budget risk for T19: Zod is about 91,000 bytes of the entry chunk and the plan expects about 100,000 for the i18n libraries, so the 450,000 budget is likely to be reached.",
+        "For T18: the 44 px check on every journey page, the touch label of IconButton, and real keys in the dialog. For T19: React Aria's own texts (Dismiss) need its I18nProvider. For T22: the diagnostics mockup draws a wider dialog (720) than the design system (560).",
+        "The published design-system page does not show ProgressBar yet; its source and generator do."
+      ]
     },
     {
       "id": "M00-T17",
@@ -185,8 +432,26 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits cbbfff5 (packages), 4a5c4a3 (packaging, release checks, CI steps) and b0f414d (Windows installer, exit status) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)', 60 tests",
+        "pnpm package --flavour both --installer: AppImage of 116 MB on Linux, unsigned NSIS installer of 103 MB (103,385,759 bytes) on Windows",
+        "release:check-fuses: ok, the nine fuses are the release table's, on the Linux and Windows folders and on the AppImage; the end-to-end flavour differs only where the plan says",
+        "release:smoke in CI: READY 1438 (Linux folder), READY 1285 (AppImage), READY 918 (Windows folder), each quits with status 0",
+        "Spikes S-01, S-02, S-03, S-11, S-12 pass and S-17 fallback-taken on both systems",
+        "A package that fails now ends with status 1: tried with a wrong artefact name, 1 with the fix and 0 without it",
+        "Supply-chain checks: docs/security/audit-2026-12-11.md, addendum M00-T17",
+        "CI green on b0f414d: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51180180015 (static linux and windows, unit linux, build linux and windows)"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6, which also wrote b0f414d.",
+        "The first push was red on Windows. electron-builder starts NSIS through a batch file, and cross-spawn 7.1 quotes for it in a form that makensis.exe misreads (electron-builder issue 10689, fixed for version 27 only). The packager starts makensis.exe itself, as the upstream fix does. The usual way round it, cross-spawn 7.0.6, has CVE-2026-137199 and was not taken. Remove useNsisDirectly with the upgrade to electron-builder 27.",
+        "S-17 took its planned fallback: the fuses are written in afterPack. To be recorded in the decision record of M00-T30.",
+        "Different from the plan: it keeps installers for the full tier. The Linux AppImage is built on every run by the owner's rule of 11 Dec 2026; the Windows installer is built on every run too, because it was the only thing that showed the fault above. The whole Windows build job takes 4 minutes.",
+        "The Windows installer is built and its application folder is started in CI; the installer itself has not been run on a Windows machine.",
+        "For the owner at stop A: the AppImage adds --no-sandbox by itself where the system restricts unprivileged user namespaces (Ubuntu 24.04), and a deb would keep the sandbox; no application icon yet; no single-instance lock in the plan; whether the release refuses --remote-debugging-port."
+      ]
     },
     {
       "id": "M00-T18",
@@ -195,8 +460,25 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits bd2f441 (packages), 86e8898 (journeys, spikes S-06 and S-15, CI job), 1deaf7d (attaching after the window has loaded) and ec7dc9a (S-15 on Windows) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)'",
+        "pnpm test:e2e: '4 passed (16.6s)': startup.journey and map-input.journey by mouse and by touch, each with an axe-core check without violations",
+        "180 launches of the packaged application under load, no failure (three runs of 'startup' at the same time, 20 times each)",
+        "Spike S-06 fallback-taken, S-15 pass, on both systems; S-01, S-02, S-03, S-11, S-12 pass and S-17 fallback-taken in the same runs",
+        "Supply-chain checks, download-artifact v8.0.2 included: docs/security/audit-2026-12-11.md, addendum M00-T18",
+        "CI green on ec7dc9a, with the new job e2e (linux) and the journeys on Windows: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51188268663"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6, which also wrote 1deaf7d and ec7dc9a.",
+        "electron.launch of Playwright 1.65 never returns when it attaches while the first document is committing. The fixture keeps the debugger unannounced until the window has loaded (packages/app/e2e/fixtures/attach.ts). No retry and no second launch.",
+        "S-06: drag, pinch and tap work through Input.dispatchTouchEvent; it makes no long press. The long press is held with Emulation.setEmitTouchEventsForMouse, which is not one of the plan's two fallbacks. To be recorded in the decision records of M00-T30, and told to the owner at stop A. A finger on real glass is part of the stop A demo.",
+        "S-15: Windows draws with its own software adapter when there is no graphics processor, so the blocking message cannot be shown on the CI runner of Windows; Linux shows it.",
+        "S-01 to S-03 stay commands of 'pnpm spike' that 'pnpm test:spikes' runs with the others; they were not rewritten as Playwright specs.",
+        "For the owner: the new check 'pr-tier / e2e (linux)' should be required on main too.",
+        "23 Dec 2026, from the independent review: startup.journey failed now and then (2 of 7 there). Cause: the fixture reloaded the page while the kernel self-test of an overlay shown from the start was fetching its module, and the abort was reported as an error. The fixture now waits for that self-test: about 1 start in 10 failed before, 0 of 60 after."
+      ]
     },
     {
       "id": "M00-T19",
@@ -205,8 +487,27 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 40efe1c (packages), 602a654 (messages, formats, fonts) and 44ebb6f (schemas on zod/mini) pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'Tests 65 passed (65)', 'check: ok (3 of 21 steps)'",
+        "lint-fixtures: 'ok (17 fixtures, 152 reports as intended, 81 rules and restrictions each failing)', with i18next/no-literal-string, local/static-message-key and the classicZod door",
+        "Entry chunk 416,194 bytes of the 450,000 budget (478,142 before the schemas moved to zod/mini)",
+        "The JSON schemas of 58 schemas are byte for byte the same before and after zod/mini",
+        "Spike S-19 pass: docs/spikes/M0-spike-report.linux.json",
+        "pnpm test:e2e: 4 passed; the bundled Inter loads under the policy and the document's language follows ui.locale over a restart",
+        "Supply-chain checks of the packages and fonts: docs/security/audit-2026-12-11.md, addendum M00-T19",
+        "CI green on ec7dc9a: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51188268663"
+      ],
+      "notes": [
+        "Written by two subagents on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "Zod is used through its zod/mini entry everywhere, by a lint rule: classic Zod is not tree-shaken and put the entry chunk 28 KB over its budget. The schema sketches in the plans of later milestones use the classic form and are translated by their tasks.",
+        "With ui.locale el the product shows English texts under lang=\"el\" with Greek plural and number rules, as the plan says, until product Greek arrives at M3.",
+        "app/providers/ of plan 2.1 is refused by the Feature-Sliced Design lint (a segment named by what it is, not by purpose); the provider is packages/app/src/renderer/app/locale-provider.tsx.",
+        ".claude/rules/renderer-fsd.md asks for English and Greek entries for each string; the plan puts product Greek at M3 and was followed.",
+        "The OFL licence texts lie beside the fonts in the source; the package gets them with THIRD-PARTY-NOTICES.txt (M00-T27).",
+        "i18next 27.2.13; 27.2.16 changes the reading of values in nested messages, which ICU messages do not use, and can be taken from 27 Dec 2026."
+      ]
     },
     {
       "id": "M00-T20",
@@ -215,8 +516,22 @@
         "M00-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit fc28d64 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (70 tests)",
+        "diagnostics.test.ts: every event takes only its declared keys, by type and at run time; rotation at 2 MiB keeps five files; the export's entries equal the list in its README.txt; no record holds a path or a host name",
+        "startup.journey holds every line of the log to its schema after the last launch and exports the bundle from the no-graphics message; the exceptions that hid the missing handlers are gone from the smoke start and the journeys",
+        "CI green on fc28d64, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51190399239"
+      ],
+      "notes": [
+        "Written by a subagent on model claude-sonnet-5-6 (Sonnet 5.6) at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "A record has no kind or schemaVersion, as plan 3.5 sketches it; STD-SCHEMA-01 asks for both on persisted files. Open point for the owner at stop A.",
+        "After an error that nothing caught, main goes on running and the person sees nothing; it is in the log. Open point for the owner at stop A.",
+        "The no-graphics message says nothing when an export fails; the diagnostics dialog of M00-T22 does.",
+        "README.txt inside the export is in English: main has no message catalogue.",
+        "The top-level handlers of Web Workers and the utility process come with those runtimes in M00-T21."
+      ]
     },
     {
       "id": "M00-T21",
@@ -226,8 +541,24 @@
         "M00-T18"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits dfd24a5 and c125431 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)'",
+        "S-04 pass on Linux and Windows: three threads of a utility process share one Wasm memory in three blocks, golden digests equal in TypeScript and Wasm, clean exits",
+        "S-05 pass on both: every ceiling at the cap of 4 GiB, beyond the limit an exception. Windows charges commit on reserve: 1,026 MiB of private bytes for one untouched memory of 1 GiB (WASM-14)",
+        "S-08 pass on both, Node threads and Web Workers: 0 mismatches with private stacks; the shared-stack control shows 117 to 141 million",
+        "S-09 pass on both: compileStreaming through app:// (28.7 ms on Windows), self-tests and golden digests right in two workers",
+        "S-10 pass on both: 200 of 200 ranges read straight into shared Wasm memory",
+        "CI green on c125431, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51193169874"
+      ],
+      "notes": [
+        "Written by the orchestrating session on claude-opus-5-6 (Opus 5.6).",
+        "Differences from plan 7.6: the messages create-memory and golden; the reply kind is attach; stack-stress also reports a trap and the status; a step and resume exchange carries the marker before each allocation; createWorkerClient takes the URL and options.",
+        "kernels.wasm lies only at out/renderer/kernels.wasm, served at app://bundle/kernels.wasm; main reads the same file. pnpm build needs pnpm kernels:build first.",
+        "For M2: Windows charges the whole reservation at once, so M2 risk 1 applies there (one memory class down, chosen at start from the profile). For the owner at stop A.",
+        "An unhandled rejection in Electron's utility process is only a warning; the process installs its own handler (c125431)."
+      ]
     },
     {
       "id": "M00-StopT21",
@@ -237,8 +568,11 @@
       ],
       "kind": "owner-review",
       "condition": "S-01, S-07, S-08 or S-12 took a fallback",
-      "status": "todo",
-      "evidence": [],
+      "status": "skipped",
+      "evidence": [
+        "No fallback: S-01, S-08 and S-12 show pass in the records of both systems; S-07 passed on route A (evidence of the kernel build task), and both systems build that module in every run",
+        "CI run with the records: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51193169874"
+      ],
       "approvedBy": null
     },
     {
@@ -250,8 +584,24 @@
         "M00-StopT21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 3c7d502 and 08ada70 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (79 tests)",
+        "diagnostics.journey passes by mouse and by touch: the dialog opens by key and by a press on the version label, axe and target sizes pass, a quick probe with buffers capped at 512 MiB writes a profile that passes the schema, and the export holds it",
+        "Unit tests: the probe loops give one checksum each and the three published Threefry answers; a crash marker lowers the next cap and one machine keeps one id; the restated budgets equal the plan's 4-core and 6-core columns and the derating factor equals a hand calculation",
+        "release:smoke: ok, READY 895; entry chunk 429,297 of 450,000 bytes",
+        "CI green on 3c7d502, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51199333740"
+      ],
+      "notes": [
+        "Loops, calibration, worker timing and the channel contract written by the orchestrating session on claude-opus-5-6; main, report, dialog and journey by two subagents on claude-sonnet-5-6 at effort high; reviewed by the orchestrating session.",
+        "Plan 4.9 defines the derating factor per loop, but the profile of plan 3.1 holds one figure for the sustained run. An operation of that run is one round of the four loops, about a quarter of the time each, and the factor is taken on the round. A value per loop would need a change of the format: for the owner at stop A.",
+        "No probe.yml: GitHub runs a dispatch only when the workflow file is on the default branch, so it could not run before M0 merges. The quick probe of the diagnostics journey runs on the Linux runner at every push instead; CI prints and uploads its profile, which gives the cloud-VM values.",
+        "The dialog follows the approved drawing with one more row (fuses, plan 8) and a corrected privacy line: the export holds versions, the probe report and the log, and no settings. For the owner at stop A.",
+        "A development build has no build manifest and cannot run the probe. The WebGPU entry is a placeholder until M00-T24; the second and third start stay null until M00-T28.",
+        "probe:report floors the terrain workers at 1 where knee - 2 gives less (plan 5.2 does not say).",
+        "23 Dec 2026: the probe said on a real Windows PC that a reserved memory is not charged; spike S-05 said that it is. The probe was wrong: the search for the ceilings came first and left gigabytes that Windows freed between the two readings. The question is now asked first (de54e81). The diagnostics journey holds the answer on Windows and failed on 399e9bd before the fix. For that its buffers are capped at 4 GiB (and 60 % of free memory), not the 512 MiB of plan 10.5; at 1 GiB the fault does not show. Green on both systems: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51303687732"
+      ]
     },
     {
       "id": "M00-T23",
@@ -260,8 +610,21 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits up to ec53e24 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (80 tests)",
+        "startup.journey passes by mouse and by touch: the overlay opens by Ctrl+Alt+P and by the dialog's switch, shows frame times after a map movement and the kernel self-test, closes by its button, and is still shown after a restart",
+        "Unit test (tag exit:M00-9): the frame ring of 1,024 intervals summarises the newest ones, before and after it wraps, with percentiles by nearest rank checked by hand",
+        "Entry chunk 432,297 of 450,000 bytes",
+        "CI green on ec53e24, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51203646514"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high, reviewed by the orchestrating session on claude-opus-5-6.",
+        "One update of the overlay takes a median of 0.31 ms (p95 0.53 ms) on the cloud VM with software drawing, above the plan's estimate of 0.2 ms. The shown/hidden comparison on the reference machine (M00-T25) is the real check.",
+        "The row 'Map frames drawn' stands where the drawing has three counters that have no source before M2. For the owner at stop A.",
+        "The full hardware probe (T22) was run to its end on the cloud VM after the progress fix: 6.6 min, sustained run done with 30 windows, no error or violation."
+      ]
     },
     {
       "id": "M00-T24",
@@ -270,8 +633,22 @@
         "M00-T21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 279db0d pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (82 tests)",
+        "Spike S-14: pass on Linux: the product's worker answered with a valid GpuProbe (unavailable, no-adapter) in 131 ms; it runs in both build jobs of CI",
+        "Journeys startup, diagnostics and map-input pass by mouse and by touch; startup asserts that the overlay shows an answer and that gpu.probed is in the log",
+        "Unit tests: which answer each adapter gets, with software adapters refused by flag and by name, and the answer within the profile format; a worker that never answers is ended after 10 s as device-failed, and one start asks once",
+        "Entry chunk 433,521 of 450,000 bytes",
+        "CI green on 651d776 (this commit and the T23 record), all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51205400955"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high, reviewed by the orchestrating session on claude-opus-5-6.",
+        "The minimum limits are the core WebGPU defaults (texture side 8192, storage binding 128 MiB), which the shaders of R4 GPU-04 need; the plan names none.",
+        "No machine used so far offers a hardware WebGPU adapter, so the 'available' answer is shown by the unit test only until the reference machine runs the probe.",
+        "S-14 is a pass when the worker itself answers, also with 'unavailable'; fallback-taken when it gives no answer and the product records unavailable."
+      ]
     },
     {
       "id": "M00-T25",
@@ -281,8 +658,27 @@
         "M00-T23"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 5fcfeeb pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (19 of 27 steps)'; --group unit 'check: ok (4 of 27 steps)' (86 tests, 'test-budget: ok', 97 of 120 new tests, 3 of 3 journeys); --group gates 'bench:gate: ok', 'check: ok (4 of 27 steps)'",
+        "Spike S-21: pass on Linux and Windows: the planted mutant survives and is reported with the one test that covers it",
+        "pnpm tools mutation on domain: 'hot:detmath 81.2 %, target 80 %: ok', 155 s on CI's Linux runner (limit 10 minutes)",
+        "pnpm bench --ratio against a copy of the same tree: every ratio 1.00 to 1.01 (8 min 17 s here)",
+        "pnpm tools fixtures:check: ok (2 fixtures); journey time on CI 67 s of 880 s",
+        "Hash rates on CI: TypeScript 176, Wasm 226, Node 1,769 MB/s on Linux; 264, 326 and 2,156 MB/s on Windows; entry chunk 434,111 of 450,000 bytes",
+        "tinybench 6.2.5 and Stryker 10.1.1 checked before the install, 121 packages new to the lockfile: docs/security/audit-2026-12-11.md, addendum M00-T25",
+        "CI green on 5fcfeeb, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51212503604"
+      ],
+      "notes": [
+        "Harness, cases, gate and runbook written by claude-sonnet-5-6 at effort high; test budget, fixture lock, mutation testing and S-21 by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "No timing budget gates yet: they are judged on the reference machine only, whose profile and baseline come with T29. `bench --ref` and the runbook have not run on that machine.",
+        "The ids app.frame.empty-map.p95 and .p99 are two budgets, because a result carries no statistic name.",
+        "The nightly Stryker run is a full one (about 2 minutes) instead of incremental.",
+        "Overrides for Stryker's own dependencies: minimatch 11.0.13 and qs 6.16.3 (advisories), rxjs 7.8.1 (7.8.2 lost its provenance).",
+        "ci-ratio runs on main and nightly only, so it first runs after the merge of M0.",
+        "23 Dec 2026: the coverage rules of plan 10.1 were missing and are added (4772801): 80 % of lines in domain (97 %), terrain (84 %) and sim (98 %), and the changed lines of the hot paths (99.2 %; the plan gives no number for these, 80 % is taken). Green on 38ace94: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601"
+      ]
     },
     {
       "id": "M00-T26",
@@ -291,8 +687,24 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 5577324, 9523a71, 94fa7a2, bb4df4b and 3fdc0b7 pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (22 of 30 steps)'; --group unit 'check: ok (4 of 30 steps)', 'test-budget: ok'",
+        "pnpm spike S-18 (pnpm tools offline <release folder> --netns), Linux: 'control: planted requests recorded: true, let out: 0'; 'session of 60 s: 12 events in the network log, 0 findings, 0 net.blocked'; 'namespace without a network: READY 622, quit'; 'offline: ok: no request seen'",
+        "Windows, CI: 'control: planted requests recorded: true, let out: 0'; 'session of 60 s: 12 events in the network log, 0 findings, 0 net.blocked'; 'audit: 0 blocked of the application, 2 of the control program'; 'offline: ok: no request seen'",
+        "Journeys: the network log of every start scanned, mouse 5 logs and touch 2 logs, 0 findings",
+        "Offline build on CI (job offline build (linux)): installed, built and packaged without a network",
+        "pnpm tools offline --static: a step of pnpm check --group static",
+        "CI green on 3fdc0b7, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51226020553"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; the lock-down of the shell and the fixes of the scan by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "The control start found two ways out below the session's request filter that the application never used: a page's dns-prefetch sent DNS queries, and WebRTC sent datagrams and tried a TCP tunnel. Closed by two switches (host-resolver-rules, proxy-server) and the WebRTC policy; ADR-0037 (proposed).",
+        "Three CI runs failed on the control: Chromium's resolver connects one UDP socket to a public address to ask the system for an IPv6 route, and sends nothing. The scan names it as such and the control accepts only that; in a session it is still a finding.",
+        "No advisory database is vendored (fallback of S-18): cargo deny reads it in the networked weekly job, which runs from main only and so has not run yet; ADR-0036 (proposed).",
+        "New CI: job offline (linux), workflow _offline-build.yml, and the audit step in build (windows). The offline job widens its container (SYS_ADMIN, seccomp and AppArmor off) because unshare --net needs it."
+      ]
     },
     {
       "id": "M00-T27",
@@ -302,8 +714,21 @@
         "M00-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 6b931a3 and c8db0ce pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (22 of 31 steps)'; --group unit 'check: ok (5 of 31 steps)'",
+        "pnpm tools licences --check: 'licences: 690 packages installed, 58 in the program, crates checked: 0 problem(s)'",
+        "AppImage: fuse and content check ok, smoke 'READY 984'; an AppImage built the old way is refused (12 findings in usr/lib)",
+        "The packaging fails when the bundler takes a module of a package that does not ship; the notices travel with every artefact (release:check-fuses)",
+        "CI green on 38ace94, which contains both commits, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51287970601"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; the AppImage part by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "The owner allowed four development packages by name (card, 23 Dec 2026): argparse (PSF-2.0), prexit and truncate-utf8-bytes (WTFPL), spdx-exceptions (CC-BY-3.0); ADR-0040 (proposed).",
+        "electron-builder copies libindicator3 and libappindicator3 (GPL-3) and four more unused libraries into every AppImage; package.ts builds it without them.",
+        "For stop A: the AppImage runtime contains libfuse and Electron ships libffmpeg (both LGPL), two NSIS plug-ins are LGPL and four state no licence; LGPL is not on the shipped list (packages/tools/src/licences/installer-parts.json)."
+      ]
     },
     {
       "id": "M00-T28",
@@ -312,8 +737,22 @@
         "M00-T25"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 310ee21 pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (21 of 29 steps)'; --group unit 'check: ok (4 of 29 steps)' (91 tests, 102 of 120 new tests, 'test-budget: ok')",
+        "Spike S-13 on Linux: pass; medians of five rounds to READY: first 602 ms, second 575 ms, third 574 ms, without the code cache 599 ms; 10 cache files, 1,204,727 bytes",
+        "Spike S-13 on Windows, CI: pass; first 557 ms, second 445 ms, third 453 ms, without the code cache 513 ms (CI's Linux runner: 1,079, 1,034, 1,025 and 1,082 ms)",
+        "First start on the cloud machine: phases total 1,030 ms (plan 1,250 ms, budget 3,000 ms), so nothing was tuned",
+        "Node's compile cache for the tools: pnpm tools --help from 1,381 to 944 ms",
+        "CI green on 3fdc0b7, every job: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51226020553"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high; reviewed by the orchestrating session on claude-opus-5-6.",
+        "The kernel module and the probe workers do not load at start.",
+        "secondMs and thirdMs of the hardware profile stay null: one start cannot measure them; S-13 does, and the runbook runs it on the reference machine.",
+        "The figures of evidence line 3 are from the cloud machine and a tree with uncommitted changes; the committed records of both systems are from CI on 3fdc0b7."
+      ]
     },
     {
       "id": "M00-T29",
@@ -329,8 +768,16 @@
         "M00-T28"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Writing half (83afdcf): docs/spikes/M0-spike-report.md with both records (21 of 21 spikes pass or take their fallback), ADR-0032 to ADR-0040 (proposed), `pnpm tools api-report`.",
+        "Probe half (a09a488): full probe of the reference laptop on mains power, `packages/tools/src/bench/baselines/reference.hardware-profile.json`; `pnpm tools probe:report ... --cloud <5 profiles>` wrote docs/performance/budgets-restated-M0.md: derating factor 2.32, sustain loss 1.34, knee 4, 3 batch workers, 1 terrain worker.",
+        "`pnpm bench:gate` -> `bench:gate: ok`; CI of a09a488: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51369481059"
+      ],
+      "notes": [
+        "23 Dec 2026: full probe on the reference laptop, on mains power, by the owner with the AppImage of 8d0a67b: committed as reference.hardware-profile.json with docs/performance/budgets-restated-M0.md. Derating factor 2.32 against the median of the CI probes of 8d0a67b, 92b34e2, 38ace94, ddb1477 and b0a7ed4. Not done: pnpm bench --ref, bench:gate --ref, S-13 and the baseline. The cold-start case stops there twice: after READY the harness finds no main process to ask to quit (packages/tools/src/release/smoke.ts, mainProcess); not reproduced on the cloud machine, a check for the laptop is with the owner.",
+        "Postponed by the owner (Michael, card 'Continue, run it during M1', 23 Dec 2026): `pnpm bench --ref`, `bench:gate --ref`, S-13 on the laptop and the baseline `M0.ryzen7-3700u.json`. Due before M1 closes. They run on commit 8d0a67b (the script pins it), which still has spike S-13."
+      ]
     },
     {
       "id": "M00-StopA",
@@ -339,9 +786,19 @@
         "M00-T29"
       ],
       "kind": "owner-review",
-      "status": "todo",
-      "evidence": [],
-      "approvedBy": null
+      "status": "done",
+      "evidence": [
+        "Review document for the owner: https://claude.ai/artifact/Lwbej5JDz9CZufYN2SCEgd",
+        "docs/spikes/M0-spike-report.md: 21 of 21 spikes pass or fallback-taken on both systems, each fallback with its decision record",
+        "docs/performance/budgets-restated-M0.md: derating factor 2.32 from the full probe of the reference laptop",
+        "ADR-0032 to ADR-0040 accepted with this approval"
+      ],
+      "approvedBy": "Michael Gkotsis, decision cards in the project thread, 23 Dec 2026: \"Keep them, decide at M8\" (16:53 UTC), \"Approve as recommended\" (16:56 UTC)",
+      "notes": [
+        "Speed targets of M8 (500 runs in 5 minutes and the others over the laptop's estimate) stay; decided again at M8, when they can be timed.",
+        "The question on installer licences was withdrawn: the owner answered it with \"remove the CI from github totally, we will produce here the installers and the portables\" (16:56 UTC). No build is published on GitHub any more (ADR-0043). The parts without a stated licence are settled or replaced before the first release.",
+        "The benchmark run on the laptop is postponed into M1 (card of 15:30 UTC); due before M1 closes."
+      ]
     },
     {
       "id": "M00-T30",
@@ -351,8 +808,22 @@
         "M00-StopA"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits a5cd79a (spikes retired, demo, changelog), 623ec3e (hosted CI removed, Windows builds made on Linux)",
+        "`pnpm check:full` on 623ec3e: 'ok' for package 46 s, journeys 109 s, canaries 41 s, offline 70 s, second-node 7 s, mutation 182 s, ratio 33 s, supply-chain 17 s, offline-build 91 s, windows 364 s; check: 30 of 30 steps on the same tree",
+        "Net test count (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120 allowed; journeys 3 of 3; platform canaries 8 of 8; golden and component 0",
+        "Redundancy (`pnpm tools mutation`): 81.2 % on the hot path of domain, target 80 %; no two tests cover the same mutants; nine tests of domain cover no mutant and stay, because they hold formats, contracts and published answers, not mutated code",
+        "The 20 slowest tests (`pnpm tools test-budget --slowest`): 1574 ms probe-loops.test.ts, 926 ms kernel-threads.test.ts, 842 ms sha256.parity.test.ts, 513 ms checksum.parity.test.ts, 501 ms diagnostics.test.ts, 264 ms sha256-node.test.ts, 262 ms load.test.ts, 205 ms self-test.test.ts, 190 ms sha256-wasm.test.ts, 178 ms static-checks.test.ts, 162 ms sha256.test.ts, 130 ms i18n.test.ts, 91 ms stats.test.ts, 86 ms hardware-probe.test.ts, 71 ms catalogue.test.ts, 65 ms memory-plan.test.ts, 61 ms i18n.test.ts, 56 ms glyph-coverage.test.ts, 43 ms catalogue.test.ts, 38 ms handler.test.ts",
+        "Flake log: no part of this full check needed a second run; in CI run 51383159754 the job offline (linux) hung in a download and was cancelled, no test failed",
+        "docs/demos/M0-demo.md, CHANGELOG.md; ADR-0041 (what the retired spikes found), ADR-0042 (pins since T10), ADR-0043 (no hosted CI)"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6; the Windows build on Linux by claude-opus-5-6, which reviewed all of it.",
+        "The removal of the hosted CI is in commit 623ec3e, whose message names only Stop A: the commit meant for it was refused by commitlint, and pushed history is not rewritten.",
+        "Over the per-run limits of tests/budget.json: diagnostics.journey 39 s against 30 s, canary S-18 68 s against 60 s. Plan 10.5 and 10.6 set their measuring times. The owner allowed these two only, 60 s and 75 s (card, 23 Dec 2026, 18:19 UTC); `longer` in tests/budget.json.",
+        "The owner tried the Windows builds of 623ec3e on their Windows PC: \"The installer and the portable worked\" (23 Dec 2026, 18:21 UTC). Before that, by hand under Ubuntu's Wine 9.0, `/S` installed every file of win-unpacked and both shortcuts and the uninstaller removed them; that needs a prefix without the WindowsPowerShell folders (system32 and syswow64), or the installer takes Wine's stub for a running application and exits 2."
+      ]
     },
     {
       "id": "M00-Close",
@@ -394,7 +865,11 @@
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/13",
+        "Independent review on b6e7267, 23 Dec 2026: READY FOR OWNER REVIEW, 0 failures",
+        "Exit items: 13 of 15 met; M00-X02 and M00-X09 are open for the owner"
+      ],
       "approvedBy": null
     }
   ],
@@ -402,93 +877,157 @@
     {
       "id": "M00-X01",
       "text": "`pnpm check` is green on Windows and Linux: format, both compilers, ESLint with every fixture failing as intended, Steiger, Clippy, `cargo deny`, kernel build and module checks, native and Vitest suites, documentation checks, licence report, counter gates.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check` on the tree of 623ec3e and on b6e7267, 23 Dec 2026: 'check: ok (30 of 30 steps)'; its three groups (static 21, unit 5 with 'Tests 91 passed (91)', gates 4)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, jobs static (windows) and build (windows): 'check: ok (21 of 31 steps)', 'check: ok (5 of 31 steps)', gates green; cargo deny runs on Linux only by the owner's choice of 11 Dec 2026"
+      ],
+      "notes": [
+        "No check has run on Windows since a5cd79a. The code of the application did not change after it, except comments and one journey constant."
+      ]
     },
     {
       "id": "M00-X02",
       "text": "End-to-end specs pass in the `mouse` and `touch` projects on both systems, with zero policy violations and zero blocked requests.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part journeys: mouse '3 passed (50.6s)', touch '3 passed (50.7s)', 'offline: 5 network log(s) of the journeys scanned, 0 finding(s)' twice; each journey asserts zero policy violations and zero blocked requests",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): 'pnpm test:e2e --project=mouse', '3 passed (40.8s)'"
+      ],
+      "notes": [
+        "Not met in full: the touch project never ran on Windows, and no machine of ours can run it there without hosted CI. For the owner at M00-Close: accept it, or try touch on a Windows PC."
+      ]
     },
     {
       "id": "M00-X03",
       "text": "`self.crossOriginIsolated` is true in the window and in a worker (PA-2), or the S-01 fallback is recorded and accepted by the owner.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "S-01 'pass' in docs/spikes/M0-spike-report.linux.json and .win32.json; the platform canary S-01 checks it again (part canaries on 623ec3e: ok); the hardware profiles of both of the owner's machines record isolation in window and worker"
+      ]
     },
     {
       "id": "M00-X04",
       "text": "The golden SHA-256 value is equal on Node 24, Node 26, the Electron worker and the utility process, on both systems, for the TypeScript and Wasm implementations.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "S-09 'pass' in both system reports: TypeScript and Wasm in the Electron worker and the utility process (Windows: CI run 51369481059 on a09a488)",
+        "Node 24: packages/domain/src/hash/sha256.test.ts and packages/sim/src/digest/sha256-wasm.test.ts on both systems (CI run 51383159754)",
+        "Node 26.15.1: `bash ci/second-node.sh`, part second-node on 623ec3e: ok"
+      ],
+      "notes": [
+        "S-09 is retired (ADR-0041); canary S-08 holds its golden value. No kernel or digest code changed between a09a488 and 623ec3e."
+      ]
     },
     {
       "id": "M00-X05",
       "text": "The offline zero-request test passes in all three layers; the offline build job passes.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, parts check (static scan), journeys (network logs, 0 findings), offline (S-18 with a network namespace: ok, 70 s) and offline-build (ok, 91 s)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): 'offline: ok: no request seen: packages/app/out/package/release/win-unpacked'"
+      ]
     },
     {
       "id": "M00-X06",
       "text": "`release:check-fuses` passes on the release artefact; the end-to-end artefact differs by one fuse; `release:smoke` prints `READY`.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Linux: `pnpm check:full` on 623ec3e, 23 Dec 2026, part package: 'release:check-fuses: ok, the nine fuses' of the release folder and of the AppImage, the end-to-end flavour differs by one; 'release:smoke: ok, READY 1017, quit with status 0' (folder), 'READY 890' (AppImage)",
+        "Windows, last run before the hosted CI was removed (ADR-0043): CI run 51383159754 on a5cd79a, job build (windows): check-fuses ok, 'release:smoke: ok, READY 995, quit with status 0'"
+      ],
+      "notes": [
+        "The Windows artefacts that the owner receives are made on Linux since ADR-0043; their folder on 623ec3e: 'release:check-fuses: ok, the nine fuses'. From the next commit on the part windows checks it."
+      ]
     },
     {
       "id": "M00-X07",
       "text": "Spikes S-01 to S-21 each show `pass` or `fallback-taken` in both system reports; `docs/spikes/M0-spike-report.md` states the decision for every fallback, with its decision record.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "docs/spikes/M0-spike-report.md: 21 of 21 spikes 'pass' or 'fallback-taken' on both systems; its table names the decision record of every fallback (ADR-0032 to ADR-0040)"
+      ]
     },
     {
       "id": "M00-X08",
       "text": "The hardware probe has run on the reference machine; `hardware-profile.json` is committed as a baseline; `budgets-restated-M0.md` is generated and signed by the owner (PA-1).",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "packages/tools/src/bench/baselines/reference.hardware-profile.json: full probe of the reference laptop, 23 Dec 2026, on mains power",
+        "docs/performance/budgets-restated-M0.md, generated by `pnpm tools probe:report`; approved by the owner at M00-StopA"
+      ]
     },
     {
       "id": "M00-X09",
       "text": "Baseline `M0.<machine>.json` is committed; `pnpm bench:gate --ref` passes against `budgets.json` on the reference machine and `pnpm bench:gate` passes in CI (section 4.8); cold start, empty-map frame time, buffer ceiling and ranged-read speed are recorded (the build plan's gate).",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "The owner's probe records the first cold start, the empty-map frame time, the buffer ceiling and the ranged-read speed of the reference machine",
+        "`pnpm bench:gate` passes: part ratio on 623ec3e, ok"
+      ],
+      "notes": [
+        "Postponed by the owner (card, 23 Dec 2026, 15:30 UTC: \"Continue, run it during M1\"): baseline M0.<machine>.json and `bench:gate --ref` on the laptop. Due before M1 closes."
+      ]
     },
     {
       "id": "M00-X10",
       "text": "ADR-0001 to ADR-0031 exist; every package has `README.md`, `AGENTS.md` and `CLAUDE.md`; `docs/INDEX.md` is current; the thin installers for both systems are attached to the pull request.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "docs/decisions/0001 to 0043; `pnpm tools docs:check`: ok (it checks the three files of every package and the index)",
+        "Installers of both systems: attached in the project thread on 23 Dec 2026; pull request https://github.com/Michael-Gkotsis/miltiadis/pull/13"
+      ],
+      "notes": [
+        "The installers are in the project thread and not on the pull request: since ADR-0043 nothing is built or published on GitHub."
+      ]
     },
     {
       "id": "M00-X11",
       "text": "The review checklist of STD-REPO-05 is filled in on the pull request.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "The ten points are answered in the description of https://github.com/Michael-Gkotsis/miltiadis/pull/13"
+      ]
     },
     {
       "id": "M00-X12",
       "text": "The 10-minute tier (the pull-request tier of section 11.6) has a p50 wall time within 10 minutes over the last 10 runs on `milestone/m0`, read by `pnpm tools ci-times --runs 10`; `pnpm tools workflow-lint` passes (read-all permissions, actions pinned by hash, no `pull_request_target`, no secrets on pull-request events, pinned runner images).",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`pnpm tools ci-times --runs 10`, 23 Dec 2026, before the removal: p50 511 s against 600 s: within",
+        "`pnpm tools workflow-lint`: ok, a step of 'pnpm check --group static' in CI run 51383159754"
+      ],
+      "notes": [
+        "Both tools left with the hosted CI (ADR-0043). Nothing takes their place, because no workflow exists."
+      ]
     },
     {
       "id": "M00-X13",
       "text": "`docs/design/tokens/tokens.json` is the one token source; `pnpm tools tokens --check` passes in CI and fails on a stale `tokens.css` or `tokens.ts` (shown by its failing fixture); `tokens.py` reads the JSON and the design build output is unchanged by the switch.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`pnpm tools tokens --check` is a step of `pnpm check` (green on 623ec3e) with its failing fixture; the token source and tokens.py: evidence of M00-T31"
+      ]
     },
     {
       "id": "M00-X14",
       "text": "Inter and JetBrains Mono are bundled as WOFF2 with pinned versions and OFL notices in `THIRD-PARTY-NOTICES.txt`; the glyph-coverage test passes over every locale file.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "Fonts and their OFL notices: packages/app/THIRD-PARTY-NOTICES.txt, held by `pnpm tools licences --check`: '0 problem(s)'; the glyph-coverage test is one of the 91 tests that pass"
+      ]
     },
     {
       "id": "M00-X15",
       "text": "The reference-machine probe includes the four kernel probe loops and the 5-minute, 3-worker sustained run on mains power; `budgets-restated-M0.md` publishes the derating factor against the cloud-VM figures; the owner has reviewed it at stop A.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "reference.hardware-profile.json: four kernel loops, sustained run of 300 s with 3 workers, on mains at start and end",
+        "docs/performance/budgets-restated-M0.md: derating factor 2.32 against the cloud figures; reviewed by the owner at M00-StopA"
+      ]
     }
   ],
-  "notes": []
+  "notes": [
+    "11 Dec 2026: M0 started on Michael's go. Models (Michael): each task is written by a subagent run with model sonnet (Sonnet 5.5) at effort high, except the Rust/Wasm kernels, simulation core and determinism work and any task Sonnet fails twice, which run on opus (Opus 5.5) at effort high; independent reviews on Fable. Each task's notes record the model and effort its writing subagent ran on, as the subagent reported its own model id."
+  ]
 }

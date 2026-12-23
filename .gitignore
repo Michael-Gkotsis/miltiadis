@@ -9,3 +9,8 @@ CLAUDE.local.md
 docs/design/design-system/out/
 docs/design/mockups/build/
 __pycache__/
+*.tsbuildinfo
+# Benchmark results (M00-T25); baselines are copied to packages/tools/src/bench/baselines/.
+bench-results/
+# Test reports, read by `pnpm tools test-budget`.
+test-results/

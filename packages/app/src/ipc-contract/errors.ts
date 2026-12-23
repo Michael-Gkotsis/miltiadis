@@ -1,0 +1,44 @@
+/**
+ * The plain-data error and reply that cross IPC (M0 plan 7.4; STD-ERR-01).
+ *
+ * @remarks
+ * Owns: `IpcError`, the reply of a channel as a `Result`, and the schema that parses a reply.
+ * Does not own: the error classes of `@miltiadis/domain`, which never cross a process boundary.
+ * Runs in: Electron main and renderer. No DOM, no Node imports.
+ *
+ * SECURITY: `message` is a fixed English text for developers. It never carries an exception's text,
+ * a payload or a path (STD-LOG-02).
+ */
+import type { Result } from '@miltiadis/domain';
+import * as z from 'zod/mini';
+import type { AnyChannel, ResponseOf } from './define-channel.ts';
+
+/** Why a call failed: the contract's codes. */
+const IPC_ERROR_CODES = [
+  'ipc.bad-request',
+  'ipc.bad-sender',
+  'ipc.handler-failed',
+  'user.cancelled',
+] as const;
+
+/** A failed call. */
+export interface IpcError {
+  readonly code: (typeof IPC_ERROR_CODES)[number];
+  readonly message: string;
+}
+
+/** What channel `C` answers. */
+export type IpcReply<C extends AnyChannel> = Result<ResponseOf<C>, IpcError>;
+
+const IpcErrorSchema = z.strictObject({
+  code: z.enum(IPC_ERROR_CODES),
+  message: z.string(),
+});
+
+/** The schema of a whole reply whose value is held to `response`. */
+export function replySchema<Res extends z.ZodMiniType>(response: Res) {
+  return z.discriminatedUnion('ok', [
+    z.strictObject({ ok: z.literal(true), value: response }),
+    z.strictObject({ ok: z.literal(false), error: IpcErrorSchema }),
+  ]);
+}

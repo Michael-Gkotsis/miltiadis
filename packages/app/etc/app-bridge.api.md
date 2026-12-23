@@ -1,0 +1,16 @@
+# API report: `window.bridge`
+
+Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
+`src/preload/bridge.test.ts`, which fails when this file is stale. After a wanted change run
+`pnpm exec vitest run packages/app/src/preload -u`. A new line needs the owner.
+
+- `bridge.app.getBuildInfo`: invoke `app:getBuildInfo` with `{}`
+- `bridge.settings.get`: invoke `settings:get` with `{ key }`
+- `bridge.settings.set`: invoke `settings:set` with `{ key, value }`
+- `bridge.settings.onChanged`: listen to `settings:changed`
+- `bridge.perf.mark`: invoke `perf:mark` with `{ name, tMs }`
+- `bridge.diagnostics.log`: invoke `diagnostics:log` with `{ level, event, data }`
+- `bridge.diagnostics.exportBundle`: invoke `diagnostics:export` with `{}`
+- `bridge.probe.begin`: invoke `probe:begin` with `{}`
+- `bridge.probe.sample`: invoke `probe:sample` with `{ label }`
+- `bridge.probe.finish`: invoke `probe:finish` with `{ rendererPart }`

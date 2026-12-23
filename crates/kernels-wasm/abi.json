@@ -1,0 +1,141 @@
+{
+  "$comment": "The kernel module's ABI (M0 plan 7.3, ABI version 1) and the spike memory layout it serves (plan 3.8). The one source: `pnpm kernels:build` checks the built module against it (packages/tools/src/kernels/check-module.ts, R4 WASM-22) and generates packages/terrain/src/kernels/abi.generated.ts from it (gen-abi.ts). The Rust side is written by hand (crates/kernels-wasm/src/exports.rs, mem.rs); the build fails when its abi_version() or layout_hash() differs from this file. Offsets and sizes are hexadecimal strings. Changing `layout` changes the layout hash; changing an export changes abiVersion.",
+  "kind": "kernel-abi",
+  "schemaVersion": 1,
+  "abiVersion": 1,
+  "module": {
+    "file": "kernels.wasm",
+    "maxBytes": 65536,
+    "features": [
+      "atomics",
+      "bulk-memory",
+      "bulk-memory-opt",
+      "call-indirect-overlong",
+      "multivalue",
+      "mutable-globals",
+      "nontrapping-fptoint",
+      "reference-types",
+      "sign-ext",
+      "simd128"
+    ]
+  },
+  "imports": [
+    {
+      "module": "env",
+      "name": "memory",
+      "kind": "memory",
+      "shared": true,
+      "maximumPages": 128
+    }
+  ],
+  "exports": [
+    {
+      "name": "abi_version",
+      "kind": "function",
+      "params": [],
+      "result": "u32",
+      "doc": "The ABI version of the export list (1)."
+    },
+    {
+      "name": "layout_hash",
+      "kind": "function",
+      "params": [],
+      "result": "u32",
+      "doc": "The layout hash the module was built for; the header holds it at +8."
+    },
+    {
+      "name": "sk_sha256_compress",
+      "kind": "function",
+      "params": ["ctx", "state", "data", "nBlocks"],
+      "result": "u32",
+      "doc": "Compresses nBlocks 64-byte blocks at data into the 32-byte state at state. Returns a status; adds nBlocks to counter sha256Blocks.",
+      "limit": { "param": "nBlocks", "max": 1023 }
+    },
+    {
+      "name": "tk_checksum_u16",
+      "kind": "function",
+      "params": ["ctx", "data", "nWords"],
+      "result": "u32",
+      "doc": "The self-test checksum of nWords u16 words at data (0 on a bad argument; read lastError). Adds nWords to counter checksumWords.",
+      "limit": { "param": "nWords", "max": 1048576 }
+    },
+    {
+      "name": "tk_stack_probe",
+      "kind": "function",
+      "params": ["ctx", "depth", "seed"],
+      "result": "u32",
+      "doc": "The stack probe of plan 4.2: the mismatch count, 0 expected (0 on a bad argument; read lastError). Adds depth x 2,048 to counter stackProbeReads.",
+      "limit": { "param": "depth", "max": 24 }
+    },
+    {
+      "name": "__stack_pointer",
+      "kind": "global",
+      "type": "i32",
+      "mutable": true,
+      "doc": "Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13)."
+    },
+    {
+      "name": "__heap_base",
+      "kind": "global",
+      "type": "i32",
+      "mutable": false,
+      "doc": "End of the linker's data and default stack; at most 0x100000 (plan 4.4)."
+    }
+  ],
+  "status": {
+    "ok": 0,
+    "range": 1,
+    "misaligned": 2,
+    "countAboveLimit": 3
+  },
+  "layout": {
+    "name": "spike-m0",
+    "version": 1,
+    "magic": "0x304D4B54",
+    "pages": 128,
+    "linkerEnd": "0x100000",
+    "headerOffset": "0x100000",
+    "headerBytes": "0x40",
+    "header": {
+      "magic": "0x0",
+      "layoutVersion": "0x4",
+      "layoutHash": "0x8",
+      "abiVersion": "0xC",
+      "workerCapacity": "0x10",
+      "workerBlockBytes": "0x14",
+      "workerBlocksOffset": "0x18",
+      "testRegionOffset": "0x1C",
+      "testRegionBytes": "0x20",
+      "attachCount": "0x24",
+      "cancelEpoch": "0x28"
+    },
+    "workerBlocksOffset": "0x110000",
+    "workerCapacity": 8,
+    "workerBlockBytes": "0x60000",
+    "block": {
+      "stackOffset": "0x0",
+      "stackBytes": "0x40000",
+      "canaryBytes": "0x1000",
+      "canaryByte": "0xA5",
+      "ctxOffset": "0x40000",
+      "ctxBytes": "0x100",
+      "scratchOffset": "0x50000",
+      "scratchBytes": "0x10000"
+    },
+    "ctx": {
+      "scratchBase": "0x0",
+      "scratchBytes": "0x4",
+      "lastError": "0x8",
+      "workerIndex": "0xC",
+      "counters": "0x10"
+    },
+    "counterSlots": 16,
+    "counters": {
+      "sha256Blocks": 0,
+      "stackProbeReads": 1,
+      "checksumWords": 2
+    },
+    "testRegionOffset": "0x410000",
+    "testRegionBytes": "0x3F0000"
+  }
+}

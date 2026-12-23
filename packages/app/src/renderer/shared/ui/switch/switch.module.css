@@ -1,0 +1,72 @@
+/* The design system's `Switch`, in the row of its `SettingRow`. */
+@layer components {
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    cursor: pointer;
+  }
+
+  .row[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+
+  .label {
+    display: block;
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+  }
+
+  .description {
+    display: block;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .track {
+    position: relative;
+    flex-shrink: 0;
+    width: var(--size-switch-width);
+    height: var(--size-switch-height);
+    border-radius: var(--radius-pill);
+    background: var(--switch-off);
+  }
+
+  .thumb {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    width: var(--size-switch-thumb);
+    height: var(--size-switch-thumb);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    transition: translate var(--motion-short);
+  }
+
+  .row[data-selected] .track {
+    background: var(--accent);
+  }
+
+  /* The place of the thumb shows the state, not only the colour. */
+  .row[data-selected] .thumb {
+    background: var(--on-accent);
+    translate: calc(var(--size-switch-width) - var(--size-switch-thumb) - 2 * var(--space-2));
+  }
+
+  /* The input React Aria focuses is hidden, so the ring is drawn on the track. */
+  .row[data-focus-visible] .track {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumb {
+      transition: none;
+    }
+  }
+}

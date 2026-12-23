@@ -1,0 +1,18 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": ["node", "electron", "electron-vite/node"],
+    "rootDir": ".",
+    "outDir": "../../dist/main",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."],
+  "references": [
+    { "path": "../../../domain" },
+    { "path": "../../../terrain" },
+    { "path": "../../../sim" },
+    { "path": "../ipc-contract" }
+  ]
+}

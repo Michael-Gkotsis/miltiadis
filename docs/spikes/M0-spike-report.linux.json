@@ -1,0 +1,420 @@
+{
+  "kind": "spike-report",
+  "schemaVersion": 1,
+  "system": "linux",
+  "commit": "3fdc0b7f696e075eb111561ccd62bfb79fafb06d",
+  "runtime": {
+    "electron": "45.8.2",
+    "chromium": "156.0.8078.159",
+    "node": "24.24.0",
+    "v8": "15.6.75.113-electron.c7ba4130c1049e77",
+    "sqlite": "3.54.1"
+  },
+  "spikes": [
+    {
+      "id": "S-01",
+      "title": "Isolation under app:// (PA-2): crossOriginIsolated and SharedArrayBuffer in window and worker",
+      "outcome": "pass",
+      "measured": {
+        "windowCrossOriginIsolated": true,
+        "windowSharedArrayBuffer": true,
+        "workerCrossOriginIsolated": true,
+        "workerSharedArrayBuffer": true,
+        "measureUserAgentSpecificMemory": true,
+        "origin": "app://bundle"
+      },
+      "note": "isolated in the window and in a worker with the headers of M0 plan 4.6; no fallback needed"
+    },
+    {
+      "id": "S-02",
+      "title": "Shared memory between window, worker and a second worker: Atomics.add and Atomics.wait",
+      "outcome": "pass",
+      "measured": {
+        "workers": 2,
+        "addsPerWorker": 1000000,
+        "sumSeenByWindow": 2000000,
+        "sharedInWindow": true,
+        "sharedInWorkers": true,
+        "workersWoken": 2,
+        "waitResults": "ok,ok"
+      },
+      "note": "one shared WebAssembly.Memory in window and two workers; adds sum exactly, wait and notify work; no fallback needed"
+    },
+    {
+      "id": "S-03",
+      "title": "Ranged reads through app:// (200 seeded 64 KiB ranges, bytes checked; p95 recorded)",
+      "outcome": "pass",
+      "measured": {
+        "ranges": 200,
+        "rangeBytes": 65536,
+        "fileBytes": 67108864,
+        "p50Ms": 1.32,
+        "p95Ms": 1.57,
+        "sequentialMbPerS": 300,
+        "problems": "none",
+        "netFetchHandler.result": "ok",
+        "netFetchHandler.p50Ms": 1.45,
+        "netFetchHandler.p95Ms": 2.01,
+        "registerSource.result": "ok",
+        "registerSource.p50Ms": 0.88,
+        "registerSource.p95Ms": 1.11
+      },
+      "note": "read by the probe worker; handler path with the file in the system cache, not the disk (plan 4.9)"
+    },
+    {
+      "id": "S-04",
+      "title": "worker_threads inside a utility process: 3 threads attach to one shared Wasm memory",
+      "outcome": "pass",
+      "measured": {
+        "threads": 3,
+        "attached": 3,
+        "distinctBlocks": 3,
+        "selfTestsOk": true,
+        "goldenTs": true,
+        "goldenWasm": true,
+        "cleanExits": 3,
+        "ms": 176
+      },
+      "note": "three threads of one utility process share one Wasm memory; no fallback needed"
+    },
+    {
+      "id": "S-05",
+      "title": "Buffer ceiling and behaviour at the limit; commit charged on reserve (Windows)",
+      "outcome": "pass",
+      "measured": {
+        "capBytes": 4294967296,
+        "maxSingleSharedBytes": 4294967296,
+        "maxTotalSharedBytes": 4294967296,
+        "maxWasmSharedPages": 65536,
+        "atLimit": "not-reached",
+        "beyondLimit": "exception",
+        "attempts": 37,
+        "ms": 43,
+        "commitChargedOnReserve": "not measurable"
+      },
+      "note": "the limit is an exception; no attempt ended the process"
+    },
+    {
+      "id": "S-06",
+      "title": "Touch injection and the input contract: pan within 2 px, pinch zoom, onPress once on a tap, a long-press menu",
+      "outcome": "fallback-taken",
+      "measured": {
+        "panWithinTolerance": true,
+        "pinchChangesZoom": true,
+        "onPressOnceOnTap": true,
+        "noChromiumContextMenu": true,
+        "noTextSelection": true,
+        "noPolicyViolation": true,
+        "maxTouchPoints": 5,
+        "dragPx": "200,120",
+        "panErrorXPx": 0,
+        "panErrorYPx": 0,
+        "pinchZoomMilliBefore": 10000,
+        "pinchZoomMilliAfter": 11415,
+        "pressesAfterOneTap": 1,
+        "longPressMs": 800,
+        "longPressBy": "Emulation.setEmitTouchEventsForMouse"
+      },
+      "note": "Drag, pinch and tap by Input.dispatchTouchEvent. It made no long press; that is held under Emulation.setEmitTouchEventsForMouse (mobile), Chromium's own touch emulation and gesture recogniser: a substitute for the plan's two fallbacks."
+    },
+    {
+      "id": "S-07",
+      "title": "The shared-memory kernel module on stable Rust 1.100.1",
+      "outcome": "pass",
+      "measured": {
+        "route": "+atomics, wasm32-unknown-unknown",
+        "rustc": "1.100.1",
+        "imports": "env.memory (shared)",
+        "smallerMaximumAccepted": true,
+        "sha256": "e62b0a442523f1c733a93d87ab49342cf4871071f76eb3ddcaf15844f062a9d3",
+        "bytes": 4063
+      },
+      "note": "Runs in `pnpm kernels:build` and load.test.ts (M00-T11), not in Electron. The fallback wasm32-wasip1-threads is not taken and not verified."
+    },
+    {
+      "id": "S-08",
+      "title": "Private stacks per instance on one shared memory (WASM-13), Node worker threads and Web Workers",
+      "outcome": "pass",
+      "measured": {
+        "node.threads": 3,
+        "node.rounds": 10000,
+        "node.depth": 24,
+        "node.privateMismatches": 0,
+        "node.privateCanariesIntact": true,
+        "node.privateStatusOk": true,
+        "node.privateTraps": 0,
+        "node.privateSelfTestsOk": true,
+        "node.privateSlowestThreadMs": 1121,
+        "node.controlDepth": 6,
+        "node.controlMismatches": 80454723,
+        "node.controlTraps": 0,
+        "node.controlSlowestThreadMs": 800,
+        "node.runtime": "node v24.24.0",
+        "node.system": "linux",
+        "web.workers": 3,
+        "web.rounds": 10000,
+        "web.privateMismatches": 0,
+        "web.privateCanariesAndStatusOk": true,
+        "web.privateSelfTestsOk": true,
+        "web.privateMs": 1184,
+        "web.controlMismatches": 62307839,
+        "web.controlMs": 788
+      },
+      "note": "Private stacks hold: no word changed in 30,000 probes at depth 24 and every canary is intact; the shared-stack control run shows the fault."
+    },
+    {
+      "id": "S-09",
+      "title": "Wasm loading in the renderer: compileStreaming through app://, instantiated in Web Workers",
+      "outcome": "pass",
+      "measured": {
+        "compileStreamingMs": 6.71,
+        "workers": 2,
+        "distinctBlocks": 2,
+        "selfTestsOk": true,
+        "slowestSelfTestMs": 6.21,
+        "goldenTs": true,
+        "goldenWasm": true
+      },
+      "note": "compiled as it streamed through app:// under the strict policy, posted to workers and instantiated there"
+    },
+    {
+      "id": "S-10",
+      "title": "Positional file read into the shared Wasm memory in the utility process (Node 24)",
+      "outcome": "pass",
+      "measured": {
+        "ranges": 200,
+        "right": 200,
+        "fileBytes": 67108864
+      },
+      "note": "Node reads a file at a position into a view of the shared Wasm memory; no copy needed"
+    },
+    {
+      "id": "S-11",
+      "title": "MapLibre, React, React Aria and Zod under the strict policy: no violation, dialog and popover focus, targets of 44 px",
+      "outcome": "pass",
+      "measured": {
+        "emptyMapFirstFrame": true,
+        "zodParsesJitless": true,
+        "dialogTrapsFocus": true,
+        "dialogEscapeClosesAndRestores": true,
+        "dialogCloseButton": true,
+        "dialogCloseSlot": true,
+        "dialogOutsidePress": true,
+        "popoverTrapsFocus": true,
+        "popoverEscapeClosesAndRestores": true,
+        "noLibraryStyleElement": true,
+        "pressableRuleApplies": true,
+        "allTargetsAtLeastMinimum": true,
+        "noPolicyViolation": true,
+        "pressableTouchAction": "manipulation",
+        "libraryStyleElements": 0,
+        "targetsMeasured": 19,
+        "targetsUnderMinimum": "none",
+        "violations": "none"
+      },
+      "note": "usePress adds no <style>, as the page holds its id (without it the element is created and refused); base.css carries its rule. No CSP change, no patch: neither fallback taken"
+    },
+    {
+      "id": "S-12",
+      "title": "node:sqlite (DB-13): the six points in main, a database thread, the utility process and a thread inside it",
+      "outcome": "pass",
+      "measured": {
+        "walBytesAtKill": 9508992,
+        "main.ok": true,
+        "main.load": true,
+        "main.sqlite": "3.54.1",
+        "main.fts5": true,
+        "main.rtree": true,
+        "main.journalMode": "wal",
+        "main.rowsSeenDuringWrite": 0,
+        "main.rowsSeenAfterCommit": 1,
+        "main.filesAfterClose": "catalogue.db install-id",
+        "main.migratedAndSound": true,
+        "main.fingerprintMatches": true,
+        "main.greekPath": true,
+        "main.opensAfterKill": true,
+        "thread.ok": true,
+        "thread.load": true,
+        "thread.sqlite": "3.54.1",
+        "thread.fts5": true,
+        "thread.rtree": true,
+        "thread.journalMode": "wal",
+        "thread.rowsSeenDuringWrite": 0,
+        "thread.rowsSeenAfterCommit": 1,
+        "thread.filesAfterClose": "catalogue.db install-id",
+        "thread.migratedAndSound": true,
+        "thread.fingerprintMatches": true,
+        "thread.greekPath": true,
+        "thread.opensAfterKill": true,
+        "utility.ok": true,
+        "utility.load": true,
+        "utility.sqlite": "3.54.1",
+        "utility.fts5": true,
+        "utility.rtree": true,
+        "utility.journalMode": "wal",
+        "utility.rowsSeenDuringWrite": 0,
+        "utility.rowsSeenAfterCommit": 1,
+        "utility.filesAfterClose": "catalogue.db install-id",
+        "utility.migratedAndSound": true,
+        "utility.fingerprintMatches": true,
+        "utility.greekPath": true,
+        "utility.opensAfterKill": true,
+        "utilityThread.ok": true,
+        "utilityThread.load": true,
+        "utilityThread.sqlite": "3.54.1",
+        "utilityThread.fts5": true,
+        "utilityThread.rtree": true,
+        "utilityThread.journalMode": "wal",
+        "utilityThread.rowsSeenDuringWrite": 0,
+        "utilityThread.rowsSeenAfterCommit": 1,
+        "utilityThread.filesAfterClose": "catalogue.db install-id",
+        "utilityThread.migratedAndSound": true,
+        "utilityThread.fingerprintMatches": true,
+        "utilityThread.greekPath": true,
+        "utilityThread.opensAfterKill": true,
+        "databaseThread.ok": true,
+        "databaseThread.openMs": 6,
+        "packagedWithReleaseFuses": true
+      },
+      "note": "the six points of DB-13 in all four hosts, on the built app"
+    },
+    {
+      "id": "S-13",
+      "title": "Code cache for app://: three starts with one profile, the third not slower than the first",
+      "outcome": "pass",
+      "measured": {
+        "rounds": 5,
+        "firstStartMs": 1079,
+        "secondStartMs": 1034,
+        "thirdStartMs": 1025,
+        "withoutCodeCacheMs": 1082,
+        "codeCacheFiles": 10,
+        "codeCacheBytes": 1204735,
+        "appCommit": "3fdc0b7f696e075eb111561ccd62bfb79fafb06d",
+        "system": "linux"
+      },
+      "note": "Medians of READY. The first start also makes the profile; the start with the code cache removed shows what the cache alone does."
+    },
+    {
+      "id": "S-14",
+      "title": "WebGPU probe: a valid GpuProbe from the product's worker; a software adapter is unavailable",
+      "outcome": "pass",
+      "measured": {
+        "status": "unavailable",
+        "reason": "no-adapter",
+        "detail": "requestAdapter gave no adapter",
+        "answeredByWorker": true,
+        "faults": 0,
+        "ms": 19
+      },
+      "note": "the product's worker answered with a valid GpuProbe; nothing depends on it before M5"
+    },
+    {
+      "id": "S-15",
+      "title": "The map without a GPU: drawn in software with --enable-unsafe-swiftshader, the blocking message without it",
+      "outcome": "pass",
+      "measured": {
+        "withSwitchClass": "software",
+        "withSwitchMapDrawn": true,
+        "withSwitchRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "withoutSwitchClass": "none",
+        "withoutSwitchMapDrawn": false,
+        "withoutSwitchRenderer": "none"
+      },
+      "note": "the map draws in software with the switch; without it the blocking message appears; no fallback needed"
+    },
+    {
+      "id": "S-16",
+      "title": "The compiler set-up: TypeScript 7 build, lint on TypeScript 6, isolatedDeclarations, React Compiler in electron-vite 6, API Extractor",
+      "outcome": "fallback-taken",
+      "measured": {
+        "compilerPair": "pass (M00-T03)",
+        "isolatedDeclarations": "pass (M00-T09)",
+        "reactCompiler": "pass (M00-T16)",
+        "apiExtractor": "not admitted; generated export lists",
+        "memoCacheCallsInEntryChunk": 7,
+        "buildMsWithCompiler": 1547,
+        "buildMsWithoutCompiler": 869,
+        "rendererBuildMsWithCompiler": 1170,
+        "rendererBuildMsWithoutCompiler": 478,
+        "buildRunsPerCase": 7,
+        "cpuCount": 4,
+        "entryChunkBytesWithCompiler": 336779,
+        "entryChunkBytesWithoutCompiler": 335020
+      },
+      "note": "Compiler pair, isolatedDeclarations and React Compiler pass with no fallback; build times are medians of 7 production builds. API Extractor is not admitted and did not run: the fallback is taken. `pnpm tools api-report` lists the exports of each engine package (etc/<package>.api.md); a test lists the bridge (etc/app-bridge.api.md)."
+    },
+    {
+      "id": "S-17",
+      "title": "Packaging: all nine fuses set, confirmed by read-back; kernels.wasm read from app.asar with no temporary extraction",
+      "outcome": "fallback-taken",
+      "measured": {
+        "inArchive": true,
+        "unpackedFolder": false,
+        "kernelsBytes": 4063,
+        "kernelsSha256": "e62b0a442523f1c733a93d87ab49342cf4871071f76eb3ddcaf15844f062a9d3",
+        "copiesAfterRead": 0,
+        "copiesAfterDlopenControl": 1,
+        "fusesWritten": 9,
+        "fusesDiffering": 0,
+        "kernelsMatchBuild": true
+      },
+      "note": "Fallback: @electron/fuses in an afterPack hook, because electronFuses has no wasmTrapHandlers. Nine fuses read back as set; kernels.wasm read from app.asar without extraction."
+    },
+    {
+      "id": "S-18",
+      "title": "Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)",
+      "outcome": "pass",
+      "measured": {
+        "sessionSeconds": 60,
+        "netLogEvents": 12,
+        "netLogFindings": 0,
+        "blockedRecords": 0,
+        "controlRecorded": true,
+        "controlLetOut": 0,
+        "namespaceReady": true
+      },
+      "note": "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
+    },
+    {
+      "id": "S-19",
+      "title": "ICU messages: the plugin with the pinned i18next, and the three Greek expectations of M0 plan 10.2",
+      "outcome": "pass",
+      "measured": {
+        "i18next": "27.2.13",
+        "i18nextIcu": "2.7.1",
+        "intlMessageformat": "12.2.1",
+        "pluginPeerRange": "intl-messageformat >=10.3.3 <13.0.0; none on i18next",
+        "greekPluralOneAndOther": true,
+        "greekSelect": true,
+        "greekNumber": "1.234,5",
+        "noPolicyViolation": true
+      },
+      "note": "the plugin formats with the pinned i18next; the Greek expectations hold (Vitest, Node 24) and the shell formats its messages under the policy (startup journey); no fallback needed"
+    },
+    {
+      "id": "S-20",
+      "title": "The check refuses a wrong kernel module of each kind",
+      "outcome": "fallback-taken",
+      "measured": {
+        "extraImport": "refused",
+        "missingExport": "refused",
+        "relaxedSimd": "refused",
+        "unknownOpcode": "refused"
+      },
+      "note": "No pinned validator restricts features, so our own parser checks the module (ADR-0033). Runs in check-module.test.ts (M00-T11) and on every `pnpm kernels:build`."
+    },
+    {
+      "id": "S-21",
+      "title": "Stryker with Vitest 5: a planted mutant survives and is reported with the test that covers it",
+      "outcome": "pass",
+      "measured": {
+        "mutants": 10,
+        "killedAtTestedLimit": true,
+        "plantedSurvivors": 1,
+        "perTestCoverage": true
+      },
+      "note": "the run on domain is `pnpm tools mutation`, which stops at 10 minutes"
+    }
+  ]
+}

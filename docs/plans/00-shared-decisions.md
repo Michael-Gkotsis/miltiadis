@@ -47,6 +47,8 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - *Symbol standard:* **MIL-STD-2525E** (owner, design proposal question 2), not APP-6; SIDCs stored whole so a later switch is a data migration. The change level (2525E or 2525E Change 1, library version codes 13 and 15) is fixed at M3 T03 from the library coverage table and stored as `symbolStandard` in the scenario.
    - *Amendments:* PA-1 to PA-10 accepted on 9 December 2026 (`docs/decisions/sources/amendments-PA-1-to-PA-10.md`).
 
+12. **No hosted CI** (23 December 2026; the owner, in the project thread: "remove the CI from github totally, we will produce here the installers and the portables"). Every check and build runs in the agent's session: `pnpm check` for each task, `pnpm check:full` before each merge, and the owner tries the Windows build at each milestone (ADR-0043). This takes precedence over M0 plan section 11.6, over items 9 and 10 and section 6.1 above where they speak of CI, runners or workflows, and over every "CI" in the plans.
+
 ## 3. Settled points (binding on every milestone plan)
 
 ### 3.1 Architecture

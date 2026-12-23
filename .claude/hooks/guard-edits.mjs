@@ -14,8 +14,8 @@
 // Everything else passes. Reasons go to stderr (block) or JSON (ask), and reach Claude.
 //
 // Limit: Bash commands (sed, a script, git checkout) can change any file without passing here.
-// The real guarantee is in CI: `python3 tools/delivery/gen_tasks.py --check` fails when a tasks
-// file's structure differs from the plans, and the required checks gate every merge to `main`.
+// The real guarantee is in `pnpm check`: `python3 tools/delivery/gen_tasks.py --check` fails when a
+// tasks file's structure differs from the plans, and `pnpm check:full` runs before every merge.
 import { readFileSync, existsSync } from 'node:fs';
 import { relative, isAbsolute, join } from 'node:path';
 
@@ -49,7 +49,7 @@ function guardTasksFile(rel, old, next) {
     if (!ROW_STATUS.has(t.status)) block(`${t.id}: status must be one of ${[...ROW_STATUS].join(', ')}.`);
     if (t.status === was.status) return;
     if (t.status === 'done' && empty(t.evidence)) {
-      block(`${t.id} set to done with empty evidence. Record the commands run, their result lines, the commit hash and the CI run link first.`);
+      block(`${t.id} set to done with empty evidence. Record the commands run, their result lines and the commit hash first.`);
     }
     if (t.status === 'done' && t.kind === 'owner-review' && empty(t.approvedBy)) {
       block(`${t.id} is an owner stop. It is done only with approvedBy naming the owner's approval (message link or PR review).`);
@@ -112,7 +112,7 @@ try {
   if (/(^|\/)(goldens?|__golden__)\//.test(rel) || /\.golden\./.test(rel)) ask('Golden files change only through `pnpm golden:update`, with the reason in the PR.');
   if (/^docs\/decisions\/\d{4}-.*\.md$/.test(rel) && old && /^status:\s*accepted/m.test(old)) ask('Accepted decision records are never edited; write a new record that supersedes it.');
   if (/(^|\/)(pnpm-lock\.yaml|Cargo\.lock)$/.test(rel)) ask('Lockfiles change only with a dependency change the owner approved.');
-  if (old !== null && GATE_FILES.some((re) => re.test(rel))) ask(`${rel} defines a gate (lint, CI, licences or the agent hooks). Changing it needs the owner; never weaken a gate to get green.`);
+  if (old !== null && GATE_FILES.some((re) => re.test(rel))) ask(`${rel} defines a gate (lint, checks, licences or the agent hooks). Changing it needs the owner; never weaken a gate to get green.`);
   process.exit(0);
 } catch (e) {
   block(`guard-edits failed (${e?.message ?? e}); the edit is blocked rather than let through. Fix the input or the hook.`);

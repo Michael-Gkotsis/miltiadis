@@ -1,0 +1,11 @@
+{
+  "$comment": "Shipped packages that hold no licence file. The notices give the standard text of the licence (texts/) under the copyright line written here. An entry names one version, so an update is looked at again.",
+  "client-only@0.0.1": {
+    "copyright": "Copyright (c) Meta Platforms, Inc. and affiliates.",
+    "from": "The package names no holder. Its package.json points to github.com/facebook/react, whose LICENSE has this line."
+  },
+  "murmurhash-js@1.0.0": {
+    "copyright": "Copyright (c) 2011 Gary Court",
+    "from": "The section 'License (MIT)' of its README.md."
+  }
+}
