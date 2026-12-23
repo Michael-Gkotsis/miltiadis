@@ -61,6 +61,7 @@ export interface Bridge {
     /** Calls `listener` with the kinds after the catalogue changed; returns the function that stops it. */
     readonly onChanged: (listener: (kinds: unknown) => void) => () => void;
   };
+  readonly clipboard: { readonly writeText: (text: string) => Promise<unknown> };
 }
 
 /**
@@ -139,6 +140,9 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
           (payload) => (payload as { readonly kinds: unknown }).kinds,
           listener,
         ),
+    }),
+    clipboard: Object.freeze({
+      writeText: (text: string) => ipc.invoke(CHANNEL_NAMES.clipboardWriteText, { text }),
     }),
   });
 }

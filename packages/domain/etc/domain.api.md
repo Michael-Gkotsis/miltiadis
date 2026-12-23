@@ -868,6 +868,8 @@ export declare const SettingDefaults: {
     };
     readonly 'library.lastPack': null;
     readonly 'map.layers.visible': {};
+    readonly 'map.mgrs.digits': 5;
+    readonly 'map.bearing.reference': 'grid';
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -900,6 +902,16 @@ export declare const SettingSchemas: {
         roads: "roads";
         water: "water";
     }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
+    readonly 'map.mgrs.digits': z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<3>,
+        z.ZodMiniLiteral<4>,
+        z.ZodMiniLiteral<5>
+    ]>;
+    readonly 'map.bearing.reference': z.ZodMiniEnum<{
+        grid: "grid";
+        magnetic: "magnetic";
+        true: "true";
+    }>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {

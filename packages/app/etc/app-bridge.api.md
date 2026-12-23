@@ -26,3 +26,4 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.library.rescan`: invoke `library:rescan` with `{}`
 - `bridge.library.listProblems`: invoke `library:listProblems` with `{ after, limit }`
 - `bridge.library.onChanged`: listen to `catalogue:changed`
+- `bridge.clipboard.writeText`: invoke `clipboard:writeText` with `{ text }`

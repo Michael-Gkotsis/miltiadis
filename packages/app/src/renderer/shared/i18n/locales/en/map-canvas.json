@@ -1,3 +1,11 @@
 {
-  "label": "Map"
+  "label": "Map",
+  "menu": {
+    "label": "This place",
+    "copy": "Copy MGRS",
+    "centre": "Centre here",
+    "copied": "Copied {text}",
+    "copyFailed": "The reference could not be copied.",
+    "noReference": "There is no MGRS reference for this place."
+  }
 }

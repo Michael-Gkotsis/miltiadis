@@ -1,0 +1,52 @@
+/* A field in the colours of the design system's controls. */
+@layer components {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .label {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: var(--space-6) var(--space-10);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--control);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    user-select: text;
+  }
+
+  .mono {
+    font-family: var(--type-mono-font-family);
+  }
+
+  .input::placeholder {
+    color: var(--muted);
+  }
+
+  .input[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+
+  .input[data-invalid] {
+    border-color: var(--hostile-line);
+  }
+
+  .error {
+    color: var(--hostile-ink);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+}

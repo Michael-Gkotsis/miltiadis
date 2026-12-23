@@ -29,6 +29,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:removeRoot': { rootId: 2 },
   'library:rescan': {},
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
+  'clipboard:writeText': { text: 'x'.repeat(200) },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -59,6 +60,13 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'library:addRoot': [{ path: '/x' }],
   'library:removeRoot': [{ rootId: 0 }, {}],
   'library:listProblems': [{ limit: 201 }, { limit: 1, after: { rootId: 1 } }],
+  'clipboard:writeText': [
+    { text: 'x'.repeat(201) },
+    { text: '' },
+    { text: 5 },
+    { text: 'a', html: '<b>a</b>' },
+    {},
+  ],
 };
 
 const appContents = { name: 'the main window' };

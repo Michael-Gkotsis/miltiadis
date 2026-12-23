@@ -22,7 +22,16 @@ import { readFile } from 'node:fs/promises';
 import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  powerMonitor,
+  protocol,
+  session,
+} from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
@@ -30,6 +39,7 @@ import { exportDiagnostics } from './diagnostics/export.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
 import { registerPackHandlers } from './ipc/handlers/packs.ts';
@@ -286,6 +296,7 @@ function registerIpc(
     dataFolder: app.getPath('userData'),
   });
   registerProbeHandlers(register, probe);
+  registerClipboardHandlers(register, (text) => clipboard.writeText(text));
   registerPackHandlers(register, {
     catalogue,
     mounts: packMounts,

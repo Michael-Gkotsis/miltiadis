@@ -63,6 +63,12 @@ export const SettingSchemas = {
   'map.layers.visible': z
     .partialRecord(z.enum(LAYER_GROUP_IDS), z.boolean())
     .check(z.describe('Which layer groups of the map are shown; a group that is not named is.')),
+  'map.mgrs.digits': z
+    .union([z.literal(3), z.literal(4), z.literal(5)])
+    .check(z.describe('Digits of each half of an MGRS reference on screen: 5 is one metre.')),
+  'map.bearing.reference': z
+    .enum(['grid', 'true', 'magnetic'])
+    .check(z.describe('The north that bearings are counted from.')),
 } as const;
 
 /** The key of a setting. */
@@ -78,4 +84,6 @@ export const SettingDefaults = {
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
   'library.lastPack': null,
   'map.layers.visible': {},
+  'map.mgrs.digits': 5,
+  'map.bearing.reference': 'grid',
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

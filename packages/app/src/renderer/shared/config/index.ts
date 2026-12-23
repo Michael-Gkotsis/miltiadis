@@ -8,3 +8,5 @@
  */
 export { createOverlaySetting } from './overlay-setting.ts';
 export type { OverlaySetting } from './overlay-setting.ts';
+export { mapSettingsOf } from './map-settings.ts';
+export type { BearingReference, MapSettings, MapSettingsStore } from './map-settings.ts';

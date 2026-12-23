@@ -5,6 +5,7 @@ import mapCanvas from './locales/en/map-canvas.json';
 import openPack from './locales/en/open-pack.json';
 import perfOverlay from './locales/en/perf-overlay.json';
 import shell from './locales/en/shell.json';
+import statusBar from './locales/en/status-bar.json';
 import terrainPack from './locales/en/terrain-pack.json';
 import toggleLayers from './locales/en/toggle-layers.json';
 
@@ -19,4 +20,5 @@ export const EN = {
   'terrain-pack': terrainPack,
   'layers-panel': layersPanel,
   'toggle-layers': toggleLayers,
+  'status-bar': statusBar,
 } as const;

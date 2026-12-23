@@ -8,7 +8,10 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 ## Public interface
 `createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
 `onFrame`, `onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
-`setBasePack`, `setGroupVisible`, `destroy`. `app/map-host` makes it; load it with a dynamic import,
+`setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`) and
+`pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
+call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
+pan). `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
 ## Layer groups

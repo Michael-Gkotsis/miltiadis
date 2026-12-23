@@ -2,6 +2,7 @@ import type { PackStatus, PackSummary } from '@miltiadis/domain';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
+import { datumName } from '../lib/datum-name.ts';
 import { extentOnGround, sizeInUnits } from '../lib/pack-figures.ts';
 import styles from './pack-card.module.css';
 
@@ -75,7 +76,7 @@ export function PackCard({ pack, relation, action }: PackCardProps) {
         ? null
         : t('metres', { metres: formatMeasure(locale, cellM, Number.isInteger(cellM) ? 0 : 1) }),
     ],
-    [t('fact.datum'), pack.verticalDatum],
+    [t('fact.datum'), pack.verticalDatum === null ? null : datumName(pack.verticalDatum)],
     [t('fact.licence'), pack.licence],
     [
       t('fact.size'),

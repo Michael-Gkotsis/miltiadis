@@ -11,6 +11,7 @@
  * No channel takes a path, SQL text or a table name.
  */
 import { getBuildInfo } from './app.ts';
+import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
 import {
   libraryAddRoot,
@@ -42,6 +43,7 @@ export { catalogueChanged } from './packs.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
 export {
+  clipboardWriteText,
   diagnosticsExport,
   diagnosticsLog,
   getBuildInfo,
@@ -86,4 +88,5 @@ export const ALL_CHANNELS = [
   libraryRemoveRoot,
   libraryRescan,
   libraryListProblems,
+  clipboardWriteText,
 ] as const;

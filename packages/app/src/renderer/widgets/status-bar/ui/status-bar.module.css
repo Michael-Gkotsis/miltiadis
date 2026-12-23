@@ -1,17 +1,99 @@
 /* The mockups' status bar (`common.py`, `statusbar`). */
 @layer components {
+  /*
+   * The row is 28 px; its buttons are of the minimum target size and reach up over the foot of the
+   * map and the panel, with their text where the other texts stand.
+   */
   .bar {
     display: flex;
     align-items: center;
     gap: var(--space-16);
     height: 100%;
-    padding: 0 var(--space-12);
-    overflow: hidden;
+    /* The version label stands over the right end. */
+    padding: 0 calc(2 * var(--size-target-min)) 0 var(--space-12);
     border-top: var(--size-border) solid var(--line);
     background: var(--chrome);
     color: var(--muted);
     font-size: var(--type-caption-font-size);
     line-height: var(--type-caption-line-height);
     white-space: nowrap;
+  }
+
+  .button {
+    display: flex;
+    flex-shrink: 0;
+    position: relative;
+    align-self: flex-end;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* As high as the row, so that the text is centred in it. */
+  .face {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: calc(var(--size-statusbar) - var(--size-border));
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .button[data-focus-visible] .face {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .button[data-hovered] .face,
+  .button[aria-expanded='true'] .face {
+    background: var(--control);
+  }
+
+  .reference {
+    color: var(--ink);
+    font-family: var(--type-mono-font-family);
+    font-size: var(--type-mono-font-size);
+    /* A reference does not move its neighbours as its digits change. */
+    min-width: 18ch;
+  }
+
+  .offline {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-left: auto;
+  }
+
+  .offline > svg {
+    width: var(--space-12);
+    height: var(--space-12);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+
+  .fictional {
+    color: var(--accent);
+  }
+
+  .source {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .goTo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: var(--size-menu);
   }
 }

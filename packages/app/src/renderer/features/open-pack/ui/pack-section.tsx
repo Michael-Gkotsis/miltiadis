@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PackState } from '@/entities/terrain-pack/index.ts';
+import { datumName, type PackState } from '@/entities/terrain-pack/index.ts';
 import { Button } from '@/shared/ui/index.ts';
 import styles from './open-pack.module.css';
 
@@ -27,7 +27,7 @@ export function PackSection({ pack, onOpen }: PackSectionProps) {
         <>
           <p className={styles['detail']}>{manifest.attribution}</p>
           <p className={styles['detail']}>
-            {t('switcher.datum', { datum: manifest.verticalDatum })}
+            {t('switcher.datum', { datum: datumName(manifest.verticalDatum) })}
           </p>
         </>
       )}

@@ -57,8 +57,9 @@
     padding: 0 var(--space-14);
   }
 
+  /* The buttons of the status bar reach up over the foot of the panel. */
   .pack {
-    padding: var(--space-12) var(--space-14);
+    padding: var(--space-12) var(--space-14) var(--space-16);
     border-top: var(--size-border) solid var(--line);
   }
 }

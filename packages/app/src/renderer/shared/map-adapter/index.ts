@@ -28,12 +28,14 @@ import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url
 import type { LayerGroupId } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
+import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { groupOf } from './style/group.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
+export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
 export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type { ViewState } from './view.ts';
@@ -50,6 +52,8 @@ export interface MapAdapter {
   onMoveEnd(listener: (view: ViewState) => void): () => void;
   /** The view, moved by call. */
   readonly camera: MapCamera;
+  /** Gestures on the map and the place of the pointer. */
+  readonly pointer: MapPointer;
   /** The accessible name of the canvas, in the language of the interface. */
   setLabel(label: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
@@ -112,6 +116,7 @@ export function createMapAdapter({
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
+  const pointer = createPointer(map);
 
   let hasLoaded = false;
   let lastFrameMs: number | null = null;
@@ -152,6 +157,7 @@ export function createMapAdapter({
 
   return {
     camera: createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest))),
+    pointer,
     mount(container) {
       if (host.parentElement === container) return;
       container.append(host);
@@ -213,6 +219,7 @@ export function createMapAdapter({
       firstFrameListeners.clear();
       frameListeners.clear();
       moveEndListeners.clear();
+      pointer.destroy();
       map.remove();
       host.remove();
       removeProtocol('pmtiles');

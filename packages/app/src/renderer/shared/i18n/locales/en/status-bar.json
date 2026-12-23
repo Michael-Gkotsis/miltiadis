@@ -1,0 +1,39 @@
+{
+  "goTo": {
+    "label": "Go to a position",
+    "open": "Go to a position. Shown:",
+    "field": "Position",
+    "example": "34S GH 12345 67890",
+    "go": "Go",
+    "error": {
+      "syntax": "Not a position. Type an MGRS reference, or latitude and longitude.",
+      "range": "No position has these numbers.",
+      "zone": "The zone is missing or does not exist. Put it first, such as 34S.",
+      "otherSystem": "This position is in another reference system or zone.",
+      "mgrsSyntax": "Not an MGRS reference, such as 34S GH 12345 67890.",
+      "mgrsZone": "No such MGRS zone. Zones go from 1 to 60.",
+      "mgrsBand": "The band letter does not fit the zone and the square.",
+      "mgrsSquare": "No such 100 km square in this zone.",
+      "mgrsDigits": "Easting and northing need the same number of digits, at most 5 each.",
+      "mgrsPolar": "Polar references are not supported."
+    }
+  },
+  "centre": "Centre",
+  "elevation": "Elev —",
+  "slope": "Slope —",
+  "scale": "Scale 1:{denominator}",
+  "bearings": {
+    "button": "Bearings: {reference}",
+    "label": "Bearings count from",
+    "grid": "Grid north",
+    "true": "True north",
+    "magnetic": "Magnetic north"
+  },
+  "reference": {
+    "grid": "grid",
+    "true": "true",
+    "magnetic": "magnetic"
+  },
+  "offline": "Offline · no network",
+  "fictional": "Fictional terrain"
+}

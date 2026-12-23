@@ -20,12 +20,18 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
   expectTypeOf<SettingValue<'map.layers.visible'>>().toEqualTypeOf<
     Partial<Record<LayerGroupId, boolean>>
   >();
+  expectTypeOf<SettingValue<'map.mgrs.digits'>>().toEqualTypeOf<3 | 4 | 5>();
+  expectTypeOf<SettingValue<'map.bearing.reference'>>().toEqualTypeOf<
+    'grid' | 'true' | 'magnetic'
+  >();
   expectTypeOf<SettingKey>().toEqualTypeOf<
     | 'ui.locale'
     | 'dev.overlay.visible'
     | 'window.bounds'
     | 'library.lastPack'
     | 'map.layers.visible'
+    | 'map.mgrs.digits'
+    | 'map.bearing.reference'
   >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');
