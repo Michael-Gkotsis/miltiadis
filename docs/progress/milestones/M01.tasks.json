@@ -87,8 +87,15 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 3f04f31; pnpm check on a7f76bc: ok (30 of 30 steps), 103 tests passed",
+        "4 tests: reading and version outcome, rules across fields, hostile manifests, format page equal to the schema"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "The rule that extentE7 holds the four corners of the frame, and packFrameOf, go to T07 with the inverse projection"
+      ]
     },
     {
       "id": "M01-T09",
@@ -97,8 +104,15 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit a7f76bc; pnpm check: ok (30 of 30 steps), 103 tests passed",
+        "7 tests with T30; the official pmtiles 4.5.0 reader reads every tile back, also through leaf directories",
+        "pmtiles 4.5.0 and fflate 0.8.4 checked: docs/security/audit-2026-12-11.md, addendum"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6"
+      ]
     },
     {
       "id": "M01-T10",
@@ -330,8 +344,13 @@
         "M01-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit a7f76bc, written together with T09: domain/pmtiles, DeflatePort"
+      ],
+      "notes": [
+        "The sheet content hash of the old row belongs to M15"
+      ]
     },
     {
       "id": "M01-T39",

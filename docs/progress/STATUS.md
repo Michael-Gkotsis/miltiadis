@@ -5,9 +5,9 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M1 Offline map, started (Michael approved M0 and the start of M1 on 23 Dec 2026)
 - Branch: milestone/m1
-- Last task done: M00-Close. M0 is merged: https://github.com/Michael-Gkotsis/miltiadis/pull/13, 98f1388
+- M1 tasks done: T08, T09, T30. M0 is merged: PR 13, 98f1388
 - M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)
-- Next: M01-T01
+- Next: M01-T01, T12 and T17 (in work)
 - Tests at the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - Waiting for the owner: nothing now. **No status check may be required on `main`**: no job reports one any more
