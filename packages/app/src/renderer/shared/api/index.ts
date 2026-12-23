@@ -24,6 +24,11 @@ import { createIpcPacks, type Packs } from './packs.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
 
+export type { LibraryRoot } from '../../../ipc-contract/library.ts';
+export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
+export type { Library, LibraryProblemCode } from './library.ts';
+export type { Packs } from './packs.ts';
+
 declare global {
   interface Window {
     /** Put there by the preload. */

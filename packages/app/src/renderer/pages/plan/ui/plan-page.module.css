@@ -12,6 +12,12 @@
     left: var(--space-14);
   }
 
+  .pack {
+    position: absolute;
+    bottom: var(--space-12);
+    left: var(--space-12);
+  }
+
   /* The status corner: a target of the minimum size, its label in the corner of it. */
   .version {
     position: absolute;

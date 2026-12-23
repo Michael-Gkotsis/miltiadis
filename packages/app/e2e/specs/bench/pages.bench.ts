@@ -16,7 +16,7 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Bridge } from '../../../src/preload/bridge.ts';
-import { expect, test } from '../../fixtures/app.ts';
+import { closePackDialog, expect, test } from '../../fixtures/app.ts';
 
 const LAUNCHES = 5;
 /** Calls before the timed ones, and the timed ones, per launch. */
@@ -108,8 +108,9 @@ test('bench frames: a pan of the empty map, overlay hidden and shown @exit:M00-X
     const hidden = await figures(page);
     // The setting is kept, so the page starts with the overlay and with an empty ring.
     await page.reload();
-    await expect(overlayOf(page)).toBeVisible();
     await expect(page.locator('[data-zoom-milli]')).toBeVisible();
+    await closePackDialog(page);
+    await expect(overlayOf(page)).toBeVisible();
     await pan(page);
     const shown = await figures(page);
     await page.keyboard.press('Control+Alt+KeyP');

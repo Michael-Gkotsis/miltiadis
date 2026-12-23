@@ -1,0 +1,26 @@
+{
+  "fact": {
+    "extent": "Extent",
+    "zone": "Grid zone",
+    "cell": "Finest cell",
+    "datum": "Vertical datum",
+    "licence": "Licence",
+    "size": "Size"
+  },
+  "extent": "{width} × {height} km",
+  "zone": "UTM {zone}",
+  "metres": "{metres} m",
+  "size": "{value} {unit, select, gb {GB} mb {MB} other {kB}}",
+  "chip": {
+    "open": "Open now",
+    "copy": "Same as the open pack",
+    "missing": "Not found",
+    "invalid": "Damaged",
+    "newer": "Newer version"
+  },
+  "reason": {
+    "missing": "Its folder is not there. Connect its drive, or add the folder again.",
+    "invalid": "A file or the manifest did not pass the check.",
+    "newer": "Made by a later version of Miltiadis. Update the application to open it."
+  }
+}

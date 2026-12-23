@@ -1,0 +1,15 @@
+/**
+ * The terrain pack as the window knows it: the pack that is open and the card of a catalogue row
+ * (M1 plan 2.3, 8).
+ *
+ * @remarks
+ * Owns: the public API of the `terrain-pack` slice: `createPackStore` and its states, `PackCard`
+ * and the word for the state of a row.
+ * Does not own: opening and closing packs or the dialog (`features/open-pack`), the channels
+ * (`shared/api`) or drawing a pack on the map.
+ * Runs in: Electron renderer.
+ */
+export { createPackStore } from './model/pack-store.ts';
+export type { OpenPack, PackEvent, PackState, PackStore } from './model/pack-store.ts';
+export { PackCard, usePackState } from './ui/pack-card.tsx';
+export type { PackCardProps, PackRelation } from './ui/pack-card.tsx';

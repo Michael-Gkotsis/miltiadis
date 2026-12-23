@@ -1,0 +1,96 @@
+/* The design system's `Card` and `Chip`. */
+@layer components {
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    height: 100%;
+    min-width: 0;
+    padding: var(--space-12) var(--space-14);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--surface-raised);
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .name {
+    min-width: 0;
+    margin: 0;
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .chip {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-8);
+    border: var(--size-border) solid var(--line-chip);
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+    white-space: nowrap;
+  }
+
+  /* The chip of a pack that is fine is shown only when it is on the map. */
+  .ok {
+    border-color: var(--success-line);
+    color: var(--success);
+  }
+
+  .missing,
+  .invalid {
+    border-color: var(--hostile-line);
+    color: var(--hostile-ink);
+  }
+
+  .newer_schema {
+    border-color: var(--accent-line);
+    color: var(--accent-ink);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-12);
+    row-gap: var(--space-3);
+    margin: 0;
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+  }
+
+  /* The pair's box steps aside, so every term and value stands on the list's two columns. */
+  .fact {
+    display: contents;
+  }
+
+  .fact dt {
+    color: var(--muted);
+  }
+
+  .fact dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .reason {
+    color: var(--muted);
+    font-size: var(--type-small-font-size);
+    line-height: var(--type-small-line-height);
+  }
+
+  /* The button stands at the foot of the card, level with its neighbour's. */
+  .action {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+  }
+}

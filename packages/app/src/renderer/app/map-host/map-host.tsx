@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { PlanPage } from '@/pages/plan/index.ts';
 import { ErrorBoundary } from '../error-boundary.tsx';
 import type { MapHost as Host } from './host-store.ts';
@@ -9,9 +9,12 @@ interface MapHostProps {
   readonly host: Host;
   readonly onExportDiagnostics: () => void;
   readonly onOpenDiagnostics: () => void;
+  /** The terrain pack's part of the page. */
+  readonly pack: ReactNode;
 }
 
-export function MapHost({ host, onExportDiagnostics, onOpenDiagnostics }: MapHostProps) {
+export function MapHost(props: MapHostProps) {
+  const { host, onExportDiagnostics, onOpenDiagnostics, pack } = props;
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
@@ -22,6 +25,7 @@ export function MapHost({ host, onExportDiagnostics, onOpenDiagnostics }: MapHos
       <PlanPage
         map={map}
         onOpenDiagnostics={onOpenDiagnostics}
+        pack={pack}
         blocker={
           graphics.kind === 'blocked' ? (
             <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />

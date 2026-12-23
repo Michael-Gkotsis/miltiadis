@@ -11,16 +11,20 @@ interface PlanPageProps {
   readonly blocker: ReactNode;
   /** Shown over the top of the map. */
   readonly notice: ReactNode;
+  /** Shown over the lower left corner of the map: the terrain pack. */
+  readonly pack: ReactNode;
   /** A press on the version label. */
   readonly onOpenDiagnostics: () => void;
 }
 
-export function PlanPage({ map, blocker, notice, onOpenDiagnostics }: PlanPageProps) {
+export function PlanPage({ map, blocker, notice, pack, onOpenDiagnostics }: PlanPageProps) {
   const { t } = useTranslation('shell');
   return (
     <main className={styles['page']}>
       {blocker ?? <MapCanvas map={map} />}
       {notice !== null && <div className={styles['notice']}>{notice}</div>}
+      {/* A pack is for the map: with no map there is nothing to open one for. */}
+      {blocker === null && <div className={styles['pack']}>{pack}</div>}
       {/* The label is the button's only face; the button gives it a target of the minimum size. */}
       <Button
         className={styles['version'] ?? ''}

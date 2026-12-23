@@ -15,10 +15,13 @@ import {
   libraryRemoveRoot,
   libraryRescan,
 } from '../../../ipc-contract/library.ts';
-import type { RequestOf } from '../../../ipc-contract/define-channel.ts';
+import type { RequestOf, ResponseOf } from '../../../ipc-contract/define-channel.ts';
 import { catalogueChanged } from '../../../ipc-contract/packs.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
+
+/** Why a place in a library folder could not be read, as `library:listProblems` says it. */
+export type LibraryProblemCode = ResponseOf<typeof libraryListProblems>['rows'][number]['code'];
 
 /** What the window asks of the library. */
 export interface Library {

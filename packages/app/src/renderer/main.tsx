@@ -5,8 +5,8 @@
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
  * message catalogue and its language, the graphics check, the map host and React's root with its error
  * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
- * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, and the
- * shortcuts of the developer surfaces.
+ * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
+ * store, and the shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
@@ -20,6 +20,7 @@ import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
+import { createPackStore } from './entities/terrain-pack/index.ts';
 import { createApi } from './shared/api/index.ts';
 import { createOverlaySetting } from './shared/config/index.ts';
 import { createGpuCheck } from './shared/gpu-probe/index.ts';
@@ -34,6 +35,8 @@ const report = createReport(api.diagnostics);
 installWindowHandlers(window, report);
 refuseContextMenu(document);
 const diagnostics = createDiagnostics();
+// The open terrain pack: the dialog writes it, and the map draws from it.
+const packs = createPackStore();
 onShortcut(window, 'KeyD', diagnostics.open);
 const overlay = createOverlaySetting(api.settings);
 onShortcut(window, 'KeyP', overlay.toggle);
@@ -90,6 +93,7 @@ createRoot(root, {
       stats={stats}
       kernels={kernels}
       gpu={gpu}
+      packs={packs}
       onExportDiagnostics={exportDiagnostics}
     />
   </StrictMode>,

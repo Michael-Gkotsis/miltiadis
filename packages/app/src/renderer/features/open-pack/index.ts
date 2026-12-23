@@ -1,0 +1,13 @@
+/**
+ * Opening a terrain pack: the dialog with the library, the corner that says which pack is open, and
+ * the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
+ *
+ * @remarks
+ * Owns: the public API of the `open-pack` slice: `OpenPack`.
+ * Does not own: which pack is open or the card of a pack (`entities/terrain-pack`), the channels
+ * (`shared/api`) or where the corner stands (`pages/plan`).
+ * Runs in: Electron renderer, as a chunk of its own that `app/` loads when the page shows the pack's
+ * corner, so the dialog is not in what the page loads first.
+ */
+export { OpenPack } from './ui/open-pack.tsx';
+export type { OpenPackProps } from './ui/open-pack.tsx';

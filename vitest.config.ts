@@ -69,7 +69,8 @@ const tags = [
   },
   {
     name: 'exit:M01-X04',
-    description: 'guard tag: exit item M01-X04 (the gestures behind the mouse and touch flows)',
+    description:
+      'guard tag: exit item M01-X04 (the gestures and the pack states behind the mouse and touch flows)',
   },
 ];
 

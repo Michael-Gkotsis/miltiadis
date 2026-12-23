@@ -1,0 +1,67 @@
+/* The design system's `FloatingPanel` for the corner; the dialog's sections follow `s_diag.py`. */
+@layer components {
+  .switcher {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    max-width: var(--size-panel);
+    padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+  }
+
+  .current {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .caption,
+  .heading {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  /* A long name takes a second line: nothing is cut off. */
+  .name {
+    overflow-wrap: anywhere;
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .heading {
+    margin: 0;
+  }
+
+  /* The rows bring their own side padding; here they line up with the headings and the cards. */
+  .rows {
+    margin: 0 calc(-1 * var(--space-14));
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-title-line-height);
+  }
+}

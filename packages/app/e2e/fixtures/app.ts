@@ -5,7 +5,8 @@
  * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
  * went wrong in it, the press by the project's input, the clean quit, the removal of what the
- * launch wrote, and Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder.
+ * launch wrote, Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder, and
+ * closing the terrain pack dialog of a start, so that a journey begins at the map.
  * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`), the expectations
  * (the specs) or the scan of the network logs (`pnpm test:e2e`, in `@miltiadis/tools`, after the run).
  * Runs in: Node 24 (Playwright's runner).
@@ -116,6 +117,23 @@ async function overlayDone(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Closes the "Open terrain pack" dialog, which stands over the map at a start with no pack to open
+ * again, as every start of these journeys is. The launch does it; a test that loads the page again
+ * calls it once the map is there.
+ */
+export async function closePackDialog(page: Page): Promise<void> {
+  // Asked for only where there is a map: the message that stands in its place has no dialog.
+  if ((await page.locator('[data-zoom-milli]').count()) === 0) return;
+  // In the language of the start: the startup journey leaves the application in Greek.
+  const dialog = page.getByRole('dialog', {
+    name: /^(Open terrain pack|Άνοιγμα πακέτου εδάφους)$/,
+  });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
 /** Policy violations of the current document, those from before this call included. */
 const reported = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
@@ -188,9 +206,12 @@ async function start(
   await settled(page);
   for (const message of await page.consoleMessages({ filter: 'all' })) note(message);
   const firstViolations = await reported(page);
+  // Before the overlay is looked for: a modal dialog hides what is behind it.
+  await closePackDialog(page);
   await overlayDone(page);
   await page.reload();
   await settled(page);
+  await closePackDialog(page);
 
   return {
     app,
