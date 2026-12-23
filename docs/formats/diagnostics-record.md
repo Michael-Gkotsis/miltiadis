@@ -38,8 +38,8 @@ One line of the application's own log: a time, a level, the part of the applicat
 | `storage.rebuilt` | `reason?`, `key?` |
 | `kernel.selftest` | `ok`, `code?` (nothing writes it yet) |
 | `graphics.checked` | `graphicsClass`, `renderer` |
-| `gpu.probed` | `status`, `reason?` (nothing writes it yet) |
-| `probe.completed` | `ms` (nothing writes it yet) |
+| `gpu.probed` | `status`, `reason?` |
+| `probe.completed` | `ms` |
 | `error.uncaught` | `source`, `name?`, `code?`, `place?`, `exitCode?` |
 
 `source` names the handler: `uncaught-exception`, `unhandled-rejection`, `main-start`, `window-load`, `render-process-gone`, `child-process-gone` (main); `storage-thread`; `window-error`, `unhandled-rejection`, `react-caught`, `react-uncaught`, `react-recoverable`, `map-load` (renderer).
