@@ -25,9 +25,11 @@ test('every message of every locale file is valid ICU', { tags: ['format'] }, ()
   }
 });
 
+// `slow` (test-strategy Rule 4): about 120 ms against the 50 ms cap of a unit test, most of it the first
+// load of the message plugin.
 test(
   'with ui.locale el, Greek messages take Greek plurals, a select and a decimal comma, and lang says el',
-  { tags: ['format'] },
+  { tags: ['format', 'slow'] },
   async () => {
     const i18n = createI18n();
     for (const [path, messages] of Object.entries(GREEK)) {

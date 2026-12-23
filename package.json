@@ -9,6 +9,8 @@
     "node": ">=24.24.0"
   },
   "scripts": {
+    "bench": "node packages/tools/src/cli.ts bench",
+    "bench:gate": "node packages/tools/src/cli.ts bench:gate",
     "build": "pnpm --filter @miltiadis/app build",
     "check": "node ci/check.mjs",
     "check:changed": "node ci/check.mjs --changed",
@@ -26,6 +28,8 @@
   "devDependencies": {
     "@commitlint/cli": "catalog:",
     "@feature-sliced/steiger-plugin": "catalog:",
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-i18next": "catalog:",
     "prettier": "catalog:",

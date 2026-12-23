@@ -25,9 +25,10 @@ const { primitive } = json(new URL('docs/design/tokens/tokens.json', root)) as {
   primitive: { fontFamily: { sans: { $value: string[] }; mono: { $value: string[] } } };
 };
 
+// `slow` (test-strategy Rule 4): about 130 ms against the 50 ms cap of a unit test; it unpacks four fonts.
 test(
   'the bundled fonts are the vetted files and have a glyph for every character of every locale file',
-  { tags: ['exit:M00-14'] },
+  { tags: ['exit:M00-14', 'slow'] },
   () => {
     const glyphs = new Map<string, Set<number>>();
     const faces = readFileSync(new URL('fonts.css', styles), 'utf8').split('@font-face');

@@ -4,8 +4,8 @@
  *
  * Usage:
  *   pnpm check                  every step, in order (the pull-request gate)
- *   pnpm check --group static   only the steps of one CI job group (`static` and `unit` today; later
- *                               tasks add the others), so CI can split the same list into parallel jobs
+ *   pnpm check --group static   only the steps of one CI job group (`static`, `unit` and `gates`), so
+ *                               CI can split the same list into parallel jobs
  *   pnpm check:changed          the local tier: only steps whose `changed` rule matches the files
  *                               changed against the merge base (it never replaces `pnpm check` before a push)
  *
@@ -253,7 +253,16 @@ const steps = [
   {
     name: 'Vitest (unit, property and type tests; strict guard tags)',
     group: 'unit',
-    command: ['pnpm', 'exec', 'vitest', 'run'],
+    // The JSON report is what the test budget reads, in the next step.
+    command: [
+      'pnpm',
+      'exec',
+      'vitest',
+      'run',
+      '--reporter=default',
+      '--reporter=json',
+      '--outputFile.json=test-results/vitest.json',
+    ],
     changed: (files) => files.some(vitestInput),
     localCommand: () => {
       const base = mergeBase();
@@ -261,6 +270,14 @@ const steps = [
         ? ['pnpm', 'exec', 'vitest', 'run']
         : ['pnpm', 'exec', 'vitest', 'run', '--changed', base];
     },
+  },
+  // Test budget (M00-T25; test-strategy.md Rule 4): counts and total seconds per layer against
+  // tests/budget.json, from the report of the step before. Not in the local tier, which runs only part
+  // of the suite.
+  {
+    name: 'test budget (counts and seconds per layer)',
+    group: 'unit',
+    command: ['pnpm', 'tools', 'test-budget'],
   },
   // Spike S-08 on Node worker threads (M00-T12; M0 plan 10.4, risk R-03): 3 threads x 10,000 stack
   // probes at depth 24 on private stacks, and the shared-stack control run; about 3 s. In the `unit`
@@ -312,6 +329,13 @@ const steps = [
       ),
   },
   {
+    name: 'fixture lock (every committed fixture is listed with its hash)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'fixtures:check'],
+    changed: (files) =>
+      files.some((f) => /(?:^|\/)(?:fixtures|vectors)\//.test(f) || f.startsWith('tests/')),
+  },
+  {
     name: 'tasks files match the plans (delivery generator --check)',
     group: 'static',
     // `python3` on Linux and in the container; the Windows runner image has `python`.
@@ -323,6 +347,17 @@ const steps = [
     changed: (files) =>
       files.some((f) => f.startsWith('docs/plans/') || f.startsWith('docs/progress/milestones/')),
   },
+  // Counter gates (M00-T25; M0 plan 4.8, 5.5, 5.6): in every run on both systems, and not in the local
+  // tier. The group builds what its counters read, so CI's build jobs can run it alone; `pnpm bench`
+  // without a filter runs the counter cases and the hash rates, and the gate judges them.
+  {
+    name: 'kernel module (for the build and the counters)',
+    group: 'gates',
+    command: ['pnpm', 'kernels:build', '--check'],
+  },
+  { name: 'application build (electron-vite)', group: 'gates', command: ['pnpm', 'build'] },
+  { name: 'benchmarks that need no reference machine', group: 'gates', command: ['pnpm', 'bench'] },
+  { name: 'benchmark gate (budgets.json)', group: 'gates', command: ['pnpm', 'bench:gate'] },
 ];
 
 /** A file ESLint reads (the config's own ignore list drops the rest, so a stray match is harmless). */

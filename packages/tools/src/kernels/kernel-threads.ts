@@ -32,6 +32,8 @@ export type KernelThreadResult =
       readonly workerIndex: number;
       /** The self-test's verdict, or null when it was not asked for. */
       readonly selfTestOk: boolean | null;
+      /** Milliseconds from the instantiation to the end of the self-test (M0 plan 4.4). */
+      readonly attachMs: number;
       /** How long the stress took. */
       readonly ms: number;
     });

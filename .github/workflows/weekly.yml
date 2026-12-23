@@ -1,9 +1,8 @@
 # Weekly, Sunday 03:00 UTC, on main only (M0 plan 11.6).
 #
 # What runs today is the timing report, so the p50 and p95 of the 25-minute tier is on record each
-# week, and the supply-chain advisory job. The other weekly-only jobs arrive with the tasks that
-# make them, beside `timing`:
-#   full Stryker on the hot paths, the redundancy report, the 20 slowest tests   T25 onward
+# week, and the supply-chain advisory job. Stryker with its redundancy report runs in full every night
+# (nightly.yml), so there is no weekly run of it; `pnpm tools test-budget --slowest` gives the 20 slowest tests.
 # `supply-chain` is the networked, non-blocking advisory job (S-18) for the npm lockfile, the pinned
 # actions, the Node checksums and the container image (docs/security/supply-chain.md).
 # `cargo-advisories` is its cargo half: `cargo deny check advisories` (RustSec and yanked crates) for

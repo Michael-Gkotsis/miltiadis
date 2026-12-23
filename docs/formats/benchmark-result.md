@@ -19,6 +19,7 @@ The outcome of one run of the benchmark harness: the machine and runtime, two ca
 - `checksum` is the harness's check that the measured code computed the right output, as a SHA-256, or `null` where a case has none.
 - `counters` are exact operation counts (PERF-MSR-03) and default to none; the gate compares them for equality.
 - The file is never digested, so the start time is wall clock and values may be fractions.
+- A ratio run (`pnpm bench --ratio`) has 10 rows per `ci-ratio` budget, one per pair and in pair order, and writes the base checkout's rows as a second result file, `<runId>.base.json`, which `bench:gate` reads beside it.
 - Text form: UTF-8 without a byte-order mark, LF line ends, keys in sorted order.
 
 ## Fields

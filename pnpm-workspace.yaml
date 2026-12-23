@@ -34,6 +34,11 @@ overrides:
   'app-builder-lib>@electron/universal': '-'
   'app-builder-lib>@malept/flatpak-bundler': '-'
   'electron-builder>dmg-builder': '-'
+  # Stryker 10 (M00-T25). Its ranges allow versions with open advisories, or without the provenance of an
+  # earlier release (rxjs 7.8.2); these have neither problem.
+  '@stryker-mutator/core>minimatch': 11.0.13 # published 12 Dec 2026
+  '@stryker-mutator/core>rxjs': 7.8.1 # published 26 Apr 2023, before any provenance
+  'typed-rest-client>qs': 6.16.3 # published 10 Dec 2026; behind the dashboard reporter, which is never on
 
 # One version per dependency across the workspace. Packages write "catalog:".
 # Pins follow the release-age rule: the newest version at least 7 days old on the day
@@ -96,3 +101,7 @@ catalog:
   i18next-icu: 2.7.1 # published 19 Nov 2026
   intl-messageformat: 12.2.1 # published 23 Nov 2026; i18next-icu takes it as a peer, below 13
   eslint-plugin-i18next: 6.1.5 # published 28 Jun 2026
+  # Benchmarks and mutation testing (M00-T25; M0 plan 4.8, 10.4 S-21; test-strategy.md rule 5)
+  tinybench: 6.2.5 # published 23 Nov 2026 (the plan's version; 6.2.6 is under 7 days old)
+  '@stryker-mutator/core': 10.1.1 # published 23 Oct 2026 (10.2.0 is under 7 days old)
+  '@stryker-mutator/vitest-runner': 10.1.1 # published 23 Oct 2026

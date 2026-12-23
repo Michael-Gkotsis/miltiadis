@@ -105,11 +105,11 @@ test(
   },
 );
 
+// `slow` (test-strategy Rule 4): about 250 ms against the 50 ms cap of a unit test; it writes more than
+// five files of 2 MiB.
 test(
   'the log rotates at 2 MiB, keeps five files and never throws when it cannot write',
-  {
-    tags: ['format'],
-  },
+  { tags: ['format', 'slow'] },
   () => {
     const folder = tempFolder();
     const { log } = openLog(folder);

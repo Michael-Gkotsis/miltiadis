@@ -4,13 +4,14 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-14, S-15, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-14, S-15, S-17, S-21; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch, on the folders that build-linux uploaded
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
 #   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (no upload yet)
 #   static-windows is below; it runs `--group unit` after `--group static` (the plan's
 #                    static-and-unit job; its check name stays `static (windows)`); smoke-windows (three journeys, goldens) follows build-windows
-#   gates            last         counter gates, test budget, bench table; waits for all the others
+#   gates            T25          `pnpm check --group gates` (counter gates and the gate table, in the job
+#                                 summary) in both build jobs, before the package
 # Rust (T10): `cargo fmt --check`, Clippy (native and wasm32) and `cargo test` are steps of
 # `pnpm check --group static`, so both static jobs run them; each job saves the cargo target cache.
 # `cargo deny check bans licenses sources` (offline) is a step of the same group on Linux only
@@ -91,6 +92,10 @@ jobs:
         uses: ./.github/actions/setup
       - name: pnpm check --group unit
         run: pnpm check --group unit
+      # The rest of spike S-21: Stryker on `domain` within 10 minutes on this runner. The nightly run takes
+      # over when the spikes are retired (M00-T30).
+      - name: Mutation testing (S-21)
+        run: pnpm tools mutation
 
   # The Linux build of every run (owner rule, 11 Dec 2026; M0 plan 11.6 `build-linux`, M00-T17): the
   # kernels, one electron-vite build packaged as the release and the end-to-end flavour, and the
@@ -144,6 +149,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/electron-cache
           key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      # The counter gates (M00-T25; M0 plan 4.8): a build, the counter cases, the hash rates and the
+      # gate, whose table goes to the job summary. A counter that is off fails the job before the package.
+      - name: pnpm check --group gates
+        run: pnpm check --group gates
       # Two flavours as folders, and the AppImage of the release (tools held to SHA-256 values).
       - name: Package
         run: pnpm package --flavour both --installer
@@ -187,6 +196,8 @@ jobs:
         run: pnpm spike S-15
       - name: Spike S-17
         run: pnpm spike S-17
+      - name: Spike S-21
+        run: pnpm spike S-21
       - name: Archive
         id: archive
         run: |
@@ -267,7 +278,7 @@ jobs:
       - name: Journeys by mouse
         run: |
           export MILTIADIS_PROBE_OUT="$RUNNER_TEMP/hardware-profile.json"
-          pnpm test:e2e --project=mouse
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/mouse.json" pnpm test:e2e --project=mouse --reporter=list,json
           cat "$MILTIADIS_PROBE_OUT"
       # The profile of the quick probe in the diagnostics journey: the cloud-VM value of the derating
       # factor (M0 plan 4.9) is the median of the last five of these.
@@ -279,7 +290,10 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       - name: Journeys by touch
-        run: pnpm test:e2e --project=touch --grep=@touch
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/touch.json" pnpm test:e2e --project=touch --grep=@touch --reporter=list,json
+      # The total seconds of the journeys on this tier against tests/budget.json (M00-T25).
+      - name: Journey time
+        run: pnpm tools test-budget --journeys "$RUNNER_TEMP/mouse.json" "$RUNNER_TEMP/touch.json"
 
   # The same package, checks and spikes on Windows (M00-T13, T17), and the journeys on the folder it
   # has just made (M00-T18), so nothing is uploaded.
@@ -316,6 +330,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/electron-cache
           key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      - name: pnpm check --group gates
+        run: pnpm check --group gates
       - name: Package
         run: pnpm package --flavour both --installer
       - name: Fuses and content
@@ -355,6 +371,8 @@ jobs:
         run: pnpm spike S-15
       - name: Spike S-17
         run: pnpm spike S-17
+      - name: Spike S-21
+        run: pnpm spike S-21
       - name: Upload the spike record
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

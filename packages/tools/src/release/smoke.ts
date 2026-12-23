@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: the launch with a throw-away user-data folder, the wait for the `READY` line, the clean quit
- * and the reading of the output for what must not be there.
+ * and the reading of the output for what must not be there. The cold-start benchmark
+ * (`../bench/cases/launch.bench.ts`) starts the application through `startOnce` too.
  * Does not own: what the package holds (`check-fuses.ts`), the flags of a build machine (`launch.ts`)
  * or the journeys (Playwright, M00-T18).
  * Runs in: Node 24 and 26 only.
@@ -105,9 +106,12 @@ interface Run {
   readonly problems: readonly string[];
   readonly readyMs: string | undefined;
   readonly output: string;
+  /** The user-data folder of the start, below the temporary folder that the caller gave. */
+  readonly userData: string;
 }
 
-async function start(artefact: Artefact, temporary: string): Promise<Run> {
+/** Starts the artefact once with a new profile in `temporary`, waits for `READY` and quits it. */
+export async function startOnce(artefact: Artefact, temporary: string): Promise<Run> {
   const linux = process.platform === 'linux';
   const userData = linux ? join(temporary, 'config', 'Miltiadis') : join(temporary, 'user-data');
   const softwareGl = process.env['CI'] === 'true' || (linux && !existsSync('/dev/dri'));
@@ -167,7 +171,7 @@ async function start(artefact: Artefact, temporary: string): Promise<Run> {
     const found = FORBIDDEN.find(([pattern]) => pattern.test(line));
     if (found !== undefined) problems.push(`${found[1]}: ${line}`);
   }
-  return { problems, readyMs: ready(), output };
+  return { problems, readyMs: ready(), output, userData };
 }
 
 /**
@@ -190,7 +194,7 @@ export async function runSmoke(
     if (flavour !== 'release') {
       throw new Error(`release:smoke: ${path} is the ${flavour} flavour, not a release`);
     }
-    const run = await start(artefact, temporary);
+    const run = await startOnce(artefact, temporary);
     if (run.problems.length === 0) {
       return {
         output: [`release:smoke: ok, READY ${String(run.readyMs)}, quit with status 0: ${path}`],

@@ -173,14 +173,14 @@ export function defaultFetcher(): Fetcher {
 /** Parses the arguments after `ci-times`. */
 export function parseArgs(
   args: readonly string[],
-  defaults: { repo: string; branch: string },
+  defaults: { repo: string; branch: string; budgetSeconds: number },
 ): Options {
   const options = {
     repo: defaults.repo,
     branch: defaults.branch,
     workflow: 'pr.yml',
     runs: 10,
-    budgetSeconds: 600,
+    budgetSeconds: defaults.budgetSeconds,
   };
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];

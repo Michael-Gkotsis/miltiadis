@@ -38,11 +38,11 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Renderer layers: `pnpm check` runs Steiger on `packages/app/src/renderer/` (`steiger.config.js`) after ESLint.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.
-- CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static` and `--group unit` (Vitest); workflows are in `.github/workflows/`.
+- CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`, `--group unit` (Vitest, test budget) and `--group gates` (build, counter gates); workflows are in `.github/workflows/`.
 - Tests: `pnpm exec vitest run` (every project of `vitest.config.ts`); one package's tests: `pnpm --filter @miltiadis/<package> test`. Each test carries exactly one guard tag from `packages/tools/eslint-plugin-local/guard-tags.json`; Vitest runs with strict tags, so an undeclared tag fails the run.
 - Rust: `pnpm check` runs `cargo fmt`, Clippy (native and wasm32), `cargo deny` (bans, licences, sources; Linux only) and `cargo test`, all `--locked --offline` on `vendor/cargo`. cargo-deny and cargo-about are built from `ci/tools/` by `bash ci/cargo-tools.sh install` (`ci/setup.sh` runs it); run one with `bash ci/cargo-tools.sh run deny <args>`. Kernels: `pnpm kernels:build` (wasm32 build, module checks against `crates/kernels-wasm/abi.json`, generated `abi.generated.ts`; `pnpm check` runs it with `--check` before Vitest). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch`.
 - Package: `pnpm package [--installer]` (release folder, and the AppImage or NSIS installer), then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
-- Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`. Goldens change only through `pnpm golden:update`, and the pull request says why.
+- Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`; reference machine: `docs/runbooks/reference-machine.md`. Test budget `pnpm tools test-budget [--slowest]` (`tests/budget.json`), fixtures `pnpm tools fixtures:check`, mutation testing `pnpm tools mutation`. Goldens change only through `pnpm golden:update`, and the pull request says why.
 
 ## Boundaries
 - Import direction: domain <- terrain <- sim; domain <- symbology; all four <- app; all but app <- tools.

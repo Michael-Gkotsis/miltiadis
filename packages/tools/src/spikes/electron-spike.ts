@@ -229,7 +229,7 @@ export async function runElectronSpike(
   }
 }
 
-/** Merges `record` into `docs/spikes/M0-spike-report.<system>.json` (created when absent) and returns its path. */
+/** Merges `record` into `docs/spikes/M0-spike-report.<system>.json` (created when absent) and returns its path. A spike that ran no Electron gives no versions; those of the report stay. */
 export function writeSpikeRecord(
   root: string,
   record: SpikeRecord,
@@ -248,11 +248,11 @@ export function writeSpikeRecord(
     system,
     commit: commit(root),
     runtime: {
-      electron: versions['electron'] ?? 'unknown',
-      chromium: versions['chromium'] ?? 'unknown',
-      node: versions['node'] ?? 'unknown',
-      v8: versions['v8'] ?? 'unknown',
-      sqlite: versions['sqlite'] ?? 'unknown',
+      electron: versions['electron'] ?? existing?.runtime.electron ?? 'unknown',
+      chromium: versions['chromium'] ?? existing?.runtime.chromium ?? 'unknown',
+      node: versions['node'] ?? existing?.runtime.node ?? 'unknown',
+      v8: versions['v8'] ?? existing?.runtime.v8 ?? 'unknown',
+      sqlite: versions['sqlite'] ?? existing?.runtime.sqlite ?? 'unknown',
     },
     spikes: [...others, record].sort((a, b) => a.id.localeCompare(b.id)),
   });

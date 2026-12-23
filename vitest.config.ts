@@ -45,6 +45,10 @@ const tags = [
   ...vocabulary.modifiers.map((name) => ({ name, description: 'modifier tag' })),
   // Pattern tags in use, declared by name (see the file header).
   {
+    name: 'exit:M00-1',
+    description: 'guard tag: exit item M00-X01 (`pnpm check`: the gates themselves)',
+  },
+  {
     name: 'exit:M00-7',
     description: 'guard tag: exit item M00-X07 (the spikes: S-05, S-15 and the worker messages)',
   },

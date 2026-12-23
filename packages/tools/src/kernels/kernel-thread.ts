@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: one thread's run: report ready, wait at the shared gate, attach (`instantiateKernels`),
- * optionally run the self-test, then the stack stress, and post one `KernelThreadResult`.
+ * optionally run the self-test, then the stack stress, and post one `KernelThreadResult` with the
+ * time of the attach.
  * Does not own: the attach, the self-test and the stress (`@miltiadis/terrain/kernels`); starting the threads and
  * judging the results (`kernel-threads.ts`).
  * Runs in: a Node worker thread (Node 24 and 26), started from a `.ts` file by Node's type stripping.
@@ -35,12 +36,14 @@ post('ready');
 // of all threads overlap.
 Atomics.wait(new Int32Array(job.gate), 0, 0);
 
+const attachStarted = performance.now();
 const attached = instantiateKernels(job.module, job.memory);
 if (!attached.ok) {
   post({ attachError: attached.error.code });
 } else {
   const k = attached.value;
   const selfTestOk = job.selfTest ? runSelfTest(k).ok : null;
+  const attachMs = performance.now() - attachStarted;
   const { rounds, depth, seed } = job;
   const shared = job.privateStack
     ? {}
@@ -48,5 +51,5 @@ if (!attached.ok) {
   const started = performance.now();
   const stress = stressStack(k, { rounds, depth, seed, ...shared });
   const ms = Math.round(performance.now() - started);
-  post({ workerIndex: k.workerIndex, selfTestOk, ...stress, ms });
+  post({ workerIndex: k.workerIndex, selfTestOk, attachMs, ...stress, ms });
 }

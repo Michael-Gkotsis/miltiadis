@@ -10,8 +10,8 @@
  * Runs in: Node 24 (Playwright's runner).
  *
  * No retries: a journey that fails once is a failure. The `spikes` project exists only when the spike
- * launcher (`pnpm spike S-06`, `S-15`, `pnpm test:spikes`) asks for a record, so `pnpm test:e2e`
- * never runs it.
+ * launcher (`pnpm spike S-06`, `S-15`, `pnpm test:spikes`) asks for a record, and the `bench` project
+ * only when `pnpm bench` asks for figures, so `pnpm test:e2e` runs neither.
  */
 import { defineConfig } from '@playwright/test';
 import type { InputMode } from './fixtures/app.ts';
@@ -21,6 +21,17 @@ const spikes =
   process.env['MILTIADIS_SPIKE_OUT'] === undefined
     ? []
     : [{ name: 'spikes', testMatch: '**/spikes/*.spike.ts' }];
+
+const bench =
+  process.env['MILTIADIS_BENCH_OUT'] === undefined
+    ? []
+    : [
+        {
+          name: 'bench',
+          testMatch: '**/bench/*.bench.ts',
+          use: { input: 'mouse' as const },
+        },
+      ];
 
 export default defineConfig<{ input: InputMode }>({
   testDir: './specs',
@@ -37,5 +48,6 @@ export default defineConfig<{ input: InputMode }>({
     { name: 'mouse', testMatch: JOURNEYS, use: { input: 'mouse' } },
     { name: 'touch', testMatch: JOURNEYS, use: { input: 'touch' } },
     ...spikes,
+    ...bench,
   ],
 });

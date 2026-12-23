@@ -7,7 +7,7 @@
  * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, S-01 and S-03 by M00-T13, S-12 by M00-T15, S-02 and S-11 by M00-T16,
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
  * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
- * by M00-T22).
+ * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check`, `mutation` and S-21 by M00-T25).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -21,6 +21,8 @@ import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runProbeReport } from './bench/probe-report.ts';
+import { runGate } from './bench/gate.ts';
+import { runBench } from './bench/harness.ts';
 import { runPlaywright } from './e2e/playwright.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
@@ -28,8 +30,13 @@ import { runCheckFuses } from './release/check-fuses.ts';
 import type { Flavour } from './release/fuses.ts';
 import { packageApplication } from './release/package.ts';
 import { runSmoke } from './release/smoke.ts';
+import { writeSpikeRecord } from './spikes/electron-spike.ts';
 import { runS08 } from './spikes/s08.ts';
+import { runS21 } from './spikes/s21.ts';
 import { runAndRecord, runSpikeSuite, SPIKES } from './spikes/suite.ts';
+import { runFixturesCheck } from './tests/fixtures-lock.ts';
+import { runMutation } from './tests/mutation.ts';
+import { readTestBudget, runTestBudget } from './tests/test-budget.ts';
 import { runTokens } from './tokens/generate.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
 
@@ -109,10 +116,17 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   spike: {
     help: 'runs one spike and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-06, S-12 and S-17 run a packaged spike build; S-15 needs `pnpm package:e2e` first]',
     run: async (args) => {
+      // In Node, on its own and not part of `test:spikes` (M0 plan 10.4).
+      if (args.length === 1 && args[0] === 'S-21') {
+        const record = runS21(root);
+        console.log(JSON.stringify(record, null, 2));
+        console.log(`spike S-21: ${record.outcome}; ${writeSpikeRecord(root, record, {})}`);
+        return record.outcome === 'pass' ? 0 : 1;
+      }
       const id = SPIKES.find((spike) => spike === args[0]);
       const web = args[1] === '--web';
       if (id === undefined || args.length > (web && id === 'S-08' ? 2 : 1)) {
-        throw new Error(`spike takes one id: ${SPIKES.join(', ')}; S-08 also takes --web`);
+        throw new Error(`spike takes one id: ${SPIKES.join(', ')}, S-21; S-08 also takes --web`);
       }
       if (id === 'S-08' && !web) {
         const record = await runS08(root);
@@ -174,6 +188,22 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       return status;
     },
   },
+  bench: {
+    help: 'runs benchmarks and writes bench-results/<runId>.json [filter: a budget id prefix] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]',
+    run: async (args) => {
+      const { output, status } = await runBench(root, args);
+      for (const line of output) console.log(line);
+      return status;
+    },
+  },
+  'bench:gate': {
+    help: 'the verdict on every budget of budgets.json for the newest result file [--ref] [result file]',
+    run: (args) => {
+      const { output, status } = runGate(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
   'probe:report': {
     help: 'a hardware profile as Markdown, and docs/performance/budgets-restated-M0.md <profile> [--cloud <profile>...] [--out <folder>]',
     run: (args) => {
@@ -182,10 +212,39 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       return Promise.resolve(status);
     },
   },
+  'test-budget': {
+    help: 'the number of tests and their total seconds per layer against tests/budget.json, from the last Vitest report [--slowest: also the 20 slowest tests] [--journeys <report>...: the total seconds of journey runs]',
+    run: (args) => {
+      const { output, status } = runTestBudget(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  mutation: {
+    help: 'mutation testing of domain with Stryker, about 2 minutes: the score per file, the gate on the hot paths and the tests that look redundant',
+    run: (args) => {
+      if (args.length > 0) throw new Error('mutation takes no arguments');
+      const { output, status } = runMutation(root);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  'fixtures:check': {
+    help: 'every committed test fixture is listed in tests/fixtures.lock.json with its hash',
+    run: (args) => {
+      if (args.length > 0) throw new Error('fixtures:check takes no arguments');
+      const { output, status } = runFixturesCheck(root);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
   'ci-times': {
-    help: 'p50 and p95 wall time per tier and per job over the last runs [--runs 10 --branch B --workflow pr.yml --repo O/R --budget 600]',
+    help: 'p50 and p95 wall time per tier and per job over the last runs [--runs 10 --branch B --workflow pr.yml --repo O/R --budget <seconds, default the pull-request tier of tests/budget.json>]',
     run: async (args) => {
-      const options = parseArgs(args, detectDefaults());
+      const options = parseArgs(args, {
+        ...detectDefaults(),
+        budgetSeconds: readTestBudget(root).tiers['pullRequest'] ?? NaN,
+      });
       const { samples, completed } = await collect(defaultFetcher(), options);
       for (const line of render(samples, completed, options)) console.log(line);
       return 0;

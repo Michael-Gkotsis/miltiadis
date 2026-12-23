@@ -1,15 +1,16 @@
 # @miltiadis/tools
-The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and later the benchmark harness.
+The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 
 ## Runs in
 Node 24 and 26 only. Never shipped with the application.
 
 ## Public interface
-- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `probe:report`, `ci-times`.
+- `pnpm tools <command>`: `src/cli.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `probe:report`, `bench` (also `pnpm bench`), `bench:gate` (also `pnpm bench:gate`), `test-budget`, `fixtures:check`, `mutation`, `ci-times`.
 - `src/spikes/`: the spike launcher (`spike`), the spikes that Playwright drives and the suite (`test:spikes`); one writer of the spike report (`electron-spike.ts`).
 - `src/e2e/`: runs Playwright on `packages/app/e2e/` (`test:e2e`), under `xvfb-run` where there is no display.
 - `src/release/`: packaging with electron-builder from a clean staging folder, the fuse table, the build manifest and the checks of a packaged artefact (an unpacked folder or the AppImage).
-- `src/bench/`: `probe:report <profile> [--cloud <profile>...] [--out <folder>]` turns a hardware profile into a Markdown report and writes `docs/performance/budgets-restated-M0.md` (M0 plan 4.9, 5.2). The benchmark harness comes here too.
+- `src/bench/`: `probe:report <profile> [--cloud <profile>...] [--out <folder>]` turns a hardware profile into a Markdown report and writes `docs/performance/budgets-restated-M0.md` (M0 plan 4.9, 5.2). `bench [filter] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]` runs the cases of `registry.ts` and `cases/` and writes `bench-results/<runId>.json`; `bench:gate [--ref] [<result>]` judges it against `budgets.json` and the baselines (M0 plan 4.8, 5.5). Reference runs: `docs/runbooks/reference-machine.md`.
+- `src/tests/`: the test budget (`tests/budget.json`: counts and total seconds per layer, the allowance of the milestone), the fixture lock (`tests/fixtures.lock.json`) and mutation testing of `domain` with Stryker, with its gate on the hot paths (S-21: `pnpm spike S-21`).
 - `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
 - `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
 - `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
@@ -26,6 +27,7 @@ Node 24 and 26 only. Never shipped with the application.
 - The generated token files are current: `pnpm tools tokens --check`.
 - A package holds only the application's own build, and its executable carries the nine fuses of M0 plan 11.2: `pnpm package` fails otherwise, and `pnpm tools release:check-fuses <artefact> [--e2e <artefact>]` reads it back.
 - Comment tags come from one file, `eslint-plugin-local/tags.json`, for TypeScript and Rust.
+- Every case has a budget and every budget a result: `bench` and `bench:gate` fail otherwise. A timing with a limit gates on the reference machine only, and Windows timings never gate.
 
 ## Test
 `pnpm --filter @miltiadis/tools test` (Vitest: the module checks, spikes S-07 and S-20, the token check, the pressable-style check and the glyph coverage of the app's fonts over its locale files; needs `pnpm kernels:build` first), `pnpm tools lint-fixtures`, `pnpm tools docs:check`, `pnpm tools workflow-lint`; the whole set is `pnpm check`.

@@ -1,0 +1,23 @@
+{
+  "$comment": "Every committed test fixture (shared decisions 6.4), checked by `pnpm tools fixtures:check`. `url` is null for a file made in this repository. A frozen fixture changes only with a decision.",
+  "kind": "fixtures-lock",
+  "schemaVersion": 1,
+  "fixtures": [
+    {
+      "path": "crates/kernels-check/vectors/sha256.json",
+      "bytes": 2051,
+      "sha256": "ca952eeba20c87c1584344a60b6861323e8026c7c8b64613091e8a660167f4d1",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/src/main/storage/fixtures/catalogue.v1.db",
+      "bytes": 110592,
+      "sha256": "6b71a094ddff7e5ab05dcb8414710f4fcf15f379b8be1c76b58aef3b78fc7f41",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    }
+  ]
+}

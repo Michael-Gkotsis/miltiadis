@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "ec53e242e956d0eef1980f6d06c18d7496f38dc9",
+  "commit": "651d776e31fb36962967ee0a7aaa87df9376d696",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -345,6 +345,18 @@
         "noPolicyViolation": true
       },
       "note": "the plugin formats with the pinned i18next; the Greek expectations hold (Vitest, Node 24) and the shell formats its messages under the policy (startup journey); no fallback needed"
+    },
+    {
+      "id": "S-21",
+      "title": "Stryker with Vitest 5: a planted mutant survives and is reported with the test that covers it",
+      "outcome": "pass",
+      "measured": {
+        "mutants": 10,
+        "killedAtTestedLimit": true,
+        "plantedSurvivors": 1,
+        "perTestCoverage": true
+      },
+      "note": "the run on domain is `pnpm tools mutation`, which stops at 10 minutes"
     }
   ]
 }
