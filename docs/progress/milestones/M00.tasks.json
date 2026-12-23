@@ -582,8 +582,23 @@
         "M00-StopT21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 3c7d502 and 08ada70 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (79 tests)",
+        "diagnostics.journey passes by mouse and by touch: the dialog opens by key and by a press on the version label, axe and target sizes pass, a quick probe with buffers capped at 512 MiB writes a profile that passes the schema, and the export holds it",
+        "Unit tests: the probe loops give one checksum each and the three published Threefry answers; a crash marker lowers the next cap and one machine keeps one id; the restated budgets equal the plan's 4-core and 6-core columns and the derating factor equals a hand calculation",
+        "release:smoke: ok, READY 895; entry chunk 429,297 of 450,000 bytes",
+        "CI green on 3c7d502, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51199333740"
+      ],
+      "notes": [
+        "Loops, calibration, worker timing and the channel contract written by the orchestrating session on claude-opus-5-6; main, report, dialog and journey by two subagents on claude-sonnet-5-6 at effort high; reviewed by the orchestrating session.",
+        "Plan 4.9 defines the derating factor per loop, but the profile of plan 3.1 holds one figure for the sustained run. An operation of that run is one round of the four loops, about a quarter of the time each, and the factor is taken on the round. A value per loop would need a change of the format: for the owner at stop A.",
+        "No probe.yml: GitHub runs a dispatch only when the workflow file is on the default branch, so it could not run before M0 merges. The quick probe of the diagnostics journey runs on the Linux runner at every push instead; CI prints and uploads its profile, which gives the cloud-VM values.",
+        "The dialog follows the approved drawing with one more row (fuses, plan 8) and a corrected privacy line: the export holds versions, the probe report and the log, and no settings. For the owner at stop A.",
+        "A development build has no build manifest and cannot run the probe. The WebGPU entry is a placeholder until M00-T24; the second and third start stay null until M00-T28.",
+        "probe:report floors the terrain workers at 1 where knee - 2 gives less (plan 5.2 does not say)."
+      ]
     },
     {
       "id": "M00-T23",
