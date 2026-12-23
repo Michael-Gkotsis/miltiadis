@@ -1,3 +1,4 @@
+import type { ReferenceSystemId } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/shared/ui/index.ts';
@@ -18,8 +19,16 @@ export type SwitchedGroup =
   | 'range-rings';
 
 /** The texts of each switch; a key is written out where it is used. */
-function useTexts(): Record<SwitchedGroup, { label: string; description?: string }> {
+function useTexts(
+  system: ReferenceSystemId,
+): Record<SwitchedGroup, { label: string; description?: string }> {
   const { t } = useTranslation('toggle-layers');
+  // The grid's row is called for what it draws.
+  const grids = {
+    'wgs84-mgrs': { label: t('mgrsGrid.label'), description: t('mgrsGrid.description') },
+    'ed50-mgrs': { label: t('ed50Grid.label'), description: t('ed50Grid.description') },
+    'ggrs87-tm87': { label: t('greekGrid.label'), description: t('greekGrid.description') },
+  };
   return {
     imagery: { label: t('imagery.label'), description: t('imagery.description') },
     hillshade: { label: t('hillshade.label'), description: t('hillshade.description') },
@@ -29,16 +38,23 @@ function useTexts(): Record<SwitchedGroup, { label: string; description?: string
     water: { label: t('water.label'), description: t('water.description') },
     buildings: { label: t('buildings.label') },
     labels: { label: t('labels.label'), description: t('labels.description') },
-    'mgrs-grid': { label: t('mgrsGrid.label'), description: t('mgrsGrid.description') },
+    'mgrs-grid': grids[system],
     measure: { label: t('measure.label') },
     'range-rings': { label: t('rangeRings.label') },
   };
 }
 
+interface LayerSwitchProps {
+  readonly layers: LayerStore;
+  readonly group: SwitchedGroup;
+  /** The reference system whose grid the `mgrs-grid` group draws. */
+  readonly system: ReferenceSystemId;
+}
+
 /** The switch of one layer group of the map. */
-export function LayerSwitch({ layers, group }: { layers: LayerStore; group: SwitchedGroup }) {
+export function LayerSwitch({ layers, group, system }: LayerSwitchProps) {
   const { visible } = useSyncExternalStore(layers.store.subscribe, layers.store.getState);
-  const { label, description } = useTexts()[group];
+  const { label, description } = useTexts(system)[group];
   return (
     <Switch
       label={label}

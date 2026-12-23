@@ -7,7 +7,9 @@ and range rings.
 - `model/measure-session.ts`: one store for each map, kept in memory; finished measurements are
   GeoJSON overlays of the groups `measure` and `range-rings`, so a new style has them again.
 - `lib/`: the figures (geodesic length, the grid length when it differs by 0.5 m or more, the bearing
-  from grid, true or magnetic north), their words and the painting of what is being drawn.
+  from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
+  that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
+  so a bearing from grid north agrees with the grid lines on the map.
 - `ui/`: the tool rail, the readout chip, the radii card and the list.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map

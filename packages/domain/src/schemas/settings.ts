@@ -63,6 +63,9 @@ export const SettingSchemas = {
   'map.layers.visible': z
     .partialRecord(z.enum(LAYER_GROUP_IDS), z.boolean())
     .check(z.describe('Which layer groups of the map are shown; a group that is not named is.')),
+  'map.reference.system': z
+    .enum(['wgs84-mgrs', 'ed50-mgrs', 'ggrs87-tm87'])
+    .check(z.describe('The coordinate reference system that positions are read and written in.')),
   'map.mgrs.digits': z
     .union([z.literal(3), z.literal(4), z.literal(5)])
     .check(z.describe('Digits of each half of an MGRS reference on screen: 5 is one metre.')),
@@ -87,6 +90,7 @@ export const SettingDefaults = {
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
   'library.lastPack': null,
   'map.layers.visible': {},
+  'map.reference.system': 'wgs84-mgrs',
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],

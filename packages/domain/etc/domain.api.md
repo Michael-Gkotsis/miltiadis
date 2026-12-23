@@ -122,7 +122,7 @@ export type BuildManifest = z.infer<typeof BuildManifest>;
 export type CatalogueError = DataError;
 export type CompressFn = (state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number) => void;
 export interface CoordError {
-    readonly code: 'coord.syntax' | 'coord.range' | 'coord.zone' | 'coord.grid-mismatch' | MgrsParseError['code'];
+    readonly code: 'coord.syntax' | 'coord.range' | 'coord.zone' | 'coord.grid-mismatch' | 'coord.degrees-datum' | MgrsParseError['code'];
 }
 export interface CoordinateText {
     readonly position: Geodetic;
@@ -387,6 +387,10 @@ export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
 export type GpuProbe = z.infer<typeof GpuProbe>;
 export type GridBearing = Brand<number, 'GridBearing'>;
 export type GridConvergence = Brand<number, 'GridConvergence'>;
+export interface GridLeg {
+    readonly bearing: GridBearing;
+    readonly distanceM: number;
+}
 export interface GridView {
     readonly west: number;
     readonly south: number;
@@ -868,6 +872,7 @@ export declare const SettingDefaults: {
     };
     readonly 'library.lastPack': null;
     readonly 'map.layers.visible': {};
+    readonly 'map.reference.system': 'wgs84-mgrs';
     readonly 'map.mgrs.digits': 5;
     readonly 'map.bearing.reference': 'grid';
     readonly 'map.rings.radiiM': [
@@ -906,6 +911,11 @@ export declare const SettingSchemas: {
         roads: "roads";
         water: "water";
     }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
+    readonly 'map.reference.system': z.ZodMiniEnum<{
+        "ed50-mgrs": "ed50-mgrs";
+        "ggrs87-tm87": "ggrs87-tm87";
+        "wgs84-mgrs": "wgs84-mgrs";
+    }>;
     readonly 'map.mgrs.digits': z.ZodMiniUnion<readonly [
         z.ZodMiniLiteral<3>,
         z.ZodMiniLiteral<4>,
@@ -1029,7 +1039,9 @@ export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
+export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
 export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;

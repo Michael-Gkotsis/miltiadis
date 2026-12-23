@@ -24,7 +24,7 @@ export type { ListProps, ListRowProps } from './list-row/list-row.tsx';
 export { Popover } from './popover/popover.tsx';
 export type { PopoverProps } from './popover/popover.tsx';
 export { RadioGroup } from './radio-group/radio-group.tsx';
-export type { RadioGroupProps } from './radio-group/radio-group.tsx';
+export type { RadioGroupProps, RadioOption } from './radio-group/radio-group.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';
 export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
 export { Switch } from './switch/switch.tsx';

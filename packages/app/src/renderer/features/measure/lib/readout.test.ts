@@ -19,6 +19,7 @@ test(
       t,
       locale: 'en',
       reference,
+      system: 'wgs84-mgrs',
       decimalYear,
     });
     const rows: readonly (readonly [Wording, string, string])[] = [
@@ -38,6 +39,28 @@ test(
     const long = readoutOf(words('true'), 'bearing', [ALPHA, FAR]);
     expect.soft(long?.main).toBe('090° true');
     expect.soft(long?.detail).toMatch(/mils · 3001 m · 3002 m on the grid$/);
+    // With TM87 chosen, grid north and the grid's length are those of TM87, and both say so: here its
+    // grid north lies 1.84 degrees (33 mils) west of that of zone 34, and its scale is below 1.
+    const tm87 = (reference: BearingReference): Wording => ({
+      ...words(reference),
+      system: 'ggrs87-tm87',
+    });
+    expect.soft(readoutOf(tm87('grid'), 'distance', [ALPHA, BRAVO])).toEqual({
+      main: '1000 m · 090° TM87 grid',
+      detail: '1600 mils',
+    });
+    expect
+      .soft(readoutOf(tm87('grid'), 'bearing', [ALPHA, FAR])?.detail)
+      .toMatch(/mils · 3001 m · 3000 m on the TM87 grid$/);
+    expect
+      .soft(readoutOf(tm87('true'), 'distance', [ALPHA, BRAVO])?.main)
+      .toBe('1000 m · 090° true');
+    // Outside the area of TM87 there is no grid to count from, and that is said.
+    const cairo = { latDeg: 30.05, lonDeg: 31.25 };
+    const north = { latDeg: 30.06, lonDeg: 31.25 };
+    expect
+      .soft(readoutOf(tm87('grid'), 'bearing', [cairo, north])?.detail)
+      .toBe('no TM87 grid here');
     const corner = { ...BRAVO, latDeg: 38.0106 };
     const area = readoutOf(words('grid'), 'area', [ALPHA, BRAVO, corner]);
     expect.soft(area?.main).toMatch(/^(\d+ m²|\d+\.\d+ km²)$/);

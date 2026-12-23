@@ -6,6 +6,7 @@ import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { BearingChoice } from './bearing-choice.tsx';
 import { PositionReadout } from './position-readout.tsx';
+import { SystemChoice } from './system-choice.tsx';
 import styles from './status-bar.module.css';
 
 export interface StatusBarProps {
@@ -42,7 +43,10 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, api }) => {
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   return (
     <div className={styles['bar']}>
-      <PositionReadout map={map} settings={settings} />
+      <div className={styles['position']}>
+        <PositionReadout map={map} settings={settings} />
+        <SystemChoice settings={settings} />
+      </div>
       <span>{t('elevation')}</span>
       <span>{t('slope')}</span>
       <Scale map={map} />

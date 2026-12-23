@@ -5,9 +5,9 @@ import type { MeasureSession } from '../model/measure-session.ts';
 
 /** Puts the finished measurements on the map, again when they or their words change. */
 export function useOverlays(session: MeasureSession, words: Wording): void {
-  const { t, locale, reference, decimalYear } = words;
+  const { t, locale, reference, system, decimalYear } = words;
   useEffect(() => {
-    const written: Wording = { t, locale, reference, decimalYear };
+    const written: Wording = { t, locale, reference, system, decimalYear };
     let shown = session.store.getState().committed;
     const write = (): void => {
       session.lines.setData(
@@ -21,5 +21,5 @@ export function useOverlays(session: MeasureSession, words: Wording): void {
       shown = committed;
       write();
     });
-  }, [session, t, locale, reference, decimalYear]);
+  }, [session, t, locale, reference, system, decimalYear]);
 }

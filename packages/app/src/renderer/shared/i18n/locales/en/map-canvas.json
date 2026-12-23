@@ -4,12 +4,16 @@
   "menu": {
     "label": "This place",
     "copy": "Copy MGRS",
+    "copyEd50": "Copy MGRS (ED50)",
+    "copyTm87": "Copy TM87 coordinates",
     "measure": "Measure from here",
     "rings": "Range rings here",
     "centre": "Centre here",
     "copied": "Copied {text}",
+    "copiedWgs84": "Copied {text} · {system}",
     "copyFailed": "The reference could not be copied.",
-    "noReference": "There is no MGRS reference for this place."
+    "noReference": "No MGRS reference here",
+    "outsideArea": "Outside the {system} area"
   },
   "controls": {
     "zoom": "Zoom",

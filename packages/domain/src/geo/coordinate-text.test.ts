@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { parseCoordinateText, type CoordError } from './coordinate-text.ts';
-import { REFERENCE_SYSTEMS, sheetGrid } from './crs.ts';
+import { parseCoordinateText, parseReferenceText, type CoordError } from './coordinate-text.ts';
+import { REFERENCE_SYSTEMS, sheetGrid, type ReferenceSystemId } from './crs.ts';
 import { utmZone } from './utm.ts';
 
 const WGS = REFERENCE_SYSTEMS['wgs84-mgrs'].grid;
@@ -129,6 +129,58 @@ test(
         const read = parseCoordinateText(text, grid);
         expect.soft(read.ok ? read.value : read.error.code, `${text} in ${grid.id}`).toBe(code);
       }
+    }
+  },
+);
+
+test(
+  'typed under the setting, degrees are on WGS 84 whatever system is chosen and name no other datum, ' +
+    'and every other form is that of the chosen system',
+  { tags: ['hot:geo'] },
+  () => {
+    const ids: readonly ReferenceSystemId[] = ['wgs84-mgrs', 'ed50-mgrs', 'ggrs87-tm87'];
+    // Athens; and Cairo, where ED50 and the Greek Grid are not used but degrees still name a place.
+    const degrees = [
+      ['37.9715, 23.7267', 37.9715, 23.7267],
+      ['37°58′17.4″Β 23°43′36.1″Α (WGS 84)', 37.9715, 23 + 2616.1 / 3600],
+      ['WGS84 30.05 31.25', 30.05, 31.25],
+    ] as const;
+    for (const id of ids) {
+      for (const [text, latDeg, lonDeg] of degrees) {
+        const read = parseReferenceText(text, id);
+        const position = read.ok ? read.value.position : { latDeg: NaN, lonDeg: NaN };
+        expect.soft(position.latDeg, `${text} in ${id}`).toBeCloseTo(latDeg, 7);
+        expect.soft(position.lonDeg, `${text} in ${id}`).toBeCloseTo(lonDeg, 7);
+      }
+      for (const text of ['ED50 37.9715, 23.7267', '37.9715, 23.7267 (ΕΓΣΑ87)']) {
+        const read = parseReferenceText(text, id);
+        expect
+          .soft(read.ok ? 'a position' : read.error.code, `${text} in ${id}`)
+          .toBe('coord.degrees-datum');
+      }
+    }
+    // A grid reference and metres are read as `parseCoordinateText` reads them in the chosen system.
+    const rows = [
+      ['34S GH 39573 06343', 'ed50-mgrs'],
+      ['E 475846 N 4202400', 'ggrs87-tm87'],
+      ['34S GH 39511 06160 (WGS 84)', 'ed50-mgrs'],
+      ['ED50 475846 4202400', 'ggrs87-tm87'],
+      ['475846 4202400', 'wgs84-mgrs'],
+      ['somewhere', 'ed50-mgrs'],
+      ['9'.repeat(81), 'wgs84-mgrs'],
+    ] as const;
+    for (const [text, id] of rows) {
+      const inGrid = parseCoordinateText(text, REFERENCE_SYSTEMS[id].grid);
+      const expected = inGrid.ok
+        ? {
+            ok: true,
+            value: {
+              position: inGrid.value.position,
+              uncertaintyM: inGrid.value.uncertaintyM,
+            },
+          }
+        : inGrid;
+      expect.soft(parseReferenceText(text, id), `${text} in ${id}`).toMatchObject(expected);
     }
   },
 );

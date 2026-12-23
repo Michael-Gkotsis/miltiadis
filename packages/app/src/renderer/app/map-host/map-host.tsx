@@ -1,3 +1,4 @@
+import type { Settings } from '@miltiadis/domain';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { PlanPage, type PlanSlots } from '@/pages/plan/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -15,6 +16,7 @@ const SoftwareWarning = lazy(() =>
 
 interface MapHostProps {
   readonly host: Host;
+  readonly settings: Settings;
   readonly onExportDiagnostics: () => void;
   readonly onOpenDiagnostics: () => void;
   /** The parts round the map, for the map as it is now. */
@@ -22,7 +24,7 @@ interface MapHostProps {
 }
 
 export function MapHost(props: MapHostProps) {
-  const { host, onExportDiagnostics, onOpenDiagnostics, workspace } = props;
+  const { host, settings, onExportDiagnostics, onOpenDiagnostics, workspace } = props;
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
@@ -32,6 +34,7 @@ export function MapHost(props: MapHostProps) {
     <ErrorBoundary>
       <PlanPage
         map={map}
+        settings={settings}
         onOpenDiagnostics={onOpenDiagnostics}
         slots={workspace(map)}
         blocker={

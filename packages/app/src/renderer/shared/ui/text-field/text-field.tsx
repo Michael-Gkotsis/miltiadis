@@ -1,6 +1,7 @@
 import { FieldError } from 'react-aria-components/FieldError';
 import { Input } from 'react-aria-components/Input';
 import { Label } from 'react-aria-components/Label';
+import { Text } from 'react-aria-components/Text';
 import { TextField as AriaTextField } from 'react-aria-components/TextField';
 import styles from './text-field.module.css';
 
@@ -10,6 +11,8 @@ export interface TextFieldProps {
   readonly onChange: (value: string) => void;
   /** Why the value cannot be used: shown under the field and read with it. */
   readonly error?: string;
+  /** How the field reads what is typed: shown under it and read with it. */
+  readonly description?: string;
   readonly placeholder?: string;
   /** Only for a field that a press opens, where typing is what comes next. */
   readonly autoFocus?: boolean;
@@ -21,7 +24,8 @@ export interface TextFieldProps {
 const NO_AIDS = { autoComplete: 'off', spellCheck: 'false' } as const;
 
 /** One line of text with its label; `Enter` submits the form it stands in. */
-export function TextField({ label, error, placeholder, isMono, ...props }: TextFieldProps) {
+export function TextField(all: TextFieldProps) {
+  const { label, error, description, placeholder, isMono, ...props } = all;
   return (
     <AriaTextField
       {...props}
@@ -36,6 +40,11 @@ export function TextField({ label, error, placeholder, isMono, ...props }: TextF
         className={`${styles['input'] ?? ''} ${isMono === true ? (styles['mono'] ?? '') : ''}`}
       />
       <FieldError className={styles['error'] ?? ''}>{error}</FieldError>
+      {description !== undefined && (
+        <Text slot="description" className={styles['description'] ?? ''}>
+          {description}
+        </Text>
+      )}
     </AriaTextField>
   );
 }

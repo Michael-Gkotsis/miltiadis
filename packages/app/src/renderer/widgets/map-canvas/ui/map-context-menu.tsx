@@ -2,20 +2,25 @@
  * The menu of a place on the map: a right click, a long press or the context-menu key (M1 plan 8).
  *
  * @remarks
- * Owns: the items of the menu and what each does with the place it was opened at.
+ * Owns: the items of the menu, what each does with the place it was opened at, why "copy" cannot be
+ * used there, and the short notice of what was copied.
  * Does not own: telling the gesture apart (`shared/lib`), the look of the menu (`shared/ui`), the
  * text of a reference (`shared/lib`) or the clipboard (main, over `shared/api`).
  * Runs in: Electron renderer.
  */
-import type { Geodetic } from '@miltiadis/domain';
-import { useEffect, useState } from 'react';
+import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { measureSessionOf } from '@/features/measure/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { positionCopyText } from '@/shared/lib/index.ts';
+import { positionCopyText, positionText } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { ContextMenu, VisuallyHidden } from '@/shared/ui/index.ts';
+import { ContextMenu } from '@/shared/ui/index.ts';
+import styles from './map-context-menu.module.css';
+
+/** How long the notice of a copy stays: long enough to read a reference back. */
+const NOTICE_MS = 5000;
 
 interface Place {
   readonly x: number;
@@ -32,8 +37,22 @@ interface MapContextMenuProps {
 export function MapContextMenu({ map, api }: MapContextMenuProps) {
   const { t } = useTranslation('map-canvas');
   const [settings] = useState(() => mapSettingsOf(api.settings));
+  const { system, digits } = useSyncExternalStore(
+    settings.store.subscribe,
+    settings.store.getState,
+  );
   const [place, setPlace] = useState<Place | null>(null);
-  const [said, setSaid] = useState('');
+  const [notice, setNotice] = useState<{ readonly text: string } | null>(null);
+
+  useEffect(() => {
+    if (notice === null) return undefined;
+    const timer = window.setTimeout(() => {
+      setNotice(null);
+    }, NOTICE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [notice]);
 
   useEffect(
     () =>
@@ -45,22 +64,41 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
     [map],
   );
 
+  const { datum, name } = REFERENCE_SYSTEMS[system];
+
   const copy = async (at: Geodetic): Promise<void> => {
-    const { system, digits } = settings.store.getState();
     const text = positionCopyText(system, at, digits);
-    if (text === null) {
-      setSaid(t('menu.noReference'));
-      return;
-    }
+    if (text === null) return; // the item is disabled where there is nothing to copy
+    // Emptied first, so that the same reference copied again is said again.
+    setNotice(null);
     const written = await api.clipboard.writeText(text);
-    setSaid(written.ok ? t('menu.copied', { text }) : t('menu.copyFailed'));
+    if (!written.ok) setNotice({ text: t('menu.copyFailed') });
+    // Nothing on the clipboard says WGS 84, so the notice does.
+    else if (datum === 'wgs84') setNotice({ text: t('menu.copiedWgs84', { text, system: name }) });
+    else setNotice({ text: t('menu.copied', { text }) });
+  };
+
+  /** "Copy" in the words of the system, disabled with the reason where it has no reference. */
+  const copyItem = (at: Geodetic) => {
+    const labels = {
+      'wgs84-mgrs': t('menu.copy'),
+      'ed50-mgrs': t('menu.copyEd50'),
+      'ggrs87-tm87': t('menu.copyTm87'),
+    };
+    const item = { id: 'copy', label: labels[system], onAction: () => void copy(at) };
+    const shown = positionText(system, at, digits);
+    if (shown.text !== null) return item;
+    const reason = shown.isOutsideArea
+      ? t('menu.outsideArea', { system: name })
+      : t('menu.noReference');
+    return { ...item, description: reason, isDisabled: true };
   };
 
   const items =
     place === null
       ? []
       : [
-          { id: 'copy', label: t('menu.copy'), onAction: () => void copy(place.at) },
+          copyItem(place.at),
           {
             id: 'measure',
             label: t('menu.measure'),
@@ -96,9 +134,9 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
           setPlace(null);
         }}
       />
-      <VisuallyHidden>
-        <span aria-live="polite">{said}</span>
-      </VisuallyHidden>
+      <p className={styles['notice']} role="status">
+        {notice?.text}
+      </p>
     </>
   );
 }

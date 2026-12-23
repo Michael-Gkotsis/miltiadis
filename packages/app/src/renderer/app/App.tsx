@@ -56,6 +56,7 @@ export function App(props: AppProps) {
       <ErrorBoundary onReload={host.retry}>
         <MapHost
           host={host}
+          settings={api.settings}
           onExportDiagnostics={onExportDiagnostics}
           onOpenDiagnostics={diagnostics.open}
           workspace={(map) => workspaceSlots({ map, packs, api })}

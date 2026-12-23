@@ -1,12 +1,13 @@
 /**
- * The MGRS grid on the map: two overlays of the group `mgrs-grid`, drawn again as the view moves
+ * The grid of the reference system on the map (MGRS, or the Greek Grid): two overlays of the group
+ * `mgrs-grid`, drawn again as the view moves
  * (M1 plan 4.8, 5.2).
  *
  * @remarks
- * Owns: the system whose grid is drawn, when the lines are built again and the look of lines and
- * labels.
- * Does not own: the lines (`@miltiadis/domain`), the places of the labels (`../lib/grid-features.ts`)
- * or whether the group is shown (`features/toggle-layers`).
+ * Owns: when the lines are built again, the look of lines and labels, and drawing the grid of the
+ * chosen system as the setting changes.
+ * Does not own: the lines (`@miltiadis/domain`), the places of the labels (`../lib/grid-features.ts`),
+ * the setting (`shared/config`) or whether the group is shown (`features/toggle-layers`).
  * Runs in: Electron renderer. `ui/map-canvas.tsx` loads it with a dynamic import, so that the
  * projections stay out of the entry chunk.
  *
@@ -20,13 +21,12 @@ import {
   type GridView,
   type MgrsGridBuffers,
   type ReferenceSystemId,
+  type Settings,
 } from '@miltiadis/domain';
+import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter, OverlayLayerSpec, ViewState } from '@/shared/map-adapter/index.ts';
 import { COLORS, TYPE } from '@/shared/ui/index.ts';
 import { labelFeatures, lineFeatures } from '../lib/grid-features.ts';
-
-/** The system whose grid is drawn until another is set (M01-T39). */
-const GRID_SYSTEM: ReferenceSystemId = 'wgs84-mgrs';
 
 /** The colours of the map are the same in every theme. */
 const { 'map-grid': INK, 'map-halo': HALO } = COLORS.dark;
@@ -84,12 +84,21 @@ export interface GridController {
   stop(): void;
 }
 
-/** Keeps the grid on `map`, whose size on the screen is that of `surface`. */
+type GridMap = Pick<MapAdapter, 'camera' | 'createGeoJsonOverlay' | 'onMoveEnd'>;
+
+/** The size of the map on the screen, as its element says it. */
+interface Surface {
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+}
+
+/** Keeps the grid of `first` on `map`, whose size on the screen is that of `surface`. */
 export function followGrid(
-  map: Pick<MapAdapter, 'camera' | 'createGeoJsonOverlay' | 'onMoveEnd'>,
-  surface: { readonly clientWidth: number; readonly clientHeight: number },
+  map: GridMap,
+  surface: Surface,
+  first: ReferenceSystemId = 'wgs84-mgrs',
 ): GridController {
-  let system = GRID_SYSTEM;
+  let system = first;
   const lines = map.createGeoJsonOverlay('mgrs-grid-lines', 'mgrs-grid', LINES);
   const labels = map.createGeoJsonOverlay('mgrs-grid-labels', 'mgrs-grid', LABELS);
   const grid: MgrsGridBuffers = {
@@ -97,17 +106,19 @@ export function followGrid(
     lineStart: new Uint32Array(0),
     labels: [],
   };
-  let built: { readonly view: GridView; readonly spacingM: number } | null = null;
+  // `askedM` is the spacing that the view asked for; a datum's area may leave none of it (`spacingM` 0).
+  let built: {
+    readonly view: GridView;
+    readonly askedM: number;
+    readonly spacingM: number;
+  } | null = null;
 
   const draw = (view: ViewState): void => {
     const around = padded(view);
-    const isKept =
-      built !== null &&
-      covers(built.view, view) &&
-      gridSpacingM(around, view.zoom) === built.spacingM;
-    if (!isKept) {
+    const askedM = gridSpacingM(around, view.zoom);
+    if (built === null || !covers(built.view, view) || built.askedM !== askedM) {
       const counts = referenceGridLines(system, around, view.zoom, grid);
-      built = { view: around, spacingM: counts.levelM };
+      built = { view: around, askedM, spacingM: counts.levelM };
       lines.setData(lineFeatures(grid, counts.lines, counts.levelM));
     }
     const screen = {
@@ -116,13 +127,14 @@ export function followGrid(
       metresPerPixel: view.metresPerPixel,
       camera: map.camera,
     };
-    labels.setData(labelFeatures(system, grid, built?.spacingM ?? 0, screen));
+    labels.setData(labelFeatures(system, grid, built.spacingM, screen));
   };
 
   const stopMoves = map.onMoveEnd(draw);
   draw(map.camera.view());
   return {
     setSystem(next) {
+      if (next === system) return;
       system = next;
       built = null;
       draw(map.camera.view());
@@ -131,6 +143,25 @@ export function followGrid(
       stopMoves();
       lines.remove();
       labels.remove();
+    },
+  };
+}
+
+/** As `followGrid`, with the grid of the coordinate reference setting, as it is and as it changes. */
+export function followChosenGrid(
+  map: GridMap,
+  surface: Surface,
+  settings: Settings,
+): Pick<GridController, 'stop'> {
+  const { store } = mapSettingsOf(settings);
+  const grid = followGrid(map, surface, store.getState().system);
+  const stopSetting = store.subscribe(({ system }) => {
+    grid.setSystem(system);
+  });
+  return {
+    stop() {
+      stopSetting();
+      grid.stop();
     },
   };
 }

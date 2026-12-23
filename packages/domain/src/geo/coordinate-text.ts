@@ -3,14 +3,16 @@
  * (M1 plan 4.13, 7.6).
  *
  * @remarks
- * Owns: `parseCoordinateText`, the forms it accepts and the rules for commas, letters and names.
+ * Owns: `parseCoordinateText` and `parseReferenceText`, the forms they accept and the rules for commas,
+ * letters and names.
  * Does not own: the MGRS rules (`mgrs.ts`); the grids and the names of the systems (`crs.ts`); the wording
  * of an error for people.
  * Runs in: every runtime. No DOM, no Node imports.
  *
- * INVARIANT: a text is read on the datum of the grid and on no other, degrees too. A text that names
- * another datum or lies in another zone is an error and never a position some hundred metres off; the go-to
- * field and the control points of a sheet rely on it. Where a text has two meanings it is refused.
+ * INVARIANT: a text is read on one datum, known from the call: that of the grid, but in
+ * `parseReferenceText` typed degrees are on WGS 84. A text that names another datum or lies in another zone
+ * is an error and never a position some hundred metres off; the go-to field and the control points of a
+ * sheet rely on it. Where a text has two meanings it is refused.
  *
  * DETERMINISM: the numbers are read by `Number`, whose rounding the language fixes; the rest is that of
  * `crs.ts`. Test: `geo.golden.test.ts`.
@@ -22,7 +24,10 @@ import {
   GRID_DEFINITIONS,
   gridFromDegrees,
   gridFromGeodetic,
+  REFERENCE_SYSTEMS,
+  sheetGrid,
   type GridDefinition,
+  type ReferenceSystemId,
   type SheetGrid,
 } from './crs.ts';
 import { datumFromWgs84, wgs84FromDatum, type DatumId } from './datum.ts';
@@ -36,11 +41,17 @@ import { BAND_LETTERS, bandLetterOf, centralMeridianOf, utmZone, type UtmZone } 
  * position has or that lie where the datum is not used, `coord.zone` for a zone that is missing, that does
  * not exist or whose band letter does not fit, `coord.grid-mismatch` for a text of another datum, of another
  * zone or in a form that the grid does not have. A text in the form of MGRS gives the codes of `parseMgrs`.
+ * `coord.degrees-datum` is that of `parseReferenceText` for degrees that name a datum other than WGS 84.
  */
 export interface CoordError {
   /** The stable code. */
   readonly code:
-    'coord.syntax' | 'coord.range' | 'coord.zone' | 'coord.grid-mismatch' | MgrsParseError['code'];
+    | 'coord.syntax'
+    | 'coord.range'
+    | 'coord.zone'
+    | 'coord.grid-mismatch'
+    | 'coord.degrees-datum'
+    | MgrsParseError['code'];
 }
 
 /** A text that was read. */
@@ -190,6 +201,10 @@ function fromMetres(grid: SheetGrid, definition: GridDefinition, point: Metres):
   }
   return ok({ position, grid: [scratch[0] ?? 0, scratch[1] ?? 0], uncertaintyM });
 }
+
+/** Whether tokens that are no MGRS reference are coordinates in metres: no angle is so large. */
+const areMetres = (tokens: readonly string[]): boolean =>
+  tokens.some((token) => isNumber(token) && abs(Number(token)) > LARGEST_ANGLE);
 
 /** Reads a text in the form of MGRS. */
 function readMgrs(grid: SheetGrid, definition: GridDefinition, body: string): Answer {
@@ -396,7 +411,8 @@ function readDegrees(
  * Letters are N, S, E, W or the Greek Β, Ν, Α, Δ. The name of a system may stand before the text or in
  * brackets after it; the name of another datum gives `coord.grid-mismatch`.
  *
- * For the coordinate reference setting pass `REFERENCE_SYSTEMS[id].grid`.
+ * Degrees are degrees on the datum of the grid, as the margin of a map sheet prints them. For what a person
+ * types into the application under the coordinate reference setting use `parseReferenceText`.
  *
  * DETERMINISM: see the module header.
  */
@@ -408,6 +424,35 @@ export function parseCoordinateText(text: string, grid: SheetGrid): Answer {
   if (MGRS_START.test(body)) return readMgrs(grid, definition, body);
   const tokens = tokensOf(body);
   if (tokens === undefined) return fail('coord.syntax');
-  const isMetres = tokens.some((token) => isNumber(token) && abs(Number(token)) > LARGEST_ANGLE);
-  return isMetres ? readMetres(grid, definition, tokens) : readDegrees(grid, definition, tokens);
+  return areMetres(tokens)
+    ? readMetres(grid, definition, tokens)
+    : readDegrees(grid, definition, tokens);
+}
+
+/**
+ * Reads a position that a person typed while the coordinate reference setting is `system`.
+ *
+ * @remarks
+ * A grid reference or coordinates in metres are those of the system, in the forms of `parseCoordinateText`.
+ * Latitude and longitude are read on WGS 84 whatever the system is, because phones and GPS units give
+ * WGS 84; they may name WGS 84 and no other datum. So they are a position anywhere, also outside the area
+ * of the system.
+ *
+ * DETERMINISM: see the module header.
+ *
+ * @returns `coord.degrees-datum` for degrees with the name of another datum; else as `parseCoordinateText`.
+ */
+export function parseReferenceText(
+  text: string,
+  system: ReferenceSystemId,
+): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError> {
+  const { grid } = REFERENCE_SYSTEMS[system];
+  if (text.length > MAX_TEXT_LENGTH) return fail('coord.syntax');
+  const { body, named } = withoutName(text);
+  const tokens = MGRS_START.test(body) ? undefined : tokensOf(body);
+  if (tokens === undefined || !tokens.some(isNumber) || areMetres(tokens)) {
+    return parseCoordinateText(text, grid);
+  }
+  if (named !== null && named !== 'wgs84') return fail('coord.degrees-datum');
+  return parseCoordinateText(body, sheetGrid('wgs84-geo'));
 }

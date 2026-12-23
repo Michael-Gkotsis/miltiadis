@@ -19,7 +19,8 @@ The application settings: one key each, with a typed value. They are stored in t
 | `window.bounds` | `{ x, y, width, height, maximised }`, integers, `width` at least 800 and `height` at least 600 | `{ x: 0, y: 0, width: 1440, height: 900, maximised: true }` |
 | `library.lastPack` | `null`, or `{ uid, contentHash }` of the pack to open at the next start: the pack opened last (M1) | `null` |
 | `map.layers.visible` | object of booleans by layer group: `imagery`, `landcover`, `water`, `hillshade`, `contours`, `roads`, `buildings`, `labels`, `mgrs-grid`, `measure`, `range-rings`; a group that is not named is shown (M1) | `{}` |
-| `map.mgrs.digits` | `3`, `4` or `5`: digits of each half of an MGRS reference under the pointer, in "Copy MGRS" and in the centre reading; `5` is one metre (M1) | `5` |
+| `map.reference.system` | `wgs84-mgrs`, `ed50-mgrs` or `ggrs87-tm87`: the coordinate reference system of the pointer readout, go-to, "copy", the grid lines and grid bearings (M1) | `wgs84-mgrs` |
+| `map.mgrs.digits` | `3`, `4` or `5`: digits of each half of an MGRS reference under the pointer, in "Copy MGRS" and in the centre reading, and how coarse TM87 coordinates are rounded; `5` is one metre (M1) | `5` |
 | `map.bearing.reference` | `grid`, `true` or `magnetic`: the north that bearings are counted from (M1) | `grid` |
 | `map.rings.radiiM` | up to 8 whole numbers from 1 to 100000: the radii in metres of the range rings that are put on the map (M1) | `[300, 600]` |
 

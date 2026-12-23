@@ -37,6 +37,25 @@
     cursor: pointer;
   }
 
+  /* The reference and the name of its system, which is a button of its own. */
+  .position {
+    display: flex;
+    flex-shrink: 0;
+    align-self: stretch;
+    gap: var(--space-2);
+  }
+
+  /* It opens upwards. */
+  .chevron {
+    width: var(--space-12);
+    height: var(--space-12);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   /* As high as the row, so that the text is centred in it. */
   .face {
     display: flex;
@@ -63,6 +82,12 @@
     font-size: var(--type-mono-font-size);
     /* A reference does not move its neighbours as its digits change. */
     min-width: 18ch;
+  }
+
+  /* Why there is no reference here: words, not figures. */
+  .reference[data-words] {
+    font-family: inherit;
+    font-size: inherit;
   }
 
   .offline {

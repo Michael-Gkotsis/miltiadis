@@ -98,11 +98,11 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
   const main = useRef<HTMLSpanElement>(null);
   const detail = useRef<HTMLSpanElement>(null);
   const said = useRef<HTMLSpanElement>(null);
-  const { locale, reference, decimalYear } = words;
+  const { locale, reference, system, decimalYear } = words;
   const { t: measureT } = words;
 
   useEffect(() => {
-    const written: Wording = { t: measureT, locale, reference, decimalYear };
+    const written: Wording = { t: measureT, locale, reference, system, decimalYear };
     let sayingAt = 0;
     let saying: number | undefined;
     const say = (text: string): void => {
@@ -166,7 +166,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       window.clearTimeout(saying);
       map.live.clear();
     };
-  }, [map, session, settings, measureT, locale, reference, decimalYear, subject]);
+  }, [map, session, settings, measureT, locale, reference, system, decimalYear, subject]);
 
   const [subjectKind = '', subjectId] = subject.split(' ');
   return (

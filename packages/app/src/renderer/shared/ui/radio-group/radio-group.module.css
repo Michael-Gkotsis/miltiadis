@@ -24,6 +24,22 @@
     cursor: pointer;
   }
 
+  .name {
+    display: block;
+  }
+
+  .description {
+    display: block;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  /* Rows with a second line stand a little apart. */
+  .row:has(.description) {
+    padding: var(--space-6) 0;
+  }
+
   .dot {
     flex-shrink: 0;
     width: var(--space-14);

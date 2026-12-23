@@ -23,13 +23,20 @@
 
   .item {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
     min-width: var(--size-target-min);
     min-height: var(--size-control);
     padding: 0 var(--space-10);
     border-radius: var(--radius-menu-item);
     cursor: pointer;
     outline: none;
+  }
+
+  .description {
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
   }
 
   /* React Aria focuses the row under a mouse and the row the arrow keys reach. */

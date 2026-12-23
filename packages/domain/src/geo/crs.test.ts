@@ -1,6 +1,7 @@
 import { expect, inject, test } from 'vitest';
 import { abs } from '../det-math/exact.ts';
 import { seededInts } from '../testing/seeded-ints.ts';
+import { bearingToMils, gridBearing, gridConvergenceAt, referenceGridLeg } from './bearing.ts';
 import { parseCoordinateText } from './coordinate-text.ts';
 import {
   geodeticFromGrid,
@@ -101,5 +102,48 @@ test(
       'geo.out-of-area',
     ]);
     expect(texts(NaN, 23, 5)).toEqual(['geo.range', 'geo.range', 'geo.range']);
+  },
+);
+
+test(
+  'the grid of a system gives its own grid north and length: TM87 lies the convergence of zone 34 ' +
+    'from UTM near 24 degrees, across the equator a line keeps its length, and there is none outside',
+  { tags: ['hot:geo'] },
+  () => {
+    // Landmarks alpha and bravo of the fixture pack: 1000 m apart, due east of each other.
+    const alpha = { latDeg: 38.00165228, lonDeg: 23.99349318 };
+    const bravo = { latDeg: 38.00165173, lonDeg: 24.00487875 };
+    const leg = (id: ReferenceSystemId) => {
+      const found = referenceGridLeg(id, alpha, bravo);
+      if (!found.ok) throw new Error(found.error.code);
+      return found.value;
+    };
+    // The same bits as the bearing on the grid of WGS 84.
+    expect(leg('wgs84-mgrs').bearing).toEqual(
+      (gridBearing(alpha, bravo) as { value: number }).value,
+    );
+    // Grid north of zone 34 lies 1.84 degrees (33 mils) east of true north, that of TM87 on it.
+    const convergence = gridConvergenceAt(alpha);
+    expect(convergence.ok ? (convergence.value * 360) / 4_294_967_296 : NaN).toBeCloseTo(1.844, 3);
+    expect(
+      [leg('wgs84-mgrs'), leg('ed50-mgrs'), leg('ggrs87-tm87')].map((l) =>
+        bearingToMils(l.bearing),
+      ),
+    ).toEqual([1567, 1567, 1600]);
+    // The scale at 3 degrees from a central meridian is above 1, on it 0.9996.
+    expect(leg('wgs84-mgrs').distanceM).toBeCloseTo(1000.45, 1);
+    expect(leg('ggrs87-tm87').distanceM).toBeCloseTo(999.6, 1);
+    // Northings count from the equator: a false northing would add 10,000 km to this line.
+    const across = referenceGridLeg(
+      'wgs84-mgrs',
+      { latDeg: -0.005, lonDeg: 21 },
+      { latDeg: 0.005, lonDeg: 21 },
+    );
+    expect(across.ok ? across.value.distanceM : NaN).toBeCloseTo(1105.3, 0);
+    const cairo = { latDeg: 30.05, lonDeg: 31.25 };
+    expect(referenceGridLeg('ggrs87-tm87', alpha, cairo)).toEqual({
+      ok: false,
+      error: { code: 'geo.out-of-area' },
+    });
   },
 );

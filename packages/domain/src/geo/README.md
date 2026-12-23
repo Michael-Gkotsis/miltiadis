@@ -29,7 +29,8 @@ Everything in the application is on WGS 84. ED50 and GGRS87 exist only in the te
 - The rectangles of the last column are wider than the areas of EPSG: they take in Gavdos, Kastellorizo and the sea, and with them places in countries that EPSG does not name. Outside them the answer is `geo.out-of-area`.
 - The zone and band of a reference follow from the degrees of its own datum, so on ED50 zones 34 and 35 meet about 55 m west of the 24th meridian of WGS 84.
 - Coordinates of the Greek Grid are rounded to the nearest metre, not truncated: they are a point and not the name of a cell.
-- Typed degrees are degrees on the datum of the chosen system.
+- What a person types under the coordinate reference setting is read by `parseReferenceText`: latitude and longitude are on WGS 84 whatever the system is, because phones and GPS units give WGS 84, and may name no other datum. `parseCoordinateText` reads degrees on the datum of the grid it is given, as the margin of a map sheet prints them.
+- The system of the setting also sets the grid of a grid bearing and of a distance on the grid (`referenceGridLeg`). Grid north of the Greek Grid lies up to some degrees from that of UTM: near 24 E, 38 N it is 1.84 degrees (33 mils) west of grid north of zone 34.
 
 ## Files
 | File | Holds |
@@ -39,12 +40,12 @@ Everything in the application is on WGS 84. ED50 and GGRS87 exist only in the te
 | `datum.ts` | ED50 and GGRS87: their transformations to WGS 84, accuracies and areas |
 | `transverse-mercator.ts` | Forward and inverse projection with convergence and point scale, for UTM and the Greek Grid |
 | `crs.ts` | The grids of map sheets, the systems of the coordinate reference setting, and a position as text |
-| `coordinate-text.ts` | Reading typed MGRS, easting and northing, and degrees |
+| `coordinate-text.ts` | Reading typed MGRS, easting and northing, and degrees, for a map sheet or under the setting |
 | `utm.ts` | Zones with the exceptions of Norway and Svalbard, bands, UTM coordinates |
 | `mgrs.ts` | References: format and parse |
 | `geodesic.ts` | Length and direction of the shortest line, and the end of a line |
 | `area.ts` | Area and perimeter of a polygon, and whether it crosses itself |
-| `bearing.ts` | The bearing brands, their conversions, whole degrees and mils |
+| `bearing.ts` | The bearing brands, their conversions, the bearing and length of a line on a grid, whole degrees and mils |
 | `magnetic/` | The magnetic declination by the World Magnetic Model 2025, and its coefficients |
 | `pack-frame.ts` | The frame of a terrain pack: grid millimetres, the box in degrees, the convergence plane and the scale error |
 | `mgrs-grid.ts` | The lines and labels of the grid of a system over a map view |

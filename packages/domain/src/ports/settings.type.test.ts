@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
 import type { Result } from '../core/result.ts';
+import type { ReferenceSystemId } from '../geo/crs.ts';
 import type { Settings, SettingsError } from './settings.ts';
 import type { LayerGroupId, SettingKey, SettingValue } from '../schemas/settings.ts';
 
@@ -20,6 +21,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
   expectTypeOf<SettingValue<'map.layers.visible'>>().toEqualTypeOf<
     Partial<Record<LayerGroupId, boolean>>
   >();
+  expectTypeOf<SettingValue<'map.reference.system'>>().toEqualTypeOf<ReferenceSystemId>();
   expectTypeOf<SettingValue<'map.mgrs.digits'>>().toEqualTypeOf<3 | 4 | 5>();
   expectTypeOf<SettingValue<'map.bearing.reference'>>().toEqualTypeOf<
     'grid' | 'true' | 'magnetic'
@@ -31,6 +33,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'window.bounds'
     | 'library.lastPack'
     | 'map.layers.visible'
+    | 'map.reference.system'
     | 'map.mgrs.digits'
     | 'map.bearing.reference'
     | 'map.rings.radiiM'

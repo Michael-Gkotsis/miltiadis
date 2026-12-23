@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the length of a line of points on the ellipsoid and on the grid, the bearing of a leg from
- * the chosen north and the decimal year that the magnetic model is asked for.
+ * the chosen north and the decimal year that the magnetic model is asked for. The grid is that of the
+ * chosen reference system (`referenceGridLeg`), so grid north follows the setting.
  * Does not own: the geodesy (`@miltiadis/domain`) or the words of a readout (`readout.ts`).
  * Runs in: Electron renderer.
  */
@@ -11,11 +12,11 @@ import {
   bearingToMils,
   bearingToWholeDegrees,
   geodesicInverse,
-  gridBearing,
   magneticFromTrue,
-  utmFromGeodetic,
+  referenceGridLeg,
   wmmDeclination,
   type Geodetic,
+  type ReferenceSystemId,
 } from '@miltiadis/domain';
 import type { BearingReference } from '@/shared/config/index.ts';
 
@@ -29,20 +30,8 @@ export interface Distance {
   readonly gridM: number | null;
 }
 
-/** The straight line on the grid, in the zone of where it starts. */
-function acrossGrid(a: Geodetic, b: Geodetic): number | null {
-  const from = utmFromGeodetic(a);
-  if (!from.ok) return null;
-  const to = utmFromGeodetic(b, from.value.zone);
-  if (!to.ok) return null;
-  return Math.hypot(
-    to.value.eastingM - from.value.eastingM,
-    to.value.northingM - from.value.northingM,
-  );
-}
-
-/** The length of the legs from each point to the next. */
-export function distanceOf(points: readonly Geodetic[]): Distance {
+/** The length of the legs from each point to the next; `system` says whose grid. */
+export function distanceOf(points: readonly Geodetic[], system: ReferenceSystemId): Distance {
   let geodesicM = 0;
   let gridM: number | null = 0;
   let a: Geodetic | undefined;
@@ -50,8 +39,8 @@ export function distanceOf(points: readonly Geodetic[]): Distance {
     if (a !== undefined) {
       const line = geodesicInverse(a, b);
       if (line.ok) geodesicM += line.value.distanceM;
-      const leg = acrossGrid(a, b);
-      gridM = gridM === null || leg === null ? null : gridM + leg;
+      const leg = referenceGridLeg(system, a, b);
+      gridM = gridM === null || !leg.ok ? null : gridM + leg.value.distanceM;
     }
     a = b;
   }
@@ -75,11 +64,15 @@ export function decimalYearOf(date: Date): number {
   return year + (date.getTime() - start) / (Date.UTC(year + 1, 0, 1) - start);
 }
 
-/** The bearing of the leg from `a` to `b`, from the north of `reference`; `null` where it has none. */
+/**
+ * The bearing of the leg from `a` to `b`, from the north of `reference`; `null` where it has none. Grid
+ * north is that of `system`.
+ */
 export function bearingOf(
   a: Geodetic,
   b: Geodetic,
   reference: BearingReference,
+  system: ReferenceSystemId,
   decimalYear: number,
 ): Bearing | null {
   const line = geodesicInverse(a, b);
@@ -87,9 +80,9 @@ export function bearingOf(
   let value: Parameters<typeof bearingToMils>[0] = line.value.initial;
   let isOutOfDate = false;
   if (reference === 'grid') {
-    const onGrid = gridBearing(a, b);
+    const onGrid = referenceGridLeg(system, a, b);
     if (!onGrid.ok) return null;
-    value = onGrid.value;
+    value = onGrid.value.bearing;
   } else if (reference === 'magnetic') {
     const { declination, outsideValidity } = wmmDeclination(a, 0, decimalYear);
     value = magneticFromTrue(line.value.initial, declination);

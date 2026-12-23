@@ -3,8 +3,8 @@
  *
  * @remarks
  * Owns: the brands `GridBearing`, `TrueBearing`, `MagneticBearing`, `GridConvergence` and `Declination`
- * with every cast to them, their conversions, the bearing between two points of the grid, and the whole
- * degrees and mils of a readout.
+ * with every cast to them, their conversions, the bearing between two points of a grid (that of UTM, or of
+ * a reference system), and the whole degrees and mils of a readout.
  * Does not own: the true bearing of a line (`geodesic.ts`); the magnetic model that gives a declination;
  * the word that says which north a number counts from (the interface).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -21,12 +21,17 @@ import type { Brand } from '../core/brand.ts';
 import { InvariantError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
 import { atan2 } from '../det-math/atan.ts';
-import { floor, round } from '../det-math/exact.ts';
+import { floor, round, sqrt } from '../det-math/exact.ts';
+import { GRID_DEFINITIONS, REFERENCE_SYSTEMS, type ReferenceSystemId } from './crs.ts';
+import { datumFromWgs84 } from './datum.ts';
 import type { Geodetic, GeoError } from './geodetic.ts';
-import { GeoStatus, tmForward } from './transverse-mercator.ts';
+import { GeoStatus, tmForward, UTM_WGS84, type TmGrid } from './transverse-mercator.ts';
 import { centralMeridianOf, utmZoneOf, type UtmZone } from './utm.ts';
 
-/** A bearing from grid north of the true zone of the point it starts from. */
+/**
+ * A bearing from grid north: of the true zone of the point it starts from, or of the single zone of the
+ * Greek Grid.
+ */
 export type GridBearing = Brand<number, 'GridBearing'>;
 
 /** A bearing from true north. */
@@ -98,6 +103,49 @@ export const magneticFromTrue = (b: TrueBearing, d: Declination): MagneticBearin
 export const trueFromMagnetic = (b: MagneticBearing, d: Declination): TrueBearing =>
   ((b + d) >>> 0) as TrueBearing;
 
+/** UNITS: [0] latitude and [1] longitude on the datum of a grid, degrees. */
+const onDatum = new Float64Array(2);
+
+/** A straight line on a grid: its bearing from grid north and its length. */
+export interface GridLeg {
+  readonly bearing: GridBearing;
+  /** Metres on the grid, which differ from metres on the ground by the point scale. */
+  readonly distanceM: number;
+}
+
+/**
+ * The line from `a` to `b`, both in degrees on the datum of `tm`, on the grid with the central meridian
+ * `lon0Deg`, or in the true zone of `a` when it is null. Northings count from the equator, so that a line
+ * across it has its true length.
+ */
+function legOn(
+  tm: TmGrid,
+  lon0Deg: number | null,
+  a: Geodetic,
+  b: Geodetic,
+): Result<GridLeg, GeoError> {
+  let meridian = lon0Deg;
+  if (meridian === null) {
+    const zone = utmZoneOf(a);
+    if (!zone.ok) return zone;
+    meridian = centralMeridianOf(zone.value);
+  }
+  // A position lies in reach of its own zone, so only a grid with one meridian can refuse the first.
+  const first = tmForward(meridian, false, a.latDeg, a.lonDeg, from, tm);
+  const status =
+    first === GeoStatus.Ok ? tmForward(meridian, false, b.latDeg, b.lonDeg, to, tm) : first;
+  if (status !== GeoStatus.Ok) {
+    return err({ code: status === GeoStatus.Range ? 'geo.range' : 'geo.out-of-zone' });
+  }
+  // SAFETY: both arrays have four elements, so `?? 0` never applies.
+  const east = (to[0] ?? 0) - (from[0] ?? 0);
+  const north = (to[1] ?? 0) - (from[1] ?? 0);
+  return ok({
+    bearing: (round(atan2(east, north) * UNITS_PER_RADIAN) >>> 0) as GridBearing,
+    distanceM: sqrt(east * east + north * north),
+  });
+}
+
 /**
  * The grid bearing of the straight line on the map from `a` to `b`, in the true zone of `a`.
  *
@@ -111,18 +159,38 @@ export const trueFromMagnetic = (b: MagneticBearing, d: Declination): TrueBearin
  *   `geo.out-of-zone` when `b` lies more than 6 degrees from the central meridian of the zone.
  */
 export function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError> {
-  const zone = utmZoneOf(a);
-  if (!zone.ok) return zone;
-  const lon0Deg = centralMeridianOf(zone.value);
-  tmForward(lon0Deg, false, a.latDeg, a.lonDeg, from); // a position lies in reach of its own zone
-  const status = tmForward(lon0Deg, false, b.latDeg, b.lonDeg, to);
-  if (status !== GeoStatus.Ok) {
-    return err({ code: status === GeoStatus.Range ? 'geo.range' : 'geo.out-of-zone' });
+  const leg = legOn(UTM_WGS84, null, a, b);
+  return leg.ok ? ok(leg.value.bearing) : leg;
+}
+
+/**
+ * The straight line from `a` to `b` on the grid of a reference system: UTM on WGS 84 or ED50 in the true
+ * zone of `a`, or the Greek Grid. Grid north of the Greek Grid and of UTM differ by up to some degrees.
+ *
+ * DETERMINISM: see the module header.
+ *
+ * @param system - Whose projection, zone and datum the grid has.
+ * @param a - The start, on WGS 84.
+ * @param b - The end, on WGS 84.
+ * @returns `geo.out-of-area` where the datum of the system is not used; the others as `gridBearing`.
+ */
+export function referenceGridLeg(
+  system: ReferenceSystemId,
+  a: Geodetic,
+  b: Geodetic,
+): Result<GridLeg, GeoError> {
+  const { datum, tm, lon0Deg } = GRID_DEFINITIONS[REFERENCE_SYSTEMS[system].grid.id];
+  const ends: Geodetic[] = [];
+  for (const p of [a, b]) {
+    const status = datumFromWgs84(datum, p.latDeg, p.lonDeg, onDatum);
+    if (status !== GeoStatus.Ok) {
+      return err({ code: status === GeoStatus.Range ? 'geo.range' : 'geo.out-of-area' });
+    }
+    // SAFETY: `onDatum` has two elements, so `?? 0` never applies.
+    ends.push({ latDeg: onDatum[0] ?? 0, lonDeg: onDatum[1] ?? 0 });
   }
-  // SAFETY: both arrays have four elements, so `?? 0` never applies.
-  const east = (to[0] ?? 0) - (from[0] ?? 0);
-  const north = (to[1] ?? 0) - (from[1] ?? 0);
-  return ok((round(atan2(east, north) * UNITS_PER_RADIAN) >>> 0) as GridBearing);
+  const [own = a, other = b] = ends;
+  return legOn(tm ?? UTM_WGS84, lon0Deg, own, other);
 }
 
 /**

@@ -1,6 +1,7 @@
+import { createMemorySettings } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import type { OverlayData, OverlayFeature, ViewState } from '@/shared/map-adapter/index.ts';
-import { followGrid } from './mgrs-grid-controller.ts';
+import { followChosenGrid, followGrid } from './mgrs-grid-controller.ts';
 
 const SIZE = { clientWidth: 1000, clientHeight: 800 };
 
@@ -137,5 +138,52 @@ test(
     grid.stop();
     expect.soft(fake.data.size).toBe(0);
     expect.soft(fake.listeners.size).toBe(0);
+  },
+);
+
+test(
+  'the grid is that of the stored reference system and follows its change: the Greek Grid without ' +
+    'zones or squares, ED50 with the zones of its own meridian, and nothing outside its area',
+  { tags: ['hot:view'] },
+  async () => {
+    const settings = createMemorySettings({ 'map.reference.system': 'ggrs87-tm87' });
+    const fake = fakeMap(around(24, 0.01, 14, 3));
+    // A change of a setting is read before the grid draws it.
+    const read = (): Promise<unknown> => new Promise((done) => setTimeout(done));
+    const grid = followChosenGrid(fake.map, SIZE, settings);
+    await read();
+    const values = (): string[] => fake.labels().map((label) => label.text);
+    /** The lines that run from west of `from` to east of `to`. */
+    const crossing = (from: number, to = from): number =>
+      fake.lines().filter((line) => {
+        const lons = line.map(([x]) => x);
+        return Math.min(...lons) < from && Math.max(...lons) > to;
+      }).length;
+
+    // Kilometres of TM87, whose one zone goes on past 24 degrees east.
+    expect.soft(values().length).toBeGreaterThan(3);
+    expect.soft(values().filter((text) => !/^\d{3,4}$/.test(text))).toEqual([]);
+    expect.soft(crossing(24)).toBeGreaterThan(0);
+
+    // ED50's zones 34 and 35 meet on its own 24th meridian, some 55 m west of that of WGS 84.
+    await settings.set('map.reference.system', 'ed50-mgrs');
+    await read();
+    const ends = fake.lines().map((line) => line.at(-1)?.[0] ?? 0);
+    expect.soft(ends.filter((lon) => lon > 23.9992 && lon < 23.9995).length).toBeGreaterThan(0);
+    expect.soft(crossing(23.9992, 23.9995)).toBe(0);
+    expect.soft(values().filter((text) => text.startsWith('3')).length).toBeGreaterThan(1);
+    expect.soft(values()).toEqual(expect.arrayContaining(['34S GH', '35S KC']));
+
+    // Cairo: ED50 is not used there, so there is no grid; WGS 84 has one.
+    fake.move({ ...around(31.25, 0.01, 14, 3), south: 30.04, north: 30.06 });
+    expect.soft([fake.lines().length, fake.labels().length]).toEqual([0, 0]);
+    await settings.set('map.reference.system', 'wgs84-mgrs');
+    await read();
+    expect.soft(fake.lines().length).toBeGreaterThan(0);
+
+    grid.stop();
+    await settings.set('map.reference.system', 'ggrs87-tm87');
+    await read();
+    expect.soft(fake.data.size).toBe(0);
   },
 );

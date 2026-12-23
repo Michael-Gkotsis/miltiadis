@@ -1,11 +1,14 @@
 import { useRef } from 'react';
 import { Menu, MenuItem } from 'react-aria-components/Menu';
 import { Popover } from 'react-aria-components/Popover';
+import { Text } from 'react-aria-components/Text';
 import styles from './context-menu.module.css';
 
 export interface ContextMenuItem {
   readonly id: string;
   readonly label: string;
+  /** A line under the label, such as why the item is disabled. */
+  readonly description?: string;
   readonly isDisabled?: boolean;
   readonly onAction: () => void;
 }
@@ -58,11 +61,17 @@ export function ContextMenu({ at, label, items, onClose }: ContextMenuProps) {
           <MenuItem
             key={item.id}
             id={item.id}
+            textValue={item.label}
             isDisabled={item.isDisabled ?? false}
             onAction={item.onAction}
             className={styles['item'] ?? ''}
           >
-            {item.label}
+            <Text slot="label">{item.label}</Text>
+            {item.description !== undefined && (
+              <Text slot="description" className={styles['description'] ?? ''}>
+                {item.description}
+              </Text>
+            )}
           </MenuItem>
         ))}
       </Menu>

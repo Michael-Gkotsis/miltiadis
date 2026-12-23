@@ -44,6 +44,12 @@
     border-color: var(--hostile-line);
   }
 
+  .description {
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
   .error {
     color: var(--hostile-ink);
     font-size: var(--type-caption-font-size);

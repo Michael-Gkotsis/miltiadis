@@ -84,6 +84,7 @@ export type {
   Declination,
   GridBearing,
   GridConvergence,
+  GridLeg,
   MagneticBearing,
   TrueBearing,
 } from './geo/bearing.ts';
@@ -95,6 +96,7 @@ export {
   gridConvergenceAt,
   gridFromTrue,
   magneticFromTrue,
+  referenceGridLeg,
   trueBearingFromDegrees,
   trueFromGrid,
   trueFromMagnetic,
@@ -133,4 +135,4 @@ export {
   sheetGrid,
 } from './geo/crs.ts';
 export type { CoordError, CoordinateText } from './geo/coordinate-text.ts';
-export { parseCoordinateText } from './geo/coordinate-text.ts';
+export { parseCoordinateText, parseReferenceText } from './geo/coordinate-text.ts';

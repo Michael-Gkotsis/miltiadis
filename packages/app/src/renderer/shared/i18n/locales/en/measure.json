@@ -13,13 +13,16 @@
   "degrees": "{value}° {reference}",
   "mils": "{value} mils",
   "onGrid": "{distance} on the grid",
+  "onNamedGrid": "{distance} on the {system} grid",
+  "noGrid": "no {system} grid here",
   "perimeter": "Perimeter {distance}",
   "crossing": "The edges cross",
   "outOfDate": "Magnetic model out of date",
   "reference": {
     "grid": "grid",
     "true": "true",
-    "magnetic": "magnetic"
+    "magnetic": "magnetic",
+    "namedGrid": "{system} grid"
   },
   "chip": {
     "label": "Measurement",

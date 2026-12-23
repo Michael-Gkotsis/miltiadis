@@ -8,7 +8,13 @@
  *
  * A distance has no group separator (`1000 m`), so that it is not read as a decimal number.
  */
-import { polygonArea, type Geodetic } from '@miltiadis/domain';
+import {
+  polygonArea,
+  REFERENCE_SYSTEMS,
+  referenceGridLeg,
+  type Geodetic,
+  type ReferenceSystemId,
+} from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
 import type { BearingReference } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
@@ -19,6 +25,8 @@ export interface Wording {
   readonly t: TFunction<'measure'>;
   readonly locale: string;
   readonly reference: BearingReference;
+  /** The reference system, whose grid "grid" means. */
+  readonly system: ReferenceSystemId;
   readonly decimalYear: number;
 }
 
@@ -44,14 +52,28 @@ function areaText({ t, locale }: Wording, squareMetres: number): string {
   return t('squareKilometres', { value: formatMeasure(locale, km2, km2 < 1 ? 3 : 2) });
 }
 
+/** The name of the grid where it is not that of WGS 84, or `null`. */
+function namedGridOf({ system }: Wording): string | null {
+  const { datum, name } = REFERENCE_SYSTEMS[system];
+  return datum === 'wgs84' ? null : name;
+}
+
 /** The words of each north; a key is written out where it is used. */
-function degreesText({ t }: Wording, { degrees, reference }: Bearing): string {
+function degreesText(words: Wording, { degrees, reference }: Bearing): string {
+  const { t } = words;
+  const name = namedGridOf(words);
   const north = {
-    grid: t('reference.grid'),
+    grid: name === null ? t('reference.grid') : t('reference.namedGrid', { system: name }),
     true: t('reference.true'),
     magnetic: t('reference.magnetic'),
   };
   return t('degrees', { value: String(degrees).padStart(3, '0'), reference: north[reference] });
+}
+
+/** Outside the area of its system there is no grid to count from: that is said, not left out. */
+function missingGridOf({ t, reference, system }: Wording, a: Geodetic, b: Geodetic): string | null {
+  if (reference !== 'grid' || referenceGridLeg(system, a, b).ok) return null;
+  return t('noGrid', { system: REFERENCE_SYSTEMS[system].name });
 }
 
 /** What only sometimes needs saying of a length and a bearing. */
@@ -59,8 +81,11 @@ function notes(words: Wording, gridM: number | null, shownM: number, bearing: Be
   const { t } = words;
   // A decimal where whole metres would not show the difference.
   const digits = gridM !== null && Math.round(gridM) === Math.round(shownM) ? 1 : 0;
+  const name = namedGridOf(words);
+  const onGrid = (distance: string): string =>
+    name === null ? t('onGrid', { distance }) : t('onNamedGrid', { distance, system: name });
   return [
-    gridM === null ? null : t('onGrid', { distance: metresText(words, gridM, digits) }),
+    gridM === null ? null : onGrid(metresText(words, gridM, digits)),
     bearing?.isOutOfDate === true ? t('outOfDate') : null,
   ];
 }
@@ -71,10 +96,10 @@ export function readoutOf(
   kind: MeasureKind,
   points: readonly Geodetic[],
 ): Readout | null {
-  const { t, reference, decimalYear } = words;
+  const { t, reference, system, decimalYear } = words;
   const [a, b] = points.slice(-2);
   if (kind === 'rings' || a === undefined || b === undefined) return null;
-  const { geodesicM, gridM } = distanceOf(points);
+  const { geodesicM, gridM } = distanceOf(points, system);
   if (kind === 'area' && points.length >= 3) {
     const area = polygonArea(points);
     if (!area.ok) return null;
@@ -87,13 +112,13 @@ export function readoutOf(
       ]),
     };
   }
-  const bearing = bearingOf(a, b, reference, decimalYear);
+  const bearing = bearingOf(a, b, reference, system, decimalYear);
   const length = metresText(words, geodesicM);
   const degrees = bearing === null ? null : degreesText(words, bearing);
   const mils =
     bearing === null ? null : t('mils', { value: formatMeasure(words.locale, bearing.mils) });
-  const more = notes(words, gridM, geodesicM, bearing);
+  const more = [...notes(words, gridM, geodesicM, bearing), missingGridOf(words, a, b)];
   return kind === 'bearing'
-    ? { main: degrees ?? length, detail: line([mils, length, ...more]) }
+    ? { main: degrees ?? length, detail: line([mils, degrees === null ? null : length, ...more]) }
     : { main: line([length, degrees]), detail: line([mils, ...more]) };
 }

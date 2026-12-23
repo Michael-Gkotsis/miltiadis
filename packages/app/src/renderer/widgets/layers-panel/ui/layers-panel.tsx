@@ -9,6 +9,7 @@ import {
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
 import type { Api } from '@/shared/api/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import styles from './layers-panel.module.css';
 
@@ -40,6 +41,8 @@ export function LayersPanel({ map, packs, api }: LayersPanelProps) {
   const titleId = useId();
   const [layers] = useState(() => createLayerStore(api.settings));
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const [settings] = useState(() => mapSettingsOf(api.settings));
+  const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
@@ -59,21 +62,21 @@ export function LayersPanel({ map, packs, api }: LayersPanelProps) {
         <h3 className={styles['caption']}>{t('baseTerrain')}</h3>
         {BASE.map((group) => (
           <div key={group} className={styles['row']}>
-            <LayerSwitch layers={layers} group={group} />
+            <LayerSwitch layers={layers} group={group} system={system} />
           </div>
         ))}
         {hasImagery && (
           <>
             <h3 className={styles['caption']}>{t('imagery')}</h3>
             <div className={styles['row']}>
-              <LayerSwitch layers={layers} group="imagery" />
+              <LayerSwitch layers={layers} group="imagery" system={system} />
             </div>
           </>
         )}
         <h3 className={styles['caption']}>{t('overlays')}</h3>
         {OVERLAYS.map((group) => (
           <div key={group} className={styles['row']}>
-            <LayerSwitch layers={layers} group={group} />
+            <LayerSwitch layers={layers} group={group} system={system} />
           </div>
         ))}
         {map !== null && <MeasureList map={map} api={api} />}

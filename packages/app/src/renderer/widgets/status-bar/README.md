@@ -1,9 +1,13 @@
 # widgets/status-bar
 
-The 28 px bar across the foot of a workspace (M1 plan 8): the MGRS reference under the pointer with
-the name of its system (a press opens go-to), elevation and slope (dashes until M2), the scale, the
-north that bearings count from (a press changes it), the offline note, the fictional-terrain note
-and the pack's attribution line.
+The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press
+opens go-to), the name of its coordinate reference system beside it (a press changes it: WGS 84
+MGRS, ED50 MGRS or Greek Grid TM87), elevation and slope (dashes until M2), the scale, the north that
+bearings count from (a press changes it), the offline note, the fictional-terrain note and the pack's
+attribution line. Where the chosen system has no reference, the readout says why in words.
+
+Go-to reads grid references and coordinates in the chosen system, and latitude and longitude always
+on WGS 84.
 
 The reference is written straight into its element, at most once a frame and only when the pointer or
 the view changed (`MapPointer.onChange`). With the pointer off the map it is the centre of the view.

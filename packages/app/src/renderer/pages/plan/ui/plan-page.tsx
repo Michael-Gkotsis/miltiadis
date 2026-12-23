@@ -1,3 +1,4 @@
+import type { Settings } from '@miltiadis/domain';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -24,6 +25,8 @@ export interface PlanSlots {
 
 interface PlanPageProps {
   readonly map: MapAdapter | null;
+  /** The settings that the map itself follows: the reference system of its grid. */
+  readonly settings: Settings;
   /** Shown in place of the whole workspace when there can be no map. */
   readonly blocker: ReactNode;
   /** Shown over the top of the map. */
@@ -33,7 +36,8 @@ interface PlanPageProps {
   readonly onOpenDiagnostics: () => void;
 }
 
-export function PlanPage({ map, blocker, notice, slots, onOpenDiagnostics }: PlanPageProps) {
+export function PlanPage(props: PlanPageProps) {
+  const { map, settings, blocker, notice, slots, onOpenDiagnostics } = props;
   const { t } = useTranslation('shell');
   return (
     <main className={styles['page']}>
@@ -43,7 +47,7 @@ export function PlanPage({ map, blocker, notice, slots, onOpenDiagnostics }: Pla
         <>
           <div className={styles['panel']}>{slots.panel}</div>
           <div className={styles['area']}>
-            <MapCanvas map={map} />
+            <MapCanvas map={map} settings={settings} />
             <div className={styles['toolRail']}>{slots.toolRail}</div>
             <div className={styles['controls']}>{slots.controls}</div>
             <div className={styles['scale']}>{slots.scale}</div>
