@@ -17,7 +17,8 @@ const namespaceOf = (path: string): string =>
 const texts = (tree: unknown): string[] =>
   typeof tree === 'string' ? [tree] : Object.values(tree as object).flatMap(texts);
 
-test('every message of every locale file is valid ICU', { tags: ['format'] }, () => {
+// slow: this test comes first, so it pays for loading the message plugin and parses every message.
+test('every message of every locale file is valid ICU', { tags: ['format', 'slow'] }, () => {
   // The plugin shows the raw source of a message it cannot parse: a planner would read the syntax.
   const files = [...Object.values(EN), ...Object.values(GREEK)];
   for (const message of files.flatMap(texts)) {

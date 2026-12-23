@@ -3,10 +3,11 @@
  * a quick probe writes a hardware profile and the export holds it.
  *
  * @remarks
- * Owns: the steps, and a copy of the profile for CI where `MILTIADIS_PROBE_OUT` names a file: a runner's
- * profile is the cloud-VM value of the derating factor (M0 plan 4.9).
+ * Owns: the steps, and a copy of the profile where `MILTIADIS_PROBE_OUT` names a file
+ * (`ci/full-check.sh`): the cloud machine's profile is the cloud-VM value of the derating factor
+ * (M0 plan 4.9).
  *
- * The probe's buffers are capped at 4 GiB, as on a desk, and at 60 % of the free memory. Only an
+ * The probe's buffers are capped at 512 MiB (M0 plan 10.5) and at 60 % of the free memory. Only an
  * end-to-end build takes the cap from a switch.
  */
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
@@ -15,8 +16,8 @@ import { HardwareProfile } from '@miltiadis/domain';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 
-const CAP_MIB = 4096;
-/** A quick probe takes under a minute on a desk; a busy CI runner drawing in software takes longer. */
+const CAP_MIB = 512;
+/** A quick probe takes under a minute on a desk; a busy machine drawing in software takes longer. */
 const PROBE_MS = 240_000;
 const ENTRIES = [
   'README.txt',
