@@ -130,6 +130,7 @@ export interface DataErrorWhere {
     readonly file?: string;
     readonly field?: string;
 }
+export type Declination = Brand<number, 'Declination'>;
 export interface DeflatePort {
     gzip(bytes: Uint8Array): Promise<Uint8Array>;
     zlib(bytes: Uint8Array): Promise<Uint8Array>;
@@ -284,6 +285,11 @@ export declare const GeoStatus: {
     readonly OutOfZone: 2;
 };
 export type GeoStatus = (typeof GeoStatus)[keyof typeof GeoStatus];
+export interface GeodesicLine {
+    readonly distanceM: number;
+    readonly initial: TrueBearing;
+    readonly final: TrueBearing;
+}
 export interface Geodetic {
     readonly latDeg: number;
     readonly lonDeg: number;
@@ -313,6 +319,8 @@ export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
     }, z.core.$strict>
 ], "status">;
 export type GpuProbe = z.infer<typeof GpuProbe>;
+export type GridBearing = Brand<number, 'GridBearing'>;
+export type GridConvergence = Brand<number, 'GridConvergence'>;
 export declare const HardwareProfile: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"hardware-profile">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -479,6 +487,7 @@ export declare class InvariantError extends CodedError {
     readonly name: string;
 }
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export type MagneticBearing = Brand<number, 'MagneticBearing'>;
 export interface MgrsCell {
     readonly ref: MgrsRef;
     readonly southWest: Geodetic;
@@ -662,6 +671,11 @@ export declare const PerfBudget: z.ZodMiniObject<{
     }>;
 }, z.core.$strict>;
 export type PerfBudget = z.infer<typeof PerfBudget>;
+export interface PolygonMeasures {
+    readonly areaM2: number;
+    readonly perimeterM: number;
+    readonly selfIntersecting: boolean;
+}
 export type Result<T, E> = {
     readonly ok: true;
     readonly value: T;
@@ -736,6 +750,7 @@ export declare const SpikeReport: z.ZodMiniObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type SpikeReport = z.infer<typeof SpikeReport>;
+export type TrueBearing = Brand<number, 'TrueBearing'>;
 export declare class UserError extends CodedError {
     readonly name: string;
 }
@@ -749,17 +764,26 @@ export type UtmZone = Brand<number, 'UtmZone'>;
 export declare const abs: (x: number) => number;
 export declare function assertLittleEndian(): void;
 export declare function assertNever(x: never): never;
+export declare const bearingToMils: (b: GridBearing | TrueBearing | MagneticBearing) => number;
+export declare const bearingToWholeDegrees: (b: GridBearing | TrueBearing | MagneticBearing) => number;
 export declare const ceil: (x: number) => number;
 export declare const clz32: (x: number) => number;
 export declare function compressTs(state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number): void;
 export declare function createSha256(compress?: CompressFn): Hasher;
+export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
 export declare const floor: (x: number) => number;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
+export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
+export declare function geodesicInverse(a: Geodetic, b: Geodetic): Result<GeodesicLine, GeoError>;
 export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
+export declare function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError>;
+export declare function gridConvergenceAt(p: Geodetic, zone?: UtmZone): Result<GridConvergence, GeoError>;
+export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
 export declare const imul: (a: number, b: number) => number;
+export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
 export declare const max: (...values: number[]) => number;
 export declare function mgrsFromGeodetic(p: Geodetic, digits: MgrsRef['digits']): Result<MgrsRef, GeoError>;
 export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
@@ -767,6 +791,7 @@ export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
+export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
 export declare const round: (x: number) => number;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
@@ -775,6 +800,9 @@ export declare const sqrt: (x: number) => number;
 export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
+export declare const trueBearingFromDegrees: (degrees: number) => TrueBearing;
+export declare const trueFromGrid: (b: GridBearing, c: GridConvergence) => TrueBearing;
+export declare const trueFromMagnetic: (b: MagneticBearing, d: Declination) => TrueBearing;
 export declare const trunc: (x: number) => number;
 export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<UtmPoint, GeoError>;
 export declare function utmZone(zone: number): UtmZone;

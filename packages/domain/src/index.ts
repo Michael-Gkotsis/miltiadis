@@ -59,3 +59,26 @@ export type { UtmPoint, UtmZone } from './geo/utm.ts';
 export { geodeticFromUtm, utmFromGeodetic, utmZone, utmZoneOf } from './geo/utm.ts';
 export type { MgrsCell, MgrsParseError, MgrsRef } from './geo/mgrs.ts';
 export { mgrsFromGeodetic, mgrsToText, parseMgrs } from './geo/mgrs.ts';
+export type {
+  Declination,
+  GridBearing,
+  GridConvergence,
+  MagneticBearing,
+  TrueBearing,
+} from './geo/bearing.ts';
+export {
+  bearingToMils,
+  bearingToWholeDegrees,
+  declinationFromDegrees,
+  gridBearing,
+  gridConvergenceAt,
+  gridFromTrue,
+  magneticFromTrue,
+  trueBearingFromDegrees,
+  trueFromGrid,
+  trueFromMagnetic,
+} from './geo/bearing.ts';
+export type { GeodesicLine } from './geo/geodesic.ts';
+export { geodesicDirect, geodesicInverse } from './geo/geodesic.ts';
+export type { PolygonMeasures } from './geo/area.ts';
+export { polygonArea } from './geo/area.ts';

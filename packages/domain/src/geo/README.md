@@ -6,6 +6,8 @@ Projection, references and bearings for the map, the measuring tools and the pac
 - Positions are degrees, latitude north positive and longitude east positive. Distances are metres.
 - UTM: scale 0.9996, false easting 500,000 m, false northing 10,000,000 m in the southern hemisphere.
 - True bearing = grid bearing + convergence. Convergence is positive east of the central meridian in the northern hemisphere.
+- Magnetic bearing = true bearing - declination. Declination is positive east.
+- Bearings, convergence and declination are whole numbers of 2^-32 turns, each kind a brand of its own; the brands are made in `bearing.ts` only.
 
 ## References
 - A reference uses the point's true zone, whatever zone a terrain pack is forced into. An edge belongs to the zone east of it and the band north of it.
@@ -20,6 +22,9 @@ Projection, references and bearings for the map, the measuring tools and the pac
 | `transverse-mercator.ts` | Forward and inverse projection with convergence and point scale |
 | `utm.ts` | Zones with the exceptions of Norway and Svalbard, bands, UTM coordinates |
 | `mgrs.ts` | References: format and parse |
+| `geodesic.ts` | Length and direction of the shortest line, and the end of a line |
+| `area.ts` | Area and perimeter of a polygon, and whether it crosses itself |
+| `bearing.ts` | The bearing brands, their conversions, whole degrees and mils |
 
 ## Hot paths
 `tmForward` and `tmInverse` write into the caller's array and return a `GeoStatus`: they allocate nothing. The other functions return a `Result`.
