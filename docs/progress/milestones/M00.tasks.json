@@ -655,8 +655,26 @@
         "M00-T23"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 5fcfeeb pushed to milestone/m0",
+        "pnpm check on Linux: --group static 'check: ok (19 of 27 steps)'; --group unit 'check: ok (4 of 27 steps)' (86 tests, 'test-budget: ok', 97 of 120 new tests, 3 of 3 journeys); --group gates 'bench:gate: ok', 'check: ok (4 of 27 steps)'",
+        "Spike S-21: pass on Linux and Windows: the planted mutant survives and is reported with the one test that covers it",
+        "pnpm tools mutation on domain: 'hot:detmath 81.2 %, target 80 %: ok', 155 s on CI's Linux runner (limit 10 minutes)",
+        "pnpm bench --ratio against a copy of the same tree: every ratio 1.00 to 1.01 (8 min 17 s here)",
+        "pnpm tools fixtures:check: ok (2 fixtures); journey time on CI 67 s of 880 s",
+        "Hash rates on CI: TypeScript 176, Wasm 226, Node 1,769 MB/s on Linux; 264, 326 and 2,156 MB/s on Windows; entry chunk 434,111 of 450,000 bytes",
+        "tinybench 6.2.5 and Stryker 10.1.1 checked before the install, 121 packages new to the lockfile: docs/security/audit-2026-12-11.md, addendum M00-T25",
+        "CI green on 5fcfeeb, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51212503604"
+      ],
+      "notes": [
+        "Harness, cases, gate and runbook written by claude-sonnet-5-6 at effort high; test budget, fixture lock, mutation testing and S-21 by the orchestrating session on claude-opus-5-6, which reviewed the rest.",
+        "No timing budget gates yet: they are judged on the reference machine only, whose profile and baseline come with T29. `bench --ref` and the runbook have not run on that machine.",
+        "The ids app.frame.empty-map.p95 and .p99 are two budgets, because a result carries no statistic name.",
+        "The nightly Stryker run is a full one (about 2 minutes) instead of incremental.",
+        "Overrides for Stryker's own dependencies: minimatch 11.0.13 and qs 6.16.3 (advisories), rxjs 7.8.1 (7.8.2 lost its provenance).",
+        "ci-ratio runs on main and nightly only, so it first runs after the merge of M0."
+      ]
     },
     {
       "id": "M00-T26",
