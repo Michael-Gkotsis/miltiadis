@@ -1,0 +1,202 @@
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { aPackLayer } from '@miltiadis/domain/testing';
+import { afterAll, beforeAll, expect, test, vi, type MockInstance } from 'vitest';
+import type { PackErrorCode } from '../../ipc-contract/errors.ts';
+import { createPackMounts } from './mounts.ts';
+import { openPack } from './open-pack.ts';
+import {
+  anArchive,
+  packShelf,
+  recordingOpen,
+  writeManifest,
+  type PackFolder,
+} from './pack-folder.testing.ts';
+
+let shelf: ReturnType<typeof packShelf>;
+beforeAll(() => {
+  shelf = packShelf();
+});
+afterAll(() => {
+  shelf.remove();
+});
+
+/** Moves a file of the pack out of its folder and leaves a symbolic link to it in its place. */
+function linkOut(folder: string, file: string): void {
+  const outside = `${folder}.${file}.outside`;
+  renameSync(join(folder, file), outside);
+  symlinkSync(outside, join(folder, file), 'file');
+}
+
+/** Lists a second layer under `path`, which the manifest schema has to refuse. */
+function listElevationAs({ folder, manifest }: PackFolder, path: string): void {
+  writeManifest(folder, {
+    ...manifest,
+    layers: [aPackLayer('basemap'), aPackLayer('elevation', { path })],
+  });
+}
+
+/**
+ * One way a pack from another person can be wrong. `spoil` changes a good pack. The elevation
+ * archive is the second to be checked, so a handle is already held.
+ */
+type Hostile = readonly [label: string, code: PackErrorCode, spoil: (pack: PackFolder) => void];
+
+const HOSTILE: readonly Hostile[] = [
+  [
+    'no manifest',
+    'pack.missing',
+    ({ folder }) => {
+      rmSync(join(folder, 'manifest.json'));
+    },
+  ],
+  [
+    'a manifest of 2 MiB',
+    'pack.invalid',
+    ({ folder }) => {
+      const file = join(folder, 'manifest.json');
+      writeFileSync(file, readFileSync(file, 'utf8') + ' '.repeat(2 * 1_048_576));
+    },
+  ],
+  [
+    'lists ../x.pmtiles',
+    'pack.invalid',
+    (pack) => {
+      listElevationAs(pack, '../x.pmtiles');
+    },
+  ],
+  [
+    'lists an absolute path',
+    'pack.invalid',
+    (pack) => {
+      listElevationAs(pack, join(shelf.root, 'x.pmtiles'));
+    },
+  ],
+  [
+    'a manifest linked out',
+    'pack.invalid',
+    ({ folder }) => {
+      linkOut(folder, 'manifest.json');
+    },
+  ],
+  [
+    'an archive linked out',
+    'pack.invalid',
+    ({ folder }) => {
+      linkOut(folder, 'elevation.pmtiles');
+    },
+  ],
+  [
+    'a newer manifest',
+    'pack.newer-schema',
+    ({ folder, manifest }) => {
+      writeManifest(folder, { ...manifest, schemaVersion: 2 });
+    },
+  ],
+  [
+    'a missing archive',
+    'pack.file-missing',
+    ({ folder }) => {
+      rmSync(join(folder, 'elevation.pmtiles'));
+    },
+  ],
+  [
+    'a folder for an archive',
+    'pack.file-missing',
+    ({ folder }) => {
+      rmSync(join(folder, 'elevation.pmtiles'));
+      mkdirSync(join(folder, 'elevation.pmtiles'));
+    },
+  ],
+  [
+    'an archive one byte short',
+    'pack.size-mismatch',
+    ({ folder }) => {
+      truncateSync(join(folder, 'elevation.pmtiles'), 4095);
+    },
+  ],
+  [
+    'an archive one byte long',
+    'pack.size-mismatch',
+    ({ folder }) => {
+      truncateSync(join(folder, 'elevation.pmtiles'), 4097);
+    },
+  ],
+  [
+    'not PMTiles',
+    'pack.not-pmtiles',
+    ({ folder }) => {
+      writeFileSync(join(folder, 'elevation.pmtiles'), new Uint8Array(4096));
+    },
+  ],
+  [
+    'PMTiles version 2',
+    'pack.not-pmtiles',
+    ({ folder }) => {
+      const archive = anArchive(2);
+      archive[7] = 2;
+      writeFileSync(join(folder, 'elevation.pmtiles'), archive);
+    },
+  ],
+  [
+    'shorter than a PMTiles header',
+    'pack.not-pmtiles',
+    ({ folder, manifest }) => {
+      writeFileSync(join(folder, 'elevation.pmtiles'), anArchive(2, 126));
+      writeManifest(folder, {
+        ...manifest,
+        layers: [aPackLayer('basemap'), aPackLayer('elevation', { bytes: 126 })],
+      });
+    },
+  ],
+];
+
+// `slow` (test-strategy Rule 4): about 90 ms against the 50 ms cap of a unit test; it writes and
+// opens sixteen pack folders.
+test(
+  'a pack that is hostile or broken gives its data code, mounts nothing and leaves no handle open',
+  { tags: ['security', 'slow'] },
+  async () => {
+    /** A good pack, spoilt, with the folder to open and the id it would mount under. */
+    const spoilt = HOSTILE.map(([label, code, spoil], index) => {
+      const pack = shelf.pack(`hostile-${String(index)}`);
+      spoil(pack);
+      return [label, code, pack.folder] as const;
+    });
+    const good = shelf.pack('good');
+    const nowhere = [
+      ['no such folder', 'pack.missing', join(shelf.root, 'nowhere.tpack')],
+      ['a file for a folder', 'pack.missing', join(good.folder, 'manifest.json')],
+    ] as const;
+    const id = good.manifest.contentHash.slice(0, 16);
+    for (const [label, code, folder] of [...spoilt, ...nowhere]) {
+      const mounts = createPackMounts();
+      const files = recordingOpen();
+      const reads: MockInstance[] = [];
+      const opened = await openPack(folder, mounts, async (path, flags) => {
+        const handle = await files.open(path, flags);
+        reads.push(vi.spyOn(handle, 'read'));
+        return handle;
+      });
+      expect.soft(opened, label).toEqual({ ok: false, error: code });
+      expect.soft(mounts.find(id), label).toBeUndefined();
+      expect.soft(files.stillOpen(), `${label}: open handles`).toBe(0);
+      if (label === 'a manifest of 2 MiB') {
+        expect
+          .soft(
+            reads.map((read) => read.mock.calls.length),
+            `${label}: not read`,
+          )
+          .toEqual([0]);
+      }
+    }
+  },
+);

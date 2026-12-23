@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the one list of channel names, which the channel declarations and the preload both read.
- * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`).
+ * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`,
+ * `packs.ts`).
  * Runs in: Electron main, preload and renderer. No imports.
  *
  * INVARIANT: this file imports nothing. It is the only file of the contract the preload loads, so no
@@ -23,6 +24,8 @@ export const CHANNEL_NAMES = {
   probeBegin: 'probe:begin',
   probeSample: 'probe:sample',
   probeFinish: 'probe:finish',
+  packsOpen: 'packs:open',
+  packsClose: 'packs:close',
 } as const;
 
 /** The events main sends to the window. */

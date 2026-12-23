@@ -12,21 +12,25 @@
  */
 import { getBuildInfo } from './app.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
+import { packsClose, packsOpen } from './packs.ts';
 import { perfMark } from './perf.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
 import { settingsGet, settingsSet } from './settings.ts';
 
 export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
 export { defineChannel } from './define-channel.ts';
-export type { IpcError, IpcReply } from './errors.ts';
+export type { IpcError, IpcReply, PackErrorCode } from './errors.ts';
 export { replySchema } from './errors.ts';
 export type { ChannelName } from './names.ts';
+export type { ItemId } from './packs.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
 export {
   diagnosticsExport,
   diagnosticsLog,
   getBuildInfo,
+  packsClose,
+  packsOpen,
   perfMark,
   probeBegin,
   probeFinish,
@@ -46,4 +50,6 @@ export const ALL_CHANNELS = [
   probeBegin,
   probeSample,
   probeFinish,
+  packsOpen,
+  packsClose,
 ] as const;

@@ -14,3 +14,5 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.probe.begin`: invoke `probe:begin` with `{}`
 - `bridge.probe.sample`: invoke `probe:sample` with `{ label }`
 - `bridge.probe.finish`: invoke `probe:finish` with `{ rendererPart }`
+- `bridge.packs.open`: invoke `packs:open` with `{ item }`
+- `bridge.packs.close`: invoke `packs:close` with `{ mountId }`

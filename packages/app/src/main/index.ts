@@ -6,9 +6,9 @@
  * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
  * hardware probe's system facts, the IPC handlers and the window; on quit the clean close of the
- * database; and which events each part logs.
- * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `probe/`,
- * `storage/`, `window/`).
+ * database and of the open packs; and which events each part logs.
+ * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `packs/`,
+ * `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one platform canary (a page, or a
@@ -30,17 +30,20 @@ import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
+import { registerPackHandlers, type PackFolders } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
+import { createPackMounts, type PackMounts } from './packs/mounts.ts';
 import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
 import { readMachine } from './probe/machine.ts';
 import { privateBytesOf } from './probe/memory.ts';
 import { askProbeUtility } from './probe/utility-client.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
+import { createPackRange } from './protocol/pack-range.ts';
 import { createRootRegistry, type RootRegistry } from './protocol/roots.ts';
 import { APP_ORIGIN, APP_SCHEME, registerSchemePrivileges } from './protocol/scheme.ts';
 import { applyLockdown } from './security/lockdown.ts';
@@ -211,8 +214,24 @@ function startProbe(manifest: Promise<BuildManifest | null>, roots: RootRegistry
   return probe;
 }
 
+/** No catalogue knows a pack yet, so every item id is `pack.missing`. */
+const noPackFolders: PackFolders = { folderOf: () => Promise.resolve(null) };
+
+/** Makes the table of the open packs, whose handles are closed at quit. */
+function startPackMounts(): PackMounts {
+  const mounts = createPackMounts();
+  app.on('will-quit', () => {
+    void mounts.closeAll();
+  });
+  return mounts;
+}
+
 /** Serves every channel. */
-function registerIpc({ settings, catalogueVersion }: Storage, roots: RootRegistry): void {
+function registerIpc(
+  { settings, catalogueVersion }: Storage,
+  roots: RootRegistry,
+  packMounts: PackMounts,
+): void {
   const register = createRegisterChannel({
     ipcMain,
     isAllowedSender: createSenderCheck(
@@ -233,6 +252,7 @@ function registerIpc({ settings, catalogueVersion }: Storage, roots: RootRegistr
     dataFolder: app.getPath('userData'),
   });
   registerProbeHandlers(register, probe);
+  registerPackHandlers(register, { folders: noPackFolders, mounts: packMounts });
   registerSettingsHandlers(register, {
     settings,
     notify: (key) => {
@@ -316,12 +336,15 @@ async function main(): Promise<void> {
   });
   await app.whenReady();
   const roots = createRootRegistry();
+  const packMounts = startPackMounts();
+  const packRange = createPackRange(packMounts);
   protocol.handle(
     APP_SCHEME,
     createAppHandler({
       bundleDir,
       roots,
       files: nodeFilePort,
+      packs: packRange,
       // Reason code and status only, never a path (M0 plan 4.5).
       report: ({ status, reason }) => {
         log('warn', 'main', 'protocol.rejected', { status, reason });
@@ -346,7 +369,7 @@ async function main(): Promise<void> {
     return;
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.
-  registerIpc(startStorage(), roots);
+  registerIpc(startStorage(), roots, packMounts);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
   log('info', 'main', 'window.created', {});
 }

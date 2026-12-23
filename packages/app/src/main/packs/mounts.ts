@@ -1,0 +1,88 @@
+/**
+ * The mount table of the open terrain packs: a mount id to the pack folder and its open archives.
+ *
+ * @remarks
+ * Owns: every archive handle that a pack mount holds, from `add` until it is closed: on a close, on
+ * a new mount of the same pack, when a newer pack takes its place and at quit.
+ * Does not own: checking a pack and opening its files (`open-pack.ts`) or answering a request
+ * (`../protocol/pack-range.ts`).
+ * Runs in: Electron main.
+ *
+ * A mount id is the first 16 hexadecimal digits of the content hash that the manifest claims, and
+ * opening does not check that claim against the archives. So while an id is mounted it is bound to
+ * its folder: the same folder may be mounted again, which takes fresh handles, and another folder
+ * with the same id is refused until the first is closed. A second pack can then never take the place
+ * of the one on the screen under its address.
+ *
+ * INVARIANT: at most `MAX_MOUNTS` packs are mounted, the one on the screen and the one being
+ * switched to, so a window that forgets to close cannot gather handles.
+ */
+import type { FileHandle } from 'node:fs/promises';
+import type { PackArchives } from '../protocol/pack-range.ts';
+
+/** How many packs can be mounted at once. */
+export const MAX_MOUNTS = 2;
+
+/** One mounted pack. */
+export interface PackMount {
+  readonly mountId: string;
+  /** The pack folder with its symbolic links resolved. SECURITY: never sent or logged. */
+  readonly realDir: string;
+  /** The archives the manifest lists, by file name. */
+  readonly archives: ReadonlyMap<string, { readonly handle: FileHandle; readonly bytes: number }>;
+}
+
+/** The mount table. */
+export interface PackMounts extends PackArchives {
+  /**
+   * Takes over the handles of `mount`. Answers false, with the handles closed, when another folder
+   * holds the id or the table was closed for good.
+   */
+  add(mount: PackMount): Promise<boolean>;
+  /** Closes a mount and its handles; an id that is not mounted is ignored. */
+  close(mountId: string): Promise<void>;
+  /** Closes every mount and refuses later ones: the application is quitting. */
+  closeAll(): Promise<void>;
+}
+
+/** Closes the handles of a set of archives; one that fails to close does not keep the others open. */
+export async function closeArchives(archives: PackMount['archives']): Promise<void> {
+  await Promise.allSettled([...archives.values()].map(({ handle }) => handle.close()));
+}
+
+/** A new, empty table. */
+export function createPackMounts(): PackMounts {
+  // In the order of mounting, so the first is the oldest.
+  const table = new Map<string, PackMount>();
+  let closed = false;
+
+  /** Removes a mount at once and closes its handles; reads under way finish first. */
+  const close = async (mountId: string): Promise<void> => {
+    const mount = table.get(mountId);
+    if (mount === undefined) return;
+    table.delete(mountId);
+    await closeArchives(mount.archives);
+  };
+
+  return {
+    find: (mountId) => table.get(mountId)?.archives,
+    async add(mount) {
+      const held = table.get(mount.mountId);
+      if (closed || (held !== undefined && held.realDir !== mount.realDir)) {
+        await closeArchives(mount.archives);
+        return false;
+      }
+      // The table is changed before anything is awaited, so two opens cannot interleave here.
+      const replaced = close(mount.mountId);
+      table.set(mount.mountId, mount);
+      const oldest = [...table.keys()].slice(0, Math.max(0, table.size - MAX_MOUNTS));
+      await Promise.all([replaced, ...oldest.map(close)]);
+      return true;
+    },
+    close,
+    async closeAll() {
+      closed = true;
+      await Promise.all([...table.keys()].map(close));
+    },
+  };
+}

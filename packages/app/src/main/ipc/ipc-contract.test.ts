@@ -18,6 +18,8 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:begin': {},
   'probe:sample': { label: 'after-wasm-reserve' },
   'probe:finish': { rendererPart: aRendererProbePart() },
+  'packs:open': { item: 7 },
+  'packs:close': { mountId: '0123456789abcdef' },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -34,6 +36,8 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { level: 'error', event: 'csp.violation', data: { directive: 'img-src', file: 'alpha' } },
   ],
   'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
+  'packs:open': [{ item: 0 }, { item: 1.5 }, { item: '7' }, { item: 7, folder: '/x' }, {}],
+  'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
 };
 
 const appContents = { name: 'the main window' };

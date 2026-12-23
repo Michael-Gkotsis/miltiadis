@@ -44,6 +44,10 @@ export interface Bridge {
     readonly sample: (label: string) => Promise<unknown>;
     readonly finish: (rendererPart: unknown) => Promise<unknown>;
   };
+  readonly packs: {
+    readonly open: (item: number) => Promise<unknown>;
+    readonly close: (mountId: string) => Promise<unknown>;
+  };
 }
 
 /** Builds the frozen bridge over `ipc`. */
@@ -79,6 +83,10 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
       begin: () => ipc.invoke(CHANNEL_NAMES.probeBegin, {}),
       sample: (label: string) => ipc.invoke(CHANNEL_NAMES.probeSample, { label }),
       finish: (rendererPart: unknown) => ipc.invoke(CHANNEL_NAMES.probeFinish, { rendererPart }),
+    }),
+    packs: Object.freeze({
+      open: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpen, { item }),
+      close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
     }),
   });
 }
