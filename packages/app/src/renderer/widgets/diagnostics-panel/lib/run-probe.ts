@@ -76,7 +76,7 @@ async function isolation({
   return part;
 }
 
-/** The ceilings, then the reserved memory of main's commit question, each in a worker of its own. */
+/** The reserved memory of main's commit question, then the ceilings, each in a worker of its own. */
 async function buffers(
   { deps, stop, step, measured }: Run,
   capBytes: number,
@@ -89,13 +89,15 @@ async function buffers(
   };
   const options = { signal: stop, onStep };
   try {
-    const { part } = await withProbeWorker(deps.onFault, (worker) =>
-      ask(worker, { kind: 'buffers', capBytes }, options),
-    );
-    // The cap holds for it too: above it lies less free memory, or an attempt that ended a process.
+    // First, because the ceilings leave gigabytes that the system takes back at a time of its own: freed
+    // between main's two readings, they hide the reservation. The cap holds for it too: above it lies
+    // less free memory, or an attempt that ended a process.
     if (capBytes >= RESERVE_BYTES) {
       await withProbeWorker(deps.onFault, (worker) => ask(worker, { kind: 'reserve' }, options));
     }
+    const { part } = await withProbeWorker(deps.onFault, (worker) =>
+      ask(worker, { kind: 'buffers', capBytes }, options),
+    );
     measured({ buffers: part.maxTotalSharedBytes });
     return part;
   } finally {
