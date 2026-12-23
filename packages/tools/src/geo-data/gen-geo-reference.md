@@ -26,6 +26,19 @@ The plan names more rows (5,000, 20,000 and 2,600). A smooth function that agree
 - `utm-reference`, 2,412 rows: a lattice of half degrees over 34 to 42 N and 19 to 30 E, in zone 34 and in zone 35; 600 random points there; 1,200 anywhere from 80 S to 84 N, up to 6 degrees from the central meridian.
 - `mgrs-reference`, 5,674 rows: 2,500 random points over Greece and 1,500 anywhere; the edge of every zone and band, of Norway and of Svalbard, each with the points 10^-8 degrees (1.1 mm) before and after it; and points within 2 mm of the corners of 100 km squares.
 - `geodesic-reference`: 1,000 lines from 10 m to 200 km, 300 end points, 60 polygons of 3 to 12 corners up to 24 km wide.
+- `crs-reference`, 469 rows: ED50 and Greek Grid coordinates; see the next section.
+
+## ED50 and the Greek Grid
+
+```
+python3 packages/tools/src/geo-data/gen-crs-reference.py <folder of GeoConvert> packages/domain/fixtures/geo
+```
+
+Written on 23 December 2026 with the same tools (task M01-T28). The script reads the parameters from the EPSG registry inside PROJ (12.029) by code: the transformations EPSG:1133 (ED50, 10 m, area with Greece) and EPSG:1272 (GGRS87, 1 m, Greece onshore), the projections EPSG:23034, 23035 and 2100. PROJ 9.8.1 also offers EPSG:1133 first for WGS 84 to ED50 over Greece. The rows are 6 named points, 63 on both sides of 24 degrees east on ED50, and 400 random ones over Greece.
+
+The positions back differ from the first ones by up to 2 mm: the transformations drop the height of up to 61 m that a point of one ellipsoid has over the other. That is how EPSG's two-dimensional variant works, and `datum.ts` does the same.
+
+GeoConvert takes the ED50 metres for WGS 84 ones to write the references. This is right only because both ellipsoids use the same letters, which the file cannot prove; the sources are in the header of `packages/domain/src/geo/mgrs.ts`.
 
 ## GEOTRANS and the last metre
 

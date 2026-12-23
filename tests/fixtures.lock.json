@@ -124,6 +124,14 @@
       "tier": "local"
     },
     {
+      "path": "packages/domain/fixtures/geo/crs-reference.v1.csv",
+      "bytes": 74462,
+      "sha256": "fa7081461e9ed3b91b6220d36ad1b5cf902703d78e82137972145d2c25501ddb",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "packages/domain/fixtures/geo/geodesic-reference.v1.csv",
       "bytes": 134401,
       "sha256": "4f9e506319d9754c4c594d82bec3a30d36a9d71734fabb5a1b0e9cd0e02c5300",

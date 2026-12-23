@@ -1,4 +1,4 @@
-# `domain/src/geo`: geodesy on WGS 84
+# `domain/src/geo`: geodesy on WGS 84, with ED50 and the Greek Grid beside it
 
 Projection, references and bearings for the map, the measuring tools and the pack builder. Everything here is exported from `@miltiadis/domain`; there is one implementation for the application and for Node (M1 plan 2.3, 4.2 to 4.8).
 
@@ -13,14 +13,33 @@ Projection, references and bearings for the map, the measuring tools and the pac
 ## References
 - A reference uses the point's true zone, whatever zone a terrain pack is forced into. An edge belongs to the zone east of it and the band north of it.
 - Digits are truncated from the unrounded coordinate, so a reference names the cell that contains the point. Systems built on GEOTRANS round to the millimetre first and name the next metre for a point less than 0.5 mm below it. Changing this rule is the owner's decision.
+- References on ED50 have the same letters for the 100 km squares as on WGS 84. Only grids on Clarke 1866, Clarke 1880 and Bessel 1841 shift the row letters by ten (NGA.STND.0037, appendix C; the code of GEOTRANS), and ED50 is on International 1924. This was not compared with a printed Greek sheet.
 - The polar grid (outside 80 S to 84 N) is out of scope: `mgrs.polar`.
+
+## Datums
+Everything in the application is on WGS 84. ED50 and GGRS87 exist only in the text of a reference, in typed coordinates, in the grid lines of the map and on map sheets. Both transformations are approximate: three translations of the geocentric coordinates, without a height. The accuracy is the one that the EPSG registry (12.029) states; nothing here measured it.
+
+| System | Projection | Transformation to WGS 84 | Accuracy | Area by EPSG | Used within |
+|---|---|---|---|---|---|
+| WGS 84 MGRS | UTM, WGS 84 | none | none lost | world | 80 S to 84 N |
+| ED50 MGRS | UTM (EPSG:23034, 23035), International 1924 | EPSG:1133: -87, -98, -121 m | 10 m | 17 countries and territories of western Europe, Greece among them | 34 to 72 N, 10 W to 32 E |
+| Greek Grid TM87 | EPSG:2100: 24 E, 0.9996, 500,000 m, GRS 1980 | EPSG:1272: -199.87, 74.79, 246.62 m | 1 m | Greece, onshore | 34 to 42 N, 19 to 29.9 E |
+
+- The registry also has EPSG:1140 for Greece alone (-84, -95, -130 m). It rests on 2 stations and states 44 m, so EPSG:1133, from 85 stations, is used.
+- The rectangles of the last column are wider than the areas of EPSG: they take in Gavdos, Kastellorizo and the sea, and with them places in countries that EPSG does not name. Outside them the answer is `geo.out-of-area`.
+- The zone and band of a reference follow from the degrees of its own datum, so on ED50 zones 34 and 35 meet about 55 m west of the 24th meridian of WGS 84.
+- Coordinates of the Greek Grid are rounded to the nearest metre, not truncated: they are a point and not the name of a cell.
+- Typed degrees are degrees on the datum of the chosen system.
 
 ## Files
 | File | Holds |
 |---|---|
 | `geodetic.ts` | `Geodetic`, `GeoError`, the valid range, the wrap of longitudes |
-| `ellipsoid.ts` | WGS 84 and its series constants, as literals |
-| `transverse-mercator.ts` | Forward and inverse projection with convergence and point scale |
+| `ellipsoid.ts` | WGS 84, GRS 1980 and International 1924 with their series constants, as literals |
+| `datum.ts` | ED50 and GGRS87: their transformations to WGS 84, accuracies and areas |
+| `transverse-mercator.ts` | Forward and inverse projection with convergence and point scale, for UTM and the Greek Grid |
+| `crs.ts` | The grids of map sheets, the systems of the coordinate reference setting, and a position as text |
+| `coordinate-text.ts` | Reading typed MGRS, easting and northing, and degrees |
 | `utm.ts` | Zones with the exceptions of Norway and Svalbard, bands, UTM coordinates |
 | `mgrs.ts` | References: format and parse |
 | `geodesic.ts` | Length and direction of the shortest line, and the end of a line |
@@ -28,7 +47,7 @@ Projection, references and bearings for the map, the measuring tools and the pac
 | `bearing.ts` | The bearing brands, their conversions, whole degrees and mils |
 | `magnetic/` | The magnetic declination by the World Magnetic Model 2025, and its coefficients |
 | `pack-frame.ts` | The frame of a terrain pack: grid millimetres, the box in degrees, the convergence plane and the scale error |
-| `mgrs-grid.ts` | The lines and labels of the MGRS grid over a map view |
+| `mgrs-grid.ts` | The lines and labels of the grid of a system over a map view |
 
 ## Hot paths
-`tmForward`, `tmInverse`, `gridMmFromGeodetic` and `geodeticFromGridMm` write into the caller's array and return a `GeoStatus`: they allocate nothing. `mgrsGridLines` writes into the caller's buffers and grows them when they are too small. The other functions return a `Result`.
+`tmForward`, `tmInverse`, `datumFromWgs84`, `wgs84FromDatum`, `gridFromGeodetic`, `geodeticFromGrid`, `gridMmFromGeodetic` and `geodeticFromGridMm` write into the caller's array and return a `GeoStatus`: they allocate nothing, except that `gridFromGeodetic` allocates where it has to find the zone. `mgrsGridLines` and `referenceGridLines` write into the caller's buffers and grow them when they are too small. The other functions return a `Result`.

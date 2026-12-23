@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { seededInts } from '../testing/seeded-ints.ts';
-import { WGS84 } from './ellipsoid.ts';
+import { GRS80, INTERNATIONAL_1924, WGS84 } from './ellipsoid.ts';
 import { GeoStatus, tmForward, tmInverse } from './transverse-mercator.ts';
 
 const DEGREES = 57.29577951308232;
@@ -26,26 +26,10 @@ function polynomial(n: Fraction, from: number, coefficients: readonly Fraction[]
 }
 
 test(
-  'the constants of the ellipsoid are the doubles nearest to their exact values',
+  'the constants of each ellipsoid are the doubles nearest to their exact values',
   { tags: ['hot:geo'] },
   () => {
     const one: Fraction = [1n, 1n];
-    const f: Fraction = [1_000_000_000n, 298_257_223_563n]; // 1 / 298.257223563
-    const n = over(f, plus([2n, 1n], times([-1n, 1n], f)));
-    const a: Fraction = [6_378_137n, 1n];
-    const n2 = times(n, n);
-    const quarter = polynomial(n2, 0, [one, [1n, 4n], [1n, 64n], [1n, 256n]]);
-    const e2 = times(f, plus([2n, 1n], times([-1n, 1n], f)));
-    expect.soft(WGS84.semiMinorM).toBe(nearestDouble(times(a, plus(one, times([-1n, 1n], f)))));
-    expect.soft(WGS84.flattening).toBe(nearestDouble(f));
-    expect.soft(WGS84.eccentricitySquared).toBe(nearestDouble(e2));
-    // Squared exactly, the literal lies on the square's side of both neighbours half a step away.
-    const steps = BigInt(WGS84.eccentricity * Number(1n << 56n)); // one step of the double is 1 here
-    const [top, bottom] = e2;
-    const square = (halfSteps: bigint): bigint => halfSteps * halfSteps * bottom;
-    expect.soft(square(2n * steps - 1n) < top << 114n).toBe(true);
-    expect.soft(square(2n * steps + 1n) > top << 114n).toBe(true);
-    expect.soft(WGS84.rectifyingRadiusM).toBe(nearestDouble(over(times(a, quarter), plus(one, n))));
     // Karney 2011, equations 35 and 36: the coefficients of n^j, n^(j+1) and so on to n^6.
     const alpha = [
       '1/2 -2/3 5/16 41/180 -127/288 7891/37800',
@@ -63,7 +47,7 @@ test(
       '4583/161280 -108847/3991680',
       '20648693/638668800',
     ];
-    const values = (rows: readonly string[]): number[] =>
+    const values = (n: Fraction, rows: readonly string[]): number[] =>
       rows.map((row, index) => {
         const coefficients = row.split(' ').map((text): Fraction => {
           const [top = '', bottom = ''] = text.split('/');
@@ -71,8 +55,34 @@ test(
         });
         return nearestDouble(polynomial(n, index + 1, coefficients));
       });
-    expect.soft(WGS84.forwardSeries).toEqual(values(alpha));
-    expect.soft(WGS84.inverseSeries).toEqual(values(beta));
+    // The semi-major axis and the flattening are those that PROJ 9.8.1 has for EPSG:4326, 4121 and 4230.
+    const ellipsoids = [
+      ['WGS 84', WGS84, 6_378_137n, [1_000_000_000n, 298_257_223_563n]],
+      ['GRS 1980', GRS80, 6_378_137n, [1_000_000_000n, 298_257_222_101n]],
+      ['International 1924', INTERNATIONAL_1924, 6_378_388n, [1n, 297n]],
+    ] as const;
+    for (const [name, ellipsoid, semiMajor, f] of ellipsoids) {
+      const n = over(f, plus([2n, 1n], times([-1n, 1n], f)));
+      const a: Fraction = [semiMajor, 1n];
+      const quarter = polynomial(times(n, n), 0, [one, [1n, 4n], [1n, 64n], [1n, 256n]]);
+      const e2 = times(f, plus([2n, 1n], times([-1n, 1n], f)));
+      // Squared exactly, the literal lies on the square's side of both neighbours half a step away.
+      const steps = BigInt(ellipsoid.eccentricity * Number(1n << 56n)); // one step of the double is 1 here
+      const [top, bottom] = e2;
+      const square = (halfSteps: bigint): bigint => halfSteps * halfSteps * bottom;
+      expect.soft(square(2n * steps - 1n) < top << 114n, name).toBe(true);
+      expect.soft(square(2n * steps + 1n) > top << 114n, name).toBe(true);
+      expect.soft(ellipsoid, name).toEqual({
+        semiMajorM: Number(semiMajor),
+        semiMinorM: nearestDouble(times(a, plus(one, times([-1n, 1n], f)))),
+        flattening: nearestDouble(f),
+        eccentricity: ellipsoid.eccentricity,
+        eccentricitySquared: nearestDouble(e2),
+        rectifyingRadiusM: nearestDouble(over(times(a, quarter), plus(one, n))),
+        forwardSeries: values(n, alpha),
+        inverseSeries: values(n, beta),
+      });
+    }
   },
 );
 

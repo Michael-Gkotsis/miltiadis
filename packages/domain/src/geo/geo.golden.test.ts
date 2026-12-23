@@ -5,10 +5,12 @@ import type { Result } from '../core/result.ts';
 import { sha256 } from '../hash/sha256.ts';
 import { seededInts } from '../testing/seeded-ints.ts';
 import { polygonArea } from './area.ts';
+import { parseCoordinateText } from './coordinate-text.ts';
+import { gridFromGeodetic, REFERENCE_SYSTEMS, referenceText, sheetGrid } from './crs.ts';
 import { gridBearing, trueBearingFromDegrees } from './bearing.ts';
 import { geodesicDirect, geodesicInverse } from './geodesic.ts';
 import type { GeoError } from './geodetic.ts';
-import { mgrsGridLines, type MgrsGridBuffers } from './mgrs-grid.ts';
+import { mgrsGridLines, referenceGridLines, type MgrsGridBuffers } from './mgrs-grid.ts';
 import { mgrsFromGeodetic, mgrsToText, parseMgrs } from './mgrs.ts';
 import { frameExtentE7, frameGrid, gridMmFromGeodetic } from './pack-frame.ts';
 import { tmForward, tmInverse } from './transverse-mercator.ts';
@@ -88,6 +90,42 @@ test(
     // passed. No number is a NaN, so the bytes are the same wherever the values are (SIM-DET-08).
     expect(toHex(sha256(new Uint8Array(Float64Array.from(numbers).buffer)))).toBe(
       'dca9f41c1a1753ceeb60ab4f6dfee31575a6c55c95764e5fc9d0d879351aa8b6',
+    );
+  },
+);
+
+test(
+  'ED50 and Greek Grid coordinates, texts read back and grid lines give the same bits on every runtime',
+  { tags: ['determinism'] },
+  () => {
+    const random = seededInts(28);
+    const numbers: number[] = [];
+    const out = new Float64Array(2);
+    const grid: MgrsGridBuffers = {
+      coords: new Float64Array(0),
+      lineStart: new Uint32Array(0),
+      labels: [],
+    };
+    const view = { west: 23.98, south: 38.88, east: 24.02, north: 38.9 };
+    for (const id of ['ed50-mgrs', 'ggrs87-tm87'] as const) {
+      const system = REFERENCE_SYSTEMS[id];
+      const sheet = sheetGrid(system.grid.id, utmZone(34));
+      for (let i = 0; i < 2000; i += 1) {
+        // Greece, in whole units of 10^-8 degrees.
+        const latDeg = (34.5e8 + random.below(7e8)) / 1e8;
+        const lonDeg = (19.5e8 + random.below(7e8)) / 1e8;
+        gridFromGeodetic(sheet, latDeg, lonDeg, out);
+        const text = valueOf(referenceText(id, { latDeg, lonDeg }, 5));
+        const { position } = valueOf(parseCoordinateText(text, system.grid));
+        numbers.push(...out, position.latDeg, position.lonDeg);
+      }
+      const { lines, vertices } = referenceGridLines(id, view, 15, grid);
+      numbers.push(lines, ...grid.coords.subarray(0, 2 * vertices));
+    }
+    expect(numbers.every((value) => Number.isFinite(value))).toBe(true);
+    // The known answer was written by the first run, on Node 24 (Linux, x64), once `crs.test.ts` passed.
+    expect(toHex(sha256(new Uint8Array(Float64Array.from(numbers).buffer)))).toBe(
+      '81d7e1993aec1ef4688e090139e33f7324f85834079897df4908574399e5a336',
     );
   },
 );

@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and the grid lines of the map.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -65,7 +65,16 @@ export { SpikeReport } from './schemas/spike-report.ts';
 export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
 export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
-export { GeoStatus, tmForward, tmInverse } from './geo/transverse-mercator.ts';
+export type { Ellipsoid } from './geo/ellipsoid.ts';
+export type { TmGrid } from './geo/transverse-mercator.ts';
+export {
+  GeoStatus,
+  GREEK_GRID,
+  tmForward,
+  tmInverse,
+  UTM_ED50,
+  UTM_WGS84,
+} from './geo/transverse-mercator.ts';
 export type { Geodetic, GeoError } from './geo/geodetic.ts';
 export type { UtmPoint, UtmZone } from './geo/utm.ts';
 export { geodeticFromUtm, utmFromGeodetic, utmZone, utmZoneOf } from './geo/utm.ts';
@@ -112,4 +121,16 @@ export type {
   MgrsLineLabel,
   MgrsSquareLabel,
 } from './geo/mgrs-grid.ts';
-export { mgrsGridLines } from './geo/mgrs-grid.ts';
+export { mgrsGridLines, referenceGridLines } from './geo/mgrs-grid.ts';
+export type { DatumId } from './geo/datum.ts';
+export { datumFromWgs84, wgs84FromDatum } from './geo/datum.ts';
+export type { ReferenceSystem, ReferenceSystemId, SheetGrid, SheetGridId } from './geo/crs.ts';
+export {
+  geodeticFromGrid,
+  gridFromGeodetic,
+  REFERENCE_SYSTEMS,
+  referenceText,
+  sheetGrid,
+} from './geo/crs.ts';
+export type { CoordError, CoordinateText } from './geo/coordinate-text.ts';
+export { parseCoordinateText } from './geo/coordinate-text.ts';

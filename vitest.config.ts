@@ -115,7 +115,7 @@ const GEO_REFERENCES = 'packages/domain/fixtures/geo';
 /** The text of `<name>-reference.v1.csv`, by name. */
 const geoReferenceText = (): Record<string, string> =>
   Object.fromEntries(
-    ['utm', 'mgrs', 'geodesic'].map((name) => [
+    ['utm', 'mgrs', 'geodesic', 'crs'].map((name) => [
       name,
       readFileSync(new URL(`${GEO_REFERENCES}/${name}-reference.v1.csv`, import.meta.url), 'utf8'),
     ]),

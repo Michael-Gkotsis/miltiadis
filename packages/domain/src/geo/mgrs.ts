@@ -1,17 +1,21 @@
 /**
- * MGRS references of WGS 84 positions, in each point's true zone: formatting and parsing (M1 plan 4.3,
- * 7.1).
+ * MGRS references in each point's true zone: formatting and parsing, on WGS 84 and for `geo` itself on
+ * another datum (M1 plan 4.3, 4.13, 7.1).
  *
  * @remarks
  * Owns: the letters of the 100 km squares, truncation, the text of a reference and its parser.
- * Does not own: the zone and band rules (`utm.ts`); the projection (`transverse-mercator.ts`); the polar
- * grid (bands A, B, Y and Z), which is out of scope; the wording of an error for people.
+ * Does not own: the zone and band rules (`utm.ts`); the projection (`transverse-mercator.ts`); the shift between
+ * datums (`crs.ts`); the polar grid (bands A, B, Y and Z), which is out of scope; the wording of an error for people.
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * INVARIANT: a reference names the grid cell that contains the point. Digits are truncated, never
  * rounded, and nothing is rounded before the truncation; the readout, the go-to field and the grid lines
  * rely on it. Systems built on GEOTRANS round to the millimetre first, so they name the next metre for a
  * point less than 0.5 mm below it.
+ *
+ * The letters of the 100 km squares are the standard ones for WGS 84 and for ED50: only grids on Clarke
+ * 1866, Clarke 1880 and Bessel 1841 have their row letters shifted by ten (NGA.STND.0037, appendix C, and
+ * `Get_Grid_Values` of GEOTRANS); International 1924 is not among them.
  *
  * DETERMINISM: projection goes through `det-math`; the rest is whole metres below 10^8, exact in a
  * double. Test: `geo.golden.test.ts`.
@@ -25,6 +29,7 @@ import {
   SOUTH_FALSE_NORTHING_M,
   tmForward,
   UTM_WGS84,
+  type TmGrid,
 } from './transverse-mercator.ts';
 import {
   BAND_LETTERS,
@@ -81,7 +86,7 @@ const ROW_CYCLE_M = 2_000_000;
 const SQUARE_M = 100_000;
 
 /** The edge of a cell in metres, by the digits on each axis. */
-const CELL_M = [100_000, 10_000, 1_000, 100, 10, 1] as const;
+export const CELL_M = [100_000, 10_000, 1_000, 100, 10, 1] as const;
 
 /** What rounding may move the edge of a cell against the edge of a band: about 0.1 mm. */
 const BAND_SLACK_DEG = 1e-9;
@@ -115,20 +120,22 @@ export const squareLettersOf = (zone: UtmZone, eastingM: number, northingM: numb
   ROW_LETTERS.charAt((floor(northingM / SQUARE_M) + rowShiftOf(zone)) % 20);
 
 /**
- * Computes the MGRS reference of a position, in its true zone whatever zone a terrain pack is forced into.
+ * Computes the MGRS reference in the UTM grid `grid` of a position that is given on the datum of that grid.
+ * The zone and the band follow from that datum's own degrees.
  *
  * DETERMINISM: see the module header.
  *
- * @returns `mgrs.polar` outside 80 S to 84 N; `geo.range` for numbers that are no position.
+ * @returns As `mgrsFromGeodetic`.
  */
-export function mgrsFromGeodetic(
+export function mgrsOnGrid(
+  grid: TmGrid,
   p: Geodetic,
   digits: MgrsRef['digits'],
 ): Result<MgrsRef, GeoError> {
   const zone = utmZoneOf(p);
   if (!zone.ok) return zone;
   const south = p.latDeg < 0;
-  const status = tmForward(centralMeridianOf(zone.value), south, p.latDeg, p.lonDeg, scratch);
+  const status = tmForward(centralMeridianOf(zone.value), south, p.latDeg, p.lonDeg, scratch, grid);
   if (status !== GeoStatus.Ok) return err({ code: 'geo.range' });
 
   // INVARIANT: the projected value itself is floored. Rounding to the millimetre first would move a
@@ -150,6 +157,19 @@ export function mgrsFromGeodetic(
   });
 }
 
+/**
+ * Computes the MGRS reference of a WGS 84 position, in its true zone whatever zone a terrain pack is forced
+ * into.
+ *
+ * DETERMINISM: see the module header.
+ *
+ * @returns `mgrs.polar` outside 80 S to 84 N; `geo.range` for numbers that are no position.
+ */
+export const mgrsFromGeodetic = (
+  p: Geodetic,
+  digits: MgrsRef['digits'],
+): Result<MgrsRef, GeoError> => mgrsOnGrid(UTM_WGS84, p, digits);
+
 /** The text of a reference: `34SGH3951106160`, or `34S GH 39511 06160` when `spaced`. */
 export function mgrsToText(ref: MgrsRef, spaced: boolean): string {
   const number = (value: number): string =>
@@ -160,8 +180,8 @@ export function mgrsToText(ref: MgrsRef, spaced: boolean): string {
 }
 
 /** The latitude of a point of the zone's grid; metres from the equator, no false northing. */
-function latitudeAt(eastingM: number, northM: number): number {
-  projectInverse(UTM_WGS84, eastingM, northM, scratch);
+function latitudeAt(grid: TmGrid, eastingM: number, northM: number): number {
+  projectInverse(grid, eastingM, northM, scratch);
   return scratch[0] ?? 0; // SAFETY: element 0 was just written
 }
 
@@ -170,36 +190,56 @@ function latitudeAt(eastingM: number, northM: number): number {
  * the pole at the central meridian, so the extremes of the cell lie where it is nearest to that meridian
  * and farthest from it.
  */
-function isInBand(band: number, eastingM: number, northM: number, sizeM: number): boolean {
-  const centre = UTM_WGS84.falseEastingM;
+function isInBand(
+  grid: TmGrid,
+  band: number,
+  eastingM: number,
+  northM: number,
+  sizeM: number,
+): boolean {
+  const centre = grid.falseEastingM;
   const near = max(eastingM, min(centre, eastingM + sizeM));
   const far = eastingM + sizeM / 2 > centre ? eastingM + sizeM : eastingM;
   const isSouth = band < 10;
-  const south = latitudeAt(isSouth ? near : far, northM);
-  const north = latitudeAt(isSouth ? far : near, northM + sizeM);
+  const south = latitudeAt(grid, isSouth ? near : far, northM);
+  const north = latitudeAt(grid, isSouth ? far : near, northM + sizeM);
   const from = (band - 10) * 8;
   const to = band === 19 ? 84 : from + 8;
   return north >= from - BAND_SLACK_DEG && south < to + BAND_SLACK_DEG;
 }
 
 /** The cell's northing from the equator: the one of the repeating rows that lies in the band. */
-function northOf(band: number, eastingM: number, rowM: number, sizeM: number): number | undefined {
+function northOf(
+  grid: TmGrid,
+  band: number,
+  eastingM: number,
+  rowM: number,
+  sizeM: number,
+): number | undefined {
   for (let k = 0; k < 5; k += 1) {
     const north = rowM + k * ROW_CYCLE_M - (band < 10 ? SOUTH_FALSE_NORTHING_M : 0);
     // Five cycles reach from the equator to a pole, so a cell never lies in the other hemisphere.
-    if (isInBand(band, eastingM, north, sizeM)) return north;
+    if (isInBand(grid, band, eastingM, north, sizeM)) return north;
   }
   return undefined;
 }
 
+/** A cell in the coordinates of its zone. */
+export interface MgrsGridCell {
+  readonly ref: MgrsRef;
+  /** The easting of the south-west corner, in metres. */
+  readonly eastingM: number;
+  /** Its northing from the equator, in metres: negative in the south, without a false northing. */
+  readonly northM: number;
+  /** The edge of the cell, in metres. */
+  readonly sizeM: number;
+}
+
 /**
- * Reads a reference, in capitals or not, with or without spaces between its parts.
- *
- * @remarks
- * Accepts a square that lies past the edge of its zone, as systems with one forced zone write it. Two
- * groups of digits must have the same length, so that a lost digit is an error and not another place.
+ * Reads a reference in the UTM grid `grid`, as `parseMgrs` does. The datum matters only to find the one
+ * of the repeating rows that lies in the band.
  */
-export function parseMgrs(text: string): Result<MgrsCell, MgrsParseError> {
+export function mgrsCellOnGrid(grid: TmGrid, text: string): Result<MgrsGridCell, MgrsParseError> {
   const parts = text.length <= MAX_TEXT_LENGTH ? REFERENCE.exec(text) : null;
   if (parts === null) {
     const isPolar = text.length <= MAX_TEXT_LENGTH && POLAR_REFERENCE.test(text);
@@ -229,16 +269,30 @@ export function parseMgrs(text: string): Result<MgrsCell, MgrsParseError> {
 
   const eastingM = (columnIndex + 1) * SQUARE_M + easting * cell;
   const rowM = ((rowIndex + 20 - rowShiftOf(zone)) % 20) * SQUARE_M + northing * cell;
-  const north = northOf(band, eastingM, rowM, cell);
+  const north = northOf(grid, band, eastingM, rowM, cell);
   if (north === undefined) return err({ code: 'mgrs.band' });
-  projectInverse(UTM_WGS84, eastingM, north, scratch);
-  // SAFETY: `scratch` has four elements, so `?? 0` never applies.
-  const southWest = {
-    latDeg: scratch[0] ?? 0,
-    lonDeg: normalizeLongitude(centralMeridianOf(zone) + (scratch[1] ?? 0)),
-  };
   // SAFETY: `CELL_M[half]` exists only for the whole numbers 0 to 5.
   const digits = half as MgrsRef['digits'];
   const ref = { zone, band: letter, square, easting, northing, digits };
-  return ok({ ref, southWest, sizeM: cell });
+  return ok({ ref, eastingM, northM: north, sizeM: cell });
+}
+
+/**
+ * Reads a WGS 84 reference, in capitals or not, with or without spaces between its parts.
+ *
+ * @remarks
+ * Accepts a square that lies past the edge of its zone, as systems with one forced zone write it. Two
+ * groups of digits must have the same length, so that a lost digit is an error and not another place.
+ */
+export function parseMgrs(text: string): Result<MgrsCell, MgrsParseError> {
+  const cell = mgrsCellOnGrid(UTM_WGS84, text);
+  if (!cell.ok) return cell;
+  const { ref, eastingM, northM, sizeM } = cell.value;
+  projectInverse(UTM_WGS84, eastingM, northM, scratch);
+  // SAFETY: `scratch` has four elements, so `?? 0` never applies.
+  const southWest = {
+    latDeg: scratch[0] ?? 0,
+    lonDeg: normalizeLongitude(centralMeridianOf(ref.zone) + (scratch[1] ?? 0)),
+  };
+  return ok({ ref, southWest, sizeM });
 }

@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest';
-import { abs } from '../det-math/exact.ts';
-import { mgrsGridLines, type GridView, type MgrsGridBuffers } from './mgrs-grid.ts';
+import { abs, max } from '../det-math/exact.ts';
+import { gridFromGeodetic, REFERENCE_SYSTEMS, sheetGrid } from './crs.ts';
+import {
+  mgrsGridLines,
+  referenceGridLines,
+  type GridView,
+  type MgrsGridBuffers,
+} from './mgrs-grid.ts';
 import { mgrsFromGeodetic } from './mgrs.ts';
 import { utmFromGeodetic, utmZone } from './utm.ts';
 
@@ -153,5 +159,65 @@ test(
     mgrsGridLines({ west: 20.99, south: -0.02, east: 21.01, north: 0.02 }, 12, out);
     const northings = out.labels.filter((label) => label.kind === 'northing');
     expect(northings.map((label) => label.text)).toEqual(['98', '99', '00', '01', '02']);
+  },
+);
+
+test(
+  'the grids of ED50 and of the Greek Grid lie where these systems have their lines, not where WGS 84 has its own',
+  { tags: ['hot:geo'] },
+  () => {
+    const out = buffers();
+    const own = buffers();
+    const at = new Float64Array(2);
+    // Around 24 degrees east, where the zones of ED50 meet at 23.99938 degrees of WGS 84.
+    const view: GridView = { west: 23.97, south: 38.4, east: 24.03, north: 38.43 };
+    // How far lines and labels lie from the value they bear, and the values in order.
+    const linesOn = (id: 'ed50-mgrs' | 'ggrs87-tm87', zoom: number) => {
+      const { lines } = referenceGridLines(id, view, zoom, out);
+      let worstM = 0;
+      const names = linesOf(out, lines).map((line, index) => {
+        const label = out.labels[index];
+        if (label === undefined || label.kind === 'square') throw new Error('no label of the line');
+        const isWest = line.every(([lon]) => lon < 23.9994);
+        const grid = sheetGrid(REFERENCE_SYSTEMS[id].grid.id, utmZone(isWest ? 34 : 35));
+        for (const [lon, lat] of [...line, [label.lonDeg, label.latDeg] as const]) {
+          gridFromGeodetic(grid, lat, lon, at);
+          const value = at[label.kind === 'easting' ? 0 : 1] ?? NaN;
+          worstM = max(worstM, abs(value - label.valueM));
+        }
+        const zone = grid.utmZone === null ? '' : `${String(grid.utmZone)} `;
+        return `${zone}${label.kind} ${label.text}`;
+      });
+      expect.soft(worstM, `${id} at zoom ${String(zoom)}`).toBeLessThan(zoom > 14 ? 0.02 : 0.5);
+      return names;
+    };
+    const span = (name: string, first: number, last: number): string[] =>
+      Array.from({ length: last - first + 1 }, (_, i) => `${name} ${String(first + i)}`);
+    // The extremes of the view are by PROJ 9.8.1 (`gen-crs-reference.py`).
+    expect(linesOn('ed50-mgrs', 12)).toEqual([
+      ...span('34 easting', 60, 61),
+      ...span('34 northing', 55, 57),
+      ...span('35 easting', 39, 40),
+      ...span('35 northing', 55, 57),
+    ]);
+    expect(linesOn('ggrs87-tm87', 12)).toEqual([
+      ...span('easting', 498, 502),
+      ...span('northing', 4250, 4253),
+    ]);
+    expect(linesOn('ed50-mgrs', 15).length).toBeGreaterThan(100);
+    expect(linesOn('ggrs87-tm87', 15)).toContain('easting 4999');
+
+    // The caps are shared, WGS 84 is the grid of `mgrsGridLines`, and a datum ends with its area.
+    const greece: GridView = { west: 20, south: 35, east: 28, north: 42 };
+    expect(referenceGridLines('ggrs87-tm87', greece, 15, out).levelM).toBe(10_000);
+    expect(referenceGridLines('ed50-mgrs', greece, 6, out).levelM).toBe(100_000);
+    expect(out.labels.map((label) => label.text)).toContain('GH');
+    const counts = mgrsGridLines(view, 15, own);
+    expect(referenceGridLines('wgs84-mgrs', view, 15, out)).toEqual(counts);
+    expect(linesOf(out, counts.lines)).toEqual(linesOf(own, counts.lines));
+    const away: GridView = { west: 40, south: 35, east: 41, north: 36 };
+    for (const id of ['ed50-mgrs', 'ggrs87-tm87'] as const) {
+      expect(referenceGridLines(id, away, 12, out)).toEqual({ lines: 0, vertices: 0, levelM: 0 });
+    }
   },
 );

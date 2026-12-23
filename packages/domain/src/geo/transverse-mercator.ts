@@ -3,9 +3,11 @@
  * (M1 plan 4.2).
  *
  * @remarks
- * Owns: Krüger's series in Karney's formulation, `tmForward` and `tmInverse` for UTM on WGS 84, and the
- * projection with any constants for `geo` itself (`projectForward`, `projectInverse`, `TmGrid`).
- * Does not own: which zone a position lies in (`utm.ts`); the constants (`ellipsoid.ts`).
+ * Owns: Krüger's series in Karney's formulation, `TmGrid` with the grids of the three datums,
+ * `tmForward` and `tmInverse` for UTM on WGS 84 or another of these grids, and the projection without
+ * their checks for `geo` itself (`projectForward`, `projectInverse`).
+ * Does not own: which zone a position lies in (`utm.ts`); the constants (`ellipsoid.ts`);
+ * the shift between datums (`datum.ts`), without which a position of one datum is wrong in another's grid.
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * Hot path: a status code instead of a `Result`, and the caller's array instead of a new object. The
@@ -16,13 +18,14 @@
  * Test: `geo.golden.test.ts`.
  *
  * Accuracy: PROJ and GeographicLib agree to 0.01 mm, the resolution of the files.
- * Test: `reference.golden.test.ts`.
+ * Test: `reference.golden.test.ts`,
+ * and for the other ellipsoids `crs.test.ts`.
  */
 import { atan, atan2 } from '../det-math/atan.ts';
 import { abs, sqrt } from '../det-math/exact.ts';
 import { asinh, atanh, cosh, sinh } from '../det-math/hyperbolic.ts';
 import { sinCos, tan } from '../det-math/trig.ts';
-import { WGS84, type Ellipsoid } from './ellipsoid.ts';
+import { GRS80, INTERNATIONAL_1924, WGS84, type Ellipsoid } from './ellipsoid.ts';
 import {
   DEGREES_PER_RADIAN,
   isPosition,
@@ -38,6 +41,8 @@ export const GeoStatus = {
   Range: 1,
   /** The position lies more than 6 degrees from the central meridian, or out of reach of the frame. */
   OutOfZone: 2,
+  /** The position lies where the transformation of its datum is not used (`datum.ts`). */
+  OutOfArea: 3,
 } as const;
 
 /** One of the values of `GeoStatus`. */
@@ -55,6 +60,16 @@ export interface TmGrid {
 
 /** UTM on WGS 84. */
 export const UTM_WGS84: TmGrid = { ellipsoid: WGS84, scale: 0.9996, falseEastingM: 500_000 };
+
+/** UTM on ED50 (EPSG:23034 and EPSG:23035 in Greece); positions are degrees on ED50. */
+export const UTM_ED50: TmGrid = {
+  ellipsoid: INTERNATIONAL_1924,
+  scale: 0.9996,
+  falseEastingM: 500_000,
+};
+
+/** The Greek Grid TM87 (EPSG:2100), whose central meridian is 24 degrees east; positions are degrees on GGRS87. */
+export const GREEK_GRID: TmGrid = { ellipsoid: GRS80, scale: 0.9996, falseEastingM: 500_000 };
 
 /** Northing of the equator in the southern hemisphere, in metres. */
 export const SOUTH_FALSE_NORTHING_M = 10_000_000;
@@ -229,7 +244,8 @@ export function projectInverse(
 }
 
 /**
- * Projects a WGS 84 position into the UTM grid with the central meridian `lon0Deg`.
+ * Projects a position into the UTM grid with the central meridian `lon0Deg`: WGS 84, or the grid that
+ * `grid` names with a position on its datum.
  *
  * @remarks
  * `south` adds the false northing of the southern hemisphere, 10,000,000 m. The caller owns `out`, which
@@ -248,17 +264,19 @@ export function tmForward(
   latDeg: number,
   lonDeg: number,
   out: Float64Array,
+  grid: TmGrid = UTM_WGS84,
 ): GeoStatus {
   if (!isPosition(latDeg, lonDeg)) return GeoStatus.Range;
   const dLonDeg = longitudeDifference(lon0Deg, lonDeg);
   if (abs(dLonDeg) > MAX_LONGITUDE_DIFFERENCE_DEG) return GeoStatus.OutOfZone;
-  projectForward(UTM_WGS84, latDeg, dLonDeg, out);
+  projectForward(grid, latDeg, dLonDeg, out);
   if (south) out[1] = (out[1] ?? 0) + SOUTH_FALSE_NORTHING_M; // SAFETY: element 1 was just written
   return GeoStatus.Ok;
 }
 
 /**
- * Finds the WGS 84 position of coordinates in the UTM grid with the central meridian `lon0Deg`.
+ * Finds the position of coordinates in the UTM grid with the central meridian `lon0Deg`: on WGS 84, or on
+ * the datum of the grid that `grid` names.
  *
  * @remarks
  * `south` says that the northing holds the false northing of the southern hemisphere. The caller owns
@@ -278,13 +296,14 @@ export function tmInverse(
   eastingM: number,
   northingM: number,
   out: Float64Array,
+  grid: TmGrid = UTM_WGS84,
 ): GeoStatus {
   const north = south ? northingM - SOUTH_FALSE_NORTHING_M : northingM;
   const isInReach =
-    abs(eastingM - UTM_WGS84.falseEastingM) <= MAX_EASTING_OFFSET_M &&
+    abs(eastingM - grid.falseEastingM) <= MAX_EASTING_OFFSET_M &&
     abs(north) <= MAX_NORTHING_OFFSET_M;
   if (!isInReach) return GeoStatus.Range;
-  projectInverse(UTM_WGS84, eastingM, north, out);
+  projectInverse(grid, eastingM, north, out);
   const dLonDeg = out[1] ?? 0; // SAFETY: element 1 was just written
   if (abs(dLonDeg) > MAX_LONGITUDE_DIFFERENCE_DEG + LIMIT_SLACK_DEG) return GeoStatus.OutOfZone;
   out[1] = normalizeLongitude(lon0Deg + dLonDeg);

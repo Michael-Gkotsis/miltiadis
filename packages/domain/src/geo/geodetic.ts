@@ -8,7 +8,7 @@
  */
 import { abs, round } from '../det-math/exact.ts';
 
-/** A position in degrees on WGS 84: latitude north positive, longitude east positive. */
+/** A position in degrees, on WGS 84 unless a function says otherwise: latitude north positive, longitude east positive. */
 export interface Geodetic {
   /** -90 to 90. */
   readonly latDeg: number;
@@ -18,12 +18,14 @@ export interface Geodetic {
 
 /**
  * Why a position has no answer: `geo.range` for numbers that are no position, `geo.out-of-zone` for one
- * too far from the central meridian, `geo.no-convergence` for two points almost opposite on the globe,
+ * too far from the central meridian, `geo.out-of-area` for one where the transformation of a datum is not
+ * used, `geo.no-convergence` for two points almost opposite on the globe,
  * `mgrs.polar` for a position outside 80 S to 84 N.
  */
 export interface GeoError {
   /** The stable code. */
-  readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.no-convergence' | 'mgrs.polar';
+  readonly code:
+    'geo.range' | 'geo.out-of-zone' | 'geo.out-of-area' | 'geo.no-convergence' | 'mgrs.polar';
 }
 
 /** Radians of one degree. */

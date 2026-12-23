@@ -121,6 +121,17 @@ export declare const BuildManifest: z.ZodMiniObject<{
 export type BuildManifest = z.infer<typeof BuildManifest>;
 export type CatalogueError = DataError;
 export type CompressFn = (state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number) => void;
+export interface CoordError {
+    readonly code: 'coord.syntax' | 'coord.range' | 'coord.zone' | 'coord.grid-mismatch' | MgrsParseError['code'];
+}
+export interface CoordinateText {
+    readonly position: Geodetic;
+    readonly grid: readonly [
+        number,
+        number
+    ];
+    readonly uncertaintyM: number;
+}
 export declare class DataError extends CodedError {
     readonly name: string;
     readonly file: string | undefined;
@@ -131,6 +142,7 @@ export interface DataErrorWhere {
     readonly file?: string;
     readonly field?: string;
 }
+export type DatumId = 'wgs84' | 'ed50' | 'ggrs87';
 export type Declination = Brand<number, 'Declination'>;
 export interface DeflatePort {
     gzip(bytes: Uint8Array): Promise<Uint8Array>;
@@ -300,6 +312,16 @@ export declare const DiagnosticRecord: z.ZodMiniObject<{
     ]>>;
 }, z.core.$strict>;
 export type DiagnosticRecord = z.infer<typeof DiagnosticRecord>;
+export interface Ellipsoid {
+    readonly semiMajorM: number;
+    readonly semiMinorM: number;
+    readonly flattening: number;
+    readonly eccentricity: number;
+    readonly eccentricitySquared: number;
+    readonly rectifyingRadiusM: number;
+    readonly forwardSeries: readonly number[];
+    readonly inverseSeries: readonly number[];
+}
 export declare const EpochMs: z.ZodMiniNumber<number>;
 export type ErrorData = Readonly<Record<string, string | number | boolean | null>>;
 export interface ErrorDetails {
@@ -318,13 +340,15 @@ export interface ExtentE7 {
     readonly maxLonE7: number;
     readonly maxLatE7: number;
 }
+export declare const GREEK_GRID: TmGrid;
 export interface GeoError {
-    readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.no-convergence' | 'mgrs.polar';
+    readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.out-of-area' | 'geo.no-convergence' | 'mgrs.polar';
 }
 export declare const GeoStatus: {
     readonly Ok: 0;
     readonly Range: 1;
     readonly OutOfZone: 2;
+    readonly OutOfArea: 3;
 };
 export type GeoStatus = (typeof GeoStatus)[keyof typeof GeoStatus];
 export interface GeodesicLine {
@@ -802,6 +826,15 @@ export interface PolygonMeasures {
     readonly perimeterM: number;
     readonly selfIntersecting: boolean;
 }
+export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
+export interface ReferenceSystem {
+    readonly name: string;
+    readonly datum: DatumId;
+    readonly transformationEpsg: number | null;
+    readonly accuracyM: number;
+    readonly grid: SheetGrid;
+}
+export type ReferenceSystemId = 'wgs84-mgrs' | 'ed50-mgrs' | 'ggrs87-tm87';
 export type Result<T, E> = {
     readonly ok: true;
     readonly value: T;
@@ -848,6 +881,12 @@ export interface Settings {
 }
 export type SettingsError = DataError;
 export declare const Sha256Hex: z.ZodMiniString<string>;
+export interface SheetGrid {
+    readonly id: SheetGridId;
+    readonly utmZone: UtmZone | null;
+    readonly accuracyMm: number;
+}
+export type SheetGridId = 'wgs84-geo' | 'wgs84-utm' | 'ed50-utm' | 'ggrs87-tm87' | 'pack-frame';
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -881,7 +920,14 @@ export declare const SpikeReport: z.ZodMiniObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type SpikeReport = z.infer<typeof SpikeReport>;
+export interface TmGrid {
+    readonly ellipsoid: Ellipsoid;
+    readonly scale: number;
+    readonly falseEastingM: number;
+}
 export type TrueBearing = Brand<number, 'TrueBearing'>;
+export declare const UTM_ED50: TmGrid;
+export declare const UTM_WGS84: TmGrid;
 export declare class UserError extends CodedError {
     readonly name: string;
 }
@@ -906,6 +952,7 @@ export declare const ceil: (x: number) => number;
 export declare const clz32: (x: number) => number;
 export declare function compressTs(state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number): void;
 export declare function createSha256(compress?: CompressFn): Hasher;
+export declare function datumFromWgs84(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
@@ -916,31 +963,37 @@ export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
 export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
 export declare function geodesicInverse(a: Geodetic, b: Geodetic): Result<GeodesicLine, GeoError>;
+export declare function geodeticFromGrid(grid: SheetGrid, x: number, y: number, out: Float64Array): GeoStatus;
 export declare function geodeticFromGridMm(f: PackFrame, xMm: number, yMm: number, out: Float64Array): GeoStatus;
 export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
 export declare function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError>;
 export declare function gridConvergenceAt(p: Geodetic, zone?: UtmZone): Result<GridConvergence, GeoError>;
+export declare function gridFromGeodetic(grid: SheetGrid, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
 export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
 export declare const imul: (a: number, b: number) => number;
 export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
 export declare const max: (...values: number[]) => number;
-export declare function mgrsFromGeodetic(p: Geodetic, digits: MgrsRef['digits']): Result<MgrsRef, GeoError>;
-export declare function mgrsGridLines(view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
+export declare const mgrsFromGeodetic: (p: Geodetic, digits: MgrsRef['digits']) => Result<MgrsRef, GeoError>;
+export declare const mgrsGridLines: (view: GridView, zoom: number, out: MgrsGridBuffers) => MgrsGridCounts;
 export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
+export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
+export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
+export declare function sheetGrid(id: SheetGridId, utmZone?: UtmZone | null): SheetGrid;
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
-export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
-export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array): GeoStatus;
+export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array, grid?: TmGrid): GeoStatus;
+export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
 export declare const trueBearingFromDegrees: (degrees: number) => TrueBearing;
 export declare const trueFromGrid: (b: GridBearing, c: GridConvergence) => TrueBearing;
@@ -949,6 +1002,7 @@ export declare const trunc: (x: number) => number;
 export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<UtmPoint, GeoError>;
 export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
+export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
 ```
 
