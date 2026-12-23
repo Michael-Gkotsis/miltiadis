@@ -275,6 +275,12 @@ export interface ErrorFacts {
     readonly code?: string;
     readonly place?: string;
 }
+export declare const GeoStatus: {
+    readonly Ok: 0;
+    readonly Range: 1;
+    readonly OutOfZone: 2;
+};
+export type GeoStatus = (typeof GeoStatus)[keyof typeof GeoStatus];
 export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
     z.ZodMiniObject<{
         status: z.ZodMiniLiteral<"unavailable">;
@@ -732,6 +738,8 @@ export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
+export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
 export declare const trunc: (x: number) => number;
 ```

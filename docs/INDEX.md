@@ -81,6 +81,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
+- [domain/src/geo: geodesy on WGS 84](../packages/domain/src/geo/README.md): Projection, references and bearings for the map, the measuring tools and the pack builder.
 - [@miltiadis/sim: instructions for coding agents](../packages/sim/AGENTS.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
 - [@miltiadis/sim](../packages/sim/README.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
 - [API report: @miltiadis/sim](../packages/sim/etc/sim.api.md): Every name that @miltiadis/sim exports, with its declaration (STD-CMT-18).

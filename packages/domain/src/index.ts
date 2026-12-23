@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files and the parser of the terrain pack manifest.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics and bearings.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -53,3 +53,4 @@ export { SpikeReport } from './schemas/spike-report.ts';
 export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
 export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
+export { GeoStatus, tmForward, tmInverse } from './geo/transverse-mercator.ts';
