@@ -1,7 +1,6 @@
 # Push to main: the full tier after every merge (M0 plan 11.6).
 #
-# Added here by the tasks that make them, as jobs beside `full-tier`:
-#   installers (NSIS, AppImage)         T14 onward, attached to the run
+# The installers (NSIS, AppImage) are attached to the run by the shared jobs.
 # Every merge runs to the end (no cancel): each one has its own ci-ratio against its first parent.
 name: main
 
@@ -18,6 +17,8 @@ concurrency:
 jobs:
   full-tier:
     uses: ./.github/workflows/_pr-tier.yml
+    with:
+      tier: full
 
   # Install, build and package with the network off (M00-T26; M0 plan 11.5).
   offline-build:

@@ -5,10 +5,10 @@
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
 #   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-15, S-17, S-21; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
-#   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch, on the folders that build-linux uploaded
+#   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch (`tier: full`: every one), on the folders that build-linux uploaded
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process (the offline test is `offline-linux` below, T26)
 #   offline-linux    T26          the release folder under the network log, and its start without a network (spike S-18)
-#   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (no upload yet)
+#   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (`tier: full`: by touch too); the installer is uploaded
 #   static-windows is below; it runs `--group unit` after `--group static` (the plan's
 #                    static-and-unit job; its check name stays `static (windows)`); smoke-windows (three journeys, goldens) follows build-windows
 #   gates            T25          `pnpm check --group gates` (counter gates and the gate table, in the job
@@ -22,6 +22,12 @@ name: pr-tier
 
 on:
   workflow_call:
+    inputs:
+      # `full` adds every journey by touch, on both systems (main, nightly and the `ci:full` label).
+      tier:
+        description: "'pr' (default) or 'full'"
+        type: string
+        default: pr
 
 permissions: read-all
 
@@ -237,7 +243,7 @@ jobs:
           if-no-files-found: error
 
   # The journeys on the package that build-linux made (M00-T18): all by mouse, and by touch those tagged
-  # @touch. main and the nightly run every journey both ways. The download is checked against the digest
+  # @touch, or every one on the full tier. The download is checked against the digest
   # that the upload recorded.
   e2e-linux:
     name: e2e (linux)
@@ -293,7 +299,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       - name: Journeys by touch
-        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/touch.json" pnpm test:e2e --project=touch --grep=@touch --reporter=list,json
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/touch.json" pnpm test:e2e --project=touch ${{ inputs.tier != 'full' && '--grep=@touch' || '' }} --reporter=list,json
       # The total seconds of the journeys on this tier against tests/budget.json (M00-T25).
       - name: Journey time
         run: pnpm tools test-budget --journeys "$RUNNER_TEMP/mouse.json" "$RUNNER_TEMP/touch.json"
@@ -352,7 +358,7 @@ jobs:
           if-no-files-found: error
 
   # The same package, checks and spikes on Windows (M00-T13, T17), and the journeys on the folder it
-  # has just made (M00-T18), so nothing is uploaded.
+  # has just made (M00-T18), so only the installer is uploaded.
   build-windows:
     name: build (windows)
     runs-on: windows-2022
@@ -397,6 +403,14 @@ jobs:
           pnpm tools release:check-fuses "$out/release/win-unpacked" --e2e "$out/e2e/win-unpacked"
       - name: Smoke start
         run: pnpm tools release:smoke packages/app/out/package/release/win-unpacked
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: miltiadis-win32-x64-${{ github.sha }}
+          path: packages/app/out/package/release/Miltiadis-Setup-*-x64.exe
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
       # The control, the 60 s session under the network log and, around it, the firewall audit
       # (M00-T26; M0 plan 10.6). The runner has the administrator rights that the audit needs. The
       # S-18 record goes into the spike report that is uploaded below.
@@ -404,6 +418,9 @@ jobs:
         run: pnpm tools offline packages/app/out/package/release/win-unpacked
       - name: Journeys by mouse
         run: pnpm test:e2e --project=mouse
+      - name: Journeys by touch
+        if: inputs.tier == 'full'
+        run: pnpm test:e2e --project=touch
       - name: Spike S-01
         run: pnpm spike S-01
       - name: Spike S-02
