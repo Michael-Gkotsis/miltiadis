@@ -6,7 +6,7 @@
  * Owns: the steps, and a copy of the profile for CI where `MILTIADIS_PROBE_OUT` names a file: a runner's
  * profile is the cloud-VM value of the derating factor (M0 plan 4.9).
  *
- * The probe's buffers are capped at 512 MiB, which only an end-to-end build takes from a switch.
+ * The probe's buffers are capped at 1 GiB, the size of the reservation that the probe asks about, which only an end-to-end build takes from a switch.
  */
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ import { HardwareProfile } from '@miltiadis/domain';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 
-const CAP_MIB = 512;
+const CAP_MIB = 1024;
 /** A quick probe takes under a minute on a desk; a busy CI runner drawing in software takes longer. */
 const PROBE_MS = 240_000;
 const ENTRIES = [
@@ -61,6 +61,8 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
     expect(profile.app.flavour).toBe('e2e');
     expect(profile.sustained).toEqual({ status: 'not-run', reason: 'quick-mode' });
     expect(profile.buffers.maxTotalSharedBytes).toBeLessThanOrEqual(CAP_MIB * 1024 * 1024);
+    // Windows charges a shared Wasm memory when it is reserved (spike S-05); Linux does not say.
+    expect(profile.buffers.commitChargedOnReserve).toBe(process.platform === 'win32' ? true : null);
   });
 
   await test.step('the export holds the entries', async () => {
