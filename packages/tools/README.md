@@ -14,6 +14,7 @@ Node 24 and 26 only. Never shipped with the application.
 - `src/bench/`: `probe:report <profile> [--cloud <profile>...] [--out <folder>]` turns a hardware profile into a Markdown report and writes `docs/performance/budgets-restated-M0.md` (M0 plan 4.9, 5.2). `bench [filter] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]` runs the cases of `registry.ts` and `cases/` and writes `bench-results/<runId>.json`; `bench:gate [--ref] [<result>]` judges it against `budgets.json` and the baselines (M0 plan 4.8, 5.5). Reference runs: `docs/runbooks/reference-machine.md`.
 - `src/tests/`: the test budget (`tests/budget.json`: counts and total seconds per layer, the allowance of the milestone), the fixture lock (`tests/fixtures.lock.json`) and mutation testing of `domain` with Stryker, with its gate on the hot paths.
 - `src/licences/`: the licence report and the third-party notices (M0 plan 11.5). `licences [--check]` holds every installed package (`pnpm -r licenses list`) and, on Linux, every crate (cargo-about) to `allow-list.json` (shipped code) or `dev-allow.json` (development only, each licence with the packages that may use it), and writes `packages/app/THIRD-PARTY-NOTICES.txt` from what ships (`shipped.ts`: the lockfile walk and the build tools that put code into the bundle), the fonts and Rust's `core`. A shipped package without a licence file needs its copyright line in `supplied.json`. `package` fails when the bundler took a module of any other package; `release:check-fuses` fails when the file beside the program is missing or differs.
+- `src/pmtiles/`: the PMTiles v3 writer of the pack builder (M01-T09): `PmtilesWriter` takes tiles in ascending tile id and writes one archive, on the bytes of `@miltiadis/domain/pmtiles`; `zlibDeflate` is the `DeflatePort` over Node's `zlib`; `NodeFileSource` lets the `pmtiles` reader read an archive from a file.
 - `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
 - `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
 - `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
@@ -23,6 +24,7 @@ Node 24 and 26 only. Never shipped with the application.
 - Node only: no DOM, no network in the checks except `supply-chain --online`; the control start of `offline` has the application ask for two reserved addresses that nothing answers.
 
 ## Invariants
+- The same tiles and options give the same archive bytes, and `pmtiles` 4.5.0, the reader the application is to use, reads them back (`src/pmtiles/writer.contract.test.ts`).
 - Every local lint rule has a fixture that must fail: `pnpm tools lint-fixtures`.
 - Every documentation check has a failing tree: `pnpm tools docs:check`.
 - The kernel module ships only when its imports, exports, instructions, size, ABI version and layout hash match `crates/kernels-wasm/abi.json`: `pnpm kernels:build`.

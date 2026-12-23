@@ -2,8 +2,8 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `Settings` port, the schemas of the persisted files and the parser of the terrain pack manifest.
- * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`).
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files and the parser of the terrain pack manifest.
+ * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
  * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.
@@ -39,6 +39,7 @@ export {
   sqrt,
   trunc,
 } from './det-math/exact.ts';
+export type { DeflatePort } from './ports/deflate.ts';
 export type { Settings, SettingsError } from './ports/settings.ts';
 export { SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { SettingKey, SettingValue } from './schemas/settings.ts';

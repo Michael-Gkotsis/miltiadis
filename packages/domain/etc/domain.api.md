@@ -130,6 +130,10 @@ export interface DataErrorWhere {
     readonly file?: string;
     readonly field?: string;
 }
+export interface DeflatePort {
+    gzip(bytes: Uint8Array): Promise<Uint8Array>;
+    zlib(bytes: Uint8Array): Promise<Uint8Array>;
+}
 export declare const DiagnosticData: {
     'app.start': z.ZodMiniObject<{
         appVersion: z.ZodMiniString<string>;
@@ -730,6 +734,56 @@ export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
 export declare function toHex(bytes: Uint8Array): string;
 export declare const trunc: (x: number) => number;
+```
+
+## `@miltiadis/domain/pmtiles`
+
+```ts
+export declare const PM_HEADER_BYTES = 127;
+export declare const PM_MAX_ZOOM = 26;
+export type PmCompression = keyof typeof COMPRESSION_CODES;
+export interface PmDirectories {
+    readonly root: Uint8Array;
+    readonly leaves: Uint8Array;
+}
+export interface PmEntry {
+    readonly tileId: number;
+    readonly offset: number;
+    readonly length: number;
+    readonly runLength: number;
+}
+export interface PmHeader {
+    readonly rootOffset: number;
+    readonly rootLength: number;
+    readonly metadataOffset: number;
+    readonly metadataLength: number;
+    readonly leavesOffset: number;
+    readonly leavesLength: number;
+    readonly dataOffset: number;
+    readonly dataLength: number;
+    readonly addressedTiles: number;
+    readonly tileEntries: number;
+    readonly tileContents: number;
+    readonly clustered: boolean;
+    readonly internalCompression: PmCompression;
+    readonly tileCompression: PmCompression;
+    readonly tileType: PmTileType;
+    readonly minZoom: number;
+    readonly maxZoom: number;
+    readonly minLonE7: number;
+    readonly minLatE7: number;
+    readonly maxLonE7: number;
+    readonly maxLatE7: number;
+    readonly centerZoom: number;
+    readonly centerLonE7: number;
+    readonly centerLatE7: number;
+}
+export type PmTileType = keyof typeof TILE_TYPE_CODES;
+export declare function buildDirectories(entries: readonly PmEntry[], deflate: DeflatePort): Promise<PmDirectories>;
+export declare function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;
+export declare function encodeHeader(header: PmHeader): Uint8Array;
+export declare function tileIdFromZxy(z: number, x: number, y: number): number;
+export declare function zoomOfTileId(tileId: number): number;
 ```
 
 ## `@miltiadis/domain/testing`
