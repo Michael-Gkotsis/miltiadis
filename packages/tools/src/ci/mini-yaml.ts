@@ -1,15 +1,15 @@
 /**
- * A parser for the small subset of YAML that the workflows of this repository use.
+ * A parser for the small subset of YAML that `pnpm-workspace.yaml` uses.
  *
  * @remarks
- * Owns: turning workflow text into plain values, and refusing everything outside the subset.
- * Does not own: the lint rules (`workflow-lint.ts`) or any YAML feature the workflows do not use.
+ * Owns: turning that text into plain values, and refusing everything outside the subset.
+ * Does not own: what the settings must be (`supply-chain.ts`) or any YAML feature the file does not use.
  * Runs in: Node 24 and 26 only.
  *
- * Why not a YAML library: M00-T02 may add only the formatter and commitlint as dependencies, and
- * the workflows are ours, so they are written in a small subset. The parser throws on anything
- * else (anchors, aliases, tags, tabs, multi-line plain or quoted scalars, several documents), so a
- * workflow that steps outside the subset fails the lint instead of being half-read.
+ * Why not a YAML library: the supply-chain check reads one file of our own, and a dependency of the
+ * check is one more thing that it would have to trust. The parser throws on anything else (anchors,
+ * aliases, tags, tabs, multi-line plain or quoted scalars, several documents), so a file that steps
+ * outside the subset fails the check instead of being half-read.
  *
  * Supported: comments; block mappings and sequences (a sequence may sit at the indent of its key);
  * plain, single-quoted and double-quoted one-line scalars; `|` and `>` block scalars; one-line flow
@@ -22,7 +22,7 @@
 export type YamlValue = null | boolean | string | YamlValue[] | { [key: string]: YamlValue };
 
 /** Thrown for malformed input and for input outside the supported subset. */
-export class YamlError extends Error {
+class YamlError extends Error {
   readonly line: number;
   constructor(message: string, line: number) {
     super(`line ${String(line)}: ${message}`);
@@ -39,7 +39,7 @@ export function parseYaml(text: string): YamlValue {
 }
 
 /** Removes a trailing ` # comment` that is outside quotes; keeps the rest as it is. */
-export function stripComment(line: string): string {
+function stripComment(line: string): string {
   let quote: string | null = null;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
@@ -66,7 +66,7 @@ class Parser {
   parseDocument(): YamlValue {
     for (let n = 0; n < this.lines.length; n++) {
       if (this.lines[n]?.includes('\t')) {
-        // Tabs are allowed inside a block scalar, but never worth the doubt in a workflow.
+        // Tabs are allowed inside a block scalar, but never worth the doubt here.
         if (/^\s*\t/.test(this.lines[n] ?? '')) throw new YamlError('tab in indentation', n + 1);
       }
     }

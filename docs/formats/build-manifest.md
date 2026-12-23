@@ -15,7 +15,7 @@ What a build is made of: application version and commit, tool versions, the dige
 
 - Strict objects; a `schemaVersion` other than `1` is refused.
 - `lockHashes` and `kernels.sha256` are SHA-256 digests as 64 lower-case hexadecimal characters.
-- The Linux CI build of `kernels.wasm` is canonical and ships in both installers; `kernels.builtOn` names the system that built the shipped module. The Windows job builds too and reports whether its hash matches (WASM-40 item 7).
+- The Linux build of `kernels.wasm` is canonical and ships in both installers; `kernels.builtOn` names the system that built the shipped module.
 - `fuses` maps each Electron fuse name to whether it is on: the table of the flavour, which packaging writes into the executable. The manifest lies inside the archive and is written first, so `pnpm tools release:check-fuses` reads the executable back and fails when the two differ.
 - `commit` ends in `-dirty` when the working tree differed from the commit, untracked files included.
 - A development build has no manifest; `app:getBuildInfo` then fails with `ipc.handler-failed`.

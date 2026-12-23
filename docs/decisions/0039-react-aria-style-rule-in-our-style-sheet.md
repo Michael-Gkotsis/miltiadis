@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: M0 plan 10.4 (spike S-11) and risk R-16; ADR-0030 (no DR or PA id)

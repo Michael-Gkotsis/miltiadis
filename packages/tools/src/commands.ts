@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the command table. Each command lives in its own module and is added to the table by the
- * task that writes it (`workflow-lint` and `ci-times` by M00-T02, `supply-chain` by the audit of 11 Dec 2026,
+ * task that writes it (`supply-chain` by the audit of 11 Dec 2026,
  * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12,
  * `tokens` by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17,
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
@@ -17,7 +17,7 @@
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collect, defaultFetcher, detectDefaults, parseArgs, render } from './ci/ci-times.ts';
+import { parseArgs } from 'node:util';
 import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
@@ -39,26 +39,16 @@ import { runAndRecord, runSpikeSuite, SPIKES } from './spikes/suite.ts';
 import { runFixturesCheck } from './tests/fixtures-lock.ts';
 import { runMutation } from './tests/mutation.ts';
 import { runCoverage } from './tests/coverage.ts';
-import { readTestBudget, runTestBudget } from './tests/test-budget.ts';
+import { runTestBudget } from './tests/test-budget.ts';
 import { runTokens } from './tokens/generate.ts';
-import { runWorkflowLint } from './ci/workflow-lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 type Command = (args: readonly string[]) => Promise<number>;
 
 const commands: Readonly<Record<string, { help: string; run: Command }>> = {
-  'workflow-lint': {
-    help: 'the public-repository rules for .github/workflows (read-all, pinned actions, runners, no secrets on pull requests)',
-    run: (args) => {
-      if (args.length > 0) throw new Error('workflow-lint takes no arguments');
-      const { output, status } = runWorkflowLint(root);
-      for (const line of output) console.log(line);
-      return Promise.resolve(status);
-    },
-  },
   'supply-chain': {
-    help: 'the dependency, action, image and tool checks of docs/security/supply-chain.md [--online] [--require-online] [--list]',
+    help: 'the dependency and tool checks of docs/security/supply-chain.md [--online] [--require-online] [--list]',
     run: async (args) => {
       const { output, status } = await runSupplyChain(root, args);
       for (const line of output) console.log(line);
@@ -186,22 +176,32 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   package: {
-    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also the AppImage or NSIS installer of the release flavour]',
+    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
     run: async (args) => {
-      const rest = args.filter((arg) => arg !== '--installer');
-      const installer = rest.length !== args.length;
-      const flavour = rest.length === 0 ? 'release' : rest[0] === '--flavour' ? rest[1] : undefined;
+      const { values } = parseArgs({
+        args: [...args],
+        options: {
+          flavour: { type: 'string', default: 'release' },
+          installer: { type: 'boolean', default: false },
+          system: { type: 'string' },
+        },
+      });
       const flavours: Partial<Record<string, readonly Flavour[]>> = {
         release: ['release'],
         e2e: ['e2e'],
         both: ['release', 'e2e'],
       };
-      const chosen = rest.length > 2 ? undefined : flavours[flavour ?? ''];
-      if (chosen === undefined)
-        throw new Error('package takes [--flavour release|e2e|both] [--installer]');
-      if (installer && !chosen.includes('release'))
+      const chosen = flavours[values.flavour];
+      if (chosen === undefined) throw new Error('package: --flavour is release, e2e or both');
+      if (values.system !== undefined && values.system !== 'windows')
+        throw new Error('package: --system is windows, or left out for this system');
+      if (values.installer && !chosen.includes('release'))
         throw new Error('package: only the release flavour has an installer');
-      await packageApplication(root, { flavours: chosen, installer });
+      await packageApplication(root, {
+        flavours: chosen,
+        installer: values.installer,
+        ...(values.system === undefined ? {} : { system: 'win32' as const }),
+      });
       return 0;
     },
   },
@@ -286,18 +286,6 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const { output, status } = runFixturesCheck(root);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
-    },
-  },
-  'ci-times': {
-    help: 'p50 and p95 wall time per tier and per job over the last runs [--runs 10 --branch B --workflow pr.yml --repo O/R --budget <seconds, default the pull-request tier of tests/budget.json>]',
-    run: async (args) => {
-      const options = parseArgs(args, {
-        ...detectDefaults(),
-        budgetSeconds: readTestBudget(root).tiers['pullRequest'] ?? NaN,
-      });
-      const { samples, completed } = await collect(defaultFetcher(), options);
-      for (const line of render(samples, completed, options)) console.log(line);
-      return 0;
     },
   },
 };

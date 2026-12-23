@@ -29,7 +29,7 @@ Pins of ADR-0031 that moved:
 | typescript-eslint | 8.74.0 | 8.75.0 | the plan's version, old enough on 22 Dec |
 | Node (`.node-version`) | 24.23.0 | 24.24.0 | security release; signature verified (owner, 22 Dec) |
 
-Everything else in ADR-0031 is unchanged: TypeScript, Prettier, commitlint, ESLint, the JSDoc and TSDoc packages, Rust 1.100.1, rustup, proptest, the three actions and the `ubuntu:22.04` digest.
+Everything else in ADR-0031 is unchanged: TypeScript, Prettier, commitlint, ESLint, the JSDoc and TSDoc packages, Rust 1.100.1, rustup and proptest. The actions and the container digest left the repository with the hosted CI (ADR-0043).
 
 Admitted since:
 
@@ -38,11 +38,11 @@ Admitted since:
 | T07 | vitest; vite | 5.1.2; 8.4.2 (the plan's, moved from 8.4.1 on 22 Dec) |
 | T09 | zod | 4.6.7 |
 | T10 | cargo-deny; cargo-about (built from `ci/tools/`) | 0.22.3; 0.9.3 (owner's 7-day exception for four crates of their lockfiles, rechecked 15 Dec) |
-| T13 | electron; electron-vite; @types/node; actions/upload-artifact | 45.8.2 (owner's 7-day exception, to remove on 25 Dec); 6.0.0; 24.19.4; v7.0.2 `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| T13 | electron; electron-vite; @types/node | 45.8.2 (owner's 7-day exception, to remove on 25 Dec); 6.0.0; 24.19.4 |
 | T16 | react, react-dom; @types/react; @types/react-dom; maplibre-gl; react-aria-components; zustand | 19.3.1; 19.3.4; 19.3.0; 6.21.0; 1.23.0; 5.1.0 |
 | T16 | @vitejs/plugin-react; @rolldown/plugin-babel; @babel/core; babel-plugin-react-compiler; eslint-plugin-react-hooks; steiger; @feature-sliced/steiger-plugin | 6.3.1; 0.3.2; 7.29.17; 1.0.0; 7.1.1; 0.10.0; 0.8.2 |
 | T17 | electron-builder; @electron/fuses | 26.18.1 (the plan names 26.18.0); 2.1.3 |
-| T18 | @playwright/test; axe-core; actions/download-artifact | 1.65.2; 4.14.1; v8.0.2 `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| T18 | @playwright/test; axe-core | 1.65.2; 4.14.1 |
 | T19 | i18next; react-i18next; i18next-icu; intl-messageformat; eslint-plugin-i18next; Inter; JetBrains Mono | 27.2.13; 18.0.3; 2.7.1; 12.2.1; 6.1.5; 4.1; 2.304 |
 | T25 | tinybench; @stryker-mutator/core and vitest-runner | 6.2.5; 10.1.1 |
 | plan 10.1 | @vitest/coverage-v8 (owner, 23 Dec) | 5.1.2 |
@@ -55,7 +55,7 @@ Overrides in `pnpm-workspace.yaml`, each for the reason beside it there: steiger
 - Bad, because the two dates of 25 Dec 2026 need a recheck that no check of the repository reminds anyone of.
 
 ### Confirmation
-`pnpm tools supply-chain` (in `pnpm check`), `bash ci/setup.sh --check`, `pnpm install --frozen-lockfile` with `minimumReleaseAge`, and `pnpm tools workflow-lint` for the action pins.
+`pnpm tools supply-chain` (in `pnpm check`), `bash ci/setup.sh --check` and `pnpm install --frozen-lockfile` with `minimumReleaseAge`.
 
 ## Pros and Cons of the Options
 ### Add to ADR-0031

@@ -25,7 +25,8 @@ What a planner sees:
 - **Export diagnostics**: one zip file that you can open and read before you pass it on. It holds no
   scenario content.
 - An English interface, with the texts kept apart so that other languages can be added.
-- Installers: a setup file for Windows and an AppImage for Linux. They are not signed, and there is
+- For Windows a setup file and a portable zip, for Linux an AppImage, which is one file that needs no
+  installing. They are not signed, and there is
   no updater.
 
 The foundations:
@@ -36,7 +37,7 @@ The foundations:
   and compiled kernels (Rust to WebAssembly) checked against a TypeScript reference and known answers.
 - A local database for the catalogue and the settings, with migrations and recovery of a damaged file.
 - A locked-down window: a strict content policy, a sandboxed page and nine Electron fuses.
-- Checks that guard the code, on Windows and Linux: compilers, lint, tests with a named purpose and a
+- Checks that guard the code, run on Linux: compilers, lint, tests with a named purpose and a
   budget, end-to-end journeys by mouse and by touch, counter gates, offline tests, licence,
   supply-chain and documentation checks.
 - A hardware profile of the reference laptop, and the budgets restated from it.

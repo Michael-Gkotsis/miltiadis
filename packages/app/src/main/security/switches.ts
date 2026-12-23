@@ -3,9 +3,9 @@
  *
  * @remarks
  * Owns: the one list of switches the application sets itself.
- * Does not own: the CI launcher's own flags (`--no-sandbox` for a root container and
- * `--enable-unsafe-swiftshader`, passed on the command line by `pnpm spike` and the CI jobs only,
- * M0 plan 1.4 row 11).
+ * Does not own: the check launchers' own flags (`--no-sandbox` for a run as root and
+ * `--enable-unsafe-swiftshader`, passed on the command line by the canaries, the journeys and the
+ * smoke start only, M0 plan 1.4 row 11).
  * Runs in: Electron main.
  *
  * SECURITY: the filter of the session (`lockdown.ts`) does not see every way out: a page's

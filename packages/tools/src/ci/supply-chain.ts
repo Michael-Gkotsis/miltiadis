@@ -2,22 +2,23 @@
  * `pnpm tools supply-chain`: the mechanical checks of docs/security/supply-chain.md.
  *
  * @remarks
- * Owns: reading `pnpm-lock.yaml`, `pnpm-workspace.yaml`, the workflows, `ci/images.json`,
- * `ci/node-checksums.txt` and `ci/supply-chain.json`, and the checks below.
+ * Owns: reading `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `ci/node-checksums.txt` and
+ * `ci/supply-chain.json`, and the checks below.
  * Does not own: the incident list and the reviewed install scripts (`ci/supply-chain.json`), the
  * pnpm settings (`pnpm-workspace.yaml`), or the human steps of the procedure (the document).
- * Runs in: Node 24 and 26 only. Adds no dependency: the registry, GitHub and Docker Hub are read
- * with `fetch` and `git`, and the registry signatures are checked with `node:crypto`.
+ * Runs in: Node 24 and 26 only. Adds no dependency: the registry and nodejs.org are read with
+ * `fetch`, and the registry signatures are checked with `node:crypto`.
  *
  * Offline checks (the default; they run in `pnpm check`, read only files, take no time):
  * - every locked package has an integrity hash and is a registry release (no git, tarball or
  *   directory source);
- * - no locked package or workflow action is on the incident list;
+ * - no locked package is on the incident list;
  * - the pnpm settings that enforce the policy are all present (release age 7 days or more, no
  *   exotic sub-dependencies, strict builds, trust policy, exact versions, no build-everything), and
  *   pnpm skips the release age only for the exact versions the owner admitted.
  *
- * Online checks (`--online`; CI and the dependency-admitting task run them; they need the network):
+ * Online checks (`--online`; `ci/full-check.sh` and the dependency-admitting task run them; they need
+ * the network):
  * - the registry's advisory database knows no advisory for any locked version (the bulk endpoint
  *   that `pnpm audit` uses, over every package, including pnpm itself);
  * - the registry signature of every version verifies against the registry's published keys, and
@@ -25,14 +26,11 @@
  * - no version lost its provenance (an earlier version has a SLSA attestation and this one has none);
  * - no install script or `binding.gyp` unless pnpm allows the build or a person reviewed it;
  * - every version is at least as old as `minimumReleaseAge`, or an exception of the owner (a note);
- * - every pinned action SHA is the commit that the official tag points at (`git ls-remote`);
- * - `ci/node-checksums.txt` equals nodejs.org's SHASUMS256.txt for `.node-version` and `ci/second-node-version`;
- * - the container digest in `ci/images.json` is compared with Docker Hub's current official one.
- * Notes (not failures): a changed publisher, a version without provenance, a deprecated version,
- * a moved image tag.
+ * - `ci/node-checksums.txt` equals nodejs.org's SHASUMS256.txt for `.node-version` and `ci/second-node-version`.
+ * Notes (not failures): a changed publisher, a version without provenance, a deprecated version.
  *
  * When the network is unreachable `--online` prints one line and exits 0, unless `--require-online`
- * is given (the CI job passes it, so a blocked network cannot look like a clean run).
+ * is given (`ci/full-check.sh` passes it, so a blocked network cannot look like a clean run).
  *
  * Usage: `pnpm tools supply-chain [--online] [--require-online] [--list]`.
  * `--list` prints one line per locked package (age, signature, provenance, install scripts, publisher).
@@ -41,9 +39,8 @@
  *
  * @packageDocumentation
  */
-import { spawnSync } from 'node:child_process';
 import { createVerify } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseYaml, type YamlValue } from './mini-yaml.ts';
 
@@ -73,8 +70,6 @@ export interface Incident {
   readonly npm?: Readonly<Record<string, readonly string[] | '*'>>;
   /** Every package of these scopes is refused. */
   readonly npmScopes?: readonly string[];
-  /** `owner/repo` of a GitHub Action that is refused at any ref. */
-  readonly actions?: readonly string[];
 }
 
 /** The shape of `ci/supply-chain.json`. */
@@ -84,14 +79,6 @@ export interface Policy {
   /** `name@version` of a release the owner admitted before it was old enough, to who decided and why. */
   readonly releaseAgeExceptions: Readonly<Record<string, string>>;
   readonly incidents: readonly Incident[];
-}
-
-/** One `uses:` of a workflow or composite action. */
-export interface ActionUse {
-  readonly file: string;
-  readonly repo: string;
-  readonly ref: string;
-  readonly tag: string | null;
 }
 
 const REGISTRY = 'https://registry.npmjs.org';
@@ -150,40 +137,6 @@ export function incidentsFor(policy: Policy, name: string, version: string): Inc
   });
 }
 
-// Workflows --------------------------------------------------------------------------------
-
-/** Every `uses:` of the workflows and local actions that is not a local path. */
-export function readActionUses(root: string): ActionUse[] {
-  const files: string[] = [];
-  const workflows = join(root, '.github', 'workflows');
-  if (existsSync(workflows))
-    for (const f of readdirSync(workflows)) if (/\.ya?ml$/.test(f)) files.push(join(workflows, f));
-  const actions = join(root, '.github', 'actions');
-  if (existsSync(actions))
-    for (const d of readdirSync(actions)) {
-      const f = join(actions, d, 'action.yml');
-      if (existsSync(f)) files.push(f);
-    }
-  const uses: ActionUse[] = [];
-  for (const file of files) {
-    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-      const m = /^\s*(?:-\s+)?uses:\s*([^\s#]+)\s*(?:#\s*(\S+))?/.exec(line);
-      const target = m?.[1];
-      if (target === undefined || target.startsWith('./') || target.startsWith('docker://'))
-        continue;
-      const at = target.lastIndexOf('@');
-      const path = at === -1 ? target : target.slice(0, at);
-      uses.push({
-        file: file.slice(root.length + 1).replaceAll('\\', '/'),
-        repo: path.split('/').slice(0, 2).join('/'),
-        ref: at === -1 ? '' : target.slice(at + 1),
-        tag: m?.[2] ?? null,
-      });
-    }
-  }
-  return uses;
-}
-
 // Offline checks ---------------------------------------------------------------------------
 
 /** Checks that need no network. Returns the findings and the locked packages. */
@@ -202,13 +155,6 @@ export function checkOffline(root: string): { findings: Finding[]; packages: Loc
     else if (p.integrity === null) fail(id, 'no sha512 integrity in the lockfile');
     for (const incident of incidentsFor(policy, p.name, p.version))
       fail(id, `on the incident list: ${incident.id} (${incident.source})`);
-  }
-
-  for (const use of new Set(readActionUses(root).map((u) => `${u.repo}\t${u.file}`))) {
-    const [repo = '', file = ''] = use.split('\t');
-    for (const incident of policy.incidents)
-      if ((incident.actions ?? []).includes(repo))
-        fail(`${repo} in ${file}`, `on the incident list: ${incident.id} (${incident.source})`);
   }
 
   const settings = readSettings(root);
@@ -501,63 +447,6 @@ async function checkRegistry(
   return { findings, reports };
 }
 
-function checkActions(root: string): Finding[] {
-  const findings: Finding[] = [];
-  const seen = new Set<string>();
-  for (const use of readActionUses(root)) {
-    const key = `${use.repo}@${use.ref}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (use.tag === null) {
-      findings.push({
-        level: 'FAIL',
-        subject: key,
-        message: `no "# vX.Y.Z" comment in ${use.file}`,
-      });
-      continue;
-    }
-    const result = spawnSync(
-      'git',
-      [
-        'ls-remote',
-        `https://github.com/${use.repo}.git`,
-        `refs/tags/${use.tag}`,
-        `refs/tags/${use.tag}^{}`,
-      ],
-      { encoding: 'utf8', timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
-    );
-    if (result.status !== 0) {
-      findings.push({
-        level: 'NOTE',
-        subject: key,
-        message: `git ls-remote failed, tag not checked: ${result.stderr.trim()}`,
-      });
-      continue;
-    }
-    const refs = new Map(
-      result.stdout
-        .split('\n')
-        .filter(Boolean)
-        .map((l) => l.split('\t') as [string, string])
-        .map(([sha, ref]) => [ref, sha]),
-    );
-    const official = refs.get(`refs/tags/${use.tag}^{}`) ?? refs.get(`refs/tags/${use.tag}`);
-    if (official === undefined)
-      findings.push({
-        level: 'FAIL',
-        subject: key,
-        message: `the official repository has no tag ${use.tag}`,
-      });
-    else if (official !== use.ref)
-      findings.push({
-        level: 'FAIL',
-        subject: key,
-        message: `${use.tag} points at ${official} in the official repository, not at the pinned commit`,
-      });
-  }
-  return findings;
-}
-
 async function checkNode(root: string): Promise<Finding[]> {
   const lines = readFileSync(join(root, 'ci', 'node-checksums.txt'), 'utf8').split(/\r?\n/);
   const findings: Finding[] = [];
@@ -582,30 +471,6 @@ async function checkNode(root: string): Promise<Finding[]> {
           message: 'checksum differs from nodejs.org SHASUMS256.txt',
         });
     }
-  }
-  return findings;
-}
-
-async function checkImages(root: string): Promise<Finding[]> {
-  const images = JSON.parse(readFileSync(join(root, 'ci', 'images.json'), 'utf8')) as {
-    containers: Record<string, { digest: string }>;
-  };
-  const findings: Finding[] = [];
-  for (const [reference, { digest }] of Object.entries(images.containers)) {
-    const [repo, tag] = reference.split(':');
-    const current = (
-      JSON.parse(
-        await getText(
-          `https://hub.docker.com/v2/repositories/library/${repo ?? ''}/tags/${tag ?? ''}`,
-        ),
-      ) as { digest?: string }
-    ).digest;
-    if (current !== digest)
-      findings.push({
-        level: 'NOTE',
-        subject: reference,
-        message: `Docker Hub's official ${reference} is now ${current ?? 'unknown'}; the pinned ${digest} is an older build (update it in its own pull request)`,
-      });
   }
   return findings;
 }
@@ -664,12 +529,7 @@ export async function runSupplyChain(
         Number.isFinite(minutes) ? minutes : MINIMUM_AGE_MINUTES,
         now,
       );
-      findings.push(
-        ...registry.findings,
-        ...checkActions(root),
-        ...(await checkNode(root)),
-        ...(await checkImages(root)),
-      );
+      findings.push(...registry.findings, ...(await checkNode(root)));
       if (args.includes('--list')) output.push(...registry.reports.map((r) => r.line));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

@@ -84,8 +84,8 @@ fn sha256_kernel_gives_every_known_answer_of_the_shared_vector_file() {
 }
 
 /// Property-test settings of the pull-request tier: 100 cases and a fixed seed (test-strategy C8).
-/// `PROPTEST_CASES` and `PROPTEST_RNG_SEED` override them, so the nightly run takes 10,000 cases
-/// with a fresh seed. A failing seed becomes a vector-file row (IMP-02), not a regression file.
+/// `PROPTEST_CASES` and `PROPTEST_RNG_SEED` override them, for a longer run with a fresh seed. A
+/// failing seed becomes a vector-file row (IMP-02), not a regression file.
 fn property_config() -> Config {
     let mut config = Config {
         failure_persistence: None,

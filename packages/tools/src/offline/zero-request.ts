@@ -328,12 +328,12 @@ export async function runZeroRequest(
             : { auditBlocked: audited.blocked, auditControlEvents: audited.control }),
         },
         note: (problems.length === 0
-          ? "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
+          ? 'No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is ci/offline-build.sh. No advisory database is vendored: cargo deny reads it from the network in ci/full-check.sh.'
           : problems.join('; ')
         ).slice(0, 400),
       };
       const file = writeSpikeRecord(root, record, {});
-      // Printed as every spike is, so that a CI log holds the record.
+      // Printed as every spike is, so that the log of the run holds the record.
       output.push(JSON.stringify(record, null, 2));
       output.push(`offline: S-18 record merged into ${file}`);
     } else {

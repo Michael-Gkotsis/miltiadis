@@ -8,7 +8,7 @@
 # the checksum in the lockfile. The binaries land in
 #   $MILTIADIS_TOOLS/cargo-tools/<key>/bin      (default $HOME/.local/share/miltiadis-tools)
 # where <key> hashes ci/tools/** and rust-toolchain.toml, so a changed lockfile or toolchain can never
-# use a stale binary. CI caches that folder under the same inputs (.github/actions/setup).
+# use a stale binary.
 #
 # Linux only. ring, which both tools need, ships prebuilt object files that it links on Windows only,
 # and the windows_* import-library crates are linked on Windows only; on Linux every object is built
@@ -20,9 +20,8 @@
 #   bash ci/cargo-tools.sh install          build what is missing (ci/setup.sh calls it)
 #   bash ci/cargo-tools.sh check            fail unless both binaries of the current key are present
 #   bash ci/cargo-tools.sh run <tool> ...   run `cargo <tool> ...` from the repository root
-#   bash ci/cargo-tools.sh dir              print the folder that holds every key (the CI cache path)
 #   bash ci/cargo-tools.sh advisories       networked: RustSec and yanked crates for the workspace and
-#                                           for both tools' own lockfiles (the weekly job)
+#                                           for both tools' own lockfiles (ci/full-check.sh)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -81,7 +80,6 @@ check() {
 case "${1:-}" in
   install) install; say "cargo-deny and cargo-about in $bin" ;;
   check) check; say "cargo-deny $(have_version deny), cargo-about $(have_version about)" ;;
-  dir) echo "$base" ;;
   run)
     [ $# -ge 2 ] || fail "usage: bash ci/cargo-tools.sh run <deny|about> [args]"
     check
@@ -100,5 +98,5 @@ case "${1:-}" in
       (cd "$dir" && RUSTUP_TOOLCHAIN="$want_rust" PATH="$bin:$PATH" cargo deny --locked --config "$root/deny.toml" check advisories)
     done
     ;;
-  *) fail "usage: bash ci/cargo-tools.sh install|check|dir|advisories|run <tool> [args]" ;;
+  *) fail "usage: bash ci/cargo-tools.sh install|check|advisories|run <tool> [args]" ;;
 esac

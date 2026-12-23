@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: shared decisions 2.10; M0 plan 11.5; STD-DEP-04 (no DR or PA id)
@@ -33,7 +33,7 @@ Four development packages carry licences that shared decision 2.10 does not list
 - Bad, because `useAppImageToolsOnly` in `package.ts` reaches into electron-builder's internals and is checked at each upgrade.
 
 ### Confirmation
-`pnpm tools licences --check` in `pnpm check`; `report.test.ts`; the packaging and `release:check-fuses` in CI.
+`pnpm tools licences --check` in `pnpm check`; `report.test.ts`; the packaging and `release:check-fuses` in `pnpm check:full` (ADR-0043).
 
 ## Pros and Cons of the Options
 ### A licence allowed for every development package

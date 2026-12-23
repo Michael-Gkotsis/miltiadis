@@ -8,7 +8,7 @@
 # the events, or the audit has proved nothing.
 #
 # Windows PowerShell 5.1, with administrator rights; without them it fails. It changes settings of the
-# whole machine while it runs: meant for CI's runner.
+# whole machine while it runs: meant for a machine that runs nothing else meanwhile.
 param(
   [Parameter(Mandatory = $true)][ValidateSet('Begin', 'End')][string]$Phase,
   [Parameter(Mandatory = $true)][string]$State,

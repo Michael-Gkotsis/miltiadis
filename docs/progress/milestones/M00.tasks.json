@@ -786,9 +786,19 @@
         "M00-T29"
       ],
       "kind": "owner-review",
-      "status": "todo",
-      "evidence": [],
-      "approvedBy": null
+      "status": "done",
+      "evidence": [
+        "Review document for the owner: https://claude.ai/artifact/Lwbej5JDz9CZufYN2SCEgd",
+        "docs/spikes/M0-spike-report.md: 21 of 21 spikes pass or fallback-taken on both systems, each fallback with its decision record",
+        "docs/performance/budgets-restated-M0.md: derating factor 2.32 from the full probe of the reference laptop",
+        "ADR-0032 to ADR-0040 accepted with this approval"
+      ],
+      "approvedBy": "Michael Gkotsis, decision cards in the project thread, 23 Dec 2026: \"Keep them, decide at M8\" (16:53 UTC), \"Approve as recommended\" (16:56 UTC)",
+      "notes": [
+        "Speed targets of M8 (500 runs in 5 minutes and the others over the laptop's estimate) stay; decided again at M8, when they can be timed.",
+        "The question on installer licences was withdrawn: the owner answered it with \"remove the CI from github totally, we will produce here the installers and the portables\" (16:56 UTC). No build is published on GitHub any more (ADR-0043). The parts without a stated licence are settled or replaced before the first release.",
+        "The benchmark run on the laptop is postponed into M1 (card of 15:30 UTC); due before M1 closes."
+      ]
     },
     {
       "id": "M00-T30",

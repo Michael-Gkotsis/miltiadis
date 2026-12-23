@@ -17,8 +17,8 @@
  *
  * Playwright attaches once the window has loaded (`attach.ts` says why).
  *
- * SECURITY: `--no-sandbox` is passed only as root on Linux (CI's container), by Playwright on this
- * fixture's word; the application never adds it.
+ * SECURITY: `--no-sandbox` is passed only as root on Linux (a container that runs as root), by
+ * Playwright on this fixture's word; the application never adds it.
  */
 import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
@@ -40,13 +40,13 @@ import { createTouch, type Touch } from './touch.ts';
 /** How a project drives the application. */
 export type InputMode = 'mouse' | 'touch';
 
-/** The first frame of a map drawn in software on a busy runner can take a while. */
+/** The first frame of a map drawn in software on a busy machine can take a while. */
 const START_MS = 30_000;
 
-/** A start takes a few seconds at most, on a busy runner too. */
+/** A start takes a few seconds at most, on a busy machine too. */
 const ATTACH_MS = 20_000;
 
-/** True where the map is drawn in software: CI's runners, or Linux without a graphics device. */
+/** True where the map is drawn in software: with `CI=true`, or Linux without a graphics device. */
 export const SOFTWARE_GL =
   process.env['CI'] === 'true' || (process.platform === 'linux' && !existsSync('/dev/dri'));
 

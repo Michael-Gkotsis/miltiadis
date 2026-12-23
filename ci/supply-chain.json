@@ -1,5 +1,5 @@
 {
-  "comment": "Data for `pnpm tools supply-chain` (docs/security/supply-chain.md). `incidents` lists the known-compromised npm package versions and GitHub Actions that the command refuses; every entry has the source it was taken from. Add an incident in the same pull request as the task that learns of it. `reviewedInstallScripts` is the list of packages whose install scripts a person reviewed; any other package with an install script (or a binding.gyp) fails the command unless pnpm-workspace.yaml allows its build. `releaseAgeExceptions` lists the exact versions the owner admitted before they were 7 days old; pnpm-workspace.yaml `minimumReleaseAgeExclude` must list the same ones, and each entry is removed once its version is old enough.",
+  "comment": "Data for `pnpm tools supply-chain` (docs/security/supply-chain.md). `incidents` lists the known-compromised npm package versions that the command refuses; every entry has the source it was taken from. Add an incident in the same pull request as the task that learns of it. `reviewedInstallScripts` is the list of packages whose install scripts a person reviewed; any other package with an install script (or a binding.gyp) fails the command unless pnpm-workspace.yaml allows its build. `releaseAgeExceptions` lists the exact versions the owner admitted before they were 7 days old; pnpm-workspace.yaml `minimumReleaseAgeExclude` must list the same ones, and each entry is removed once its version is old enough.",
   "checked": "2026-12-22",
   "reviewedInstallScripts": {
     "pnpm@12.28.0": "preinstall and postinstall run `node install.js`, which links the native pnpm binary from the @pnpm/exe.<platform> package. ci/setup.sh installs pnpm with --ignore-scripts on Linux and runs the script on Windows only. Published by trusted publishing (GitHub Actions OIDC) with provenance from github.com/pnpm/pnpm. install.js of 12.28.0 differs from the reviewed 12.26.0 in comments only. Reviewed 2026-12-11 and 2026-12-22 (docs/security/audit-2026-12-11.md).",
@@ -113,27 +113,6 @@
       "title": "@subql/common 5.8.3 (publish workflow modified)",
       "source": "https://agentbeam.com/blog/october-2026-software-supply-chain-incidents-tracker",
       "npm": { "@subql/common": ["5.8.3"] }
-    },
-    {
-      "id": "tj-actions-2025-03",
-      "date": "2025-03-14",
-      "title": "tj-actions/changed-files (CVE-2025-30066): tags re-pointed to a secret-dumping commit",
-      "source": "https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066",
-      "actions": ["tj-actions/changed-files"]
-    },
-    {
-      "id": "trivy-2026-03",
-      "date": "2026-03-19",
-      "title": "aquasecurity/trivy-action (75 of 76 tags) and setup-trivy rewritten; Trivy 0.69.4 binary",
-      "source": "https://snyk.io/articles/trivy-github-actions-supply-chain-compromise/",
-      "actions": ["aquasecurity/trivy-action", "aquasecurity/setup-trivy"]
-    },
-    {
-      "id": "actions-cool-2026-05",
-      "date": "2026-05-18",
-      "title": "actions-cool/issues-helper: every tag re-pointed to a credential stealer",
-      "source": "https://sean.dev/2026/05/actions-cool/issues-helper-compromised/",
-      "actions": ["actions-cool/issues-helper"]
     }
   ]
 }

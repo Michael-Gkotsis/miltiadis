@@ -10,16 +10,14 @@ need only the installed application.
 
 ## Before you start: get the build
 
-1. Open the repository on GitHub: `https://github.com/Michael-Gkotsis/miltiadis`, then **Actions**.
-   You must be signed in to download.
-2. Open the newest green run of **pr** on the branch `milestone/m0`. After M0 is merged, take the
-   newest **main** run on `main` instead.
-3. At the bottom, under **Artifacts**, download one of these:
-   - Windows: `miltiadis-win32-x64-…`. Unzip it. It holds `Miltiadis-Setup-0.0.0-x64.exe`.
-   - Pop!_OS: `miltiadis-linux-x64-…` (the one **without** `-folders`). Unzip it. It holds
-     `Miltiadis-0.0.0-linux-x64.AppImage`.
+Ask the agent in the project for the build. There is no hosted CI: the agent makes it on its own
+machine from the commit under review, and passes you one of these:
 
-GitHub keeps these files for 7 days. If they are gone, open the run and choose **Re-run all jobs**.
+- Windows: `Miltiadis-Setup-0.0.0-x64.exe` to install, or `Miltiadis-0.0.0-win-x64-portable.zip` to
+  unzip anywhere and start with `Miltiadis.exe`.
+- Pop!_OS: `Miltiadis-0.0.0-linux-x64.AppImage`, one file that needs no installing.
+
+The Windows build is made on Linux and no check starts it, so your try-out is its first start.
 
 The builds are not signed. Windows may warn you: choose **More info**, then **Run anyway**.
 
@@ -129,6 +127,5 @@ pnpm tools probe:report <path to hardware-profile.json> --out /tmp/miltiadis-rep
 ## Still open
 
 - The benchmark run on the laptop is not done. You moved it into M1; it is due before M1 closes.
-- The review stop before this demo (stop A) holds its own questions: the reference machine and
-  Windows timings, licences of parts in the installers, and unsigned builds among them. See
-  [STATUS.md](../progress/STATUS.md). This demo does not answer them.
+- The builds are not signed, and the Windows installer holds four small parts that state no licence.
+  Both are settled before the first release. See [STATUS.md](../progress/STATUS.md).

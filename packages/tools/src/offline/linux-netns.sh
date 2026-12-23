@@ -5,8 +5,8 @@
 # an application that needed the network could not start in it. `pnpm tools offline --netns`
 # (zero-request.ts) starts the release application through this script and waits for READY.
 #
-# Needs root (CAP_SYS_ADMIN): the CI job's container has it. The script replaces itself step by step,
-# so the caller's process id and process group stay those of the started program.
+# Needs root (CAP_SYS_ADMIN). The script replaces itself step by step, so the caller's process id
+# and process group stay those of the started program.
 #
 # Usage: bash linux-netns.sh <program> [arguments...]
 set -euo pipefail

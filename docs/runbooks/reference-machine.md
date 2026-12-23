@@ -67,14 +67,14 @@ The second build is needed because the application must be built from the commit
 Look into the file before you push: it holds hardware names, and no user name, computer name or folder path. The repository is public.
 
 ## 6. Run the benchmarks and the gate
-The derating factor needs at least three quick-probe profiles of the CI cloud machine. On GitHub: Actions, open a recent finished run (workflow `pr`, `main`, `full` or `nightly`) on `milestone/m0` or `main`, and under Artifacts download `hardware-profile-linux-…`. Do this for the latest five runs (three at least). Unpack each zip into its own folder outside the repository:
+The derating factor needs at least three quick-probe profiles of the cloud machine that runs the checks. Ask the agent in the project for them: each run of the `journeys` part of `ci/full-check.sh` on its machine leaves one, `test-results/full-check/hardware-profile-*.json`. Ask for the latest five (three at least) and put them into a folder outside the repository:
 ```bash
 mkdir -p ~/miltiadis-cloud
-unzip ~/Downloads/<first>.zip -d ~/miltiadis-cloud/1      # and so on: 2, 3, 4, 5
+mv ~/Downloads/hardware-profile-*.json ~/miltiadis-cloud/
 ```
-Downloading uses the browser: close it again, wait 5 minutes, then, without touching the laptop (application windows open and close by themselves):
+If you downloaded them with the browser, close it again, wait 5 minutes, then, without touching the laptop (application windows open and close by themselves):
 ```bash
-pnpm bench --ref --cloud ~/miltiadis-cloud/*/hardware-profile.json
+pnpm bench --ref --cloud ~/miltiadis-cloud/*.json
 pnpm bench:gate --ref
 ```
 `bench --ref` takes about 5 to 10 minutes (estimate) and ends with a table and `bench: written to bench-results/<run>.json`. `bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the three `hash.*` speed rows say `not evaluated (no base)`: that is correct here.
@@ -85,7 +85,7 @@ This repository no longer measures the second and third start (ADR-0041). The M0
 Run the gate (step 6) **before** you copy the baseline, or the run is compared with itself.
 ```bash
 cp "$(ls -t bench-results/*.json | head -n 1)" packages/tools/src/bench/baselines/M0.ryzen7-3700u.json
-pnpm tools probe:report packages/tools/src/bench/baselines/reference.hardware-profile.json --cloud ~/miltiadis-cloud/*/hardware-profile.json
+pnpm tools probe:report packages/tools/src/bench/baselines/reference.hardware-profile.json --cloud ~/miltiadis-cloud/*.json
 pnpm tools docs:index
 pnpm exec prettier --write packages/tools/src/bench/baselines
 git add packages/tools/src/bench/baselines docs/performance docs/INDEX.md
@@ -109,4 +109,4 @@ git push -u origin reference-run/m0
 | A row says `FAIL` in the gate table | That is a result, not a mistake in the steps. Do not repeat the run until it passes. Save the files as in step 7 and report the row. If something else was running on the laptop, say so, and repeat the run once. |
 
 ## Not covered
-Running the laptop as a GitHub Actions runner is not decided (M0 plan, open question 9). Windows has no reference machine: its timings are reported and do not gate.
+There is no hosted CI to run on the laptop (ADR-0043). Windows has no reference machine: its timings are reported and do not gate.

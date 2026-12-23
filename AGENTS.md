@@ -20,8 +20,8 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 ## Session routine
 - Start: read `docs/progress/STATUS.md` and the active tasks file. Run `pnpm check`. If it is red, fixing it comes first.
 - Work one task at a time, in plan order, with the `milestone-task` skill.
-- A task is done when `pnpm check` is green, the CI run of its pushed commit is green on Windows and Linux,
-  and the evidence (commands, results, commit hash, CI run link) is in the tasks file.
+- A task is done when `pnpm check` is green on its pushed commit and the evidence (commands, results,
+  commit hash) is in the tasks file.
 - In tasks files change only status, passes, evidence, approvedBy and notes.
   Never remove, reword or reorder items. A scope change is an owner decision.
 - Owner stops (`kind: owner-review`) and every `Mxx-Close` row are done only with `approvedBy` set to the owner's approval.
@@ -31,7 +31,8 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - If you are stuck on a red check you may not weaken, stop, record the blocker in STATUS.md and ask the owner.
 
 ## Commands (run from the repository root; later tasks add the rest of section 7.9 of the M0 plan)
-- Everything a pull request needs: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
+- Every task: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
+- Before a merge: `pnpm check:full` (`ci/full-check.sh`), every check and build on this machine; there is no hosted CI (ADR-0043). Name parts to run them one by one, such as `pnpm check:full package journeys`; the script's header lists them.
 - Set up a new machine or agent environment, or check the pinned Node, pnpm and Rust toolchain: `bash ci/setup.sh` (`--check` installs nothing).
 - Design tokens: `docs/design/tokens/tokens.json` is the one source; after a change run `pnpm tools tokens` and commit `tokens.css` and `tokens.ts` (`pnpm check` runs it with `--check`).
 - Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
@@ -40,12 +41,12 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Licences: `pnpm tools licences` writes `packages/app/THIRD-PARTY-NOTICES.txt`, which the installers ship; commit it after a change of a shipped package or a font. `pnpm check` runs it with `--check`, which also holds every package and crate to the lists in `packages/tools/src/licences/`.
 - Local lint rules (`packages/tools/eslint-plugin-local`) and their fixtures: `pnpm tools lint-fixtures` (a step of `pnpm check`). A new rule or restriction needs a failing fixture or the check fails.
-- CI rules and timing: `pnpm tools workflow-lint`; `pnpm tools ci-times --runs 10`. CI runs `pnpm check --group static`, `--group unit` (Vitest, test budget) and `--group gates` (build, counter gates); workflows are in `.github/workflows/`.
+- Parts of `pnpm check`: `--group static`, `--group unit` (Vitest, test budget) and `--group gates` (build, counter gates).
 - Tests: `pnpm exec vitest run` (every project of `vitest.config.ts`); one package's tests: `pnpm --filter @miltiadis/<package> test`. The known answers on the second Node (`ci/second-node-version`): `bash ci/second-node.sh`. Each test carries exactly one guard tag from `packages/tools/eslint-plugin-local/guard-tags.json`; Vitest runs with strict tags, so an undeclared tag fails the run.
 - Rust: `pnpm check` runs `cargo fmt`, Clippy (native and wasm32), `cargo deny` (bans, licences, sources; Linux only) and `cargo test`, all `--locked --offline` on `vendor/cargo`. cargo-deny and cargo-about are built from `ci/tools/` by `bash ci/cargo-tools.sh install` (`ci/setup.sh` runs it); run one with `bash ci/cargo-tools.sh run deny <args>`. Kernels: `pnpm kernels:build` (wasm32 build, module checks against `crates/kernels-wasm/abi.json`, generated `abi.generated.ts`; `pnpm check` runs it with `--check` before Vitest). End to end: `pnpm package:e2e`, then `pnpm test:e2e --project=mouse` and `--project=touch` (each start's network log is scanned).
-- Platform canaries, the eight checks kept from the M0 spikes (ADR-0041): `pnpm test:spikes`, and `pnpm spike S-18` for the offline one. Run them after a change of Electron, Node or Rust. CI runs them on the full tier; S-04, S-18 and S-08's Node half run on every tier.
+- Platform canaries, the eight checks kept from the M0 spikes (ADR-0041): `pnpm test:spikes`, and `pnpm spike S-18` for the offline one. Run them after a change of Electron, Node or Rust. `pnpm check:full` runs them all; `pnpm check` runs S-08's Node half.
 - Offline (no request of any kind): `pnpm tools offline --static` (a step of `pnpm check`); after `pnpm package`, `pnpm tools offline packages/app/out/package/release/<system>-unpacked [--netns]` (`--netns`: Linux, root); `bash ci/offline-build.sh` builds with the network off.
-- Package: `pnpm package [--installer]` (release folder, and the AppImage or NSIS installer), then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
+- Package: `pnpm package [--installer]` (release folder, and the AppImage, or the NSIS installer and the portable zip; `--system windows` makes the Windows ones on Linux), then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`; reference machine: `docs/runbooks/reference-machine.md`. Test budget `pnpm tools test-budget [--slowest]` (`tests/budget.json`), line coverage `pnpm tools coverage` (after `--group unit`, which holds the engine packages to 80 % of lines), fixtures `pnpm tools fixtures:check`, mutation testing `pnpm tools mutation`. M0 has no golden files and no command that writes them: the golden digest is a known answer in the tests. From the first golden file (M2) they change only through `pnpm golden:update`, which the task that adds the file writes, and the pull request says why.
 
 ## Boundaries
@@ -66,19 +67,18 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 The repository is public (shared decisions 2.10). Everything pushed is published.
 - Never commit real capability values, real unit or equipment data, national or licence-restricted terrain data, or classification markings.
 - Capability CSVs in the repository carry the `fictional` flag. A CI check enforces it from M3.
-- Workflows default to `permissions: read-all` and widen per job. Pull-request workflows read no secrets.
-  No workflow uses `pull_request_target` with a checkout of fork code.
+- The repository has no workflow, and adding one is an owner decision (ADR-0043).
 - Engagement outcome models and real capability values belong to the owner. Build interfaces, contracts and placeholders only.
 
 ## Merging
-- `main` takes changes only through pull requests with green required checks.
-- Agents merge only their own pull requests, and only when every check is green on both systems.
-- Milestone work also needs the `milestone-reviewer` verdict READY FOR OWNER REVIEW before the merge.
+- `main` takes changes only through pull requests.
+- Agents merge only their own pull requests, after `pnpm check:full` is green on the commit to be merged and the reviewer's verdict.
+- For milestone work that is the `milestone-reviewer` verdict READY FOR OWNER REVIEW.
 - Never force push, never push to `main`, never use `--no-verify`, never bypass a check.
 
 ## Ask the owner first
 - A new dependency (npm or crate), a lockfile change, a golden update, a budget change, a new comment tag.
-- A change to a gate: lint configuration, CI workflow, `deny.toml`, licence lists, the `.claude/` hooks or settings.
+- A change to a gate: lint configuration, `ci/check.mjs`, `ci/full-check.sh`, `deny.toml`, licence lists, the `.claude/` hooks or settings; a workflow.
 - A file-format or schema version change, a new IPC channel, a change to the content security policy or the fuses, a new named model assumption.
 - Anything about engagement outcome models or real capability values: that content is the owner's.
 - A change to the look: show it as a mockup first.

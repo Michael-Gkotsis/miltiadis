@@ -18,8 +18,8 @@
  * both run a packaged spike build, made in a temporary folder and removed afterwards. It is never a
  * release artefact (`../release/package.ts`).
  *
- * The launcher is the CI launcher of plan 1.4 row 11: in CI it alone passes `--enable-unsafe-swiftshader`;
- * as root on Linux (the CI container) it passes `--no-sandbox` (`../release/launch.ts`).
+ * The launcher is the check launcher of plan 1.4 row 11: with `CI=true` it passes
+ * `--enable-unsafe-swiftshader`; as root on Linux it passes `--no-sandbox` (`../release/launch.ts`).
  */
 import { spawnSync } from 'node:child_process';
 import {

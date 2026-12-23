@@ -8,7 +8,7 @@
  * never adds these.
  * Runs in: Node 24 and 26 only.
  *
- * SECURITY: `--no-sandbox` is passed only as root on Linux (CI's container), where Chromium's process
+ * SECURITY: `--no-sandbox` is passed only as root on Linux (a cloud container), where Chromium's process
  * sandbox cannot start. The window option `sandbox: true` is a separate setting and stays on.
  */
 import { spawnSync } from 'node:child_process';

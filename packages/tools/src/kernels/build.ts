@@ -103,7 +103,7 @@ function run(
  * Runs the build.
  *
  * @param root - The repository root.
- * @param args - `--check`: the generated ABI file must already be current (CI and `pnpm check`).
+ * @param args - `--check`: the generated ABI file must already be current (`pnpm check`).
  * @returns Lines to print and the exit status.
  */
 export function runKernelsBuild(

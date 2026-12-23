@@ -7,7 +7,8 @@
  * milestone, and the list of the slowest tests for a milestone close.
  * Does not own: the ceilings (`tests/budget.json`, the owner's), running the tests (Vitest and
  * Playwright write the reports read here), the tag of each test (`local/guard-tag`), or the wall time
- * of a tier (`ci-times`, which reads its limit from the same file).
+ * of a run (`ci/full-check.sh` prints the seconds of each part; `tiers` in the budget file is read by
+ * no command).
  * Runs in: Node 24 and 26 only.
  *
  * Without options it reads the report of the last Vitest run (`pnpm check --group unit` writes it) and

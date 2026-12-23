@@ -8,15 +8,16 @@
  * Does not own: the product settings (`packages/app/electron-builder.json`), the fuse values
  * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
  * notices (`../licences/`).
- * Runs in: Node 24 and 26 only. Builds for the system it runs on; unsigned; publishes nothing.
+ * Runs in: Node 24 and 26 only. Builds for the system it runs on, or on Linux for Windows
+ * (`cross-windows.ts`); unsigned; publishes nothing.
  *
  * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or
- * `win-unpacked/`, and with `installer` the AppImage or the NSIS installer beside it. The first use of
- * an installer target downloads its tools from electron-builder's release page, each held to a SHA-256
- * value inside the locked `app-builder-lib` package.
+ * `win-unpacked/`, and with `installer` what people get: the AppImage, or the NSIS installer and the
+ * portable zip. The first use of an installer target downloads its tools from electron-builder's release
+ * page, each held to a SHA-256 value inside the locked `app-builder-lib` package.
  *
- * The runtime is the one that `packages/app/node_modules/electron/install.js` downloaded and checked;
- * electron-builder downloads no Electron.
+ * The runtime is the one that `packages/app/node_modules/electron/install.js` downloaded and checked,
+ * or the Windows one from the same source; electron-builder downloads no Electron.
  *
  * A packaged spike build is made only into a folder that the caller gives, under another name, product
  * name, application id and executable name, and without a manifest, so no release check accepts it.
@@ -43,14 +44,26 @@ import { bundleProblems } from '../licences/report.ts';
 import { shippedPackages } from '../licences/shipped.ts';
 import { manifestText, packageVersion, readBuildFacts } from './build-manifest.ts';
 import { checkArtefact } from './check-fuses.ts';
+import { readUninstallerWithoutWine, windowsRuntime } from './cross-windows.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
 import { stageApp } from './stage.ts';
 
+/** A system that a package is made for. */
+export type PackageSystem = 'linux' | 'win32';
+
 /** The electron-builder name of the folder it unpacks into, per system. */
-const UNPACKED: Partial<Record<NodeJS.Platform, string>> = {
-  linux: 'linux-unpacked',
-  win32: 'win-unpacked',
-};
+const UNPACKED = { linux: 'linux-unpacked', win32: 'win-unpacked' } as const;
+/** What people get, per system. An AppImage is one file that needs no installing. */
+const DELIVERED = { linux: ['AppImage'], win32: ['nsis', 'zip'] } as const;
+
+/** The system this runs on; throws where no package can be made. */
+function ownSystem(): PackageSystem {
+  const { platform } = process;
+  if (platform !== 'linux' && platform !== 'win32') {
+    throw new Error(`package: no package for ${platform}`);
+  }
+  return platform;
+}
 
 /** The downloaded Electron runtime of `packages/app`; throws when it is not there. */
 function electronRuntime(appDir: string): { dist: string; version: string } {
@@ -159,6 +172,7 @@ async function useAppImageToolsOnly(version: string, into: string): Promise<void
 }
 
 interface BuilderRun {
+  readonly system: PackageSystem;
   readonly staging: string;
   readonly out: string;
   readonly installer: boolean;
@@ -169,11 +183,12 @@ interface BuilderRun {
 
 /** Runs electron-builder on a staging folder and returns the unpacked folder. */
 async function runBuilder(root: string, run: BuilderRun): Promise<string> {
-  const platform = process.platform;
-  const unpacked = UNPACKED[platform];
-  if (unpacked === undefined) throw new Error(`package: no package for ${platform}`);
+  const { system } = run;
   const appDir = join(root, 'packages', 'app');
-  const electron = electronRuntime(appDir);
+  const own = electronRuntime(appDir);
+  const cross = system !== process.platform;
+  if (cross && system !== 'win32') throw new Error(`package: no package for ${system} from here`);
+  const electron = cross ? await windowsRuntime(appDir, own.version) : own;
   const product = JSON.parse(
     readFileSync(join(appDir, 'electron-builder.json'), 'utf8'),
   ) as Configuration;
@@ -205,15 +220,15 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
     `${JSON.stringify({ name: 'miltiadis-package', private: true, packageManager })}\n`,
   );
   rmSync(run.out, { recursive: true, force: true });
-  const installerTarget = platform === 'win32' ? 'nsis' : 'AppImage';
-  const targets = run.installer ? ['dir', installerTarget] : ['dir'];
-  if (run.installer && platform === 'win32') {
+  const targets = run.installer ? ['dir', ...DELIVERED[system]] : ['dir'];
+  if (run.installer && process.platform === 'win32') {
     const nsis = product.toolsets?.nsis;
     if (typeof nsis !== 'string')
       throw new Error('package: electron-builder.json pins no NSIS version');
     await useNsisDirectly(nsis);
   }
-  if (run.installer && platform === 'linux') {
+  if (run.installer && cross) readUninstallerWithoutWine();
+  if (run.installer && system === 'linux') {
     const appimage = product.toolsets?.appimage;
     if (typeof appimage !== 'string')
       throw new Error('package: electron-builder.json pins no AppImage tools');
@@ -223,7 +238,7 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
   }
   await build({
     projectDir: project,
-    targets: (platform === 'win32' ? Platform.WINDOWS : Platform.LINUX).createTarget(
+    targets: (system === 'win32' ? Platform.WINDOWS : Platform.LINUX).createTarget(
       targets,
       Arch.x64,
     ),
@@ -240,7 +255,7 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
       afterPack,
     },
   });
-  return join(run.out, unpacked);
+  return join(run.out, UNPACKED[system]);
 }
 
 /** A temporary folder under its long name (Windows gives the short form). */
@@ -250,13 +265,16 @@ const temporaryFolder = (prefix: string): string =>
 /** What to package. */
 export interface PackageRequest {
   readonly flavours: readonly Flavour[];
-  /** Also make the installer of the release flavour. */
+  /** Also make what people get of the release flavour: the installer and the portable form. */
   readonly installer: boolean;
+  /** The system it is for; this one when left out. */
+  readonly system?: PackageSystem;
 }
 
 /** Builds once and packages each flavour; throws when a result fails its check. */
 export async function packageApplication(root: string, request: PackageRequest): Promise<void> {
   const appDir = join(root, 'packages', 'app');
+  const system = request.system ?? ownSystem();
   step(runKernelsBuild(root, ['--check']));
   // A list left by an earlier build must not stand for this one.
   rmSync(join(appDir, 'out', 'bundled-modules.json'), { force: true });
@@ -274,9 +292,12 @@ export async function packageApplication(root: string, request: PackageRequest):
         version: facts.appVersion,
         manifest: manifestText(facts, flavour),
       });
-      const out = join(appDir, 'out', 'package', flavour);
+      // Each system has its own folder, so a package for Windows leaves the Linux one where it is.
+      const cross = system !== process.platform;
+      const out = join(appDir, 'out', 'package', cross ? `${flavour}-${system}` : flavour);
       const installer = request.installer && flavour === 'release';
       const folder = await runBuilder(root, {
+        system,
         staging,
         out,
         installer,
@@ -287,7 +308,7 @@ export async function packageApplication(root: string, request: PackageRequest):
         throw new Error(`package: the ${flavour} package is wrong:\n${problems.join('\n')}`);
       }
       console.log(`package: ${flavour}, commit ${facts.commit}: ${folder}`);
-      if (installer) console.log(`package: installer in ${out}`);
+      if (installer) console.log(`package: installer and portable form in ${out}`);
     } finally {
       rmSync(temporary, { recursive: true, force: true });
     }
@@ -308,7 +329,9 @@ export async function packageSpikeBuild(root: string, into: string): Promise<str
     productName: 'MiltiadisSpike',
     version: packageVersion(appDir),
   });
+  const system = ownSystem();
   const folder = await runBuilder(root, {
+    system,
     staging,
     // Not `out`: electron-builder leaves out of the archive what lies where its output folder does,
     // relative to the project folder.
@@ -321,5 +344,5 @@ export async function packageSpikeBuild(root: string, into: string): Promise<str
       linux: { executableName: 'miltiadis-spike' },
     },
   });
-  return join(folder, process.platform === 'win32' ? 'MiltiadisSpike.exe' : 'miltiadis-spike');
+  return join(folder, system === 'win32' ? 'MiltiadisSpike.exe' : 'miltiadis-spike');
 }

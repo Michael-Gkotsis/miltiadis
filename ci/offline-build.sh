@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ci/offline-build.sh: proves that the application builds and packages with no network (M0 plan 11.5;
-# STD-DEP-02). The `offline build` job of main, nightly and the milestone branches runs it (.github/workflows/_offline-build.yml).
+# STD-DEP-02). The `offline-build` part of ci/full-check.sh runs it.
 #
 # Two phases on two clean clones of the current commit, in a temporary folder that is removed at the end:
 #   with the network     `pnpm fetch --frozen-lockfile` into a store of its own; then one install and one

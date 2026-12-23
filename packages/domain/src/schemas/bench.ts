@@ -39,7 +39,7 @@ export const PerfBudget = z.strictObject({
     .enum(['ref-machine', 'ci-ratio', 'counter'])
     .check(
       z.describe(
-        'How the gate checks it: on the reference machine, as a ratio on CI, or as a counter.',
+        'How the gate checks it: on the reference machine, as a ratio against a base, or as a counter.',
       ),
     ),
   compare: z
@@ -80,7 +80,7 @@ export const BenchResult = z.strictObject({
   hardwareProfileId: z
     .nullable(Sha256Hex)
     .check(
-      z.describe('profileId of the hardware profile of the machine; null on shared CI runners.'),
+      z.describe('profileId of the hardware profile of the machine; null for a run without one.'),
     ),
   runtime: z
     .strictObject({

@@ -5,35 +5,33 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T29 (trial report, laptop probe; its benchmark run is postponed to M1 by the owner)
-- Next: Stop A, on cards since 23 Dec 2026, with the [M0 review document](https://claude.ai/artifact/Lwbej5JDz9CZufYN2SCEgd). Then M00-T30, prepared meanwhile. In the thread "Finish building M0 foundations"
-- 23 Dec 2026: independent review before Stop A: the first run (on c6d67cc) found six gaps, all closed; the second (on 92b34e2) says READY FOR OWNER REVIEW, 0 failures. Not covered, because not due: the laptop run, M00-T30, and the first run of the full tier (touch on Windows), which comes with the `ci:full` label on the milestone's pull request
-- 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
-- 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
-- Waiting for the owner: Stop A; required status checks on `main`
+- Last task done: M00-T30 (thirteen spikes retired, demo, changelog), Stop A approved by Michael on 23 Dec 2026, and the hosted CI removed (ADR-0043)
+- Next: `pnpm check:full` on the final commit, the independent review, the pull request and its merge, then M00-Close: Michael tries the builds and approves M0. In the thread "Finish building M0 foundations"
+- Reviews of 23 Dec 2026: before Stop A, READY FOR OWNER REVIEW on 92b34e2; after T30 (a5cd79a) no fault in the code, three open points, all since closed or with the owner
+- **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
+- Waiting for the owner: M00-Close; nothing else. **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
 - [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
 - [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
-- [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); required status checks are added once M00-T02 creates CI; agents merge their own PRs once checks pass
-- [x] CI service: GitHub Actions (free on the public repository); Linux jobs in an `ubuntu:22.04` container on `ubuntu-24.04`, Windows on `windows-2022` (shared decisions 2.10; workflow built in M00-T02)
+- [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); no required status checks (ADR-0043)
+- [x] CI service: GitHub Actions until 23 Dec 2026, then none (ADR-0043): checks and builds run in the agent's session
 - [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
 - [x] Graphics: integrated graphics assumed; hardware WebGL2 is the floor (10 Dec 2026)
 - [x] (10 Dec 2026, PR #5) Cross-plan reconcile pass done (docs/plans/README.md, 10 points), M8 formats folded in, test strategy changes C1 to C11 folded into the plans and M0 tasks
-- [ ] GreekArmy repository or folder shared for standards reconciliation (optional for M0)
 
 ## Open owner questions
-- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. M0 asks at stop A: reference-machine route and Windows gating (M0 question 9)
-- Also for M0 stop A (from the build and the two reviews):
-  - Licences in the installers: LGPL parts ship (libfuse in the AppImage, StdUtils and Nsis7z in the Windows installer, libffmpeg in Electron) and four NSIS plug-ins state no licence (WinShell, SpiderBanner, nsProcess, UAC). The shipped list has no LGPL, and the licence check does not hold installer parts to it (`packages/tools/src/licences/installer-parts.json`)
-  - The release build accepts `--remote-debugging-port`; the AppImage where unprivileged user namespaces are restricted (`--no-sandbox` or a `deb`)
-  - Gates added since T14 to confirm: offline job, licence check, export lists, line floor, 80 % for changed lines of hot paths (the plan gives no number), Node 26 step, `tier` input
-  - Decision records 0032 to 0040 are `proposed`
-  - Windows charges a shared memory when it is reserved (WASM-14; measured in CI): by M2's plan the terrain memory class is then one lower on Windows. The probe journey caps its buffers at 4 GiB, not the 512 MiB of plan 10.5 (T22 note)
+- Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. The GreekArmy folder for the standards reconciliation is still not shared (optional)
+- Taken on at Stop A, each due later:
+  - M1: one instance at a time; a message after a serious background error (mockup first); recovery of settings in a second database file
+  - M2: Windows charges a shared memory when it is reserved (WASM-14), so the terrain memory class is one lower there
+  - M8: decide on the speed targets that the laptop is estimated to miss (500 runs: about 16 minutes against 5)
+  - Before the first release: refuse `--remote-debugging-port`; settle or replace the installer parts without a stated licence (WinShell, SpiderBanner, nsProcess, UAC) and the LGPL ones (`packages/tools/src/licences/installer-parts.json`)
+- For M00-Close: the limit of 60 s for one platform canary; S-18 takes 68 s, because plan 10.6 sets its session at 60 s
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
@@ -56,4 +54,6 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael, card): `@vitest/coverage-v8` added for the 80 % line floor of the engine packages (plan 10.1)
 - 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only
 - 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
+- 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
+- 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run
 - (one line each, with the ADR number)

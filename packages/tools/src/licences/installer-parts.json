@@ -1,5 +1,5 @@
 {
-  "$comment": "What electron-builder puts around the application in the installers (M00-T27). The AppImage parts are those that the runtime's build scripts link (type2-runtime 20251108); `toolsets` in packages/app/electron-builder.json pins them, so a new toolset means reading them again. The NSIS list is not complete: the plugins WinShell, SpiderBanner, nsProcess and UAC state no licence in the bundle (open for the owner's review at stop A).",
+  "$comment": "What electron-builder puts around the application in the installers (M00-T27). The AppImage parts are those that the runtime's build scripts link (type2-runtime 20251108); `toolsets` in packages/app/electron-builder.json pins them, so a new toolset means reading them again. The NSIS list is not complete: the plugins WinShell, SpiderBanner, nsProcess and UAC state no licence in the bundle (to settle or replace before the first release, docs/progress/STATUS.md).",
   "parts": [
     {
       "title": "AppImage type 2 runtime 20251108 (start of the Linux AppImage)",

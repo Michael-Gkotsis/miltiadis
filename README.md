@@ -9,3 +9,5 @@ Status: milestone M0, foundations (`docs/plans/M00-foundations.md`). There are n
 - `docs/progress/`: delivery status and one tasks file per milestone.
 - `docs/design/`: the design system and the mockup generators, with links to both pages.
 - `.claude/`: settings, hooks, rules, skills and the reviewer agent used by coding agents.
+
+There is no hosted CI: every check and build runs on the agent's machine, `pnpm check` for each task and `pnpm check:full` before a merge ([ADR-0043](docs/decisions/0043-run-every-check-and-build-without-hosted-ci.md)).

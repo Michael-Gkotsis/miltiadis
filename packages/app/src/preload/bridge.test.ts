@@ -56,7 +56,7 @@ test(
     stop();
     expect(listeners.size).toBe(0);
 
-    // In CI a missing or stale report fails; locally `vitest run -u` rewrites it, and review sees it.
+    // With `CI=true` a missing or stale report fails; `vitest run -u` rewrites it, and review sees it.
     const report = [
       '# API report: `window.bridge`',
       '',

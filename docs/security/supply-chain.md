@@ -45,28 +45,15 @@ nearly every incident below was found and withdrawn within hours to a few days.
 
 ### 2. GitHub Actions
 
-1. Pin by the full 40-character commit hash with `# vX.Y.Z` after it. `pnpm tools workflow-lint` enforces it.
-2. The hash must be the commit the official tag points at. `pnpm tools supply-chain --online` runs
-   `git ls-remote https://github.com/<owner>/<repo>.git refs/tags/<tag>` (and the peeled `^{}` form) and
-   fails when it differs. For a new action, also check by hand: the commit is on the default branch
-   (`git clone --bare --filter=blob:none`, then `git branch --contains <sha>`), it is not from a fork,
-   its date fits the release, and the repository's security advisories and the incident list are clear.
-3. Prefer actions of `actions/*`. Anything else needs the owner's yes. An action on the incident list
-   (`ci/supply-chain.json`, `actions`) fails the offline check.
-4. A workflow never uses `pull_request_target` with fork code, and a pull request reads no secret
-   (`workflow-lint`). Never let a release or cache step run from a pull request's code: the TanStack worm
-   used exactly that chain (pull request, cache poisoning, token theft).
+The repository has no workflow and uses no action ([ADR-0043](../decisions/0043-run-every-check-and-build-without-hosted-ci.md)). Adding one is an owner decision, and this section then gets its checks.
 
 ### 3. Container image
 
-Pin by digest in `ci/images.json`, taken from the official Docker Hub library repository.
-`GET https://hub.docker.com/v2/repositories/library/<name>/tags/<tag>` returns the `digest` of the
-multi-architecture index; it must equal the pinned digest on the day you pin it. The online check prints a
-note when the tag has moved on (it is rebuilt every few weeks); updating the digest is its own pull request.
+The repository uses no container image (ADR-0043). Adding one is an owner decision.
 
 ### 4. Tools downloaded outside npm (Node, Rust and others)
 
-- Node (`.node-version`, and the second one of `ci/second-node-version`, on which CI repeats the known answers):
+- Node (`.node-version`, and the second one of `ci/second-node-version`, on which `ci/second-node.sh` repeats the known answers):
   `ci/node-checksums.txt` must equal `https://nodejs.org/dist/v<version>/SHASUMS256.txt`
   (the online check compares them). By hand, once per Node version, verify the signature of that file:
 
@@ -83,7 +70,7 @@ note when the tag has moved on (it is rebuilt every few weeks); updating the dig
   and its `.asc`, import the Rust release key from `https://static.rust-lang.org/rust-key.gpg.ascii`,
   check that its fingerprint is `108F 6620 5EAE B0AA A8DD 5E1C 85AB 96E6 FA1B E5FE` (the one rust-lang.org
   publishes), and run `gpg --verify`. rustup checks every component against the SHA-256 in that
-  manifest when it installs. rustup itself (Linux CI) is pinned in `ci/rustup-checksums.txt`, copied from
+  manifest when it installs. rustup itself (Linux) is pinned in `ci/rustup-checksums.txt`, copied from
   `https://static.rust-lang.org/rustup/archive/<version>/<target>/rustup-init.sha256`; `ci/setup.sh`
   checks the download against it and installs with `--no-self-update`. Crates: section 5.
 - Anything else a task downloads: record the official source, the version, the checksum or signature
@@ -107,8 +94,7 @@ Every crate, direct and transitive, comes from `vendor/cargo/` (the committed ou
 3. Advisories. Clone the RustSec database (`git clone --depth 1 https://github.com/rustsec/advisory-db`),
    read every `crates/<name>/RUSTSEC-*.md` of each locked crate and compare its `[versions]` with the
    locked version. Record the database commit you read. `bash ci/cargo-tools.sh advisories` (network on)
-   runs `cargo deny check advisories` for the workspace and the tools' lockfiles; it is the weekly job, and
-   S-18 (M00-T26) adds a vendored copy for offline runs.
+   runs `cargo deny check advisories` for the workspace and the tools' lockfiles; `ci/full-check.sh` runs it.
 4. Yanked. In the sparse index (`https://index.crates.io/<prefix>/<name>`, one JSON line per version), the
    locked version must have `"yanked": false`.
 5. Checksums. The `checksum` of each `Cargo.lock` entry must equal the index's `cksum` for that version.
@@ -137,7 +123,7 @@ advisories. Each has a build manifest and a committed `Cargo.lock` in `ci/tools/
 lockfile with only the fix releases changed. `ci/cargo-tools.sh` copies the folder outside the
 repository (the vendored-source replacement of `.cargo/config.toml` would refuse crates that are not in
 `vendor/cargo`), builds with `cargo build --release --locked` on the pinned toolchain, and keeps the
-binaries under a key of the `ci/tools` files and the toolchain; CI caches them under the same key. The
+binaries under a key of the `ci/tools` files and the toolchain. The
 crates of these lockfiles are checked with steps 2 to 8 above like ours. They are built and run on Linux
 only: `ring`, which both tools need, ships prebuilt object files that it links on Windows only, and the
 `windows_*` crates ship import libraries that are linked on Windows only; on Linux every object is
@@ -160,7 +146,7 @@ exception covers this one version: `minimumReleaseAgeExclude` in `pnpm-workspace
 differ or an entry is not an exact version, and every other check of section 1 was made (addendum "Node 24.24.0,
 Electron 45.8.2 and @types/node"). **Recheck on 25 Dec 2026** and remove both entries.
 
-**Exception, 23 Dec 2026 (owner, Michael, in the project chat).** Node 26.15.1, on which CI repeats the known
+**Exception, 23 Dec 2026 (owner, Michael, in the project chat).** Node 26.15.1, the second Node of the known
 answers (`ci/second-node-version`), is admitted five days after its release (17 Dec 2026): 26.15.0 has a critical
 flaw that it fixes. The other checks of section 4 were made (addendum "Node 26.15.1 as the second Node").
 **Recheck on 25 Dec 2026.**
@@ -187,14 +173,13 @@ of `pnpm@12.28.0` (it links the native binary); that package is listed in `revie
   network, well under a second. Its cargo steps run with `--locked --offline`, so a crate that is not in
   `Cargo.lock` and `vendor/cargo/` with matching checksums cannot build, and on Linux
   `cargo deny --frozen check bans licenses sources` applies `deny.toml`.
-- `pnpm tools supply-chain --online --list` is the admission check of the task that changes dependencies,
-  actions, the image or Node. It prints one line and exits 0 when the network is unreachable
+- `pnpm tools supply-chain --online --list` is the admission check of the task that changes dependencies
+  or Node. It prints one line and exits 0 when the network is unreachable
   (`--require-online` makes that a failure).
-- The weekly workflow runs it with `--require-online` as the networked, non-blocking advisory job, so an
-  advisory published after admission shows up within a week. Its `cargo-advisories` job does the same for
-  crates: `bash ci/cargo-tools.sh advisories` (RustSec and yanked versions, for the workspace and for the
-  lockfiles of cargo-deny and cargo-about). Add a pull-request run of it when the owner
-  wants the check to block a merge.
+- `pnpm check:full` runs it with `--require-online` before every merge, and the same for crates:
+  `bash ci/cargo-tools.sh advisories` (RustSec and yanked versions, for the workspace and for the
+  lockfiles of cargo-deny and cargo-about). A failure stops the run. Nothing runs on a schedule: an
+  advisory published after admission shows at the next full check.
 
 ## Incident list
 
@@ -205,17 +190,17 @@ December 2026 involving npm, GitHub Actions, Docker Hub or nodejs.org came up in
 
 | Date | Incident | In the machine list | Source |
 | --- | --- | --- | --- |
-| Mar 2025 | `tj-actions/changed-files` (CVE-2025-30066): tags moved to a commit that dumps secrets | action | [CISA](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066) |
+| Mar 2025 | `tj-actions/changed-files` (CVE-2025-30066): tags moved to a commit that dumps secrets | no (GitHub Action) | [CISA](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066) |
 | Jul 2025 | `eslint-config-prettier`, `eslint-plugin-prettier`, `synckit`, `@pkgr/core`, `napi-postinstall`: maintainers phished through a fake npm domain | versions | [cybersecuritynews](https://cybersecuritynews.com/threat-actors-hijack-popular-npm-packages/) |
 | Aug 2025 | Nx "s1ngularity": malicious `nx` releases stole secrets with AI command-line tools | no (versions not read) | [nx postmortem](https://nx.dev/blog/s1ngularity-postmortem), [Socket](https://socket.dev/blog/nx-packages-compromised) |
 | 8 Sep 2025 | `chalk`, `debug`, `ansi-styles`, `ansi-regex`, `strip-ansi`, `wrap-ansi`, `error-ex`, `is-arrayish` and 12 more (maintainer phished) | versions | [Semgrep](https://semgrep.dev/blog/2025/chalk-debug-and-color-on-npm-compromised-in-new-supply-chain-attack), [Sonatype](https://www.sonatype.com/blog/npm-chalk-and-debug-packages-hit-in-software-supply-chain-attack) |
 | Sep 2025 | Shai-Hulud, the first self-replicating npm worm | no (hundreds of packages) | [Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/) |
 | Nov 2025 | Shai-Hulud 2.0: preinstall worm, 25,000 repositories published secrets | no | [The Register](https://www.theregister.com/2025/11/24/shai_hulud_npm_worm/) |
-| 19 Mar 2026 | `aquasecurity/trivy-action` (75 of 76 tags), `setup-trivy`, Trivy 0.69.4 | actions | [Snyk](https://snyk.io/articles/trivy-github-actions-supply-chain-compromise/) |
+| 19 Mar 2026 | `aquasecurity/trivy-action` (75 of 76 tags), `setup-trivy`, Trivy 0.69.4 | no (GitHub Actions) | [Snyk](https://snyk.io/articles/trivy-github-actions-supply-chain-compromise/) |
 | 31 Mar 2026 | `axios` 1.14.1 and 0.30.4 with injected `plain-crypto-js` (maintainer's credentials) | versions | [Malwarebytes](https://www.malwarebytes.com/blog/news/2026/03/axios-supply-chain-attack-chops-away-at-npm-trust) |
 | 22 Apr 2026 | `@bitwarden/cli` 2026.4.0 (preinstall, poisoned CI step) | no | [Phoenix Security](https://phoenix.security/accelerating-supply-chain-attacks-npm-pypi-vsx-ai-enabled-2026/) |
 | 11 May 2026 | TanStack worm: pull-request workflow, cache poisoning, OIDC token theft; valid provenance on malicious versions; 169 packages | scopes | [Orca](https://orca.security/resources/blog/tanstack-npm-supply-chain-worm/) |
-| 18 May 2026 | `actions-cool/issues-helper`: every tag re-pointed to a credential stealer | action | [sean.dev](https://sean.dev/2026/05/actions-cool/issues-helper-compromised/) |
+| 18 May 2026 | `actions-cool/issues-helper`: every tag re-pointed to a credential stealer | no (GitHub Action) | [sean.dev](https://sean.dev/2026/05/actions-cool/issues-helper-compromised/) |
 | 19 May 2026 | `@antv` wave, 323 packages from one maintainer account | scope | [Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/) |
 | 1 to 3 Jun 2026 | Miasma: `@redhat-cloud-services`; "Phantom Gyp" (`binding.gyp` runs code without any script) | scopes, versions | [Snyk](https://snyk.io/blog/node-gyp-supply-chain-compromise-self-propagating-npm-worm-binding-gyp/) |
 | 14 Jul 2026 | AsyncAPI (unprotected branches in CI) | no | [Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/) |
@@ -226,7 +211,7 @@ December 2026 involving npm, GitHub Actions, Docker Hub or nodejs.org came up in
 The pnpm line itself is clean: the advisories found (path traversal in the global virtual store, CVE-2026-145650)
 affect 12.0.0 to 12.9.x and are fixed in 12.10.0; the pin is 12.28.0 (22 Dec 2026). Sources for the tools:
 [Safeguard](https://safeguard.sh/resources/blog/pnpm-cve-2026-145650-path-traversal-global-virtual-store),
-[OX Security](https://www.ox.security/ox-radar/npm/pnpm/). The weekly job reads the registry's advisory
+[OX Security](https://www.ox.security/ox-radar/npm/pnpm/). The full check reads the registry's advisory
 database, which is the authority for later findings.
 
 Method note: the incident pages were read through a summarising fetch tool, some from stored copies, so

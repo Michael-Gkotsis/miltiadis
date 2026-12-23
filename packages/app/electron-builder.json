@@ -12,6 +12,7 @@
     "syncDesktopName": true,
     "artifactName": "Miltiadis-${version}-linux-x64.${ext}"
   },
+  "win": { "artifactName": "Miltiadis-${version}-win-x64-portable.${ext}" },
   "nsis": {
     "oneClick": true,
     "perMachine": false,

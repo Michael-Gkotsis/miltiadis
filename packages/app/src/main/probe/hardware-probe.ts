@@ -205,7 +205,7 @@ export function createHardwareProbe(deps: ProbeDeps): HardwareProbe {
       const capBytes = Math.min(
         bufferCapBytes(freeBytes),
         attempt === undefined ? Infinity : attemptBytes(attempt) - 1,
-        // SECURITY: the switch exists for CI, so only the end-to-end flavour listens to it.
+        // SECURITY: the switch exists for the journeys, so only the end-to-end flavour listens to it.
         manifest.flavour === 'e2e' ? switchCapBytes(deps.capSwitchMiB) : Infinity,
       );
       const threads = await askUtility({

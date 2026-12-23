@@ -21,13 +21,9 @@ M0 answered 21 spikes. `test-strategy.md` change C7 keeps eight as platform cana
 ## Decision Outcome
 Chosen option: "keep the eight canaries and record the rest", as the test strategy sets it.
 
-The canaries run on the full tier: on the milestone pull request (label `ci:full`), on `main`, nightly, and on a push that changes a pin of Electron, Node or Rust. Two of them and half of a third also run on every pull request:
+The canaries run in `pnpm check:full` (ADR-0043): before every merge, and after a change of a pin of Electron, Node or Rust. Half of one also runs in every `pnpm check`: the Node half of S-08, about 3 seconds, because a change of a kernel can break the private stacks. Its browser half runs in the full check.
 
-- S-04, which holds the golden digest in the utility process (M0 plan 10.3).
-- S-18, the offline test.
-- The Node half of S-08, about 3 seconds in `pnpm check`: a change of a kernel can break the private stacks. Its browser half runs on the full tier.
-
-The answers below are from `docs/spikes/M0-spike-report.md` and its two JSON records, which stay as the history of M0 (one CI run of commit 3fdc0b7, Electron 45.8.2, Chromium 156, Node 24.24.0, both systems; S-07, S-16, S-19 and S-20 as that report says).
+The answers below are from `docs/spikes/M0-spike-report.md` and its two JSON records, which stay as the history of M0 (one run of commit 3fdc0b7 on the hosted runners that M0 had then, Electron 45.8.2, Chromium 156, Node 24.24.0, both systems; S-07, S-16, S-19 and S-20 as that report says).
 
 | Spike | Question | Answer and decision | What still holds it |
 |---|---|---|---|
@@ -37,9 +33,9 @@ The answers below are from `docs/spikes/M0-spike-report.md` and its two JSON rec
 | S-07 | Does the shared-memory module build on stable Rust? | Yes, on Rust 1.100.1 by `+atomics` for `wasm32-unknown-unknown`; the import is `env.memory`, shared, and a smaller maximum than the declared one is accepted. The compiler warns that the flag will become a hard error (rust-lang/rust #162235). The route `wasm32-wasip1-threads` is not verified. A Rust upgrade is refused while neither route builds (shared decisions 6.2). | `pnpm kernels:build` on every run; `load.test.ts` |
 | S-09 | Does the module load in the page and its workers under the policy? | Yes: `compileStreaming` through `app://bundle/kernels.wasm`, and the module posted to Web Workers instantiates there. | The kernel self-test in `startup.journey`; canary S-08, which now also holds the golden digest in an Electron worker |
 | S-10 | Can a file be read straight into the shared memory? | Yes: 200 of 200 ranges right, read by `FileHandle.read` in the utility process into a view of the memory. No extra copy. | `diagnostics.journey` expects `nodeReadIntoShared` of the quick probe |
-| S-13 | Is the third start no slower than the first? | Yes. Medians of five rounds, first, second, third start: 1,079, 1,034, 1,025 ms on Linux and 557, 445, 453 ms on Windows, on CI machines. Nothing tuned; the code-cache settings stay. | `window-options.test.ts` holds the setting. No check measures the starts. The reference machine's M0 run takes them at commit 8d0a67b |
+| S-13 | Is the third start no slower than the first? | Yes. Medians of five rounds, first, second, third start: 1,079, 1,034, 1,025 ms on Linux and 557, 445, 453 ms on Windows, on those runners. Nothing tuned; the code-cache settings stay. | `window-options.test.ts` holds the setting. No check measures the starts. The reference machine's M0 run takes them at commit 8d0a67b |
 | S-14 | Does the WebGPU probe give a valid answer? | Yes: a valid `GpuProbe`; no machine used offered a hardware adapter. Nothing depends on it before M5. | `gpu-probe/answer.test.ts` and `gpu-check.test.ts`; the WebGPU row of the overlay in `startup.journey` |
-| S-15 | Without a graphics processor, does the map draw, and can the blocking message appear? | With `--enable-unsafe-swiftshader`, which only the launchers of CI add, the map draws in software. Without it Linux shows the blocking message; Windows has a software adapter of its own and still draws, so the message cannot be shown on a Windows runner. | The first two launches of `startup.journey` |
+| S-15 | Without a graphics processor, does the map draw, and can the blocking message appear? | With `--enable-unsafe-swiftshader`, which only the launchers of the checks add (`CI=true`), the map draws in software. Without it Linux shows the blocking message; Windows has a software adapter of its own and still draws, so the message could not be shown on a Windows runner. | The first two launches of `startup.journey` |
 | S-16 | Does the compiler set-up work? | TypeScript 7 builds, lint runs on TypeScript 6, the schema project compiles with `isolatedDeclarations` off, and React Compiler runs in electron-vite 6 (production build 1,547 ms against 869 ms without it, 4 CPUs). API Extractor is ADR-0035. | `tsc --build`, `compiler-pair`, `api-report` and the application build in `pnpm check` |
 | S-19 | Do Greek plurals, choices and numbers format correctly? | Yes, by `i18next-icu` 2.7.1 with `i18next` 27.2.13; the plugin takes `intl-messageformat` below 13. | `i18n.test.ts` |
 | S-20 | Does the check refuse a wrong kernel module? | Yes, by our own parser (ADR-0033). | `check-module.test.ts`; `pnpm kernels:build` |
@@ -48,10 +44,10 @@ The answers below are from `docs/spikes/M0-spike-report.md` and its two JSON rec
 ### Consequences
 - Good, because a run no longer builds and starts thirteen experiments.
 - Bad, because an answer that no kept check holds (the long press, the start times, `registerSource`) can change with an upgrade and nothing says so.
-- Bad, because most of the platform canaries no longer run on an ordinary pull request (all but S-04, S-18 and the Node half of S-08). A change that breaks one shows at the full tier. A digest change in an Electron worker shows there too, until the digest matrix for engine paths exists (M2).
+- Bad, because the platform canaries do not run in `pnpm check` (all but the Node half of S-08). A change that breaks one shows at the full check. A digest change in an Electron worker shows there too, until the digest matrix for engine paths exists (M2).
 
 ### Confirmation
-`pnpm test:spikes` runs the canaries that Electron runs; `pnpm spike S-18` the offline one; `pnpm check` the Node half of S-08. The workflows `_pr-tier.yml` and `full.yml`.
+`pnpm test:spikes` runs the canaries that Electron runs; `pnpm spike S-18` the offline one; `pnpm check` the Node half of S-08. `ci/full-check.sh` runs all three (parts `canaries`, `offline` and `check`), on Linux.
 
 ## Pros and Cons of the Options
 ### Keep all 21

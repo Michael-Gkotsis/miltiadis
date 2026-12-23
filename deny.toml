@@ -1,8 +1,8 @@
 # cargo-deny 0.22.3 configuration of the cargo workspace (M0 plan 11.4; R4 WASM-40).
 #
 # `pnpm check` runs `cargo deny --frozen check bans licenses sources` (offline, ci/check.mjs) on Linux;
-# the weekly workflow runs `cargo deny check advisories` with the network on (M0 plan 11.6, the
-# networked advisory job of S-18). The tool is built from ci/tools/cargo-deny (ci/cargo-tools.sh);
+# ci/full-check.sh runs `cargo deny check advisories` with the network on (`ci/cargo-tools.sh
+# advisories`; S-18, ADR-0043). The tool is built from ci/tools/cargo-deny (ci/cargo-tools.sh);
 # admission: docs/security/audit-2026-12-11.md, addendum "M00-T10 follow-up".
 #
 # A change here changes a gate: it is an owner decision (AGENTS.md).

@@ -1,6 +1,6 @@
 # Clippy configuration of the kernel crates (M0 plan 9.1; R4 WASM-13, WASM-21).
 # The lints that use these lists are errors for every crate (`[workspace.lints.clippy]` in Cargo.toml),
-# and CI runs `cargo clippy -- -D warnings`.
+# and `pnpm check` runs `cargo clippy -- -D warnings`.
 #
 # Not expressible here: `static mut`. Reading or writing one needs `unsafe`, which `#![deny(unsafe_code)]`
 # refuses outside kernels-wasm/src/mem.rs and exports.rs; in those two files review is the check.

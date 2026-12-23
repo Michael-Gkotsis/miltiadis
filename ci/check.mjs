@@ -1,11 +1,11 @@
 /**
- * `pnpm check` and `pnpm check:changed`: the one list of steps that CI, the Stop hook and
- * an agent run (M0 plan section 7.9).
+ * `pnpm check` and `pnpm check:changed`: the one list of steps that `ci/full-check.sh`, the Stop hook
+ * and an agent run (M0 plan section 7.9).
  *
  * Usage:
- *   pnpm check                  every step, in order (the pull-request gate)
- *   pnpm check --group static   only the steps of one CI job group (`static`, `unit` and `gates`), so
- *                               CI can split the same list into parallel jobs
+ *   pnpm check                  every step, in order (the gate of each task)
+ *   pnpm check --group static   only the steps of one group (`static`, `unit` and `gates`), to run the
+ *                               same list in parts
  *   pnpm check:changed          the local tier: only steps whose `changed` rule matches the files
  *                               changed against the merge base (it never replaces `pnpm check` before a push)
  *
@@ -19,7 +19,7 @@
  * The script needs only Node, so it runs before anything else is installed or built.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +28,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /**
  * @typedef {object} Step
  * @property {string} name Shown in the output and in the timing table.
- * @property {string} group The CI job group that runs the step (`--group`); every step has one.
+ * @property {string} group The group of the step (`--group`); every step has one.
  * @property {string[]} command Program and arguments, run from the repository root.
  * @property {true | ((files: readonly string[]) => boolean)} [changed] Local-tier rule; see the file header.
  * @property {(files: readonly string[]) => string[]} [localCommand] The command of the local tier when it
@@ -210,9 +210,9 @@ const steps = [
     changed: (files) => files.some(rustInput),
   },
   // cargo-deny 0.22.3 with deny.toml (M0 plan 11.4): banned crates, licences, sources, offline. The
-  // advisories need the RustSec database: the weekly workflow reads it from the network (plan 11.6), and
-  // S-18 (T26) adds a vendored copy. Linux only: ci/cargo-tools.sh says why; the check reads the graph of
-  // every target, so one system answers for both.
+  // advisories need the RustSec database: ci/full-check.sh reads it from the network
+  // (`ci/cargo-tools.sh advisories`). Linux only: ci/cargo-tools.sh says why; the check reads the graph
+  // of every target, so one system answers for both.
   {
     name: 'cargo deny: bans, licences, sources (offline)',
     group: 'static',
@@ -240,7 +240,7 @@ const steps = [
   // The kernel module (M00-T11; M0 plan 7.9, 11.6): cargo build for wasm32, the module checks against
   // crates/kernels-wasm/abi.json, the generated abi.generated.ts (`--check`: it must be current) and the
   // copy into packages/terrain/dist/kernels. In the `unit` group because the Vitest tests read the built
-  // module, and CI's unit job runs it before them; the static Windows job runs both groups.
+  // module, so it runs before them.
   {
     name: 'kernel module (pnpm kernels:build: wasm32 build, module checks, generated ABI)',
     group: 'unit',
@@ -262,9 +262,9 @@ const steps = [
     changed: (files) => files.some(rustInput),
   },
   // Vitest (M00-T07; M0 plan 7.9, 11.6): unit, property and type tests of every package project in
-  // vitest.config.ts, with strict guard tags. Its own CI group, so the Linux `unit` job runs it beside
-  // `static`. The local tier runs `vitest run --changed <merge base>`: the tests of the changed files and
-  // of the files that import them (a change to the configuration reruns everything).
+  // vitest.config.ts, with strict guard tags. In the `unit` group. The local tier runs
+  // `vitest run --changed <merge base>`: the tests of the changed files and of the files that import
+  // them (a change to the configuration reruns everything).
   {
     name: 'Vitest (unit, property and type tests; strict guard tags)',
     group: 'unit',
@@ -304,7 +304,7 @@ const steps = [
   },
   // Spike S-08 on Node worker threads (M00-T12; M0 plan 10.4, risk R-03): 3 threads x 10,000 stack
   // probes at depth 24 on private stacks, and the shared-stack control run; about 3 s. In the `unit`
-  // group, after the kernel build, so both systems run it; it prints the spike-report record. It is the
+  // group, after the kernel build; it prints the spike-report record. It is the
   // Node half of platform canary S-08 and stays in every check: a kernel change can break private
   // stacks (test-strategy C7, ADR-0041).
   {
@@ -327,18 +327,6 @@ const steps = [
     // Not in the local tier: it needs the branch's commits, which exist only once committed.
   },
   {
-    name: 'workflow lint (public-repository rules)',
-    group: 'static',
-    command: ['pnpm', 'tools', 'workflow-lint'],
-    changed: (files) =>
-      files.some(
-        (f) =>
-          f.startsWith('.github/') ||
-          f === 'ci/images.json' ||
-          f.startsWith('packages/tools/src/ci/'),
-      ),
-  },
-  {
     name: 'supply chain (offline: lockfile, incident list, pnpm settings)',
     group: 'static',
     command: ['pnpm', 'tools', 'supply-chain'],
@@ -348,8 +336,8 @@ const steps = [
           f === 'pnpm-lock.yaml' ||
           f === 'pnpm-workspace.yaml' ||
           f === 'ci/supply-chain.json' ||
-          f.startsWith('.github/') ||
-          f.startsWith('packages/tools/src/ci/supply-chain'),
+          f.startsWith('packages/tools/src/ci/supply-chain') ||
+          f === 'packages/tools/src/ci/mini-yaml.ts',
       ),
   },
   // The static half of the offline test (M00-T26; M0 plan 10.6): no updater or network client in what
@@ -394,7 +382,7 @@ const steps = [
   {
     name: 'tasks files match the plans (delivery generator --check)',
     group: 'static',
-    // `python3` on Linux and in the container; the Windows runner image has `python`.
+    // `python3` on Linux; Python on Windows is `python`.
     command: [
       process.platform === 'win32' ? 'python' : 'python3',
       'tools/delivery/gen_tasks.py',
@@ -403,9 +391,9 @@ const steps = [
     changed: (files) =>
       files.some((f) => f.startsWith('docs/plans/') || f.startsWith('docs/progress/milestones/')),
   },
-  // Counter gates (M00-T25; M0 plan 4.8, 5.5, 5.6): in every run on both systems, and not in the local
-  // tier. The group builds what its counters read, so CI's build jobs can run it alone; `pnpm bench`
-  // without a filter runs the counter cases and the hash rates, and the gate judges them.
+  // Counter gates (M00-T25; M0 plan 4.8, 5.5, 5.6): in every `pnpm check`, and not in the local tier.
+  // The group builds what its counters read, so it can run alone; `pnpm bench` without a filter runs
+  // the counter cases and the hash rates, and the gate judges them.
   {
     name: 'kernel module (for the build and the counters)',
     group: 'gates',
@@ -539,16 +527,6 @@ for (const step of selected) {
 console.log('\n--- timings');
 for (const t of timings) {
   console.log(`${t.ok ? 'ok  ' : 'FAIL'} ${t.seconds.toFixed(1).padStart(6)} s  ${t.name}`);
-}
-// In CI the table also goes to the job summary, so the time of every step is on record (M0 plan R-15).
-if (process.env.GITHUB_STEP_SUMMARY) {
-  const rows = timings.map(
-    (t) => `| ${t.ok ? 'ok' : 'FAIL'} | ${t.seconds.toFixed(1)} | ${t.name} |`,
-  );
-  appendFileSync(
-    process.env.GITHUB_STEP_SUMMARY,
-    `### pnpm check${group === null ? '' : ` --group ${group}`}\n\n| result | seconds | step |\n|---|---:|---|\n${rows.join('\n')}\n`,
-  );
 }
 const tier = localTier ? 'check:changed' : 'check';
 if (failed !== null) {

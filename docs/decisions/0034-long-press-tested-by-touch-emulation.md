@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: M0 plan 10.4 (spike S-06); shared decisions 6.3 (no DR or PA id)
@@ -26,7 +26,7 @@ Chosen option: "`Emulation.setEmitTouchEventsForMouse`", because it is Chromium'
 - Bad, because the long press is proven only under emulation, not from a touch screen. A finger on real glass is part of the demo at stop A.
 
 ### Confirmation
-Spike S-06 (`packages/app/e2e/specs/spikes/s06.spike.ts`), outcome `fallback-taken` on both systems; its record names the method (`longPressBy`).
+No kept check holds the long press: nothing in the application opens on one yet. The first journey that does uses `longPress` of `packages/app/e2e/fixtures/touch.ts`. Spike S-06 proved the method at M00-T18, outcome `fallback-taken` on both systems; its code was deleted with the other spikes (ADR-0041).
 
 ## Pros and Cons of the Options
 ### `debugger.sendCommand`

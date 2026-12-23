@@ -19,4 +19,4 @@ Answer each point, or write "not applicable" and why. The points are in `docs/st
 
 ## Evidence
 
-Commands run and their result lines. The CI run link for the pushed commit.
+Commands run and their result lines. Before a merge: the summary lines of `pnpm check:full` and the commit they are of.

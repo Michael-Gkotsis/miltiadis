@@ -1,17 +1,15 @@
 /**
  * Checks the commit messages of the current branch with commitlint (M0 plan 11.6, STD-REPO-01).
  *
- * `pnpm check` runs this as a step; CI runs it through `pnpm check`. The range is the commits that
- * are on HEAD and not on `origin/main`, so the history of `main` is never checked again.
+ * `pnpm check` runs this as a step. The range is the commits that are on HEAD and not on
+ * `origin/main`, so the history of `main` is never checked again.
  *
  * Usage: node ci/commitlint-range.mjs
  *
  * Environment:
  *   COMMITLINT_FROM  checks `COMMITLINT_FROM..HEAD` instead of the merge base with `origin/main`.
  *
- * Skipped, with a line that says so, on a push to `main` (`GITHUB_REF=refs/heads/main`): a merge
- * there carries the pull-request title, and the commits were checked on the branch before the merge.
- * A missing `origin/main` is an error, never a skip: in CI the checkout uses `fetch-depth: 0`.
+ * A missing `origin/main` is an error, never a skip.
  */
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
@@ -29,16 +27,9 @@ function git(args) {
   return null;
 }
 
-if (process.env.GITHUB_REF === 'refs/heads/main') {
-  console.log('commitlint: skipped on a push to main (the commits were checked on their branch)');
-  process.exit(0);
-}
-
 const from = process.env.COMMITLINT_FROM ?? git(['merge-base', 'HEAD', 'origin/main']);
 if (from === null || from === '') {
-  console.error(
-    'commitlint: no merge base with origin/main. Run `git fetch origin main` (in CI the checkout needs fetch-depth: 0).',
-  );
+  console.error('commitlint: no merge base with origin/main. Run `git fetch origin main`.');
   process.exit(1);
 }
 

@@ -56,13 +56,14 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Check the kernel module with our own parser, and ship one kernels.wasm inside the archive](decisions/0033-own-parser-for-the-kernel-module.md): The kernel module must be refused when it imports, exports or uses anything that crates/kernels-wasm/abi.json does not allow (spike S-20).
 - [Test the long press with Chromium's own touch emulation](decisions/0034-long-press-tested-by-touch-emulation.md): Spike S-06 asked for a long press of 800 ms, injected by Input.dispatchTouchEvent, that opens a menu.
 - [List the exports of each engine package with our own generator, not API Extractor](decisions/0035-generated-export-lists.md): A change of a package's public interface must show in review (STD-CMT-18).
-- [Check advisories in a weekly networked job, and watch the application from outside in three layers](decisions/0036-advisories-weekly-and-the-offline-test.md): Spike S-18 asked that cargo deny run against a vendored advisory database, so that the check needs no network.
+- [Read the advisories from the network, and watch the application from outside in three layers](decisions/0036-advisories-weekly-and-the-offline-test.md): Spike S-18 asked that cargo deny run against a vendored advisory database, so that the check needs no network.
 - [Lock the shell below the request filter: a resolver rule, a proxy that does not exist and a WebRTC policy](decisions/0037-shell-locked-below-the-request-filter.md): ADR-0030 cancels every non-local request in the session and sets a strict content security policy.
 - [Write every schema with zod/mini, because classic Zod breaks the entry chunk budget](decisions/0038-schemas-use-zod-mini.md): The renderer's entry chunk has a budget of 450,000 bytes.
 - [Keep React Aria's injected style element out: the page holds its id and our style sheet carries its rule](decisions/0039-react-aria-style-rule-in-our-style-sheet.md): React Aria's usePress adds a <style> element at run time.
 - [Allow development-only licences by package name, check the bundle against the notices and build the AppImage without GPL libraries](decisions/0040-licence-rules-for-what-ships.md): Shipped code may carry the licences of STD-DEP-04 plus Zlib; development-only tools may carry a few more, and never reach the installer (shared decisions 2.10).
 - [Keep eight spikes as platform canaries and keep the answers of the other thirteen in this record](decisions/0041-answers-of-the-spikes-deleted-after-m0.md): M0 answered 21 spikes.
 - [Admit the versions that M0 pinned after ADR-0031](decisions/0042-pins-admitted-during-m0.md): ADR-0031 records the pins of the tasks up to M00-T10.
+- [Run every check and build in the agent's session, without hosted CI](decisions/0043-run-every-check-and-build-without-hosted-ci.md): M0 ran its checks and builds as GitHub Actions workflows, on Linux and Windows.
 
 ## Decision sources
 
@@ -88,8 +89,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
 - [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
 - [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
-- [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
-- [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+- [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+- [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 
 ## Plans

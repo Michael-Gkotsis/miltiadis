@@ -7,8 +7,8 @@
  * Does not own: measuring (`harness.ts`), the statistics (`stats.ts`) or the files (`files.ts`).
  * Runs in: Node 24 and 26 only.
  *
- * Off the reference machine, the default and the mode of CI, `counter` and `ci-ratio` rows gate and
- * a `ref-machine` row is not evaluated. With `--ref` every row gates. A budget without a result fails
+ * Off the reference machine (the default), `counter` and `ci-ratio` rows gate and a `ref-machine` row
+ * is not evaluated. With `--ref` every row gates. A budget without a result fails
  * and a result without a budget fails, so no benchmark is dropped quietly. Timings measured on Windows
  * never gate until a Windows reference machine exists; counters gate there too.
  *

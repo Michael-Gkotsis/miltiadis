@@ -1,9 +1,8 @@
-# System packages for the Linux CI jobs that start Electron (M0 plan 11.6): the runtime libraries of
-# Electron 45 / Chromium 156 on Ubuntu 22.04 (the container of ci/images.json) and a virtual display.
-# One package per line; `#` starts a comment. The `build (linux)` job installs them with
+# System packages of a Linux machine that starts Electron (ci/full-check.sh): the runtime libraries of
+# Electron 45 / Chromium 156 on Ubuntu 22.04 and a virtual display.
+# One package per line; `#` starts a comment. As root:
 #   apt-get install -y --no-install-recommends $(grep -vE '^\s*(#|$)' ci/apt-packages.txt)
-# They are not needed by the static and unit jobs, which start no Electron. The list is what
-# `ldd packages/app/node_modules/electron/dist/electron` needs, plus Xvfb.
+# The list is what `ldd packages/app/node_modules/electron/dist/electron` needs, plus Xvfb.
 libasound2
 libatk-bridge2.0-0
 libatk1.0-0

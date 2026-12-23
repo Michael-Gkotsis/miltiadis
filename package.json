@@ -14,6 +14,7 @@
     "build": "pnpm --filter @miltiadis/app build",
     "check": "node ci/check.mjs",
     "check:changed": "node ci/check.mjs --changed",
+    "check:full": "bash ci/full-check.sh",
     "dev": "pnpm --filter @miltiadis/app dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

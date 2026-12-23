@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: M0 plan 10.4 (spike S-17) and 11.2 (no DR or PA id)
@@ -26,7 +26,7 @@ Chosen option: "`@electron/fuses` in an `afterPack` hook", because it writes all
 - Bad, because the hook and the table are our code, and `@electron/fuses` (2.1.3) is a direct development dependency.
 
 ### Confirmation
-`release.test.ts` holds the table to the plan. `pnpm tools release:check-fuses` reads the fuses back from the packaged artefact in CI. Spike S-17 on both systems: nine written, none differing (`docs/spikes/`).
+`release.test.ts` holds the table to the plan. `pnpm tools release:check-fuses` reads the fuses back from the packaged artefact (the `package` part of `ci/full-check.sh`, ADR-0043). Spike S-17 on both systems: nine written, none differing (`docs/spikes/`).
 
 ## Pros and Cons of the Options
 ### `electronFuses`

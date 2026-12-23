@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: M0 plan 3.4, 7.3 and 10.4 (spikes S-07, S-17, S-20); R4 WASM-22 (no DR or PA id)
@@ -26,7 +26,7 @@ There is one `kernels.wasm` for all runtimes. `pnpm kernels:build` writes it to 
 ### Consequences
 - Good, because it fails closed and adds no dependency.
 - Bad, because the decoder is ours to keep: a newly allowed instruction family needs a change in it.
-- The module built on Windows has another hash than the one built on Linux (path strings in panic locations). The Linux CI build is the canonical one (M0 plan 3.4).
+- The module built on Windows has another hash than the one built on Linux (path strings in panic locations). The Linux build is the canonical one (M0 plan 3.4).
 
 ### Confirmation
 `check-module.test.ts` gives the check a wrong module of each kind (spike S-20). `pnpm kernels:build` runs the check on every build. Spike S-17: the module is read from the archive with no temporary copy (`docs/spikes/`).

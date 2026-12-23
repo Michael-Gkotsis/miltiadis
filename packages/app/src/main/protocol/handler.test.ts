@@ -240,8 +240,8 @@ test(
       const response = await handle(get(`app://bundle/${path}`));
       await response.arrayBuffer();
       for (const touched of files.paths) {
-        // The bundle root is used as given, a mounted root as its real path; on Windows the runner's
-        // temp folder is spelled with 8.3 short names, so both spellings of each root are accepted.
+        // The bundle root is used as given, a mounted root as its real path; on Windows the temp
+        // folder can be spelled with 8.3 short names, so both spellings of each root are accepted.
         const roots = [bundleDir, probeDir].flatMap((root) => [root, realpathSync.native(root)]);
         const inside = roots.some((root) => {
           const rel = relative(root, touched);
