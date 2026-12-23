@@ -1,25 +1,14 @@
-/* The design system's `FloatingPanel` for the corner; the dialog's sections follow `s_diag.py`. */
+/* The "Terrain pack" section of the layers panel; the dialog's sections follow `s_diag.py`. */
 @layer components {
-  .switcher {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    max-width: var(--size-panel);
-    padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
-    border: var(--size-border) solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--surface-overlay);
-  }
-
   .current {
     display: flex;
-    flex: 1;
     flex-direction: column;
+    gap: var(--space-4);
     min-width: 0;
   }
 
-  .caption,
   .heading {
+    margin: 0;
     color: var(--muted);
     font-size: var(--type-label-font-size);
     font-weight: var(--type-label-font-weight);
@@ -35,14 +24,22 @@
     line-height: var(--type-tab-line-height);
   }
 
+  .detail {
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .open {
+    display: flex;
+    margin-top: var(--space-4);
+  }
+
   .section {
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-  }
-
-  .heading {
-    margin: 0;
   }
 
   /* The rows bring their own side padding; here they line up with the headings and the cards. */

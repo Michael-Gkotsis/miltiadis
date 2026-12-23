@@ -1,13 +1,17 @@
 import errors from './locales/el/errors.json';
+import layersPanel from './locales/el/layers-panel.json';
 import openPack from './locales/el/open-pack.json';
 import terrainPack from './locales/el/terrain-pack.json';
+import toggleLayers from './locales/el/toggle-layers.json';
 
 /**
- * The Greek messages there are so far, by namespace: those of opening a terrain pack and the error
- * texts. Another namespace shows the English texts. Loaded only when the language is Greek.
+ * The Greek messages there are so far, by namespace: those of opening a terrain pack, the layers
+ * panel and the error texts. Another namespace shows the English texts. Loaded only when the language is Greek.
  */
 export const EL = {
   errors,
   'open-pack': openPack,
   'terrain-pack': terrainPack,
+  'layers-panel': layersPanel,
+  'toggle-layers': toggleLayers,
 } as const;

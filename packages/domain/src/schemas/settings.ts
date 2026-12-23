@@ -60,6 +60,9 @@ export const SettingSchemas = {
       }),
     )
     .check(z.describe('The terrain pack that was on the map last, or null.')),
+  'map.layers.visible': z
+    .partialRecord(z.enum(LAYER_GROUP_IDS), z.boolean())
+    .check(z.describe('Which layer groups of the map are shown; a group that is not named is.')),
 } as const;
 
 /** The key of a setting. */
@@ -74,4 +77,5 @@ export const SettingDefaults = {
   'dev.overlay.visible': false,
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
   'library.lastPack': null,
+  'map.layers.visible': {},
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

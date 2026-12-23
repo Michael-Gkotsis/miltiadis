@@ -867,6 +867,7 @@ export declare const SettingDefaults: {
         readonly maximised: true;
     };
     readonly 'library.lastPack': null;
+    readonly 'map.layers.visible': {};
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -886,6 +887,19 @@ export declare const SettingSchemas: {
         uid: z.ZodMiniString<string>;
         contentHash: z.ZodMiniString<string>;
     }, z.core.$strict>>;
+    readonly 'map.layers.visible': z.ZodMiniRecord<z.ZodMiniEnum<{
+        buildings: "buildings";
+        contours: "contours";
+        hillshade: "hillshade";
+        imagery: "imagery";
+        labels: "labels";
+        landcover: "landcover";
+        measure: "measure";
+        "mgrs-grid": "mgrs-grid";
+        "range-rings": "range-rings";
+        roads: "roads";
+        water: "water";
+    }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {

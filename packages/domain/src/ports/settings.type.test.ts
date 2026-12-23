@@ -1,7 +1,7 @@
 import { expectTypeOf, test } from 'vitest';
 import type { Result } from '../core/result.ts';
 import type { Settings, SettingsError } from './settings.ts';
-import type { SettingKey, SettingValue } from '../schemas/settings.ts';
+import type { LayerGroupId, SettingKey, SettingValue } from '../schemas/settings.ts';
 
 test('SettingValue and the Settings port follow the key', { tags: ['format'] }, () => {
   expectTypeOf<SettingValue<'ui.locale'>>().toEqualTypeOf<'en' | 'el'>();
@@ -17,8 +17,15 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     uid: string;
     contentHash: string;
   } | null>();
+  expectTypeOf<SettingValue<'map.layers.visible'>>().toEqualTypeOf<
+    Partial<Record<LayerGroupId, boolean>>
+  >();
   expectTypeOf<SettingKey>().toEqualTypeOf<
-    'ui.locale' | 'dev.overlay.visible' | 'window.bounds' | 'library.lastPack'
+    | 'ui.locale'
+    | 'dev.overlay.visible'
+    | 'window.bounds'
+    | 'library.lastPack'
+    | 'map.layers.visible'
   >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');

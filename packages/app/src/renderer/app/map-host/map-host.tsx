@@ -1,5 +1,6 @@
-import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
-import { PlanPage } from '@/pages/plan/index.ts';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { PlanPage, type PlanSlots } from '@/pages/plan/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { ErrorBoundary } from '../error-boundary.tsx';
 import type { MapHost as Host } from './host-store.ts';
 
@@ -16,12 +17,12 @@ interface MapHostProps {
   readonly host: Host;
   readonly onExportDiagnostics: () => void;
   readonly onOpenDiagnostics: () => void;
-  /** The terrain pack's part of the page. */
-  readonly pack: ReactNode;
+  /** The parts round the map, for the map as it is now. */
+  readonly workspace: (map: MapAdapter | null) => PlanSlots;
 }
 
 export function MapHost(props: MapHostProps) {
-  const { host, onExportDiagnostics, onOpenDiagnostics, pack } = props;
+  const { host, onExportDiagnostics, onOpenDiagnostics, workspace } = props;
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
@@ -32,7 +33,7 @@ export function MapHost(props: MapHostProps) {
       <PlanPage
         map={map}
         onOpenDiagnostics={onOpenDiagnostics}
-        pack={pack}
+        slots={workspace(map)}
         blocker={
           graphics.kind === 'blocked' ? (
             <Suspense fallback={null}>

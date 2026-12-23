@@ -11,9 +11,9 @@ import { DiagnosticsHost } from './diagnostics-host.tsx';
 import { ErrorBoundary } from './error-boundary.tsx';
 import { MapHost } from './map-host/map-host.tsx';
 import type { MapHost as Host } from './map-host/host-store.ts';
-import { OpenPackHost } from './open-pack-host.tsx';
 import { LocaleProvider } from './locale-provider.tsx';
 import type { Report } from './report.ts';
+import { workspaceSlots } from './workspace-slots.tsx';
 
 interface AppProps {
   readonly host: Host;
@@ -58,12 +58,7 @@ export function App(props: AppProps) {
           host={host}
           onExportDiagnostics={onExportDiagnostics}
           onOpenDiagnostics={diagnostics.open}
-          pack={
-            // Its own boundary, so a failure here leaves the map.
-            <ErrorBoundary>
-              <OpenPackHost api={api} packs={packs} />
-            </ErrorBoundary>
-          }
+          workspace={(map) => workspaceSlots({ map, packs, api })}
         />
       </ErrorBoundary>
     </LocaleProvider>

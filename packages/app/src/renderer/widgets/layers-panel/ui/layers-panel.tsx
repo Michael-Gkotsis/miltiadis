@@ -1,0 +1,74 @@
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { OpenPack, type OpenPackProps } from '@/features/open-pack/index.ts';
+import {
+  createLayerStore,
+  LayerSwitch,
+  type SwitchedGroup,
+} from '@/features/toggle-layers/index.ts';
+import type { Api } from '@/shared/api/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import styles from './layers-panel.module.css';
+
+export interface LayersPanelProps {
+  /** `null` while the map is loading. */
+  readonly map: MapAdapter | null;
+  readonly packs: PackStore;
+  readonly api: Pick<Api, 'settings'> & OpenPackProps['api'];
+}
+
+/** The rows of "Base terrain", from the mock-up's order. */
+const BASE: readonly SwitchedGroup[] = [
+  'hillshade',
+  'contours',
+  'landcover',
+  'roads',
+  'water',
+  'buildings',
+  'labels',
+];
+
+/** The layers of the map and the terrain pack they come from. */
+export function LayersPanel({ map, packs, api }: LayersPanelProps) {
+  const { t } = useTranslation('layers-panel');
+  const titleId = useId();
+  const [layers] = useState(() => createLayerStore(api.settings));
+  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
+
+  useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
+
+  return (
+    <section className={styles['panel']} aria-labelledby={titleId}>
+      <header className={styles['header']}>
+        <svg className={styles['glyph']} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l9 5-9 5-9-5z" />
+          <path d="M3 13l9 5 9-5" />
+        </svg>
+        <h2 id={titleId} className={styles['title']}>
+          {t('title')}
+        </h2>
+      </header>
+      <div className={styles['groups']}>
+        <h3 className={styles['caption']}>{t('baseTerrain')}</h3>
+        {BASE.map((group) => (
+          <div key={group} className={styles['row']}>
+            <LayerSwitch layers={layers} group={group} />
+          </div>
+        ))}
+        {hasImagery && (
+          <>
+            <h3 className={styles['caption']}>{t('imagery')}</h3>
+            <div className={styles['row']}>
+              <LayerSwitch layers={layers} group="imagery" />
+            </div>
+          </>
+        )}
+      </div>
+      <div className={styles['pack']}>
+        <OpenPack api={api} packs={packs} />
+      </div>
+    </section>
+  );
+}

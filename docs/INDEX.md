@@ -78,6 +78,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17, the pack...
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
+- [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
+- [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain pack and the pmtiles:// protocol, which reads...
+- [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, and "Terrain pack" at the foot.
+- [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
+- [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8).
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).

@@ -1,0 +1,12 @@
+/**
+ * The parts that stand round the map, as one chunk (M1 plan 8).
+ *
+ * @remarks
+ * Owns: what that chunk holds. `workspace-slots.tsx` loads it with a dynamic import, so that these
+ * parts and React Aria stay out of the entry chunk.
+ * Does not own: where they stand (`pages/plan`) or the parts themselves (`widgets/`).
+ * Runs in: Electron renderer.
+ */
+export { LayersPanel } from '@/widgets/layers-panel/index.ts';
+export { MapControls, ScaleBar, ToolRail } from '@/widgets/map-canvas/index.ts';
+export { StatusBar } from '@/widgets/status-bar/index.ts';

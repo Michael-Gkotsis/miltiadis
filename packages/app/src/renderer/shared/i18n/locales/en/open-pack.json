@@ -33,6 +33,7 @@
     "none": "None open",
     "opening": "Opening…",
     "open": "Open…",
-    "openLabel": "Open terrain pack…"
+    "openLabel": "Open terrain pack…",
+    "datum": "Vertical datum: {datum}"
   }
 }

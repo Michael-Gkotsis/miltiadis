@@ -1,0 +1,17 @@
+/* The mockups' status bar (`common.py`, `statusbar`). */
+@layer components {
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    height: 100%;
+    padding: 0 var(--space-12);
+    overflow: hidden;
+    border-top: var(--size-border) solid var(--line);
+    background: var(--chrome);
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+    white-space: nowrap;
+  }
+}

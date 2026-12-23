@@ -6,7 +6,8 @@
  * switch of a machine without graphics, one whole page load under observation, what was refused or
  * went wrong in it, the press by the project's input, the clean quit, the removal of what the
  * launch wrote, Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder, and
- * closing the terrain pack dialog of a start, so that a journey begins at the map.
+ * closing the terrain pack dialog of a start, so that a journey begins at the map (a start that
+ * opens the last pack again shows none).
  * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`), the expectations
  * (the specs) or the scan of the network logs (`pnpm test:e2e`, in `@miltiadis/tools`, after the run).
  * Runs in: Node 24 (Playwright's runner).
@@ -93,6 +94,8 @@ export interface LaunchOptions {
   readonly input?: InputMode;
   /** More switches of the application, such as the probe's cap of an end-to-end build. */
   readonly switches?: readonly string[];
+  /** True for a start that opens the last terrain pack again, so that no dialog is to be closed. */
+  readonly reopensPack?: boolean;
 }
 
 /** Waits until the shell shows its map, drawn, or the message that stands in its place. */
@@ -207,11 +210,11 @@ async function start(
   for (const message of await page.consoleMessages({ filter: 'all' })) note(message);
   const firstViolations = await reported(page);
   // Before the overlay is looked for: a modal dialog hides what is behind it.
-  await closePackDialog(page);
+  if (!options.reopensPack) await closePackDialog(page);
   await overlayDone(page);
   await page.reload();
   await settled(page);
-  await closePackDialog(page);
+  if (!options.reopensPack) await closePackDialog(page);
 
   return {
     app,
@@ -282,6 +285,7 @@ export const test = base.extend<{
           input: options.input ?? input,
           executable: e2eExecutable(),
           switches: options.switches ?? [],
+          reopensPack: options.reopensPack ?? false,
           netLog: netLog(),
         },
         running,

@@ -1,0 +1,42 @@
+# shared/map-adapter
+
+The one door to MapLibre and `pmtiles` (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the
+style of the mounted terrain pack and the `pmtiles://` protocol, which reads ranges of the pack's
+archives from `app://bundle/~pack/`. The application makes no network request: the style names no
+glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
+
+## Public interface
+`createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
+`onFrame`, `onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`setBasePack`, `setGroupVisible`, `destroy`. `app/map-host` makes it; load it with a dynamic import,
+so that MapLibre stays a chunk of its own.
+
+## Layer groups
+A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
+order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
+
+| Group | Layers | Archive |
+|---|---|---|
+| `imagery` | the picture, when the pack has one | `imagery` |
+| `landcover` | land cover by `class` | `basemap` |
+| `water` | water areas, streams, intermittent streams | `basemap` |
+| `hillshade` | hillshade, sun from 315° | `elevation` |
+| `contours` | `contour_5`, `contour_25`, `contour_100` and the heights of the last two | `contours` |
+| `roads` | tracks and paths, casing, bridges, carriageway | `basemap` |
+| `buildings` | buildings | `basemap` |
+| `labels` | road names and places, `name_el` in Greek | `basemap` |
+| `mgrs-grid`, `measure`, `range-rings` | none yet (M01-T19, T20) | |
+
+`background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
+under the labels: the elevation is 0 m outside the frame, and the cover hides the slope that
+hillshade would draw along its edge.
+
+## Adding an overlay
+An overlay is a style source and layers of one group. Add them in `style/build-style.ts`, or through a
+method of the adapter that puts them back after each `setStyle`, at the place that its group has in
+`LAYER_GROUP_IDS` (above `labels` for the three groups that have no layers yet), and mark each layer
+with `inGroup` so that `setGroupVisible` shows and hides it. Colours and type sizes come from
+`MapLook` (`style/look.ts`), which `app/map-host/create-map.ts` fills from the design tokens.
+
+## Must not import
+`entities`, `features`, `widgets`, `pages`, `app`, React.
