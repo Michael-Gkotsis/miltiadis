@@ -769,7 +769,10 @@
       ],
       "kind": "task",
       "status": "todo",
-      "evidence": []
+      "evidence": [],
+      "notes": [
+        "23 Dec 2026: full probe on the reference laptop, on mains power, by the owner with the AppImage of 8d0a67b: committed as reference.hardware-profile.json with docs/performance/budgets-restated-M0.md. Derating factor 2.32 against the median of the CI probes of 8d0a67b, 92b34e2, 38ace94, ddb1477 and b0a7ed4. Not done: pnpm bench --ref, bench:gate --ref, S-13 and the baseline. The cold-start case stops there twice: after READY the harness finds no main process to ask to quit (packages/tools/src/release/smoke.ts, mainProcess); not reproduced on the cloud machine, a check for the laptop is with the owner."
+      ]
     },
     {
       "id": "M00-StopA",

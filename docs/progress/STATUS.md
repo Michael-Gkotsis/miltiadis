@@ -6,7 +6,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
 - Last task done: M00-T27 (licence report)
-- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half is done. In the thread "Finish building M0 foundations"
+- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half and the laptop's full probe are done (derating factor 2.32, `docs/performance/budgets-restated-M0.md`); the benchmark run is open (T29 note), and the owner was asked whether M0 may go on without it. In the thread "Finish building M0 foundations"
 - 23 Dec 2026: independent review before Stop A: the first run (on c6d67cc) found six gaps, all closed; the second (on 92b34e2) says READY FOR OWNER REVIEW, 0 failures. Not covered, because not due: the laptop run, M00-T30, and the first run of the full tier (touch on Windows), which comes with the `ci:full` label on the milestone's pull request
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed

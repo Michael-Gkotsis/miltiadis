@@ -1,0 +1,148 @@
+{
+  "app": {
+    "commit": "8d0a67b593dd42d2bb0a21d6b93d75047deec7b4",
+    "flavour": "release",
+    "version": "0.0.0"
+  },
+  "buffers": {
+    "atLimit": "not-reached",
+    "commitChargedOnReserve": null,
+    "maxSingleSharedBytes": 4294967296,
+    "maxTotalSharedBytes": 4294967296,
+    "maxWasmSharedPages": 65536
+  },
+  "calibration": {
+    "arithmeticNsPerOp": 1.1239051820452648,
+    "memoryWalkNsPerOp": 13.927050998420652
+  },
+  "capturedAtMs": 1798020285392,
+  "cpu": {
+    "logicalCores": 8,
+    "model": "AMD Ryzen 7 3700U with Radeon Vega Mobile Gfx",
+    "physicalCores": 4
+  },
+  "frame": {
+    "emptyMapP50Ms": 16.67,
+    "emptyMapP95Ms": 16.67,
+    "emptyMapP99Ms": 16.67
+  },
+  "graphics": {
+    "class": "hardware",
+    "maxTextureSize": 16384,
+    "renderer": "ANGLE (AMD, AMD Radeon Vega 10 Graphics (radeonsi raven ACO), OpenGL 4.6)",
+    "timerQuery": true,
+    "vendor": "Google Inc. (AMD)",
+    "webgl2": true
+  },
+  "isolation": {
+    "window": true,
+    "worker": true
+  },
+  "kernelLoops": {
+    "astarNsPerExpansion": 413.41562531301025,
+    "recordEncodeNsPerRecord": 5.593444361897881,
+    "sightLineNsPerStep": 16.6884713884708,
+    "threefryNsPerBlock": 52.28980482185072
+  },
+  "kind": "hardware-profile",
+  "memory": {
+    "freeBytesAtProbe": 7401988096,
+    "totalBytes": 14593953792
+  },
+  "os": {
+    "arch": "x64",
+    "platform": "linux",
+    "release": "7.2.15-76070215-generic"
+  },
+  "power": {
+    "onBatteryAtEnd": false,
+    "onBatteryAtStart": false
+  },
+  "profileId": "30c76f0bd0fd3837c35e8d698aaa2ff278040d7171844f9e5bc4a75e9ea62980",
+  "rangedRead": {
+    "fileBytes": 67108864,
+    "nodeReadIntoShared": true,
+    "range64kP50Ms": 2.23,
+    "range64kP95Ms": 2.86,
+    "sequentialMbPerS": 268
+  },
+  "runtime": {
+    "chromium": "156.0.8078.159",
+    "electron": "45.8.2",
+    "node": "24.24.0",
+    "sqlite": "3.54.1",
+    "v8": "15.6.75.113-electron.c7ba4130c1049e77"
+  },
+  "schemaVersion": 1,
+  "startup": {
+    "coldFirstMapFrameMs": 2438,
+    "secondMs": null,
+    "thirdMs": null
+  },
+  "storage": {
+    "fts5": true,
+    "rtree": true,
+    "sqliteVersion": "3.54.1",
+    "walOk": true
+  },
+  "sustained": {
+    "perWorkerLastMinuteOpsPerS": 17.098292408726646,
+    "seconds": 300,
+    "singleSustainedOpsPerS": 19.682874885044402,
+    "status": "done",
+    "windowOpsPerS": [
+      62.90429908521406, 56.85611361519889, 50.8549303537862, 54.914042071012055, 54.68910340947529,
+      46.81676815071847, 47.75568276106225, 54.53207441507149, 60.35303551524852,
+      46.694008113724834, 50.72342411152192, 55.94873848351771, 51.29943379885094,
+      54.95072872004772, 49.68478257743264, 51.20255418447517, 50.305376084616555,
+      50.71269312977992, 56.4605901127704, 45.90881357951477, 48.806553995497055,
+      48.437318783675515, 50.1099183569916, 45.809260503822905, 49.251853536470804,
+      45.97797473855944, 50.282252500525736, 58.05037565709469, 45.582182274590934,
+      58.62462464983805
+    ],
+    "workers": 3
+  },
+  "webgpu": {
+    "detail": "requestAdapter gave no adapter",
+    "reason": "no-adapter",
+    "status": "unavailable"
+  },
+  "workers": {
+    "knee": 4,
+    "scaling": [
+      {
+        "throughputRatio": 1,
+        "workers": 1
+      },
+      {
+        "throughputRatio": 1.8,
+        "workers": 2
+      },
+      {
+        "throughputRatio": 2.49,
+        "workers": 3
+      },
+      {
+        "throughputRatio": 3.03,
+        "workers": 4
+      },
+      {
+        "throughputRatio": 3.1,
+        "workers": 5
+      },
+      {
+        "throughputRatio": 3.54,
+        "workers": 6
+      },
+      {
+        "throughputRatio": 3.93,
+        "workers": 7
+      },
+      {
+        "throughputRatio": 3.87,
+        "workers": 8
+      }
+    ],
+    "utilityWorkerThreads": true
+  }
+}
