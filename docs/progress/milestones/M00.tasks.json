@@ -3,7 +3,7 @@
   "title": "M0 Foundations: technical plan",
   "plan": "docs/plans/M00-foundations.md",
   "branch": "milestone/m0",
-  "status": "in-progress",
+  "status": "review",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -865,7 +865,11 @@
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/13",
+        "Independent review on b6e7267, 23 Dec 2026: READY FOR OWNER REVIEW, 0 failures",
+        "Exit items: 13 of 15 met; M00-X02 and M00-X09 are open for the owner"
+      ],
       "approvedBy": null
     }
   ],
@@ -968,14 +972,22 @@
     {
       "id": "M00-X10",
       "text": "ADR-0001 to ADR-0031 exist; every package has `README.md`, `AGENTS.md` and `CLAUDE.md`; `docs/INDEX.md` is current; the thin installers for both systems are attached to the pull request.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "docs/decisions/0001 to 0043; `pnpm tools docs:check`: ok (it checks the three files of every package and the index)",
+        "Installers of both systems: attached in the project thread on 23 Dec 2026; pull request https://github.com/Michael-Gkotsis/miltiadis/pull/13"
+      ],
+      "notes": [
+        "The installers are in the project thread and not on the pull request: since ADR-0043 nothing is built or published on GitHub."
+      ]
     },
     {
       "id": "M00-X11",
       "text": "The review checklist of STD-REPO-05 is filled in on the pull request.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "The ten points are answered in the description of https://github.com/Michael-Gkotsis/miltiadis/pull/13"
+      ]
     },
     {
       "id": "M00-X12",

@@ -3,10 +3,10 @@
 Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
 
 ## Now
-- Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
+- Milestone: M0 Foundations, in review (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
 - Last task done: M00-T30 (thirteen spikes retired, demo, changelog), Stop A approved by Michael on 23 Dec 2026, and the hosted CI removed (ADR-0043)
-- Next: `pnpm check:full` on the final commit, the independent review, the pull request and its merge, then M00-Close: Michael tries the builds and approves M0. In the thread "Finish building M0 foundations"
+- Next: the merge of https://github.com/Michael-Gkotsis/miltiadis/pull/13, then M00-Close: Michael approves M0. After that M1 with the `milestone-start` skill
 - Reviews of 23 Dec 2026: READY FOR OWNER REVIEW on 92b34e2 (before Stop A) and on b6e7267 (after T30 and the CI removal), 0 failures; its notes are closed except the edit hook below
 - Net test count of M0 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103 of 120; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
