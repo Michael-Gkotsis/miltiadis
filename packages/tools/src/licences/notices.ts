@@ -1,0 +1,174 @@
+/**
+ * The text of `THIRD-PARTY-NOTICES.txt`: every shipped package, the bundled fonts, the Rust code in
+ * the kernel module and what the installers add, each with its licence and copyright.
+ *
+ * @remarks
+ * Owns: finding the licence files, what stands in for a missing one (`supplied.json`, `texts/`) and the
+ * layout of the file.
+ * Does not own: which packages ship (`shipped.ts`), whether their licences are allowed (`report.ts`) or
+ * Electron's and Chromium's own notices, which Electron's download brings.
+ * Runs in: Node 24 and 26 only.
+ *
+ * INVARIANT: the same input gives the same bytes on both systems: sorted by code units, LF, no date and
+ * no path.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Installed, Lists } from './report.ts';
+
+/** The file's name beside the application, and its place in the repository. */
+export const NOTICES_NAME = 'THIRD-PARTY-NOTICES.txt';
+export const NOTICES_PATH = `packages/app/${NOTICES_NAME}`;
+
+/** The files of Electron's download that stay beside the program; the notices point to them. */
+export const ELECTRON_NOTICES = ['LICENSE.electron.txt', 'LICENSES.chromium.html'] as const;
+
+const FONTS = 'packages/app/src/renderer/app/styles/fonts';
+
+/** One thing that the notices name, with the texts that belong to it. */
+interface Component {
+  readonly title: string;
+  readonly licence: string;
+  readonly texts: readonly string[];
+}
+
+const normalise = (text: string): string =>
+  text
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/^\n+|\n+$/g, '');
+
+const read = (...path: string[]): string => normalise(readFileSync(join(...path), 'utf8'));
+
+const standardText = (name: string): string =>
+  normalise(readFileSync(new URL(`texts/${name}.txt`, import.meta.url), 'utf8'));
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The licence files of a package folder, and its `NOTICE` files. */
+function licenceFiles(folder: string): string[] {
+  const files = readdirSync(folder, { withFileTypes: true })
+    .filter((e) => e.isFile() && /^(licen[cs]e|copying|copyright|notice)/i.test(e.name))
+    .map((e) => e.name)
+    .filter((name) => !/\.([cm]?[jt]s|json)$/.test(name))
+    .sort(compare);
+  return files.some((name) => !/^notice/i.test(name)) ? files : [];
+}
+
+function packageComponent(
+  found: Installed,
+  supplied: Readonly<Record<string, { readonly copyright?: string }>>,
+  problems: string[],
+): Component {
+  const { name, version, licence, path } = found;
+  let texts = licenceFiles(path).map((file) => read(path, file));
+  // Vite's file goes on to the licences of what Vite itself bundles, none of which is its helper.
+  if (name === 'vite') {
+    texts = texts.map((text) =>
+      normalise(text.split('\n# Licenses of bundled dependencies')[0] ?? ''),
+    );
+  }
+  if (texts.length === 0) {
+    const copyright = supplied[`${name}@${version}`]?.copyright;
+    if (copyright === undefined || licence !== 'MIT') {
+      problems.push(
+        `${name}@${version}: no licence file; supplied.json needs its copyright line (and texts/ the text of ${licence})`,
+      );
+    } else texts = [`${copyright}\n\n${standardText(licence)}`];
+  }
+  return { title: `${name} ${version}`, licence, texts };
+}
+
+function fontComponents(root: string, lists: Lists, problems: string[]): Component[] {
+  const { fonts } = JSON.parse(read(root, FONTS, 'fonts.json')) as {
+    fonts: readonly { family: string; version: string; licence: string }[];
+  };
+  const families = new Map(fonts.map((font) => [`${font.family} ${font.version}`, font.licence]));
+  return [...families].map(([title, file]) => {
+    const text = read(root, FONTS, file);
+    const licence = 'OFL-1.1';
+    if (!text.includes('SIL OPEN FONT LICENSE Version 1.1') || !lists.fonts.includes(licence)) {
+      problems.push(`${title}: ${file} is not the ${licence} text that a bundled font needs`);
+    }
+    return { title: `${title} (font)`, licence, texts: [text] };
+  });
+}
+
+/** The Rust standard library's `core`, which the compiler puts into the kernel module. */
+function rustComponent(root: string): Component {
+  const channel = /^channel\s*=\s*"([^"]+)"/m.exec(read(root, 'rust-toolchain.toml'))?.[1];
+  if (channel === undefined) throw new Error('licences: rust-toolchain.toml has no channel');
+  const holder = 'Copyright: The Rust Project Developers (see https://thanks.rust-lang.org)';
+  return {
+    title: `Rust core library ${channel} (compiled into kernels.wasm)`,
+    licence: 'MIT OR Apache-2.0',
+    texts: [`${holder}\n\n${standardText('MIT')}`, standardText('Apache-2.0')],
+  };
+}
+
+/** What electron-builder puts around the application: `installer-parts.json`. */
+function installerComponents(): Component[] {
+  const { parts } = JSON.parse(
+    readFileSync(new URL('installer-parts.json', import.meta.url), 'utf8'),
+  ) as {
+    parts: readonly { title: string; licence: string; text: string; source: string }[];
+  };
+  return parts.map(({ title, licence, text, source }) => ({
+    title: `${title}, source: ${source}`,
+    licence,
+    texts: [standardText(text)],
+  }));
+}
+
+function render(components: readonly Component[]): string {
+  const blocks = new Map<string, string[]>();
+  for (const { title, texts } of components) {
+    for (const text of texts) blocks.set(text, [...(blocks.get(text) ?? []), title]);
+  }
+  const rule = (mark: string): string => mark.repeat(80);
+  const lines = [
+    'GENERATED: by `pnpm tools licences` from pnpm-lock.yaml and the installed packages. Do not edit.',
+    '',
+    'THIRD-PARTY NOTICES',
+    '',
+    'Miltiadis holds software and fonts of other authors. They are listed here, and their licence',
+    'texts and copyright notices follow. Electron and Chromium, which run the application, have their',
+    `notices in ${ELECTRON_NOTICES.join(' and ')} beside this file.`,
+    '',
+    ...components.map(({ title, licence }) => `- ${title}: ${licence}`),
+  ];
+  for (const [text, titles] of blocks) {
+    lines.push('', rule('='), ...titles, rule('-'), '', text);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+/** The notices for the shipped packages among `installed`, and what could not be written. */
+export function noticesOf(
+  root: string,
+  shipped: ReadonlySet<string>,
+  installed: readonly Installed[],
+  lists: Lists,
+): { text: string; problems: string[] } {
+  const supplied = JSON.parse(
+    readFileSync(new URL('supplied.json', import.meta.url), 'utf8'),
+  ) as Record<string, { copyright?: string }>;
+  const problems: string[] = [];
+  const byKey = new Map(installed.map((p) => [`${p.name}@${p.version}`, p]));
+  const packages = [...shipped].sort(compare).flatMap((key) => {
+    const found = byKey.get(key);
+    if (found === undefined) {
+      problems.push(`${key}: ships and is not installed`);
+      return [];
+    }
+    return [packageComponent(found, supplied, problems)];
+  });
+  const components = [
+    ...packages,
+    ...fontComponents(root, lists, problems),
+    rustComponent(root),
+    ...installerComponents(),
+  ];
+  return { text: render(components), problems };
+}

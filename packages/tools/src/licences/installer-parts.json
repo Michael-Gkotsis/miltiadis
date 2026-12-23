@@ -1,0 +1,65 @@
+{
+  "$comment": "What electron-builder puts around the application in the installers (M00-T27). The AppImage parts are those that the runtime's build scripts link (type2-runtime 20251108); `toolsets` in packages/app/electron-builder.json pins them, so a new toolset means reading them again. The NSIS list is not complete: the plugins WinShell, SpiderBanner, nsProcess and UAC state no licence in the bundle (open for the owner's review at stop A).",
+  "parts": [
+    {
+      "title": "AppImage type 2 runtime 20251108 (start of the Linux AppImage)",
+      "licence": "MIT",
+      "text": "type2-runtime",
+      "source": "https://github.com/AppImage/type2-runtime"
+    },
+    {
+      "title": "libfuse 3.15.0 (in the AppImage runtime)",
+      "licence": "LGPL-2.1",
+      "text": "LGPL-2.1",
+      "source": "https://github.com/libfuse/libfuse/releases/tag/fuse-3.15.0, patched by the runtime's build scripts"
+    },
+    {
+      "title": "squashfuse 0.5.2 (in the AppImage runtime)",
+      "licence": "BSD-2-Clause",
+      "text": "squashfuse",
+      "source": "https://github.com/vasi/squashfuse"
+    },
+    {
+      "title": "Zstandard (in the AppImage runtime)",
+      "licence": "BSD-3-Clause",
+      "text": "zstd",
+      "source": "https://github.com/facebook/zstd"
+    },
+    {
+      "title": "zlib (in the AppImage runtime)",
+      "licence": "Zlib",
+      "text": "zlib",
+      "source": "https://zlib.net"
+    },
+    {
+      "title": "musl libc (in the AppImage runtime)",
+      "licence": "MIT",
+      "text": "musl",
+      "source": "https://musl.libc.org"
+    },
+    {
+      "title": "mimalloc (in the AppImage runtime)",
+      "licence": "MIT",
+      "text": "mimalloc",
+      "source": "https://github.com/microsoft/mimalloc"
+    },
+    {
+      "title": "NSIS 3.12 (the Windows installer)",
+      "licence": "Zlib",
+      "text": "nsis",
+      "source": "https://nsis.sourceforge.io"
+    },
+    {
+      "title": "StdUtils plug-in for NSIS (in the Windows installer)",
+      "licence": "LGPL-2.1-or-later",
+      "text": "LGPL-2.1",
+      "source": "https://github.com/lordmulder/stdutils"
+    },
+    {
+      "title": "Nsis7z plug-in for NSIS (in the Windows installer)",
+      "licence": "LGPL-2.1-or-later",
+      "text": "LGPL-2.1",
+      "source": "https://nsis.sourceforge.io/Nsis7z_plug-in"
+    }
+  ]
+}

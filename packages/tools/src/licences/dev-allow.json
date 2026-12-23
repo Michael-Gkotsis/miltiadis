@@ -1,0 +1,29 @@
+{
+  "$comment": "Licences for development-only tools, which never reach the installer (shared decisions 2.10). Each licence is named with the packages that use it, so a new package under one of them is a decision and not a silence; the platform binaries of both systems are listed. A change is an owner decision.",
+  "licences": {
+    "BlueOak-1.0.0": [
+      "@isaacs/nonrecursive-glob-match",
+      "graceful-fs",
+      "isexe",
+      "minimatch",
+      "sax",
+      "tar"
+    ],
+    "CC-BY-4.0": ["caniuse-lite"],
+    "MPL-2.0": [
+      "axe-core",
+      "lightningcss",
+      "lightningcss-linux-x64-gnu",
+      "lightningcss-win32-x64-msvc"
+    ],
+    "Python-2.0": ["argparse"],
+    "Unicode-3.0": []
+  },
+  "$awaitingOwner": "WAITING FOR THE OWNER'S ANSWER (decision card open on 23 Dec 2026): these licences are on no list. Each entry allows one package by name, never the licence for all.",
+  "awaitingOwner": [
+    { "package": "argparse", "licence": "PSF-2.0" },
+    { "package": "prexit", "licence": "WTFPL" },
+    { "package": "spdx-exceptions", "licence": "CC-BY-3.0" },
+    { "package": "truncate-utf8-bytes", "licence": "WTFPL" }
+  ]
+}

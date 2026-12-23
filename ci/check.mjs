@@ -350,6 +350,23 @@ const steps = [
     changed: (files) =>
       files.some((f) => /(?:^|\/)(?:fixtures|vectors)\//.test(f) || f.startsWith('tests/')),
   },
+  // Licences (M00-T27; M0 plan 11.5): every installed package and crate has an allowed licence, and the
+  // committed notices file that the installers ship is current. The crates are read on Linux only.
+  {
+    name: 'licences (allow lists, third-party notices current)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'licences', '--check'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          f === 'pnpm-lock.yaml' ||
+          f === 'Cargo.lock' ||
+          f === 'rust-toolchain.toml' ||
+          f === 'packages/app/THIRD-PARTY-NOTICES.txt' ||
+          f.startsWith('packages/app/src/renderer/app/styles/fonts/') ||
+          f.startsWith('packages/tools/src/licences/'),
+      ),
+  },
   {
     name: 'tasks files match the plans (delivery generator --check)',
     group: 'static',

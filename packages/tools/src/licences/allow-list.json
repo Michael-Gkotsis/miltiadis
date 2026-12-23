@@ -1,0 +1,14 @@
+{
+  "$comment": "The licences that shipped code may carry: STD-DEP-04 plus Zlib (shared decisions 2.10). `fonts` is for the bundled fonts only. Development-only licences are in dev-allow.json. Read by report.ts; deny.toml holds the same list for crates. A change is an owner decision.",
+  "shipped": [
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "0BSD",
+    "CC0-1.0",
+    "Zlib"
+  ],
+  "fonts": ["OFL-1.1"]
+}

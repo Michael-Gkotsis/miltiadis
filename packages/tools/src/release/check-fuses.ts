@@ -4,16 +4,19 @@
  *
  * @remarks
  * Owns: the check of one artefact against a flavour (the fuses read back from the executable, the
- * archive's content, the files beside it, the manifest and the kernel module it describes) and the
+ * archive's content, the files beside it, the third-party notices, the manifest and the kernel module it
+ * describes) and the
  * proof that the end-to-end package differs from the release package in one fuse only.
  * Does not own: the fuse values (`fuses.ts`), the archive's list (`archive.ts`) or starting the
  * application (`smoke.ts`).
  * Runs in: Node 24 and 26 only.
  */
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { BuildManifest } from '@miltiadis/domain';
+import { ELECTRON_NOTICES, NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
 import { archiveProblems, KERNELS_PATH, readArchive, type Archive } from './archive.ts';
 import { openArtefact } from './artefact.ts';
 import { fuseProblems, fuseTable, type Flavour } from './fuses.ts';
@@ -53,6 +56,21 @@ function manifestProblems(archive: Archive, folder: string, flavour: Flavour): s
   return problems;
 }
 
+/** The notices as committed; `pnpm tools licences --check` keeps them current. */
+const COMMITTED_NOTICES = fileURLToPath(new URL(`../../../../${NOTICES_PATH}`, import.meta.url));
+
+/** What is wrong with the licence notices beside the program. */
+function noticesProblems(folder: string): string[] {
+  const problems = [NOTICES_NAME, ...ELECTRON_NOTICES]
+    .filter((name) => !existsSync(join(folder, name)))
+    .map((name) => `${name}: missing beside the application`);
+  const file = join(folder, NOTICES_NAME);
+  if (existsSync(file) && !readFileSync(file).equals(readFileSync(COMMITTED_NOTICES))) {
+    problems.push(`${NOTICES_NAME}: differs from ${NOTICES_PATH}`);
+  }
+  return problems;
+}
+
 /** What is wrong with the artefact at `path` as a package of `flavour`; empty when nothing is. */
 export async function checkArtefact(path: string, flavour: Flavour): Promise<string[]> {
   const artefact = openArtefact(path);
@@ -65,6 +83,14 @@ export async function checkArtefact(path: string, flavour: Flavour): Promise<str
     }
     if (problems.length === 0) {
       problems.push(...manifestProblems(archive, artefact.folder, flavour));
+    }
+    problems.push(...noticesProblems(artefact.folder));
+    // What electron-builder would add to an AppImage (`package.ts`, `useAppImageToolsOnly`).
+    const libraries = join(artefact.folder, 'usr', 'lib');
+    if (existsSync(libraries)) {
+      problems.push(
+        ...readdirSync(libraries).map((name) => `usr/lib/${name}: not the application's`),
+      );
     }
     problems.push(...(await fuseProblems(artefact.executable, fuseTable(flavour))));
     return problems;

@@ -8,7 +8,7 @@
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
  * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check`, `mutation` and S-21 by M00-T25,
- * `offline` and S-18 by M00-T26).
+ * `offline` and S-18 by M00-T26, `licences` by M00-T27).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -25,6 +25,7 @@ import { runProbeReport } from './bench/probe-report.ts';
 import { runGate } from './bench/gate.ts';
 import { runBench } from './bench/harness.ts';
 import { runKernelsBuild } from './kernels/build.ts';
+import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runJourneys } from './offline/journeys.ts';
 import { readStaticInput, staticProblems } from './offline/static-checks.ts';
@@ -257,6 +258,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     run: (args) => {
       if (args.length > 0) throw new Error('mutation takes no arguments');
       const { output, status } = runMutation(root);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  licences: {
+    help: 'every package and crate has an allowed licence; writes packages/app/THIRD-PARTY-NOTICES.txt [--check: it must be current]',
+    run: (args) => {
+      const { output, status } = runLicences(root, args);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
     },

@@ -16,6 +16,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - Storage reads no clock: main passes times in. No SQL text crosses the database thread.
 - A number that changes at frame rate never passes through React state: the frame ring or the counter block holds it, and a callback writes the DOM (`widgets/perf-overlay`; PERF-UI-01). A new counter is a named slot in `shared/perf/counter-block.ts`.
 - Every thread and process has one top-level handler that records `error.uncaught` with `errorFacts`, never a message or a path; a new worker or process brings its own. One log writer, in main (`main/diagnostics/log.ts`).
+- A package that the bundle takes is a `dependencies` entry, never a `devDependencies` one: `pnpm package` fails otherwise. After a change of a shipped package or a font, `pnpm tools licences` rewrites `THIRD-PARTY-NOTICES.txt`.
 - What a package holds is an allow-list (`packages/tools/src/release/archive.ts`); a new kind of build output is added there on purpose. No source maps.
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - A page that shows a base component holds `<template id="react-aria-pressable-style">` in its head; without it React Aria adds a `<style>` element, which the policy refuses.

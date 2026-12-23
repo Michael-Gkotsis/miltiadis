@@ -2,11 +2,12 @@
  * `pnpm package`: the application as a folder, and as an installer on request (M0 plan 7.9, 11.2).
  *
  * @remarks
- * Owns: the order of a package (kernels, electron-vite build, facts, staging, electron-builder, the
- * check of the result), the settings that are not product settings, the removal of Electron's sample
+ * Owns: the order of a package (kernels, electron-vite build, the check of what the bundler took, facts,
+ * staging, electron-builder, the notices beside the program, the check of the result), the settings that are not product settings, the removal of Electron's sample
  * application, the `afterPack` step that writes the fuses, and the packaged spike build.
  * Does not own: the product settings (`packages/app/electron-builder.json`), the fuse values
- * (`fuses.ts`), the manifest (`build-manifest.ts`) or what a package must be (`check-fuses.ts`).
+ * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
+ * notices (`../licences/`).
  * Runs in: Node 24 and 26 only. Builds for the system it runs on; unsigned; publishes nothing.
  *
  * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or
@@ -25,9 +26,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -35,6 +38,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Arch, build, Platform, type AfterPackContext, type Configuration } from 'electron-builder';
 import { runKernelsBuild } from '../kernels/build.ts';
+import { NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
+import { bundleProblems } from '../licences/report.ts';
+import { shippedPackages } from '../licences/shipped.ts';
 import { manifestText, packageVersion, readBuildFacts } from './build-manifest.ts';
 import { checkArtefact } from './check-fuses.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
@@ -77,6 +83,24 @@ export function buildApplication(root: string, args: readonly string[] = []): vo
   if (result.status !== 0) throw new Error('package: the electron-vite build failed');
 }
 
+/** Throws when the bundler took a module of a package that the notices do not cover. */
+function checkBundle(root: string): void {
+  const list = join(root, 'packages', 'app', 'out', 'bundled-modules.json');
+  const shipped = shippedPackages(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'));
+  const problems = bundleProblems(
+    JSON.parse(readFileSync(list, 'utf8')) as string[],
+    new Set([...shipped.keys, ...shipped.helpers]),
+    (folder) => {
+      const file = join(folder, 'package.json');
+      const { name, version } = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+      return `${String(name)}@${String(version)}`;
+    },
+  );
+  if (problems.length > 0) {
+    throw new Error(`package: the bundle holds more than the notices do:\n${problems.join('\n')}`);
+  }
+}
+
 /** The part of `app-builder-lib/out/toolsets/windows.js` that `useNsisDirectly` calls. */
 interface WindowsToolsets {
   getMakeNsisPath(version: string): Promise<{ path: string }>;
@@ -101,6 +125,37 @@ async function useNsisDirectly(version: string): Promise<void> {
     throw new Error(`package: no Bin/makensis.exe in the NSIS bundle ${folder}`);
   }
   process.env['ELECTRON_BUILDER_NSIS_DIR'] = folder;
+}
+
+/** The part of `app-builder-lib/out/toolsets/linux.js` that `useAppImageToolsOnly` calls. */
+interface LinuxToolsets {
+  getAppImageTools(version: string, arch: Arch): Promise<{ mksquashfs: string }>;
+}
+
+/**
+ * Gives electron-builder its AppImage tools without the libraries that it copies into every AppImage.
+ *
+ * @remarks
+ * They are old copies of `libindicator3` and `libappindicator3` (GPL-3), `libgconf-2`, `libnotify`,
+ * `libXss` and `libXtst`. The application links none of them, shipped code may not be GPL (shared
+ * decisions 2.10), and electron-builder has no setting against them. `release:check-fuses` fails for an
+ * AppImage that holds one.
+ *
+ * @param version - The toolset that `electron-builder.json` pins.
+ * @param into - An empty folder that lives as long as the build.
+ */
+async function useAppImageToolsOnly(version: string, into: string): Promise<void> {
+  const toolsets = createRequire(createRequire(import.meta.url).resolve('electron-builder'))(
+    'app-builder-lib/out/toolsets/linux',
+  ) as LinuxToolsets;
+  delete process.env['APPIMAGE_TOOLS_PATH'];
+  // Downloads the tools and checks their SHA-256 value on first use.
+  const tools = dirname((await toolsets.getAppImageTools(version, Arch.x64)).mksquashfs);
+  for (const name of readdirSync(tools)) {
+    if (name !== 'lib') symlinkSync(join(tools, name), join(into, name));
+  }
+  mkdirSync(join(into, 'lib', 'x64'), { recursive: true });
+  process.env['APPIMAGE_TOOLS_PATH'] = into;
 }
 
 interface BuilderRun {
@@ -158,6 +213,14 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
       throw new Error('package: electron-builder.json pins no NSIS version');
     await useNsisDirectly(nsis);
   }
+  if (run.installer && platform === 'linux') {
+    const appimage = product.toolsets?.appimage;
+    if (typeof appimage !== 'string')
+      throw new Error('package: electron-builder.json pins no AppImage tools');
+    const tools = join(project, 'appimage-tools');
+    mkdirSync(tools);
+    await useAppImageToolsOnly(appimage, tools);
+  }
   await build({
     projectDir: project,
     targets: (platform === 'win32' ? Platform.WINDOWS : Platform.LINUX).createTarget(
@@ -171,6 +234,8 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
       directories: { app: run.staging, output: run.out },
       electronDist: electron.dist,
       electronVersion: electron.version,
+      // Beside the program, where Electron's own notices are (STD-DEP-04).
+      extraFiles: [{ from: join(root, NOTICES_PATH), to: NOTICES_NAME }],
       afterExtract,
       afterPack,
     },
@@ -193,7 +258,10 @@ export interface PackageRequest {
 export async function packageApplication(root: string, request: PackageRequest): Promise<void> {
   const appDir = join(root, 'packages', 'app');
   step(runKernelsBuild(root, ['--check']));
+  // A list left by an earlier build must not stand for this one.
+  rmSync(join(appDir, 'out', 'bundled-modules.json'), { force: true });
   buildApplication(root);
+  checkBundle(root);
   const facts = readBuildFacts(root);
   for (const flavour of request.flavours) {
     const temporary = temporaryFolder('miltiadis-stage-');

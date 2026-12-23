@@ -7,7 +7,8 @@
  * entry), the preload (`src/preload/index.ts`,
  * one CommonJS file) and the renderer (`src/renderer/index.html`: React with the React Compiler preset,
  * the `@/` alias of the Feature-Sliced layers, the app version as a constant, and `kernels.wasm` beside
- * the page, where a worker fetches it). A Web Worker is a bundle of its own, asked for with
+ * the page, where a worker fetches it); and the list of third-party modules that the bundler took
+ * (`out/bundled-modules.json`), which the packaging holds against the licence report. A Web Worker is a bundle of its own, asked for with
  * `?worker&url`. A build made with `--mode spike` adds the spike pages and the entry of the S-12 threads
  * and processes.
  * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
@@ -26,7 +27,7 @@
  */
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
 
@@ -48,6 +49,35 @@ const kernelsPlugin = () => ({
   },
 });
 
+/**
+ * Third-party and virtual modules of every target and worker of one build. No part of it is packaged.
+ *
+ * @type {Set<string>}
+ */
+const modules = new Set();
+
+/**
+ * Writes down what the bundler really took, for `pnpm package` to check against the shipped packages.
+ *
+ * @returns {import('vite').Plugin}
+ */
+const moduleListPlugin = () => ({
+  name: 'miltiadis:module-list',
+  generateBundle(_options, bundle) {
+    for (const output of Object.values(bundle)) {
+      const ids = output.type === 'chunk' ? output.moduleIds : output.originalFileNames;
+      for (const id of ids) {
+        if (id.startsWith('\0') || id.replaceAll('\\', '/').includes('/node_modules/')) {
+          modules.add(id);
+        }
+      }
+    }
+    const out = new URL('out/', import.meta.url);
+    mkdirSync(out, { recursive: true });
+    writeFileSync(new URL('bundled-modules.json', out), JSON.stringify([...modules].sort()));
+  },
+});
+
 /** The application's version, which the Plan page shows. */
 const { version } = /** @type {{ version: string }} */ (
   JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'))
@@ -60,6 +90,7 @@ export default defineConfig(({ mode }) => {
   const main = (file) => resolve(import.meta.dirname, 'src/main', file);
   return {
     main: {
+      plugins: [moduleListPlugin()],
       build: {
         externalizeDeps: false,
         rolldownOptions: {
@@ -73,6 +104,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     preload: {
+      plugins: [moduleListPlugin()],
       build: {
         externalizeDeps: false,
         rolldownOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } },
@@ -81,7 +113,13 @@ export default defineConfig(({ mode }) => {
     renderer: {
       base: './',
       // React Compiler runs as a Babel preset after the React transform (STD-REACT-01, spike S-16).
-      plugins: [react(), babel({ presets: [reactCompilerPreset()] }), kernelsPlugin()],
+      plugins: [
+        react(),
+        babel({ presets: [reactCompilerPreset()] }),
+        kernelsPlugin(),
+        moduleListPlugin(),
+      ],
+      worker: { plugins: () => [moduleListPlugin()] },
       define: { __APP_VERSION__: JSON.stringify(version) },
       resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer') } },
       build: {

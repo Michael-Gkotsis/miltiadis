@@ -7,6 +7,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Fixtures: `pnpm tools lint-fixtures`.
 - Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
 - Design tokens: `pnpm tools tokens [--check]`.
+- Licences and third-party notices: `pnpm tools licences [--check]` (the crate half runs on Linux only).
 - Hardware profile report: `pnpm tools probe:report <profile> [--cloud <profile>...] [--out <folder>]`; after it writes `docs/performance/`, run `pnpm tools docs:index`.
 - Benchmarks: `pnpm bench [filter]`, then `pnpm bench:gate`; the Electron cases (`app.`, `storage.`, `ipc.`) need `pnpm package:e2e`; `--ref` runs on the reference machine only; CI compares two checkouts with `pnpm bench --ratio <base checkout>`.
 - Test suite: `pnpm tools test-budget [--slowest]` (after `pnpm check --group unit`), `pnpm tools fixtures:check`, `pnpm tools mutation` (about 2 minutes).
@@ -27,4 +28,5 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - A new rule needs a failing fixture in the same change.
 
 ## Ask the owner first
+- A new licence or a new name in `src/licences/allow-list.json` or `dev-allow.json`.
 - A change to a gate threshold or to `budgets.json` or `tests/budget.json`; a lint configuration, CI workflow, `deny.toml` or `.claude/` change; any new dependency.

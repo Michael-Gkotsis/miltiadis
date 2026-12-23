@@ -3,25 +3,23 @@
  * settings, read for what the running application must not have (M0 plan 10.6; STD-SEC-04).
  *
  * @remarks
- * Owns: the rules and their two exceptions, finding the shipped packages in `pnpm-lock.yaml`, and
- * reading the repository for them.
+ * Owns: the rules and their two exceptions, and reading the repository for them.
  * - No updater or network-client package in the shipped tree (the `dependencies` of `app`, `domain`,
- *   `terrain`, `sim` and `symbology`, followed to the end) and none imported. `undici` and `got` are in
- *   the lockfile, but only under `electron-builder` and `@electron/get`, which build the application.
+ *   `terrain`, `sim` and `symbology`, followed to the end) and none imported. `undici` and `got` are in the
+ *   lockfile, but only under `electron-builder` and `@electron/get`, which build the application.
  * - `publish: null` in `electron-builder.json`.
  * - No `crashReporter`, no `autoUpdater`; the spell checker off in the window and in the session.
  * - No Node network module and no Electron `net` anywhere in the shipped source; no global `fetch`,
  *   `WebSocket` or `EventSource` in code that can run in Node (main and the engines), where those are
  *   Node's own and the network log does not see them.
- * Does not own: what the running application does (`netlog-scan.ts`, `zero-request.ts`).
+ * Does not own: what the running application does (`netlog-scan.ts`, `zero-request.ts`), or finding the
+ * shipped packages (`../licences/shipped.ts`).
  * Runs in: Node 24 and 26 only.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
-
-/** The importers whose `dependencies` are bundled into the application. */
-const SHIPPED = ['app', 'domain', 'terrain', 'sim', 'symbology'].map((name) => `packages/${name}`);
+import { nameOfKey, SHIPPED_IMPORTERS, shippedPackages } from '../licences/shipped.ts';
 
 /** Updaters, crash reporting services and network clients. A trailing `/` names a whole scope. */
 const PACKAGES = [
@@ -67,63 +65,6 @@ const banned = (name: string): boolean =>
   PACKAGES.some((entry) =>
     entry.endsWith('/') ? name.startsWith(entry) : name === entry || name.startsWith(`${entry}/`),
   );
-
-const unquote = (text: string): string => text.replace(/^'(.*)'$/, '$1');
-
-/**
- * The names of the packages that the shipped importers reach through `dependencies`, and what could
- * not be followed. The lockfile is read by lines: pnpm writes it with two-space steps, the project's
- * document last.
- */
-function shippedPackages(lockfile: string): { names: Set<string>; problems: string[] } {
-  const document = lockfile.replace(/\r\n/g, '\n').split(/^---$/m).at(-1) ?? '';
-  const snapshots = new Map<string, string[]>();
-  const roots: string[] = [];
-  let section = '';
-  let entry = '';
-  let group = '';
-  let dependency = '';
-  /** `name@version` for a resolved dependency; an alias already is one; a workspace link is none. */
-  const keyOf = (name: string, version: string): string | undefined => {
-    if (version.startsWith('link:')) return undefined;
-    return version.indexOf('@', 1) > 0 && !/^\d/.test(version) ? version : `${name}@${version}`;
-  };
-  for (const line of document.split('\n')) {
-    if (line.trim() === '') continue;
-    const indent = line.length - line.trimStart().length;
-    const [, rawKey = '', rawValue = ''] = /^ *('[^']*'|[^:]+):(?: (.*))?$/.exec(line) ?? [];
-    const key = unquote(rawKey);
-    if (indent === 0) section = key;
-    else if (indent === 2) {
-      entry = key;
-      if (section === 'snapshots') snapshots.set(entry, []);
-    } else if (indent === 4) group = key;
-    else if (section === 'snapshots' && indent === 6 && /^(optionalD|d)ependencies$/.test(group)) {
-      const next = keyOf(key, unquote(rawValue));
-      if (next !== undefined) snapshots.get(entry)?.push(next);
-    } else if (section === 'importers' && SHIPPED.includes(entry) && group === 'dependencies') {
-      if (indent === 6) dependency = key;
-      else if (indent === 8 && key === 'version') {
-        const next = keyOf(dependency, unquote(rawValue));
-        if (next !== undefined) roots.push(next);
-      }
-    }
-  }
-  const names = new Set<string>();
-  const problems: string[] = [];
-  const seen = new Set<string>();
-  const queue = [...roots];
-  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
-    if (seen.has(next)) continue;
-    seen.add(next);
-    names.add(next.slice(0, next.indexOf('@', 1)));
-    const further = snapshots.get(next);
-    if (further === undefined) problems.push(`pnpm-lock.yaml: no snapshot of ${next} to follow`);
-    else queue.push(...further);
-  }
-  if (roots.length === 0) problems.push('pnpm-lock.yaml: no shipped dependency found');
-  return { names, problems };
-}
 
 /** A node of the syntax tree, as far as the walk looks into it. */
 interface Node {
@@ -245,7 +186,7 @@ function publishTargets(value: unknown, at: string): string[] {
 export function staticProblems(input: StaticInput): string[] {
   const shipped = shippedPackages(input.lockfile);
   const problems = [...shipped.problems];
-  for (const name of shipped.names) {
+  for (const name of new Set([...shipped.keys].map(nameOfKey))) {
     if (banned(name)) problems.push(`pnpm-lock.yaml: the shipped tree holds ${name}`);
   }
   const builder = JSON.parse(input.builderConfig) as { readonly publish?: unknown };
@@ -288,6 +229,8 @@ export function readStaticInput(root: string): StaticInput {
   return {
     lockfile: readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'),
     builderConfig: readFileSync(join(root, 'packages', 'app', 'electron-builder.json'), 'utf8'),
-    sources: Object.fromEntries(SHIPPED.flatMap((name) => sourcesBelow(root, `${name}/src`))),
+    sources: Object.fromEntries(
+      SHIPPED_IMPORTERS.flatMap((name) => sourcesBelow(root, `${name}/src`)),
+    ),
   };
 }
