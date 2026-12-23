@@ -35,6 +35,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Set up a new machine or agent environment, or check the pinned Node, pnpm and Rust toolchain: `bash ci/setup.sh` (`--check` installs nothing).
 - Design tokens: `docs/design/tokens/tokens.json` is the one source; after a change run `pnpm tools tokens` and commit `tokens.css` and `tokens.ts` (`pnpm check` runs it with `--check`).
 - Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
+- Export lists: `etc/<package>.api.md` of `domain`, `terrain`, `sim` and `symbology` is generated; after a change to what one exports run `pnpm exec tsc --build`, then `pnpm tools api-report`, and commit the report (`pnpm check` runs it with `--check`).
 - Renderer layers: `pnpm check` runs Steiger on `packages/app/src/renderer/` (`steiger.config.js`) after ESLint.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Licences: `pnpm tools licences` writes `packages/app/THIRD-PARTY-NOTICES.txt`, which the installers ship; commit it after a change of a shipped package or a font. `pnpm check` runs it with `--check`, which also holds every package and crate to the lists in `packages/tools/src/licences/`.

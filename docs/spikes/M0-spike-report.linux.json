@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "6b931a35d2de34643cdca9bf7a1b428a5906edf7",
+  "commit": "3fdc0b7f696e075eb111561ccd62bfb79fafb06d",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -48,16 +48,16 @@
         "ranges": 200,
         "rangeBytes": 65536,
         "fileBytes": 67108864,
-        "p50Ms": 2.39,
-        "p95Ms": 3.29,
-        "sequentialMbPerS": 309,
+        "p50Ms": 1.32,
+        "p95Ms": 1.57,
+        "sequentialMbPerS": 300,
         "problems": "none",
         "netFetchHandler.result": "ok",
-        "netFetchHandler.p50Ms": 2.27,
-        "netFetchHandler.p95Ms": 3.94,
+        "netFetchHandler.p50Ms": 1.45,
+        "netFetchHandler.p95Ms": 2.01,
         "registerSource.result": "ok",
-        "registerSource.p50Ms": 1.32,
-        "registerSource.p95Ms": 2.04
+        "registerSource.p50Ms": 0.88,
+        "registerSource.p95Ms": 1.11
       },
       "note": "read by the probe worker; handler path with the file in the system cache, not the disk (plan 4.9)"
     },
@@ -73,7 +73,7 @@
         "goldenTs": true,
         "goldenWasm": true,
         "cleanExits": 3,
-        "ms": 130
+        "ms": 176
       },
       "note": "three threads of one utility process share one Wasm memory; no fallback needed"
     },
@@ -89,7 +89,7 @@
         "atLimit": "not-reached",
         "beyondLimit": "exception",
         "attempts": 37,
-        "ms": 46,
+        "ms": 43,
         "commitChargedOnReserve": "not measurable"
       },
       "note": "the limit is an exception; no attempt ended the process"
@@ -118,6 +118,20 @@
       "note": "Drag, pinch and tap by Input.dispatchTouchEvent. It made no long press; that is held under Emulation.setEmitTouchEventsForMouse (mobile), Chromium's own touch emulation and gesture recogniser: a substitute for the plan's two fallbacks."
     },
     {
+      "id": "S-07",
+      "title": "The shared-memory kernel module on stable Rust 1.100.1",
+      "outcome": "pass",
+      "measured": {
+        "route": "+atomics, wasm32-unknown-unknown",
+        "rustc": "1.100.1",
+        "imports": "env.memory (shared)",
+        "smallerMaximumAccepted": true,
+        "sha256": "e62b0a442523f1c733a93d87ab49342cf4871071f76eb3ddcaf15844f062a9d3",
+        "bytes": 4063
+      },
+      "note": "Runs in `pnpm kernels:build` and load.test.ts (M00-T11), not in Electron. The fallback wasm32-wasip1-threads is not taken and not verified."
+    },
+    {
       "id": "S-08",
       "title": "Private stacks per instance on one shared memory (WASM-13), Node worker threads and Web Workers",
       "outcome": "pass",
@@ -130,11 +144,11 @@
         "node.privateStatusOk": true,
         "node.privateTraps": 0,
         "node.privateSelfTestsOk": true,
-        "node.privateSlowestThreadMs": 572,
+        "node.privateSlowestThreadMs": 1121,
         "node.controlDepth": 6,
-        "node.controlMismatches": 120982762,
+        "node.controlMismatches": 80454723,
         "node.controlTraps": 0,
-        "node.controlSlowestThreadMs": 627,
+        "node.controlSlowestThreadMs": 800,
         "node.runtime": "node v24.24.0",
         "node.system": "linux",
         "web.workers": 3,
@@ -142,9 +156,9 @@
         "web.privateMismatches": 0,
         "web.privateCanariesAndStatusOk": true,
         "web.privateSelfTestsOk": true,
-        "web.privateMs": 551,
-        "web.controlMismatches": 123099570,
-        "web.controlMs": 670
+        "web.privateMs": 1184,
+        "web.controlMismatches": 62307839,
+        "web.controlMs": 788
       },
       "note": "Private stacks hold: no word changed in 30,000 probes at depth 24 and every canary is intact; the shared-stack control run shows the fault."
     },
@@ -153,11 +167,11 @@
       "title": "Wasm loading in the renderer: compileStreaming through app://, instantiated in Web Workers",
       "outcome": "pass",
       "measured": {
-        "compileStreamingMs": 8.57,
+        "compileStreamingMs": 6.71,
         "workers": 2,
         "distinctBlocks": 2,
         "selfTestsOk": true,
-        "slowestSelfTestMs": 10.13,
+        "slowestSelfTestMs": 6.21,
         "goldenTs": true,
         "goldenWasm": true
       },
@@ -259,7 +273,7 @@
         "utilityThread.greekPath": true,
         "utilityThread.opensAfterKill": true,
         "databaseThread.ok": true,
-        "databaseThread.openMs": 8,
+        "databaseThread.openMs": 6,
         "packagedWithReleaseFuses": true
       },
       "note": "the six points of DB-13 in all four hosts, on the built app"
@@ -270,13 +284,13 @@
       "outcome": "pass",
       "measured": {
         "rounds": 5,
-        "firstStartMs": 602,
-        "secondStartMs": 575,
-        "thirdStartMs": 574,
-        "withoutCodeCacheMs": 599,
+        "firstStartMs": 1079,
+        "secondStartMs": 1034,
+        "thirdStartMs": 1025,
+        "withoutCodeCacheMs": 1082,
         "codeCacheFiles": 10,
-        "codeCacheBytes": 1204727,
-        "appCommit": "6b931a35d2de34643cdca9bf7a1b428a5906edf7-dirty",
+        "codeCacheBytes": 1204735,
+        "appCommit": "3fdc0b7f696e075eb111561ccd62bfb79fafb06d",
         "system": "linux"
       },
       "note": "Medians of READY. The first start also makes the profile; the start with the code cache removed shows what the cache alone does."
@@ -291,7 +305,7 @@
         "detail": "requestAdapter gave no adapter",
         "answeredByWorker": true,
         "faults": 0,
-        "ms": 131
+        "ms": 19
       },
       "note": "the product's worker answered with a valid GpuProbe; nothing depends on it before M5"
     },
@@ -312,12 +326,12 @@
     {
       "id": "S-16",
       "title": "The compiler set-up: TypeScript 7 build, lint on TypeScript 6, isolatedDeclarations, React Compiler in electron-vite 6, API Extractor",
-      "outcome": "not-run",
+      "outcome": "fallback-taken",
       "measured": {
         "compilerPair": "pass (M00-T03)",
         "isolatedDeclarations": "pass (M00-T09)",
         "reactCompiler": "pass (M00-T16)",
-        "apiExtractor": "not run",
+        "apiExtractor": "not admitted; generated export lists",
         "memoCacheCallsInEntryChunk": 7,
         "buildMsWithCompiler": 1547,
         "buildMsWithoutCompiler": 869,
@@ -328,7 +342,7 @@
         "entryChunkBytesWithCompiler": 336779,
         "entryChunkBytesWithoutCompiler": 335020
       },
-      "note": "React part passes with no fallback: medians of 7 production builds (all three targets, and the renderer alone) with and without the compiler preset. Open: API Extractor is not admitted or run; the bridge's surface is listed by a test instead (etc/app-bridge.api.md)."
+      "note": "Compiler pair, isolatedDeclarations and React Compiler pass with no fallback; build times are medians of 7 production builds. API Extractor is not admitted and did not run: the fallback is taken. `pnpm tools api-report` lists the exports of each engine package (etc/<package>.api.md); a test lists the bridge (etc/app-bridge.api.md)."
     },
     {
       "id": "S-17",
@@ -377,6 +391,18 @@
         "noPolicyViolation": true
       },
       "note": "the plugin formats with the pinned i18next; the Greek expectations hold (Vitest, Node 24) and the shell formats its messages under the policy (startup journey); no fallback needed"
+    },
+    {
+      "id": "S-20",
+      "title": "The check refuses a wrong kernel module of each kind",
+      "outcome": "fallback-taken",
+      "measured": {
+        "extraImport": "refused",
+        "missingExport": "refused",
+        "relaxedSimd": "refused",
+        "unknownOpcode": "refused"
+      },
+      "note": "No pinned validator restricts features, so our own parser checks the module (ADR-0033). Runs in check-module.test.ts (M00-T11) and on every `pnpm kernels:build`."
     },
     {
       "id": "S-21",

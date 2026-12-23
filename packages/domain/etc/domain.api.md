@@ -1,0 +1,627 @@
+<!-- GENERATED: by `pnpm tools api-report` (packages/tools/src/docs/api-report.ts) from the built declarations. Do not edit. -->
+
+# API report: `@miltiadis/domain`
+
+Every name that `@miltiadis/domain` exports, with its declaration (STD-CMT-18). A change here is a change of the public interface.
+
+## `@miltiadis/domain`
+
+```ts
+export declare class AbortError extends CodedError {
+    readonly name: string;
+    constructor(code?: string, details?: ErrorDetails);
+}
+export declare const BenchResult: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"bench-result">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    runId: z.ZodMiniString<string>;
+    commit: z.ZodMiniString<string>;
+    startedAtMs: z.ZodMiniNumber<number>;
+    hardwareProfileId: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    runtime: z.ZodMiniObject<{
+        name: z.ZodMiniEnum<{
+            "electron-renderer": "electron-renderer";
+            "electron-utility": "electron-utility";
+            node: "node";
+        }>;
+        node: z.ZodMiniString<string>;
+        v8: z.ZodMiniString<string>;
+        electron: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    kernelSet: z.ZodMiniEnum<{
+        none: "none";
+        ts: "ts";
+        wasm: "wasm";
+    }>;
+    calibration: z.ZodMiniObject<{
+        arithmeticNsPerOp: z.ZodMiniNumber<number>;
+        memoryWalkNsPerOp: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    results: z.ZodMiniArray<z.ZodMiniObject<{
+        budgetId: z.ZodMiniString<string>;
+        value: z.ZodMiniNumber<number>;
+        unit: z.ZodMiniString<string>;
+        samples: z.ZodMiniNumber<number>;
+        processRuns: z.ZodMiniNumber<number>;
+        checksum: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        counters: z.ZodMiniDefault<z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniNumber<number>>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export type BenchResult = z.infer<typeof BenchResult>;
+export type Brand<T, B extends string> = T & {
+    readonly __brand: B;
+};
+export declare const BudgetFile: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"perf-budgets">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    budgets: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        fixture: z.ZodMiniString<string>;
+        metric: z.ZodMiniString<string>;
+        stat: z.ZodMiniEnum<{
+            max: "max";
+            min: "min";
+            p50: "p50";
+            p95: "p95";
+            p99: "p99";
+            value: "value";
+        }>;
+        budget: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        unit: z.ZodMiniString<string>;
+        gate: z.ZodMiniEnum<{
+            "ci-ratio": "ci-ratio";
+            counter: "counter";
+            "ref-machine": "ref-machine";
+        }>;
+        compare: z.ZodMiniEnum<{
+            eq: "eq";
+            max: "max";
+            min: "min";
+        }>;
+        regress: z.ZodMiniDefault<z.ZodMiniNumber<number>>;
+        since: z.ZodMiniString<string>;
+        patterns: z.ZodMiniDefault<z.ZodMiniArray<z.ZodMiniString<string>>>;
+        basis: z.ZodMiniEnum<{
+            arithmetic: "arithmetic";
+            estimate: "estimate";
+            fact: "fact";
+        }>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export type BudgetFile = z.infer<typeof BudgetFile>;
+export declare const BuildManifest: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"build-manifest">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    appVersion: z.ZodMiniString<string>;
+    commit: z.ZodMiniString<string>;
+    flavour: z.ZodMiniEnum<{
+        e2e: "e2e";
+        release: "release";
+    }>;
+    electron: z.ZodMiniString<string>;
+    node: z.ZodMiniString<string>;
+    typescript: z.ZodMiniString<string>;
+    rustc: z.ZodMiniString<string>;
+    lockHashes: z.ZodMiniObject<{
+        pnpmLock: z.ZodMiniString<string>;
+        cargoLock: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    kernels: z.ZodMiniObject<{
+        sha256: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        abiVersion: z.ZodMiniNumber<number>;
+        layoutHash: z.ZodMiniNumber<number>;
+        builtOn: z.ZodMiniEnum<{
+            linux: "linux";
+            win32: "win32";
+        }>;
+    }, z.core.$strict>;
+    fuses: z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniBoolean<boolean>>;
+}, z.core.$strict>;
+export type BuildManifest = z.infer<typeof BuildManifest>;
+export type CompressFn = (state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number) => void;
+export declare class DataError extends CodedError {
+    readonly name: string;
+    readonly file: string | undefined;
+    readonly field: string | undefined;
+    constructor(code: string, where?: DataErrorWhere, details?: ErrorDetails);
+}
+export interface DataErrorWhere {
+    readonly file?: string;
+    readonly field?: string;
+}
+export declare const DiagnosticData: {
+    'app.start': z.ZodMiniObject<{
+        appVersion: z.ZodMiniString<string>;
+        electron: z.ZodMiniString<string>;
+        platform: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'app.ready': z.ZodMiniObject<{
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'app.exit': z.ZodMiniObject<{
+        code: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'window.created': z.ZodMiniObject<{}, z.core.$strict>;
+    'protocol.rejected': z.ZodMiniObject<{
+        status: z.ZodMiniNumber<number>;
+        reason: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'ipc.rejected': z.ZodMiniObject<{
+        channel: z.ZodMiniString<string>;
+        code: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'csp.violation': z.ZodMiniObject<{
+        directive: z.ZodMiniString<string>;
+        scheme: z.ZodMiniOptional<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    'net.blocked': z.ZodMiniObject<{
+        scheme: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'storage.opened': z.ZodMiniObject<{
+        ok: z.ZodMiniBoolean<boolean>;
+        version: z.ZodMiniOptional<z.ZodMiniNumber<number>>;
+        ms: z.ZodMiniOptional<z.ZodMiniNumber<number>>;
+        code: z.ZodMiniOptional<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    'storage.migrated': z.ZodMiniObject<{
+        from: z.ZodMiniNumber<number>;
+        to: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'storage.rebuilt': z.ZodMiniObject<{
+        reason: z.ZodMiniOptional<z.ZodMiniString<string>>;
+        key: z.ZodMiniOptional<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    'kernel.selftest': z.ZodMiniObject<{
+        ok: z.ZodMiniBoolean<boolean>;
+        code: z.ZodMiniOptional<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    'graphics.checked': z.ZodMiniObject<{
+        graphicsClass: z.ZodMiniEnum<{
+            hardware: "hardware";
+            none: "none";
+            software: "software";
+        }>;
+        renderer: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'gpu.probed': z.ZodMiniObject<{
+        status: z.ZodMiniString<string>;
+        reason: z.ZodMiniOptional<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
+    'probe.completed': z.ZodMiniObject<{
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'error.uncaught': z.ZodMiniObject<{
+        source: z.ZodMiniString<string>;
+        name: z.ZodMiniOptional<z.ZodMiniString<string>>;
+        code: z.ZodMiniOptional<z.ZodMiniString<string>>;
+        place: z.ZodMiniOptional<z.ZodMiniString<string>>;
+        exitCode: z.ZodMiniOptional<z.ZodMiniNumber<number>>;
+    }, z.core.$strict>;
+};
+export type DiagnosticData<E extends DiagnosticEvent = DiagnosticEvent> = z.infer<(typeof DiagnosticData)[E]>;
+export declare const DiagnosticEvent: z.ZodMiniEnum<{
+    "app.exit": "app.exit";
+    "app.ready": "app.ready";
+    "app.start": "app.start";
+    "csp.violation": "csp.violation";
+    "error.uncaught": "error.uncaught";
+    "gpu.probed": "gpu.probed";
+    "graphics.checked": "graphics.checked";
+    "ipc.rejected": "ipc.rejected";
+    "kernel.selftest": "kernel.selftest";
+    "net.blocked": "net.blocked";
+    "probe.completed": "probe.completed";
+    "protocol.rejected": "protocol.rejected";
+    "storage.migrated": "storage.migrated";
+    "storage.opened": "storage.opened";
+    "storage.rebuilt": "storage.rebuilt";
+    "window.created": "window.created";
+}>;
+export type DiagnosticEvent = z.infer<typeof DiagnosticEvent>;
+export declare const DiagnosticRecord: z.ZodMiniObject<{
+    ts: z.ZodMiniNumber<number>;
+    level: z.ZodMiniEnum<{
+        debug: "debug";
+        error: "error";
+        info: "info";
+        warn: "warn";
+    }>;
+    pkg: z.ZodMiniEnum<{
+        main: "main";
+        renderer: "renderer";
+        storage: "storage";
+        utility: "utility";
+        worker: "worker";
+    }>;
+    event: z.ZodMiniEnum<{
+        "app.exit": "app.exit";
+        "app.ready": "app.ready";
+        "app.start": "app.start";
+        "csp.violation": "csp.violation";
+        "error.uncaught": "error.uncaught";
+        "gpu.probed": "gpu.probed";
+        "graphics.checked": "graphics.checked";
+        "ipc.rejected": "ipc.rejected";
+        "kernel.selftest": "kernel.selftest";
+        "net.blocked": "net.blocked";
+        "probe.completed": "probe.completed";
+        "protocol.rejected": "protocol.rejected";
+        "storage.migrated": "storage.migrated";
+        "storage.opened": "storage.opened";
+        "storage.rebuilt": "storage.rebuilt";
+        "window.created": "window.created";
+    }>;
+    data: z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniUnion<readonly [
+        z.ZodMiniNumber<number>,
+        z.ZodMiniBoolean<boolean>,
+        z.ZodMiniString<string>
+    ]>>;
+}, z.core.$strict>;
+export type DiagnosticRecord = z.infer<typeof DiagnosticRecord>;
+export declare const EpochMs: z.ZodMiniNumber<number>;
+export type ErrorData = Readonly<Record<string, string | number | boolean | null>>;
+export interface ErrorDetails {
+    readonly message?: string;
+    readonly data?: ErrorData;
+    readonly cause?: unknown;
+}
+export interface ErrorFacts {
+    readonly name: string;
+    readonly code?: string;
+    readonly place?: string;
+}
+export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
+    z.ZodMiniObject<{
+        status: z.ZodMiniLiteral<"unavailable">;
+        reason: z.ZodMiniEnum<{
+            "device-failed": "device-failed";
+            limits: "limits";
+            "no-adapter": "no-adapter";
+            "no-api": "no-api";
+            "software-adapter": "software-adapter";
+        }>;
+        detail: z.ZodMiniString<string>;
+    }, z.core.$strict>,
+    z.ZodMiniObject<{
+        status: z.ZodMiniLiteral<"available">;
+        vendor: z.ZodMiniString<string>;
+        architecture: z.ZodMiniString<string>;
+        device: z.ZodMiniString<string>;
+        description: z.ZodMiniString<string>;
+        isFallbackAdapter: z.ZodMiniBoolean<boolean>;
+        maxTextureDimension2D: z.ZodMiniNumber<number>;
+        maxStorageBufferBindingSize: z.ZodMiniNumber<number>;
+        features: z.ZodMiniArray<z.ZodMiniString<string>>;
+    }, z.core.$strict>
+], "status">;
+export type GpuProbe = z.infer<typeof GpuProbe>;
+export declare const HardwareProfile: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"hardware-profile">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    profileId: z.ZodMiniString<string>;
+    capturedAtMs: z.ZodMiniNumber<number>;
+    app: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        commit: z.ZodMiniString<string>;
+        flavour: z.ZodMiniEnum<{
+            e2e: "e2e";
+            release: "release";
+        }>;
+    }, z.core.$strict>;
+    runtime: z.ZodMiniObject<{
+        electron: z.ZodMiniString<string>;
+        chromium: z.ZodMiniString<string>;
+        node: z.ZodMiniString<string>;
+        v8: z.ZodMiniString<string>;
+        sqlite: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    os: z.ZodMiniObject<{
+        platform: z.ZodMiniEnum<{
+            linux: "linux";
+            win32: "win32";
+        }>;
+        release: z.ZodMiniString<string>;
+        arch: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    cpu: z.ZodMiniObject<{
+        model: z.ZodMiniString<string>;
+        logicalCores: z.ZodMiniNumber<number>;
+        physicalCores: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    }, z.core.$strict>;
+    memory: z.ZodMiniObject<{
+        totalBytes: z.ZodMiniNumber<number>;
+        freeBytesAtProbe: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    isolation: z.ZodMiniObject<{
+        window: z.ZodMiniBoolean<boolean>;
+        worker: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    buffers: z.ZodMiniObject<{
+        maxSingleSharedBytes: z.ZodMiniNumber<number>;
+        maxTotalSharedBytes: z.ZodMiniNumber<number>;
+        maxWasmSharedPages: z.ZodMiniNumber<number>;
+        commitChargedOnReserve: z.ZodMiniNullable<z.ZodMiniBoolean<boolean>>;
+        atLimit: z.ZodMiniEnum<{
+            crash: "crash";
+            exception: "exception";
+            "not-reached": "not-reached";
+        }>;
+    }, z.core.$strict>;
+    rangedRead: z.ZodMiniObject<{
+        fileBytes: z.ZodMiniNumber<number>;
+        sequentialMbPerS: z.ZodMiniNumber<number>;
+        range64kP50Ms: z.ZodMiniNumber<number>;
+        range64kP95Ms: z.ZodMiniNumber<number>;
+        nodeReadIntoShared: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    workers: z.ZodMiniObject<{
+        scaling: z.ZodMiniArray<z.ZodMiniObject<{
+            workers: z.ZodMiniNumber<number>;
+            throughputRatio: z.ZodMiniNumber<number>;
+        }, z.core.$strict>>;
+        knee: z.ZodMiniNumber<number>;
+        utilityWorkerThreads: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    graphics: z.ZodMiniObject<{
+        webgl2: z.ZodMiniBoolean<boolean>;
+        class: z.ZodMiniEnum<{
+            hardware: "hardware";
+            none: "none";
+            software: "software";
+        }>;
+        vendor: z.ZodMiniString<string>;
+        renderer: z.ZodMiniString<string>;
+        maxTextureSize: z.ZodMiniNumber<number>;
+        timerQuery: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    webgpu: z.ZodMiniDiscriminatedUnion<[
+        z.ZodMiniObject<{
+            status: z.ZodMiniLiteral<"unavailable">;
+            reason: z.ZodMiniEnum<{
+                "device-failed": "device-failed";
+                limits: "limits";
+                "no-adapter": "no-adapter";
+                "no-api": "no-api";
+                "software-adapter": "software-adapter";
+            }>;
+            detail: z.ZodMiniString<string>;
+        }, z.core.$strict>,
+        z.ZodMiniObject<{
+            status: z.ZodMiniLiteral<"available">;
+            vendor: z.ZodMiniString<string>;
+            architecture: z.ZodMiniString<string>;
+            device: z.ZodMiniString<string>;
+            description: z.ZodMiniString<string>;
+            isFallbackAdapter: z.ZodMiniBoolean<boolean>;
+            maxTextureDimension2D: z.ZodMiniNumber<number>;
+            maxStorageBufferBindingSize: z.ZodMiniNumber<number>;
+            features: z.ZodMiniArray<z.ZodMiniString<string>>;
+        }, z.core.$strict>
+    ], "status">;
+    startup: z.ZodMiniObject<{
+        coldFirstMapFrameMs: z.ZodMiniNumber<number>;
+        secondMs: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        thirdMs: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    }, z.core.$strict>;
+    frame: z.ZodMiniObject<{
+        emptyMapP50Ms: z.ZodMiniNumber<number>;
+        emptyMapP95Ms: z.ZodMiniNumber<number>;
+        emptyMapP99Ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    calibration: z.ZodMiniObject<{
+        arithmeticNsPerOp: z.ZodMiniNumber<number>;
+        memoryWalkNsPerOp: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    power: z.ZodMiniObject<{
+        onBatteryAtStart: z.ZodMiniBoolean<boolean>;
+        onBatteryAtEnd: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    kernelLoops: z.ZodMiniObject<{
+        sightLineNsPerStep: z.ZodMiniNumber<number>;
+        astarNsPerExpansion: z.ZodMiniNumber<number>;
+        threefryNsPerBlock: z.ZodMiniNumber<number>;
+        recordEncodeNsPerRecord: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    sustained: z.ZodMiniDiscriminatedUnion<[
+        z.ZodMiniObject<{
+            status: z.ZodMiniLiteral<"not-run">;
+            reason: z.ZodMiniEnum<{
+                cancelled: "cancelled";
+                "on-battery": "on-battery";
+                "quick-mode": "quick-mode";
+            }>;
+        }, z.core.$strict>,
+        z.ZodMiniObject<{
+            status: z.ZodMiniLiteral<"done">;
+            workers: z.ZodMiniLiteral<3>;
+            seconds: z.ZodMiniLiteral<300>;
+            windowOpsPerS: z.ZodMiniArray<z.ZodMiniNumber<number>>;
+            perWorkerLastMinuteOpsPerS: z.ZodMiniNumber<number>;
+            singleSustainedOpsPerS: z.ZodMiniNumber<number>;
+        }, z.core.$strict>
+    ], "status">;
+    storage: z.ZodMiniObject<{
+        sqliteVersion: z.ZodMiniString<string>;
+        fts5: z.ZodMiniBoolean<boolean>;
+        rtree: z.ZodMiniBoolean<boolean>;
+        walOk: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+}, z.core.$strict>;
+export type HardwareProfile = z.infer<typeof HardwareProfile>;
+export interface Hasher {
+    update(bytes: Uint8Array): this;
+    digest(): Uint8Array;
+    reset(): void;
+}
+export interface HasherFactory {
+    readonly id: 'sha256-ts' | 'sha256-wasm' | 'sha256-node';
+    create(): Hasher;
+}
+export declare class InvariantError extends CodedError {
+    readonly name: string;
+}
+export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export declare const PerfBudget: z.ZodMiniObject<{
+    id: z.ZodMiniString<string>;
+    fixture: z.ZodMiniString<string>;
+    metric: z.ZodMiniString<string>;
+    stat: z.ZodMiniEnum<{
+        max: "max";
+        min: "min";
+        p50: "p50";
+        p95: "p95";
+        p99: "p99";
+        value: "value";
+    }>;
+    budget: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    unit: z.ZodMiniString<string>;
+    gate: z.ZodMiniEnum<{
+        "ci-ratio": "ci-ratio";
+        counter: "counter";
+        "ref-machine": "ref-machine";
+    }>;
+    compare: z.ZodMiniEnum<{
+        eq: "eq";
+        max: "max";
+        min: "min";
+    }>;
+    regress: z.ZodMiniDefault<z.ZodMiniNumber<number>>;
+    since: z.ZodMiniString<string>;
+    patterns: z.ZodMiniDefault<z.ZodMiniArray<z.ZodMiniString<string>>>;
+    basis: z.ZodMiniEnum<{
+        arithmetic: "arithmetic";
+        estimate: "estimate";
+        fact: "fact";
+    }>;
+}, z.core.$strict>;
+export type PerfBudget = z.infer<typeof PerfBudget>;
+export type Result<T, E> = {
+    readonly ok: true;
+    readonly value: T;
+} | {
+    readonly ok: false;
+    readonly error: E;
+};
+export declare const SettingDefaults: {
+    readonly 'ui.locale': 'en';
+    readonly 'dev.overlay.visible': false;
+    readonly 'window.bounds': {
+        readonly x: 0;
+        readonly y: 0;
+        readonly width: 1440;
+        readonly height: 900;
+        readonly maximised: true;
+    };
+};
+export type SettingKey = keyof typeof SettingSchemas;
+export declare const SettingSchemas: {
+    readonly 'ui.locale': z.ZodMiniEnum<{
+        el: "el";
+        en: "en";
+    }>;
+    readonly 'dev.overlay.visible': z.ZodMiniBoolean<boolean>;
+    readonly 'window.bounds': z.ZodMiniObject<{
+        x: z.ZodMiniNumber<number>;
+        y: z.ZodMiniNumber<number>;
+        width: z.ZodMiniNumber<number>;
+        height: z.ZodMiniNumber<number>;
+        maximised: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+};
+export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
+export interface Settings {
+    get<K extends SettingKey>(key: K): Promise<Result<SettingValue<K>, SettingsError>>;
+    set<K extends SettingKey>(key: K, value: SettingValue<K>): Promise<Result<void, SettingsError>>;
+    subscribe(listener: (key: SettingKey) => void): () => void;
+}
+export type SettingsError = DataError;
+export declare const Sha256Hex: z.ZodMiniString<string>;
+export declare const SpikeReport: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"spike-report">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    system: z.ZodMiniEnum<{
+        linux: "linux";
+        win32: "win32";
+    }>;
+    commit: z.ZodMiniString<string>;
+    runtime: z.ZodMiniObject<{
+        electron: z.ZodMiniString<string>;
+        chromium: z.ZodMiniString<string>;
+        node: z.ZodMiniString<string>;
+        v8: z.ZodMiniString<string>;
+        sqlite: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    spikes: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        outcome: z.ZodMiniEnum<{
+            fail: "fail";
+            "fallback-taken": "fallback-taken";
+            "not-run": "not-run";
+            pass: "pass";
+        }>;
+        measured: z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniUnion<readonly [
+            z.ZodMiniNumber<number>,
+            z.ZodMiniBoolean<boolean>,
+            z.ZodMiniString<string>
+        ]>>;
+        note: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export type SpikeReport = z.infer<typeof SpikeReport>;
+export declare class UserError extends CodedError {
+    readonly name: string;
+}
+export declare const abs: (x: number) => number;
+export declare function assertLittleEndian(): void;
+export declare function assertNever(x: never): never;
+export declare const ceil: (x: number) => number;
+export declare const clz32: (x: number) => number;
+export declare function compressTs(state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number): void;
+export declare function createSha256(compress?: CompressFn): Hasher;
+export declare function err<E>(error: E): Result<never, E>;
+export declare function errorFacts(error: unknown): ErrorFacts;
+export declare const floor: (x: number) => number;
+export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
+export declare const fround: (x: number) => number;
+export declare const imul: (a: number, b: number) => number;
+export declare const max: (...values: number[]) => number;
+export declare const min: (...values: number[]) => number;
+export declare function ok<T>(value: T): Result<T, never>;
+export declare const round: (x: number) => number;
+export declare function sha256(bytes: Uint8Array): Uint8Array;
+export declare const sha256TsFactory: HasherFactory;
+export declare const sign: (x: number) => number;
+export declare const sqrt: (x: number) => number;
+export declare function toHex(bytes: Uint8Array): string;
+export declare const trunc: (x: number) => number;
+```
+
+## `@miltiadis/domain/testing`
+
+```ts
+export type MemorySettingsInit = {
+    readonly [K in SettingKey]?: SettingValue<K>;
+};
+export interface SeededInts {
+    nextU32(): number;
+    below(bound: number): number;
+}
+export interface Sha256Vector {
+    readonly name: string;
+    readonly input: Uint8Array;
+    readonly sha256Hex: string;
+}
+export declare function aBenchResult(overrides?: Partial<BenchResult>): BenchResult;
+export declare function aHardwareProfile(overrides?: Partial<HardwareProfile>): HardwareProfile;
+export declare function checkHasherContract(factory: HasherFactory, vectorsText: string): string[];
+export declare function checkSettingsContract(settings: Settings): Promise<string[]>;
+export declare function createMemorySettings(initial?: MemorySettingsInit): Settings;
+export declare function installThrowingMath(): () => void;
+export declare function readSha256Vectors(text: string): {
+    readonly cases: readonly Sha256Vector[];
+    readonly problems: readonly string[];
+};
+export declare function seededInts(seed: number): SeededInts;
+```

@@ -8,7 +8,7 @@
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
  * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check`, `mutation` and S-21 by M00-T25,
- * `offline` and S-18 by M00-T26, `licences` by M00-T27, S-13 by M00-T28).
+ * `offline` and S-18 by M00-T26, `licences` by M00-T27, S-13 by M00-T28, `api-report` by M00-T29).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -90,6 +90,16 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     run: async (args) => {
       if (args.length > 0) throw new Error('docs:check takes no arguments');
       const { output, status } = await runDocsCheck(root);
+      for (const line of output) console.log(line);
+      return status;
+    },
+  },
+  'api-report': {
+    help: 'writes etc/<package>.api.md of the engine packages, their export lists, from the built declarations [--check: every report must be current]',
+    run: async (args) => {
+      // Loaded here only: the TypeScript compiler would slow the start of every other command.
+      const { runApiReport } = await import('./docs/api-report.ts');
+      const { output, status } = runApiReport(root, args);
       for (const line of output) console.log(line);
       return status;
     },

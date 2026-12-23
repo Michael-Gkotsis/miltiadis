@@ -64,6 +64,21 @@ const steps = [
     command: ['pnpm', 'exec', 'tsc', '--build'],
     changed: true, // incremental: unchanged projects are skipped
   },
+  // Export lists of the engine packages (M00-T29; spike S-16 fallback, STD-CMT-18): etc/<package>.api.md
+  // must be what `pnpm tools api-report` writes from the declarations the step before emitted.
+  {
+    name: 'API reports (export lists of the engine packages are current)',
+    group: 'static',
+    command: ['pnpm', 'tools', 'api-report', '--check'],
+    changed: (files) =>
+      files.some(
+        (f) =>
+          /^packages\/(?:domain|terrain|sim|symbology)\//.test(f) ||
+          f === 'packages/tools/src/docs/api-report.ts' ||
+          f === 'tsconfig.base.json' ||
+          f === 'pnpm-lock.yaml',
+      ),
+  },
   {
     name: 'compiler pair (TypeScript 7 and the TypeScript 6 alias agree on the probe)',
     group: 'static',

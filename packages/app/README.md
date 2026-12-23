@@ -41,3 +41,7 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 - ADR-0028: the catalogue database behind `SqlDriver`, owned by one worker thread in main.
 - ADR-0030: one origin, the content security policy, the fuses and the two build flavours.
 - ADR-0031: Zustand, React Compiler, React Aria Components and ICU messages.
+- ADR-0034: the long press is tested by Chromium's touch emulation.
+- ADR-0037: the shell is locked below the request filter.
+- ADR-0038: schemas use `zod/mini`.
+- ADR-0039: React Aria's style rule is in our style sheet.

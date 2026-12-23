@@ -5,8 +5,9 @@ The development tools: lint rules, documentation and CI checks, the kernel build
 Node 24 and 26 only. Never shipped with the application.
 
 ## Public interface
-- `pnpm tools <command>`: `src/cli.ts`, which turns on Node's compile cache (in the system's temporary folder, PERF-BLD-02) and loads the command table, `src/commands.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `licences`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `offline`, `probe:report`, `bench` (also `pnpm bench`), `bench:gate` (also `pnpm bench:gate`), `test-budget`, `fixtures:check`, `mutation`, `ci-times`.
+- `pnpm tools <command>`: `src/cli.ts`, which turns on Node's compile cache (in the system's temporary folder, PERF-BLD-02) and loads the command table, `src/commands.ts`. Commands today: `workflow-lint`, `supply-chain`, `compiler-pair`, `lint-fixtures`, `docs:check`, `docs:index`, `api-report`, `kernels:build` (also `pnpm kernels:build`), `tokens`, `licences`, `spike`, `test:spikes`, `test:e2e`, `package` (also `pnpm package`, `pnpm package:e2e`), `release:check-fuses`, `release:smoke`, `offline`, `probe:report`, `bench` (also `pnpm bench`), `bench:gate` (also `pnpm bench:gate`), `test-budget`, `fixtures:check`, `mutation`, `ci-times`.
 - `src/spikes/`: the spike launcher (`spike`), the spikes that Playwright drives and the suite (`test:spikes`); one writer of the spike report (`electron-spike.ts`). `spike S-13` (`s13.ts`) is not part of the suite: on the release folder of `pnpm package` it times three starts with one profile, and one with the code cache removed, in five rounds (about 40 s).
+- `src/docs/`: the documentation checks and index, and `api-report [--check]`, which writes `etc/<package>.api.md` of `domain`, `terrain`, `sim` and `symbology` from the built declarations (run `tsc --build` first).
 - `src/e2e/`: runs Playwright on `packages/app/e2e/` (`test:e2e`), under `xvfb-run` where there is no display.
 - `src/release/`: packaging with electron-builder from a clean staging folder, the fuse table, the build manifest and the checks of a packaged artefact (an unpacked folder or the AppImage).
 - `src/offline/`: the offline rule, checked (M0 plan 10.6). `offline <release artefact> [--netns]` watches the release from outside: a control start whose planted requests the log must hold, a 60 s session under Chromium's network log (`netlog-scan.ts`), and a start in a network namespace (`--netns`, Linux, as root; `linux-netns.sh`) or a firewall audit (Windows, as administrator; `windows-audit.ps1`); it writes spike S-18's record (also `pnpm spike S-18`, on the release folder of `pnpm package`). `offline --static` reads the shipped source, its dependency tree and the packaging settings. `test:e2e` scans the network log of every start of the journeys. The build without a network is `ci/offline-build.sh`.
@@ -26,6 +27,7 @@ Node 24 and 26 only. Never shipped with the application.
 - Every documentation check has a failing tree: `pnpm tools docs:check`.
 - The kernel module ships only when its imports, exports, instructions, size, ABI version and layout hash match `crates/kernels-wasm/abi.json`: `pnpm kernels:build`.
 - `docs/INDEX.md` is current: `pnpm tools docs:index --check`.
+- The export lists of the engine packages are current: `pnpm tools api-report --check`.
 - The generated token files are current: `pnpm tools tokens --check`.
 - Every package and crate has an allowed licence, and the notices file is current and the same on both systems: `pnpm tools licences --check`. The bundle holds shipped packages only: `pnpm package` fails otherwise.
 - The application makes no network request: no finding in the network log of the release and of the journeys, no `net.blocked`, and none of what `offline --static` refuses in the shipped source. A log that is empty, cut off or renames an event type fails.
@@ -43,3 +45,7 @@ Node 24 and 26 only. Never shipped with the application.
 - ADR-0017: the benchmark harness and gate (PA-1).
 - ADR-0029: the comment and documentation checks that live here.
 - ADR-0031: the compiler pair, the release-age rule and the supply-chain checks.
+- ADR-0032: fuses written in `afterPack`. ADR-0040: the licence rules.
+- ADR-0033: our own parser checks the kernel module.
+- ADR-0035: generated export lists.
+- ADR-0036: advisories in a weekly job, and the offline test.

@@ -6,6 +6,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 ## Commands (run from the repository root)
 - Fixtures: `pnpm tools lint-fixtures`.
 - Documentation: `pnpm tools docs:check`; regenerate the index with `pnpm tools docs:index`.
+- Export lists: after a change to what an engine package exports, `pnpm exec tsc --build`, then `pnpm tools api-report`, and commit `etc/<package>.api.md`.
 - Design tokens: `pnpm tools tokens [--check]`.
 - Licences and third-party notices: `pnpm tools licences [--check]` (the crate half runs on Linux only).
 - Hardware profile report: `pnpm tools probe:report <profile> [--cloud <profile>...] [--out <folder>]`; after it writes `docs/performance/`, run `pnpm tools docs:index`.

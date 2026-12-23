@@ -51,6 +51,15 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Write comments in two channels with a fixed tag vocabulary; keep agent instructions in AGENTS.md, imported by CLAUDE.md](decisions/0029-comment-and-documentation-standard.md): Comments and documents are read by human developers and by coding agents alike, and an agent treats a comment as an instruction, so a wrong comment is worse than none.
 - [Secure the shell with one origin app://bundle, a strict policy, release fuses and two build flavours that differ by one fuse](decisions/0030-security-shell-one-origin-fuses-two-flavours.md): ADR-0008 chose Electron with every non-local request blocked and a strict content security policy.
 - [Fix the toolchain and conventions: TypeScript 7 to compile and 6 to lint, ICU messages, Zustand, React Compiler, React Aria Components, SHA-256 behind a port, and the release-age rule](decisions/0031-toolchain-and-conventions.md): M0 fixes the choices that every later milestone builds on: how code is compiled and linted, how strings, state and interface behaviour are written, how the run digest is...
+- [Write the fuses with @electron/fuses in an afterPack hook, not with electron-builder's electronFuses](decisions/0032-fuses-written-in-afterpack.md): ADR-0030 sets nine release fuses.
+- [Check the kernel module with our own parser, and ship one kernels.wasm inside the archive](decisions/0033-own-parser-for-the-kernel-module.md): The kernel module must be refused when it imports, exports or uses anything that crates/kernels-wasm/abi.json does not allow (spike S-20).
+- [Test the long press with Chromium's own touch emulation](decisions/0034-long-press-tested-by-touch-emulation.md): Spike S-06 asked for a long press of 800 ms, injected by Input.dispatchTouchEvent, that opens a menu.
+- [List the exports of each engine package with our own generator, not API Extractor](decisions/0035-generated-export-lists.md): A change of a package's public interface must show in review (STD-CMT-18).
+- [Check advisories in a weekly networked job, and watch the application from outside in three layers](decisions/0036-advisories-weekly-and-the-offline-test.md): Spike S-18 asked that cargo deny run against a vendored advisory database, so that the check needs no network.
+- [Lock the shell below the request filter: a resolver rule, a proxy that does not exist and a WebRTC policy](decisions/0037-shell-locked-below-the-request-filter.md): ADR-0030 cancels every non-local request in the session and sets a strict content security policy.
+- [Write every schema with zod/mini, because classic Zod breaks the entry chunk budget](decisions/0038-schemas-use-zod-mini.md): The renderer's entry chunk has a budget of 450,000 bytes.
+- [Keep React Aria's injected style element out: the page holds its id and our style sheet carries its rule](decisions/0039-react-aria-style-rule-in-our-style-sheet.md): React Aria's usePress adds a <style> element at run time.
+- [Allow development-only licences by package name, check the bundle against the notices and build the AppImage without GPL libraries](decisions/0040-licence-rules-for-what-ships.md): Shipped code may carry the licences of STD-DEP-04 plus Zlib; development-only tools may carry a few more, and never reach the installer (shared decisions 2.10).
 
 ## Decision sources
 
@@ -66,12 +75,16 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
+- [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
 - [@miltiadis/sim: instructions for coding agents](../packages/sim/AGENTS.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
 - [@miltiadis/sim](../packages/sim/README.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
+- [API report: @miltiadis/sim](../packages/sim/etc/sim.api.md): Every name that @miltiadis/sim exports, with its declaration (STD-CMT-18).
 - [@miltiadis/symbology: instructions for coding agents](../packages/symbology/AGENTS.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [@miltiadis/symbology](../packages/symbology/README.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
+- [API report: @miltiadis/symbology](../packages/symbology/etc/symbology.api.md): Every name that @miltiadis/symbology exports, with its declaration (STD-CMT-18).
 - [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
 - [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the kernel module loader, the spike memory layout and the kernel self-test.
+- [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and CI checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine: reference.hardware-profile.json and M0.<machine>.json arrive at stop A (docs/runbooks/reference-machine.md).
@@ -163,3 +176,4 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: spike memory layout (binary)](formats/spike-memory-layout.md): The layout of the one shared WebAssembly.Memory that the M0 spikes use: a fixed 8 MiB (128 pages of 64 KiB), with a control header, eight private worker blocks and a test region.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
+- [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
