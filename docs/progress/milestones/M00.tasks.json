@@ -607,8 +607,21 @@
         "M00-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits up to ec53e24 pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (80 tests)",
+        "startup.journey passes by mouse and by touch: the overlay opens by Ctrl+Alt+P and by the dialog's switch, shows frame times after a map movement and the kernel self-test, closes by its button, and is still shown after a restart",
+        "Unit test (tag exit:M00-9): the frame ring of 1,024 intervals summarises the newest ones, before and after it wraps, with percentiles by nearest rank checked by hand",
+        "Entry chunk 432,297 of 450,000 bytes",
+        "CI green on ec53e24, all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51203646514"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high, reviewed by the orchestrating session on claude-opus-5-6.",
+        "One update of the overlay takes a median of 0.31 ms (p95 0.53 ms) on the cloud VM with software drawing, above the plan's estimate of 0.2 ms. The shown/hidden comparison on the reference machine (M00-T25) is the real check.",
+        "The row 'Map frames drawn' stands where the drawing has three counters that have no source before M2. For the owner at stop A.",
+        "The full hardware probe (T22) was run to its end on the cloud VM after the progress fix: 6.6 min, sustained run done with 30 windows, no error or violation."
+      ]
     },
     {
       "id": "M00-T24",
