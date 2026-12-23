@@ -10,6 +10,7 @@ Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer an
 
 ## Boundaries
 - Imports Zod only, as `import * as z from 'zod/mini'` (lint refuses `zod`): checks go in `.check(...)`, limits first and `z.describe` last. Schemas live in `src/schemas/` (the sub-project without `isolatedDeclarations`). Integers, no `Date`, no `Intl`, `Math` only through `det-math/exact.ts` (the lint block enforces it; do not suppress it).
+- `fixtures/det-math/*.vec` are reference files: no check regenerates them (procedure: `packages/tools/src/geo-data/gen-det-math-vectors.md`). A change of `det-math` that alters one output bit changes the digest in `det-math.golden.test.ts`, and with it every recorded result.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means

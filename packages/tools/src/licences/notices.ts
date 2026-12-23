@@ -1,6 +1,7 @@
 /**
  * The text of `THIRD-PARTY-NOTICES.txt`: every shipped package, the bundled fonts, the Rust code in
- * the kernel module and what the installers add, each with its licence and copyright.
+ * the kernel module, the routines ported by hand and what the installers add, each with its licence and
+ * copyright.
  *
  * @remarks
  * Owns: finding the licence files, what stands in for a missing one (`supplied.json`, `texts/`) and the
@@ -107,6 +108,16 @@ function rustComponent(root: string): Component {
   };
 }
 
+/** The fdlibm routines that `@miltiadis/domain/det-math` ports, which ask to keep their notice. */
+function portedComponent(): Component {
+  return {
+    title:
+      'fdlibm, from FreeBSD msun (ported to TypeScript in the application), source: https://github.com/freebsd/freebsd-src/tree/main/lib/msun',
+    licence: 'SunPro',
+    texts: [standardText('SunPro')],
+  };
+}
+
 /** What electron-builder puts around the application: `installer-parts.json`. */
 function installerComponents(): Component[] {
   const { parts } = JSON.parse(
@@ -168,6 +179,7 @@ export function noticesOf(
     ...packages,
     ...fontComponents(root, lists, problems),
     rustComponent(root),
+    portedComponent(),
     ...installerComponents(),
   ];
   return { text: render(components), problems };

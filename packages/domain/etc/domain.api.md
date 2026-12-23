@@ -736,6 +736,37 @@ export declare function toHex(bytes: Uint8Array): string;
 export declare const trunc: (x: number) => number;
 ```
 
+## `@miltiadis/domain/det-math`
+
+```ts
+export declare const abs: (x: number) => number;
+export declare function asinh(x: number): number;
+export declare function atan(x: number): number;
+export declare function atan2(y: number, x: number): number;
+export declare function atanh(x: number): number;
+export declare const ceil: (x: number) => number;
+export declare const clz32: (x: number) => number;
+export declare function cos(x: number): number;
+export declare function cosh(x: number): number;
+export declare function exp(x: number): number;
+export declare function expm1(x: number): number;
+export declare const floor: (x: number) => number;
+export declare const fround: (x: number) => number;
+export declare const imul: (a: number, b: number) => number;
+export declare function log(x: number): number;
+export declare function log1p(x: number): number;
+export declare const max: (...values: number[]) => number;
+export declare const min: (...values: number[]) => number;
+export declare const round: (x: number) => number;
+export declare const sign: (x: number) => number;
+export declare function sin(x: number): number;
+export declare function sinCos(x: number, out: Float64Array): void;
+export declare function sinh(x: number): number;
+export declare const sqrt: (x: number) => number;
+export declare function tan(x: number): number;
+export declare const trunc: (x: number) => number;
+```
+
 ## `@miltiadis/domain/pmtiles`
 
 ```ts

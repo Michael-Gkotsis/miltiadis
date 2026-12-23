@@ -21,9 +21,10 @@
  * Known-answer files live once, under `crates/kernels-check/vectors/`, where `cargo test` reads them
  * too (M0 plan 3.9: three implementations, one answer). Engine tests import no Node module, so this
  * file reads each one and provides its text; the files are rerun triggers, so `vitest run --changed`
- * reruns everything when a vector changes.
+ * reruns everything when a vector changes. The vector files of `det-math` lie in
+ * `packages/domain/fixtures/det-math/` and only the `domain` project is given them.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 /** The shape of `guard-tags.json` that this file reads. */
@@ -89,6 +90,20 @@ const kernelsWasmHex = (): string => {
   return existsSync(url) ? Buffer.from(readFileSync(url)).toString('hex') : '';
 };
 
+/** The inputs and correctly rounded outputs of the float functions (M1 plan 3.9), one file each. */
+const DET_MATH_VECTORS = 'packages/domain/fixtures/det-math';
+
+/** The `det-math` vector files as lower-case hex, by function name. */
+const detMathVectorsHex = (): Record<string, string> => {
+  const folder = new URL(`${DET_MATH_VECTORS}/`, import.meta.url);
+  return Object.fromEntries(
+    readdirSync(folder).map((file) => [
+      file.replace(/\.vec$/, ''),
+      readFileSync(new URL(file, folder)).toString('hex'),
+    ]),
+  );
+};
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -116,12 +131,18 @@ export default defineConfig({
       ),
     },
     provide: { katSha256Text: vectorText('sha256.json'), kernelsWasmHex: kernelsWasmHex() },
-    forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`, KERNELS_WASM],
+    forceRerunTriggers: [
+      ...configDefaults.forceRerunTriggers,
+      `${VECTORS}/**`,
+      `${DET_MATH_VECTORS}/**`,
+      KERNELS_WASM,
+    ],
     projects: [
       {
         extends: true,
         test: {
           name: 'domain',
+          provide: { detMathVectorsHex: detMathVectorsHex() },
           include: ['packages/domain/src/**/*.test.ts'],
           exclude: [TYPE_TESTS],
           setupFiles: [ENGINE_SETUP],

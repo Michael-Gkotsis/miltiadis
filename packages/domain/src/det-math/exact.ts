@@ -5,7 +5,8 @@
  * Owns: the 12 `Math` members whose results ECMA-262 defines exactly, so every conforming runtime
  * gives the same bits (M0 plan 4.3, SIM-DET-02): `abs`, `sign`, `min`, `max`, `floor`, `ceil`,
  * `round`, `trunc`, `fround`, `imul`, `clz32`, `sqrt`.
- * Does not own: integer square root, CORDIC and the angle tables (M1 and M2); the lint block that
+ * Does not own: the float functions built on them (`trig.ts`, `atan.ts`, `exp-log.ts`,
+ * `hyperbolic.ts`); integer square root, CORDIC and the angle tables (M2); the lint block that
  * keeps every other file away from `Math` (`eslint-plugin-local`); the run-time guard that makes the
  * other members throw in tests (`installThrowingMath`, `@miltiadis/domain/testing`).
  * Runs in: every runtime. No DOM, no Node imports.

@@ -18,6 +18,110 @@
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/asinh.vec",
+      "bytes": 32768,
+      "sha256": "aa88485a484d673c66f2cc90792a89cf31cd4a74c1b41dcf48aa2275c72084f4",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atan.vec",
+      "bytes": 32768,
+      "sha256": "333d650dfc64ae6b11e97a3bb0373cebb279b2e85c53e4850862c4c617d64103",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atan2.vec",
+      "bytes": 49152,
+      "sha256": "b3cb82cce77434b6295cdc99a26c451b39ac7163ed8906cdbd180235f2edf079",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atanh.vec",
+      "bytes": 32768,
+      "sha256": "941a25a213a8354b5dcf9221cf3575cd3879da954506ffa91c1a0083df6166de",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/cos.vec",
+      "bytes": 32768,
+      "sha256": "897fb4b5bec5267bb60a193ae3984dc4ef0f4c1a6fea0c0ace1b01d921166a79",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/cosh.vec",
+      "bytes": 32768,
+      "sha256": "a3721fa3a21f1def4722f8460554ee5496766bd93b977de4eb99a174621b2c1d",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/exp.vec",
+      "bytes": 32768,
+      "sha256": "9b57c9d620ecc72439c562de7ff198e2f5243d12aa9aa90a4d06591f36b9563b",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/expm1.vec",
+      "bytes": 32768,
+      "sha256": "f408bbbebdab04a4aa3f7b9c9d8d0a95f956804dec49fba75e9efd4111010202",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/log.vec",
+      "bytes": 32768,
+      "sha256": "3c4902c9efc08de09d2d4fc87a2024eb3a069de042d446c86c28c00bf22e14cd",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/log1p.vec",
+      "bytes": 32768,
+      "sha256": "f7f8355cf928836a64abfe806100c5c9bb87849e18f471bbcbb2be21f101d8bd",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/sin.vec",
+      "bytes": 32768,
+      "sha256": "f751cff5c093417327253fd3f13dcc402c329eff5232ea0833bd3e90a8d2770e",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/sinh.vec",
+      "bytes": 32768,
+      "sha256": "1b3f46b3a77b2a1277b47612ae0327b06423767b10c635e528bd941340f69480",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/tan.vec",
+      "bytes": 32768,
+      "sha256": "9e43c06255837a5cb28e70f76920751fb1b65e19812a2e5b5c1c182350cd6654",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
     }
   ]
 }
