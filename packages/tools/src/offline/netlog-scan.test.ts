@@ -61,6 +61,15 @@ test(
       expect.soft(scanNetLog(log([...QUIET, event])).findings, way).toHaveLength(1);
     }
 
+    // Both are findings; only a socket that sent something may say so.
+    const connect: Event = ['UDP_CONNECT', { address: '[2001:db8::1]:443' }];
+    expect(scanNetLog(log([connect])).findings).toEqual([
+      'a UDP socket to [2001:db8::1]:443, nothing sent',
+    ]);
+    expect(scanNetLog(log([connect, ['UDP_BYTES_SENT', { byte_count: 20 }]])).findings).toEqual([
+      'a socket to [2001:db8::1]:443',
+    ]);
+
     // A log that cannot be read in full, or whose names have changed, must not pass.
     const whole = log(QUIET);
     const unusable: readonly (readonly [string, string])[] = [

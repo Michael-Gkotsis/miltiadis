@@ -55,7 +55,7 @@ export interface NetLogScan {
 
 interface LogEvent {
   readonly type: number;
-  readonly source?: { readonly type?: number };
+  readonly source?: { readonly type?: number; readonly id?: number };
   readonly params?: Readonly<Record<string, unknown>>;
 }
 
@@ -97,6 +97,12 @@ export function scanNetLog(text: string): NetLogScan {
   if (events.length === 0) return refused('the network log holds no event');
 
   const names = new Map(Object.entries(types).map(([name, number]) => [number, name]));
+  // Connecting a UDP socket sends nothing by itself; still a finding, but one that says so.
+  const senders = new Set(
+    events
+      .filter((event) => names.get(event.type) === 'UDP_BYTES_SENT')
+      .map((event) => event.source?.id),
+  );
   const findings = new Set<string>();
   const hosts = new Set<string>();
   let resolution: string | undefined;
@@ -116,7 +122,10 @@ export function scanNetLog(text: string): NetLogScan {
     if (name !== 'UDP_LOCAL_ADDRESS') {
       for (const address of REMOTE_PARAMS.flatMap((key) => params[key] ?? [])) {
         if (typeof address === 'string' && !isLoopback(address)) {
-          findings.add(`a socket to ${address}`);
+          const silent = name === 'UDP_CONNECT' && !senders.has(event.source?.id);
+          findings.add(
+            silent ? `a UDP socket to ${address}, nothing sent` : `a socket to ${address}`,
+          );
         }
       }
     }

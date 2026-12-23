@@ -49,8 +49,15 @@ const CONTROL_MS = 3000;
 const CONTROL_HOST = 'miltiadis-offline-control.invalid';
 const CONTROL_ADDRESS = '192.0.2.1';
 
-/** An attempt that the application's resolver rule turned into a name without an address. */
-const STOPPED = /^a resolution of the host ([a-z]+:\/\/)?~notfound$/;
+/**
+ * What the control's attempts leave in the log when they are stopped: a name that the application's
+ * resolver rule turned into one without an address, and the socket with which Chromium's resolver
+ * then asks the system for an IPv6 route. That one is connected and sends nothing.
+ */
+const STOPPED = [
+  /^a resolution of the host ([a-z]+:\/\/)?~notfound$/,
+  /^a UDP socket to \[2001:4860:4860::8888\]:\d+, nothing sent$/,
+] as const;
 
 /** What the control has the page do: none of it passes `webRequest` or the content policy. */
 const CONTROL_REQUESTS = `(async () => {
@@ -236,13 +243,13 @@ export async function runZeroRequest(
     });
     const attempted = scanNetLog(readLog(controlLog)).findings;
     const problems = problemsOf('control', control.problems);
-    const recorded = attempted.some((finding) => STOPPED.test(finding));
+    const recorded = attempted.some((finding) => STOPPED[0].test(finding));
     if (!recorded) {
       problems.push(
         `control: the network log did not record the planted requests; it holds: ${attempted.join('; ') || 'no finding'}`,
       );
     }
-    const left = attempted.filter((finding) => !STOPPED.test(finding));
+    const left = attempted.filter((finding) => !STOPPED.some((stopped) => stopped.test(finding)));
     problems.push(
       ...left.map((finding) => `control: the lock-down let a planted request out: ${finding}`),
     );
