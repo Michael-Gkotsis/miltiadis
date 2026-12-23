@@ -19,7 +19,7 @@
         "pnpm check (Node 24.23.0): 'ok tools: pinned Node and pnpm', 'ok tsc --build (solution)', 'check: ok (2 of 2 steps)'",
         "pnpm check:changed: 'check:changed: ok (2 of 2 steps)'",
         "Pins (release-age rule, 2026-12-11): typescript 7.0.2 (2026-07-08), pnpm 12.26.0 (2026-12-02), Node 24.23.0 (2026-11-30)",
-        "CI: no CI yet (before M00-T02)"
+        "CI: no workflow existed yet (before M00-T02); the first run that contains the commit is green: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/48723091966 (on 6d39210)"
       ],
       "notes": [
         "Written by a subagent on model claude-sonnet-5-5 (Sonnet 5.5), effort high, as it reported its own model id.",
@@ -475,7 +475,8 @@
         "S-06: drag, pinch and tap work through Input.dispatchTouchEvent; it makes no long press. The long press is held with Emulation.setEmitTouchEventsForMouse, which is not one of the plan's two fallbacks. To be recorded in the decision records of M00-T30, and told to the owner at stop A. A finger on real glass is part of the stop A demo.",
         "S-15: Windows draws with its own software adapter when there is no graphics processor, so the blocking message cannot be shown on the CI runner of Windows; Linux shows it.",
         "S-01 to S-03 stay commands of 'pnpm spike' that 'pnpm test:spikes' runs with the others; they were not rewritten as Playwright specs.",
-        "For the owner: the new check 'pr-tier / e2e (linux)' should be required on main too."
+        "For the owner: the new check 'pr-tier / e2e (linux)' should be required on main too.",
+        "23 Dec 2026, from the independent review: startup.journey failed now and then (2 of 7 there). Cause: the fixture reloaded the page while the kernel self-test of an overlay shown from the start was fetching its module, and the abort was reported as an error. The fixture now waits for that self-test: about 1 start in 10 failed before, 0 of 60 after."
       ]
     },
     {
