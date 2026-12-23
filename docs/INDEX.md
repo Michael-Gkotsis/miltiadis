@@ -183,6 +183,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
 - [Format: spike memory layout (binary)](formats/spike-memory-layout.md): The layout of the one shared WebAssembly.Memory that the M0 spikes use: a fixed 8 MiB (128 pages of 64 KiB), with a control header, eight private worker blocks and a test region.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
+- [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).

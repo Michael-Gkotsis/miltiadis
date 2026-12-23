@@ -5,6 +5,7 @@ Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer an
 
 ## Commands (run from the repository root)
 - Tests: `pnpm --filter @miltiadis/domain test` (the Vitest project `domain`; the throwing-`Math` guard is installed in every run). Type tests are `*.type.test.ts`.
+- The pack manifest page `docs/formats/terrain-pack-manifest-v1.md` is generated: after a change of its schema run `pnpm exec vitest run packages/domain/src/formats/pack-manifest.test.ts -u` and commit the page.
 - Everything a pull request needs: `pnpm check`.
 
 ## Boundaries

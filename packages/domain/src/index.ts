@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `Settings` port and the schemas of the persisted files.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `Settings` port, the schemas of the persisted files and the parser of the terrain pack manifest.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -49,3 +49,6 @@ export { BuildManifest } from './schemas/build-manifest.ts';
 export { DiagnosticData, DiagnosticEvent, DiagnosticRecord } from './schemas/diagnostics.ts';
 export type { LogDiagnostic } from './schemas/diagnostics.ts';
 export { SpikeReport } from './schemas/spike-report.ts';
+export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
+export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
+export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';

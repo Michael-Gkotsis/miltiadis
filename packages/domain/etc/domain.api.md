@@ -462,6 +462,139 @@ export declare class InvariantError extends CodedError {
     readonly name: string;
 }
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export type PackLayer = z.infer<typeof PackLayerV1>;
+export declare const PackLayerV1: z.ZodMiniObject<{
+    key: z.ZodMiniEnum<{
+        basemap: "basemap";
+        contours: "contours";
+        elevation: "elevation";
+        imagery: "imagery";
+    }>;
+    format: z.ZodMiniLiteral<"pmtiles">;
+    encoding: z.ZodMiniEnum<{
+        jpeg: "jpeg";
+        mvt: "mvt";
+        png: "png";
+        "terrarium-png": "terrarium-png";
+        webp: "webp";
+    }>;
+    path: z.ZodMiniString<string>;
+    bytes: z.ZodMiniNumber<number>;
+    fileSha256: z.ZodMiniString<string>;
+    contentHash: z.ZodMiniString<string>;
+    minZoom: z.ZodMiniNumber<number>;
+    maxZoom: z.ZodMiniNumber<number>;
+    tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<256>,
+        z.ZodMiniLiteral<512>
+    ]>>;
+    tileCount: z.ZodMiniNumber<number>;
+    sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+    demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    noDataFilled: z.ZodMiniBoolean<boolean>;
+}, z.core.$strict>;
+export type PackManifest = z.infer<typeof PackManifestV1>;
+export declare const PackManifestV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"terrain-pack">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    id: z.ZodMiniString<string>;
+    name: z.ZodMiniString<string>;
+    description: z.ZodMiniString<string>;
+    fictional: z.ZodMiniBoolean<boolean>;
+    contentHash: z.ZodMiniString<string>;
+    inputsHash: z.ZodMiniString<string>;
+    builtOn: z.ZodMiniString<string>;
+    builder: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        gdal: z.ZodMiniString<string>;
+        proj: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    frame: z.ZodMiniObject<{
+        utmZone: z.ZodMiniNumber<number>;
+        hemisphere: z.ZodMiniEnum<{
+            N: "N";
+            S: "S";
+        }>;
+        originEastingM: z.ZodMiniNumber<number>;
+        originNorthingM: z.ZodMiniNumber<number>;
+        widthM: z.ZodMiniNumber<number>;
+        heightM: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    extentE7: z.ZodMiniObject<{
+        minLonE7: z.ZodMiniNumber<number>;
+        minLatE7: z.ZodMiniNumber<number>;
+        maxLonE7: z.ZodMiniNumber<number>;
+        maxLatE7: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    grid: z.ZodMiniObject<{
+        maxScaleErrorPpm: z.ZodMiniNumber<number>;
+        convergence: z.ZodMiniObject<{
+            c0: z.ZodMiniNumber<number>;
+            cE: z.ZodMiniNumber<number>;
+            cN: z.ZodMiniNumber<number>;
+            maxFitError: z.ZodMiniNumber<number>;
+        }, z.core.$strict>;
+    }, z.core.$strict>;
+    magnetic: z.ZodMiniObject<{
+        model: z.ZodMiniLiteral<"WMM2025">;
+        validUntil: z.ZodMiniString<string>;
+        evaluatedOn: z.ZodMiniString<string>;
+        declinationMicroDeg: z.ZodMiniNumber<number>;
+        annualChangeMicroDeg: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    resolution: z.ZodMiniObject<{
+        finestCellMm: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    verticalDatum: z.ZodMiniString<string>;
+    sources: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        role: z.ZodMiniEnum<{
+            elevation: "elevation";
+            imagery: "imagery";
+            vector: "vector";
+        }>;
+        licence: z.ZodMiniString<string>;
+        attribution: z.ZodMiniString<string>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        fileSha256: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+    licence: z.ZodMiniString<string>;
+    attribution: z.ZodMiniString<string>;
+    layers: z.ZodMiniArray<z.ZodMiniObject<{
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            contours: "contours";
+            elevation: "elevation";
+            imagery: "imagery";
+        }>;
+        format: z.ZodMiniLiteral<"pmtiles">;
+        encoding: z.ZodMiniEnum<{
+            jpeg: "jpeg";
+            mvt: "mvt";
+            png: "png";
+            "terrarium-png": "terrarium-png";
+            webp: "webp";
+        }>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        fileSha256: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
+        tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+            z.ZodMiniLiteral<256>,
+            z.ZodMiniLiteral<512>
+        ]>>;
+        tileCount: z.ZodMiniNumber<number>;
+        sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+        demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        noDataFilled: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export declare const PerfBudget: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     fixture: z.ZodMiniString<string>;
@@ -589,6 +722,7 @@ export declare const imul: (a: number, b: number) => number;
 export declare const max: (...values: number[]) => number;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
+export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const round: (x: number) => number;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
@@ -615,6 +749,8 @@ export interface Sha256Vector {
 }
 export declare function aBenchResult(overrides?: Partial<BenchResult>): BenchResult;
 export declare function aHardwareProfile(overrides?: Partial<HardwareProfile>): HardwareProfile;
+export declare function aPackLayer(key: PackLayer['key'], overrides?: Partial<PackLayer>): PackLayer;
+export declare function aPackManifest(overrides?: Partial<PackManifest>): PackManifest;
 export declare function checkHasherContract(factory: HasherFactory, vectorsText: string): string[];
 export declare function checkSettingsContract(settings: Settings): Promise<string[]>;
 export declare function createMemorySettings(initial?: MemorySettingsInit): Settings;

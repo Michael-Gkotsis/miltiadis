@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import * as z from 'zod/mini';
-import { aBenchResult, aHardwareProfile } from '../testing/builders.ts';
+import { aBenchResult, aHardwareProfile, aPackManifest } from '../testing/builders.ts';
 import { BenchResult, BudgetFile, PerfBudget } from '../schemas/bench.ts';
 import { BuildManifest } from '../schemas/build-manifest.ts';
 import { DiagnosticRecord } from '../schemas/diagnostics.ts';
 import { HardwareProfile } from '../schemas/hardware-profile.ts';
+import { PackManifestV1 } from '../schemas/pack-manifest.ts';
 import { SpikeReport } from '../schemas/spike-report.ts';
 
 /** A copy of `value` without the named keys, to leave out the fields that have defaults. */
@@ -62,13 +63,14 @@ const spikeReport = {
   ],
 } as const;
 
-/** The five versioned formats, each with a valid sample (the diagnostics record is a log line). */
+/** The six versioned formats, each with a valid sample (the diagnostics record is a log line). */
 const versioned = [
   ['hardware-profile', HardwareProfile, aHardwareProfile()],
   ['perf-budgets', BudgetFile, budgetFile],
   ['bench-result', BenchResult, aBenchResult()],
   ['build-manifest', BuildManifest, buildManifest],
   ['spike-report', SpikeReport, spikeReport],
+  ['terrain-pack', PackManifestV1, aPackManifest()],
 ] as const;
 
 test('every persisted format survives JSON text unchanged', { tags: ['format'] }, () => {

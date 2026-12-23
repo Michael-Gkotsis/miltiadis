@@ -7,7 +7,8 @@
  * guard (M00-T07), the builders `aHardwareProfile()` and `aBenchResult()` and the in-memory
  * `Settings` adapter `createMemorySettings()` (M00-T09); the reader of the shared SHA-256 vector file
  * and the `Hasher` port suite, `readSha256Vectors()` and `checkHasherContract()` (M00-T12); the
- * `Settings` port suite, `checkSettingsContract()` (M00-T14).
+ * `Settings` port suite, `checkSettingsContract()` (M00-T14); the builders `aPackManifest()` and
+ * `aPackLayer()` (M01-T08).
  * Does not own: the Vitest set-up file (`vitest-setup.ts`, named by `vitest.config.ts`).
  * Runs in: Node 24 and 26 (tests and `tools`); its code is free of Node imports like the rest of
  * `domain`.
@@ -18,7 +19,7 @@
 export type { SeededInts } from './seeded-ints.ts';
 export { seededInts } from './seeded-ints.ts';
 export { installThrowingMath } from './throwing-math.ts';
-export { aBenchResult, aHardwareProfile } from './builders.ts';
+export { aBenchResult, aHardwareProfile, aPackLayer, aPackManifest } from './builders.ts';
 export type { MemorySettingsInit } from './memory-settings.ts';
 export { createMemorySettings } from './memory-settings.ts';
 export { checkSettingsContract } from './settings-contract.ts';
