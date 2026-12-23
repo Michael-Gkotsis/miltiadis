@@ -363,7 +363,7 @@ async function runSpike(request: SpikeRequest, roots: RootRegistry): Promise<voi
   }
   await writeSpikeOutput(request, { id, page, extra, versions });
   await rm(dir, { recursive: true, force: true });
-  app.exit(page?.outcome === 'pass' ? 0 : 1);
+  app.exit(page === null || page.outcome === 'fail' ? 1 : 0);
 }
 
 async function main(): Promise<void> {

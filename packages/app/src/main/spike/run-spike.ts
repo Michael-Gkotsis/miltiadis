@@ -29,6 +29,7 @@ export const SPIKE_PAGES = {
   'S-08': '/spikes/s08.html',
   'S-09': '/spikes/s09.html',
   'S-11': '/spikes/s11.html',
+  'S-14': '/spikes/s14.html',
 } as const;
 
 /** The spikes that run at M0 through the launcher. */
@@ -61,7 +62,7 @@ export function readSpikeRequest(argv: readonly string[]): SpikeRequest | null {
 
 /** What a spike page publishes. */
 export interface PageResult {
-  readonly outcome: 'pass' | 'fail';
+  readonly outcome: 'pass' | 'fail' | 'fallback-taken';
   readonly measured: Readonly<Record<string, number | boolean | string>>;
   readonly note: string;
 }

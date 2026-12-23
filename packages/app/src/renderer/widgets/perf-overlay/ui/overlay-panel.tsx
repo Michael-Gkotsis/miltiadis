@@ -5,7 +5,7 @@ import { readGraphicsFacts } from '@/shared/graphics/index.ts';
 import { everyFrameAt, FRAME_BUDGET_MS } from '@/shared/perf/index.ts';
 import { formatCount, formatMeasure } from '@/shared/lib/index.ts';
 import { CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import { adapterName } from '../lib/adapter-name.ts';
+import { adapterName, webgpuName } from '../lib/adapter-name.ts';
 import { createReadoutWriter, SPARK } from '../lib/write-readouts.ts';
 import styles from './overlay-panel.module.css';
 import type { PerfOverlayProps } from './perf-overlay.tsx';
@@ -13,11 +13,19 @@ import type { PerfOverlayProps } from './perf-overlay.tsx';
 /** Four updates a second (M0 plan 5.7). */
 const UPDATE_MS = 250;
 const GRAPHICS_TONE = { hardware: 'good', software: 'warn', none: 'bad' } as const;
+/** The probe's reasons as ICU selectors, which hold no hyphen. */
+const REASONS = {
+  'no-api': 'noApi',
+  'no-adapter': 'noAdapter',
+  'software-adapter': 'software',
+  limits: 'limits',
+  'device-failed': 'deviceFailed',
+} as const;
 
 interface RowProps {
   readonly name: string;
   /** A word on the value, before it. */
-  readonly detail?: string;
+  readonly detail?: string | undefined;
   readonly tone?: 'good' | 'warn' | 'bad' | 'quiet';
   /** Left out where the value is written through `valueRef`. */
   readonly children?: ReactNode;
@@ -38,9 +46,10 @@ function Row({ name, detail, tone, children, valueRef }: RowProps) {
   );
 }
 
-export function OverlayPanel({ setting, stats, kernels }: PerfOverlayProps) {
+export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps) {
   const { t, i18n } = useTranslation('perf-overlay');
   const { status } = useSyncExternalStore(kernels.store.subscribe, kernels.store.getState);
+  const { result: webgpu } = useSyncExternalStore(gpu.store.subscribe, gpu.store.getState);
   // Asked once while the panel is up: each question makes two WebGL contexts.
   const [graphics] = useState(readGraphicsFacts);
   const percentiles = useRef<HTMLSpanElement>(null);
@@ -138,8 +147,21 @@ export function OverlayPanel({ setting, stats, kernels }: PerfOverlayProps) {
         >
           {t('graphicsValue', { graphicsClass: graphics.class })}
         </Row>
-        <Row name={t('webgpu')} tone="quiet">
-          {t('webgpuValue')}
+        <Row
+          name={t('webgpu')}
+          detail={
+            webgpu === null
+              ? undefined
+              : webgpu.status === 'available'
+                ? webgpuName(webgpu)
+                : t('webgpuReason', { reason: REASONS[webgpu.reason] })
+          }
+          tone={webgpu?.status === 'available' ? 'good' : 'quiet'}
+        >
+          {t('webgpuValue', {
+            state:
+              webgpu === null ? 'pending' : webgpu.status === 'available' ? 'available' : 'off',
+          })}
         </Row>
         <Row
           name={t('kernels')}

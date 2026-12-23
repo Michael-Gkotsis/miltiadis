@@ -3,9 +3,10 @@
  *
  * @remarks
  * Owns: the public API of the `perf-overlay` slice: the panel of frame times, what the computer can
- * draw, the kernel self-test and the counters, while the setting shows it.
+ * draw, what WebGPU answered, the kernel self-test and the counters, while the setting shows it.
  * Does not own: the setting and its shortcut (`shared/config`, `app/`), the numbers
- * (`shared/perf`, fed by `app/map-host`) or the self-test (`shared/kernels`).
+ * (`shared/perf`, fed by `app/map-host`), the self-test (`shared/kernels`) or the WebGPU probe
+ * (`shared/gpu-probe`).
  * Runs in: Electron renderer. The panel is a chunk of its own, loaded when first shown; while it is
  * hidden it has no timer and no listener.
  */

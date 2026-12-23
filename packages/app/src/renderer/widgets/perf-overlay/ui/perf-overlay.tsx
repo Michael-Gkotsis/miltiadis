@@ -1,5 +1,6 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import type { OverlaySetting } from '@/shared/config/index.ts';
+import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
 import type { KernelCheck } from '@/shared/kernels/index.ts';
 import type { PerfStats } from '@/shared/perf/index.ts';
 
@@ -7,6 +8,7 @@ export interface PerfOverlayProps {
   readonly setting: OverlaySetting;
   readonly stats: PerfStats;
   readonly kernels: KernelCheck;
+  readonly gpu: GpuCheck;
 }
 
 const OverlayPanel = lazy(() =>

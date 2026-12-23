@@ -11,8 +11,8 @@
 
 /** What a spike page measured and decided. */
 export interface SpikePageResult {
-  /** `pass` when the page's criterion holds. */
-  readonly outcome: 'pass' | 'fail';
+  /** `pass` when the page's criterion holds; `fallback-taken` when the plan's fallback stands in. */
+  readonly outcome: 'pass' | 'fail' | 'fallback-taken';
   /** Numbers and facts by name. */
   readonly measured: Readonly<Record<string, number | boolean | string>>;
   /** A short note for the reader of the report. */

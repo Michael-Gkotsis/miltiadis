@@ -1,6 +1,7 @@
 import type { i18n as I18n } from 'i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { OverlaySetting } from '@/shared/config/index.ts';
+import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
 import type { KernelCheck } from '@/shared/kernels/index.ts';
 import type { PerfStats } from '@/shared/perf/index.ts';
 import type { Diagnostics } from '@/widgets/diagnostics-panel/index.ts';
@@ -21,11 +22,12 @@ interface AppProps {
   readonly overlay: OverlaySetting;
   readonly stats: PerfStats;
   readonly kernels: KernelCheck;
+  readonly gpu: GpuCheck;
   readonly onExportDiagnostics: () => void;
 }
 
 export function App(props: AppProps) {
-  const { host, i18n, api, report, diagnostics, overlay, stats, kernels } = props;
+  const { host, i18n, api, report, diagnostics, overlay, stats, kernels, gpu } = props;
   const { onExportDiagnostics } = props;
   return (
     <LocaleProvider i18n={i18n}>
@@ -38,6 +40,7 @@ export function App(props: AppProps) {
           diagnostics={diagnostics}
           overlay={overlay}
           kernels={kernels}
+          gpu={gpu}
         />
       </ErrorBoundary>
       <ErrorBoundary
@@ -45,7 +48,7 @@ export function App(props: AppProps) {
           overlay.set(false);
         }}
       >
-        <PerfOverlay setting={overlay} stats={stats} kernels={kernels} />
+        <PerfOverlay setting={overlay} stats={stats} kernels={kernels} gpu={gpu} />
       </ErrorBoundary>
       <ErrorBoundary onReload={host.retry}>
         <MapHost

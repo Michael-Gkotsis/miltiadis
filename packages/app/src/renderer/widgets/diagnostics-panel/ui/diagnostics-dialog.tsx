@@ -10,7 +10,7 @@ import { CROSS, EXPORT } from './glyphs.tsx';
 import { ProbeColumn } from './probe-column.tsx';
 
 export function DiagnosticsDialog(props: DiagnosticsPanelProps) {
-  const { diagnostics, api, overlay, kernels, map, isBlocked, onError, onFault } = props;
+  const { diagnostics, api, overlay, kernels, gpu, map, isBlocked, onError, onFault } = props;
   const { t } = useTranslation('diagnostics-panel');
   const { probe } = useSyncExternalStore(diagnostics.store.subscribe, diagnostics.store.getState);
   const { status } = useSyncExternalStore(kernels.store.subscribe, kernels.store.getState);
@@ -23,7 +23,7 @@ export function DiagnosticsDialog(props: DiagnosticsPanelProps) {
 
   const run = (mode: ProbeMode): void => {
     if (map === null) return;
-    startProbe(mode, { probe: api.probe, map, diagnostics, onError, onFault });
+    startProbe(mode, { probe: api.probe, map, gpu, diagnostics, onError, onFault });
   };
   const exportBundle = async (): Promise<void> => {
     setExported(null);

@@ -5,8 +5,9 @@
  * @remarks
  * Owns: the order of the steps, the workers each one starts and ends, cancelling, and handing the
  * window's part to main, which answers with the profile.
- * Does not own: the measurements in a worker (`../../../../workers/`), the profile, the marker of an
- * attempt or the power figures (main), or the state a person sees (`../model/`).
+ * Does not own: the measurements in a worker (`../../../../workers/`), the WebGPU probe of a start
+ * (`shared/gpu-probe`), the profile, the marker of an attempt or the power figures (main), or the state
+ * a person sees (`../model/`).
  * Runs in: Electron renderer. Loaded with the dialog, not with the shell.
  *
  * Cancel: before the sustained run everything stops and nothing is kept; during it the profile is
@@ -14,6 +15,7 @@
  */
 import { InvariantError, type HardwareProfile } from '@miltiadis/domain';
 import type { Api } from '@/shared/api/index.ts';
+import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
 import { readGraphicsFacts } from '@/shared/graphics/index.ts';
 import { ask, startProbeWorker, withProbeWorker, type OnFault } from '@/shared/kernels/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -23,13 +25,6 @@ import type { Diagnostics } from '../model/diagnostics-store.ts';
 import type { NotRun, ProbeMode, ProbeResults, ProbeStep } from '../model/probe-state.ts';
 import { framePercentiles, kneeOf, sustainedFigures } from './figures.ts';
 import { measureFrames } from './measure-frames.ts';
-
-/** The WebGPU entry until the GPU probe worker exists (M00-T24). */
-const WEBGPU_NOT_PROBED: HardwareProfile['webgpu'] = {
-  status: 'unavailable',
-  reason: 'no-api',
-  detail: 'not probed before M00-T24',
-};
 
 /** The most workers of the scaling curve (M0 plan 5.2). */
 const MAX_SCALING_WORKERS = 8;
@@ -49,6 +44,7 @@ const SINGLE_WINDOWS = 6;
 export interface ProbeDeps {
   readonly probe: Api['probe'];
   readonly map: Pick<MapAdapter, 'panBy'>;
+  readonly gpu: Pick<GpuCheck, 'ensure'>;
   readonly diagnostics: Pick<Diagnostics, 'nextRun' | 'send'>;
   readonly onError: (source: string, error: unknown) => void;
   readonly onFault: OnFault;
@@ -165,9 +161,11 @@ async function graphics({
 }: Run): Promise<Pick<RendererProbePart, 'graphics' | 'webgpu' | 'frame'>> {
   step('graphics');
   const facts = readGraphicsFacts();
+  // The answer of this start: there as a rule, and asked for now when the idle time has not come yet.
+  const webgpu = await deps.gpu.ensure();
   const frame = framePercentiles(await measureFrames(deps.map, stop));
   measured({ graphics: facts.class });
-  return { graphics: facts, webgpu: WEBGPU_NOT_PROBED, frame };
+  return { graphics: facts, webgpu, frame };
 }
 
 async function loops({

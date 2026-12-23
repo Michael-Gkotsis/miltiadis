@@ -10,13 +10,15 @@
  * SECURITY: an error is reported by its class name, code and place only (`errorFacts`). Its message
  * can hold a path or content.
  */
-import { errorFacts, type ErrorFacts } from '@miltiadis/domain';
+import { errorFacts, type ErrorFacts, type HardwareProfile } from '@miltiadis/domain';
 import type { Api } from '@/shared/api/index.ts';
 import type { GraphicsClass } from '@/shared/graphics/index.ts';
 
 /** What the renderer reports. */
 export interface Report {
   readonly graphicsChecked: (graphicsClass: GraphicsClass, renderer: string) => void;
+  /** Only the status and the reason are logged, not the adapter's names. */
+  readonly gpuProbed: (result: HardwareProfile['webgpu']) => void;
   /** `blocked` is the URL or keyword the policy refused; only its scheme is sent. */
   readonly policyViolation: (directive: string, blocked: string) => void;
   readonly error: (source: string, error: unknown) => void;
@@ -45,6 +47,14 @@ export function createReport(diagnostics: Api['diagnostics']): Report {
         event: 'graphics.checked',
         // A record holds no path separator; some adapter names have one.
         data: { graphicsClass, renderer: renderer.replace(/[\\/]/g, ' ').slice(0, MAX_TEXT) },
+      });
+    },
+    gpuProbed(result) {
+      const { status } = result;
+      void diagnostics.log({
+        level: 'info',
+        event: 'gpu.probed',
+        data: status === 'available' ? { status } : { status, reason: result.reason },
       });
     },
     policyViolation(directive, blocked) {

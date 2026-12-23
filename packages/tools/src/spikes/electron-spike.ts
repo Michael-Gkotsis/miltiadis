@@ -53,6 +53,7 @@ export const ELECTRON_SPIKES = [
   'S-10',
   'S-11',
   'S-12',
+  'S-14',
   'S-17',
 ] as const;
 
@@ -74,6 +75,8 @@ const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
     'MapLibre, React, React Aria and Zod under the strict policy: no violation, dialog and popover focus, targets of 44 px',
   'S-12':
     'node:sqlite (DB-13): the six points in main, a database thread, the utility process and a thread inside it',
+  'S-14':
+    "WebGPU probe: a valid GpuProbe from the product's worker; a software adapter is unavailable",
   'S-17':
     'Packaging: all nine fuses set, confirmed by read-back; kernels.wasm read from app.asar with no temporary extraction',
 };
@@ -82,7 +85,7 @@ const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
 interface SpikeOutput {
   readonly id: string;
   readonly page: {
-    readonly outcome: 'pass' | 'fail';
+    readonly outcome: 'pass' | 'fail' | 'fallback-taken';
     readonly measured: Readonly<Record<string, number | boolean | string>>;
     readonly note: string;
   } | null;
@@ -212,7 +215,7 @@ export async function runElectronSpike(
         : {
             id,
             title: TITLES[id],
-            outcome: page?.outcome === 'pass' && wrongFuses.length === 0 ? 'pass' : 'fail',
+            outcome: wrongFuses.length === 0 ? (page?.outcome ?? 'fail') : 'fail',
             measured: {
               ...(page?.measured ?? {}),
               ...output.extra,

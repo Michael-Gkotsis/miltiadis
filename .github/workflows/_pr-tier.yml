@@ -4,7 +4,7 @@
 # jobs. Each system builds once and fans out by artefact; later tasks add their jobs here in the
 # same commit as the code they check:
 #   unit-linux       T07 onward   `pnpm check --group unit`: `pnpm kernels:build --check` (T11), then Vitest on Linux
-#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-15, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
+#   build-linux      T13 onward   the package in two flavours, the AppImage, fuse check, smoke start and spikes S-01 to S-06, S-08 to S-12, S-14, S-15, S-17; the AppImage and the folders are uploaded on every run (owner rule, 11 Dec 2026)
 #   e2e-linux        T18 onward   every journey by mouse and the @touch ones by touch, on the folders that build-linux uploaded
 #   release-linux    T15 onward   fuse check, smoke, offline test, goldens on the utility process
 #   build-windows    T13 onward   the same build and spikes on Windows, then every journey by mouse (no upload yet)
@@ -181,6 +181,8 @@ jobs:
         run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
+      - name: Spike S-14
+        run: pnpm spike S-14
       - name: Spike S-15
         run: pnpm spike S-15
       - name: Spike S-17
@@ -347,6 +349,8 @@ jobs:
         run: pnpm spike S-11
       - name: Spike S-12
         run: pnpm spike S-12
+      - name: Spike S-14
+        run: pnpm spike S-14
       - name: Spike S-15
         run: pnpm spike S-15
       - name: Spike S-17

@@ -379,7 +379,10 @@ function measurements(profile: HardwareProfile): string {
     ],
     [
       'WebGPU',
-      webgpu.status === 'available' ? webgpu.description : `unavailable: ${webgpu.reason}`,
+      // A browser may leave the description empty.
+      webgpu.status === 'available'
+        ? webgpu.description || `available: ${webgpu.vendor} ${webgpu.architecture}`.trim()
+        : `unavailable: ${webgpu.reason}`,
     ],
     [
       'Cross-origin isolation',
