@@ -192,8 +192,14 @@
         "M01-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Fixture pack packages/app/e2e/fixtures/packs/fixture-tiny.tpack, content hash begins 32ea6ab8; two builds with GDAL 3.13.4 gave the same bytes",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). geotiff was not needed: GDAL writes raw floats. The first golden file of the repository; pnpm golden:update writes it. fixtures:check does not notice an unlisted extra file under packages/app/e2e"
+      ]
     },
     {
       "id": "M01-T12",
@@ -258,8 +264,14 @@
         "M01-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Mouse journeys 3 passed, touch 3 passed, bench journeys 2 passed (in the task's worktree)",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Sonnet 5.6. The entry chunk is 449,198 of 450,000 bytes: later renderer tasks go to lazy chunks. The bottom-left card moves to the layers panel with T14. Greek text exists for this dialog only"
+      ]
     },
     {
       "id": "M01-T17",
@@ -415,8 +427,15 @@
         "M01-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "crs-reference.v1.csv: 469 rows from PROJ agree within 0.01 mm",
+        "ci/second-node.sh on 59d469f: 12 tests passed on Node 26.15.1",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Opus 5.6 (claude-opus-5-6). ED50 by EPSG:1133 (10 m), GGRS87 by EPSG:1272 (1 m). The ED50 square letters equal those of WGS 84 by GEOTRANS; not compared with a printed Greek sheet"
+      ]
     },
     {
       "id": "M01-T30",
