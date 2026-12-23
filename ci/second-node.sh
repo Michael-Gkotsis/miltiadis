@@ -6,7 +6,7 @@
 # Usage: bash ci/second-node.sh      after `pnpm install` and `pnpm kernels:build`; Linux, or Git Bash on Windows
 #
 # The version is in ci/second-node-version; the download is checked against ci/node-checksums.txt and kept
-# in a temporary folder. The application and every other step run on .node-version.
+# in a temporary folder. On Linux, Node 26 needs the system package libatomic1. The application and every other step run on .node-version.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail() { echo "second-node: $*" >&2; exit 1; }
@@ -27,7 +27,8 @@ curl --fail --silent --show-error --location --output "$folder/$name" "https://n
 have="$(sha256sum "$folder/$name" | awk '{ print $1 }')"
 [ "$have" = "$sum" ] || fail "checksum mismatch for $name: expected $sum, got $have"
 case "$name" in
-  *.zip) unzip -q "$folder/$name" "$binary" -d "$folder" ;;
+  # Git Bash has no unzip; the tar of Windows itself reads a zip archive.
+  *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$folder/$name")" -C "$(cygpath -w "$folder")" "$binary" ;;
   *) tar -xJf "$folder/$name" -C "$folder" "$binary" ;;
 esac
 
