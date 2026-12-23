@@ -38,6 +38,7 @@ import { openArtefact } from '../release/artefact.ts';
 import { packagedManifest } from '../release/check-fuses.ts';
 import { startOnce } from '../release/smoke.ts';
 import { writeSpikeRecord } from '../spikes/electron-spike.ts';
+import type { SpikeRecord } from '../spikes/s08.ts';
 import { scanNetLog, traceNetLog } from './netlog-scan.ts';
 
 /** How long the watched session runs after `READY`. */
@@ -309,32 +310,31 @@ export async function runZeroRequest(
     }
 
     if (netns || windows) {
-      const file = writeSpikeRecord(
-        root,
-        {
-          id: 'S-18',
-          title:
-            'Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)',
-          outcome: problems.length === 0 ? 'pass' : 'fail',
-          measured: {
-            sessionSeconds: SESSION_MS / 1000,
-            netLogEvents: log.events,
-            netLogFindings: log.findings.length,
-            blockedRecords: blocked.records,
-            controlRecorded: recorded,
-            controlLetOut: left.length,
-            ...(inside === undefined ? {} : { namespaceReady: inside.problems.length === 0 }),
-            ...(audited === undefined
-              ? {}
-              : { auditBlocked: audited.blocked, auditControlEvents: audited.control }),
-          },
-          note: (problems.length === 0
-            ? "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
-            : problems.join('; ')
-          ).slice(0, 400),
+      const record: SpikeRecord = {
+        id: 'S-18',
+        title:
+          'Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)',
+        outcome: problems.length === 0 ? 'pass' : 'fail',
+        measured: {
+          sessionSeconds: SESSION_MS / 1000,
+          netLogEvents: log.events,
+          netLogFindings: log.findings.length,
+          blockedRecords: blocked.records,
+          controlRecorded: recorded,
+          controlLetOut: left.length,
+          ...(inside === undefined ? {} : { namespaceReady: inside.problems.length === 0 }),
+          ...(audited === undefined
+            ? {}
+            : { auditBlocked: audited.blocked, auditControlEvents: audited.control }),
         },
-        {},
-      );
+        note: (problems.length === 0
+          ? "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
+          : problems.join('; ')
+        ).slice(0, 400),
+      };
+      const file = writeSpikeRecord(root, record, {});
+      // Printed as every spike is, so that a CI log holds the record.
+      output.push(JSON.stringify(record, null, 2));
       output.push(`offline: S-18 record merged into ${file}`);
     } else {
       output.push('offline: no S-18 record: without --netns the third layer did not run');

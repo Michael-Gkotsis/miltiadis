@@ -103,6 +103,13 @@ export function scanNetLog(text: string): NetLogScan {
       .filter((event) => names.get(event.type) === 'UDP_BYTES_SENT')
       .map((event) => event.source?.id),
   );
+  // The layer above a UDP socket logs the same connect as SOCKET_CONNECT; the socket's own event
+  // decides, so an address that has one is not reported twice.
+  const udpConnects = new Set(
+    events
+      .filter((event) => names.get(event.type) === 'UDP_CONNECT')
+      .map((event) => event.params?.['address']),
+  );
   const findings = new Set<string>();
   const hosts = new Set<string>();
   let resolution: string | undefined;
@@ -121,6 +128,7 @@ export function scanNetLog(text: string): NetLogScan {
     // The address of this one is the local end.
     if (name !== 'UDP_LOCAL_ADDRESS') {
       for (const address of REMOTE_PARAMS.flatMap((key) => params[key] ?? [])) {
+        if (name === 'SOCKET_CONNECT' && udpConnects.has(address)) continue;
         if (typeof address === 'string' && !isLoopback(address)) {
           const silent = name === 'UDP_CONNECT' && !senders.has(event.source?.id);
           findings.add(

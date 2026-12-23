@@ -9,7 +9,13 @@ import { expect, test } from 'vitest';
 import { RELIED_EVENTS, scanNetLog } from './netlog-scan.ts';
 
 /** Types of events, numbered as the log itself says; `extra` are ones the scan does not rely on. */
-const NAMES = [...RELIED_EVENTS, 'DNS_CONFIG_CHANGED', 'COOKIE_STORE_ALIVE', 'REQUEST_ALIVE'];
+const NAMES = [
+  ...RELIED_EVENTS,
+  'DNS_CONFIG_CHANGED',
+  'COOKIE_STORE_ALIVE',
+  'REQUEST_ALIVE',
+  'SOCKET_CONNECT',
+];
 
 type Event = readonly [type: string, params?: Readonly<Record<string, unknown>>, source?: string];
 
@@ -63,12 +69,15 @@ test(
 
     // Both are findings; only a socket that sent something may say so.
     const connect: Event = ['UDP_CONNECT', { address: '[2001:db8::1]:443' }];
-    expect(scanNetLog(log([connect])).findings).toEqual([
+    // The layer above the socket logs the same connect; without the socket's own event it counts.
+    const layer: Event = ['SOCKET_CONNECT', { address: '[2001:db8::1]:443', net_error: -109 }];
+    expect(scanNetLog(log([layer])).findings).toHaveLength(1);
+    expect(scanNetLog(log([connect, layer])).findings).toEqual([
       'a UDP socket to [2001:db8::1]:443, nothing sent',
     ]);
-    expect(scanNetLog(log([connect, ['UDP_BYTES_SENT', { byte_count: 20 }]])).findings).toEqual([
-      'a socket to [2001:db8::1]:443 (UDP_CONNECT)',
-    ]);
+    expect(
+      scanNetLog(log([connect, layer, ['UDP_BYTES_SENT', { byte_count: 20 }]])).findings,
+    ).toEqual(['a socket to [2001:db8::1]:443 (UDP_CONNECT)']);
 
     // A log that cannot be read in full, or whose names have changed, must not pass.
     const whole = log(QUIET);
