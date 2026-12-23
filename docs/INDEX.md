@@ -96,6 +96,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 - [How the det-math vector files are made](../packages/tools/src/geo-data/gen-det-math-vectors.md): The files packages/domain/fixtures/det-math/<function>.vec hold inputs and correctly rounded outputs of the float functions of @miltiadis/domain/det-math (M1 plan 3.9, 4.1,...
 - [How the geodesy reference files are made](../packages/tools/src/geo-data/gen-geo-reference.md): The files packages/domain/fixtures/geo/<name>-reference.v1.csv hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the geo modules...
+- [Terrain pack builder](../packages/tools/src/pack/README.md): Builds a .tpack folder from elevation rasters, vector data and optional imagery, with a GDAL of 3.8 or newer: the pinned one of ci/gdal.sh, or a planner's own.
 
 ## Plans
 

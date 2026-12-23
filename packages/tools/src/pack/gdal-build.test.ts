@@ -11,6 +11,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
+import { buildPack } from './pipeline.ts';
 import { basemap } from './steps/basemap.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm } from './steps/dem-utm.ts';
@@ -86,6 +87,25 @@ function writeInputs(folder: string): void {
   );
 }
 
+/** A grey ramp of 8 m pixels in UTM zone 34 over the middle of the frame, as an ENVI raster. */
+function writeImagery(folder: string): void {
+  const side = 100;
+  const pixels = Uint8Array.from({ length: 3 * side * side }, (_, i) => i % 251);
+  writeFileSync(join(folder, 'imagery.bin'), pixels);
+  const header = [
+    'ENVI',
+    `samples = ${String(side)}`,
+    `lines = ${String(side)}`,
+    'bands = 3',
+    'data type = 1',
+    'interleave = bsq',
+    'byte order = 0',
+    'map info = {UTM, 1, 1, 763250, 4210800, 8, 8, 34, North, WGS-84}',
+    '',
+  ];
+  writeFileSync(join(folder, 'imagery.hdr'), header.join('\n'));
+}
+
 async function describe(path: string) {
   const source = await NodeFileSource.open(path);
   onTestFinished(() => source.close());
@@ -147,5 +167,65 @@ test(
     const contourArchive = await describe(lines);
     expect(contourArchive.layers).toEqual(['contour_100', 'contour_25', 'contour_5']);
     expect([contourArchive.header.minZoom, contourArchive.header.maxZoom]).toEqual([11, 15]);
+  },
+);
+
+test(
+  'a hole in the elevation is filled for display only, and imagery is cut and packed in tile order',
+  // Slow: it builds a whole pack with a real GDAL.
+  { tags: ['format', 'slow'], timeout: 120_000 },
+  async (context) => {
+    const binDir = gdalBin();
+    context.skip(binDir === undefined, 'no GDAL: run `bash ci/gdal.sh install`');
+    const folder = mkdtempSync(join(tmpdir(), 'gdal-holes-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    writeInputs(folder);
+    writeImagery(folder);
+    // A block of cells without data inside the frame.
+    const dem = readFileSync(join(folder, 'dem.asc'), 'utf8').split('\n');
+    const [rows, header] = [dem.slice(5), [...dem.slice(0, 5), 'NODATA_value -9999']];
+    for (let row = 90; row < 110; row += 1) {
+      const cells = (rows[row] ?? '').split(' ');
+      rows[row] = cells.map((cell, i) => (i >= 90 && i < 110 ? '-9999' : cell)).join(' ');
+    }
+    writeFileSync(join(folder, 'dem.asc'), [...header, ...rows].join('\n'));
+    const written = aBuildConfig();
+    const source = { title: 'Ramp', licence: 'CC0-1.0', attribution: 'Synthetic data' };
+    const config = parsePackBuildConfig(
+      JSON.stringify({
+        ...written,
+        extent: { minLon: 23.996, minLat: 37.998, maxLon: 24.004, maxLat: 38.004 },
+        elevation: [{ ...written.elevation[0], path: 'dem.asc' }],
+        imagery: { ...source, path: 'imagery.bin', format: 'png' },
+      }),
+      folder,
+    );
+    if (!config.ok) throw config.error;
+    const runner = createProcessRunner({ binDir: binDir ?? '', env: process.env });
+    const out = join(folder, 'pack');
+    const built = await buildPack(config.value, {
+      runner,
+      workDir: join(folder, 'work'),
+      outDir: out,
+    });
+    // A build ends with `verify`, which has read every tile of every archive back.
+    if (!built.ok) throw built.error;
+
+    const [, , heights, pictures] = built.value.manifest.layers;
+    expect([heights?.key, heights?.noDataFilled]).toEqual(['elevation', true]);
+    expect(pictures).toMatchObject({
+      key: 'imagery',
+      encoding: 'png',
+      tileSizePx: 256,
+      sourceCellMm: 8000,
+      // 8 m pixels of the source: at zoom 14 a pixel would be 7.5 m, finer than it.
+      minZoom: 8,
+      maxZoom: 13,
+    });
+    // The working raster, which M2 reads numbers from, keeps its hole.
+    const info = await runner.run('gdalinfo', ['-json', '-stats', built.value.dem.path]);
+    expect(info.ok && info.value.stdout).toMatch(/"STATISTICS_VALID_PERCENT":"(?!100")/);
   },
 );

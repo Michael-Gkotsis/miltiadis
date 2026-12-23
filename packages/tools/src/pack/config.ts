@@ -129,7 +129,19 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
       return invalid(`vector.layers.${name}.sql`, 'ORDER BY is required');
     }
   }
+  const step = config.demStepInv;
+  // The elevation encoding has 256 steps in a metre, so only a power of two keeps a height a whole step.
+  if (step > 256 || !Number.isInteger(Math.log2(step))) {
+    return invalid('demStepInv', 'a power of two from 1 to 256');
+  }
   const paths = [...elevation, vector, ...(imagery === null ? [] : [imagery])];
+  const notices = new Set(paths.map((input) => input.attribution));
+  if ([...notices].join('; ').length > 400) {
+    return invalid(
+      'attribution',
+      'the notices of all sources together take at most 400 characters',
+    );
+  }
   const virtual = paths.find((input) => /^[\\/]+vsi/i.test(input.path));
   return virtual === undefined ? undefined : invalid('path', 'a /vsi path is not a file');
 }

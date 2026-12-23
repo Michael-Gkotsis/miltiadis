@@ -23,6 +23,7 @@ test(
 
     const { elevation, vector } = good;
     const road = (sql: string) => ({ ...vector, layers: { road: { sql, minZoom: 8 } } });
+    const long = [{ ...elevation[0], attribution: 'y'.repeat(120) }];
     const refused: [string, string, unknown][] = [
       [
         'two vertical datums',
@@ -42,6 +43,12 @@ test(
       ],
       ['an empty extent', 'extent', { ...good, extent: { ...good.extent, maxLon: 23 } }],
       ['an unknown key', '(file)', { ...good, output: '/tmp' }],
+      ['a step the encoding cannot hold', 'demStepInv', { ...good, demStepInv: 100 }],
+      [
+        'notices too long for a manifest',
+        'attribution',
+        { ...good, vector: { ...vector, attribution: 'x'.repeat(290) }, elevation: long },
+      ],
     ];
     for (const [name, field, json] of refused) {
       const result = parse(json);

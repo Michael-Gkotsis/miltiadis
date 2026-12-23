@@ -1,10 +1,14 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { tileIdFromZxy } from '@miltiadis/domain/pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
+import { PmtilesWriter } from '../pmtiles/writer.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { RecordedRunner, type GdalCall } from './gdal/recorded-runner.ts';
 import { buildPack } from './pipeline.ts';
+import { validate } from './steps/validate.ts';
 import { aBuildConfig } from './testing.ts';
 
 /** A configuration in a folder of its own, with stand-ins for its inputs. */
@@ -41,14 +45,47 @@ const RECORDED = {
   }),
   vector: { layers: [{ name: 'osm', geometryFields: [{ coordinateSystem: { wkt: WGS84 } }] }] },
   counts: { layers: [{ featureCount: 4 }, { featureCount: 11 }, { featureCount: 60 }] },
+  stats: { bands: [{ metadata: { '': { STATISTICS_VALID_PERCENT: '100' } } }] },
 };
 
-function recorded(change: Partial<typeof RECORDED> & { wkt?: string } = {}) {
+/** A vector archive of one tile, for the call that would have GDAL write one. */
+async function standIn(): Promise<string> {
+  const folder = mkdtempSync(join(tmpdir(), 'standin-'));
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const path = join(folder, 'vector.pmtiles');
+  const writer = new PmtilesWriter(path, {
+    tileType: 'mvt',
+    tileCompression: 'gzip',
+    bounds: { minLonE7: 0, minLatE7: 0, maxLonE7: 1, maxLatE7: 1 },
+    center: { lonE7: 0, latE7: 0, zoom: 8 },
+    metadata: { vector_layers: [{ id: 'road' }] },
+  });
+  writer.add(tileIdFromZxy(8, 0, 0), gzipSync('tile'));
+  await writer.finish();
+  return path;
+}
+
+/** The raster that `gdalwarp ... -ts <columns> <rows> ... <out>` would write, all at 0 m. */
+function writeRaster(args: readonly string[]): void {
+  const size = args.indexOf('-ts');
+  const bytes = Number(args[size + 1]) * Number(args[size + 2]) * 4;
+  writeFileSync(args.at(-1) ?? '', new Uint8Array(bytes));
+}
+
+function recorded(change: Partial<typeof RECORDED> & { wkt?: string } = {}, archive = '') {
   const output = { ...RECORDED, wkt: 'PROJCRS["WGS 84 / UTM zone 34N"]', ...change };
   return new RecordedRunner(({ program, args }: GdalCall) => {
     const last = args.at(-1) ?? '';
     if (args[0] === '--version') return output.version;
     if (args[0] === '--build') return output.build;
+    if (args.includes('-stats')) return JSON.stringify(output.stats);
+    if (args.includes('ENVI')) writeRaster(args);
+    if (args[1] === 'PMTiles') {
+      mkdirSync(join(args[2] ?? '', '..'), { recursive: true });
+      copyFileSync(archive, args[2] ?? '');
+    }
     if (program === 'gdalinfo') return JSON.stringify(output.raster(last, output.wkt));
     if (program === 'ogrinfo') {
       return JSON.stringify(last.endsWith('.gpkg') ? output.counts : output.vector);
@@ -59,25 +96,18 @@ function recorded(change: Partial<typeof RECORDED> & { wkt?: string } = {}) {
 
 test(
   'the steps give GDAL the same command lines and the same inputs hash wherever the inputs lie',
-  // Slow: it writes and hashes files in three folders.
-  { tags: ['determinism', 'slow'] },
+  // Slow: it builds a pack, with its elevation tiles, and hashes files in three folders.
+  { tags: ['determinism', 'slow'], timeout: 60_000 },
   async () => {
-    const build = async (elevation?: string) => {
-      const { folder, config } = project(elevation);
-      const runner = recorded();
-      const context = {
-        runner,
-        workDir: join(folder, 'w'),
-        outDir: join(folder, 'o'),
-      };
-      const built = await buildPack(config, context);
-      if (!built.ok) throw built.error;
-      const calls = runner.calls.map(({ program, args }) =>
-        [program, ...args].join(' ').replaceAll(folder, '.').replaceAll('\\', '/'),
-      );
-      return { calls, built: built.value };
-    };
-    const first = await build();
+    const { folder, config } = project();
+    const runner = recorded({}, await standIn());
+    const context = { runner, workDir: join(folder, 'w'), outDir: join(folder, 'o') };
+    const built = await buildPack(config, context);
+    if (!built.ok) throw built.error;
+    const calls = runner.calls.map(({ program, args }) =>
+      [program, ...args].join(' ').replaceAll(folder, '.').replaceAll('\\', '/'),
+    );
+    const first = { calls, built: built.value };
     const [minLon, minLat, maxLon, maxLat] = [
       first.built.framing.extentE7.minLonE7,
       first.built.framing.extentE7.minLatE7,
@@ -92,6 +122,21 @@ test(
     const layer = (name: string, minzoom: number) =>
       `"${name}":{"minzoom":${String(minzoom)},"maxzoom":15}`;
 
+    // The box of the pack is under one tile wide up to zoom 13 and two tiles at zoom 14.
+    const zooms = first.calls.filter((call) => call.includes(' -of ENVI '));
+    expect(zooms.map((call) => /z(\d+)\.bin$/.exec(call)?.[1])).toEqual([
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+    ]);
+    expect(zooms.at(-1)).toMatch(
+      /^gdalwarp -q -overwrite -t_srs EPSG:3857 -te [\d. ]+ -ts \d+ \d+ -r bilinear -ot Float32 -dstnodata -9999 -of ENVI \.\/w\/dem_utm\.tif \.\/w\/elevation\/z14\.bin$/,
+    );
+    expect(zooms[0]).toContain(' -r average ');
     expect(first.calls).toEqual([
       'gdalinfo --version',
       'gdalinfo --build',
@@ -123,13 +168,32 @@ test(
         ' -dsco MINZOOM=8 -dsco MAXZOOM=15 -dsco CONF={' +
         `${layer('road', 9)},${layer('water', 8)},${layer('boundary', 8)}}` +
         ` -dsco ${most}`,
+      'gdalinfo -json -stats ./w/dem_utm.tif',
+      ...zooms,
     ]);
-    expect(first.built.validated.versions).toEqual({ gdal: '3.13.4', proj: '9.9.1' });
+    const { manifest } = first.built;
+    expect(manifest.builder).toEqual({ version: '1', gdal: '3.13.4', proj: '9.9.1' });
+    expect(manifest.layers.map((made) => [made.key, made.maxZoom, made.sourceCellMm])).toEqual([
+      ['basemap', 8, null],
+      ['contours', 8, null],
+      ['elevation', 14, first.built.validated.finestCellMm],
+    ]);
+    expect(manifest.sources.map((made) => made.id)).toEqual(['elevation-1', 'vector']);
+    expect(manifest.sources.map((made) => made.fileSha256)).toEqual(
+      first.built.validated.fileSha256,
+    );
+    // WMM2025 near 24 E 38 N at the end of 2026: between 5 and 6 degrees east, growing.
+    expect(manifest.magnetic.declinationMicroDeg).toBeGreaterThan(5_000_000);
+    expect(manifest.magnetic.declinationMicroDeg).toBeLessThan(6_000_000);
+    expect(manifest.magnetic.annualChangeMicroDeg).toBeGreaterThan(0);
 
-    const moved = await build();
-    const changed = await build('other heights');
-    expect(moved.built.validated.inputsHash).toBe(first.built.validated.inputsHash);
-    expect(changed.built.validated.inputsHash).not.toBe(first.built.validated.inputsHash);
+    const inputsHashOf = async (elevation?: string): Promise<string> => {
+      const validated = await validate(project(elevation).config, recorded());
+      if (!validated.ok) throw validated.error;
+      return validated.value.inputsHash;
+    };
+    expect(await inputsHashOf()).toBe(first.built.validated.inputsHash);
+    expect(await inputsHashOf('other heights')).not.toBe(first.built.validated.inputsHash);
   },
 );
 
@@ -151,5 +215,11 @@ test(
     );
     rmSync(join(folder, 'osm.geojson'));
     expect(await stops(recorded())).toBe('pack.input-invalid: osm.geojson: no such file');
+    // A build never writes over a pack.
+    mkdirSync(join(folder, 'o'));
+    writeFileSync(join(folder, 'o', 'manifest.json'), '{}');
+    expect(await stops(recorded())).toBe(
+      'pack.output-exists: the folder already holds a pack: name a new folder',
+    );
   },
 );

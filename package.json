@@ -18,6 +18,7 @@
     "dev": "pnpm --filter @miltiadis/app dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "golden:update": "node packages/tools/src/cli.ts golden:update",
     "kernels:build": "node packages/tools/src/cli.ts kernels:build",
     "package": "node packages/tools/src/cli.ts package",
     "package:e2e": "node packages/tools/src/cli.ts package --flavour e2e",

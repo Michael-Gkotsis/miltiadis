@@ -41,6 +41,8 @@ export interface Validated {
   readonly versions: GdalVersions;
   /** The smallest cell among the elevation inputs, in millimetres. */
   readonly finestCellMm: number;
+  /** The cell of the imagery, in millimetres; null without imagery. */
+  readonly imageryCellMm: number | null;
   /** Whether every layer of the vector input is WGS 84 longitude and latitude. */
   readonly isVectorLonLat: boolean;
   /** SHA-256 of the first file of each input: elevation in order, then vector, then imagery. */
@@ -55,6 +57,8 @@ const RasterInfo = z.object({
   files: z.array(z.string()),
   size: Point,
   coordinateSystem: z.optional(z.object({ wkt: z.string() })),
+  // UNITS: of the raster's own system: [x, xPerColumn, xPerRow, y, yPerColumn, yPerRow].
+  geoTransform: z.optional(z.array(z.number())),
   // UNITS: WGS 84 [longitude, latitude] of the upper left, lower left, lower right, upper right corner.
   wgs84Extent: z.optional(z.object({ coordinates: z.tuple([z.array(Point)]) })),
   bands: z.array(z.object({})),
@@ -100,9 +104,19 @@ async function info<T extends z.ZodMiniType>(
   return parsed.success ? ok(parsed.data) : invalid(path, `${program} could not describe it`);
 }
 
+/** The axis unit of a projected system in metres, as `gdalinfo` writes its WKT. */
+const METRE_AXES = /^PROJCRS\[[^]*\bCS\[Cartesian[^]*LENGTHUNIT\["metre",1\b/;
+
+/** The cell of a raster in a system counted in metres, or undefined for another system. */
+function gridCellMetres(wkt: string, transform: number[] | undefined): number | undefined {
+  if (transform === undefined || !METRE_AXES.test(wkt)) return undefined;
+  const [, xc = 0, xr = 0, , yc = 0, yr = 0] = transform;
+  return Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr));
+}
+
 /**
  * The cell of a placed raster in metres: the shorter of its two, from the corners on a sphere. It is
- * within 1 % of the true cell, and only picks the working cell and the display zoom.
+ * within 1 % of the true cell, which is what a raster in degrees or in feet gets.
  */
 function cellMetres(corners: readonly (readonly [number, number])[], size: [number, number]) {
   const [upperLeft, lowerLeft, , upperRight] = corners;
@@ -137,7 +151,7 @@ async function checkRaster(
 ): Promise<Result<{ files: string[]; bands: number; cellM: number }, PackError>> {
   const raster = await info(runner, 'gdalinfo', path, RasterInfo);
   if (!raster.ok) return raster;
-  const { coordinateSystem, wgs84Extent, size, bands, files } = raster.value;
+  const { coordinateSystem, geoTransform, wgs84Extent, size, bands, files } = raster.value;
   if (!coordinateSystem?.wkt || wgs84Extent === undefined) {
     return invalid(path, 'the raster names no coordinate reference system');
   }
@@ -146,7 +160,9 @@ async function checkRaster(
   return ok({
     files: [path, ...beside],
     bands: bands.length,
-    cellM: cellMetres(wgs84Extent.coordinates[0], size),
+    cellM:
+      gridCellMetres(coordinateSystem.wkt, geoTransform) ??
+      cellMetres(wgs84Extent.coordinates[0], size),
   });
 }
 
@@ -179,10 +195,12 @@ export async function validate(
   }
   files.push(vectorFiles(config.vector.path));
 
+  let imageryCellMm: number | null = null;
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
     files.push(raster.value.files);
+    imageryCellMm = Math.max(1, Math.round(raster.value.cellM * 1000));
   }
 
   const hashes: string[][] = [];
@@ -208,7 +226,8 @@ export async function validate(
 
   return ok({
     versions: versions.value,
-    finestCellMm: Math.round(Math.min(...cells) * 1000),
+    finestCellMm: Math.max(1, Math.round(Math.min(...cells) * 1000)),
+    imageryCellMm,
     isVectorLonLat: systems.every(
       (wkt) => wkt?.startsWith('GEOGCRS[') === true && /ID\["EPSG",4326\]\]\s*$/.test(wkt),
     ),

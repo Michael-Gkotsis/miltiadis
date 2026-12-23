@@ -16,6 +16,7 @@
 *.sqlite binary
 *.bin binary
 *.vec binary
+*.pmtiles binary
 *.zip binary
 *.gz binary
 *.xz binary

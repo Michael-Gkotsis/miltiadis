@@ -1,0 +1,50 @@
+{
+  "baseline": {
+    "distanceM": 1000,
+    "from": "alpha",
+    "to": "bravo",
+    "trueBearingDeg": 90
+  },
+  "frame": {
+    "heightM": 4096,
+    "hemisphere": "N",
+    "originEastingM": 761344,
+    "originNorthingM": 4208128,
+    "utmZone": 34,
+    "widthM": 4096
+  },
+  "landmarks": [
+    {
+      "id": "alpha",
+      "latDeg": 38.00165228,
+      "lonDeg": 23.99349318,
+      "mgrs": "34SGH6284310228",
+      "nameEl": "Ορόσημο Άλφα",
+      "nameEn": "Landmark Alpha"
+    },
+    {
+      "id": "bravo",
+      "latDeg": 38.00165173,
+      "lonDeg": 24.00487875,
+      "mgrs": "35SKC3701310232",
+      "nameEl": "Ορόσημο Βήτα",
+      "nameEn": "Landmark Bravo"
+    },
+    {
+      "id": "gamma",
+      "latDeg": 38.00014126,
+      "lonDeg": 24.01734245,
+      "mgrs": "35SKC3810210029",
+      "nameEl": "Ορόσημο Γάμμα",
+      "nameEn": "Landmark Gamma"
+    },
+    {
+      "id": "delta",
+      "latDeg": 37.98812244,
+      "lonDeg": 23.99408128,
+      "mgrs": "34SGH6294408728",
+      "nameEl": "Ορόσημο Δέλτα",
+      "nameEn": "Landmark Delta"
+    }
+  ]
+}

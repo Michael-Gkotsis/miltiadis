@@ -124,6 +124,9 @@ const geoReferenceText = (): Record<string, string> =>
 /** The published test values of the World Magnetic Model (M1 plan 3.9). */
 const WMM_TEST_VALUES = 'packages/domain/fixtures/geo/wmm2025-test-values.csv';
 
+/** The committed fixture terrain pack, which the builder's tests and the application's read (M1 plan 10). */
+const FIXTURE_PACKS = 'packages/app/e2e/fixtures/packs';
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -156,6 +159,7 @@ export default defineConfig({
       `${VECTORS}/**`,
       `${DET_MATH_VECTORS}/**`,
       `${GEO_REFERENCES}/**`,
+      `${FIXTURE_PACKS}/**`,
       KERNELS_WASM,
     ],
     projects: [

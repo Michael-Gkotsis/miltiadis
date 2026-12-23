@@ -9,7 +9,7 @@
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
  * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
- * `geo:gen-wmm` by M01-T06).
+ * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -30,6 +30,8 @@ import { runKernelsBuild } from './kernels/build.ts';
 import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runJourneys } from './offline/journeys.ts';
+import { runPack } from './pack/cli.ts';
+import { runGoldenUpdate } from './pack/golden-update.ts';
 import { readStaticInput, staticProblems } from './offline/static-checks.ts';
 import { runZeroRequest } from './offline/zero-request.ts';
 import { runCheckFuses } from './release/check-fuses.ts';
@@ -279,6 +281,23 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const { output, status } = runMutation(root);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
+    },
+  },
+  pack: {
+    help: 'the terrain pack builder: build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>] | verify <pack> | info <pack> | synth-inputs --seed <n> --out <dir>',
+    run: async (args) => {
+      const { output, status } = await runPack(args);
+      for (const line of output) console.log(line);
+      return status;
+    },
+  },
+  'golden:update': {
+    help: 'builds the fixture pack again with GDAL and updates its entries in tests/fixtures.lock.json',
+    run: async (args) => {
+      if (args.length > 0) throw new Error('golden:update takes no arguments');
+      const { output, status } = await runGoldenUpdate(root);
+      for (const line of output) console.log(line);
+      return status;
     },
   },
   licences: {

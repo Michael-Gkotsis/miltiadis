@@ -1,0 +1,111 @@
+/**
+ * `pack verify`: a pack folder read back as a stranger would, every tile read and every hash computed
+ * again (M1 plan 4.9, 7.x).
+ *
+ * @remarks
+ * Owns: what must hold between a manifest and the files beside it, and the warning about large tiles.
+ * Does not own: the rules of the manifest itself (`parsePackManifest`) or reading an archive
+ * (`read-archive.ts`). The inputs hash cannot be computed again without the inputs.
+ * Runs in: Node 24 and 26 only.
+ *
+ * SECURITY: a pack comes from another person's machine. The manifest is size-limited and strictly
+ * parsed, so every file it names lies in the pack folder by name; a damaged archive is a finding, not a
+ * crash.
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  PACK_MANIFEST_MAX_BYTES,
+  parsePackManifest,
+  type PackLayer,
+  type PackManifest,
+} from '@miltiadis/domain';
+import { packContentHash } from './content-hash.ts';
+import { readArchive, type ArchiveFacts } from './read-archive.ts';
+
+/** A tile above this size is slow to draw (M1 plan 13.1, risk 3). */
+export const LARGE_TILE_BYTES = 500_000;
+
+/** What a verification found. */
+export interface Verification {
+  /** Each thing that is wrong, naming the layer and the field. */
+  readonly problems: readonly string[];
+  readonly warnings: readonly string[];
+  /** The manifest, when it could be read. */
+  readonly manifest: PackManifest | null;
+}
+
+/** The manifest of a pack folder, or why there is none. */
+export function readManifestOf(folder: string): PackManifest | string {
+  const file = join(folder, 'manifest.json');
+  if (!existsSync(file)) return 'manifest.json: not there';
+  if (statSync(file).size > PACK_MANIFEST_MAX_BYTES) return 'manifest.json: too large';
+  const parsed = parsePackManifest(readFileSync(file));
+  if (parsed.ok) return parsed.value;
+  const { code, field, data } = parsed.error;
+  const reason = typeof data['reason'] === 'string' ? data['reason'] : '';
+  return `manifest.json: ${code} ${reason} ${field ?? ''}`.trim();
+}
+
+/** The tile type of each encoding in the PMTiles header (specification section 3.1). */
+const TILE_TYPES: Readonly<Record<PackLayer['encoding'], number>> = {
+  mvt: 1,
+  'terrarium-png': 2,
+  png: 2,
+  jpeg: 3,
+  webp: 4,
+};
+
+/** The fields of a layer that its archive contradicts. */
+function differences(layer: PackLayer, facts: ArchiveFacts): string[] {
+  const { header } = facts;
+  const pairs: [string, unknown, unknown][] = [
+    ['bytes', layer.bytes, facts.bytes],
+    ['fileSha256', layer.fileSha256, facts.fileSha256],
+    ['contentHash', layer.contentHash, facts.contentHash],
+    ['minZoom', layer.minZoom, header.minZoom],
+    ['maxZoom', layer.maxZoom, header.maxZoom],
+    ['tileCount', layer.tileCount, facts.tileCount],
+    ['encoding', TILE_TYPES[layer.encoding], header.tileType],
+    ['vectorLayers', layer.vectorLayers.join(), facts.vectorLayers.join()],
+    ['header tile count', header.numAddressedTiles, facts.tileCount],
+  ];
+  return pairs.filter(([, listed, found]) => listed !== found).map(([field]) => field);
+}
+
+/** Reads the pack in `folder`, every tile of it. */
+export async function verifyPack(folder: string): Promise<Verification> {
+  const manifest = readManifestOf(folder);
+  if (typeof manifest === 'string') {
+    return { problems: [manifest], warnings: [], manifest: null };
+  }
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  const hashed: PackLayer[] = [];
+  for (const layer of manifest.layers) {
+    const path = join(folder, layer.path);
+    if (!existsSync(path)) {
+      problems.push(`${layer.key}: ${layer.path} is not there`);
+      continue;
+    }
+    let facts: ArchiveFacts;
+    try {
+      facts = await readArchive(path, layer.key);
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      problems.push(`${layer.key}: ${layer.path} cannot be read: ${why}`);
+      continue;
+    }
+    for (const field of differences(layer, facts)) {
+      problems.push(`${layer.key}: ${field} is not what the manifest says`);
+    }
+    hashed.push({ ...layer, contentHash: facts.contentHash });
+    if (facts.largestTileBytes > LARGE_TILE_BYTES) {
+      warnings.push(`${layer.key}: a tile of ${String(facts.largestTileBytes)} bytes`);
+    }
+  }
+  if (packContentHash(manifest.frame, hashed) !== manifest.contentHash) {
+    problems.push('pack: contentHash is not that of its layers');
+  }
+  return { problems, warnings, manifest };
+}

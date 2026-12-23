@@ -1,0 +1,30 @@
+# Terrain pack builder
+
+Builds a `.tpack` folder from elevation rasters, vector data and optional imagery, with a GDAL of 3.8 or newer: the pinned one of `ci/gdal.sh`, or a planner's own.
+
+## Runs in
+Node 24 and 26 only, never in the application. GDAL programs are started one at a time, only through `gdal/runner.ts`, with no network.
+
+## Public interface
+- `pnpm tools pack build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>]`: exit 0 built, 1 a step failed, 2 wrong arguments or configuration. GDAL is that of `--gdal-bin`, else `MILTIADIS_GDAL_BIN`, else `PATH`. `config.ts` is the format of the configuration.
+- `pnpm tools pack verify <pack>` (every tile read, every hash computed again) and `pack info <pack>` (the data card).
+- `pnpm tools pack synth-inputs --seed <n> --out <dir>`: the synthetic inputs and configuration of the fixture.
+- Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `contours`, `basemap`, `elevation`, `imagery`, `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
+- GDAL 3.11 is needed for imagery and for elevation with holes.
+- The fixture pack is `packages/app/e2e/fixtures/packs/fixture-tiny.tpack`, fictional terrain for the tests of the application, with `fixture-tiny.landmarks.json` beside it. `pnpm golden:update` (`golden-update.ts`) is its only writer.
+
+## Depends on / must not import
+`domain` (geodesy, the manifest and its parser, the PMTiles bytes), `../pmtiles/` (writer, deflate, file source), `pmtiles` (the reader), `zod/mini`. Never `app`.
+
+## Invariants
+- The same inputs and the same GDAL give the same bytes in every file but `build-report.json`.
+- The content hash is over decoded tiles (`content-hash.ts`), so it does not depend on a system's deflate.
+- `manifest.json` is written last, and removed when `verify` finds a fault: a folder without it is an unfinished build.
+- Display elevation is a picture. Its filled holes never reach `dem_utm.tif`, from which M2 reads numbers.
+- A build never writes into a folder that holds a manifest.
+
+## Test
+`pnpm exec vitest run --project tools packages/tools/src/pack`. The tests that run GDAL are skipped where there is none: run `bash ci/gdal.sh install` first.
+
+## Decisions
+- ADR-0006: the terrain pack builder. ADR-0044: a planner builds packs with a GDAL they install.
