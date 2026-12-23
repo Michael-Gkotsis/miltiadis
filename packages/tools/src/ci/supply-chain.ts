@@ -26,7 +26,7 @@
  * - no install script or `binding.gyp` unless pnpm allows the build or a person reviewed it;
  * - every version is at least as old as `minimumReleaseAge`, or an exception of the owner (a note);
  * - every pinned action SHA is the commit that the official tag points at (`git ls-remote`);
- * - `ci/node-checksums.txt` equals nodejs.org's SHASUMS256.txt for `.node-version`;
+ * - `ci/node-checksums.txt` equals nodejs.org's SHASUMS256.txt for `.node-version` and `ci/second-node-version`;
  * - the container digest in `ci/images.json` is compared with Docker Hub's current official one.
  * Notes (not failures): a changed publisher, a version without provenance, a deprecated version,
  * a moved image tag.
@@ -559,19 +559,29 @@ function checkActions(root: string): Finding[] {
 }
 
 async function checkNode(root: string): Promise<Finding[]> {
-  const version = readFileSync(join(root, '.node-version'), 'utf8').trim();
-  const official = await getText(`https://nodejs.org/dist/v${version}/SHASUMS256.txt`);
+  const lines = readFileSync(join(root, 'ci', 'node-checksums.txt'), 'utf8').split(/\r?\n/);
   const findings: Finding[] = [];
-  for (const line of readFileSync(join(root, 'ci', 'node-checksums.txt'), 'utf8').split(/\r?\n/)) {
-    if (line.trim() === '' || line.startsWith('#')) continue;
-    const [sum, file] = line.trim().split(/\s+/);
-    const match = official.split('\n').find((l) => l.trim().endsWith(` ${file ?? ''}`));
-    if (match === undefined || match.split(/\s+/)[0] !== sum)
+  for (const file of ['.node-version', 'ci/second-node-version']) {
+    const version = readFileSync(join(root, file), 'utf8').trim();
+    const official = await getText(`https://nodejs.org/dist/v${version}/SHASUMS256.txt`);
+    const pinned = lines.filter((line) => line.includes(` node-v${version}-`));
+    if (pinned.length === 0) {
       findings.push({
         level: 'FAIL',
-        subject: `node ${file ?? '?'}`,
-        message: 'checksum differs from nodejs.org SHASUMS256.txt',
+        subject: `node ${version}`,
+        message: 'has no pinned checksum',
       });
+    }
+    for (const line of pinned) {
+      const [sum, archive] = line.trim().split(/\s+/);
+      const match = official.split('\n').find((l) => l.trim().endsWith(` ${archive ?? ''}`));
+      if (match === undefined || match.split(/\s+/)[0] !== sum)
+        findings.push({
+          level: 'FAIL',
+          subject: `node ${archive ?? '?'}`,
+          message: 'checksum differs from nodejs.org SHASUMS256.txt',
+        });
+    }
   }
   return findings;
 }

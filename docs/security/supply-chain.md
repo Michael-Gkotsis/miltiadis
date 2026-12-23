@@ -66,7 +66,8 @@ note when the tag has moved on (it is rebuilt every few weeks); updating the dig
 
 ### 4. Tools downloaded outside npm (Node, Rust and others)
 
-- Node: `ci/node-checksums.txt` must equal `https://nodejs.org/dist/v<version>/SHASUMS256.txt`
+- Node (`.node-version`, and the second one of `ci/second-node-version`, on which CI repeats the known answers):
+  `ci/node-checksums.txt` must equal `https://nodejs.org/dist/v<version>/SHASUMS256.txt`
   (the online check compares them). By hand, once per Node version, verify the signature of that file:
 
   ```bash
@@ -158,6 +159,11 @@ exception covers this one version: `minimumReleaseAgeExclude` in `pnpm-workspace
 `releaseAgeExceptions` in `ci/supply-chain.json` name it exactly, the offline check fails when the two lists
 differ or an entry is not an exact version, and every other check of section 1 was made (addendum "Node 24.24.0,
 Electron 45.8.2 and @types/node"). **Recheck on 25 Dec 2026** and remove both entries.
+
+**Exception, 23 Dec 2026 (owner, Michael, in the project chat).** Node 26.15.1, on which CI repeats the known
+answers (`ci/second-node-version`), is admitted five days after its release (17 Dec 2026): 26.15.0 has a critical
+flaw that it fixes. The other checks of section 4 were made (addendum "Node 26.15.1 as the second Node").
+**Recheck on 25 Dec 2026.**
 
 ## The pnpm settings that enforce it
 

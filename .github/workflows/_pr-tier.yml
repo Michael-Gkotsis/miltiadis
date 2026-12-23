@@ -100,6 +100,9 @@ jobs:
         uses: ./.github/actions/setup
       - name: pnpm check --group unit
         run: pnpm check --group unit
+      # The golden digest and the schema fingerprint on a second Node major (exit item M00-X04).
+      - name: Known answers on Node 26
+        run: bash ci/second-node.sh
       # The rest of spike S-21: Stryker on `domain` within 10 minutes on this runner. The nightly run takes
       # over when the spikes are retired (M00-T30).
       - name: Mutation testing (S-21)
@@ -492,3 +495,5 @@ jobs:
           key: ${{ steps.setup.outputs.cargo-target-key }}
       - name: pnpm check --group unit
         run: pnpm check --group unit
+      - name: Known answers on Node 26
+        run: bash ci/second-node.sh
