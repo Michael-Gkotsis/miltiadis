@@ -509,6 +509,9 @@ importers:
       '@miltiadis/terrain':
         specifier: workspace:*
         version: link:../terrain
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@electron/fuses':
         specifier: 'catalog:'

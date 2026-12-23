@@ -1,0 +1,52 @@
+import { resolve } from 'node:path';
+import { expect, test } from 'vitest';
+import { parsePackBuildConfig } from './config.ts';
+import { aBuildConfig } from './testing.ts';
+
+test(
+  'a build configuration is read with absolute paths, and one that would give a wrong pack is refused',
+  { tags: ['format'] },
+  () => {
+    const folder = resolve('configs');
+    const parse = (json: unknown) => parsePackBuildConfig(JSON.stringify(json), folder);
+    const good = aBuildConfig();
+
+    const read = parse(good);
+    expect(read).toMatchObject({
+      ok: true,
+      value: {
+        demStepInv: 64,
+        elevation: [{ path: resolve(folder, 'dem.tif') }],
+        vector: { path: resolve(folder, 'osm.geojson') },
+      },
+    });
+
+    const { elevation, vector } = good;
+    const road = (sql: string) => ({ ...vector, layers: { road: { sql, minZoom: 8 } } });
+    const refused: [string, string, unknown][] = [
+      [
+        'two vertical datums',
+        'elevation',
+        { ...good, elevation: [...elevation, { ...elevation[0], verticalDatum: 'EPSG:5714' }] },
+      ],
+      [
+        'a virtual path',
+        'path',
+        { ...good, vector: { ...vector, path: '/vsicurl/https://x/a.pbf' } },
+      ],
+      ['SQL with no order', 'vector.layers.road.sql', { ...good, vector: road('SELECT * FROM a') }],
+      [
+        'the outline as a layer',
+        'vector.layers.boundary',
+        { ...good, vector: { ...vector, layers: { boundary: vector.layers.road } } },
+      ],
+      ['an empty extent', 'extent', { ...good, extent: { ...good.extent, maxLon: 23 } }],
+      ['an unknown key', '(file)', { ...good, output: '/tmp' }],
+    ];
+    for (const [name, field, json] of refused) {
+      const result = parse(json);
+      expect.soft(!result.ok && result.error.code, name).toBe('pack.config-invalid');
+      expect.soft(!result.ok && result.error.field, name).toBe(field);
+    }
+  },
+);

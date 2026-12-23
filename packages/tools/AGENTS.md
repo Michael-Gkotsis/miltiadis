@@ -16,11 +16,13 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Platform canaries: `pnpm spike <id>`, `pnpm test:spikes` (S-18 is `pnpm spike S-18`, after `pnpm package`); journeys: `pnpm test:e2e --project=mouse|touch` (after `pnpm package:e2e`; the network log of every start is scanned).
 - Offline: `pnpm tools offline --static`; after `pnpm package`, `pnpm tools offline <artefact> [--netns]` (about 70 s; `--netns` needs root; Windows needs an administrator and changes firewall and audit settings while it runs). It rewrites the S-18 record. The build without a network: `bash ci/offline-build.sh` (Linux, root; it proves the commit, not the working tree).
 - Packaging: `pnpm package [--installer]`, `pnpm package:e2e`; then `pnpm tools release:check-fuses <artefact>` and `pnpm tools release:smoke <artefact>`.
+- Pack builder: `bash ci/gdal.sh install` gets the pinned GDAL of `ci/gdal.lock` (Linux, about 280 MB); `bash ci/gdal.sh run <program>` runs it. Without it the one real build of the tests is skipped.
 - Kernel module: `pnpm kernels:build [--check]`; tests: `pnpm --filter @miltiadis/tools test` (after `pnpm kernels:build`).
 - Everything a task needs: `pnpm check`; before a merge: `pnpm check:full`.
 
 ## Boundaries
 - Never imports `app`. Node only. The lint plugin is plain JavaScript so the configuration loads without a build.
+- GDAL only through `GdalRunner` (`src/pack/gdal/`). No step assumes a container or the pinned GDAL.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means
@@ -30,4 +32,4 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 
 ## Ask the owner first
 - A new licence or a new name in `src/licences/allow-list.json` or `dev-allow.json`.
-- A change to a gate threshold or to `budgets.json` or `tests/budget.json`; a lint configuration, `ci/check.mjs`, `ci/full-check.sh`, `deny.toml` or `.claude/` change; any new dependency.
+- A change to a gate threshold or to `budgets.json` or `tests/budget.json`; a lint configuration, `ci/check.mjs`, `ci/full-check.sh`, `deny.toml` or `.claude/` change; any new dependency; a change to `ci/gdal.lock`.
