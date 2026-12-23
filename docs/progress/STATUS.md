@@ -6,8 +6,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
 - Last tasks done: M00-T26 (offline test) and M00-T28 (start-up, S-13)
-- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half is done. M00-T27 is green and closes with the owner's answer on four development licences. In the thread "Finish building M0 foundations"
-- 23 Dec 2026: independent review before Stop A (on c6d67cc): the evidence reproduces, six gaps. Closed: the flaky startup journey, touch on the full tier, the installer upload, T01's run link. Open: the known answers on Node 26 (M00-X04; 26.15.1 is 7 days old on 24 Dec, 17:10 UTC) and the 80 % line floor (plan 10.1; the owner is asked about `@vitest/coverage-v8`). The review runs again after both
+- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half is done. M00-T27 closes with the CI run of the owner's licence answer. In the thread "Finish building M0 foundations"
+- 23 Dec 2026: independent review before Stop A (on c6d67cc): the evidence reproduces, six gaps. Closed: the flaky startup journey, touch on the full tier, the installer upload, T01's run link. Open: the known answers on Node 26 (M00-X04; 26.15.1 is 7 days old on 24 Dec, 17:10 UTC) and the 80 % line floor (plan 10.1; the owner approved `@vitest/coverage-v8`, being added). The review runs again after both
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`)
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
 - Blockers: none
@@ -45,4 +45,6 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 11 Dec 2026 (Michael, card): T10 split. The cargo workspace lands now; cargo-deny 0.22.3 and cargo-about 0.9.3 are added about 16 Dec, when serde_json 1.0.157 and serde 1.0.230 are 7 days old (their locked sets carry serde_json 1.0.154 with RUSTSEC-2026-0649/0650/0659 and a yanked serde 1.0.229)
 - 11 Dec 2026 (Michael, card): cargo deny runs on Linux only (ring and windows_* ship prebuilt objects linked on Windows)
 - 22 Dec 2026 (Michael, cards): Node 24.24.0 and Electron 45.8.2 now, with a one-time exception to the 7-day rule for Electron 45.8.2 only; `@types/node` declared directly (it replaced the hand-written Node types of the tools)
+- 23 Dec 2026 (Michael, card): four development packages allowed by name under licences outside the list of shared decisions 2.10: `argparse` (PSF-2.0), `prexit` and `truncate-utf8-bytes` (WTFPL), `spdx-exceptions` (CC-BY-3.0); ADR-0040
+- 23 Dec 2026 (Michael, card): `@vitest/coverage-v8` added for the 80 % line floor of the engine packages (plan 10.1)
 - (one line each, with the ADR number)

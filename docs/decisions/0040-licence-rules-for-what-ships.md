@@ -25,7 +25,7 @@ Chosen options:
 - The packaging compares what the bundler took with the shipped packages; a module of any other package fails it.
 - The AppImage is made without the libraries that electron-builder copies into every AppImage (among them `libindicator3` and `libappindicator3`, GPL-3, which the application never used), and `release:check-fuses` fails for an AppImage that holds one.
 
-**Pending the owner.** Four development packages carry licences on no list: `argparse` (PSF-2.0), `prexit` (WTFPL), `spdx-exceptions` (CC-BY-3.0) and `truncate-utf8-bytes` (WTFPL). Each is allowed by name until the owner answers.
+Four development packages carry licences that shared decision 2.10 does not list: `argparse` (PSF-2.0), `prexit` (WTFPL), `spdx-exceptions` (CC-BY-3.0) and `truncate-utf8-bytes` (WTFPL). The owner allowed these four by name, for development only (23 Dec 2026). The same licence on any other package still fails.
 
 ### Consequences
 - Good, because the lists, the bundle and the notices are checked by machine.

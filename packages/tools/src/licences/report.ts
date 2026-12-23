@@ -32,8 +32,6 @@ export interface Lists {
   readonly fonts: readonly string[];
   /** Development-only licence to the packages that use it. */
   readonly licences: Readonly<Record<string, readonly string[]>>;
-  /** Single packages under a licence that no list names, waiting for the owner. */
-  readonly awaitingOwner: readonly { readonly package: string; readonly licence: string }[];
 }
 
 /** A package or a crate with the licence it declares. */
@@ -117,10 +115,7 @@ export function licenceProblems(
     const verdict = satisfies(
       licence,
       (term) =>
-        lists.shipped.includes(term) ||
-        (!ships &&
-          (lists.licences[term]?.includes(name) === true ||
-            lists.awaitingOwner.some((e) => e.package === name && e.licence === term))),
+        lists.shipped.includes(term) || (!ships && lists.licences[term]?.includes(name) === true),
     );
     if (verdict === true) return [];
     if (verdict === undefined) return [`${key}: no licence that can be read ("${licence}")`];
