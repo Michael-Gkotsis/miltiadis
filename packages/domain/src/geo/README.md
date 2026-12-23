@@ -7,12 +7,19 @@ Projection, references and bearings for the map, the measuring tools and the pac
 - UTM: scale 0.9996, false easting 500,000 m, false northing 10,000,000 m in the southern hemisphere.
 - True bearing = grid bearing + convergence. Convergence is positive east of the central meridian in the northern hemisphere.
 
+## References
+- A reference uses the point's true zone, whatever zone a terrain pack is forced into. An edge belongs to the zone east of it and the band north of it.
+- Digits are truncated from the unrounded coordinate, so a reference names the cell that contains the point. Systems built on GEOTRANS round to the millimetre first and name the next metre for a point less than 0.5 mm below it. Changing this rule is the owner's decision.
+- The polar grid (outside 80 S to 84 N) is out of scope: `mgrs.polar`.
+
 ## Files
 | File | Holds |
 |---|---|
 | `geodetic.ts` | `Geodetic`, `GeoError`, the valid range, the wrap of longitudes |
 | `ellipsoid.ts` | WGS 84 and its series constants, as literals |
 | `transverse-mercator.ts` | Forward and inverse projection with convergence and point scale |
+| `utm.ts` | Zones with the exceptions of Norway and Svalbard, bands, UTM coordinates |
+| `mgrs.ts` | References: format and parse |
 
 ## Hot paths
 `tmForward` and `tmInverse` write into the caller's array and return a `GeoStatus`: they allocate nothing. The other functions return a `Result`.

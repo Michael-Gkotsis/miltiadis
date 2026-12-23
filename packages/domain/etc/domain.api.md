@@ -275,12 +275,19 @@ export interface ErrorFacts {
     readonly code?: string;
     readonly place?: string;
 }
+export interface GeoError {
+    readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.no-convergence' | 'mgrs.polar';
+}
 export declare const GeoStatus: {
     readonly Ok: 0;
     readonly Range: 1;
     readonly OutOfZone: 2;
 };
 export type GeoStatus = (typeof GeoStatus)[keyof typeof GeoStatus];
+export interface Geodetic {
+    readonly latDeg: number;
+    readonly lonDeg: number;
+}
 export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
     z.ZodMiniObject<{
         status: z.ZodMiniLiteral<"unavailable">;
@@ -472,6 +479,22 @@ export declare class InvariantError extends CodedError {
     readonly name: string;
 }
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export interface MgrsCell {
+    readonly ref: MgrsRef;
+    readonly southWest: Geodetic;
+    readonly sizeM: number;
+}
+export interface MgrsParseError {
+    readonly code: 'mgrs.syntax' | 'mgrs.zone' | 'mgrs.band' | 'mgrs.letters' | 'mgrs.digits' | 'mgrs.polar';
+}
+export interface MgrsRef {
+    readonly zone: UtmZone;
+    readonly band: string;
+    readonly square: string;
+    readonly easting: number;
+    readonly northing: number;
+    readonly digits: 0 | 1 | 2 | 3 | 4 | 5;
+}
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
 export type PackLayer = z.infer<typeof PackLayerV1>;
 export declare const PackLayerV1: z.ZodMiniObject<{
@@ -716,6 +739,13 @@ export type SpikeReport = z.infer<typeof SpikeReport>;
 export declare class UserError extends CodedError {
     readonly name: string;
 }
+export interface UtmPoint {
+    readonly zone: UtmZone;
+    readonly south: boolean;
+    readonly eastingM: number;
+    readonly northingM: number;
+}
+export type UtmZone = Brand<number, 'UtmZone'>;
 export declare const abs: (x: number) => number;
 export declare function assertLittleEndian(): void;
 export declare function assertNever(x: never): never;
@@ -728,10 +758,14 @@ export declare function errorFacts(error: unknown): ErrorFacts;
 export declare const floor: (x: number) => number;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
+export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
 export declare const imul: (a: number, b: number) => number;
 export declare const max: (...values: number[]) => number;
+export declare function mgrsFromGeodetic(p: Geodetic, digits: MgrsRef['digits']): Result<MgrsRef, GeoError>;
+export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
+export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const round: (x: number) => number;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
@@ -742,6 +776,9 @@ export declare function tmForward(lon0Deg: number, south: boolean, latDeg: numbe
 export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
 export declare const trunc: (x: number) => number;
+export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<UtmPoint, GeoError>;
+export declare function utmZone(zone: number): UtmZone;
+export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
 ```
 
 ## `@miltiadis/domain/det-math`

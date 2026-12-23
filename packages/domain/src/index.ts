@@ -54,3 +54,8 @@ export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
 export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
 export { GeoStatus, tmForward, tmInverse } from './geo/transverse-mercator.ts';
+export type { Geodetic, GeoError } from './geo/geodetic.ts';
+export type { UtmPoint, UtmZone } from './geo/utm.ts';
+export { geodeticFromUtm, utmFromGeodetic, utmZone, utmZoneOf } from './geo/utm.ts';
+export type { MgrsCell, MgrsParseError, MgrsRef } from './geo/mgrs.ts';
+export { mgrsFromGeodetic, mgrsToText, parseMgrs } from './geo/mgrs.ts';
