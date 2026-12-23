@@ -4,6 +4,7 @@ import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/m
 import { buildStyle, type StyleOptions } from './build-style.ts';
 import { groupOf } from './group.ts';
 import type { MapLook } from './look.ts';
+import { createOverlays, type OverlayData } from './overlay.ts';
 
 function fixture(): PackManifest {
   const parsed = parsePackManifest(new TextEncoder().encode(manifestText));
@@ -75,10 +76,63 @@ test(
     expect.soft([...new Set(hidden.map(groupOf))]).toEqual(['contours']);
     expect.soft(hidden).toHaveLength(style.layers.filter((l) => groupOf(l) === 'contours').length);
 
-    // With no pack there is only the ground.
+    // With no pack there is only the ground, and what an overlay puts on it.
     expect.soft(buildStyle(null, OPTIONS)).toMatchObject({
       sources: {},
       layers: [{ id: 'background' }],
     });
+  },
+);
+
+test(
+  'an overlay lies over the pack in the order of its group, and every new style has its latest data',
+  { tags: ['hot:view'] },
+  () => {
+    const manifest = fixture();
+    const set: OverlayData[] = [];
+    let isSourceThere = false;
+    let restyles = 0;
+    const overlays = createOverlays(
+      () =>
+        isSourceThere
+          ? { setData: (data: OverlayData) => Promise.resolve(set.push(data)) }
+          : undefined,
+      () => (restyles += 1),
+    );
+    // Added in the other order than their groups lie.
+    const measure = overlays.createGeoJsonOverlay('lines', 'measure', [
+      { id: 'line', type: 'line' },
+    ]);
+    const grid = overlays.createGeoJsonOverlay('grid', 'mgrs-grid', [
+      { id: 'label', type: 'symbol', layout: { 'text-field': 'x' } },
+    ]);
+    const data: OverlayData = {
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [24, 38] } },
+      ],
+    };
+    // Set while the style that will hold it is still loading: nothing to draw on yet.
+    grid.setData(data);
+    expect.soft(set).toEqual([]);
+
+    const style = buildStyle(
+      { mountId: '0a', manifest, labelLocale: 'en' },
+      { ...OPTIONS, overlays: overlays.all, hidden: new Set(['measure']) },
+    );
+    expect.soft(style.layers.slice(-2)).toMatchObject([
+      { id: 'label', source: 'grid', layout: { 'text-font': ['Inter Medium', 'Inter'] } },
+      { id: 'line', source: 'lines', layout: { visibility: 'none' } },
+    ]);
+    expect.soft(style.layers.slice(-2).map(groupOf)).toEqual(['mgrs-grid', 'measure']);
+    expect.soft(style.sources['grid']).toEqual({ type: 'geojson', data });
+
+    isSourceThere = true;
+    overlays.restore();
+    expect.soft(set).toContain(data);
+    measure.remove();
+    grid.remove();
+    expect.soft(overlays.all.size).toBe(0);
+    expect.soft(restyles).toBe(4);
   },
 );

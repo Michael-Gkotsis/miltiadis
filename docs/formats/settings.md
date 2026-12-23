@@ -21,6 +21,7 @@ The application settings: one key each, with a typed value. They are stored in t
 | `map.layers.visible` | object of booleans by layer group: `imagery`, `landcover`, `water`, `hillshade`, `contours`, `roads`, `buildings`, `labels`, `mgrs-grid`, `measure`, `range-rings`; a group that is not named is shown (M1) | `{}` |
 | `map.mgrs.digits` | `3`, `4` or `5`: digits of each half of an MGRS reference under the pointer, in "Copy MGRS" and in the centre reading; `5` is one metre (M1) | `5` |
 | `map.bearing.reference` | `grid`, `true` or `magnetic`: the north that bearings are counted from (M1) | `grid` |
+| `map.rings.radiiM` | up to 8 whole numbers from 1 to 100000: the radii in metres of the range rings that are put on the map (M1) | `[300, 600]` |
 
 ## Rules
 

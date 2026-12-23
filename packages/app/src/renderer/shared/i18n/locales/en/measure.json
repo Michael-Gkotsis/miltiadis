@@ -1,0 +1,47 @@
+{
+  "tools": {
+    "label": "Measure",
+    "select": "Select (V)",
+    "distance": "Distance (D)",
+    "bearing": "Bearing (B)",
+    "area": "Area (A)",
+    "rings": "Range rings (R)"
+  },
+  "metres": "{value} m",
+  "squareMetres": "{value} m²",
+  "squareKilometres": "{value} km²",
+  "degrees": "{value}° {reference}",
+  "mils": "{value} mils",
+  "onGrid": "{distance} on the grid",
+  "perimeter": "Perimeter {distance}",
+  "crossing": "The edges cross",
+  "outOfDate": "Magnetic model out of date",
+  "reference": {
+    "grid": "grid",
+    "true": "true",
+    "magnetic": "magnetic"
+  },
+  "chip": {
+    "label": "Measurement",
+    "next": "Place the next point",
+    "done": "Done",
+    "cancel": "Cancel",
+    "addLeg": "Add leg",
+    "close": "Close"
+  },
+  "radii": {
+    "label": "Ring radii in metres",
+    "set": "Set",
+    "error": "Up to 8 whole distances from 1 to 100000 m, such as 300, 600."
+  },
+  "list": {
+    "label": "Measurements",
+    "empty": "Nothing measured yet.",
+    "distance": "Distance {number}",
+    "bearing": "Bearing {number}",
+    "area": "Area {number}",
+    "rings": "Range rings {number}",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}"
+  }
+}

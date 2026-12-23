@@ -1,0 +1,19 @@
+/* The rail and the card beside it. */
+@layer components {
+  .tools {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: var(--size-menu);
+    padding: var(--space-10);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+  }
+}

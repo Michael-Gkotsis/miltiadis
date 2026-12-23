@@ -1,0 +1,9 @@
+@layer components {
+  .empty {
+    margin: 0;
+    padding: var(--space-4) var(--space-14) var(--space-8);
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+}

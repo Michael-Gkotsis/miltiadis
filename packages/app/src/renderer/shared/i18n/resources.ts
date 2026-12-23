@@ -2,6 +2,7 @@ import diagnosticsPanel from './locales/en/diagnostics-panel.json';
 import errors from './locales/en/errors.json';
 import layersPanel from './locales/en/layers-panel.json';
 import mapCanvas from './locales/en/map-canvas.json';
+import measure from './locales/en/measure.json';
 import openPack from './locales/en/open-pack.json';
 import perfOverlay from './locales/en/perf-overlay.json';
 import shell from './locales/en/shell.json';
@@ -21,4 +22,5 @@ export const EN = {
   'layers-panel': layersPanel,
   'toggle-layers': toggleLayers,
   'status-bar': statusBar,
+  measure,
 } as const;

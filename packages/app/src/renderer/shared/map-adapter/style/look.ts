@@ -1,12 +1,19 @@
 /**
- * What the map style takes from the design tokens: colours by token name and label sizes.
+ * What the map draws with: colours by token name, label sizes and the font.
  *
  * @remarks
- * Owns: the names of the colours and the label sizes of the style.
+ * Owns: the names of the colours and the label sizes of the style, and its one font stack.
  * Does not own: their values: the caller passes the tokens of the theme (`shared/ui`, generated
  * from `docs/design/tokens/tokens.json`), so the map holds no literal colour or type size.
  * Runs in: Electron renderer.
  */
+/**
+ * The one font stack of the map, so that one glyph atlas serves every label (PERF-FLY-08). No font
+ * is called "Inter Medium": MapLibre reads the weight from that name, and the canvas draws with the
+ * bundled "Inter".
+ */
+export const MAP_FONT: readonly string[] = ['Inter Medium', 'Inter'];
+
 export type MapColor =
   | 'map-ground'
   | 'map-wood'

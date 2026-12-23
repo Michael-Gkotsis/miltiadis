@@ -11,7 +11,9 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 `setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
 call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
-pan). `app/map-host` makes it; load it with a dynamic import,
+pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,
+`createGeoJsonOverlay(id, group, layers)` (`style/overlay.ts`) draws data that every later style has
+again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
 ## Layer groups
@@ -28,18 +30,18 @@ order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
 | `roads` | tracks and paths, casing, bridges, carriageway | `basemap` |
 | `buildings` | buildings | `basemap` |
 | `labels` | road names and places, `name_el` in Greek | `basemap` |
-| `mgrs-grid`, `measure`, `range-rings` | none yet (M01-T19, T20) | |
+| `mgrs-grid` | none yet (M01-T19) | |
+| `measure`, `range-rings` | the overlays of `features/measure` | GeoJSON |
 
 `background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
 under the labels: the elevation is 0 m outside the frame, and the cover hides the slope that
 hillshade would draw along its edge.
 
 ## Adding an overlay
-An overlay is a style source and layers of one group. Add them in `style/build-style.ts`, or through a
-method of the adapter that puts them back after each `setStyle`, at the place that its group has in
-`LAYER_GROUP_IDS` (above `labels` for the three groups that have no layers yet), and mark each layer
-with `inGroup` so that `setGroupVisible` shows and hides it. Colours and type sizes come from
-`MapLook` (`style/look.ts`), which `app/map-host/create-map.ts` fills from the design tokens.
+`createGeoJsonOverlay` makes one: a GeoJSON source and layers of one group, which lie at the place
+that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
+`setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
+`setStyle` drops what was only added to the map. Colours and type sizes come from the design tokens.
 
 ## Must not import
 `entities`, `features`, `widgets`, `pages`, `app`, React.

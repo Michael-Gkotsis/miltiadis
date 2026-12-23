@@ -5,7 +5,16 @@ import type { LayerStore } from '../model/layer-store.ts';
 
 /** The groups that have a switch. */
 export type SwitchedGroup =
-  'imagery' | 'landcover' | 'water' | 'hillshade' | 'contours' | 'roads' | 'buildings' | 'labels';
+  | 'imagery'
+  | 'landcover'
+  | 'water'
+  | 'hillshade'
+  | 'contours'
+  | 'roads'
+  | 'buildings'
+  | 'labels'
+  | 'measure'
+  | 'range-rings';
 
 /** The texts of each switch; a key is written out where it is used. */
 function useTexts(): Record<SwitchedGroup, { label: string; description?: string }> {
@@ -19,6 +28,8 @@ function useTexts(): Record<SwitchedGroup, { label: string; description?: string
     water: { label: t('water.label'), description: t('water.description') },
     buildings: { label: t('buildings.label') },
     labels: { label: t('labels.label'), description: t('labels.description') },
+    measure: { label: t('measure.label') },
+    'range-rings': { label: t('rangeRings.label') },
   };
 }
 

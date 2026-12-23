@@ -12,7 +12,8 @@
     justify-content: space-between;
     gap: var(--space-8);
     min-height: var(--size-target-min);
-    padding: 0 var(--space-14);
+    /* A detail of two lines keeps clear of the next row. */
+    padding: var(--space-4) var(--space-14);
   }
 
   .text {

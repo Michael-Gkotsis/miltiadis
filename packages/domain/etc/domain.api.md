@@ -870,6 +870,10 @@ export declare const SettingDefaults: {
     readonly 'map.layers.visible': {};
     readonly 'map.mgrs.digits': 5;
     readonly 'map.bearing.reference': 'grid';
+    readonly 'map.rings.radiiM': [
+        300,
+        600
+    ];
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -912,6 +916,7 @@ export declare const SettingSchemas: {
         magnetic: "magnetic";
         true: "true";
     }>;
+    readonly 'map.rings.radiiM': z.ZodMiniArray<z.ZodMiniNumber<number>>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {

@@ -1,0 +1,22 @@
+# features/measure
+
+Measuring on the map (M1 plan 4.5 to 4.7, 8): distance (also leg by leg), bearing with mils, area
+and range rings.
+
+- `model/tool-machine.ts`: a pure transition function over taps, drags and keys.
+- `model/measure-session.ts`: one store for each map, kept in memory; finished measurements are
+  GeoJSON overlays of the groups `measure` and `range-rings`, so a new style has them again.
+- `lib/`: the figures (geodesic length, the grid length when it differs by 0.5 m or more, the bearing
+  from grid, true or magnetic north), their words and the painting of what is being drawn.
+- `ui/`: the tool rail, the readout chip, the radii card and the list.
+
+A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
+(two fingers, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a
+tool; `Enter` puts a point at the centre of the map, `Shift`+`Enter` finishes, `Backspace` takes the
+last point, `Esc` cancels. A double click or double tap also finishes an area or a path.
+
+## Public interface
+`MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`.
+
+## Must not import
+`widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

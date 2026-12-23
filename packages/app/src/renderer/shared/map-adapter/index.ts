@@ -5,7 +5,8 @@
  * @remarks
  * Owns: every import of `maplibre-gl`, its stylesheet and its worker file, and of `pmtiles`; the one
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
- * north stays up); the style of the mounted terrain pack and which layer groups it shows.
+ * north stays up); the style of the mounted terrain pack, the overlays on it and which layer groups
+ * are shown.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
  * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
  * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
@@ -28,16 +29,25 @@ import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url
 import type { LayerGroupId } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
+import { createLiveOverlay, type LiveOverlay } from './live.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { groupOf } from './style/group.ts';
+import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
+export type { LiveOverlay } from './live.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
 export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
+export type {
+  GeoJsonOverlay,
+  OverlayData,
+  OverlayFeature,
+  OverlayLayerSpec,
+} from './style/overlay.ts';
 export type { ViewState } from './view.ts';
 
 /** What the application does with the map. */
@@ -54,6 +64,10 @@ export interface MapAdapter {
   readonly camera: MapCamera;
   /** Gestures on the map and the place of the pointer. */
   readonly pointer: MapPointer;
+  /** A canvas over the map for what changes while a drag is live. */
+  readonly live: LiveOverlay;
+  /** Gives the canvas the keyboard. */
+  focus(): void;
   /** The accessible name of the canvas, in the language of the interface. */
   setLabel(label: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
@@ -72,6 +86,15 @@ export interface MapAdapter {
   setBasePack(pack: BasePack | null): Promise<void>;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /**
+   * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
+   * on the map. The data and the group's visibility last through every later style.
+   */
+  createGeoJsonOverlay(
+    id: string,
+    group: LayerGroupId,
+    layers: readonly OverlayLayerSpec[],
+  ): GeoJsonOverlay;
   destroy(): void;
 }
 
@@ -101,7 +124,16 @@ export function createMapAdapter({
   );
   const hidden = new Set<LayerGroupId>();
   let shown: BasePack | null = null;
-  const style = () => buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl });
+  const style = () =>
+    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all });
+  let isStyleLoaded = false;
+  // A style that is still loading cannot be compared with, so it is replaced.
+  const overlays = createOverlays(
+    (id) => map.getSource(id),
+    () => {
+      map.setStyle(style(), { diff: isStyleLoaded });
+    },
+  );
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
@@ -117,6 +149,8 @@ export function createMapAdapter({
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   const pointer = createPointer(map);
+  const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
+  const live = createLiveOverlay(map, camera);
 
   let hasLoaded = false;
   let lastFrameMs: number | null = null;
@@ -131,8 +165,11 @@ export function createMapAdapter({
   const show = (id: string, visible: boolean): void => {
     map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   };
-  // A group may be switched while a new style loads; the style then has the earlier choice.
+  // A group may be switched, or an overlay drawn, while a new style loads; the style then has the
+  // earlier choice and data.
   map.on('style.load', () => {
+    isStyleLoaded = true;
+    overlays.restore();
     for (const id of map.getLayersOrder()) {
       const group = groupOf(map.getLayer(id) ?? {});
       if (group !== undefined) show(id, !hidden.has(group));
@@ -156,8 +193,12 @@ export function createMapAdapter({
   });
 
   return {
-    camera: createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest))),
+    camera,
     pointer,
+    live,
+    focus() {
+      map.getCanvas().focus({ preventScroll: true });
+    },
     mount(container) {
       if (host.parentElement === container) return;
       container.append(host);
@@ -199,6 +240,7 @@ export function createMapAdapter({
         else protocol.show(pack.mountId, files);
       }
       // A new opening loads every source again; another language only changes the names.
+      if (isOpening) isStyleLoaded = false;
       map.setStyle(style(), { diff: !isOpening });
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
@@ -215,11 +257,13 @@ export function createMapAdapter({
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
       }
     },
+    createGeoJsonOverlay: overlays.createGeoJsonOverlay,
     destroy() {
       firstFrameListeners.clear();
       frameListeners.clear();
       moveEndListeners.clear();
       pointer.destroy();
+      live.destroy();
       map.remove();
       host.remove();
       removeProtocol('pmtiles');

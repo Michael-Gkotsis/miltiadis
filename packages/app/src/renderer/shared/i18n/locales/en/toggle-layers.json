@@ -1,10 +1,38 @@
 {
-  "imagery": { "label": "Aerial imagery", "description": "Under the land cover" },
-  "hillshade": { "label": "Hillshade", "description": "Sun from the north-west, 315°" },
-  "contours": { "label": "Contours", "description": "Index lines heavier, with heights" },
-  "landcover": { "label": "Land cover", "description": "Woods, scrub, fields, built-up" },
-  "roads": { "label": "Roads and tracks" },
-  "water": { "label": "Water", "description": "Lakes, sea and streams" },
-  "buildings": { "label": "Buildings" },
-  "labels": { "label": "Place names", "description": "Places, summits and roads" }
+  "imagery": {
+    "label": "Aerial imagery",
+    "description": "Under the land cover"
+  },
+  "hillshade": {
+    "label": "Hillshade",
+    "description": "Sun from the north-west, 315°"
+  },
+  "contours": {
+    "label": "Contours",
+    "description": "Index lines heavier, with heights"
+  },
+  "landcover": {
+    "label": "Land cover",
+    "description": "Woods, scrub, fields, built-up"
+  },
+  "roads": {
+    "label": "Roads and tracks"
+  },
+  "water": {
+    "label": "Water",
+    "description": "Lakes, sea and streams"
+  },
+  "buildings": {
+    "label": "Buildings"
+  },
+  "labels": {
+    "label": "Place names",
+    "description": "Places, summits and roads"
+  },
+  "measure": {
+    "label": "Measurements"
+  },
+  "rangeRings": {
+    "label": "Range rings"
+  }
 }

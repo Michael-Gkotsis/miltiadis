@@ -63,6 +63,8 @@ export function watchGestures(
     (event) => {
       // The left button, a finger or a pen tip is 0; the right button or a pen's barrel button is 2.
       if (event.button !== 0 && event.button !== 2) return;
+      // `Ctrl` with the left button is the camera's: it tilts and turns the map.
+      if (event.button === 0 && event.ctrlKey) return;
       const { timeStamp: t, pointerId: id, clientX: x, clientY: y } = event;
       const pointer = kindOf(event.pointerType);
       feed({ type: 'down', t, id, pointer, secondary: event.button === 2, x, y });

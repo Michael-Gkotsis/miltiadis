@@ -24,6 +24,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
   expectTypeOf<SettingValue<'map.bearing.reference'>>().toEqualTypeOf<
     'grid' | 'true' | 'magnetic'
   >();
+  expectTypeOf<SettingValue<'map.rings.radiiM'>>().toEqualTypeOf<number[]>();
   expectTypeOf<SettingKey>().toEqualTypeOf<
     | 'ui.locale'
     | 'dev.overlay.visible'
@@ -32,6 +33,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'map.layers.visible'
     | 'map.mgrs.digits'
     | 'map.bearing.reference'
+    | 'map.rings.radiiM'
   >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');

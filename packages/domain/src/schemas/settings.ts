@@ -69,6 +69,9 @@ export const SettingSchemas = {
   'map.bearing.reference': z
     .enum(['grid', 'true', 'magnetic'])
     .check(z.describe('The north that bearings are counted from.')),
+  'map.rings.radiiM': z
+    .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
+    .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
 } as const;
 
 /** The key of a setting. */
@@ -86,4 +89,5 @@ export const SettingDefaults = {
   'map.layers.visible': {},
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
+  'map.rings.radiiM': [300, 600],
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

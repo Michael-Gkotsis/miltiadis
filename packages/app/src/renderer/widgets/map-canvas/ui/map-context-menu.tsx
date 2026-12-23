@@ -10,6 +10,7 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { measureSessionOf } from '@/features/measure/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { positionCopyText } from '@/shared/lib/index.ts';
@@ -24,7 +25,7 @@ interface Place {
 }
 
 interface MapContextMenuProps {
-  readonly map: MapAdapter | null;
+  readonly map: MapAdapter;
   readonly api: Api;
 }
 
@@ -36,7 +37,7 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
 
   useEffect(
     () =>
-      map?.pointer.onGesture((gesture) => {
+      map.pointer.onGesture((gesture) => {
         if (gesture.type !== 'longPress') return;
         const { x, y, pointer, at } = gesture;
         setPlace({ x, y, pointer, at });
@@ -61,10 +62,26 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
       : [
           { id: 'copy', label: t('menu.copy'), onAction: () => void copy(place.at) },
           {
+            id: 'measure',
+            label: t('menu.measure'),
+            onAction: () => {
+              const session = measureSessionOf(map, api.settings);
+              session.send({ type: 'choose', tool: 'distance' });
+              session.send({ type: 'tap', at: place.at });
+            },
+          },
+          {
+            id: 'rings',
+            label: t('menu.rings'),
+            onAction: () => {
+              measureSessionOf(map, api.settings).ringsAt(place.at);
+            },
+          },
+          {
             id: 'centre',
             label: t('menu.centre'),
             onAction: () => {
-              map?.camera.flyTo(place.at);
+              map.camera.flyTo(place.at);
             },
           },
         ];

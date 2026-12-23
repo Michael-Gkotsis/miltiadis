@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { MeasureList } from '@/features/measure/index.ts';
 import { OpenPack, type OpenPackProps } from '@/features/open-pack/index.ts';
 import {
   createLayerStore,
@@ -29,7 +30,10 @@ const BASE: readonly SwitchedGroup[] = [
   'labels',
 ];
 
-/** The layers of the map and the terrain pack they come from. */
+/** The rows of "Overlays": what is drawn over the terrain. */
+const OVERLAYS: readonly SwitchedGroup[] = ['measure', 'range-rings'];
+
+/** The layers of the map, what was measured on it and the terrain pack they come from. */
 export function LayersPanel({ map, packs, api }: LayersPanelProps) {
   const { t } = useTranslation('layers-panel');
   const titleId = useId();
@@ -65,6 +69,13 @@ export function LayersPanel({ map, packs, api }: LayersPanelProps) {
             </div>
           </>
         )}
+        <h3 className={styles['caption']}>{t('overlays')}</h3>
+        {OVERLAYS.map((group) => (
+          <div key={group} className={styles['row']}>
+            <LayerSwitch layers={layers} group={group} />
+          </div>
+        ))}
+        {map !== null && <MeasureList map={map} api={api} />}
       </div>
       <div className={styles['pack']}>
         <OpenPack api={api} packs={packs} />
