@@ -227,8 +227,15 @@
         "M01-T12"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Header reads: 3 on the fixture pack, one of 16,384 bytes per archive",
+        "Mouse journeys 4 passed, touch 4 passed, 0 findings in the network logs (in the task's worktree)",
+        "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). pmtiles ships no licence file: the notice text comes from its repository. No lint rule holds the single door of pmtiles (a gate change, not made)"
+      ]
     },
     {
       "id": "M01-T14",
@@ -237,8 +244,15 @@
         "M01-T13"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Entry chunk 404,955 of 450,000 bytes",
+        "Screens in light and Greek labels checked by eye",
+        "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Sonnet 5.6. Outside the frame a fill hides the 0 m ground. Imagery lies below land cover, untested without imagery"
+      ]
     },
     {
       "id": "M01-T15",
@@ -381,8 +395,12 @@
         "M01-T22"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The pack is built and verified (commit of packs/sample-public-01.*, content hash begins a32700d5); its reference-machine gates wait for T22 and the laptop. Written by Sonnet 5.6",
+        "The Overture release it reads is deleted about mid-February 2027: the inputs are kept outside the repository"
+      ]
     },
     {
       "id": "M01-T26",
