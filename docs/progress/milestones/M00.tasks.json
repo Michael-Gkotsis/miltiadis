@@ -768,10 +768,15 @@
         "M00-T28"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": [],
+      "status": "done",
+      "evidence": [
+        "Writing half (83afdcf): docs/spikes/M0-spike-report.md with both records (21 of 21 spikes pass or take their fallback), ADR-0032 to ADR-0040 (proposed), `pnpm tools api-report`.",
+        "Probe half (a09a488): full probe of the reference laptop on mains power, `packages/tools/src/bench/baselines/reference.hardware-profile.json`; `pnpm tools probe:report ... --cloud <5 profiles>` wrote docs/performance/budgets-restated-M0.md: derating factor 2.32, sustain loss 1.34, knee 4, 3 batch workers, 1 terrain worker.",
+        "`pnpm bench:gate` -> `bench:gate: ok`; CI of a09a488: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51369481059"
+      ],
       "notes": [
-        "23 Dec 2026: full probe on the reference laptop, on mains power, by the owner with the AppImage of 8d0a67b: committed as reference.hardware-profile.json with docs/performance/budgets-restated-M0.md. Derating factor 2.32 against the median of the CI probes of 8d0a67b, 92b34e2, 38ace94, ddb1477 and b0a7ed4. Not done: pnpm bench --ref, bench:gate --ref, S-13 and the baseline. The cold-start case stops there twice: after READY the harness finds no main process to ask to quit (packages/tools/src/release/smoke.ts, mainProcess); not reproduced on the cloud machine, a check for the laptop is with the owner."
+        "23 Dec 2026: full probe on the reference laptop, on mains power, by the owner with the AppImage of 8d0a67b: committed as reference.hardware-profile.json with docs/performance/budgets-restated-M0.md. Derating factor 2.32 against the median of the CI probes of 8d0a67b, 92b34e2, 38ace94, ddb1477 and b0a7ed4. Not done: pnpm bench --ref, bench:gate --ref, S-13 and the baseline. The cold-start case stops there twice: after READY the harness finds no main process to ask to quit (packages/tools/src/release/smoke.ts, mainProcess); not reproduced on the cloud machine, a check for the laptop is with the owner.",
+        "Postponed by the owner (Michael, card 'Continue, run it during M1', 23 Dec 2026): `pnpm bench --ref`, `bench:gate --ref`, S-13 on the laptop and the baseline `M0.ryzen7-3700u.json`. Due before M1 closes. They run on commit 8d0a67b (the script pins it), which still has spike S-13."
       ]
     },
     {

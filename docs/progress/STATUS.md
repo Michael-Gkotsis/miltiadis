@@ -5,12 +5,13 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M0 Foundations, in progress (Michael's go, 11 Dec 2026)
 - Branch: milestone/m0
-- Last task done: M00-T27 (licence report)
-- Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half and the laptop's full probe are done (derating factor 2.32, `docs/performance/budgets-restated-M0.md`); the benchmark run is open (T29 note), and the owner was asked whether M0 may go on without it. In the thread "Finish building M0 foundations"
+- Last task done: M00-T29 (trial report, laptop probe; its benchmark run is postponed to M1 by the owner)
+- Next: Stop A, on cards since 23 Dec 2026, with the [M0 review document](https://claude.ai/artifact/Lwbej5JDz9CZufYN2SCEgd). Then M00-T30, prepared meanwhile. In the thread "Finish building M0 foundations"
 - 23 Dec 2026: independent review before Stop A: the first run (on c6d67cc) found six gaps, all closed; the second (on 92b34e2) says READY FOR OWNER REVIEW, 0 failures. Not covered, because not due: the laptop run, M00-T30, and the first run of the full tier (touch on Windows), which comes with the `ci:full` label on the milestone's pull request
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
-- Waiting for the owner: the laptop run (T29), then Stop A; required status checks on `main`
+- Waiting for the owner: Stop A; required status checks on `main`
+- Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
@@ -54,4 +55,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael, card): four development packages allowed by name under licences outside the list of shared decisions 2.10: `argparse` (PSF-2.0), `prexit` and `truncate-utf8-bytes` (WTFPL), `spdx-exceptions` (CC-BY-3.0); ADR-0040
 - 23 Dec 2026 (Michael, card): `@vitest/coverage-v8` added for the 80 % line floor of the engine packages (plan 10.1)
 - 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only
+- 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
 - (one line each, with the ADR number)
