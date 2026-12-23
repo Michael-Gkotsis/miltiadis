@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 decision-makers: Michael Gkotsis (owner)
 source: M0 plan 10.4; test-strategy.md change C7 (no DR or PA id)

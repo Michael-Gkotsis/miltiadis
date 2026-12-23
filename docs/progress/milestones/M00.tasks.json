@@ -3,8 +3,8 @@
   "title": "M0 Foundations: technical plan",
   "plan": "docs/plans/M00-foundations.md",
   "branch": "milestone/m0",
-  "status": "review",
-  "approvedBy": null,
+  "status": "approved",
+  "approvedBy": "Michael Gkotsis, decision card in the project thread, 23 Dec 2026, 19:12 UTC: \"Approve M0, start M1\"",
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
     {
@@ -864,13 +864,18 @@
         "M00-T30"
       ],
       "kind": "owner-review",
-      "status": "todo",
+      "status": "done",
       "evidence": [
         "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/13",
         "Independent review on b6e7267, 23 Dec 2026: READY FOR OWNER REVIEW, 0 failures",
-        "Exit items: 13 of 15 met; M00-X02 and M00-X09 are open for the owner"
+        "Exit items: 13 of 15 met; M00-X02 and M00-X09 are open for the owner",
+        "Merged: 98f1388; `pnpm check:full` ok in all 12 parts on 89ce029"
       ],
-      "approvedBy": null
+      "approvedBy": "Michael Gkotsis, decision card in the project thread, 23 Dec 2026, 19:12 UTC: \"Approve M0, start M1\"",
+      "notes": [
+        "Approved with two exit items open: M00-X02 (the touch journeys never ran on Windows) and M00-X09 (laptop benchmarks, due before M1 closes).",
+        "ADR-0041 and ADR-0042 are accepted with this approval, and the edit hook may guard the check scripts in place of the deleted workflows."
+      ]
     }
   ],
   "exit": [
