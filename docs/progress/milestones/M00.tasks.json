@@ -630,8 +630,22 @@
         "M00-T21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 279db0d pushed to milestone/m0",
+        "pnpm check --group static: 'check: ok (18 of 21 steps)'; --group unit: 'check: ok (3 of 21 steps)' (82 tests)",
+        "Spike S-14: pass on Linux: the product's worker answered with a valid GpuProbe (unavailable, no-adapter) in 131 ms; it runs in both build jobs of CI",
+        "Journeys startup, diagnostics and map-input pass by mouse and by touch; startup asserts that the overlay shows an answer and that gpu.probed is in the log",
+        "Unit tests: which answer each adapter gets, with software adapters refused by flag and by name, and the answer within the profile format; a worker that never answers is ended after 10 s as device-failed, and one start asks once",
+        "Entry chunk 433,521 of 450,000 bytes",
+        "CI green on 651d776 (this commit and the T23 record), all six jobs: https://github.com/Michael-Gkotsis/miltiadis/actions/runs/51205400955"
+      ],
+      "notes": [
+        "Written by claude-sonnet-5-6 at effort high, reviewed by the orchestrating session on claude-opus-5-6.",
+        "The minimum limits are the core WebGPU defaults (texture side 8192, storage binding 128 MiB), which the shaders of R4 GPU-04 need; the plan names none.",
+        "No machine used so far offers a hardware WebGPU adapter, so the 'available' answer is shown by the unit test only until the reference machine runs the probe.",
+        "S-14 is a pass when the worker itself answers, also with 'unavailable'; fallback-taken when it gives no answer and the product records unavailable."
+      ]
     },
     {
       "id": "M00-T25",
