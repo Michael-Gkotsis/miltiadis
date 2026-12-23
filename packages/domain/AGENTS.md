@@ -12,6 +12,7 @@ Runs in: Every runtime: Web Worker, Node 24 and 26, utility process, renderer an
 - Imports Zod only, as `import * as z from 'zod/mini'` (lint refuses `zod`): checks go in `.check(...)`, limits first and `z.describe` last. Schemas live in `src/schemas/` (the sub-project without `isolatedDeclarations`). Integers, no `Date`, no `Intl`, `Math` only through `det-math/exact.ts` (the lint block enforces it; do not suppress it).
 - `fixtures/det-math/*.vec` are reference files: no check regenerates them (procedure: `packages/tools/src/geo-data/gen-det-math-vectors.md`). A change of `det-math` that alters one output bit changes the digest in `det-math.golden.test.ts`, and with it every recorded result.
 - `fixtures/geo/*.v1.csv` are reference files of PROJ, GeographicLib and GEOTRANS: no check regenerates them (procedure: `packages/tools/src/geo-data/gen-geo-reference.md`). A change of `src/geo` that alters one output bit changes the digest in `geo.golden.test.ts`.
+- `fixtures/geo/wmm2025-test-values.csv` is a reference file copied from the model's authors: no check regenerates it, and its header names the source.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means

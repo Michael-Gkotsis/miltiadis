@@ -146,6 +146,14 @@
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/wmm2025-test-values.csv",
+      "bytes": 18132,
+      "sha256": "8dd7df769c067605386ac1afe9fc026681533ba4411b547a7134e1983ebc562c",
+      "url": "https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip",
+      "licence": "public domain (work of the US Government)",
+      "tier": "local"
     }
   ]
 }

@@ -8,7 +8,8 @@
  * `tokens` by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17,
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
- * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29).
+ * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
+ * `geo:gen-wmm` by M01-T06).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -24,6 +25,7 @@ import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runProbeReport } from './bench/probe-report.ts';
 import { runGate } from './bench/gate.ts';
 import { runBench } from './bench/harness.ts';
+import { runGenWmm } from './geo-data/gen-wmm.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
@@ -112,6 +114,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     help: "writes the application's tokens.css and tokens.ts from docs/design/tokens/tokens.json [--check: both files must be current]",
     run: (args) => {
       const { output, status } = runTokens(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  'geo:gen-wmm': {
+    help: 'writes the coefficient table of the World Magnetic Model that domain evaluates <WMM.COF>',
+    run: (args) => {
+      const { output, status } = runGenWmm(root, args);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
     },

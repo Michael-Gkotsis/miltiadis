@@ -121,6 +121,9 @@ const geoReferenceText = (): Record<string, string> =>
     ]),
   );
 
+/** The published test values of the World Magnetic Model (M1 plan 3.9). */
+const WMM_TEST_VALUES = 'packages/domain/fixtures/geo/wmm2025-test-values.csv';
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
@@ -160,7 +163,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'domain',
-          provide: { detMathVectorsHex: detMathVectorsHex(), geoReferenceText: geoReferenceText() },
+          provide: {
+            detMathVectorsHex: detMathVectorsHex(),
+            geoReferenceText: geoReferenceText(),
+            wmmTestValuesCsv: readFileSync(new URL(WMM_TEST_VALUES, import.meta.url), 'utf8'),
+          },
           include: ['packages/domain/src/**/*.test.ts'],
           exclude: [TYPE_TESTS],
           setupFiles: [ENGINE_SETUP],
