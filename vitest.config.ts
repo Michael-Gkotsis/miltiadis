@@ -6,7 +6,7 @@
  * C1), one inline project per package that has tests (`domain`; `tools` from M00-T11; `terrain` and `sim` from M00-T12; `app` from M00-T13), the set-up file of the engine projects
  * (`installThrowingMath()`, M0 plan 4.3), the type-test mode (STD-TEST-17) and the hand-over of the
  * shared known-answer files and of the built kernel module to the tests (`test.provide`, read with
- * `inject()`).
+ * `inject()`), and the line floor of the engine packages.
  * Does not own: the tag names (`packages/tools/eslint-plugin-local/guard-tags.json`, read below, which
  * `local/guard-tag` reads too); the test budget and its gate (`tests/budget.json`, M00-T25).
  * Runs in: Node 24 and 26 only (Vitest's main process).
@@ -91,11 +91,29 @@ const kernelsWasmHex = (): string => {
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
+/** Lines of each engine package that a test must run (M0 plan 10.1; test-strategy.md change C3). */
+const LINE_FLOOR_PERCENT = 80;
+
 export default defineConfig({
   test: {
     tags,
     strictTags: true,
     retry: 0,
+    // Measured with `--coverage` only (`pnpm check --group unit`). The floor is a safety net, not a goal:
+    // hot paths gate on the mutation score and on their changed lines (`pnpm tools coverage`).
+    coverage: {
+      provider: 'v8',
+      include: ['packages/{domain,terrain,sim}/src/**/*.ts'],
+      exclude: ['**/*.test.ts', 'packages/*/src/testing/**'],
+      reporter: ['text-summary', 'json'],
+      reportsDirectory: 'test-results/coverage',
+      thresholds: Object.fromEntries(
+        ['domain', 'terrain', 'sim'].map((name) => [
+          `packages/${name}/src/**`,
+          { lines: LINE_FLOOR_PERCENT },
+        ]),
+      ),
+    },
     provide: { katSha256Text: vectorText('sha256.json'), kernelsWasmHex: kernelsWasmHex() },
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`, KERNELS_WASM],
     projects: [

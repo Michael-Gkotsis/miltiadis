@@ -8,7 +8,7 @@
  * `tokens` by M00-T31, `package`, `release:check-fuses`, `release:smoke` and S-17 by M00-T17,
  * `test:e2e`, `test:spikes`, S-06 and S-15 by M00-T18, the spikes of the workers by M00-T21, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check`, `mutation` and S-21 by M00-T25,
- * `offline` and S-18 by M00-T26, `licences` by M00-T27, S-13 by M00-T28, `api-report` by M00-T29).
+ * `offline` and S-18 by M00-T26, `licences` by M00-T27, S-13 by M00-T28, `api-report` and `coverage` by M00-T29).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -41,6 +41,7 @@ import { runS21 } from './spikes/s21.ts';
 import { runAndRecord, runSpikeSuite, SPIKES } from './spikes/suite.ts';
 import { runFixturesCheck } from './tests/fixtures-lock.ts';
 import { runMutation } from './tests/mutation.ts';
+import { runCoverage } from './tests/coverage.ts';
 import { readTestBudget, runTestBudget } from './tests/test-budget.ts';
 import { runTokens } from './tokens/generate.ts';
 import { runWorkflowLint } from './ci/workflow-lint.ts';
@@ -267,6 +268,15 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     help: 'the number of tests and their total seconds per layer against tests/budget.json, from the last Vitest report [--slowest: also the 20 slowest tests] [--journeys <report>...: the total seconds of journey runs]',
     run: (args) => {
       const { output, status } = runTestBudget(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
+  coverage: {
+    help: 'the changed lines of the hot paths that no test runs, from the coverage of the last `pnpm check --group unit`',
+    run: (args) => {
+      if (args.length > 0) throw new Error('coverage takes no arguments');
+      const { output, status } = runCoverage(root);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
     },

@@ -277,6 +277,7 @@ const steps = [
       '--reporter=default',
       '--reporter=json',
       '--outputFile.json=test-results/vitest.json',
+      '--coverage', // with the 80 % floor of the engine packages (vitest.config.ts)
     ],
     changed: (files) => files.some(vitestInput),
     localCommand: () => {
@@ -293,6 +294,13 @@ const steps = [
     name: 'test budget (counts and seconds per layer)',
     group: 'unit',
     command: ['pnpm', 'tools', 'test-budget'],
+  },
+  // The changed lines of the hot paths that no test runs (test-strategy.md change C3), from the coverage of
+  // the Vitest step. Not in the local tier, for the same reason.
+  {
+    name: 'coverage (changed lines of the hot paths)',
+    group: 'unit',
+    command: ['pnpm', 'tools', 'coverage'],
   },
   // Spike S-08 on Node worker threads (M00-T12; M0 plan 10.4, risk R-03): 3 threads x 10,000 stack
   // probes at depth 24 on private stacks, and the shared-stack control run; about 3 s. In the `unit`

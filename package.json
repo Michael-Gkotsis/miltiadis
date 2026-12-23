@@ -30,6 +30,7 @@
     "@feature-sliced/steiger-plugin": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-i18next": "catalog:",
     "prettier": "catalog:",
