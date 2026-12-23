@@ -5,8 +5,9 @@
  * @remarks
  * Owns: every import of `maplibre-gl`, its stylesheet and its worker file, and of `pmtiles`; the one
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
- * north stays up); the style of the mounted terrain pack, the overlays on it and which layer groups
- * are shown.
+ * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag, two
+ * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
+ * the mounted terrain pack, the overlays on it and which layer groups are shown.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
  * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
  * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
@@ -68,8 +69,8 @@ export interface MapAdapter {
   readonly live: LiveOverlay;
   /** Gives the canvas the keyboard. */
   focus(): void;
-  /** The accessible name of the canvas, in the language of the interface. */
-  setLabel(label: string): void;
+  /** The accessible name of the canvas and what it says of its keys, in the language of the interface. */
+  setLabel(label: string, description?: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
   panBy(dxPx: number, dyPx: number, durationMs?: number): void;
   /** The centre in degrees times ten million, longitude within -180 to 180. */
@@ -142,12 +143,7 @@ export function createMapAdapter({
     center: [0, 0],
     zoom: START_ZOOM,
     attributionControl: false, // no control on the canvas
-    dragRotate: false,
-    pitchWithRotate: false,
-    touchPitch: false,
   });
-  map.touchZoomRotate.disableRotation();
-  map.keyboard.disableRotation();
   const pointer = createPointer(map);
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
   const live = createLiveOverlay(map, camera);
@@ -217,8 +213,9 @@ export function createMapAdapter({
       moveEndListeners.add(listener);
       return () => moveEndListeners.delete(listener);
     },
-    setLabel(label) {
+    setLabel(label, description) {
       map.getCanvas().setAttribute('aria-label', label);
+      if (description !== undefined) map.getCanvas().setAttribute('aria-description', description);
     },
     panBy(dxPx, dyPx, durationMs) {
       map.panBy([dxPx, dyPx], durationMs === undefined ? {} : { duration: durationMs });

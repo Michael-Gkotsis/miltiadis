@@ -35,9 +35,10 @@ export function MapCanvas({ map }: MapCanvasProps) {
   const region = useRef<HTMLDivElement>(null);
   const { t } = useTranslation('map-canvas');
   const label = t('label');
+  const keys = t('keys');
   useEffect(() => {
-    map?.setLabel(label);
-  }, [map, label]);
+    map?.setLabel(label, keys);
+  }, [map, label, keys]);
   useEffect(() => {
     const element = region.current;
     if (map === null || element === null) return;

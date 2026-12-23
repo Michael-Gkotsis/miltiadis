@@ -16,6 +16,10 @@ pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag 
 again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
+On the canvas: drag and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
+two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag, two fingers dragged up or
+down and `Shift` with an up or down arrow tilt, to 60 degrees.
+
 ## Layer groups
 A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
 order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:

@@ -23,8 +23,8 @@ export interface CameraPose {
 /** The view, moved by call. A move is eased, except under "reduce motion", where it jumps. */
 export interface MapCamera {
   zoomBy(delta: number): void;
-  /** Turns the map: a positive angle puts a bearing further clockwise at the top. */
-  rotateBy(deg: number): void;
+  /** Turns the map: a positive angle puts a bearing further clockwise at the top. 0 ms jumps. */
+  rotateBy(deg: number, durationMs?: number): void;
   /** Grid north and true north differ by the convergence: this is true north. */
   resetNorth(): void;
   /** 0 looks straight down; the map takes up to 60. */
@@ -51,8 +51,9 @@ export function createCamera(
     zoomBy(delta) {
       map.zoomTo(map.getZoom() + delta);
     },
-    rotateBy(deg) {
-      map.rotateTo(map.getBearing() + deg);
+    rotateBy(deg, durationMs) {
+      const options = durationMs === undefined ? {} : { duration: durationMs };
+      map.rotateTo(map.getBearing() + deg, options);
     },
     resetNorth() {
       map.rotateTo(0);

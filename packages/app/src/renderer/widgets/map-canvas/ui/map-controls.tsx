@@ -1,5 +1,117 @@
-import type { FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatMeasure, watchGestures } from '@/shared/lib/index.ts';
+import { IconButton, Toolbar } from '@/shared/ui/index.ts';
+import { followView } from '../lib/follow-view.ts';
+import { nextTiltDeg } from '../lib/map-readings.ts';
+import styles from './map-controls.module.css';
 import type { MapPartProps } from './part-props.ts';
 
-/** Zoom, north and tilt (M1 plan 8), at the top right of the map. Empty: they come with M01-T21. */
-export const MapControls: FC<MapPartProps> = () => null;
+/** Degrees of turn for each pixel that the compass is dragged, as for a right drag on the map. */
+const DEG_PER_PX = 0.8;
+
+const glyph = (path: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={path} />
+  </svg>
+);
+const PLUS = glyph('M12 5v14M5 12h14');
+const MINUS = glyph('M5 12h14');
+const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
+
+/** Zoom, north and tilt (M1 plan 8), at the top right of the map. */
+export const MapControls: FC<MapPartProps> = ({ map }) => {
+  const { t, i18n } = useTranslation('map-canvas');
+  const [pitchDeg, setPitchDeg] = useState(0);
+  const needle = useRef<SVGPathElement>(null);
+  const compass = useRef<HTMLDivElement>(null);
+  const wasDragged = useRef(false);
+
+  useEffect(() => {
+    if (map === null) return undefined;
+    const stopView = followView(map, (view) => {
+      needle.current?.setAttribute('transform', `rotate(${String(-view.bearingDeg)} 12 12)`);
+    });
+    const stopMoves = map.onMoveEnd((view) => {
+      setPitchDeg(Math.round(view.pitchDeg));
+    });
+    return () => {
+      stopView();
+      stopMoves();
+    };
+  }, [map]);
+
+  // A drag along the compass turns the map: a way to rotate with one finger or a mouse button.
+  useEffect(() => {
+    const element = compass.current;
+    if (map === null || element === null) return undefined;
+    let lastX = 0;
+    const listening = new AbortController();
+    element.addEventListener(
+      'pointerdown',
+      () => {
+        wasDragged.current = false;
+      },
+      { capture: true, signal: listening.signal },
+    );
+    const stop = watchGestures(element, (gesture) => {
+      if (gesture.type === 'dragStart') {
+        wasDragged.current = true;
+        lastX = gesture.fromX;
+      }
+      if (gesture.type !== 'dragStart' && gesture.type !== 'dragMove') return;
+      map.camera.rotateBy((gesture.x - lastX) * DEG_PER_PX, 0);
+      lastX = gesture.x;
+    });
+    return () => {
+      listening.abort();
+      stop();
+    };
+  }, [map]);
+
+  const isDisabled = map === null;
+  return (
+    <div className={styles['controls']}>
+      <Toolbar label={t('controls.zoom')} orientation="vertical">
+        <IconButton
+          label={t('controls.zoomIn')}
+          icon={PLUS}
+          isDisabled={isDisabled}
+          onPress={() => map?.camera.zoomBy(1)}
+        />
+        <IconButton
+          label={t('controls.zoomOut')}
+          icon={MINUS}
+          isDisabled={isDisabled}
+          onPress={() => map?.camera.zoomBy(-1)}
+        />
+      </Toolbar>
+      <Toolbar label={t('controls.view')} orientation="vertical">
+        <div ref={compass} className={styles['compass']}>
+          <IconButton
+            label={t('controls.resetNorth')}
+            icon={
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path ref={needle} className={styles['needle']} d="M12 5l3 7h-6z" />
+              </svg>
+            }
+            isDisabled={isDisabled}
+            onPress={() => {
+              // The release that ends a drag is no press.
+              if (!wasDragged.current) map?.camera.resetNorth();
+              wasDragged.current = false;
+            }}
+          />
+        </div>
+        <IconButton
+          label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
+          icon={TILT}
+          isSelected={pitchDeg > 0}
+          isDisabled={isDisabled}
+          onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
+        />
+      </Toolbar>
+    </div>
+  );
+};

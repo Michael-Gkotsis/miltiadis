@@ -1,5 +1,6 @@
 {
   "label": "Map",
+  "keys": "Arrow keys pan the map. Plus and minus zoom. Shift with the left or right arrow rotates it; Shift with the up or down arrow tilts it.",
   "menu": {
     "label": "This place",
     "copy": "Copy MGRS",
@@ -9,5 +10,18 @@
     "copied": "Copied {text}",
     "copyFailed": "The reference could not be copied.",
     "noReference": "There is no MGRS reference for this place."
+  },
+  "controls": {
+    "zoom": "Zoom",
+    "view": "North and tilt",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetNorth": "Reset north",
+    "tilt": "Tilt {degrees}°"
+  },
+  "scale": {
+    "name": "Scale bar:",
+    "metres": "{value} m",
+    "kilometres": "{value} km"
   }
 }
