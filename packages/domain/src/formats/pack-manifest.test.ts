@@ -58,6 +58,12 @@ test(
   () => {
     const box = manifest.extentE7;
     const frame = manifest.frame;
+    const tight = {
+      minLonE7: 211_348_855,
+      minLatE7: 370_100_089,
+      maxLonE7: 211_925_530,
+      maxLatE7: 370_562_418,
+    };
     const cases: readonly (readonly [string, object, string])[] = [
       ['one zoom only', { layers: [{ ...basemap, minZoom: 15 }, elevation] }, 'ok'],
       [
@@ -81,6 +87,57 @@ test(
         'south above north',
         { extentE7: { ...box, minLatE7: box.maxLatE7 + 1 } },
         'pack.invalid extent-order extentE7',
+      ],
+      [
+        // The corners of the frame by PROJ 9.8.1, in degrees times 10^7, rounded outwards.
+        'the smallest box around the frame',
+        { extentE7: tight },
+        'ok',
+      ],
+      [
+        'a box one unit short in the north',
+        { extentE7: { ...tight, maxLatE7: tight.maxLatE7 - 1 } },
+        'pack.invalid extent-frame extentE7',
+      ],
+      [
+        'a box one unit short in the west',
+        { extentE7: { ...tight, minLonE7: tight.minLonE7 + 1 } },
+        'pack.invalid extent-frame extentE7',
+      ],
+      [
+        'a box one unit short in the south',
+        { extentE7: { ...tight, minLatE7: tight.minLatE7 + 1 } },
+        'pack.invalid extent-frame extentE7',
+      ],
+      [
+        'a box one unit short in the east',
+        { extentE7: { ...tight, maxLonE7: tight.maxLonE7 - 1 } },
+        'pack.invalid extent-frame extentE7',
+      ],
+      [
+        'a frame of 99,840 m, too wide for the box',
+        { frame: { ...frame, widthM: 99_840 } },
+        'pack.invalid extent-frame extentE7',
+      ],
+      [
+        'a frame above 100 km',
+        { frame: { ...frame, widthM: 100_352 } },
+        'pack.invalid schema frame.widthM',
+      ],
+      [
+        'a frame of 10,000 km',
+        { frame: { ...frame, heightM: 512 * 20_000 } },
+        'pack.invalid schema frame.heightM',
+      ],
+      [
+        'a frame that lies nowhere',
+        { frame: { ...frame, originEastingM: 512 * 1e12 } },
+        'pack.invalid frame-place frame',
+      ],
+      [
+        'a frame beyond the pole',
+        { frame: { ...frame, originNorthingM: 512 * 19_530 } },
+        'pack.invalid frame-place frame',
       ],
       [
         'origin off the 512 m lattice',
@@ -226,7 +283,8 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 - \`layers[].path\` is a flat file name, so it has no folder separator and no \`..\`.
 - Each layer key occurs once; \`basemap\` and \`elevation\` are present.
 - \`minZoom\` is not above \`maxZoom\`.
-- In \`extentE7\` the west edge is below the east edge and the south edge below the north edge. The parser does not check that the box holds the four corners of the frame.
+- In \`extentE7\` the west edge is below the east edge and the south edge below the north edge. The box holds the whole frame: its four corners, and the points where its edges cross the central meridian of the zone.
+- The frame lies within 6 degrees of the central meridian of its zone.
 - The parser does not open the archives: their sizes and digests are checked against the files by whoever reads them.
 
 ## Fields

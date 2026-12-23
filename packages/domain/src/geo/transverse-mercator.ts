@@ -15,7 +15,8 @@
  * the sixth term down to the first; the inverse takes exactly four Newton steps with no early exit.
  * Test: `geo.golden.test.ts`.
  *
- * Accuracy: PROJ and GeographicLib agree to better than 0.0001 mm. Test: `reference.golden.test.ts`.
+ * Accuracy: PROJ and GeographicLib agree to 0.01 mm, the resolution of the files.
+ * Test: `reference.golden.test.ts`.
  */
 import { atan, atan2 } from '../det-math/atan.ts';
 import { abs, sqrt } from '../det-math/exact.ts';

@@ -93,6 +93,23 @@ test(
     expect(centre.ok && centre.value.latDeg).toBeCloseTo(33.33424, 5);
     expect(centre.ok && centre.value.lonDeg).toBeCloseTo(44.40363, 5);
 
+    // South of the equator northings count down from 10,000 km (`GeoConvert`).
+    const point = utmFromGeodetic({ latDeg: -35, lonDeg: 21.5 });
+    if (!point.ok) throw new Error(point.error.code);
+    const south = point.value;
+    expect(south).toMatchObject({ zone: 34, south: true });
+    expect(south.eastingM).toBeCloseTo(545_626.027007, 5);
+    expect(south.northingM).toBeCloseTo(6_126_842.745526, 5);
+    const back = geodeticFromUtm(south);
+    expect(back.ok && back.value.latDeg).toBeCloseTo(-35, 10);
+    const refusals = [
+      utmFromGeodetic({ latDeg: 38, lonDeg: 27.1 }, utmZone(34)),
+      geodeticFromUtm({ ...south, eastingM: 1_100_000 }),
+      geodeticFromUtm({ ...south, eastingM: NaN }),
+    ].map((result) => (result.ok ? 'ok' : result.error.code));
+    expect(refusals).toEqual(['geo.out-of-zone', 'geo.out-of-zone', 'geo.range']);
+    for (const zone of [0, 61, 1.5]) expect(() => utmZone(zone)).toThrow('geo.bad-zone');
+
     const texts: readonly (readonly [string, string])[] = [
       [' 34s gh 39511 06160 ', '34S GH 39511 06160'],
       ['34SGH 3951106160', '34S GH 39511 06160'],
@@ -113,6 +130,17 @@ test(
       ['34SGH395110616012', 'mgrs.digits'],
       ['61SGH3951106160', 'mgrs.zone'],
       ['0SGH3951106160', 'mgrs.zone'],
+      // South of the equator, and cells that reach into the band with one edge or the bow of one only.
+      ['34HEG4562626842', '34H EG 45626 26842'],
+      ['34GEG4562626842', 'mgrs.band'],
+      ['34CBF', '34C BF'],
+      ['34DBE', '34D BE'],
+      ['34EFP', '34E FP'],
+      ['34DCQ', '34D CQ'],
+      ['34WCR', '34W CR'],
+      ['34VCS', '34V CS'],
+      ['34WFR', '34W FR'],
+      ['34XGE', '34X GE'],
       ['34BGH3951106160', 'mgrs.polar'],
       ['ZAH1234512345', 'mgrs.polar'],
       ['34IGH3951106160', 'mgrs.band'],

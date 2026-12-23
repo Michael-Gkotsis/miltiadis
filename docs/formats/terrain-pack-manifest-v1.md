@@ -22,7 +22,8 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 - `layers[].path` is a flat file name, so it has no folder separator and no `..`.
 - Each layer key occurs once; `basemap` and `elevation` are present.
 - `minZoom` is not above `maxZoom`.
-- In `extentE7` the west edge is below the east edge and the south edge below the north edge. The parser does not check that the box holds the four corners of the frame.
+- In `extentE7` the west edge is below the east edge and the south edge below the north edge. The box holds the whole frame: its four corners, and the points where its edges cross the central meridian of the zone.
+- The frame lies within 6 degrees of the central meridian of its zone.
 - The parser does not open the archives: their sizes and digests are checked against the files by whoever reads them.
 
 ## Fields
@@ -49,8 +50,8 @@ Every field is required.
 | `frame.hemisphere` | `N` or `S` | Hemisphere of the working zone. |
 | `frame.originEastingM` | integer, a multiple of 512 | Easting of the south-west corner, in metres; a multiple of 512. |
 | `frame.originNorthingM` | integer, a multiple of 512 | Northing of the south-west corner, in metres; a multiple of 512. |
-| `frame.widthM` | integer, above 0, a multiple of 512 | Width of the frame, in metres; a multiple of 512. |
-| `frame.heightM` | integer, above 0, a multiple of 512 | Height of the frame, in metres; a multiple of 512. |
+| `frame.widthM` | integer, at most 100000, above 0, a multiple of 512 | Width of the frame, in metres; a multiple of 512. |
+| `frame.heightM` | integer, at most 100000, above 0, a multiple of 512 | Height of the frame, in metres; a multiple of 512. |
 | `extentE7` | object | WGS 84 box around the frame, rounded outward. |
 | `extentE7.minLonE7` | integer | West edge, WGS 84 degrees times 10^7. |
 | `extentE7.minLatE7` | integer | South edge, WGS 84 degrees times 10^7. |

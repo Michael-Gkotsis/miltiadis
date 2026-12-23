@@ -9,9 +9,6 @@
  * caller), or what needs the archives beside it: their sizes, digests and headers.
  * Runs in: every runtime. No DOM, no Node imports.
  *
- * Not checked here: that `extentE7` holds the four corners of the frame, which takes the inverse
- * projection; only the order of its edges is checked.
- *
  * SECURITY: a pack comes from another person's machine. The bytes are limited before they are
  * decoded, the schema refuses unknown keys and any file name with a folder in it, and an error
  * holds no text of the file (STD-SEC-09, STD-LOG-02).
@@ -20,6 +17,7 @@
  */
 import { DataError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
+import { frameExtentE7, packFrameOf } from '../geo/pack-frame.ts';
 import { PackManifestV1, type PackManifest } from '../schemas/pack-manifest.ts';
 
 /** `TextDecoder` is in every runtime, but not in the language library that `domain` compiles with. */
@@ -42,7 +40,9 @@ type Reason =
   | 'duplicate-layer'
   | 'missing-layer'
   | 'zoom-order'
-  | 'extent-order';
+  | 'extent-order'
+  | 'frame-place'
+  | 'extent-frame';
 
 function invalid(reason: Reason, field = ''): Result<never, DataError> {
   const where = field === '' ? { file: FILE } : { file: FILE, field };
@@ -74,7 +74,15 @@ function brokenRule(manifest: PackManifest): Result<never, DataError> | undefine
   if (!keys.has('basemap') || !keys.has('elevation')) return invalid('missing-layer', 'layers');
   const box = manifest.extentE7;
   const isOrdered = box.minLonE7 < box.maxLonE7 && box.minLatE7 < box.maxLatE7;
-  return isOrdered ? undefined : invalid('extent-order', 'extentE7');
+  if (!isOrdered) return invalid('extent-order', 'extentE7');
+  const around = frameExtentE7(packFrameOf(manifest));
+  if (!around.ok) return invalid('frame-place', 'frame');
+  const isAround =
+    box.minLonE7 <= around.value.minLonE7 &&
+    box.minLatE7 <= around.value.minLatE7 &&
+    box.maxLonE7 >= around.value.maxLonE7 &&
+    box.maxLatE7 >= around.value.maxLatE7;
+  return isAround ? undefined : invalid('extent-frame', 'extentE7');
 }
 
 /**

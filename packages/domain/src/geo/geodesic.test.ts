@@ -22,6 +22,9 @@ const at = (latDeg: number, lonDeg: number): Geodetic => ({ latDeg, lonDeg });
 /** Degrees of an angle in 2^-32 turns. */
 const degreesOf = (units: number): number => (units * 360) / 4_294_967_296;
 
+/** How far each corner of an outline lies from the line of its two sides, in degrees. */
+const AWAY = [0, 0, -1, 0, 0, 1];
+
 /** The value of a result; the test fails on an error. */
 function valueOf<T>(result: { ok: true; value: T } | { ok: false; error: { code: string } }): T {
   if (!result.ok) throw new Error(result.error.code);
@@ -176,14 +179,24 @@ test(
       ['a corner passed twice', [a, b, c, at(38.4, 24), d, at(38.4, 24)], true],
       ['a star that turns twice', [at(0, 0), at(2, 1), at(0, 2), at(1.4, 0), at(1.4, 2)], true],
       ['a notch', [a, b, c, at(38.4, 24), d], false],
+      // Edges on one straight line, a meridian or the equator, that do not touch.
+      ['two sides in line', [0, 1, 1.5, 2, 3, 1.5].map((y, i) => at(y, AWAY[i] ?? 0)), false],
+      ['two sides in line, flat', [0, 1, 1.5, 2, 3, 1.5].map((x, i) => at(AWAY[i] ?? 0, x)), false],
       ['a triangle', [a, b, c], false],
       ['a line', [a, b], false],
-      ['nothing', [], false],
     ];
     for (const [name, corners, isCrossing] of crossing) {
-      expect.soft(valueOf(polygonArea(corners)).selfIntersecting, name).toBe(isCrossing);
+      for (const [i] of corners.entries()) {
+        const turned = [...corners.slice(i), ...corners.slice(0, i)];
+        const { selfIntersecting } = valueOf(polygonArea(turned));
+        expect.soft(selfIntersecting, `${name}, from corner ${String(i)}`).toBe(isCrossing);
+      }
     }
     expect.soft(valueOf(polygonArea([a, b])).areaM2).toBe(0);
+    const nothing = { areaM2: 0, perimeterM: 0, selfIntersecting: false };
+    expect
+      .soft([[], [a], [a, a]].map((few) => valueOf(polygonArea(few))))
+      .toEqual([nothing, nothing, nothing]);
     const wide = polygonArea([at(38, 10), at(38, 24), at(39, 24)]);
     expect(wide).toEqual({ ok: false, error: { code: 'geo.out-of-zone' } });
     expect(polygonArea([a, b, at(38, 400)])).toEqual({ ok: false, error: { code: 'geo.range' } });

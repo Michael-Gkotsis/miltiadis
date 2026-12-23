@@ -321,6 +321,12 @@ export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
 export type GpuProbe = z.infer<typeof GpuProbe>;
 export type GridBearing = Brand<number, 'GridBearing'>;
 export type GridConvergence = Brand<number, 'GridConvergence'>;
+export interface GridView {
+    readonly west: number;
+    readonly south: number;
+    readonly east: number;
+    readonly north: number;
+}
 export declare const HardwareProfile: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"hardware-profile">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -493,6 +499,25 @@ export interface MgrsCell {
     readonly southWest: Geodetic;
     readonly sizeM: number;
 }
+export interface MgrsGridBuffers {
+    coords: Float64Array;
+    lineStart: Uint32Array;
+    labels: MgrsGridLabel[];
+}
+export interface MgrsGridCounts {
+    readonly lines: number;
+    readonly vertices: number;
+    readonly levelM: number;
+}
+export type MgrsGridLabel = MgrsLineLabel | MgrsSquareLabel;
+export interface MgrsLineLabel {
+    readonly kind: 'easting' | 'northing';
+    readonly text: string;
+    readonly line: number;
+    readonly valueM: number;
+    readonly latDeg: number;
+    readonly lonDeg: number;
+}
 export interface MgrsParseError {
     readonly code: 'mgrs.syntax' | 'mgrs.zone' | 'mgrs.band' | 'mgrs.letters' | 'mgrs.digits' | 'mgrs.polar';
 }
@@ -504,7 +529,21 @@ export interface MgrsRef {
     readonly northing: number;
     readonly digits: 0 | 1 | 2 | 3 | 4 | 5;
 }
+export interface MgrsSquareLabel {
+    readonly kind: 'square';
+    readonly text: string;
+    readonly latDeg: number;
+    readonly lonDeg: number;
+}
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export interface PackFrame {
+    readonly utmZone: UtmZone;
+    readonly hemisphere: 'N' | 'S';
+    readonly originEastingM: number;
+    readonly originNorthingM: number;
+    readonly widthM: number;
+    readonly heightM: number;
+}
 export type PackLayer = z.infer<typeof PackLayerV1>;
 export declare const PackLayerV1: z.ZodMiniObject<{
     key: z.ZodMiniEnum<{
@@ -774,21 +813,27 @@ export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
 export declare const floor: (x: number) => number;
+export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
+export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
 export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
 export declare function geodesicInverse(a: Geodetic, b: Geodetic): Result<GeodesicLine, GeoError>;
+export declare function geodeticFromGridMm(f: PackFrame, xMm: number, yMm: number, out: Float64Array): GeoStatus;
 export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
 export declare function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError>;
 export declare function gridConvergenceAt(p: Geodetic, zone?: UtmZone): Result<GridConvergence, GeoError>;
 export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
+export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
 export declare const imul: (a: number, b: number) => number;
 export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
 export declare const max: (...values: number[]) => number;
 export declare function mgrsFromGeodetic(p: Geodetic, digits: MgrsRef['digits']): Result<MgrsRef, GeoError>;
+export declare function mgrsGridLines(view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
 export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
+export declare const packFrameOf: (m: PackManifest) => PackFrame;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;

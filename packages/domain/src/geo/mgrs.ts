@@ -186,9 +186,8 @@ function isInBand(band: number, eastingM: number, northM: number, sizeM: number)
 function northOf(band: number, eastingM: number, rowM: number, sizeM: number): number | undefined {
   for (let k = 0; k < 5; k += 1) {
     const north = rowM + k * ROW_CYCLE_M - (band < 10 ? SOUTH_FALSE_NORTHING_M : 0);
-    // A cell of a southern band ends at the equator, one of a northern band starts there.
-    const isOnItsSide = band < 10 ? north < 0 : north >= 0;
-    if (isOnItsSide && isInBand(band, eastingM, north, sizeM)) return north;
+    // Five cycles reach from the equator to a pole, so a cell never lies in the other hemisphere.
+    if (isInBand(band, eastingM, north, sizeM)) return north;
   }
   return undefined;
 }

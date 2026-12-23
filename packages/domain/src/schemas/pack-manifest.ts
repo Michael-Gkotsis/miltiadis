@@ -26,6 +26,9 @@ const Int = z.number().check(z.int());
 
 const PositiveInt = z.number().check(z.int(), z.positive());
 
+/** The longest edge of a frame, in metres: its grid millimetres fit an int32 (M1 plan 4.4). */
+const FRAME_MAX_M = 100_000;
+
 const Zoom = z.number().check(z.int(), z.gte(0), z.lte(22));
 
 /** One PMTiles archive of a pack. */
@@ -121,10 +124,12 @@ export const PackManifestV1 = z.strictObject({
         z.describe('Northing of the south-west corner, in metres; a multiple of 512.'),
       ),
       widthM: PositiveInt.check(
+        z.lte(FRAME_MAX_M),
         z.multipleOf(512),
         z.describe('Width of the frame, in metres; a multiple of 512.'),
       ),
       heightM: PositiveInt.check(
+        z.lte(FRAME_MAX_M),
         z.multipleOf(512),
         z.describe('Height of the frame, in metres; a multiple of 512.'),
       ),

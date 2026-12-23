@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics and bearings.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort` and `Settings` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the frame of a terrain pack and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -82,3 +82,20 @@ export type { GeodesicLine } from './geo/geodesic.ts';
 export { geodesicDirect, geodesicInverse } from './geo/geodesic.ts';
 export type { PolygonMeasures } from './geo/area.ts';
 export { polygonArea } from './geo/area.ts';
+export type { PackFrame } from './geo/pack-frame.ts';
+export {
+  frameExtentE7,
+  frameGrid,
+  geodeticFromGridMm,
+  gridMmFromGeodetic,
+  packFrameOf,
+} from './geo/pack-frame.ts';
+export type {
+  GridView,
+  MgrsGridBuffers,
+  MgrsGridCounts,
+  MgrsGridLabel,
+  MgrsLineLabel,
+  MgrsSquareLabel,
+} from './geo/mgrs-grid.ts';
+export { mgrsGridLines } from './geo/mgrs-grid.ts';

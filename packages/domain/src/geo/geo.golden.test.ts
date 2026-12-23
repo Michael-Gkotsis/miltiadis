@@ -8,9 +8,11 @@ import { polygonArea } from './area.ts';
 import { gridBearing, trueBearingFromDegrees } from './bearing.ts';
 import { geodesicDirect, geodesicInverse } from './geodesic.ts';
 import type { GeoError } from './geodetic.ts';
+import { mgrsGridLines, type MgrsGridBuffers } from './mgrs-grid.ts';
 import { mgrsFromGeodetic, mgrsToText, parseMgrs } from './mgrs.ts';
+import { frameExtentE7, frameGrid, gridMmFromGeodetic } from './pack-frame.ts';
 import { tmForward, tmInverse } from './transverse-mercator.ts';
-import { utmZoneOf } from './utm.ts';
+import { utmZone, utmZoneOf } from './utm.ts';
 
 const POINTS = 10_000;
 
@@ -21,7 +23,7 @@ function valueOf<T>(result: Result<T, GeoError | { readonly code: string }>): T 
 }
 
 test(
-  'projection, references, geodesics and areas give the same bits on every runtime',
+  'projection, references, geodesics, areas, a pack frame and the grid lines give the same bits on every runtime',
   { tags: ['determinism'] },
   () => {
     const random = seededInts(5);
@@ -54,11 +56,38 @@ test(
         numbers.push(valueOf(gridBearing(p, r)), areaM2, perimeterM);
       }
     }
+
+    // A frame in zone 34 and a view, both across 24 degrees east.
+    const frame = {
+      utmZone: utmZone(34),
+      hemisphere: 'N',
+      originEastingM: 755_200,
+      originNorthingM: 4_300_800,
+      widthM: 20_480,
+      heightM: 20_480,
+    } as const;
+    const { convergence, maxScaleErrorPpm } = valueOf(frameGrid(frame));
+    numbers.push(...Object.values(convergence), maxScaleErrorPpm);
+    numbers.push(...Object.values(valueOf(frameExtentE7(frame))));
+    const mm = new Int32Array(2);
+    gridMmFromGeodetic(frame, 38.9, 24.1, mm);
+    numbers.push(...mm);
+    const grid: MgrsGridBuffers = {
+      coords: new Float64Array(0),
+      lineStart: new Uint32Array(0),
+      labels: [],
+    };
+    const view = { west: 23.9, south: 38.8, east: 24.1, north: 38.9 };
+    const { lines, vertices } = mgrsGridLines(view, 15, grid);
+    expect(lines).toBeGreaterThan(256); // the buffers grow while they are written
+    numbers.push(...grid.coords.subarray(0, 2 * vertices));
+    numbers.push(...grid.lineStart.subarray(0, lines + 1));
+
     expect(numbers.every((value) => Number.isFinite(value))).toBe(true);
     // The known answer was written by the first run, on Node 24 (Linux, x64), once the reference tests
     // passed. No number is a NaN, so the bytes are the same wherever the values are (SIM-DET-08).
     expect(toHex(sha256(new Uint8Array(Float64Array.from(numbers).buffer)))).toBe(
-      'eb6f319014849ceec090da37976bca20a45657e7e047a50f9695e7c8e5db267e',
+      'dca9f41c1a1753ceeb60ab4f6dfee31575a6c55c95764e5fc9d0d879351aa8b6',
     );
   },
 );
