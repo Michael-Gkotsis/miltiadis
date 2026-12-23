@@ -7,10 +7,10 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: milestone/m0
 - Last task done: M00-T27 (licence report)
 - Next task: M00-T29, the run on the reference laptop with the owner (`docs/runbooks/reference-machine.md`); its writing half is done. In the thread "Finish building M0 foundations"
-- 23 Dec 2026: independent review before Stop A (on c6d67cc): the evidence reproduces, six gaps. Closed: the flaky startup journey, touch on the full tier, the installer upload, T01's run link, the 80 % line floor (plan 10.1) and the known answers on Node 26 (M00-X04). The review runs again once CI is green
+- 23 Dec 2026: independent review before Stop A: the first run (on c6d67cc) found six gaps, all closed; the second (on 92b34e2) says READY FOR OWNER REVIEW, 0 failures. Not covered, because not due: the laptop run, M00-T30, and the first run of the full tier (touch on Windows), which comes with the `ci:full` label on the milestone's pull request
 - 22 Dec 2026: age and safety recheck on resume clean (c8bb20d). Then Node 24.24.0, Electron 45.8.2 and `@types/node` as a direct dependency (Michael, cards). **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - 15 Dec 2026: 7-day recheck of the cargo-deny exception crates done, all clean; exception closed
-- Blockers: none
+- Waiting for the owner: the laptop run (T29), then Stop A; required status checks on `main`
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
@@ -27,6 +27,11 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 
 ## Open owner questions
 - Foundation review (10 Dec 2026, `docs/reviews/2026-12-10-foundation/00-summary.md`): the 7 pre-M0 decisions are taken (shared decisions 2.10); later items are listed in its section 4 and decided at their milestone. M0 asks at stop A: reference-machine route and Windows gating (M0 question 9)
+- Also for M0 stop A (from the build and the two reviews):
+  - Licences in the installers: LGPL parts ship (libfuse in the AppImage, StdUtils and Nsis7z in the Windows installer, libffmpeg in Electron) and four NSIS plug-ins state no licence (WinShell, SpiderBanner, nsProcess, UAC). The shipped list has no LGPL, and the licence check does not hold installer parts to it (`packages/tools/src/licences/installer-parts.json`)
+  - The release build accepts `--remote-debugging-port`; the AppImage where unprivileged user namespaces are restricted (`--no-sandbox` or a `deb`)
+  - Gates added since T14 to confirm: offline job, licence check, export lists, line floor, 80 % for changed lines of hot paths (the plan gives no number), Node 26 step, `tier` input
+  - Decision records 0032 to 0040 are `proposed`
 - Raised by the reconcile pass (docs/plans/README.md, plans' heading 13); each is decided at its milestone, none blocks M0:
   - M2: "both kernel sets" exit item vs test strategy C4; M5/M8/M10 run counts above C8's 100 cases
   - M6: terrain worker count on 4 cores (reference tier ~4.2 s vs 5 s package budget)
