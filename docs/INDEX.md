@@ -196,3 +196,4 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
+- [Data card: sample-public-01](../packs/sample-public-01.md): The public sample pack: about 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet.

@@ -1,0 +1,74 @@
+{
+  "kind": "pack-build-config",
+  "schemaVersion": 1,
+  "id": "sample-public-01",
+  "name": "Sample: eastern Evia at 24° E",
+  "description": "About 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet. For demonstration; not for navigation. Elevation: Copernicus DEM GLO-30, a digital surface model, not bare ground: its heights hold roofs, tree tops and other structures. Cells of about 30 m, vertical datum EGM2008 (EPSG:3855), TanDEM-X data of 2011 to 2014. Absolute vertical accuracy that the source states for the whole of its two tiles: 1.9 m and 1.7 m (LE90, against ICESat points); steep and wooded ground is worse. Map features: OpenStreetMap as of 4 December 2026 (place names: 9 November 2026). Buildings are those of OpenStreetMap only, so many houses are missing. Military land use and features with military tags are left out. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.",
+  "fictional": false,
+  "builtOn": "2026-12-23",
+  "extent": {
+    "minLon": 23.943,
+    "minLat": 38.485,
+    "maxLon": 24.057,
+    "maxLat": 38.575
+  },
+  "utmZone": 34,
+  "elevation": [
+    {
+      "path": "../out/sample-public-01-inputs/Copernicus_DSM_COG_10_N38_00_E023_00_DEM.tif",
+      "title": "Copernicus DEM GLO-30, tile N38 E023, surface model of TanDEM-X data 2011-2014",
+      "licence": "Licence for Copernicus DEM GLO-30 (COP-DEM-GLO-30-F, free and open, with notice)",
+      "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "verticalDatum": "EPSG:3855",
+      "acquiredOn": null
+    },
+    {
+      "path": "../out/sample-public-01-inputs/Copernicus_DSM_COG_10_N38_00_E024_00_DEM.tif",
+      "title": "Copernicus DEM GLO-30, tile N38 E024, surface model of TanDEM-X data 2011-2014",
+      "licence": "Licence for Copernicus DEM GLO-30 (COP-DEM-GLO-30-F, free and open, with notice)",
+      "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "verticalDatum": "EPSG:3855",
+      "acquiredOn": null
+    }
+  ],
+  "vector": {
+    "path": "../out/sample-public-01-inputs/features.geojson",
+    "title": "OpenStreetMap data of 2026-12-04 (place names 2026-11-09), from Overture Maps release 2026-12-16.0",
+    "licence": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors, Overture Maps Foundation. Available under the Open Database License.",
+    "layers": {
+      "building": {
+        "sql": "SELECT geometry FROM osm WHERE kind = 'building' AND shape = 'area' ORDER BY rowid",
+        "minZoom": 13
+      },
+      "landcover": {
+        "sql": "SELECT geometry, CASE WHEN subtype = 'forest' THEN 'wood' WHEN subtype = 'shrub' THEN 'scrub' WHEN subtype = 'rock' THEN 'rock' WHEN subtype = 'sand' THEN 'sand' WHEN subtype = 'wetland' THEN 'wetland' WHEN subtype IN ('agriculture', 'horticulture') THEN 'field' WHEN subtype IN ('residential', 'developed') THEN 'built' ELSE 'open' END AS class FROM osm WHERE shape = 'area' AND ((kind = 'land' AND subtype IN ('forest', 'shrub', 'rock', 'sand', 'wetland', 'grass')) OR (kind = 'land_use' AND subtype IN ('agriculture', 'horticulture', 'residential', 'developed', 'managed', 'resource_extraction'))) ORDER BY rowid",
+        "minZoom": 8
+      },
+      "place": {
+        "sql": "SELECT geometry, CASE WHEN kind = 'land' THEN 'peak' ELSE class END AS class, name, name_el, COALESCE(name_en, name_latin) AS name_en, ele AS ele_m FROM osm WHERE (kind = 'division' AND subtype = 'locality' AND class IN ('city', 'town', 'village', 'hamlet')) OR (kind = 'land' AND class IN ('peak', 'volcano')) ORDER BY rowid",
+        "minZoom": 8
+      },
+      "road": {
+        "sql": "SELECT geometry, CASE WHEN class = 'motorway' THEN 'motorway' WHEN class IN ('trunk', 'primary') THEN 'primary' WHEN class = 'secondary' THEN 'secondary' WHEN class = 'track' THEN 'track' WHEN class IN ('path', 'footway', 'pedestrian', 'steps', 'bridleway', 'cycleway') THEN 'path' ELSE 'minor' END AS class, bridge, tunnel, name, ref FROM osm WHERE kind = 'segment' ORDER BY rowid",
+        "minZoom": 8
+      },
+      "water": {
+        "sql": "SELECT geometry, CASE WHEN subtype = 'ocean' THEN 'sea' WHEN subtype = 'river' THEN 'river' ELSE 'lake' END AS class FROM osm WHERE kind = 'water' AND shape = 'area' AND subtype IN ('ocean', 'river', 'lake', 'pond', 'reservoir', 'water') ORDER BY rowid",
+        "minZoom": 8
+      },
+      "waterway": {
+        "sql": "SELECT geometry, CASE WHEN subtype IN ('river', 'canal') THEN subtype ELSE 'stream' END AS class, intermittent FROM osm WHERE kind = 'water' AND shape = 'line' AND subtype IN ('river', 'stream', 'canal') ORDER BY rowid",
+        "minZoom": 11
+      }
+    }
+  },
+  "imagery": null,
+  "contours": {
+    "intervalM": 20,
+    "indexEvery": 5,
+    "fromCellM": 30
+  },
+  "demStepInv": 64,
+  "licence": "Elevation: Copernicus DEM GLO-30 licence. Map features: ODbL-1.0 (OpenStreetMap). See the data card."
+}

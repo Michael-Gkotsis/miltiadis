@@ -11,6 +11,7 @@ Node 24 and 26 only, never in the application. GDAL programs are started one at 
 - `pnpm tools pack synth-inputs --seed <n> --out <dir>`: the synthetic inputs and configuration of the fixture.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `contours`, `basemap`, `elevation`, `imagery`, `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
 - GDAL 3.11 is needed for imagery and for elevation with holes.
+- The public sample pack is built from `packs/sample-public-01.json`; its data card and the procedure that fetches its inputs are `packs/sample-public-01.md`. Neither pack nor inputs are committed.
 - The fixture pack is `packages/app/e2e/fixtures/packs/fixture-tiny.tpack`, fictional terrain for the tests of the application, with `fixture-tiny.landmarks.json` beside it. `pnpm golden:update` (`golden-update.ts`) is its only writer.
 
 ## Depends on / must not import
