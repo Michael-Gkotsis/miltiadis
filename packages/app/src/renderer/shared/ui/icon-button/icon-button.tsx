@@ -9,6 +9,8 @@ export interface IconButtonProps {
   readonly icon: ReactNode;
   readonly isDisabled?: boolean;
   readonly onPress?: () => void;
+  /** Leaves focus where it is; only for a button whose action has a shortcut too. */
+  readonly preventFocusOnPress?: boolean;
   /** `close` inside a `Dialog` closes it. */
   readonly slot?: 'close';
 }

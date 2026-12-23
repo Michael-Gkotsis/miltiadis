@@ -14,6 +14,7 @@ export { Callout } from './callout/callout.tsx';
 export type { CalloutAction, CalloutProps } from './callout/callout.tsx';
 export { Dialog } from './dialog/dialog.tsx';
 export type { DialogProps } from './dialog/dialog.tsx';
+export { CLOSE_GLYPH } from './glyphs.tsx';
 export { IconButton } from './icon-button/icon-button.tsx';
 export type { IconButtonProps } from './icon-button/icon-button.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';

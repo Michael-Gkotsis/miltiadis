@@ -15,6 +15,7 @@
 import { InvariantError, type HardwareProfile } from '@miltiadis/domain';
 import type { Api } from '@/shared/api/index.ts';
 import { readGraphicsFacts } from '@/shared/graphics/index.ts';
+import { ask, startProbeWorker, withProbeWorker, type OnFault } from '@/shared/kernels/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { PROBE_SEED } from '../../../../ipc-contract/probe-pattern.ts';
 import type { RendererProbePart } from '../../../../ipc-contract/probe.ts';
@@ -22,7 +23,6 @@ import type { Diagnostics } from '../model/diagnostics-store.ts';
 import type { NotRun, ProbeMode, ProbeResults, ProbeStep } from '../model/probe-state.ts';
 import { framePercentiles, kneeOf, sustainedFigures } from './figures.ts';
 import { measureFrames } from './measure-frames.ts';
-import { ask, startProbeWorker, withProbeWorker, type OnFault } from './probe-worker.ts';
 
 /** The WebGPU entry until the GPU probe worker exists (M00-T24). */
 const WEBGPU_NOT_PROBED: HardwareProfile['webgpu'] = {

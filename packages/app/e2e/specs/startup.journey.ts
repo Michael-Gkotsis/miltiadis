@@ -1,9 +1,6 @@
 /**
- * The startup journey (M0 plan 10.5): the shell and graphics steps.
- *
- * @remarks
- * Later tasks add their steps to this file: the performance overlay toggles by key and by switch and
- * its setting is seen after a restart (the overlay's task).
+ * The startup journey (M0 plan 10.5): the shell and graphics steps, and the performance overlay,
+ * which toggles by key and by the dialog's switch and is still shown after a restart.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +10,6 @@ import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
 
 const NOTHING = { violations: [], blocked: [], errors: [] };
-const SETTING = 'dev.overlay.visible';
 
 /** Every line of the diagnostics log under `userData`, each held to the schema of a record. */
 const logged = (userData: string): DiagnosticRecord[] => {
@@ -91,14 +87,41 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
     await expectAccessible(page);
     expect(await shell.problems()).toEqual(NOTHING);
 
-    expect(await page.evaluate(readSetting)).toEqual({ ok: true, value: { value: false } });
-    const stored = await page.evaluate(
-      (key) =>
-        // SAFETY: as above.
-        (window as unknown as { bridge: Bridge }).bridge.settings.set(key, true),
-      SETTING,
-    );
-    expect(stored).toEqual({ ok: true, value: {} });
+    const overlay = page.getByRole('region', { name: 'Performance overlay' });
+    await test.step('Ctrl+Alt+P shows the overlay with its figures, and its button hides it', async () => {
+      await expect(overlay).toHaveCount(0);
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(overlay).toContainText('self-test pass');
+      // A movement of the map reaches the figures through the frame ring.
+      await map.locator('canvas').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(overlay).toContainText(/\d+\.\d \/ \d+\.\d \/ \d+\.\d ms/);
+      await shell.press(overlay.getByRole('button', { name: 'Hide performance overlay' }));
+      await expect(overlay).toHaveCount(0);
+    });
+
+    await test.step('the switch in the dialog shows it beside the dialog', async () => {
+      const dialog = page.getByRole('dialog', { name: 'About and diagnostics' });
+      await shell.press(page.getByRole('button', { name: /About and diagnostics/ }));
+      const toggle = dialog.getByRole('switch', { name: 'Performance overlay' });
+      await expect(toggle).not.toBeChecked();
+      await shell.press(dialog.getByText('Also Ctrl+Alt+P'));
+      await expect(overlay).toBeVisible();
+      await expectAccessible(page);
+      // The key writes the same setting, which the switch follows.
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(toggle).not.toBeChecked();
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(toggle).toBeChecked();
+      // A press on the overlay is not a press outside the dialog.
+      await shell.press(overlay.getByText('Map frames drawn'));
+      await shell.press(dialog.getByRole('button', { name: 'Close' }));
+      await expect(dialog).toBeHidden();
+      await expect(overlay).toBeVisible();
+    });
+    expect(await shell.problems()).toEqual(NOTHING);
+    expect(await page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
+
     // The document's language follows the setting, at once and, below, from the start.
     await page.evaluate(() =>
       // SAFETY: as above.
@@ -111,6 +134,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
   await test.step('after a restart the setting is still there', async () => {
     const shell = await launch();
     expect(await shell.page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
+    await expect(shell.page.getByRole('region', { name: 'Performance overlay' })).toBeVisible();
     await expect(shell.page.locator('html')).toHaveAttribute('lang', 'el');
     expect(await shell.problems()).toEqual(NOTHING);
     await shell.quit();

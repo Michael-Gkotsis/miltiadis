@@ -1,5 +1,5 @@
 /**
- * The probe worker as the dialog uses it (M0 plan 7.6).
+ * The probe worker as the window uses it (M0 plan 7.6).
  *
  * @remarks
  * Owns: starting a probe worker for one piece of work, ending it afterwards, and asking it for the
@@ -12,9 +12,9 @@ import {
   createWorkerClient,
   type WorkerClient,
   type WorkerRequestOptions,
-} from '@/shared/worker-client/index.ts';
-import type { ProbeReply, ProbeRequest } from '../../../../workers/probe-messages.ts';
-import workerUrl from '../../../../workers/probe.worker.ts?worker&url';
+} from '../worker-client/index.ts';
+import type { ProbeReply, ProbeRequest } from '../../../workers/probe-messages.ts';
+import workerUrl from '../../../workers/probe.worker.ts?worker&url';
 
 /** A client of one probe worker. */
 export type ProbeWorker = WorkerClient<ProbeRequest, ProbeReply>;

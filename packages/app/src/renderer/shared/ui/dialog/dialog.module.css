@@ -11,6 +11,14 @@
     background: color-mix(in srgb, var(--bg) calc(var(--opacity-scrim) * 100%), transparent);
   }
 
+  /*
+   * A developer panel stands at the right (`data-side-panel`, the performance overlay): the dialog
+   * takes the middle of what is left of it, as in the approved mockup (`s_diag.py`).
+   */
+  :global(body:has(> [data-side-panel])) .overlay {
+    padding-right: calc(var(--size-panel) + 3 * var(--space-20));
+  }
+
   .modal {
     display: flex;
     max-width: 100%;

@@ -62,7 +62,7 @@ export function rangeOffsets(seed: number, count: number, limit: number): number
 }
 
 /** The p-th percentile (0 to 1) of an ascending list, by the nearest-rank rule. */
-export function percentile(sorted: readonly number[], p: number): number {
+export function percentile(sorted: ArrayLike<number>, p: number): number {
   const index = Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1);
   return sorted[index] ?? 0;
 }

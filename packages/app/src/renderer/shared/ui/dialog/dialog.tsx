@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
 import { Heading } from 'react-aria-components/Heading';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
+import { CLOSE_GLYPH } from '../glyphs.tsx';
 import { IconButton } from '../icon-button/icon-button.tsx';
 import styles from './dialog.module.css';
 
@@ -19,12 +20,6 @@ export interface DialogProps {
   /** Buttons under the content, the primary one last. */
   readonly footer?: ReactNode;
 }
-
-const CLOSE_GLYPH = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-);
 
 /**
  * A modal task that is finished or cancelled before work goes on. Focus moves into it, stays there,

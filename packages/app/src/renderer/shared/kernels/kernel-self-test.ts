@@ -1,5 +1,5 @@
 /**
- * The self-test of the shipped kernel module, for the dialog's "Kernels" row (M0 plan 4.4, 8).
+ * The self-test of the shipped kernel module (M0 plan 4.4, 8).
  *
  * @remarks
  * Owns: compiling the module in the window and having a probe worker attach it to a new memory.

@@ -1,0 +1,139 @@
+/* The look of `overlay()` in the approved mockup `docs/design/mockups/s_diag.py`. */
+@layer components {
+  .panel {
+    position: fixed;
+    top: var(--space-12);
+    /* Left of the column of the map's controls. */
+    right: calc(var(--space-12) + var(--size-control) + var(--space-10));
+    z-index: 2; /* above the ground that dims the application behind a dialog */
+    width: var(--size-panel);
+    max-height: calc(100% - 2 * var(--space-12));
+    padding: var(--space-8) var(--space-12);
+    overflow: auto;
+    contain: content; /* a new figure lays out this panel only */
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-lg);
+    background: var(--chrome-overlay);
+    box-shadow: var(--shadow-overlay);
+    font-size: var(--type-small-font-size);
+    line-height: var(--type-small-line-height);
+  }
+
+  /* With touch the button shows its label and may take a second line. */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+  }
+
+  .heading {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  .aside {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-left: auto;
+  }
+
+  .shortcut {
+    color: var(--muted);
+    font-family: var(--type-mono-tick-font-family);
+    font-size: var(--type-mono-tick-font-size);
+  }
+
+  .spark {
+    display: block;
+  }
+
+  .budget {
+    stroke: var(--muted);
+  }
+
+  .bar {
+    fill: var(--success);
+  }
+
+  .longBar {
+    fill: var(--danger);
+  }
+
+  .caption,
+  .note {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .caption {
+    margin: var(--space-2) 0 var(--space-6);
+  }
+
+  .note {
+    margin-top: var(--space-6);
+  }
+
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-6); /* the widest row, three times of two digits, stays on one line */
+    padding: var(--space-2) 0;
+  }
+
+  .name {
+    color: var(--ink-2);
+  }
+
+  .figure {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  /* An adapter's long name is cut short; the class beside it stays. */
+  .detail {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .value {
+    color: var(--ink);
+    font-family: var(--type-mono-font-family);
+    white-space: nowrap;
+  }
+
+  .value[data-tone='good'] {
+    color: var(--success);
+  }
+
+  .value[data-tone='warn'],
+  .value[data-over] {
+    color: var(--accent);
+  }
+
+  .value[data-tone='bad'] {
+    color: var(--danger);
+  }
+
+  .value[data-tone='quiet'] {
+    color: var(--muted);
+  }
+
+  .counters {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: var(--size-border) solid var(--line);
+  }
+}

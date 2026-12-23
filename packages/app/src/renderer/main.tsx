@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
  * message catalogue and its language, the graphics check, the map host and React's root with its error
- * callbacks (STD-REACT-09), and the store of the diagnostics dialog with its shortcut.
+ * callbacks (STD-REACT-09), the one kernel check, the frame ring and counter block, the overlay's
+ * setting, the store of the diagnostics dialog, and the shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
@@ -19,8 +20,11 @@ import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createApi } from './shared/api/index.ts';
+import { createOverlaySetting } from './shared/config/index.ts';
 import { detectGraphics, graphicsClassOf } from './shared/graphics/index.ts';
 import { createI18n, followLocale } from './shared/i18n/index.ts';
+import { createKernelCheck } from './shared/kernels/index.ts';
+import { createPerfStats } from './shared/perf/index.ts';
 import { createDiagnostics } from './widgets/diagnostics-panel/index.ts';
 
 const api = createApi();
@@ -29,6 +33,10 @@ installWindowHandlers(window, report);
 refuseContextMenu(document);
 const diagnostics = createDiagnostics();
 onShortcut(window, 'KeyD', diagnostics.open);
+const overlay = createOverlaySetting(api.settings);
+onShortcut(window, 'KeyP', overlay.toggle);
+const stats = createPerfStats();
+const kernels = createKernelCheck({ onError: report.error, onFault: report.fault });
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
 followLocale(i18n, api.settings, document.documentElement);
@@ -40,7 +48,7 @@ const host = createMapHost({
     report.graphicsChecked(graphicsClass, (graphics.strict ?? graphics.lenient)?.renderer ?? '');
     return graphicsClass;
   },
-  loadMap: () => loadMap(api.perf),
+  loadMap: () => loadMap(api.perf, stats),
   reportFailure: (error) => {
     report.error('map-load', error);
   },
@@ -71,6 +79,9 @@ createRoot(root, {
       api={api}
       report={report}
       diagnostics={diagnostics}
+      overlay={overlay}
+      stats={stats}
+      kernels={kernels}
       onExportDiagnostics={exportDiagnostics}
     />
   </StrictMode>,

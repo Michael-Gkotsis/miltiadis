@@ -1,0 +1,22 @@
+{
+  "label": "Performance overlay",
+  "title": "Performance",
+  "shortcut": "Ctrl+Alt+P",
+  "hide": "Hide performance overlay",
+  "caption": "Frame time, last 40 frames · dashed line 16.7 ms",
+  "percentiles": "Frame p50 / p95 / p99",
+  "percentilesValue": "{p50} / {p95} / {p99} ms",
+  "over": "Frames over 16.7 ms",
+  "overValue": "{over} of {total}",
+  "noFrames": "no frames yet",
+  "isolated": "Cross-origin isolated",
+  "isolatedValue": "{isolated, select, true {yes} other {no}}",
+  "graphics": "Graphics",
+  "graphicsValue": "{graphicsClass, select, hardware {hardware} software {software} other {none}}",
+  "webgpu": "WebGPU",
+  "webgpuValue": "not probed",
+  "kernels": "Kernels",
+  "kernelsValue": "wasm · {selfTest, select, pass {self-test pass} fail {self-test failed} other {self-test running}}",
+  "mapFrames": "Map frames drawn",
+  "note": "Later milestones add rows here. Values update four times a second."
+}

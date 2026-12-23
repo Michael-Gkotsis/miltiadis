@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
- * went wrong in it, the clean quit, and the removal of what the launch wrote.
+ * went wrong in it, the press by the project's input, the clean quit, and the removal of what the
+ * launch wrote.
  * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`) or the
  * expectations (the specs).
  * Runs in: Node 24 (Playwright's runner).
@@ -28,6 +29,7 @@ import {
   expect,
   type ConsoleMessage,
   type ElectronApplication,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import { launchLoaded } from './attach.ts';
@@ -72,6 +74,8 @@ export interface Shell {
   readonly page: Page;
   /** The touch screen of the window; only in a launch by touch. */
   readonly touch: () => Touch;
+  /** A click in a launch by mouse, a tap in one by touch. */
+  readonly press: (target: Locator) => Promise<void>;
   /** The user-data folder of this launch, which every launch of one test shares. */
   readonly userData: string;
   /** What main has printed since Playwright attached. */
@@ -172,6 +176,16 @@ async function start(
     app,
     page,
     userData,
+    async press(target) {
+      if (touch === undefined) {
+        await target.click();
+        return;
+      }
+      await expect(target).toBeEnabled();
+      const box = await target.boundingBox();
+      if (box === null) throw new Error('e2e: nothing to tap');
+      await touch.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
     touch() {
       if (touch === undefined) throw new Error('e2e: this launch has no touch screen');
       return touch;

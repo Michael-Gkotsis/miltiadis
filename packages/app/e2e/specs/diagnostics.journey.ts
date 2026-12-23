@@ -11,7 +11,6 @@
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HardwareProfile } from '@miltiadis/domain';
-import type { Locator } from '@playwright/test';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 
@@ -33,16 +32,6 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
   const shell = await launch({ switches: [`--probe-cap-mib=${String(CAP_MIB)}`] });
   const { page } = shell;
   const dialog = page.getByRole('dialog', { name: 'About and diagnostics' });
-  const press = async (target: Locator): Promise<void> => {
-    if (input === 'mouse') {
-      await target.click();
-      return;
-    }
-    await expect(target).toBeEnabled();
-    const box = await target.boundingBox();
-    if (box === null) throw new Error('e2e: nothing to tap');
-    await shell.touch().tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-  };
 
   await test.step('Ctrl+Alt+D opens the dialog and Esc closes it', async () => {
     await page.keyboard.press('Control+Alt+KeyD');
@@ -52,14 +41,14 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
   });
 
   await test.step(`a ${input} press on the version label opens it`, async () => {
-    await press(page.getByRole('button', { name: /About and diagnostics/ }));
+    await shell.press(page.getByRole('button', { name: /About and diagnostics/ }));
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('self-test pass');
     await expectAccessible(page);
   });
 
   await test.step('a quick probe runs to its end and writes the profile', async () => {
-    await press(dialog.getByRole('button', { name: 'Run quick probe' }));
+    await shell.press(dialog.getByRole('button', { name: 'Run quick probe' }));
     await expect(dialog.getByRole('button', { name: 'Cancel probe' })).toBeVisible();
     await expect(dialog.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100', {
       timeout: PROBE_MS,
@@ -80,7 +69,7 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
     await shell.app.evaluate(({ dialog: system }, filePath) => {
       system.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
     }, target);
-    await press(dialog.getByRole('button', { name: 'Export diagnostics' }));
+    await shell.press(dialog.getByRole('button', { name: 'Export diagnostics' }));
     await expect(dialog).toContainText('Diagnostics exported.');
     expect(existsSync(target)).toBe(true);
     const zip = readFileSync(target);

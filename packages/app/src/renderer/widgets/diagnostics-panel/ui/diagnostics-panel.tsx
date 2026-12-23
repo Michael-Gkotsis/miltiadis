@@ -1,12 +1,16 @@
 import type { ErrorFacts } from '@miltiadis/domain';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import type { Api } from '@/shared/api/index.ts';
+import type { OverlaySetting } from '@/shared/config/index.ts';
+import type { KernelCheck } from '@/shared/kernels/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { Diagnostics } from '../model/diagnostics-store.ts';
 
 export interface DiagnosticsPanelProps {
   readonly diagnostics: Diagnostics;
-  readonly api: Pick<Api, 'app' | 'probe' | 'diagnostics' | 'settings'>;
+  readonly api: Pick<Api, 'app' | 'probe' | 'diagnostics'>;
+  readonly overlay: OverlaySetting;
+  readonly kernels: KernelCheck;
   /** `null` while there is no drawn map to measure. */
   readonly map: MapAdapter | null;
   /** The graphics of this computer cannot draw a map at all. */

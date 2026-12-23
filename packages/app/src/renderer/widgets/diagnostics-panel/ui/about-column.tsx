@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
+import type { OverlaySetting } from '@/shared/config/index.ts';
+import type { KernelStatus } from '@/shared/kernels/index.ts';
 import { formatCount } from '@/shared/lib/index.ts';
 import { Switch } from '@/shared/ui/index.ts';
-import type { DiagnosticsState } from '../model/diagnostics-store.ts';
 import styles from './diagnostics-dialog.module.css';
 import { LOCK } from './glyphs.tsx';
-
-const OVERLAY = 'dev.overlay.visible';
 
 type BuildInfo = Extract<
   Awaited<ReturnType<Api['app']['getBuildInfo']>>,
@@ -25,22 +24,6 @@ function useBuildInfo(app: Api['app']): BuildInfo | null {
   return info;
 }
 
-/** The stored overlay switch, as it is now and after each change; `null` until it has been read. */
-function useOverlaySetting(settings: Api['settings']): boolean | null {
-  const [isShown, setShown] = useState<boolean | null>(null);
-  useEffect(() => {
-    const read = async (): Promise<void> => {
-      const stored = await settings.get(OVERLAY);
-      if (stored.ok) setShown(stored.value);
-    };
-    void read();
-    return settings.subscribe((key) => {
-      if (key === OVERLAY) void read();
-    });
-  }, [settings]);
-  return isShown;
-}
-
 /** The first and last digits of a digest, enough to compare by eye. */
 const short = (digest: string): string => `${digest.slice(0, 4)}…${digest.slice(-3)}`;
 
@@ -49,16 +32,20 @@ const shortCommit = (commit: string): string =>
   `${commit.slice(0, 7)}${commit.endsWith('-dirty') ? '-dirty' : ''}`;
 
 interface AboutColumnProps {
-  readonly api: Pick<Api, 'app' | 'settings'>;
-  readonly kernels: DiagnosticsState['kernels'];
+  readonly app: Api['app'];
+  readonly overlay: OverlaySetting;
+  readonly kernels: KernelStatus;
   /** What the last export came to; empty when there is nothing to say. */
   readonly exportLine: string;
 }
 
-export function AboutColumn({ api, kernels, exportLine }: AboutColumnProps) {
+export function AboutColumn({ app, overlay, kernels, exportLine }: AboutColumnProps) {
   const { t, i18n } = useTranslation('diagnostics-panel');
-  const info = useBuildInfo(api.app);
-  const isOverlayShown = useOverlaySetting(api.settings);
+  const info = useBuildInfo(app);
+  const isOverlayShown = useSyncExternalStore(
+    overlay.store.subscribe,
+    () => overlay.store.getState().isShown,
+  );
   const fuses = Object.values(info?.fuses ?? {});
   const on = fuses.filter(Boolean).length;
   const rows: readonly (readonly [string, string])[] = [
@@ -125,9 +112,7 @@ export function AboutColumn({ api, kernels, exportLine }: AboutColumnProps) {
         description={t('overlay.description')}
         isSelected={isOverlayShown ?? false}
         isDisabled={isOverlayShown === null}
-        onChange={(isShown) => {
-          void api.settings.set(OVERLAY, isShown);
-        }}
+        onChange={overlay.set}
       />
       <p className={styles['privacy']}>
         <span className={styles['glyph']}>{LOCK}</span> {t('privacy')}

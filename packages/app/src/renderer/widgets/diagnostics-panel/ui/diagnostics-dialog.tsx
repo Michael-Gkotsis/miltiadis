@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog } from '@/shared/ui/index.ts';
-import { kernelSelfTest } from '../lib/kernel-self-test.ts';
 import { startProbe } from '../lib/run-probe.ts';
 import type { ProbeMode } from '../model/probe-state.ts';
 import { AboutColumn } from './about-column.tsx';
@@ -11,27 +10,16 @@ import { CROSS, EXPORT } from './glyphs.tsx';
 import { ProbeColumn } from './probe-column.tsx';
 
 export function DiagnosticsDialog(props: DiagnosticsPanelProps) {
-  const { diagnostics, api, map, isBlocked, onError, onFault } = props;
+  const { diagnostics, api, overlay, kernels, map, isBlocked, onError, onFault } = props;
   const { t } = useTranslation('diagnostics-panel');
-  const { probe, kernels } = useSyncExternalStore(
-    diagnostics.store.subscribe,
-    diagnostics.store.getState,
-  );
+  const { probe } = useSyncExternalStore(diagnostics.store.subscribe, diagnostics.store.getState);
+  const { status } = useSyncExternalStore(kernels.store.subscribe, kernels.store.getState);
   const [exported, setExported] = useState<'saved' | 'failed' | null>(null);
   const isRunning = probe.kind === 'running';
 
   useEffect(() => {
-    diagnostics.checkKernels(async () => {
-      try {
-        const isRight = await kernelSelfTest(onFault);
-        if (!isRight) onError('kernel-selftest', new Error('kernel.selftest'));
-        return isRight;
-      } catch (error) {
-        onError('kernel-selftest', error);
-        return false;
-      }
-    });
-  }, [diagnostics, onError, onFault]);
+    kernels.ensure();
+  }, [kernels]);
 
   const run = (mode: ProbeMode): void => {
     if (map === null) return;
@@ -94,8 +82,9 @@ export function DiagnosticsDialog(props: DiagnosticsPanelProps) {
     >
       <div className={styles['columns']}>
         <AboutColumn
-          api={api}
-          kernels={kernels}
+          app={api.app}
+          overlay={overlay}
+          kernels={status}
           exportLine={
             exported === null ? '' : t(exported === 'saved' ? 'export.saved' : 'export.failed')
           }

@@ -53,6 +53,10 @@ const tags = [
     description: 'guard tag: exit item M00-X08 (the hardware probe runs and gives a profile)',
   },
   {
+    name: 'exit:M00-9',
+    description: 'guard tag: exit item M00-X09 (the empty-map frame time is recorded)',
+  },
+  {
     name: 'exit:M00-14',
     description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
   },
