@@ -89,7 +89,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
             isSelected={tool === each}
             onPress={() => {
               // A second press of a tool puts it down.
-              session.send({ type: 'choose', tool: tool === each ? 'select' : each });
+              session.send({ type: 'choose', tool: tool === each ? 'select' : each }, false);
               map.focus();
             }}
           />

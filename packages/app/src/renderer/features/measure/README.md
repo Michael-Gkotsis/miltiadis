@@ -15,11 +15,15 @@ and range rings.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a
-tool; `Enter` puts a point at the centre of the map, `Shift`+`Enter` finishes, `Backspace` takes the
-last point, `Esc` cancels. A double click or double tap also finishes an area or a path.
+tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
+`L` goes on with the last distance and `Delete` removes the measurement whose readout is open. Who draws
+by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same
+place, or with `Shift`+`Enter`. Every tap adds a leg to a distance; one drag is a whole one. The menu of
+the map (right click, long press) has the same actions first, from `useMeasureMenu`.
 
 ## Public interface
-`MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`.
+`MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
+`useMeasureMenu(session, at)`.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

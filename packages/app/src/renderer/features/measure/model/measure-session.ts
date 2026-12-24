@@ -37,14 +37,25 @@ export interface MeasureSession {
   readonly store: StoreApi<MeasureState>;
   readonly lines: GeoJsonOverlay;
   readonly rings: GeoJsonOverlay;
+  /** `isByKeys` stays as it is when it is left out by a key or button that places no point. */
   readonly send: (event: ToolEvent, isByKeys?: boolean) => void;
   readonly remove: (id: number) => void;
-  /** Takes a finished distance back, to draw it on leg by leg. */
-  readonly extend: (id: number) => void;
+  /**
+   * Takes a finished distance back, to draw it on leg by leg: that of the open readout, else the
+   * last one; `at` is the end of the new leg, if it is known. Nothing while something is drawn.
+   */
+  readonly extend: (at?: Geodetic) => void;
   /** Puts range rings round a place, whatever the tool in use. */
   readonly ringsAt: (at: Geodetic) => void;
   /** Takes the readout of a finished measurement off the screen. */
   readonly dismiss: () => void;
+}
+
+/** The finished distance that a leg would be added to, if there is one. */
+export function extendable({ draft, committed, shownId }: MeasureState): Measurement | undefined {
+  if (draft.points.length > 0) return undefined;
+  const shown = committed.find(({ id }) => id === shownId);
+  return shown?.kind === 'distance' ? shown : committed.findLast(({ kind }) => kind === 'distance');
 }
 
 const sessions = new WeakMap<MapAdapter, MeasureSession>();
@@ -70,7 +81,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     };
   };
 
-  const send = (event: ToolEvent, isByKeys = false): void => {
+  const send = (event: ToolEvent, isByKeys = store.getState().isByKeys): void => {
     const { draft } = store.getState();
     const next = transition(draft, event);
     if (next.state.tool !== draft.tool) {
@@ -97,11 +108,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
         shownId: shownId === id ? null : shownId,
       });
     },
-    extend(id) {
-      const found = store.getState().committed.find((measurement) => measurement.id === id);
-      if (found?.kind !== 'distance') return;
-      this.remove(id);
+    extend(at) {
+      const found = extendable(store.getState());
+      if (found === undefined) return;
+      this.remove(found.id);
       send({ type: 'extend', points: found.points });
+      if (at !== undefined) send({ type: 'tap', at }, false);
     },
     ringsAt(at) {
       store.setState(keep({ kind: 'rings', points: [at] }));

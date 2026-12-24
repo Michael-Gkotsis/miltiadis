@@ -11,6 +11,9 @@
  * INVARIANT: `drag` is null or names a point of `points`; with no drag under way no two points in a
  * row are the same place. A committed distance has two points or more, an area three or more, a
  * bearing two and a ring one.
+ *
+ * A distance goes on leg by leg with every tap until it is finished, so that nothing has to be pressed
+ * between two legs. One drag from bare ground is a whole distance and finishes by itself.
  */
 import type { Geodetic } from '@miltiadis/domain';
 
@@ -21,8 +24,6 @@ export interface ToolState {
   readonly tool: Tool;
   /** The points of the measurement being drawn. */
   readonly points: readonly Geodetic[];
-  /** True for a distance that goes on past its second point, leg by leg. */
-  readonly isPath: boolean;
   /** The point that a drag under way moves, and the points to put back if it is cancelled. */
   readonly drag: { readonly index: number; readonly before: readonly Geodetic[] } | null;
 }
@@ -43,9 +44,9 @@ export type ToolEvent =
   | { readonly type: 'abort' }
   /** `Esc` or "Cancel": what is being drawn goes. */
   | { readonly type: 'cancel' }
-  /** `Shift`+`Enter` or "Done". */
+  /** `Enter` or "Done". */
   | { readonly type: 'finish' }
-  /** `Backspace`: the last point goes. */
+  /** `Backspace` or `Ctrl`+`Z`: the last point goes. */
   | { readonly type: 'back' }
   /** "Add leg": a finished distance is drawn on. */
   | { readonly type: 'extend'; readonly points: readonly Geodetic[] };
@@ -64,16 +65,12 @@ export interface Transition {
 /** More points than a hand places; the limit keeps the figures cheap. */
 export const MAX_POINTS = 200;
 
-const cleared = (tool: Tool): ToolState => ({ tool, points: [], isPath: false, drag: null });
+const cleared = (tool: Tool): ToolState => ({ tool, points: [], drag: null });
 
 export const INITIAL_STATE: ToolState = cleared('select');
 
 const isSame = (a: Geodetic | undefined, b: Geodetic): boolean =>
   a?.latDeg === b.latDeg && a.lonDeg === b.lonDeg;
-
-/** True for a tool that is finished by its second point. */
-const isTwoPoint = ({ tool, isPath }: ToolState): boolean =>
-  tool === 'bearing' || (tool === 'distance' && !isPath);
 
 /** True when "Done" would finish what is drawn. */
 export function canFinish({ tool, points, drag }: ToolState): boolean {
@@ -87,10 +84,11 @@ const to = (state: ToolState, commit: Commit | null = null): Transition => ({ st
 const finished = (tool: MeasureKind, points: readonly Geodetic[]): Transition =>
   to(cleared(tool), { kind: tool, points });
 
-/** The state after `points` became what is drawn: a two-point tool is finished by two. */
-function settled(state: ToolState, points: readonly Geodetic[]): Transition {
+/** The state after `points` became what is drawn, by one drag from nothing if `isOneDrag`. */
+function settled(state: ToolState, points: readonly Geodetic[], isOneDrag = false): Transition {
   const { tool } = state;
-  if (tool !== 'select' && isTwoPoint(state) && points.length === 2) return finished(tool, points);
+  const isWhole = tool === 'bearing' || (tool === 'distance' && isOneDrag);
+  if (isWhole && points.length === 2) return finished(tool, points);
   return to({ ...state, points, drag: null });
 }
 
@@ -121,13 +119,13 @@ function startDrag(state: ToolState, event: Extract<ToolEvent, { type: 'dragStar
 
 function endDrag(state: ToolState, at: Geodetic): Transition {
   if (state.drag === null) return to(state);
-  const { index } = state.drag;
+  const { index, before } = state.drag;
   if (state.tool === 'rings') return finished('rings', [at]);
   const moved = state.points.with(index, at);
   // A point that was let go on its neighbour is one point.
   const isDoubled = isSame(moved[index - 1], at) || isSame(moved[index + 1], at);
   const points = isDoubled ? moved.toSpliced(index, 1) : moved;
-  return settled(state, points);
+  return settled(state, points, before.length === 0);
 }
 
 /** The events that begin something, which nothing does under `select` or during a drag. */
@@ -142,15 +140,15 @@ function begin(state: ToolState, event: Beginning): Transition {
       return add(state, event.at);
     case 'doubleTap':
       // The first tap of the two has placed the point: the second ends a shape of many points.
-      return state.tool === 'area' || state.isPath ? finish(state) : add(state, event.at);
+      return state.tool === 'area' || state.tool === 'distance'
+        ? finish(state)
+        : add(state, event.at);
     case 'dragStart':
       return startDrag(state, event);
     case 'finish':
       return finish(state);
-    case 'back': {
-      const points = state.points.slice(0, -1);
-      return to({ ...state, points, isPath: state.isPath && points.length > 0 });
-    }
+    case 'back':
+      return to({ ...state, points: state.points.slice(0, -1) });
   }
 }
 
@@ -159,7 +157,7 @@ export function transition(state: ToolState, event: ToolEvent): Transition {
     case 'choose':
       return to(cleared(event.tool));
     case 'extend':
-      return to({ tool: 'distance', points: event.points, isPath: true, drag: null });
+      return to({ tool: 'distance', points: event.points, drag: null });
     case 'cancel':
       return to(cleared(state.tool));
     case 'abort':

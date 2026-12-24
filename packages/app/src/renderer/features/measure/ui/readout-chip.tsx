@@ -166,7 +166,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
   }, [map, session, settings, measureT, locale, reference, system, decimalYear, subject]);
 
-  const [subjectKind = '', subjectId] = subject.split(' ');
+  const [subjectKind = ''] = subject.split(' ');
+  const key = (name: string) => <kbd className={styles['key']}>{name}</kbd>;
   return (
     <>
       <div ref={chip} className={styles['chip']} role="group" aria-label={t('chip.label')} hidden>
@@ -178,21 +179,21 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                   session.send({ type: 'cancel' });
                 }}
               >
-                {t('chip.cancel')}
+                {t('chip.cancel')} {key(t('keys.escape'))}
               </Button>
             ) : (
               <>
                 {subjectKind === 'distance' && (
                   <Button
                     onPress={() => {
-                      session.extend(Number(subjectId));
+                      session.extend();
                     }}
                   >
-                    {t('chip.addLeg')}
+                    {t('chip.addLeg')} {key(t('keys.addLeg'))}
                   </Button>
                 )}
                 <Button variant="ghost" onPress={session.dismiss}>
-                  {t('chip.close')}
+                  {t('chip.close')} {key(t('keys.escape'))}
                 </Button>
               </>
             )}
@@ -203,7 +204,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                   session.send({ type: 'finish' });
                 }}
               >
-                {t('chip.done')}
+                {t('chip.done')} {key(t('keys.enter'))}
               </Button>
             )}
           </span>

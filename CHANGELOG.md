@@ -23,6 +23,8 @@ The offline map (M1):
 - **WGS 84 MGRS, ED50 MGRS or Greek Grid TM87**, with the system named beside every reference.
 - **Distance, bearing, area and range rings**. Bearings from grid, true or magnetic north, in degrees and
   mils. The figures and buttons stand in the corner of the map, clear of what is being drawn.
+  Every click adds a leg; finish, undo, cancel, add leg and remove have a key each and stand in the menu
+  of a right click or a long press.
 - A terrain pack builder on the command line (GDAL), for elevation, vector data and optional imagery.
 - A message over the map when the files of the open terrain pack stop answering, and one when something
   in the background stops working, with a way to restart or to open the diagnostics.

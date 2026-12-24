@@ -1129,10 +1129,10 @@ export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  expor
 | Zoom | Wheel, double click, buttons | Pinch, double tap, buttons | `+`, `-` |
 | Rotate | Right-button drag, compass button to reset | Two-finger twist | `Shift` + left or right arrow |
 | Tilt | `Ctrl` + drag, tilt button | Two-finger vertical drag, tilt button | `Shift` + up or down arrow |
-| Measure two points | Press, drag, release; or click, click | Drag; or tap, tap | Tool key, then `Enter` to drop a point at the centre cross-hair |
-| Measure a path or an area | Click each point; double click or "Done" ends | Tap each point; double tap or "Done" ends | `Enter` per point; `Shift+Enter` ends; `Backspace` removes the last point |
+| Measure two points | Press, drag, release; or click, click, then `Enter`, a double click or "Done" (the owner, 24 December 2026: every click adds a leg) | Drag; or tap, tap, "Done" | Tool key, then `Enter` to drop a point at the centre cross-hair, and again at the same place to end |
+| Measure a path or an area | Click each point; double click or "Done" ends | Tap each point; double tap or "Done" ends | `Enter` per point; `Enter` again at the same place or `Shift+Enter` ends (`Enter` alone where the pointer draws); `Backspace` or `Ctrl+Z` removes the last point; `L` goes on with a finished distance; `Delete` removes it |
 | Range rings | Click the centre | Tap the centre | `Enter` at the cross-hair |
-| Context menu | Right click | Long press, 500 ms | Context-menu key or `Shift+F10` |
+| Context menu, with finish, undo, cancel, add leg and remove first while they apply | Right click | Long press, 500 ms | Context-menu key or `Shift+F10` |
 | Cancel | `Esc` | "Cancel" chip beside the readout | `Esc` |
 
 Every drag has a tap alternative and every multi-finger gesture a single-pointer one (STD-A11Y-03). In a drawing tool a one-pointer drag draws and two fingers still pan and zoom. Nothing appears on hover only; hover styles sit inside `@media (hover: hover)`. Every control is at least 44 by 44 CSS pixels through `--size-target-min`; draggable end points of a live measurement have a 44-pixel hit area around a smaller mark.
@@ -1425,7 +1425,7 @@ Each flow runs in both Playwright projects against the end-to-end flavour with t
 | Range rings | A tap places rings at the configured radii; a point on the 600 m ring measures 600 m within 1 m |
 | Navigate | Drag pans; wheel and pinch zoom; right-drag and two-finger twist rotate; the compass resets north; the tilt button and a two-finger vertical drag pitch |
 | Long press | 500 ms opens the menu; a moving finger does not; every item is at least 44 by 44 pixels (measured) |
-| Keyboard only | Tool key, arrows, `Enter` twice commits a distance; the measurement appears in the list |
+| Keyboard only | Tool key, arrows, `Enter` for each point and once more at the last commits a distance; the measurement appears in the list |
 | Zone edge | With the fixture frame forced to zone 34, a point east of 24 E reads a `35` reference |
 | Bad pack | A pack with a missing archive shows the translated error and leaves the previous pack open |
 

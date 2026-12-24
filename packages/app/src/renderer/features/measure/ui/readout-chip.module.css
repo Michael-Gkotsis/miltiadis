@@ -50,6 +50,14 @@
     display: none;
   }
 
+  /* The key that does the same as the button, in the button's own ink so that it reads on each. */
+  .key {
+    font-family: inherit;
+    font-size: var(--type-micro-font-size);
+    font-weight: normal;
+    line-height: var(--type-micro-line-height);
+  }
+
   .actions {
     display: flex;
     gap: var(--space-4);

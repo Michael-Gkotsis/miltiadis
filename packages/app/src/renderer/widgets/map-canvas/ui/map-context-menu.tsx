@@ -2,16 +2,17 @@
  * The menu of a place on the map: a right click, a long press or the context-menu key (M1 plan 8).
  *
  * @remarks
- * Owns: the items of the menu, what each does with the place it was opened at, why "copy" cannot be
+ * Owns: the items of the place, what each does with the place it was opened at, why "copy" cannot be
  * used there, and the short notice of what was copied.
- * Does not own: telling the gesture apart (`shared/lib`), the look of the menu (`shared/ui`), the
+ * Does not own: the items of a measurement, which stand first (`features/measure`), telling the
+ * gesture apart (`shared/lib`), the look of the menu (`shared/ui`), the
  * text of a reference (`shared/lib`) or the clipboard (main, over `shared/api`).
  * Runs in: Electron renderer.
  */
 import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { measureSessionOf } from '@/features/measure/index.ts';
+import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { positionCopyText, positionText } from '@/shared/lib/index.ts';
@@ -64,6 +65,7 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
     [map],
   );
 
+  const measuring = useMeasureMenu(measureSessionOf(map, api.settings), place?.at ?? null);
   const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (at: Geodetic): Promise<void> => {
@@ -96,14 +98,15 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
     place === null
       ? []
       : [
+          ...measuring,
           copyItem(place.at),
           {
             id: 'measure',
             label: t('menu.measure'),
             onAction: () => {
               const session = measureSessionOf(map, api.settings);
-              session.send({ type: 'choose', tool: 'distance' });
-              session.send({ type: 'tap', at: place.at });
+              session.send({ type: 'choose', tool: 'distance' }, false);
+              session.send({ type: 'tap', at: place.at }, false);
             },
           },
           {

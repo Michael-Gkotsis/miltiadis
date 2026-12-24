@@ -12,7 +12,11 @@
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
 import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
+
+/** Longer than the 500 ms of a long press. */
+const LONG_PRESS_HELD_MS = 600;
 
 /** A square of 300 m with alpha as its south-western corner. */
 const SQUARE = [
@@ -50,6 +54,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(chip).toBeHidden();
     await pressAt(alpha);
     await pressAt(bravo);
+    await page.keyboard.press('Enter');
     await expect(main).toHaveText(BASELINE);
     await expect(row('Distance 2')).toContainText('1567 mils');
     await expectAccessible(page);
@@ -133,15 +138,32 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(main).toHaveText(/^(599|600|601) m · /);
   });
 
-  await test.step('a leg is added right beside the last one: the readout covers no ground there', async () => {
+  await test.step('each tap adds a leg, also right beside the last one, and a point can be taken back', async () => {
     const { x, y } = await pointOf(map, ON_RING);
-    await press(chip.getByRole('button', { name: 'Add leg' }));
+    const metres = async () => Number.parseInt((await main.textContent()) ?? '', 10);
     // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
     await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
+    await pressAt(alpha);
+    await page.keyboard.press('Control+KeyZ');
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(chip.getByRole('button', { name: 'Add leg' })).toBeVisible();
-    const metres = Number.parseInt((await main.textContent()) ?? '', 10);
-    expect(metres).toBeGreaterThan(650);
+    const finished = await metres();
+    expect(finished).toBeGreaterThan(650);
+    // Less than with the leg back to alpha, which was taken back.
+    expect(finished).toBeLessThan(1400);
+    // The menu at the pointer goes on with it, up to where it was opened, and finishes it.
+    const openMenu = (at: Point) =>
+      input === 'touch'
+        ? shell.touch().longPress(at, LONG_PRESS_HELD_MS)
+        : page.mouse.click(at.x, at.y, { button: 'right' });
+    await openMenu(alpha);
+    await press(page.getByRole('menuitem', { name: 'Add leg to here' }));
+    await expect(chip.getByRole('button', { name: 'Done' })).toBeVisible();
+    await openMenu(alpha);
+    await expectAccessible(page);
+    await press(page.getByRole('menuitem', { name: 'Finish' }));
+    await expect(row('Distance 6')).toBeVisible();
+    await expect.poll(metres).toBeGreaterThan(1400);
   });
 
   await test.step('the map is moved while a distance is drawn, and the drawing stays on its ground', async () => {
@@ -165,10 +187,12 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     }
     await expect.poll(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
     await pressAt(await pointOf(map, LANDMARKS.bravo));
+    await press(chip.getByRole('button', { name: 'Done' }));
     await expect(main).toHaveText(BASELINE);
+    await expect(row('Distance 7')).toBeVisible();
   });
 
-  await test.step('with the keyboard alone: a tool key, arrows and Enter twice', async () => {
+  await test.step('with the keyboard alone: a tool key, arrows and Enter, twice at the end', async () => {
     // The map's own canvas; the one over it takes no keys.
     const canvas = map.getByRole('region', { name: 'Map' });
     await canvas.focus();
@@ -180,6 +204,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await page.keyboard.press('ArrowRight');
       await expect.poll(async () => (await view(map)).lonE7).toBeGreaterThan(lonE7);
     }
+    await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(row('Distance 8')).toContainText(/[1-9]\d* m · \d{3}° grid/);
     // The menu of the place at the centre, by its key.

@@ -33,32 +33,27 @@ type Action =
 class Model {
   tool: Tool = 'select';
   points: Geodetic[] = [];
-  isPath = false;
   readonly commits: Commit[] = [];
 
   apply(action: Action): void {
     if (action.name === 'choose') this.tool = action.tool;
     if (action.name === 'choose' || action.name === 'cancel') this.clear();
     if (action.name === 'extend') {
-      [this.tool, this.points, this.isPath] = ['distance', [...action.points], true];
+      [this.tool, this.points] = ['distance', [...action.points]];
     }
     if (this.tool === 'select') return;
     if (action.name === 'tap') this.tap(action.at);
     if (action.name === 'doubleTap') {
-      if (this.tool === 'area' || this.isPath) this.finish();
+      if (this.tool === 'area' || this.tool === 'distance') this.finish();
       else this.tap(action.at);
     }
     if (action.name === 'finish') this.finish();
-    if (action.name === 'back') {
-      this.points.pop();
-      this.isPath &&= this.points.length > 0;
-    }
+    if (action.name === 'back') this.points.pop();
     if (action.name === 'drag' && !action.isAborted) this.drag(action);
   }
 
   private clear(): void {
     this.points = [];
-    this.isPath = false;
   }
 
   private commit(): void {
@@ -72,9 +67,9 @@ class Model {
     this.settle();
   }
 
-  private settle(): void {
-    const twoPoint = this.tool === 'bearing' || (this.tool === 'distance' && !this.isPath);
-    if (this.tool === 'rings' || (twoPoint && this.points.length === 2)) this.commit();
+  private settle(isOneDrag = false): void {
+    const isWhole = this.tool === 'bearing' || (this.tool === 'distance' && isOneDrag);
+    if (this.tool === 'rings' || (isWhole && this.points.length === 2)) this.commit();
   }
 
   private finish(): void {
@@ -83,16 +78,17 @@ class Model {
   }
 
   private drag({ from, to, grab }: Extract<Action, { name: 'drag' }>): void {
+    const isOneDrag = this.points.length === 0;
     if (this.tool === 'rings') {
       this.points = [to];
     } else if (grab !== null && grab < this.points.length) {
       this.points[grab] = to;
       if (this.points[grab - 1] === to || this.points[grab + 1] === to) this.points.splice(grab, 1);
     } else {
-      if (this.points.length === 0) this.points.push(from);
+      if (isOneDrag) this.points.push(from);
       if (this.points.at(-1) !== to) this.points.push(to);
     }
-    this.settle();
+    this.settle(isOneDrag);
   }
 }
 

@@ -24,6 +24,20 @@
     "magnetic": "magnetic",
     "namedGrid": "{system} grid"
   },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "backspace": "Backspace",
+    "delete": "Delete",
+    "addLeg": "L"
+  },
+  "menu": {
+    "finish": "Finish",
+    "back": "Undo last point",
+    "cancel": "Cancel drawing",
+    "addLeg": "Add leg to here",
+    "remove": "Remove measurement"
+  },
   "chip": {
     "label": "Measurement",
     "next": "Place the next point",

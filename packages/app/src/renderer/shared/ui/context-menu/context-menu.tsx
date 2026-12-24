@@ -9,6 +9,8 @@ export interface ContextMenuItem {
   readonly label: string;
   /** A line under the label, such as why the item is disabled. */
   readonly description?: string;
+  /** The key that does the same without the menu, such as `Esc`. */
+  readonly shortcut?: string;
   readonly isDisabled?: boolean;
   readonly onAction: () => void;
 }
@@ -66,7 +68,16 @@ export function ContextMenu({ at, label, items, onClose }: ContextMenuProps) {
             onAction={item.onAction}
             className={styles['item'] ?? ''}
           >
-            <Text slot="label">{item.label}</Text>
+            {/* The key is part of the name, as what is seen has to be (WCAG 2.2, 2.5.3). */}
+            <Text slot="label" className={styles['label'] ?? ''}>
+              {item.label}
+              {item.shortcut !== undefined && (
+                <>
+                  {' '}
+                  <kbd className={styles['shortcut']}>{item.shortcut}</kbd>
+                </>
+              )}
+            </Text>
             {item.description !== undefined && (
               <Text slot="description" className={styles['description'] ?? ''}>
                 {item.description}

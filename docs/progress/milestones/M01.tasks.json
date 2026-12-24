@@ -378,7 +378,8 @@
       "notes": [
         "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups",
         "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6",
-        "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6"
+        "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6",
+        "Owner, 24 Dec 2026: \"now the add leg is way out of my reach ... Also design shortcuts for all of this kind of actions that make sense and are easy to use\". A distance goes on with every tap until it is finished (before: two points ended it), so exit flow \"Enter twice\" of plan section 8 is now a third Enter at the last place; keys and the menu of the map are in the README of features/measure. By Opus 5.6"
       ]
     },
     {

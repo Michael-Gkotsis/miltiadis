@@ -33,6 +33,21 @@
     outline: none;
   }
 
+  /* The key stands at the right of the row. */
+  .label {
+    display: flex;
+    gap: var(--space-14);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .shortcut {
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
   .description {
     color: var(--muted);
     font-size: var(--type-caption-font-size);

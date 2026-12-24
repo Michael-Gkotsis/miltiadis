@@ -109,7 +109,8 @@ to hide it.
 2. Press **Distance** (`D`). Press on A, drag to B without waiting and let go. The card at the bottom left of
    the map must read about
    **`4342 m · 102° grid`** and `1819 mils · 4344 m on the grid`.
-3. Press **Close** on the card. Tap (or click) A, then tap B. The same numbers.
+3. Press **Close** on the card. Tap (or click) A, then tap B: the same numbers. Every further tap adds a
+   leg. Take it back with `Backspace` or `Ctrl+Z`, and finish with `Enter`, a double click or **Done**.
 4. In the status bar press **Bearings: grid** and choose in turn:
 
 | Choose | The card reads |
@@ -120,6 +121,19 @@ to hide it.
 
 The difference between true and magnetic is the declination here, about 5.3° east (the model WMM2025).
 `4342 m` is the distance on the ground; `4344 m` is the same line on the map grid.
+
+The keys for drawing, which also stand on the buttons and in the menu of a right click (touch: hold a
+finger on the map):
+
+| Key | What it does |
+|---|---|
+| `D`, `B`, `A`, `R`, `V` | distance, bearing, area, range rings, select |
+| `Enter`, or a double click | finish |
+| `Backspace` or `Ctrl+Z` | take the last point back |
+| `Esc` | cancel the drawing; again: close the card; again: put the tool away |
+| `L` | add a leg to the finished distance |
+| `Delete` | remove the finished measurement |
+| wheel held down and dragged | move the map without leaving the drawing |
 
 Every measurement stays in the list in the **Layers** panel; **Remove** takes it away. A finished
 measurement's points cannot be dragged: remove it and measure again.
