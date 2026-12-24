@@ -22,4 +22,6 @@ export type ToWorker<Req> =
 export type FromWorker<Reply> =
   | { readonly type: 'reply'; readonly id: number; readonly body: Reply }
   | { readonly type: 'step'; readonly id: number; readonly label: string }
-  | { readonly type: 'fault'; readonly source: string; readonly facts: ErrorFacts };
+  | { readonly type: 'fault'; readonly source: string; readonly facts: ErrorFacts }
+  /** An error that the worker has dealt with and goes on after; the window only records it. */
+  | { readonly type: 'note'; readonly source: string; readonly facts: ErrorFacts };

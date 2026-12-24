@@ -5,6 +5,7 @@ import type { OverlaySetting } from '@/shared/config/index.ts';
 import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
 import type { KernelCheck } from '@/shared/kernels/index.ts';
 import type { PerfStats } from '@/shared/perf/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import type { Diagnostics } from '@/widgets/diagnostics-panel/index.ts';
 import { PerfOverlay } from '@/widgets/perf-overlay/index.ts';
 import { DiagnosticsHost } from './diagnostics-host.tsx';
@@ -28,13 +29,14 @@ interface AppProps {
   readonly kernels: KernelCheck;
   readonly gpu: GpuCheck;
   readonly packs: PackStore;
+  readonly terrain: TerrainClient;
   readonly faults: BackgroundFaults;
   readonly onExportDiagnostics: () => void;
 }
 
 export function App(props: AppProps) {
   const { host, i18n, api, report, diagnostics, overlay, stats, kernels, gpu } = props;
-  const { packs, faults, onExportDiagnostics } = props;
+  const { packs, terrain, faults, onExportDiagnostics } = props;
   return (
     <LocaleProvider i18n={i18n}>
       {/* Its own boundary, so a failure of the dialog leaves the map; first, so it is seen. */}
@@ -54,7 +56,13 @@ export function App(props: AppProps) {
           overlay.set(false);
         }}
       >
-        <PerfOverlay setting={overlay} stats={stats} kernels={kernels} gpu={gpu} />
+        <PerfOverlay
+          setting={overlay}
+          stats={stats}
+          kernels={kernels}
+          gpu={gpu}
+          terrain={terrain}
+        />
       </ErrorBoundary>
       <ErrorBoundary onReload={host.retry}>
         <MapHost
@@ -70,7 +78,7 @@ export function App(props: AppProps) {
               onOpenDiagnostics={diagnostics.open}
             />
           }
-          workspace={(map) => workspaceSlots({ map, packs, api })}
+          workspace={(map) => workspaceSlots({ map, packs, terrain, api })}
         />
       </ErrorBoundary>
     </LocaleProvider>

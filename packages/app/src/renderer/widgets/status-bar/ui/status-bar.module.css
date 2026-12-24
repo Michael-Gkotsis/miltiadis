@@ -94,6 +94,21 @@
     font-size: inherit;
   }
 
+  /* Figures of another width must not move what stands beside them. */
+  .ground {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--space-16);
+  }
+
+  .elevation {
+    min-width: 11ch;
+  }
+
+  .slope {
+    min-width: 12ch;
+  }
+
   .offline {
     display: flex;
     align-items: center;

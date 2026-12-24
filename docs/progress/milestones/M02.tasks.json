@@ -321,8 +321,12 @@
         "M02-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "The service runs in a worker of its own and the window asks it (`docs/progress/M2-reconcile.md`). One test holds the chain from the window to the pool on fixture-tiny: heights, a sight line, a viewshed layer by layer, a slope tile, a change of pack, a pack that does not answer, and a worker that fails.",
+        "Tried in the packaged application (`pnpm package:e2e`, 24 Dec 2026) on fixture-tiny and on a 100 km pack: height and slope follow the pointer, the overlay shows workers, kernels and memory, `shell.problems()` empty, network log clean.",
+        "`node ci/check.mjs --group static` ok; `--group unit` ok. `--group gates` is still to run, with T19. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T19",

@@ -12,6 +12,9 @@ import type { PerfOverlayProps } from './perf-overlay.tsx';
 
 /** Four updates a second (M0 plan 5.7). */
 const UPDATE_MS = 250;
+/** The memory is asked for once a second: the question goes to a worker. */
+const MEMORY_MS = 1000;
+const MB = 1e6;
 const GRAPHICS_TONE = { hardware: 'good', software: 'warn', none: 'bad' } as const;
 /** The probe's reasons as ICU selectors, which hold no hyphen. */
 const REASONS = {
@@ -46,7 +49,45 @@ function Row({ name, detail, tone, children, valueRef }: RowProps) {
   );
 }
 
-export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps) {
+/** The workers of the terrain service, and how much of their shared memory is in use. */
+function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
+  const { t, i18n } = useTranslation('perf-overlay');
+  const state = useSyncExternalStore(terrain.store.subscribe, terrain.store.getState);
+  const memory = useRef<HTMLSpanElement>(null);
+  const isReady = state.status === 'ready';
+  const locale = i18n.language;
+  useEffect(() => {
+    if (!isReady) return;
+    let isAsking = false;
+    const update = async (): Promise<void> => {
+      if (isAsking) return;
+      isAsking = true;
+      const usage = await terrain.usage();
+      isAsking = false;
+      if (usage === null || memory.current === null) return;
+      const sum = (key: 'usedBytes' | 'limitBytes'): string =>
+        formatCount(locale, Math.round(usage.reduce((all, entry) => all + entry[key], 0) / MB));
+      memory.current.textContent = t('terrainMemoryValue', {
+        used: sum('usedBytes'),
+        limit: sum('limitBytes'),
+      });
+    };
+    void update();
+    return everyFrameAt(MEMORY_MS, () => void update());
+  }, [isReady, terrain, t, locale]);
+  return (
+    <>
+      <Row name={t('terrain')} tone={isReady ? 'good' : 'quiet'}>
+        {isReady
+          ? t('terrainValue', { workers: state.engine.workers, kernels: state.kernels })
+          : t('terrainOff')}
+      </Row>
+      {isReady && <Row name={t('terrainMemory')} valueRef={memory} />}
+    </>
+  );
+}
+
+export function OverlayPanel({ setting, stats, kernels, gpu, terrain }: PerfOverlayProps) {
   const { t, i18n } = useTranslation('perf-overlay');
   const { status } = useSyncExternalStore(kernels.store.subscribe, kernels.store.getState);
   const { result: webgpu } = useSyncExternalStore(gpu.store.subscribe, gpu.store.getState);
@@ -172,6 +213,7 @@ export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps)
         >
           {t('kernelsValue', { selfTest: status })}
         </Row>
+        <TerrainRows terrain={terrain} />
         <div className={styles['counters']}>
           <Row name={t('mapFrames')} valueRef={mapFrames} />
           <Row name={t('packOpen')} tone={packOpenMs === null ? 'quiet' : undefined}>

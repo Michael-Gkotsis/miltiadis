@@ -62,10 +62,13 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 3.8: the key has page, checksum and rank of each tile | The checksum covers the payload, not the base and shift of the heights | These are in the key too (T15) |
 | Section 4.15: recomputing single sectors after a patch | Only patches change terrain | With T22; until then a changed tile gives a new key and a full run (T15) |
 | Section 7.1: an `AbortSignal` for each request | Streams and `cancel` do the same without an event listener on the shared path | Stream numbers, `cancel` on a viewshed, and the error `terrain.cancelled` (T15) |
+| Section 3.10: a row per grid layer, key not named | `elevation` is already the key of the map's archive | `grid.<layer>`, such as `grid.elevation` (T16) |
+| Section 3.10: rows of patches; section 10: `patches/` in the allow-list | There are no patches yet | With T22 (T16) |
+| Section 3.10: `finest_cell_mm` is the finest native cell | The manifest already states it as `resolution.finestCellMm` | That number; patches with T22 (T16) |
+| Sections 2.1, 7.6: the client runs the service in the window, with the pool in workers | A lint rule keeps the window free of engine code, and a long answer would hold up a frame | The service has a worker of its own; the window sends typed questions, and the pool's channels go from worker to worker (`workers/terrain/`, `shared/worker-client/terrain-host.ts`, T18) |
+| Section 8: the slope under the pointer comes from `tk_sample_points` | That kernel gives heights only | The class out of the slope tile of the cell; the tile stays until the pointer leaves it (T18) |
+| Section 8: a viewshed's layers arrive as they finish | A worker's reply answers one request | The window asks for the next layer until there is none (T18) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 
 T26, T28, T29, T30 and Stop B came after the plan's estimates. Their test and journey allowance is question Q9, which goes to the owner with Stop A.
-| Section 3.10: a row per grid layer, key not named | `elevation` is already the key of the map's archive | `grid.<layer>`, such as `grid.elevation` (T16) |
-| Section 3.10: rows of patches; section 10: `patches/` in the allow-list | There are no patches yet | With T22 (T16) |
-| Section 3.10: `finest_cell_mm` is the finest native cell | The manifest already states it as `resolution.finestCellMm` | That number; patches with T22 (T16) |

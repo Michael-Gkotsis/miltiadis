@@ -3,12 +3,14 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { ErrorBoundary } from './error-boundary.tsx';
 
 /** What every part round the map is given. */
 export interface WorkspaceProps {
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
+  readonly terrain: TerrainClient;
   readonly api: Api;
 }
 

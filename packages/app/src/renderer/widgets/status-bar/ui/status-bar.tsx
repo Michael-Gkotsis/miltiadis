@@ -4,7 +4,9 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { BearingChoice } from './bearing-choice.tsx';
+import { GroundReadout } from './ground-readout.tsx';
 import { PositionReadout } from './position-readout.tsx';
 import { SystemChoice } from './system-choice.tsx';
 import styles from './status-bar.module.css';
@@ -13,6 +15,7 @@ export interface StatusBarProps {
   /** `null` while the map is loading. */
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
+  readonly terrain: TerrainClient;
   readonly api: Api;
 }
 
@@ -37,7 +40,7 @@ function Scale({ map }: { readonly map: MapAdapter | null }) {
 }
 
 /** The bar across the foot of the workspace. */
-export const StatusBar: FC<StatusBarProps> = ({ map, packs, api }) => {
+export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
   const { t } = useTranslation('status-bar');
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
@@ -47,8 +50,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, api }) => {
         <PositionReadout map={map} settings={settings} />
         <SystemChoice settings={settings} />
       </div>
-      <span>{t('elevation')}</span>
-      <span>{t('slope')}</span>
+      <GroundReadout map={map} terrain={terrain} />
       <Scale map={map} />
       <BearingChoice settings={settings} />
       <span className={styles['offline']}>

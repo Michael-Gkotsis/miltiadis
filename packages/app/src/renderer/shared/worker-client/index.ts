@@ -12,3 +12,12 @@
  */
 export type { WorkerClient, WorkerClientOptions, WorkerRequestOptions } from './client.ts';
 export { createWorkerClient, startWorker } from './client.ts';
+export type { TerrainEngine } from '../../../workers/terrain-messages.ts';
+export type {
+  ClientViewshed,
+  TerrainClient,
+  TerrainClientDeps,
+  TerrainLayer,
+  TerrainState,
+} from './terrain-client.ts';
+export { createTerrainClient } from './terrain-client.ts';
