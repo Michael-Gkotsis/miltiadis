@@ -42,6 +42,9 @@ export const EXPORT_NAMES = [
   'tk_viewshed_r2_sector',
   'tk_viewshed_r3_rows',
   'tk_classify_clearance',
+  'tk_slope_band_tile',
+  'tk_profile',
+  'tk_sample_points',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -80,6 +83,12 @@ export interface KernelExports {
   tk_viewshed_r3_rows(ctx: number, params: number): number;
   /** Writes the class of each texel of the ClassifyParams at params for a target of one height, and a ClassifyResult. Returns a status. */
   tk_classify_clearance(ctx: number, params: number): number;
+  /** Writes the slope band of each cell of the tile of the SlopeParams at params, and a SlopeResult. Returns a status. */
+  tk_slope_band_tile(ctx: number, params: number): number;
+  /** Writes a SampleOut for each station of the line between the two points of the SampleParams at params. Returns a status. */
+  tk_profile(ctx: number, params: number): number;
+  /** Writes a SampleOut for each point of the SampleParams at params. Returns a status. */
+  tk_sample_points(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

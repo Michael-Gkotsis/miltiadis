@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0x1ced6776;
+pub const LAYOUT_HASH: u32 = 0x9436e7ad;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -565,3 +565,77 @@ pub struct ClassifyResult {
     pub not_computed: u32,
 }
 const _: () = assert!(core::mem::size_of::<ClassifyResult>() == 0x14);
+
+/// Parameters of the slope bands of one tile.
+#[repr(C)]
+pub struct SlopeParams {
+    /// Page of the first ground tile of the level.
+    pub ground_page: u32,
+    /// Cells of the frame from west to east, at the level.
+    pub cols: u32,
+    /// Cells of the frame from south to north.
+    pub rows: u32,
+    /// Side of a cell.
+    pub cell_mm: u32,
+    /// Column of the tile.
+    pub tile_col: u32,
+    /// Row of the tile.
+    pub tile_row: u32,
+    /// Offset of the tile to write, a `u8` for each cell.
+    pub dst: u32,
+    /// Offset of the `SlopeResult` to write.
+    pub result: u32,
+}
+const _: () = assert!(core::mem::size_of::<SlopeParams>() == 0x20);
+
+/// What a tile of slope bands holds.
+#[repr(C)]
+pub struct SlopeResult {
+    /// Smallest band; 255 when no cell has one.
+    pub least: u32,
+    /// Largest band; 255 when no cell has one.
+    pub most: u32,
+    /// Cells that have a band.
+    pub valid: u32,
+}
+const _: () = assert!(core::mem::size_of::<SlopeResult>() == 0xc);
+
+/// Parameters of heights at points and along a line.
+#[repr(C)]
+pub struct SampleParams {
+    /// Offset of the points, two `i32` each: millimetres east and north of the corner of the frame. A profile has two, its ends.
+    pub points: u32,
+    /// Points, or stations of the profile, 2 to 2,048.
+    pub count: u32,
+    /// Offset of the `SampleOut` records, one for each.
+    pub out: u32,
+    /// Page of the first ground tile of the level.
+    pub ground_page: u32,
+    /// The same for what stands there; 0xffffffff for none.
+    pub surface_page: u32,
+    /// The same for trees to look through.
+    pub canopy_page: u32,
+    /// Cells of the frame from west to east, at the level.
+    pub cols: u32,
+    /// Cells of the frame from south to north.
+    pub rows: u32,
+    /// Side of a cell.
+    pub cell_mm: u32,
+}
+const _: () = assert!(core::mem::size_of::<SampleParams>() == 0x24);
+
+/// The ground at a point and what stands there.
+#[repr(C)]
+pub struct SampleOut {
+    /// Height of the ground; 0 when it is not known.
+    pub ground_mm: i32,
+    /// Height above it of what stands there; 0 when not known.
+    pub object_mm: i32,
+    /// 1 the ground is not known, 2 what stands there is not.
+    pub flags: u8,
+    /// Largest source rank of what was read.
+    pub rank: u8,
+    /// Zero.
+    pub reserved: u16,
+}
+const _: () = assert!(core::mem::size_of::<SampleOut>() == 0xc);

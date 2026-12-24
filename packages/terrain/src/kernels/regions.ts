@@ -7,6 +7,7 @@
  * Does not own: the records (`@miltiadis/domain/layout`); whether the ranges lie in the memory.
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  */
+import { GRID_TILE_CELLS } from '@miltiadis/domain';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
@@ -14,6 +15,10 @@ import {
   LOS_PARAMS,
   PYRAMID_PARAMS,
   PYRAMID_RESULT,
+  SAMPLE_OUT,
+  SAMPLE_PARAMS,
+  SLOPE_PARAMS,
+  SLOPE_RESULT,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
   VIEWSHED_PARAMS,
@@ -47,6 +52,9 @@ export const PARAMS_BYTES: Readonly<Record<KernelName, number>> = {
   viewshedR2: VIEWSHED_PARAMS.BYTES,
   viewshedR3: VIEWSHED_PARAMS.BYTES,
   classify: CLASSIFY_PARAMS.BYTES,
+  slope: SLOPE_PARAMS.BYTES,
+  profile: SAMPLE_PARAMS.BYTES,
+  samplePoints: SAMPLE_PARAMS.BYTES,
 };
 
 const codecRegions = (read: ReadField): CallRegions => ({
@@ -119,6 +127,14 @@ export function viewParts(read: ReadField): ViewParts {
   };
 }
 
+/** The points of a call and the answers; a profile has two points, its ends. */
+const sampleRegions = (read: ReadField, points: number): CallRegions => ({
+  inputs: [{ offset: read(SAMPLE_PARAMS.points), bytes: 8 * points }],
+  outputs: [
+    { offset: read(SAMPLE_PARAMS.out), bytes: read(SAMPLE_PARAMS.count) * SAMPLE_OUT.BYTES },
+  ],
+});
+
 const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> = {
   tileDecode: codecRegions,
   tileFilter: codecRegions,
@@ -153,6 +169,15 @@ const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> 
       ],
     };
   },
+  slope: (read) => ({
+    inputs: [],
+    outputs: [
+      { offset: read(SLOPE_PARAMS.dst), bytes: GRID_TILE_CELLS * GRID_TILE_CELLS },
+      { offset: read(SLOPE_PARAMS.result), bytes: SLOPE_RESULT.BYTES },
+    ],
+  }),
+  profile: (read) => sampleRegions(read, 2),
+  samplePoints: (read) => sampleRegions(read, read(SAMPLE_PARAMS.count)),
 };
 
 /** What the call of `kernel` with the record at `params` reads and writes; `read` reads that record. */

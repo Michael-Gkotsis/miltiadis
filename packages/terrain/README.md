@@ -23,6 +23,7 @@ Web Worker, Node worker thread, utility process. No DOM.
 - A thread attaches once (`instantiateKernels`): the header's magic, layout version, layout hash and ABI version are compared with the module before any kernel call, the block comes from `Atomics.add`, and the stack pointer moves into the block (WASM-13). `load.test.ts` and `tools/src/kernels/kernel-threads.test.ts` prove it; spike S-08 (`pnpm tools spike S-08`) proves the private stacks.
 - A tile is loaded once, whoever asks, and its slot is never given away while it is pinned (`src/cache/tile-pool.property.test.ts`; three threads in `tools/src/kernels/tile-cache-threads.test.ts`). Whoever pins unpins, also after an error.
 - A tile finer than the data is made from the coarser ones and adds no detail (`TER-LEVEL-V1`; `src/cache/tile-cache.test.ts`).
+- A slope tile is made from the heights around it, never read from a pack, and lives in the pool like a stored one (`TER-SLOPE-V1`; `src/cache/tile-cache.test.ts`).
 - A grid file is hostile until `parseGridHeader` and `parseGridIndex` accept it; the payloads are checked by the kernel that decodes them (`src/gridstore/grid-file.test.ts`, `src/kernels/ts/tile-codec.parity.test.ts`).
 - `checksumU16Ts` gives the bits of `tk_checksum_u16` (`checksum.parity.test.ts`).
 - Integers and the determinism block, as in `domain`: `pnpm tools lint-fixtures`.

@@ -4,6 +4,8 @@
 //! Does not own: writing captures and checking their hashes (`packages/terrain/src/kernels/capture.ts`,
 //! which reads every file that this crate gets); the replay (`tests/replay.rs`).
 
+use tk_core::inflate::inflate;
+
 /// One range of the shared memory with its bytes.
 pub struct Region {
     /// Offset in the shared memory.
@@ -29,7 +31,7 @@ fn word(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes([four[0], four[1], four[2], four[3]]))
 }
 
-/// Parses a capture whose payloads are stored as they are; `None` for anything else.
+/// Parses a capture; `None` for a file that is none.
 pub fn parse(bytes: &[u8]) -> Option<Capture> {
     if bytes.get(..4)? != b"KCP1" || word(bytes, 4)? != 1 + (64 << 16) {
         return None;
@@ -45,12 +47,18 @@ pub fn parse(bytes: &[u8]) -> Option<Capture> {
     for i in 0..count as usize {
         let at = 64 + 16 * i;
         let (offset, length) = (word(bytes, at)?, word(bytes, at + 4)? as usize);
-        let kind = word(bytes, at + 12)?;
-        if word(bytes, at + 8)? as usize != length || kind & 0xffff != 0 {
-            return None;
-        }
-        let data = bytes.get(payload..payload + length)?.to_vec();
-        payload += length;
+        let (stored, kind) = (word(bytes, at + 8)? as usize, word(bytes, at + 12)?);
+        let from = bytes.get(payload..payload.checked_add(stored)?)?;
+        payload += stored;
+        let data = match kind & 0xffff {
+            0 if stored == length => from.to_vec(),
+            1 if length <= 1 << 20 => {
+                let mut data = vec![0; length];
+                inflate(from, &mut data).ok()?;
+                data
+            }
+            _ => return None,
+        };
         let region = Region { offset, data };
         if kind >> 16 == 0 {
             capture.inputs.push(region);

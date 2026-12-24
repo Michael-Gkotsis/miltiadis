@@ -3,14 +3,16 @@
 //! 4.8). Vitest reads the same file.
 
 mod frame;
+mod view;
 
-use frame::{asked, frame_of, int, ints, list, size};
+use frame::{frame_of, int, ints, list, size};
 use kernels_check::json::{self, Value};
 use tk_core::classify;
 use tk_core::los::Rules;
 use tk_core::viewshed_r2::{Ground, NOT_COMPUTED, Window};
 use tk_core::viewshed_r3::{self as r3, Counts};
 use tk_core::window::{self, Place};
+use view::asked;
 
 const VECTORS: &str = include_str!("../vectors/viewshed-r3.json");
 

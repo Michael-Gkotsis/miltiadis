@@ -24,6 +24,9 @@ export interface Chunk {
     readonly isLastPhase: boolean;
     readonly isBackground: boolean;
 }
+export declare const DERIVED_KIND: {
+    readonly slope: number;
+};
 export declare const GRID_ENTRY_BYTES = 32;
 export declare const GRID_HEADER_BYTES = 160;
 export declare const GRID_VERSION = 1;
@@ -201,6 +204,7 @@ export declare class PageMap {
     readonly frame: GridFrame;
     constructor(frame: GridFrame, nativeLevels: readonly number[]);
     nativeLevel(kind: number): number;
+    derivedTile(kind: number, level: number, col: number, row: number): TileAddress;
     tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress;
 }
 export declare const STATUS_NO_HANDLER = 2147483646;
@@ -224,6 +228,7 @@ export interface SharedTables {
     readonly flags: Uint8Array;
     readonly sourceRank: Uint8Array;
     readonly codec: Uint8Array;
+    readonly derivedStamp: Uint32Array;
     readonly blocks: Int32Array;
     readonly referenced: Uint8Array;
     readonly lock: Int32Array;
@@ -266,6 +271,9 @@ export interface TileColumns {
     readonly sourceRank: number;
     readonly codec: number;
 }
+export type TileLoad = 'loaded' | 'absent' | {
+    readonly constant: number;
+};
 export interface TilePins {
     pin(tile: TileAddress): Promise<Result<number, TerrainError>>;
     unpin(word: number): void;
@@ -277,7 +285,7 @@ export declare class TilePool {
     release(half: number, cellBytes: 1 | 2): void;
 }
 export interface TileSource {
-    load(tile: TileAddress, slot: number): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>>;
+    load(tile: TileAddress, slot: number): Promise<Result<TileLoad, TerrainError>>;
 }
 export interface ViewBand {
     readonly level: number;
@@ -300,6 +308,7 @@ export declare function heightTile(heights: Int32Array): ChildTile;
 export declare function openTileCache(kernels: WorkerKernels, grid: OpenGrid, bytes: ByteSource): TileCache;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
+export declare const payloadOf: (word: number) => number;
 export declare function pinResident(tables: SharedTables, page: number): number;
 export declare function poolUse(tables: SharedTables): {
     usedBytes: number;
@@ -357,6 +366,9 @@ export declare const KERNELS: {
     readonly viewshedR2: 'tk_viewshed_r2_sector';
     readonly viewshedR3: 'tk_viewshed_r3_rows';
     readonly classify: 'tk_classify_clearance';
+    readonly slope: 'tk_slope_band_tile';
+    readonly profile: 'tk_profile';
+    readonly samplePoints: 'tk_sample_points';
 };
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
@@ -392,6 +404,9 @@ export interface KernelExports {
     tk_viewshed_r2_sector(ctx: number, params: number): number;
     tk_viewshed_r3_rows(ctx: number, params: number): number;
     tk_classify_clearance(ctx: number, params: number): number;
+    tk_slope_band_tile(ctx: number, params: number): number;
+    tk_profile(ctx: number, params: number): number;
+    tk_sample_points(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -600,7 +615,7 @@ export declare const u32At: (memory: WasmMemory, offset: number, count: number) 
 export declare const u8At: (memory: WasmMemory, offset: number, count: number) => Uint8Array;
 export declare function upsampleTileTs(sources: readonly UpsampleSource[], at: UpsamplePlace, out: TileCells): ReducedTile;
 export declare function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): KernelSet;
-export declare function writeCapture(capture: KernelCapture): Uint8Array;
+export declare function writeCapture(capture: KernelCapture, deflate?: (bytes: Uint8Array) => Uint8Array): Uint8Array;
 export declare function writeRecord<const L extends Readonly<Record<'BYTES', number>>>(memory: WasmMemory, offset: number, layout: L, fields: Readonly<Partial<Record<Exclude<keyof L, 'BYTES'>, number>>>): void;
 ```
 

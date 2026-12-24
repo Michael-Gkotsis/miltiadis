@@ -16,11 +16,13 @@ use crate::mem::{self, Ctx, NO_PAGE, PinnedTiles, SharedWords, Status};
 use crate::selftest;
 use tk_core::layout_gen::{
     self, ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PyramidParams, PyramidResult,
-    TileCodecParams, UpsampleParams, ViewshedParams,
+    SampleOut, SampleParams, SlopeParams, SlopeResult, TileCodecParams, UpsampleParams, ViewshedParams,
 };
-use tk_core::tile_cursor::{TILE_LOG2, TileCursor};
+use tk_core::tile_cursor::{TILE_AREA, TILE_LOG2, TileCursor};
 use tk_core::upsample::{self, Source};
-use tk_core::{classify, crc32, inflate, los, predictor, pyramid, viewshed_r2, viewshed_r3, window};
+use tk_core::{
+    classify, crc32, inflate, los, predictor, pyramid, sample, slope, viewshed_r2, viewshed_r3, window,
+};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -1060,6 +1062,192 @@ pub extern "C" fn tk_classify_clearance(ctx: u32, params: u32) -> u32 {
         return Status::Range as u32;
     };
     match classify_clearance(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Whether a level of a frame is one that the kernels work on.
+fn is_level(cols: u32, rows: u32, cell_mm: u32) -> bool {
+    let cells = 1..=MAX_FRAME_CELLS;
+    cells.contains(&cols) && cells.contains(&rows) && (1..=los::MAX_CELL_MM).contains(&cell_mm)
+}
+
+fn slope_band_tile(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let p: SlopeParams = mem::params(params)?;
+    let along = |cells: u32| cells.div_ceil(1 << TILE_LOG2);
+    if !is_level(p.cols, p.rows, p.cell_mm) || p.tile_col >= along(p.cols) || p.tile_row >= along(p.rows) {
+        return Err(Status::BadParams);
+    }
+    let out = (p.dst, TILE_AREA as u32);
+    let result = (p.result, size_of::<SlopeResult>() as u32);
+    apart(&[out, result])?;
+    for part in [
+        (params, size_of::<SlopeParams>() as u32),
+        (ctx.offset(), mem::CTX_BYTES),
+        (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES),
+    ] {
+        apart(&[part, out])?;
+        apart(&[part, result])?;
+    }
+    mem::words_range(p.result, result.1)?;
+    let tiles = PinnedTiles::new(
+        p.ground_page,
+        [NO_PAGE; 2],
+        along(p.cols) * along(p.rows),
+        [out, result, (0, 0), (0, 0)],
+    )?;
+    let place = slope::Place {
+        frame: (p.cols, p.rows),
+        tile: (p.tile_col, p.tile_row),
+        cell_mm: p.cell_mm,
+    };
+    // SAFETY: the output touches nothing that the call reads: checked above, and for the tiles as they are
+    // found. THREAD: the caller owns the output and holds the tiles.
+    let bands = unsafe {
+        let cells = mem::bytes_mut(out.0, out.1)?;
+        let cells: &mut [u8; TILE_AREA] = cells.try_into().map_err(|_| Status::Range)?;
+        slope::band_tile(&tiles, &place, cells).ok_or(Status::BadParams)?
+    };
+    let record = SlopeResult {
+        least: bands.least.into(),
+        most: bands.most.into(),
+        valid: bands.valid,
+    };
+    // SAFETY: as above.
+    unsafe { mem::write_record(p.result, record)? };
+    let within = |tile: u32, cells: u32| (cells - (tile << TILE_LOG2)).min(1 << TILE_LOG2);
+    let cells = within(p.tile_col, p.cols) * within(p.tile_row, p.rows);
+    ctx.add_counter(layout_gen::COUNTER_SLOPE_CELLS, cells);
+    Ok(())
+}
+
+/// Writes the slope band of each cell of a tile, from its heights and those of the tiles around it (M2 plan
+/// 4.11), and a `SlopeResult`. `params` is a `SlopeParams`; the tiles are pinned, or the call is refused.
+///
+/// Returns a status. Adds to the counter `slopeCells`.
+// SAFETY: no other item of the module or its imports is named `tk_slope_band_tile`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_slope_band_tile(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match slope_band_tile(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Most points of a call: they and their answers fit the scratch of a worker.
+const MAX_POINTS: u32 = 16_384;
+/// Most stations of a profile.
+const MAX_STATIONS: u32 = 2048;
+
+/// Answers the points of a call; `is_line` takes the two points as the ends of a profile.
+fn sample_points(ctx: Ctx, params: u32, is_line: bool) -> Result<(), Status> {
+    let p: SampleParams = mem::params(params)?;
+    if p.count > if is_line { MAX_STATIONS } else { MAX_POINTS } {
+        return Err(Status::CountAboveLimit);
+    }
+    if !is_level(p.cols, p.rows, p.cell_mm) || is_line && p.count < 2 {
+        return Err(Status::BadParams);
+    }
+    const POINT: u32 = size_of::<[i32; 2]>() as u32;
+    const STRIDE: u32 = size_of::<SampleOut>() as u32;
+    let points = (p.points, POINT * if is_line { 2 } else { p.count });
+    let out = (p.out, STRIDE * p.count);
+    let tables = (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES);
+    for part in [
+        points,
+        (params, size_of::<SampleParams>() as u32),
+        (ctx.offset(), mem::CTX_BYTES),
+        tables,
+    ] {
+        apart(&[part, out])?;
+    }
+    mem::words_range(points.0, points.1)?;
+    mem::words_range(out.0, out.1)?;
+    let along = |cells: u32| cells.div_ceil(1 << TILE_LOG2);
+    let tiles = PinnedTiles::new(
+        p.ground_page,
+        [p.surface_page, p.canopy_page],
+        along(p.cols) * along(p.rows),
+        [out, (0, 0), (0, 0), (0, 0)],
+    )?;
+    let grid = sample::Grid {
+        size: (p.cols as i32, p.rows as i32),
+        cell_mm: p.cell_mm.into(),
+    };
+    let point = |i: u32| -> Result<(i32, i32), Status> {
+        let [x, y]: [i32; 2] = mem::params(p.points + POINT * i)?;
+        let is_on =
+            |mm: i32, cells: u32| (0..=i64::from(cells) * i64::from(p.cell_mm)).contains(&i64::from(mm));
+        if is_on(x, p.cols) && is_on(y, p.rows) {
+            Ok((x, y))
+        } else {
+            Err(Status::BadParams)
+        }
+    };
+    let ends = if is_line {
+        Some((point(0)?, point(1)?))
+    } else {
+        None
+    };
+    let mut cursor = TileCursor::new(tiles, p.cols);
+    for i in 0..p.count {
+        let at = match ends {
+            Some((a, b)) => sample::station(a, b, i, p.count),
+            None => {
+                let (x, y) = point(i)?;
+                (x.into(), y.into())
+            }
+        };
+        let found = sample::sample(&mut cursor, &grid, at);
+        if cursor.is_missing {
+            return Err(Status::BadParams);
+        }
+        let record = SampleOut {
+            ground_mm: found.ground_mm,
+            object_mm: found.object_mm,
+            flags: found.flags,
+            rank: found.rank,
+            reserved: 0,
+        };
+        // SAFETY: the output touches nothing that the call reads: checked above, and for the tiles as they are
+        // found. THREAD: the caller owns the range.
+        unsafe { mem::write_record(p.out + STRIDE * i, record)? };
+    }
+    ctx.add_counter(layout_gen::COUNTER_CURSOR_TILE_SWITCHES, cursor.switches);
+    Ok(())
+}
+
+/// Writes the ground and what stands on it for `count` points at equal distances along a line (M2 plan 4.13).
+/// `params` is a `SampleParams` whose two points are the ends; every tile that a cell beside the line lies in
+/// is pinned, or the call is refused.
+///
+/// Returns a status. Adds to the counter `cursorTileSwitches`.
+// SAFETY: no other item of the module or its imports is named `tk_profile`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_profile(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match sample_points(ctx, params, true) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// The same for each of `count` points anywhere on the frame (M2 plan 4.13).
+///
+/// Returns a status. Adds to the counter `cursorTileSwitches`.
+// SAFETY: no other item of the module or its imports is named `tk_sample_points`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_sample_points(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match sample_points(ctx, params, false) {
         Ok(()) => ctx.finish(Status::Ok),
         Err(s) => ctx.finish(s),
     }

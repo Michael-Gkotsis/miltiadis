@@ -10,6 +10,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { deflateRawSync } from 'node:zlib';
 import { max } from '@miltiadis/domain';
 import { FIXED_BYTES, SIZES } from '@miltiadis/domain/layout';
 import {
@@ -52,7 +53,7 @@ export function sampleCaptures(): Map<string, Uint8Array> {
     (ctx: number, params: number): number => {
       const status = worker.set[kernel](ctx, params);
       const capture = captureCall(memory, kernel, params, status);
-      files.set(`${KERNELS[kernel]}.kcap`, writeCapture(capture));
+      files.set(`${KERNELS[kernel]}.kcap`, writeCapture(capture, deflateRawSync));
       return status;
     };
   tileCases(
@@ -69,6 +70,9 @@ export function sampleCaptures(): Map<string, Uint8Array> {
       viewshedR2: taking('viewshedR2'),
       viewshedR3: taking('viewshedR3'),
       classify: taking('classify'),
+      slope: taking('slope'),
+      profile: taking('profile'),
+      samplePoints: taking('samplePoints'),
     },
     worker,
   );

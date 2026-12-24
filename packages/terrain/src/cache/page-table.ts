@@ -53,6 +53,8 @@ export interface SharedTables {
   readonly flags: Uint8Array;
   readonly sourceRank: Uint8Array;
   readonly codec: Uint8Array;
+  /** By `derivedIndex`: hash of what a derived tile was made from. */
+  readonly derivedStamp: Uint32Array;
   /** Rows of `BLOCK_ENTRY`. */
   readonly blocks: Int32Array;
   /** One for each block: used since the eviction clock last passed. A hint, so plain writes do. */
@@ -77,6 +79,7 @@ export function sharedTables(memory: WasmMemory): SharedTables {
     flags: u8At(memory, PARTS.pageFlags.offset, PARTS.pageFlags.count),
     sourceRank: u8At(memory, PARTS.pageSourceRank.offset, PARTS.pageSourceRank.count),
     codec: u8At(memory, PARTS.pageCodec.offset, PARTS.pageCodec.count),
+    derivedStamp: u32At(memory, PARTS.derivedStamp.offset, PARTS.derivedStamp.count),
     blocks: i32At(memory, PARTS.blockTable.offset, poolBlocks * 4),
     referenced: u8At(memory, PARTS.blockReferenced.offset, poolBlocks),
     lock: i32At(memory, PARTS.header.offset + HEADER.poolLock, 1),
@@ -115,7 +118,7 @@ export function setColumns(tables: SharedTables, page: number, columns: TileColu
 
 /** A tile of a layer, by its place. */
 export interface TileAddress {
-  /** Number of the layer kind, 0 to 3. */
+  /** Number of the layer kind, 0 to 3, or of a kind of `DERIVED_KIND`. */
   readonly kind: number;
   readonly plane: number;
   readonly level: number;
@@ -124,6 +127,13 @@ export interface TileAddress {
   /** Its number in the page table. */
   readonly page: number;
 }
+
+/** Kinds of tiles that are made from others and kept beside the stored ones; each has one plane. */
+export const DERIVED_KIND: { readonly slope: number } = { slope: SIZES.storedPlanes / 2 };
+
+/** The place of a derived page in the columns that only such pages have. */
+export const derivedIndex = (page: number): number =>
+  page - SIZES.storedPlanes * SIZES.tilesPerPlane;
 
 /** Numbers the tiles of one frame. */
 export class PageMap {
@@ -159,14 +169,24 @@ export class PageMap {
     return this.#nativeLevels[kind] ?? 0;
   }
 
+  /** A tile of the frame of a kind of `DERIVED_KIND`. */
+  derivedTile(kind: number, level: number, col: number, row: number): TileAddress {
+    const plane = SIZES.storedPlanes + kind - DERIVED_KIND.slope;
+    const page = plane * SIZES.tilesPerPlane + this.#indexOf(level, col, row);
+    return { kind, plane: PLANE.value, level, col, row, page };
+  }
+
+  #indexOf(level: number, col: number, row: number): number {
+    return (this.#levelStart[level] ?? 0) + row * tilesAtLevel(this.frame.cols, level) + col;
+  }
+
   /**
    * A tile of the frame. Up to the native level the highest cell and the only cell are the same, so the
    * plane `max` is the plane `value` there.
    */
   tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress {
     const stored = level <= this.nativeLevel(kind) ? PLANE.value : plane;
-    const index = row * tilesAtLevel(this.frame.cols, level) + col;
-    const page = (kind * 2 + stored) * SIZES.tilesPerPlane + (this.#levelStart[level] ?? 0) + index;
+    const page = (kind * 2 + stored) * SIZES.tilesPerPlane + this.#indexOf(level, col, row);
     return { kind, plane: stored, level, col, row, page };
   }
 }

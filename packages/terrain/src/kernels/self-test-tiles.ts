@@ -20,7 +20,11 @@ import {
   PARTS,
   PYRAMID_PARAMS,
   PYRAMID_RESULT,
+  SAMPLE_OUT,
+  SAMPLE_PARAMS,
   SIZES,
+  SLOPE_PARAMS,
+  SLOPE_RESULT,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
   VIEWSHED_PARAMS,
@@ -53,6 +57,9 @@ const EXPECTED = [
   '66ebc860',
   '6ff19aa6',
   '1713568b 59dd304a',
+  '644aee70 acbda168',
+  'c63f015a',
+  '1ed4ca5f',
 ];
 
 /** What each case gives, as CRC-32 in hex; a status other than 0 gives its number. */
@@ -134,7 +141,11 @@ export function tileCases(set: KernelSet, worker: WorkerBlock): string[] {
   const upsampled = answer(set.tileUpsample(ctx, params), tile(6));
 
   const { profile, sights } = losCases(set, worker);
-  return [filtered, decoded, reduced, upsampled, sights, profile, ...viewCases(set, worker)];
+  return [
+    ...[filtered, decoded, reduced, upsampled, sights, profile],
+    ...viewCases(set, worker),
+    ...surfaceCases(set, worker),
+  ];
 }
 
 /** Cells on a side of the frame of one tile that the sight lines cross, 10 m each. */
@@ -284,6 +295,37 @@ function viewCases(set: KernelSet, worker: WorkerBlock): string[] {
   const status = set.classify(ctx, params);
   const tally = answer(status, result, CLASSIFY_RESULT.BYTES);
   return [window, byRays, bySights, `${answer(status, classes, cells)} ${tally}`];
+}
+
+/**
+ * The slope bands of a tile of which three rows lie on the frame, beside one that is 4 m higher; a line over
+ * the step between the two; three points.
+ */
+function surfaceCases(set: KernelSet, worker: WorkerBlock): string[] {
+  const { memory, ctx } = worker;
+  setTile(worker, 0, 10_000, 1);
+  setTile(worker, 1, 10_400, 3);
+  const params = scratchOffset(worker.workerIndex);
+  const [points, result, out] = [params + 256, params + 512, params + 1024];
+  const answer = (status: number, offset: number, bytes: number): string =>
+    status === STATUS.ok
+      ? crc32Ts(u8At(memory, offset, bytes)).toString(16)
+      : `status ${String(status)}`;
+  const level = { ...PAGES, cols: 2 * FRAME, cellMm: 5000 };
+  writeRecord(memory, params, SLOPE_PARAMS, {
+    ...{ groundPage: level.groundPage, cols: level.cols, rows: 3, cellMm: level.cellMm },
+    ...{ dst: out, result },
+  });
+  const status = set.slope(ctx, params);
+  // The rows beyond the frame are all alike.
+  const slope = `${answer(status, out, 4 * FRAME)} ${answer(status, result, SLOPE_RESULT.BYTES)}`;
+  const at = FRAME * level.cellMm;
+  i32At(memory, points, 6).set([at - 9000, 7777, at + 6001, 2_000_123, at + 1, 0]);
+  const call = { ...level, rows: FRAME, points, out };
+  writeRecord(memory, params, SAMPLE_PARAMS, { ...call, count: 33 });
+  const profile = answer(set.profile(ctx, params), out, 33 * SAMPLE_OUT.BYTES);
+  writeRecord(memory, params, SAMPLE_PARAMS, { ...call, count: 3 });
+  return [slope, profile, answer(set.samplePoints(ctx, params), out, 3 * SAMPLE_OUT.BYTES)];
 }
 
 /** Whether every case gives its known answer. */

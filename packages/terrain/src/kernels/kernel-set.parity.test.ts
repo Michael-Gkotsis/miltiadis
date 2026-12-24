@@ -7,7 +7,9 @@ import {
   LOS_PAIR,
   LOS_PARAMS,
   PYRAMID_PARAMS,
+  SAMPLE_PARAMS,
   SIZES,
+  SLOPE_PARAMS,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
   VIEWSHED_PARAMS,
@@ -36,6 +38,9 @@ const NAMES = [
   'viewshedR2',
   'viewshedR3',
   'classify',
+  'slope',
+  'profile',
+  'samplePoints',
 ] as const;
 /** The frame that the sight lines cross: four tiles without cells of their own. */
 const FRAME = { cols: 700, rows: 600 };
@@ -43,7 +48,7 @@ const FRAME = { cols: 700, rows: 600 };
 const ARENA = 16 * 1024;
 
 test(
-  'on 5,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
+  'on 6,500 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
   { tags: ['determinism', 'slow'] },
   async () => {
     const [left, right] = [createSmallestMemory(), createSmallestMemory()];
@@ -129,6 +134,32 @@ test(
       });
     };
 
+    /** A record for one tile of the frame, or for points on it, now and then one beyond its edge. */
+    const surfaceRecord = (name: 'slope' | 'profile' | 'samplePoints'): void => {
+      if (name === 'slope') {
+        const tileRow = ints.below(2);
+        // The frame ends within the first rows of the tile, which keeps the test quick.
+        const place = { tileCol: ints.below(2), tileRow, rows: 512 * tileRow + 1 + ints.below(12) };
+        const level = { groundPage: pages?.groundPage ?? 0, cols: FRAME.cols, ...place };
+        const to = { dst: slot(5), result: slot(4) };
+        writeRecord(left, params, SLOPE_PARAMS, {
+          ...level,
+          cellMm: 1 + ints.below(90_000),
+          ...to,
+        });
+        return;
+      }
+      const count = 2 + ints.below(2048 / 16 - 2);
+      const points = u32At(left, params + 256, 64);
+      for (let i = 0; i < 64; i += 1) points[i] = ints.below(5000 * (i % 2 === 0 ? 700 : 600) + 9);
+      writeRecord(left, params, SAMPLE_PARAMS, {
+        ...pages,
+        ...FRAME,
+        ...{ cellMm: 5000, points: params + 256, out: slot(5) },
+        count: name === 'profile' ? count : ints.below(33),
+      });
+    };
+
     /** The record, every other time with one or two of its words spoiled. */
     const spoiled = (name: KernelName): Uint32Array => {
       const words = u32At(left, params, PARAMS_BYTES[name] / 4);
@@ -166,6 +197,10 @@ test(
       }
       if (name === 'windowBuild' || name === 'viewshedR2' || name === 'viewshedR3') {
         viewRecord(name);
+        return spoiled(name);
+      }
+      if (name === 'slope' || name === 'profile' || name === 'samplePoints') {
+        surfaceRecord(name);
         return spoiled(name);
       }
       const cellBytes = 1 + ints.below(2);
@@ -213,7 +248,7 @@ test(
     };
 
     const seen = new Map<string, number>();
-    for (let run = 0; run < 5000; run += 1) {
+    for (let run = 0; run < 6500; run += 1) {
       const name = NAMES[run % NAMES.length] ?? 'tileDecode';
       const arena = u8At(left, FIXED_BYTES, ARENA);
       if (run % 40 === 0) for (let i = 0; i < ARENA; i += 1) arena[i] = ints.below(256);

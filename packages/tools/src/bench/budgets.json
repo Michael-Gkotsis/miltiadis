@@ -585,6 +585,31 @@
       "unit": "ms"
     },
     {
+      "basis": "arithmetic",
+      "budget": 262144,
+      "compare": "eq",
+      "fixture": "hills-4096",
+      "gate": "counter",
+      "id": "terrain.slope.tile.cells",
+      "metric": "cells",
+      "patterns": ["PERF-MSR-03"],
+      "since": "M2",
+      "stat": "value",
+      "unit": "cells"
+    },
+    {
+      "basis": "estimate",
+      "budget": null,
+      "compare": "max",
+      "fixture": "hills-4096",
+      "gate": "ci-ratio",
+      "id": "terrain.slope.tile",
+      "metric": "ms",
+      "since": "M2",
+      "stat": "p50",
+      "unit": "ms"
+    },
+    {
       "basis": "estimate",
       "budget": null,
       "compare": "max",

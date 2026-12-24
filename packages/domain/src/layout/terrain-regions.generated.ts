@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0x1ced6776;
+export const LAYOUT_HASH = 0x9436e7ad;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -479,6 +479,76 @@ export const CLASSIFY_RESULT = {
   unknown: 0xc,
   /** u32: Outside what was asked for. */
   notComputed: 0x10,
+} as const;
+
+/** Parameters of the slope bands of one tile. Byte offsets of the fields; `BYTES` is the size. */
+export const SLOPE_PARAMS = {
+  BYTES: 0x20,
+  /** u32: Page of the first ground tile of the level. */
+  groundPage: 0x0,
+  /** u32: Cells of the frame from west to east, at the level. */
+  cols: 0x4,
+  /** u32: Cells of the frame from south to north. */
+  rows: 0x8,
+  /** u32: Side of a cell. */
+  cellMm: 0xc,
+  /** u32: Column of the tile. */
+  tileCol: 0x10,
+  /** u32: Row of the tile. */
+  tileRow: 0x14,
+  /** u32: Offset of the tile to write, a `u8` for each cell. */
+  dst: 0x18,
+  /** u32: Offset of the `SlopeResult` to write. */
+  result: 0x1c,
+} as const;
+
+/** What a tile of slope bands holds. Byte offsets of the fields; `BYTES` is the size. */
+export const SLOPE_RESULT = {
+  BYTES: 0xc,
+  /** u32: Smallest band; 255 when no cell has one. */
+  least: 0x0,
+  /** u32: Largest band; 255 when no cell has one. */
+  most: 0x4,
+  /** u32: Cells that have a band. */
+  valid: 0x8,
+} as const;
+
+/** Parameters of heights at points and along a line. Byte offsets of the fields; `BYTES` is the size. */
+export const SAMPLE_PARAMS = {
+  BYTES: 0x24,
+  /** u32: Offset of the points, two `i32` each: millimetres east and north of the corner of the frame. A profile has two, its ends. */
+  points: 0x0,
+  /** u32: Points, or stations of the profile, 2 to 2,048. */
+  count: 0x4,
+  /** u32: Offset of the `SampleOut` records, one for each. */
+  out: 0x8,
+  /** u32: Page of the first ground tile of the level. */
+  groundPage: 0xc,
+  /** u32: The same for what stands there; 0xffffffff for none. */
+  surfacePage: 0x10,
+  /** u32: The same for trees to look through. */
+  canopyPage: 0x14,
+  /** u32: Cells of the frame from west to east, at the level. */
+  cols: 0x18,
+  /** u32: Cells of the frame from south to north. */
+  rows: 0x1c,
+  /** u32: Side of a cell. */
+  cellMm: 0x20,
+} as const;
+
+/** The ground at a point and what stands there. Byte offsets of the fields; `BYTES` is the size. */
+export const SAMPLE_OUT = {
+  BYTES: 0xc,
+  /** i32: Height of the ground; 0 when it is not known. */
+  groundMm: 0x0,
+  /** i32: Height above it of what stands there; 0 when not known. */
+  objectMm: 0x4,
+  /** u8: 1 the ground is not known, 2 what stands there is not. */
+  flags: 0x8,
+  /** u8: Largest source rank of what was read. */
+  rank: 0x9,
+  /** u16: Zero. */
+  reserved: 0xa,
 } as const;
 
 /** Other sizes and offsets. */

@@ -19,7 +19,7 @@ import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
 import { builtKernels } from '../testing/index.ts';
 import type { OpenGridFile } from './grid-file-source.ts';
 import { openTileCache, type TileCache } from './tile-cache.ts';
-import type { TileAddress } from './page-table.ts';
+import { DERIVED_KIND, derivedIndex, payloadOf, type TileAddress } from './page-table.ts';
 
 const COLS = GRID_TILE_CELLS;
 const CELLS = COLS * COLS;
@@ -203,6 +203,20 @@ test(
     const mixed = await valuesOf(cache, map.tile(2, 0, 0, 2, 0));
     expect([mixed.isConstant, mixed.at(1, 19), mixed.at(1, 20)]).toEqual([false, 52 - 12, 12]);
     mixed.end();
+
+    // Slopes of the plane, 3 cm and 1 cm on 2 m, over the seam of two tiles; made once from four tiles.
+    const steep = map.derivedTile(DERIVED_KIND.slope, 1, 0, 0);
+    const pins = await Promise.all([cache.pin(steep), cache.pin(steep)]);
+    const [one, two] = pins.map((pin) => (pin.ok ? payloadOf(pin.value) : -1));
+    expect([one, two, cache.slotOf(pins[0].ok ? pins[0].value : 0)]).toEqual([0, 0, 0]);
+    expect(tables.derivedStamp[derivedIndex(steep.page)]).not.toBe(0);
+    // Its corner lies against the patch, 60 m higher, and beyond the frame nothing is known.
+    const rough = await valuesOf(cache, map.derivedTile(DERIVED_KIND.slope, 0, 0, 0));
+    expect([rough.isConstant, rough.at(400, 400), rough.at(511, 511)]).toEqual([false, 0, 15]);
+    rough.end();
+    const last = await valuesOf(cache, map.derivedTile(DERIVED_KIND.slope, 1, 1, 0));
+    expect([last.at(437, 3), last.at(438, 3)]).toEqual([0, null]);
+    last.end();
 
     const before = reads();
     (await valuesOf(cache, stored)).end();

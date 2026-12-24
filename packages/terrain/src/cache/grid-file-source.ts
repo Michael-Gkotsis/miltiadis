@@ -15,7 +15,7 @@ import {
   type GridIndex,
 } from '../gridstore/format.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
-import type { TileSource } from '../ports/tile-source.ts';
+import type { TileLoad, TileSource } from '../ports/tile-source.ts';
 import { setColumns, type SharedTables, type TileAddress } from './page-table.ts';
 import type { TileKernels } from './tile-kernels.ts';
 
@@ -59,10 +59,7 @@ export class GridFileSource implements TileSource {
   }
 
   /** Reads and decodes the tile, or takes its one value from the index. */
-  async load(
-    tile: TileAddress,
-    slot: number,
-  ): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>> {
+  async load(tile: TileAddress, slot: number): Promise<Result<TileLoad, TerrainError>> {
     const { file, header, index, sourceRanks } = this.#grid;
     if (LAYER_KINDS[tile.kind]?.key !== header.layer) return ok('absent');
     const number = tile.row * tilesAtLevel(header.frame.cols, tile.level) + tile.col;
@@ -81,7 +78,7 @@ export class GridFileSource implements TileSource {
       crc,
       flags,
     });
-    if ((flags & TILE_FLAG.constant) !== 0) return ok('constant');
+    if ((flags & TILE_FLAG.constant) !== 0) return ok({ constant: index.minQs[at] ?? 0 });
     const offset = header.dataOffset + (index.payloadOffsets[at] ?? 0);
     return this.#kernels.withPayload(index.payloadBytes[at] ?? 0, async (payload) => {
       const read = await this.#bytes.read(file, offset, payload);

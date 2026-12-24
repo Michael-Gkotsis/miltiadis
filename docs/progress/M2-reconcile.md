@@ -49,6 +49,12 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 4.8: nothing on cells on which no target can stand | Their heights are not a place for a target | They keep the answer for the top of what stands there, so a wall that faces the observer counts as seen (T12) |
 | Section 10.1: a flat plane shows a target of 0 m | Required heights are rounded up to whole centimetres | The test uses a target of 1 cm (T12) |
 | Section 10.2: `bands-lean-hidden` and the agreement report as tests | They need a terrain of 0.5 GB that is made in five minutes | `pnpm tools kernel:agreement`, run by hand; its figures are in `terrain-M2.md` (T12) |
+| Section 7.3: `tk_slope_band_tile` with loose arguments | A captured call is one record | `SlopeParams` and `SlopeResult`; the result tells a tile of one value, which takes no slot (T13) |
+| Section 4.11: thresholds as exact squares | For cells above 23 m the squares pass 32 bits | Rises are divided by a power of two first; vectors have cells of 64 m (T13) |
+| Section 3.2: derived tiles are stamped with their inputs | The inputs are the nine tiles of heights around a tile | The stamp hashes their CRCs and the version of the table. A pack that is opened or changed empties the pool, so a kept tile never has other inputs (T13) |
+| Section 4.13: `profile.rs`, and a record for each of the two calls | A station of a profile is a point sample | `sample.rs`, and one `SampleParams` for both (T14) |
+| Section 4.13: nothing on points outside the outermost centres | There is no cell beyond to interpolate with | The outermost height goes on level to the edge of the frame (T14) |
+| Captures in tests are read by the module and the twin | The native build replays them too | `tk-core` is an ordinary dependency of `kernels-check`, whose reader unpacks DEFLATE with it (T13) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

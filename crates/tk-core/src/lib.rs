@@ -22,6 +22,8 @@ pub mod layout_gen;
 pub mod los;
 pub mod predictor;
 pub mod pyramid;
+pub mod sample;
+pub mod slope;
 pub mod tile_cursor;
 pub mod trig_gen;
 pub mod upsample;

@@ -6,7 +6,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_classify_clearance.kcap",
       "bytes": 2093,
-      "sha256": "9b58bbb5c4c237bfdb3a17ad30da478287e3f945770721383b3d37037106d416",
+      "sha256": "01d023bc8bc2f7b997fa67b5d8cfa7a76b4d3c7f4bea315d6ff03ca2ec51b1fe",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -14,7 +14,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_los_batch.kcap",
       "bytes": 552,
-      "sha256": "b96140a1b0b67fd212b090045a4ebf1d27b28cf6d0035cfacc5c6de91837dc3f",
+      "sha256": "7d48b1282143d00f1d8132a0ec509f2b621cd95bc949217a02830feced015369",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -22,7 +22,15 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_los_profile.kcap",
       "bytes": 4552,
-      "sha256": "77f994d07eb3b8c60441d6bd2b288fc093c2d53cfe6d7096e76a579756efb010",
+      "sha256": "7d459dcad20c5f65f2f0b5d731f2bfbf28a27699d782d0acffe4bac35d745832",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_profile.kcap",
+      "bytes": 764,
+      "sha256": "e83974d824350de14186a31f5bdcf03454aeab918faaac576a15e2a46efdf76d",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -30,7 +38,23 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_pyramid_reduce.kcap",
       "bytes": 1276,
-      "sha256": "512e32c7981b8634bcc235b730714bc7f3c1af209886eb65de6393a25b8b63a9",
+      "sha256": "5c4416fe421c389ece0185bc00de5517e67eb71a92323968718a799e52ed4fa3",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_sample_points.kcap",
+      "bytes": 412,
+      "sha256": "3239c4d2ca2586fbc9232f4c7166b312263609cfdf1cb5e55c3dd8cace227f44",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_slope_band_tile.kcap",
+      "bytes": 560,
+      "sha256": "b54be4c39ce017a6a3ad52a6845c90277fd940c0f00ee34c8c49b147680666a2",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -38,7 +62,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_decode.kcap",
       "bytes": 883,
-      "sha256": "64452cbff5b8d8100b56bb98334aa14a7216476b7e258338ee30ff4d1a7c0539",
+      "sha256": "d66ccc05f9510e06f30e9e5a4b27d0cfc09f631344fd783e2bf781ba8b89d4b1",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -46,7 +70,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_filter.kcap",
       "bytes": 1212,
-      "sha256": "3d11c58023e5270c3f4faea1b12a2e0c9022fe938a3dfa9f3bb9588aab750728",
+      "sha256": "fa2435eb86601db60ed77f871db82de77f361ed1636fae1fc109d107d72cc991",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -54,7 +78,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_upsample.kcap",
       "bytes": 1296,
-      "sha256": "ba285c55066b1b9265fe9bc21eae9bd143e3f31102e65fe59ea037bf8ea6c01f",
+      "sha256": "f221c85893b9b9008139eb3864a0a1e91c74d3237faababea27c36f753fd3bce",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -62,7 +86,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_viewshed_r2_sector.kcap",
       "bytes": 3559,
-      "sha256": "b8f00e2b1a479b6bf3806bede121d0f01d21f958f2c692540161f1ae996a3025",
+      "sha256": "f5a5524113149478da9edaccaaa934e1c7d56c7e28aaa978101723da529e54e1",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -70,7 +94,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_viewshed_r3_rows.kcap",
       "bytes": 3639,
-      "sha256": "40d264db75870c5b27dd43ae67aa684c7b80ae8ee9479735ca946978ee9b8132",
+      "sha256": "38978064b4557ae6a62c62433d9ecf07c02a54fafecafb153aa611f18b485386",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -78,7 +102,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_window_build.kcap",
       "bytes": 3727,
-      "sha256": "e78d986156060607e307101348d34f6858408deab488ab7a7f35af0896f4da92",
+      "sha256": "71d207c3097b7cf7d80670fa6eb0edaca2c7326655600e302f2ed6dd43debcc9",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -100,9 +124,25 @@
       "tier": "local"
     },
     {
+      "path": "crates/kernels-check/vectors/sample.json",
+      "bytes": 23148,
+      "sha256": "11e9c6a5bf4f7e4e7a59a1bd41d40555828fdc73a46b5a6612ac1b28ec19aae3",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "crates/kernels-check/vectors/sha256.json",
       "bytes": 2051,
       "sha256": "ca952eeba20c87c1584344a60b6861323e8026c7c8b64613091e8a660167f4d1",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/slope.json",
+      "bytes": 10411,
+      "sha256": "396dafa5c702c1d2c71ad72d751a8addc8a8a2542e9f7d97370dcb4b82aeb886",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

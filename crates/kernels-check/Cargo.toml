@@ -10,9 +10,9 @@ publish.workspace = true
 # only, vendored in vendor/cargo (M0 plan 2.3, 11.4). tests/workspace.rs asserts both rules.
 [dependencies]
 sk-core = { path = "../sk-core" }
+tk-core = { path = "../tk-core" }
 
 [dev-dependencies]
-tk-core = { path = "../tk-core" }
 proptest = { workspace = true }
 
 [lints]

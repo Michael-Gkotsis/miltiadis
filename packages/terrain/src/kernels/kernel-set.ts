@@ -25,6 +25,9 @@ export const KERNELS = {
   viewshedR2: 'tk_viewshed_r2_sector',
   viewshedR3: 'tk_viewshed_r3_rows',
   classify: 'tk_classify_clearance',
+  slope: 'tk_slope_band_tile',
+  profile: 'tk_profile',
+  samplePoints: 'tk_sample_points',
 } as const;
 
 /** A kernel that takes a record of parameters. */
@@ -58,5 +61,8 @@ export function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): Ker
     viewshedR2: call('viewshedR2'),
     viewshedR3: call('viewshedR3'),
     classify: call('classify'),
+    slope: call('slope'),
+    profile: call('profile'),
+    samplePoints: call('samplePoints'),
   };
 }

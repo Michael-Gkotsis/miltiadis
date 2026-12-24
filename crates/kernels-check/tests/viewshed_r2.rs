@@ -2,11 +2,13 @@
 //! with exact fractions (`gen/viewshed-r2.py`; M2 plan 4.7 to 4.10). Vitest reads the same file.
 
 mod frame;
+mod view;
 
-use frame::{asked, frame_of, int, ints, list};
+use frame::{frame_of, int, ints, list};
 use kernels_check::json::{self, Value};
 use tk_core::viewshed_r2::{self as r2, Counts, View, Window};
 use tk_core::window;
+use view::asked;
 
 const VECTORS: &str = include_str!("../vectors/viewshed-r2.json");
 /// The texels of a window by `per_octant` sectors in each octant, and what the walks did.

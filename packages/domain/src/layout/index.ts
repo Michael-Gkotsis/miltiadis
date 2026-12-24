@@ -31,6 +31,10 @@ export {
   VIEWSHED_PARAMS,
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
+  SAMPLE_OUT,
+  SAMPLE_PARAMS,
+  SLOPE_PARAMS,
+  SLOPE_RESULT,
   WORKER_CONTEXT,
 } from './terrain-regions.generated.ts';
 export type { LayoutSpec, PartSpec, RecordSpec, RegionSpec } from './define-layout.ts';

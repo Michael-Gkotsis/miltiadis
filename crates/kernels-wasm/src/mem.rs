@@ -19,8 +19,8 @@ use core::mem::offset_of;
 use tk_core::layout_gen::{
     ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK,
     PAGE_TABLE, POOL_BLOCK_BYTES, PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES,
-    STORED_PLANES, TILES_PER_PLANE, TileCodecParams, UpsampleParams, ViewshedParams, WASM_PAGE_BYTES,
-    WorkerContext,
+    STORED_PLANES, SampleOut, SampleParams, SlopeParams, SlopeResult, TILES_PER_PLANE, TileCodecParams,
+    UpsampleParams, ViewshedParams, WASM_PAGE_BYTES, WorkerContext,
 };
 use tk_core::los::RANK_NOT_STATED;
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, Tiles};
@@ -272,6 +272,14 @@ unsafe impl Params for ViewshedParams {}
 unsafe impl Params for ClassifyParams {}
 // SAFETY: five `u32` words and `repr(C)`.
 unsafe impl Params for ClassifyResult {}
+// SAFETY: eight `u32` fields and `repr(C)`.
+unsafe impl Params for SlopeParams {}
+// SAFETY: three `u32` fields and `repr(C)`.
+unsafe impl Params for SlopeResult {}
+// SAFETY: nine `u32` fields and `repr(C)`.
+unsafe impl Params for SampleParams {}
+// SAFETY: two `i32`, two `u8` and a `u16`, 12 bytes in this order, and `repr(C)`.
+unsafe impl Params for SampleOut {}
 // SAFETY: eight `i32` fields and `repr(C)`.
 unsafe impl Params for LosPair {}
 // SAFETY: two `i32`, two `u16`, two `u8` and a `u16`, 16 bytes in this order, and `repr(C)`.

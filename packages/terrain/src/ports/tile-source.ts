@@ -4,7 +4,7 @@
  * @remarks
  * Owns: `TileSource`, the port.
  * Does not own: the links: a grid file (`../cache/grid-file-source.ts`), a tile made from coarser ones
- * (`../cache/virtual-tile.ts`); the order (`../cache/tile-cache.ts`).
+ * (`../cache/virtual-tile.ts`), slopes (`../cache/slope-tile.ts`); the order (`../cache/tile-cache.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * Pattern: Chain of responsibility: a patch lies over the pack and a missing level is made, without a
@@ -14,15 +14,14 @@ import type { Result } from '@miltiadis/domain';
 import type { TileAddress } from '../cache/page-table.ts';
 import type { TerrainError } from './byte-source.ts';
 
+/** What became of a tile: its cells are in the slot, all of them have one value, or the source has none. */
+export type TileLoad = 'loaded' | 'absent' | { readonly constant: number };
+
 /** One link of the chain. */
 export interface TileSource {
   /**
-   * Fills the slot at byte offset `slot` with the tile and writes its columns, or says that every cell
-   * has the value in the column `minQ`, or that this source does not have the tile. Runs on the worker
-   * that has claimed the page.
+   * Fills the slot at byte offset `slot` with the tile and writes the columns of a stored one, or says what
+   * else became of it. Runs on the worker that has claimed the page.
    */
-  load(
-    tile: TileAddress,
-    slot: number,
-  ): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>>;
+  load(tile: TileAddress, slot: number): Promise<Result<TileLoad, TerrainError>>;
 }

@@ -31,7 +31,8 @@ const COLS = TILE * SIDE;
 const OWN_TILES = 4;
 const SECTORS = 4;
 
-interface State {
+/** Hills in the memory of one worker, and the viewshed asked for on them. */
+export interface HillsState {
   readonly kernels: KernelInstance;
   readonly params: number;
   readonly call: Readonly<Record<string, number>>;
@@ -40,7 +41,7 @@ interface State {
 }
 
 /** Hills that meet at the edges of the tiles, and a viewshed of `radius` cells in the middle of them. */
-const setupOf = (radius: number) => async (): Promise<State> => {
+export const hillsAround = (radius: number) => async (): Promise<HillsState> => {
   const across = 2 * radius + 1;
   const cells = across * across;
   const memory = createTerrainMemory({
@@ -99,7 +100,7 @@ const setupOf = (radius: number) => async (): Promise<State> => {
   };
 };
 
-function run({ kernels, params, call, rows, out }: State): number {
+function run({ kernels, params, call, rows, out }: HillsState): number {
   const { exports, ctx, memory } = kernels;
   writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: rows });
   const built = exports.tk_window_build(ctx, params);
@@ -110,7 +111,7 @@ function run({ kernels, params, call, rows, out }: State): number {
   return out[0] ?? 0;
 }
 
-const checksum = ({ out }: State): string => toHex(sha256(out.slice()));
+const checksum = ({ out }: HillsState): string => toHex(sha256(out.slice()));
 
 const SUMS = {
   800: '778bbe6ad6f7d040628640a32f6d29c2c3af9575ef26ecb90faef2c1c22c1234',
@@ -124,7 +125,7 @@ const counted = (
   radius: keyof typeof SUMS,
   name: string,
   slot: 'r2Samples' | 'r2Cells' | 'windowCells',
-): CounterCase<State> => ({
+): CounterCase<HillsState> => ({
   kind: 'counter',
   id: `${NAMES[radius]}.${name}`,
   budgetIds: [`${NAMES[radius]}.${name}`],
@@ -132,7 +133,7 @@ const counted = (
   kernelSet: 'wasm',
   unit: name,
   expectedChecksum: SUMS[radius],
-  setup: setupOf(radius),
+  setup: hillsAround(radius),
   run,
   checksum,
   counters: ({ kernels }) => ({
@@ -141,7 +142,7 @@ const counted = (
   }),
 });
 
-const timed: TimedCase<State> = {
+const timed: TimedCase<HillsState> = {
   kind: 'timed',
   id: 'terrain.viewshed.r2-800m.one-thread',
   budgetIds: ['terrain.viewshed.r2-800m.one-thread'],
@@ -149,7 +150,7 @@ const timed: TimedCase<State> = {
   kernelSet: 'wasm',
   unit: 'ms',
   expectedChecksum: SUMS[800],
-  setup: setupOf(800),
+  setup: hillsAround(800),
   run,
   checksum,
   toValue: (latencyMs) => latencyMs,
@@ -158,7 +159,7 @@ const timed: TimedCase<State> = {
 /** One of this many rows is answered by sight lines; all of them take seconds. */
 const R3_EVERY = 64;
 /** The exact method: a sight line to each cell of 26 rows of the same viewshed. */
-const exact: TimedCase<State> = {
+const exact: TimedCase<HillsState> = {
   ...timed,
   id: 'terrain.viewshed.r3-800m',
   budgetIds: ['terrain.viewshed.r3-800m'],

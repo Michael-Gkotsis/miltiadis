@@ -25,6 +25,7 @@ import { framesCase, ipcCase } from './cases/pages.bench.ts';
 import { probeCase } from './cases/probe.bench.ts';
 import { r1000Case } from './cases/r1000.bench.ts';
 import { losCases } from './cases/los.bench.ts';
+import { slopeCases } from './cases/slope.bench.ts';
 import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 import { tileCases } from './cases/tile.bench.ts';
 import { viewshedCases } from './cases/viewshed.bench.ts';
@@ -110,6 +111,7 @@ export function allCases(): readonly AnyCase[] {
     ...tileCases,
     ...losCases,
     ...viewshedCases,
+    ...slopeCases,
     ...cacheCases,
     attachCase,
     launchCase,

@@ -146,6 +146,27 @@
       "doc": "Writes the class of each texel of the ClassifyParams at params for a target of one height, and a ClassifyResult. Returns a status."
     },
     {
+      "name": "tk_slope_band_tile",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes the slope band of each cell of the tile of the SlopeParams at params, and a SlopeResult. Returns a status."
+    },
+    {
+      "name": "tk_profile",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes a SampleOut for each station of the line between the two points of the SampleParams at params. Returns a status."
+    },
+    {
+      "name": "tk_sample_points",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes a SampleOut for each point of the SampleParams at params. Returns a status."
+    },
+    {
       "name": "__stack_pointer",
       "kind": "global",
       "type": "i32",

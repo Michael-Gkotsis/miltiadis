@@ -21,7 +21,14 @@
 
 export type { OpenGridFile } from './cache/grid-file-source.ts';
 export type { SharedTables, TileAddress, TileColumns } from './cache/page-table.ts';
-export { halfOffset, PAGE, PageMap, sharedTables } from './cache/page-table.ts';
+export {
+  DERIVED_KIND,
+  halfOffset,
+  PAGE,
+  PageMap,
+  payloadOf,
+  sharedTables,
+} from './cache/page-table.ts';
 export { pinResident, unpin } from './cache/pins.ts';
 export type { OpenGrid } from './cache/tile-cache.ts';
 export { openTileCache, TileCache } from './cache/tile-cache.ts';
@@ -36,7 +43,7 @@ export type { JobHandler, WorkerOptions } from './jobs/worker-loop.ts';
 export { runWorker, STATUS_NO_HANDLER, STATUS_THREW } from './jobs/worker-loop.ts';
 export type { TilePins } from './cache/virtual-tile.ts';
 export type { ByteSource, TerrainError } from './ports/byte-source.ts';
-export type { TileSource } from './ports/tile-source.ts';
+export type { TileLoad, TileSource } from './ports/tile-source.ts';
 export type { HashedTile } from './gridstore/content-hash.ts';
 export { GridContentHash } from './gridstore/content-hash.ts';
 export type { GridHeader, GridIndex } from './gridstore/format.ts';

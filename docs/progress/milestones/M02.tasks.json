@@ -236,8 +236,16 @@
         "M02-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check in its three groups: static ok, unit ok, gates ok",
+        "vectors/slope.json, 10 terrains worked out in Python: the native kernel, the module and the twin give the same bands; 6,500 random calls to both kernel sets agree",
+        "tile-cache.test.ts: a slope tile is made from the heights around it across a seam and at the edge of a patch, and one of a single band takes no slot",
+        "pnpm bench terrain.slope.tile: 3.8 ms a tile on one thread of the build machine; counter gate 262,144 cells"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T14",
@@ -246,8 +254,14 @@
         "M02-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check in its three groups: static ok, unit ok, gates ok",
+        "vectors/sample.json, 8 terrains worked out with fractions in Python: points and lines the same in the native kernel, the module and the twin"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T15",

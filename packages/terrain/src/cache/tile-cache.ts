@@ -16,7 +16,7 @@
 import { err, InvariantError, ok, type Result } from '@miltiadis/domain';
 import type { WorkerKernels } from '../kernels/fallback.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
-import type { TileSource } from '../ports/tile-source.ts';
+import type { TileLoad, TileSource } from '../ports/tile-source.ts';
 import { GridFileSource, type OpenGridFile } from './grid-file-source.ts';
 import {
   cellBytesOf,
@@ -31,6 +31,7 @@ import {
 import { untilChanged } from '../memory/until-changed.ts';
 import { pinResident, unpin } from './pins.ts';
 import { halfOf, TilePool } from './tile-pool.ts';
+import { SlopeTileSource } from './slope-tile.ts';
 import { TileKernels } from './tile-kernels.ts';
 import { VirtualTileSource, type TilePins } from './virtual-tile.ts';
 
@@ -62,7 +63,7 @@ export class TileCache implements TilePins {
    * Loads the tile if need be and pins it, so that it stays until `unpin`.
    *
    * @returns The word of its page: `slotOf` gives the slot of a resident tile; a constant one has its
-   * value in the column `minQ`.
+   * value in the low bits (`payloadOf`).
    */
   async pin(tile: TileAddress): Promise<Result<number, TerrainError>> {
     const { pageWords } = this.tables;
@@ -97,7 +98,7 @@ export class TileCache implements TilePins {
     const cellBytes = cellBytesOf(tile.kind);
     const half = this.#pool.allocate(tile.page, cellBytes);
     if (half < 0) return this.#fail(tile, PAGE.absent, { code: 'terrain.pool-full' });
-    let result: Result<'loaded' | 'constant' | 'absent', TerrainError>;
+    let result: Result<TileLoad, TerrainError>;
     try {
       result = await this.#ask(tile, halfOffset(this.tables, half));
     } catch (cause) {
@@ -114,17 +115,15 @@ export class TileCache implements TilePins {
       const isLater = result.error.code === 'terrain.pool-full';
       return this.#fail(tile, isLater ? PAGE.absent : PAGE.failed, result.error);
     }
-    if (result.value === 'absent') {
+    // A tile in its slot was published above.
+    if (result.value === 'absent' || result.value === 'loaded') {
       return this.#fail(tile, PAGE.absent, { code: 'terrain.tile-missing' });
     }
-    return this.#publish(tile, PAGE.constant | (this.tables.minQ[tile.page] ?? 0));
+    return this.#publish(tile, PAGE.constant | result.value.constant);
   }
 
   /** The first source that has the tile fills the slot. */
-  async #ask(
-    tile: TileAddress,
-    slot: number,
-  ): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>> {
+  async #ask(tile: TileAddress, slot: number): Promise<Result<TileLoad, TerrainError>> {
     for (const source of this.#sources) {
       const result = await source.load(tile, slot);
       if (!result.ok || result.value !== 'absent') return result;
@@ -173,5 +172,6 @@ export function openTileCache(
   return new TileCache(tables, map, pool, (pins) => [
     ...grid.files.map((file) => new GridFileSource(file, tables, bytes, tileKernels)),
     new VirtualTileSource(map, tables, tileKernels, pins),
+    new SlopeTileSource(map, tables, tileKernels, pins),
   ]);
 }

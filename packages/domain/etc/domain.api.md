@@ -1114,6 +1114,7 @@ export type Result<T, E> = {
     readonly ok: false;
     readonly error: E;
 };
+export declare const SLOPE_BAND_EDGES_V1: readonly number[];
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
     readonly 'dev.overlay.visible': false;
@@ -1568,7 +1569,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 485320566;
+export declare const LAYOUT_HASH = 2486626221;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export declare const LOS_OUT: {
@@ -1765,6 +1766,26 @@ export interface RegionSpec {
     readonly writer: string;
     readonly doc: string;
 }
+export declare const SAMPLE_OUT: {
+    readonly BYTES: 12;
+    readonly groundMm: 0;
+    readonly objectMm: 4;
+    readonly flags: 8;
+    readonly rank: 9;
+    readonly reserved: 10;
+};
+export declare const SAMPLE_PARAMS: {
+    readonly BYTES: 36;
+    readonly points: 0;
+    readonly count: 4;
+    readonly out: 8;
+    readonly groundPage: 12;
+    readonly surfacePage: 16;
+    readonly canopyPage: 20;
+    readonly cols: 24;
+    readonly rows: 28;
+    readonly cellMm: 32;
+};
 export declare const SIZES: {
     readonly workerCapacity: 8;
     readonly workerBlockBytes: 2097152;
@@ -1780,6 +1801,23 @@ export declare const SIZES: {
     readonly tilesPerPlane: 16384;
     readonly storedPlanes: 8;
     readonly derivedKinds: 48;
+};
+export declare const SLOPE_PARAMS: {
+    readonly BYTES: 32;
+    readonly groundPage: 0;
+    readonly cols: 4;
+    readonly rows: 8;
+    readonly cellMm: 12;
+    readonly tileCol: 16;
+    readonly tileRow: 20;
+    readonly dst: 24;
+    readonly result: 28;
+};
+export declare const SLOPE_RESULT: {
+    readonly BYTES: 12;
+    readonly least: 0;
+    readonly most: 4;
+    readonly valid: 8;
 };
 export declare const TERRAIN_LAYOUT: LayoutSpec;
 export declare const TILE_CODEC_PARAMS: {

@@ -10,6 +10,8 @@ use tk_core::classify::classify;
 use tk_core::layout_gen::{PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE};
 use tk_core::los::{self, Pair, Rules, Sight};
 use tk_core::pyramid::{self, Child, Reduced, Rule};
+use tk_core::sample;
+use tk_core::slope;
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, TileCursor, Tiles};
 use tk_core::upsample::{self, Place, Source};
 use tk_core::viewshed_r2::{self as r2, View, Window};
@@ -445,6 +447,63 @@ fn classes(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
     vec![out, words.iter().flat_map(|word| word.to_le_bytes()).collect()]
 }
 
+/// `tk_slope_band_tile`.
+fn slope_bands(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let tile_count = p[1].div_ceil(512) * p[2].div_ceil(512);
+    let cells = own_cells(call, p[0], tile_count);
+    let tiles = Captured {
+        call,
+        ground: p[0],
+        objects: [NO_PAGE; 2],
+        cells: &cells,
+    };
+    let place = slope::Place {
+        frame: (p[1], p[2]),
+        tile: (p[4], p[5]),
+        cell_mm: p[3],
+    };
+    let mut out = vec![0u8; TILE_AREA];
+    let bytes: &mut [u8; TILE_AREA] = out.as_mut_slice().try_into().expect("a tile");
+    let made = slope::band_tile(&tiles, &place, bytes).expect("the tiles are in the capture");
+    let record = little_endian(&[made.least.into(), made.most.into(), made.valid as i32]);
+    vec![out, record]
+}
+
+/// `tk_profile` and `tk_sample_points`.
+fn points(call: &Capture, p: &[u32], is_line: bool) -> Vec<Vec<u8>> {
+    let count = p[1] as usize;
+    let ends = if is_line { 2 } else { count };
+    let bytes = call.input(p[0], 8 * ends).expect("the points").as_chunks::<4>().0;
+    let words: Vec<i32> = bytes.iter().map(|four| i32::from_le_bytes(*four)).collect();
+    let tile_count = p[6].div_ceil(512) * p[7].div_ceil(512);
+    let cells = own_cells(call, p[3], tile_count);
+    let tiles = Captured {
+        call,
+        ground: p[3],
+        objects: [p[4], p[5]],
+        cells: &cells,
+    };
+    let mut cursor = TileCursor::new(tiles, p[6]);
+    let grid = sample::Grid {
+        size: (p[6] as i32, p[7] as i32),
+        cell_mm: p[8].into(),
+    };
+    let point = |i: usize| (words[2 * i], words[2 * i + 1]);
+    let mut out = Vec::new();
+    for i in 0..count {
+        let at = if is_line {
+            sample::station(point(0), point(1), i as u32, p[1])
+        } else {
+            (point(i).0.into(), point(i).1.into())
+        };
+        let found = sample::sample(&mut cursor, &grid, at);
+        out.extend(little_endian(&[found.ground_mm, found.object_mm]));
+        out.extend([found.flags, found.rank, 0, 0]);
+    }
+    assert!(!cursor.is_missing, "every tile of the call is in the capture");
+    vec![out]
+}
+
 /// Makes the call again and compares what it writes; the number is the export's place in `abi.json`.
 fn replay(file: &Path) {
     let name = file.display();
@@ -462,6 +521,9 @@ fn replay(file: &Path) {
         13 => view_by_rays(&call, &p),
         14 => view_by_sights(&call, &p),
         15 => classes(&call, &p),
+        16 => slope_bands(&call, &p),
+        17 => points(&call, &p, true),
+        18 => points(&call, &p, false),
         other => panic!("{name}: export {other} has no native replay"),
     };
     let expected: Vec<&[u8]> = call.outputs.iter().map(|region| &region.data[..]).collect();
@@ -479,6 +541,6 @@ fn captured_calls_replay_to_the_same_bytes() {
         .expect("vectors/captures")
         .map(|entry| entry.expect("a file").path())
         .collect();
-    assert_eq!(files.len(), 10, "one capture for each kernel that works on tiles");
+    assert_eq!(files.len(), 13, "one capture for each kernel that works on tiles");
     files.iter().for_each(|file| replay(file));
 }

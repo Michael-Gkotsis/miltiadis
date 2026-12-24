@@ -28,10 +28,10 @@ A capture holds terrain data. The application writes one only when captures of k
 |---|---|---|
 | 0, 4 | `u32` x 2 | Offset in the shared memory; length |
 | 8 | `u32` | Bytes stored in the file |
-| 12 | `u16` | 0 stored as it is, 1 DEFLATE (the native reader takes only 0) |
+| 12 | `u16` | 0 stored as it is, 1 DEFLATE without a wrapper (RFC 1951) |
 | 14 | `u16` | 0 read by the call, 1 written by it |
 
-The first region is the record of parameters. A call for sight lines also has the parts of the page table and of its columns that it read, and every tile in the box round its ends. A call that was refused has no written region.
+The first region is the record of parameters. A call that reads the terrain through the page table also has the parts of the page table and of its columns that it read, and every tile in the box round its cells. A call that was refused has no written region.
 
 ## Payloads and trailer
 

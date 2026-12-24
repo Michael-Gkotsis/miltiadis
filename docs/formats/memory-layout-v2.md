@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0x1ced6776`; a module or a memory with another is refused at attach |
+| Hash | `0x9436e7ad`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -323,6 +323,59 @@ Cells of each class.
 | 8 | u32 | `hidden` | Hidden for certain |
 | 12 | u32 | `unknown` | A height on the way is not known |
 | 16 | u32 | `notComputed` | Outside what was asked for |
+
+### SlopeParams, 32 bytes
+
+Parameters of the slope bands of one tile.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `groundPage` | Page of the first ground tile of the level |
+| 4 | u32 | `cols` | Cells of the frame from west to east, at the level |
+| 8 | u32 | `rows` | Cells of the frame from south to north |
+| 12 | u32 | `cellMm` | Side of a cell |
+| 16 | u32 | `tileCol` | Column of the tile |
+| 20 | u32 | `tileRow` | Row of the tile |
+| 24 | u32 | `dst` | Offset of the tile to write, a `u8` for each cell |
+| 28 | u32 | `result` | Offset of the `SlopeResult` to write |
+
+### SlopeResult, 12 bytes
+
+What a tile of slope bands holds.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `least` | Smallest band; 255 when no cell has one |
+| 4 | u32 | `most` | Largest band; 255 when no cell has one |
+| 8 | u32 | `valid` | Cells that have a band |
+
+### SampleParams, 36 bytes
+
+Parameters of heights at points and along a line.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `points` | Offset of the points, two `i32` each: millimetres east and north of the corner of the frame. A profile has two, its ends |
+| 4 | u32 | `count` | Points, or stations of the profile, 2 to 2,048 |
+| 8 | u32 | `out` | Offset of the `SampleOut` records, one for each |
+| 12 | u32 | `groundPage` | Page of the first ground tile of the level |
+| 16 | u32 | `surfacePage` | The same for what stands there; 0xffffffff for none |
+| 20 | u32 | `canopyPage` | The same for trees to look through |
+| 24 | u32 | `cols` | Cells of the frame from west to east, at the level |
+| 28 | u32 | `rows` | Cells of the frame from south to north |
+| 32 | u32 | `cellMm` | Side of a cell |
+
+### SampleOut, 12 bytes
+
+The ground at a point and what stands there.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `groundMm` | Height of the ground; 0 when it is not known |
+| 4 | i32 | `objectMm` | Height above it of what stands there; 0 when not known |
+| 8 | u8 | `flags` | 1 the ground is not known, 2 what stands there is not |
+| 9 | u8 | `rank` | Largest source rank of what was read |
+| 10 | u16 | `reserved` | Zero |
 
 ## Numbers
 

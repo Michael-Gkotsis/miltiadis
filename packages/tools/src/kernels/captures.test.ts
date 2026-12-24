@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { readCapture, writeCapture } from '@miltiadis/terrain/kernels';
 import { sampleCaptures } from './captures.ts';
 import { tripletProblems } from './triplet-check.ts';
 
@@ -10,10 +11,16 @@ test(
   { tags: ['determinism'] },
   () => {
     const samples = sampleCaptures();
-    expect(samples.size).toBe(10);
+    expect(samples.size).toBe(13);
     for (const [name, bytes] of samples) {
-      const committed = readFileSync(new URL(name, folder));
-      expect(Buffer.compare(committed, bytes), `${name}: pnpm tools kernel:captures`).toBe(0);
+      // Compared without compression, which may differ between versions of zlib.
+      const [committed, made] = [readFileSync(new URL(name, folder)), bytes].map((file) => {
+        const read = readCapture(new Uint8Array(file));
+        if (!read.ok) throw new Error(`${name}: ${read.error.reason}`);
+        return writeCapture(read.value);
+      });
+      const isSame = Buffer.compare(committed ?? bytes, made ?? bytes) === 0;
+      expect(isSame, `${name}: pnpm tools kernel:captures`).toBe(true);
     }
   },
 );

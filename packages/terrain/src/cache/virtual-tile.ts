@@ -15,7 +15,7 @@ import { LAYER_KINDS, PLANE, TILE_FLAG } from '../gridstore/format.ts';
 import type { UpsamplePlace } from '../kernels/ts/upsample.ts';
 import { u16At, u8At } from '../memory/views.ts';
 import type { TerrainError } from '../ports/byte-source.ts';
-import type { TileSource } from '../ports/tile-source.ts';
+import type { TileLoad, TileSource } from '../ports/tile-source.ts';
 import {
   cellBytesOf,
   halfOffset,
@@ -80,10 +80,7 @@ export class VirtualTileSource implements TileSource {
   }
 
   /** Makes a tile finer than the native level of its layer; others are absent. */
-  async load(
-    tile: TileAddress,
-    slot: number,
-  ): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>> {
+  async load(tile: TileAddress, slot: number): Promise<Result<TileLoad, TerrainError>> {
     const { frame } = this.#map;
     const native = this.#map.nativeLevel(tile.kind);
     const steps = native - tile.level;
@@ -133,7 +130,7 @@ export class VirtualTileSource implements TileSource {
         codec: 0,
       });
       const isOne = made.valid === 0 || (made.minQ === made.maxQ && made.valid === COLS * COLS);
-      return ok(isOne && !isPartial ? 'constant' : 'loaded');
+      return ok(isOne && !isPartial ? { constant: made.minQ } : 'loaded');
     } finally {
       for (const word of words) this.#pins.unpin(word);
     }

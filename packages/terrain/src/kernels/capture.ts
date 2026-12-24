@@ -13,13 +13,24 @@
  *
  * @see docs/formats/kernel-capture-v1.md
  */
-import { err, ok, sha256TsFactory, type Result } from '@miltiadis/domain';
+import {
+  err,
+  GRID_TILE_CELLS,
+  max,
+  min,
+  ok,
+  sha256TsFactory,
+  type Result,
+} from '@miltiadis/domain';
+import { divFloor } from '@miltiadis/domain/det-math';
 import {
   LAYOUT_HASH,
   LOS_PAIR,
   LOS_PARAMS,
   PARTS,
   VIEWSHED_PARAMS,
+  SAMPLE_PARAMS,
+  SLOPE_PARAMS,
 } from '@miltiadis/domain/layout';
 import { i32At, u32At, u8At } from '../memory/views.ts';
 import { ABI_VERSION, EXPORT_NAMES, STATUS } from './abi.generated.ts';
@@ -39,6 +50,8 @@ const REGION_BYTES = 16;
 const TRAILER_BYTES = 36;
 /** How a payload is stored. */
 const STORED = { raw: 0, deflate: 1 } as const;
+/** Shorter ranges are not worth compressing. */
+const PACKED_FROM_BYTES = 16_384;
 /** A sight line of 30 km crosses fewer tiles of three layers. */
 const MAX_REGIONS = 1024;
 
@@ -107,10 +120,47 @@ function windowTiles(memory: WasmMemory, read: ReadField): Region[] {
   return [...regions, ...pinnedRegions(memory, [mean], cols, box)];
 }
 
+/** The tile of a call for slope bands with a cell more on each side. */
+function slopeTiles(memory: WasmMemory, read: ReadField): Region[] {
+  const span = (tile: number, cells: number): number[] => [
+    max(0, tile * GRID_TILE_CELLS - 1),
+    min(cells - 1, (tile + 1) * GRID_TILE_CELLS),
+  ];
+  const [cols, rows] = [read(SLOPE_PARAMS.cols), read(SLOPE_PARAMS.rows)];
+  return pinnedRegions(memory, [read(SLOPE_PARAMS.groundPage)], cols, {
+    cols: span(read(SLOPE_PARAMS.tileCol), cols),
+    rows: span(read(SLOPE_PARAMS.tileRow), rows),
+  });
+}
+
+/** The tiles of the cells beside the points of a call. */
+function sampleTiles(
+  memory: WasmMemory,
+  kernel: 'profile' | 'samplePoints',
+  read: ReadField,
+): Region[] {
+  const count = kernel === 'profile' ? 2 : read(SAMPLE_PARAMS.count);
+  if (count === 0) return [];
+  const points = i32At(memory, read(SAMPLE_PARAMS.points), 2 * count);
+  const cellMm = read(SAMPLE_PARAMS.cellMm);
+  const size = [read(SAMPLE_PARAMS.cols), read(SAMPLE_PARAMS.rows)];
+  const cells: [number[], number[]] = [[], []];
+  points.forEach((mm, i) => {
+    const cell = divFloor(mm, cellMm);
+    const last = (size[i % 2] ?? 1) - 1;
+    cells[i % 2]?.push(max(0, min(last, cell - 1)), min(last, cell + 1));
+  });
+  const { groundPage, surfacePage, canopyPage } = SAMPLE_PARAMS;
+  const pages = [groundPage, surfacePage, canopyPage].map(read);
+  return pinnedRegions(memory, pages, size[0] ?? 1, { cols: cells[0], rows: cells[1] });
+}
+
 /** What a call reads through the page table. */
 function tilesOf(memory: WasmMemory, kernel: KernelName, read: ReadField): Region[] {
   if (kernel === 'losBatch' || kernel === 'losProfile') return losTiles(memory, read);
-  return kernel === 'windowBuild' ? windowTiles(memory, read) : [];
+  if (kernel === 'windowBuild') return windowTiles(memory, read);
+  if (kernel === 'slope') return slopeTiles(memory, read);
+  return kernel === 'profile' || kernel === 'samplePoints' ? sampleTiles(memory, kernel, read) : [];
 }
 
 /**
@@ -141,13 +191,22 @@ export function captureCall(
   };
 }
 
-/** The bytes of a `.kcap` file. */
-export function writeCapture(capture: KernelCapture): Uint8Array {
+/**
+ * The bytes of a `.kcap` file. With `deflate`, which gives a raw DEFLATE stream, long ranges are stored
+ * compressed.
+ */
+export function writeCapture(
+  capture: KernelCapture,
+  deflate?: (bytes: Uint8Array) => Uint8Array,
+): Uint8Array {
   const { inputs, outputs } = capture;
-  const regions = [...inputs, ...outputs];
+  const regions = [...inputs, ...outputs].map(({ offset, data }) => {
+    const isPacked = deflate !== undefined && data.length >= PACKED_FROM_BYTES;
+    return { offset, length: data.length, isPacked, stored: isPacked ? deflate(data) : data };
+  });
   const table = HEADER_BYTES + regions.length * REGION_BYTES;
   const bytes = new Uint8Array(
-    regions.reduce((sum, { data }) => sum + data.length, table) + TRAILER_BYTES,
+    regions.reduce((sum, { stored }) => sum + stored.length, table) + TRAILER_BYTES,
   );
   const view = new DataView(bytes.buffer);
   view.setUint32(0, MAGIC, true);
@@ -160,15 +219,15 @@ export function writeCapture(capture: KernelCapture): Uint8Array {
   view.setUint16(50, regions.length, true);
   view.setUint32(52, capture.params, true);
   let payload = table;
-  regions.forEach(({ offset, data }, i) => {
+  regions.forEach(({ offset, length, isPacked, stored }, i) => {
     const at = HEADER_BYTES + i * REGION_BYTES;
     view.setUint32(at, offset, true);
-    view.setUint32(at + 4, data.length, true);
-    view.setUint32(at + 8, data.length, true);
-    view.setUint16(at + 12, STORED.raw, true);
+    view.setUint32(at + 4, length, true);
+    view.setUint32(at + 8, stored.length, true);
+    view.setUint16(at + 12, isPacked ? STORED.deflate : STORED.raw, true);
     view.setUint16(at + 14, i < inputs.length ? 0 : 1, true);
-    bytes.set(data, payload);
-    payload += data.length;
+    bytes.set(stored, payload);
+    payload += stored.length;
   });
   bytes.set(outputHash(outputs.map(({ data }) => data)), payload);
   view.setUint32(payload + 32, crc32Ts(bytes.subarray(0, payload + 32)), true);

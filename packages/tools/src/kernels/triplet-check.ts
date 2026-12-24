@@ -20,6 +20,8 @@ const KERNEL_FILES = [
   { rust: 'viewshed_r2', ts: 'viewshed-r2', vectors: 'viewshed-r2' },
   { rust: 'viewshed_r3', ts: 'viewshed-r3', vectors: 'viewshed-r3' },
   { rust: 'classify', ts: 'classify', vectors: 'viewshed-r3' },
+  { rust: 'slope', ts: 'slope', vectors: 'slope' },
+  { rust: 'sample', ts: 'sample', vectors: 'sample' },
   { rust: 'window', ts: 'window', vectors: 'viewshed-r2' },
   { rust: 'upsample', ts: 'upsample', vectors: 'upsample' },
 ] as const;

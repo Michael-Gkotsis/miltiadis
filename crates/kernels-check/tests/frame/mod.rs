@@ -1,14 +1,13 @@
-//! The terrain of a viewshed vector as tiles, for the native tests (`viewshed_r2.rs`, `viewshed_r3.rs`).
+//! The terrain of a vector as tiles, for the native tests (`viewshed_r2.rs`, `viewshed_r3.rs`,
+//! `surface.rs`).
 //!
-//! Owns: reading layers, places and views from the JSON; `Frame`, one tile of each layer.
+//! Owns: reading layers from the JSON; `Frame`, one tile of each layer.
 //! Does not own: the expected answers.
 //! Runs in: native tests.
 
 use kernels_check::json::Value;
 use tk_core::pyramid::{NO_DATA_U8, NO_DATA_U16};
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, TILE_LOG2, Tiles};
-use tk_core::viewshed_r2::View;
-use tk_core::window::Place;
 
 /// Centimetres of the value 0 of a ground tile, below every height of the vectors.
 const BASE: i32 = -30_000;
@@ -122,30 +121,4 @@ pub fn frame_of(case: &Value) -> (Frame, Option<Frame>) {
     let frame = Frame::new(&of("ground").expect("ground"), objects, ranks);
     let mean = of("mean").map(|cells| Frame::new(&cells, [None, None], ranks));
     (frame, mean)
-}
-
-/// The window of a case and what is asked for.
-pub fn asked(case: &Value) -> (Place, View) {
-    let [observer, limits] = ["observer", "limits"].map(|key| case.get(key).expect("a key"));
-    let observer = ints(observer);
-    let at = ints(case.get("window").expect("a window"));
-    let place = Place {
-        frame_cols: size(case, "cols") as u32,
-        first: (at[0], at[1]),
-        size: (at[2], at[3]),
-        observer: (observer[0], observer[1]),
-        cell_mm: size(case, "cellMm") as u32,
-        is_curved: matches!(case.get("curved"), Some(Value::Bool(true))),
-    };
-    let vector = |value: &Value| {
-        let v = ints(value);
-        (v[0], v[1])
-    };
-    let view = View {
-        eye_mm: size(case, "eyeMm") as i32,
-        radius: size(case, "radius") as u32,
-        inner: size(case, "inner") as u32,
-        limits: limits.as_array().map(|two| [vector(&two[0]), vector(&two[1])]),
-    };
-    (place, view)
 }

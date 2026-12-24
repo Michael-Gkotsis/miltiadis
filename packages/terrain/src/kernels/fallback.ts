@@ -140,6 +140,9 @@ export function attachKernels(
     viewshedR2: call('viewshedR2'),
     viewshedR3: call('viewshedR3'),
     classify: call('classify'),
+    slope: call('slope'),
+    profile: call('profile'),
+    samplePoints: call('samplePoints'),
   };
   return ok({ workerIndex, ctx, counters, memory, set });
 }
