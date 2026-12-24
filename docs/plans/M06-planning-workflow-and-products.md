@@ -446,7 +446,8 @@ export type DocBlock =
   | { t: 'pageBreak' };
 export type DocValue =                                    // typed, so formatting is chosen by type in the interface
   | { v: 'text'; s: string } | { v: 'int'; n: number; unit?: 'm' | 'cm' | 's' } | { v: 'dtg'; utcS: number }
-  | { v: 'mgrs'; posE8: LatLonE8; digits: 4 | 5 } | { v: 'bearing'; bam32: number; ref: 'grid' | 'magnetic'; as: 'mils' | 'deg' }
+  | { v: 'position'; posE8: LatLonE8; system: CoordinateSystem; digits: 4 | 5 }   // M1's setting; named in print
+  | { v: 'bearing'; bam32: number; ref: 'grid' | 'magnetic'; as: 'mils' | 'deg' }
   | { v: 'status'; s: 'placeholder' | 'sourced' | 'validated' };
 export interface ProductDoc {
   readonly kind: ProductKind; readonly version: number; readonly lang: 'en' | 'el';
@@ -1025,6 +1026,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 4. Defaults: A4 paper and bearings in mils?
 5. Who supplies the real doctrine content (workflow steps, milestone rules, order templates, drills, formations)? The sample pack stays fictional.
 6. Should a structure editor for doctrine packs be planned, for example with the M14 library?
+7. Which coordinate system do printed products use? Answered on 24 December 2026 (card): the chosen one, named on every print (shared decisions 2.16). `DocValue` `position` (section 3) carries its system, the system joins the inputs hash of a product, and golden products in ED50 and in Greek Grid stand beside the WGS 84 one.
 
 ---
 
@@ -1039,6 +1041,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 - [ ] Offline zero-request test with a print run; licence report includes the new development dependencies.
 - [ ] Formats, assumptions, READMEs, AGENTS files, decision records and the demo script merged.
 - [ ] Owner review at RS1 and RS2.
+- [ ] A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.
 
 **Demo script** (`docs/demos/m6.md`):
 

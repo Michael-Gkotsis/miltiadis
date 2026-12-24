@@ -215,7 +215,7 @@
     },
     {
       "id": "M02-T20",
-      "title": "Sight-line and profile features",
+      "title": "Sight-line and profile features; `L` becomes line of sight, and M1's \"add a leg\" moves to `E` in `shortcuts.ts`, the shortcut list and the tooltips",
       "needs": [
         "M02-T19"
       ],
@@ -302,11 +302,64 @@
       "evidence": []
     },
     {
+      "id": "M02-T27",
+      "title": "First task of the milestone: the GDAL that ships (section 1.6): a small build for Linux and Windows, its size, licences and advisories, where its files lie and how main checks and starts them. Runs on Linux and on Windows",
+      "needs": [
+        "M01-Close"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-StopA",
+      "title": "REVIEW STOP: The owner decides on the GDAL that ships: GEOS (LGPL), the installer size, anything that looks wrong, and Q8. T26 does not start before",
+      "needs": [
+        "M02-T27"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    },
+    {
+      "id": "M02-T29",
+      "title": "Neighbouring packs as one map (owner, 24 December 2026; ADR-0057; section 1.6): design, cost and mockup of the ways to do it",
+      "needs": [
+        "M02-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-StopB",
+      "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
+      "needs": [
+        "M02-T29"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    },
+    {
       "id": "M02-T26",
-      "title": "\"New pack from files\" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with a GDAL that the user installed; it finds and checks that GDAL, runs it with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository",
+      "title": "\"New pack from files\" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed",
       "needs": [
         "M02-T03",
-        "M02-T16"
+        "M02-T16",
+        "M02-StopA"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T28",
+      "title": "Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind",
+      "needs": [
+        "M02-T03"
       ],
       "kind": "task",
       "status": "todo",
@@ -341,7 +394,12 @@
         "M02-T23",
         "M02-T24",
         "M02-T25",
-        "M02-T26"
+        "M02-T27",
+        "M02-StopA",
+        "M02-T29",
+        "M02-StopB",
+        "M02-T26",
+        "M02-T28"
       ],
       "kind": "owner-review",
       "status": "todo",
@@ -406,7 +464,13 @@
     },
     {
       "id": "M02-X10",
-      "text": "The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q6.",
+      "text": "The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q9.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X11",
+      "text": "A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).",
       "passes": false,
       "evidence": []
     }

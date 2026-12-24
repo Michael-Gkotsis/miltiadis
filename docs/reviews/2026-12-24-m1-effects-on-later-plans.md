@@ -1,0 +1,41 @@
+# What M1 as it was built means for the later milestones
+
+Checked on 24 December 2026, at the owner's request, on `milestone/m1` at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2 to M15. The aim, in the owner's words: the changes of M1 must not affect the quality of the other milestones.
+
+**Result.** No exit item, speed budget or test floor of a later milestone was lowered. M1 needs no change for them before it closes. Four things can still cost quality if nobody acts; they come first below. The rest is folded into the plans.
+
+## Can cost quality if left alone
+
+| # | Finding | Hits | What to do |
+|---|---|---|---|
+| 1 | M1 closes without speed figures from the reference laptop (M01-X06, X07, M00-X09 stay open, the owner's decision). Until that run, nobody knows whether the map with its drawings holds 60 frames a second there | M2, M3 (choice of symbol path, M03-T14) | The run is made when the owner is at the laptop. It has to come before M03-T14 |
+| 2 | M15 has no tests or journeys of its own in `test-strategy.md` section 7: sheet import was inside M1's row, and M1 used 100 of its 110 tests and all 4 journeys on other things. All 40 journeys are given out. M2's new pack tasks were not counted either, nor what the decisions below add to M3, M4 and M6 | M2, M3, M4, M6, M15 | M2 question Q9: the owner decides on the allowances at the start of M2; until then no milestone tests less |
+| 3 | Saved drawings could have made a scenario "changed", which blocks a run and parts it from its batches | M9, M13, M14 | Settled: drawings are a file outside the content hash (M3 section 3.2) |
+| 4 | The first script that the window loads was 449,198 of its 450,000 bytes at M01-T16 | M2 and later | New screens load on demand, as M1's later ones do. The gate stops anything else, so start-up cannot get slower unseen |
+
+## Decided by the owner on 24 December 2026
+
+| Finding | Decision | In the plans |
+|---|---|---|
+| M1's drawings carry labels, colours and texts, and no plan saved them | Saved with the scenario from M3; can become a tactical graphic in M4 | M3 sections 1.2, 3.2, 3.3, 3.7, T25; M4 question 7 |
+| `L`, `R` and `B` are used by M1 and were planned for line of sight, route and bookmark | The later tools get them when they arrive | Shared decisions 2.16; M2 Q7; M5 question 4; M12 |
+| The chosen coordinate system reached only M1's tools | Used everywhere, also in print, and named | Shared decisions 2.16; M3 question 8; M4 question 7; M6 question 7 |
+| GDAL, zipped packs, neighbouring packs | ADR-0057 | M2 section 1.6, T26 to T29; M14; M15 |
+
+## Folded into the plans without a decision
+
+| Finding | In the plans |
+|---|---|
+| The rules for drawing that the owner asked for (nothing over the ground being drawn on, every action on a key and in the pointer menu, middle button pans) hold for every later map tool | Shared decisions 6.3 |
+| Only one feature can claim a drag on the map; M2's handles and M3's symbols need it too | M2 section 13.3, M3 section 13.2 |
+| M2 writes the guarded zip reader first; M3 reuses it | M2 section 1.6, M3 section 13.2 |
+| M4 would write M1's drawing steps a second time; its Text and areas resemble M1's; the thumbnails must hide M1's drawings | M4 section 13.4 |
+| Blue and red drawings are not friendly and hostile | M4 section 13.4 |
+| The key `A` accepts a request in M10's panel and is the Area tool on the map | M10 |
+| M14's installer check refused any GDAL file; the Debian package is made by us (ADR-0055), not by electron-builder | M14 |
+
+## Open, for the start of M2
+
+- Which GDAL build ships: GEOS (LGPL) and the size (M02-T27).
+- Whether the application converts elevation files in another projection itself (M2 Q8).
+- The test allowances (M2 Q9).

@@ -361,7 +361,7 @@ M8's layout (v5 at M9, v6 from M10; M8 3.8, the final layout table) unchanged; M
   runs/<runId>/session.jsonl          M9: transport and view changes; advisory, under no digest
 ```
 
-An unsaved or built-in scenario cannot start a run: the page asks the planner to save first. Runs compile from the saved bundle bytes, so the manifest's `scenario.contentHash` names exactly what was simulated; unsaved edits block the start with "Save to run the current version". The catalogue links runs to the scenario by `inputs.scenario.uid`, not by folder name.
+An unsaved or built-in scenario cannot start a run: the page asks the planner to save first. Runs compile from the saved bundle bytes, so the manifest's `scenario.contentHash` names exactly what was simulated; unsaved edits block the start with "Save to run the current version" (an unsaved map drawing does not: it is outside the content hash, M3 section 3.2). The catalogue links runs to the scenario by `inputs.scenario.uid`, not by folder name.
 
 **Run id** (M8 3.1, `RUNID-V1`, folded into M8 from this plan's former "run id v2"): app runs take its random form, `runId = hex(manifestDigest)[0..16] ‖ hex(r)` with r from `crypto.getRandomValues`; the rule covers `origin` `app` and `branch` and CLI runs given `--commands`. The run id is in no digest.
 

@@ -45,7 +45,7 @@
     },
     {
       "id": "M03-T04",
-      "title": "Schemas, `validate.ts`, builders and arbitraries",
+      "title": "Schemas (drawings included), `validate.ts`, builders and arbitraries",
       "needs": [
         "M03-T03"
       ],
@@ -55,7 +55,7 @@
     },
     {
       "id": "M03-T05",
-      "title": "Bundle reader and writer, summary, hashes, assumption document; `scenario validate`, `canon`, `hash`",
+      "title": "Bundle reader and writer (with the notes file, outside the content hash), summary, hashes, assumption document; `scenario validate`, `canon`, `hash`",
       "needs": [
         "M03-T04"
       ],
@@ -233,7 +233,8 @@
         "M03-T17",
         "M03-T18",
         "M03-T19",
-        "M03-T20"
+        "M03-T20",
+        "M03-T25"
       ],
       "kind": "task",
       "status": "todo",
@@ -283,6 +284,17 @@
       "evidence": []
     },
     {
+      "id": "M03-T25",
+      "title": "Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. Dragging a point still meets `measure.drag.input-latency` of M1",
+      "needs": [
+        "M03-T05",
+        "M03-T10"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M03-T24",
       "title": "Owner review with the demo script",
       "needs": [
@@ -309,7 +321,8 @@
         "M03-T20",
         "M03-T21",
         "M03-T22",
-        "M03-T23"
+        "M03-T23",
+        "M03-T25"
       ],
       "kind": "task",
       "status": "todo",
@@ -343,6 +356,7 @@
         "M03-T21",
         "M03-T22",
         "M03-T23",
+        "M03-T25",
         "M03-T24"
       ],
       "kind": "owner-review",
@@ -409,6 +423,12 @@
     {
       "id": "M03-X10",
       "text": "The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; the ten decision records of section 9 are merged with their merge-order numbers, and the symbol path record (working number ADR-0035) holds the numbers of both symbol paths.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M03-X11",
+      "text": "Drawings made with M1's tools are saved with the scenario, reopen the same and can be undone, and leave the content hash as it was; a unit is placed by a reference in ED50 and in Greek Grid, and the screen names the system.",
       "passes": false,
       "evidence": []
     }

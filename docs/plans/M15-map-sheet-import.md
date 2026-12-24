@@ -33,7 +33,7 @@ One branch `milestone/m15`, one pull request, then the owner's review. The task 
 
 ## 13. Risks, open questions and fallbacks
 
-The risks and questions are those of `M01-offline-map.md` section 13.4. Answered on 23 December 2026: A1-7 (this milestone); A1-1 (the owner has no sample sheets, so openly licensed ones are found and listed in `fixtures.lock.json`). Still open: A1-2 to A1-6. The import wizard and the georeference workspace need approved mockups before the milestone starts.
+The risks and questions are those of `M01-offline-map.md` section 13.4. Answered on 23 December 2026: A1-7 (this milestone); A1-1 (the owner has no sample sheets, so openly licensed ones are found and listed in `fixtures.lock.json`). Still open: A1-2 to A1-6. GDAL ships in the application since M2 (24 December 2026, ADR-0057): the first task of this milestone proposes whether GeoPDF and rasters above the in-app limits, which the design leaves to the command line with a GDAL of one's own (T09), are opened in the application instead. That changes the scope, so the owner decides. The import wizard and the georeference workspace need approved mockups before the milestone starts.
 
 The foundation review (A14) advises dropping the second import path in `tools` and the hash parity between it and the app; that is decided when the milestone starts.
 
@@ -46,6 +46,6 @@ The foundation review (A14) advises dropping the second import path in `tools` a
 
 **Demo script** (`docs/demos/M15-demo.md`).
 
-1. Still offline, choose "Import map sheet…" and pick an overlay exported as PDF from CorelDRAW or LibreOffice Draw (the owner's sample if available, else the fixture). Switch off a PDF layer, answer the grid question, place five control points (two by mouse on printed grid crossings with typed MGRS, three by touch with the loupe and taps on the map), read the residual table and the RMSE, and build while panning the map.
+1. Still offline, choose "Import map sheet…" and pick an overlay exported as PDF from CorelDRAW or LibreOffice Draw (the owner's sample if available, else the fixture). Switch off a PDF layer, answer the grid question, place five control points (two by mouse on printed grid crossings with typed references in the sheet's own grid, three by touch with the loupe and taps on the map), read the residual table and the RMSE, and build while panning the map.
 2. Set the sheet's opacity to 50 %, move it above another sheet, then switch "Use as basemap" and see the vector basemap give way. Choose "Edit georeference", disable the worst point, rebuild, and export the control points for QGIS.
 3. Pick a `.cdr` file and read the message that points to the export guide; open the guide in English.

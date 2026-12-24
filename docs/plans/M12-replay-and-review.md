@@ -731,7 +731,7 @@ A placeholder run shows M10's fixed banner (assumed, M10) above the map. A refus
 |---|---|---|
 | Scrub | Drag the thumb or click the track; ← → one tick, Page Up and Page Down one minute, Home and End | Drag the thumb (44 px hit area); long-press then drag for fine scrub (one tick per 8 px) |
 | Jump to event | Click a flag, a lane mark or a panel row; `[` and `]` step to the previous or next event of the filter | Tap; long-press a flag shows its text |
-| Bookmark | Button or `B` | Tap the button |
+| Bookmark | Button or `B` (M1's Bearing tool moves to `N` here: shared decisions 2.16) | Tap the button |
 | Annotate | Button, then click a point or draw a line or area (M4 drawing state machine), then type | Tap, then tap or draw; the note editor opens above the keyboard |
 | Filter | Button opens the filter panel; typing narrows types | Same; 44 px chips |
 
@@ -875,7 +875,7 @@ New surface: the `~runs/<mountId>/` mount (read-only; `run-range.ts` allows only
 | 6 | `KEYEV-V1` extractor, key-event registry and queries; `review:key-events` | 3 |
 | 7 | `~runs` mount, review service, indexer v2, view-filtered statements | 3, 6 |
 | 8 | Replay host in the sim worker, projector (truth and side), seek and play through M7 control words | 4 |
-| 9 | Review page shell, time-slider lanes and flags, `features/scrub-timeline`; scrub and open gates measured | 7, 8 |
+| 9 | Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`, with M1's Bearing moved to `N` in `shortcuts.ts`, the shortcut list and the tooltips; scrub and open gates measured | 7, 8 |
 | 10 | Record table windows, filters, event inspector source, `features/filter-events` | 8 |
 | 11 | Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations | 7 |
 | 12 | Plan overlay: M7 ghosts, trails, leg table | 8 |

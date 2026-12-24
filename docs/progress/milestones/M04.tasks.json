@@ -132,7 +132,7 @@
     },
     {
       "id": "M04-T12",
-      "title": "Graphic properties, vertex list with MGRS entry, graphics list",
+      "title": "Graphic properties, vertex list with positions in the chosen coordinate system, graphics list, \"Turn into graphic\" for a saved drawing (question 7)",
       "needs": [
         "M04-T11"
       ],

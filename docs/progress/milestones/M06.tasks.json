@@ -351,6 +351,12 @@
       "text": "Owner review at RS1 and RS2.",
       "passes": false,
       "evidence": []
+    },
+    {
+      "id": "M06-X10",
+      "text": "A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.",
+      "passes": false,
+      "evidence": []
     }
   ],
   "notes": []

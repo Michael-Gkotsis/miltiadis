@@ -144,7 +144,7 @@
     },
     {
       "id": "M05-T13",
-      "title": "Route tool, route panel, observers, obstacle roles, \"copy to avenue\" (mouse and touch)",
+      "title": "Route tool (`R`; M1's range rings move to `C`), route panel, observers, obstacle roles, \"copy to avenue\" (mouse and touch)",
       "needs": [
         "M05-T5",
         "M05-T11",

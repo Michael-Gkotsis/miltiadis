@@ -32,6 +32,8 @@ Build, save and reopen a force, with every model number in a visible table. At t
 11. English and Greek with ICU messages, Greek accent folding and sort names, the export banner setting.
 12. Database migration `0004_scenario`, the scenario, capability and template indexers, and search.
 13. Fixtures F-platoon, F-company (aggregate), F-1000-typical and F-1000-dense, and the M3 benchmarks.
+14. The drawings of M1, saved with the scenario (owner's card, 24 December 2026; shared decisions 2.16): `drawings.json` in bundle v1, with undo.
+15. Positions typed and shown in the chosen coordinate system, which is named beside them (same date; shared decisions 2.16).
 
 ### 1.3 Out of scope
 
@@ -230,12 +232,13 @@ A bundle is a folder `<name>.scn/` or a zip `<name>.scnz` with the same entries.
 | `forces/units.json` | content | Units, sorted by id; root order |
 | `forces/entities.json` | content | Entities, sorted by id |
 | `forces/entity-types.json` | content | Entity types, sorted by id |
+| `drawings.json` | notes | The planner's map drawings, in list order, with an id counter of their own. Left out when there are none |
 | `capability/set.json` | content | Table list: key, titles, columns with dimensions |
 | `capability/<table_key>.csv` | content | Values, one line per value |
 | `capability/<table_key>.history.csv` | history | Append-only change lines |
 | `meta.json` | advisory | App version that saved, wall-clock save time. Not listed in the manifest and under no hash |
 
-`contentHash` is SHA-256 over the compact canonical form of the list `[[path, sha256hex], ...]` for the content-class files, sorted by path. History files are listed in the manifest with their own SHA-256 (so a torn save is detected) but are outside the content hash, because they carry wall-clock times. A save that changes nothing rewrites only `meta.json`.
+`contentHash` is SHA-256 over the compact canonical form of the list `[[path, sha256hex], ...]` for the content-class files, sorted by path. History files are listed in the manifest with their own SHA-256 (so a torn save is detected) but are outside the content hash, because they carry wall-clock times. The notes file is treated the same way for another reason: no computation reads it, so a measurement drawn on the map must not stop a run, or part a scenario from the runs, batches and tactics that name its content hash. A save that changes nothing rewrites only `meta.json`.
 
 The zip is written with entries sorted by path, a fixed entry time (1 January 1980) and deflate. The zip's own bytes are not promised stable across app versions, because deflate output can differ between zlib builds (`03-performance.md` section 5). The entries inside are byte-stable, and all hashes are taken over them.
 
@@ -289,7 +292,27 @@ export const ScenarioHeader = z.strictObject({
   originE8: LatLonE8,                          // compile origin; positions lie within 21 degrees of it
   fictional: z.boolean(),
 });
+
+// drawings.json: what M1's tools draw (features/measure, model/measurement.ts), in integers
+const Paint = z.enum(['blue', 'red', 'green', 'orange', 'violet']);
+const Line = z.array(LatLonE8).min(2).max(200);
+const base = { id: Id, label: UserText(120), paint: Paint.nullable() };   // paint null: the colour of its kind
+export const Drawing = z.discriminatedUnion('kind', [
+  z.strictObject({ ...base, kind: z.literal('distance'), points: Line, branches: z.array(Line).max(50) }),
+  z.strictObject({ ...base, kind: z.literal('bearing'), points: z.array(LatLonE8).length(2) }),
+  z.strictObject({ ...base, kind: z.literal('area'), points: z.array(LatLonE8).min(3).max(200) }),
+  z.strictObject({ ...base, kind: z.literal('rings'), points: z.array(LatLonE8).length(1),
+    rings: z.array(z.strictObject({ radiusMm: z.number().int().min(1), paint: Paint.nullable(),   // null: no fill
+                                    label: UserText(120) })).min(1).max(8) }),
+  z.strictObject({ ...base, kind: z.literal('text'), points: z.array(LatLonE8).length(1) }),
+]);
+export const DrawingsFile = z.strictObject({
+  kind: z.literal('scenario-drawings'), schemaVersion: z.literal(1),
+  nextId: Id, drawings: z.array(Drawing).max(500),   // INVARIANT: nextId is greater than every id in this file
+});
 ```
+
+The kinds and limits of `Drawing` are taken from the M1 code again at T00. Drawings count their ids in their own file: the scenario's `nextId` is content, and would change its hash. `validate.ts` checks that counter as it does the other. M1 today sets no limit on the length of a label, on the number of legs or on the points that legs add, and takes a label such as "+500 m", which `UserText` refuses; T25 puts the limits of this schema, and words for a refusal, into the tools themselves, so that nothing drawn is ever cut or lost on saving. They are the planner's notes: no computation reads them, and lengths, bearings and areas are worked out from the points and never stored. A colour says nothing about a side.
 
 `ScenarioDoc` in memory holds collections as records keyed by id plus explicit order arrays (`units.byId`, `units.roots`, each unit's `children` and `entities`), as SIM-EDT-01 advises, so that patch paths never depend on array positions of records.
 
@@ -412,6 +435,7 @@ A template is a library file `<name>.template.json`, kind `template`, version 1:
 | `captable/add-table`, `/delete-table` | table definition |
 | `captable/upsert-rows`, `/delete-rows` | table key, rows |
 | `captable/replace-table` | table key, all rows (import) |
+| `drawing/add`, `/update`, `/delete` | the drawing; id and changed fields; id |
 
 A command stores results, not intentions that need arithmetic: a drag that moves 34 entities stores 34 integer positions. Float work (screen to map, the placement grid) happens in the feature that builds the command, so replaying a script needs no floating point and gives the same bytes on every runtime.
 
@@ -597,7 +621,7 @@ export const BundleManifest = z.strictObject({
   uid: Hex32, name: UserText(120),
   files: z.array(z.strictObject({
     path: BundlePath,                           // ASCII, forward slashes, no '..', at most 120 characters
-    class: z.enum(['content', 'history']),
+    class: z.enum(['content', 'history', 'notes']),
     bytes: z.number().int().min(0).max(64 * 1024 * 1024),
     sha256: Hex64,
   })).max(600),                                 // sorted by path; 6 fixed files + 2 x 256 tables = 518 at most
@@ -1026,7 +1050,7 @@ Stores: `scenario-store` (document, commands), `selection-store`, `tree-ui-store
 |---|---|---|---|
 | Re-parent or reorder a unit | Press, move 4 pixels, drop on a row (into) or between rows (order) | Long-press 500 ms (the M1 gesture), then drag; the list scrolls near its edges | Row menu "Move to…" with a tree picker; Alt + arrow keys |
 | Add from a template | Drag to a row or to the map; double-click adds under the selection | Long-press drag; or tap, then "Add to selected" | The button |
-| Place or move on the map | Drag a tree row to the map; drag a symbol | Long-press a symbol, then drag | "Place at grid reference" dialog with an MGRS field (M1 helpers) |
+| Place or move on the map | Drag a tree row to the map; drag a symbol | Long-press a symbol, then drag | "Place at grid reference" dialog: a field in the chosen coordinate system, named beside it (M1 helpers) |
 | Select | Click; Ctrl + click adds | Tap; long-press without movement opens the menu | Arrow keys in the tree |
 | Rename, duplicate, delete | F2, Ctrl + D, Delete | Row menu | Row menu |
 | Undo, redo | Ctrl + Z; Ctrl + Y or Ctrl + Shift + Z | Toolbar buttons | Toolbar buttons |
@@ -1209,7 +1233,7 @@ export function fillInstances(list: DisplayList, count: number, atlas: AtlasLook
 ### 10.3 Golden, end-to-end, spikes and benchmarks
 
 - **Golden.** F-platoon bundle bytes; the v0 to v1 migration; the assumption hash; the command script `m3-build-platoon.jsonl` replayed by `pnpm tools scenario replay` to identical files.
-- **End-to-end, each by mouse and by touch.** E-1 build a platoon from a template, re-parent by drag and by long-press drag, save, reopen, switch to Greek (build plan). E-2 place by drag, move a collapsed symbol, undo. E-3 "mark validated" is blocked without a source; with one, the banner count drops by one and the history shows the line. E-4 import the X-1 file. E-5 kill the app after ten commands, restart, recover, compare the content hash. E-6 F-company loads and renders one symbol per aggregate company. E-7 the E-1 flow by keyboard only. E-8 the zero-request test with the symbology worker running. E-9 the demo diff of section 14.
+- **End-to-end, each by mouse and by touch.** E-1 build a platoon from a template, re-parent by drag and by long-press drag, save, reopen, switch to Greek (build plan). E-2 place by drag, move a collapsed symbol, undo; draw a labelled distance, save, reopen: it is there. E-3 "mark validated" is blocked without a source; with one, the banner count drops by one and the history shows the line. E-4 import the X-1 file. E-5 kill the app after ten commands, restart, recover, compare the content hash. E-6 F-company loads and renders one symbol per aggregate company. E-7 the E-1 flow by keyboard only. E-8 the zero-request test with the symbology worker running. E-9 the demo diff of section 14.
 - **Visual.** On the reference machine: 20 symbols against a reference image with a tolerance; at maximum zoom a symbol stays within half a pixel of its map point while panning.
 - **Coverage and mutation.** Coverage per `test-strategy.md` C3 (replaces the STD-TEST-09 floors): changed lines covered, and a safety floor of 80 % lines on `domain`; Stryker on `canon`, `capability/decimal` and `orbat` (STD-TEST-08).
 - **Benchmarks.** Every row of sections 5.1 and 5.2.
@@ -1247,8 +1271,8 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T01 | Spikes M3-S1 to M3-S4 as tests; spike report | T00 | |
 | T02 | `domain/canon` (JSON, CSV), `bytes/crc32` | | C-1, C-2, P-8 |
 | T03 | Units and decimal codec | T02 | D-1, U-1 |
-| T04 | Schemas, `validate.ts`, builders and arbitraries | T03 | V-1 |
-| T05 | Bundle reader and writer, summary, hashes, assumption document; `scenario validate`, `canon`, `hash` | T04 | H-1, H-2, P-5 |
+| T04 | Schemas (drawings included), `validate.ts`, builders and arbitraries | T03 | V-1 |
+| T05 | Bundle reader and writer (with the notes file, outside the content hash), summary, hashes, assumption document; `scenario validate`, `canon`, `hash` | T04 | H-1, H-2, P-5 |
 | T06 | Frozen v0 fixture and `migrateV0ToV1`; `scenario migrate` | T05 | M-1, M-2 |
 | T07 | Commands, recipes, ids, `applyCommand`; `scenario replay` | T04 | I-1, P-6 |
 | T08 | Compile, layout descriptors, display list; fixture generator and fixtures. **Checkpoint A:** the data layer is demonstrable from the command line | T07 | L-1 to L-3, MM-1 to MM-3 |
@@ -1264,9 +1288,10 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T18 | `manage-scenario`: new, open, save, save as, recover | T09, T11 | E-5, E-9 |
 | T19 | Declutter control, settings, banner resolver | T14 | |
 | T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19 | |
-| T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20 | E-1 to E-9 |
+| T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20, T25 | E-1 to E-9 |
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |
 | T23 | READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script | all | Documentation checks |
+| T25 | Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. Dragging a point still meets `measure.drag.input-latency` of M1 | T05, T10 | P-1, P-5, E-2 |
 | T24 | Owner review with the demo script | all | |
 
 ## 13. Risks, open questions and fallbacks
@@ -1289,6 +1314,12 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 
 No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and checked by T00: the `defineChannel` and `Result` shapes; the long-press gesture in `shared/ui`; a custom-layer hook on `shared/map-adapter`; `domain/det-math`; the layout descriptor format (IMP-03); the benchmark registration call; the `item`, `index_state`, `index_problem` and `search_fts` tables of migration `0001`. Later plans written in parallel differ in two names: M5 assumes a `history` field in capability rows (it is a history file, change 2 of section 1.5), and M7 calls the frame port `PositionSource` (section 7.5). Neither changes a design.
 
+**From M1 as it was built** (24 December 2026; T00 folds these in).
+- *Zip.* M2 writes the guarded reader `main/storage/zip.ts` first, for zipped packs (M02-T28). M3 adds the writer and the limits of section 11 to it. M3 still refuses Zip64, which a pack may need.
+- *Dragging a symbol.* The map lets one caller claim a drag (`MapPointer.setClaim`), today the drawings of M1. With M2's ordered list, symbols need a place in it: which comes first where a symbol and a drawing lie on one another.
+- *Keys.* `Delete` and `Ctrl+Z` act on M1's drawings while nothing else takes them. The unit tree, the grids and undo follow shared decisions 6.3, so that one press never does two things.
+- *Symbol path.* M1's timing of 1,000 points has no figure from the reference machine yet (ADR-0052); T14 needs it.
+
 ### 13.3 Open questions for the owner
 
 1. **Greek glossary.** When will the doctrinal terms arrive, and who confirms them? Until then every term is marked provisional.
@@ -1297,6 +1328,8 @@ No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and c
 4. **Banner.** The default banner text, and confirmation that the placeholder line can never be switched off.
 5. **Aggregation scales.** 1:15,000 and 1:30,000 come from the mock-up; 1:5,000 and 1:120,000 are this plan's defaults.
 6. **Table definitions.** The mock-up shows six groups of tables with illustrative rows. This plan ships the software and one fictional table that proves the join. Will the owner supply the table definitions (keys, columns, dimensions) together with the values?
+7. **M1's drawings.** Answered on 24 December 2026 (card): saved with the scenario from M3 (scope item 14, sections 3.2, 3.3 and 3.7, T25).
+8. **Coordinate system.** Answered on 24 December 2026 (card): the chosen system everywhere, also in print, named beside each position (scope item 15). M1's go-to field reads typed degrees as WGS 84 whatever is chosen; T00 says so beside the field or changes it, so that this dialog and that field agree.
 
 ## 14. Exit checklist
 
@@ -1310,6 +1343,7 @@ No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and c
 8. No translation key is missing in English or Greek; the glossary report is attached to the pull request.
 9. Deleting `catalogue.db` and restarting rebuilds the same rows (the rebuild test of DB-21).
 10. The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; the ten decision records of section 9 are merged with their merge-order numbers, and the symbol path record (working number ADR-0035) holds the numbers of both symbol paths.
+11. Drawings made with M1's tools are saved with the scenario, reopen the same and can be undone, and leave the content hash as it was; a unit is placed by a reference in ED50 and in Greek Grid, and the screen names the system.
 
 **Demo script (`docs/demos/m3.md`).**
 

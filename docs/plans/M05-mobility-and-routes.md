@@ -742,7 +742,7 @@ Terrain jobs use M2's job board; no new message kinds. The GPU worker takes `ini
 
 **State.** Zustand vanilla stores read with `useSyncExternalStore`: `route-tool-store` (idle, placing, dragging, searching, showing), `exposure-store`, `mobility-layer-store`, `gpu-status-store`. Routes live in the scenario document. Pointer positions, the preview line and rasters never enter React; the preview is drawn through M1's live overlay (STD-REACT-06).
 
-**Mouse, touch and keyboard.** Route tool `R`: click or tap adds a waypoint; double-click or "Finish" ends. Dragging a handle shows the coarse preview within 100 ms and the full result after a 120 ms rest or on release (latest wins). Tap a handle, then tap its new place, is the drag-free path. The M1 long-press menu gains "Route from here", "Add waypoint here", "Add observer here", "Mark as key terrain". Handles are 44-pixel targets (STD-A11Y-02); a focused waypoint moves one cell per arrow key, ten with Shift.
+**Mouse, touch and keyboard.** Route tool `R`: click or tap adds a waypoint; double-click or "Finish" ends. Dragging a handle shows the coarse preview within 100 ms and the full result after a 120 ms rest or on release (latest wins). Tap a handle, then tap its new place, is the drag-free path. The route tool follows shared decisions 6.3. The M1 long-press menu gains "Route from here", "Add waypoint here", "Add observer here", "Mark as key terrain". Handles are 44-pixel targets (STD-A11Y-02); a focused waypoint moves one cell per arrow key, ten with Shift.
 
 **Languages and accessibility.** Namespaces `plan-route`, `analyse-exposure`, `show-mobility-layers`, `route-panel`, English and Greek, whole-sentence ICU messages (STD-I18N-02, -03). The leg table is a real table; the new time after a drag is announced in a polite live region; axe-core runs in every flow (STD-A11Y-01). Each `RouteFailCode` maps to a sentence saying what to do, for example `GOAL_BLOCKED`: "The end point is in an impassable area; move it."
 
@@ -933,7 +933,7 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 | **Review stop A** | Owner reviews the 2 km and 20 km numbers, the open-list ADR and the slope tables (Langmuir constants checked) | T10 | |
 | T11 | `tk_route_measure`, time range, `inputsHash`, route cache, cost fields | T9 | 2.5 |
 | T12 | Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant | T11, M2 | 3 |
-| T13 | Route tool, route panel, observers, obstacle roles, "copy to avenue" (mouse and touch) | T5, T11, T12 | 5 |
+| T13 | Route tool (`R`; M1's range rings move to `C`), route panel, observers, obstacle roles, "copy to avenue" (mouse and touch) | T5, T11, T12 | 5 |
 | T14 | Benchmarks and gates; three-level schedule decision (ADR) | T13 | 2 |
 | T15 | Threshold calibration for section 10.3; parity fuzz additions; Miri job | T8, T12 | 1.5 |
 | T16 | Idle precompute | T12 | 1 |
@@ -976,6 +976,7 @@ Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the secon
 1. Which movement types ship as placeholders: only `foot` and `wheeled`, or also `tracked`?
 2. Are the GPS-study time errors (26 % and 15.5 %, recreational walkers) acceptable defaults until you supply your own?
 3. Should the least-exposure weight be a free number or three named presets (low, medium, high)?
+4. The Route key is `R` (owner's card, 24 December 2026; shared decisions 2.16). T13 moves M1's range rings to `C` in `shortcuts.ts`, the shortcut list and the tooltips.
 
 ---
 
