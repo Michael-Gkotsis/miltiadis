@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0x7be06c15;
+export const LAYOUT_HASH = 0xbc7a86e7;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -181,6 +181,31 @@ export const BLOCK_ENTRY = {
   pinsA: 0x8,
   /** i32: Pins on the second half. */
   pinsB: 0xc,
+} as const;
+
+/** Parameters of the decoding and of the filtering of one tile. Byte offsets of the fields; `BYTES` is the size. */
+export const TILE_CODEC_PARAMS = {
+  BYTES: 0x28,
+  /** u32: Offset of the payload; of the tile when filtering. */
+  src: 0x0,
+  /** u32: Bytes at `src`. */
+  srcBytes: 0x4,
+  /** u32: Offset of the tile; of the filtered bytes when filtering. */
+  dst: 0x8,
+  /** u32: Bytes at `dst`, a whole number of rows. */
+  dstBytes: 0xc,
+  /** u32: Offset of `dstBytes` bytes of scratch, used by predictor 2 when decoding. */
+  staging: 0x10,
+  /** u32: Cells of a row. */
+  cols: 0x14,
+  /** u32: 2 or 1. */
+  cellBytes: 0x18,
+  /** u32: As in the file: predictor + 16 x compressor. */
+  codec: 0x1c,
+  /** u32: 1 to compare the decoded bytes with `crc`. */
+  checkCrc: 0x20,
+  /** u32: Expected CRC-32 of the decoded bytes. */
+  crc: 0x24,
 } as const;
 
 /** Other sizes and offsets. */

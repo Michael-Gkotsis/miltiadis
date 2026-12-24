@@ -12,9 +12,10 @@
 //! the module, and `pnpm kernels:build` fails on any other export or import.
 #![allow(unsafe_code)] // SAFETY: export attributes and calls into `mem.rs`; each has its own SAFETY line.
 
-use crate::mem::{self, Status};
+use crate::mem::{self, Ctx, Status};
 use crate::selftest;
-use tk_core::layout_gen;
+use tk_core::layout_gen::{self, TileCodecParams};
+use tk_core::{crc32, inflate, predictor};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -25,6 +26,15 @@ pub const MAX_SHA256_BLOCKS: u32 = 1023;
 
 /// Most words per `tk_checksum_u16` call: 2 MiB of `u16` words (M0 plan 10.3).
 pub const MAX_CHECKSUM_WORDS: u32 = 1_048_576;
+
+/// Most bytes of a tile: a block of the pool.
+pub const MAX_TILE_BYTES: u32 = layout_gen::POOL_BLOCK_BYTES;
+
+/// Bytes that a payload may be longer than its tile (M2 plan 3.2).
+pub const MAX_PAYLOAD_EXCESS: u32 = 1024;
+
+/// Most bytes per `tk_crc32` call: a tile index of the largest pack and any tile.
+pub const MAX_CRC_BYTES: u32 = 4 * 1024 * 1024;
 
 /// Returns the ABI version of this module.
 // SAFETY: no other item of the module or its imports is named `abi_version`.
@@ -130,4 +140,175 @@ pub extern "C" fn tk_stack_probe(ctx: u32, depth: u32, seed: u32) -> u32 {
     );
     ctx.finish(Status::Ok);
     mismatches
+}
+
+/// Reads and checks the parameters at `params`: the sizes fit a tile, and no two ranges overlap.
+/// `decodes` says whether `staging` counts.
+fn codec_params(ctx: Ctx, params: u32, decodes: bool) -> Result<TileCodecParams, Status> {
+    let p: TileCodecParams = mem::params(params)?;
+    let row = u64::from(p.cols) * u64::from(p.cell_bytes);
+    if p.src_bytes > MAX_TILE_BYTES + MAX_PAYLOAD_EXCESS || p.dst_bytes > MAX_TILE_BYTES {
+        return Err(Status::CountAboveLimit);
+    }
+    let predictor = p.codec & 15;
+    let is_known = predictor <= 2 && p.codec >> 4 <= 1 && !(predictor == 2 && p.cell_bytes != 2);
+    let is_whole = row > 0 && u64::from(p.dst_bytes) % row == 0;
+    if !matches!(p.cell_bytes, 1 | 2) || !is_known || !is_whole {
+        return Err(Status::BadParams);
+    }
+    let bytes = [
+        p.src_bytes,
+        p.dst_bytes,
+        if decodes && predictor == 2 { p.dst_bytes } else { 0 },
+    ];
+    let ranges = [
+        (p.src, bytes[0]),
+        (p.dst, bytes[1]),
+        (p.staging, bytes[2]),
+        (params, size_of::<TileCodecParams>() as u32),
+        (ctx.offset(), mem::CTX_BYTES),
+    ];
+    for (i, &(a, a_len)) in ranges.iter().enumerate() {
+        for &(b, b_len) in &ranges[i + 1..] {
+            if a_len > 0 && b_len > 0 && mem::overlap(a, a_len.into(), b, b_len.into()) {
+                return Err(Status::Range);
+            }
+        }
+    }
+    Ok(p)
+}
+
+/// Unpacks the payload at `src` into `out`, which it must fill.
+fn unpack(p: &TileCodecParams, out: u32) -> Result<(), Status> {
+    // SAFETY: `codec_params` found that no two ranges of the call overlap, so the writable one is the
+    // only reference to its bytes. THREAD: `src` and `staging` are the worker's scratch, and `dst` is a
+    // slot that the worker claimed and that no other thread reads before it is marked as loaded.
+    let (src, out) = unsafe { (mem::bytes(p.src, p.src_bytes)?, mem::bytes_mut(out, p.dst_bytes)?) };
+    if p.codec >> 4 == 1 {
+        return inflate::inflate(src, out).map_err(|_| Status::Corrupt);
+    }
+    if src.len() != out.len() {
+        return Err(Status::Corrupt);
+    }
+    out.copy_from_slice(src);
+    Ok(())
+}
+
+fn decode_tile(p: &TileCodecParams) -> Result<(), Status> {
+    let cols = p.cols as usize;
+    match (p.codec & 15, p.cell_bytes) {
+        (0, _) => unpack(p, p.dst)?,
+        (1, 1) => {
+            unpack(p, p.dst)?;
+            // SAFETY: as in `unpack`, whose references are gone.
+            predictor::ungradient_u8(unsafe { mem::bytes_mut(p.dst, p.dst_bytes)? }, cols);
+        }
+        (1, _) => {
+            unpack(p, p.dst)?;
+            // SAFETY: as in `unpack`, whose references are gone.
+            predictor::ungradient_u16(unsafe { mem::words_u16_mut(p.dst, p.dst_bytes / 2)? }, cols);
+        }
+        _ => {
+            unpack(p, p.staging)?;
+            // SAFETY: as in `unpack`, whose references are gone; `staging` and `dst` do not overlap.
+            let (planes, cells) = unsafe {
+                (
+                    mem::bytes(p.staging, p.dst_bytes)?,
+                    mem::words_u16_mut(p.dst, p.dst_bytes / 2)?,
+                )
+            };
+            predictor::join_planes(planes, cells);
+            predictor::ungradient_u16(cells, cols);
+        }
+    }
+    if p.check_crc == 1 {
+        // SAFETY: as in `unpack`; no writable reference is alive any more.
+        let found = crc32::crc32(unsafe { mem::bytes(p.dst, p.dst_bytes)? });
+        if found != p.crc {
+            return Err(Status::Corrupt);
+        }
+    }
+    Ok(())
+}
+
+/// Decodes one tile of a grid file (M2 plan 4.12): unpacks the payload, undoes the predictor and, when
+/// asked, compares the CRC. `params` is a `TileCodecParams`.
+///
+/// Returns a status; after `Corrupt` the tile's bytes are not defined, and nothing outside it is
+/// written. Adds to the counters `tilesDecoded`, `decodeBytesIn` and `decodeBytesOut`.
+// SAFETY: no other item of the module or its imports is named `tk_tile_decode`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_tile_decode(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    let p = match codec_params(ctx, params, true) {
+        Ok(p) => p,
+        Err(s) => return ctx.finish(s),
+    };
+    if let Err(s) = decode_tile(&p) {
+        return ctx.finish(s);
+    }
+    ctx.add_counter(layout_gen::COUNTER_TILES_DECODED, 1);
+    ctx.add_counter(layout_gen::COUNTER_DECODE_BYTES_IN, p.src_bytes);
+    ctx.add_counter(layout_gen::COUNTER_DECODE_BYTES_OUT, p.dst_bytes);
+    ctx.finish(Status::Ok)
+}
+
+fn filter_tile(p: &TileCodecParams) -> Result<(), Status> {
+    if p.src_bytes != p.dst_bytes || p.codec >> 4 != 0 {
+        return Err(Status::BadParams);
+    }
+    let cols = p.cols as usize;
+    // SAFETY: `codec_params` found that no two ranges of the call overlap. THREAD: `src` is a tile that
+    // the worker holds, and `dst` its scratch.
+    unsafe {
+        let out = mem::bytes_mut(p.dst, p.dst_bytes)?;
+        match (p.codec, p.cell_bytes) {
+            (0, _) => out.copy_from_slice(mem::bytes(p.src, p.src_bytes)?),
+            (_, 1) => predictor::gradient_u8(mem::bytes(p.src, p.src_bytes)?, cols, out),
+            _ => {
+                let cells = mem::words_u16(p.src, p.src_bytes / 2)?;
+                predictor::gradient_u16(cells, cols, p.codec == 2, out);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Applies the predictor `codec` to the tile at `src`, ready to compress (M2 plan 4.12). `params` is a
+/// `TileCodecParams` whose two sizes are equal. Returns a status.
+// SAFETY: no other item of the module or its imports is named `tk_tile_filter`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_tile_filter(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match codec_params(ctx, params, false).and_then(|p| filter_tile(&p)) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// The CRC-32 of `length` bytes at `offset`; on a bad argument it returns 0 with the status in
+/// `lastError`.
+// SAFETY: no other item of the module or its imports is named `tk_crc32`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_crc32(ctx: u32, offset: u32, length: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else { return 0 };
+    if length > MAX_CRC_BYTES {
+        ctx.finish(Status::CountAboveLimit);
+        return 0;
+    }
+    // SAFETY: `mem::bytes` checks the range. THREAD: the caller passes a range that no other thread
+    // writes while the kernel reads it.
+    let crc = match unsafe { mem::bytes(offset, length) } {
+        Ok(bytes) => crc32::crc32(bytes),
+        Err(s) => {
+            ctx.finish(s);
+            return 0;
+        }
+    };
+    ctx.finish(Status::Ok);
+    crc
 }

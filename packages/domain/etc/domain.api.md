@@ -1551,7 +1551,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 2078305301;
+export declare const LAYOUT_HASH = 3162146535;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export interface LayoutSpec {
@@ -1697,6 +1697,19 @@ export declare const SIZES: {
     readonly derivedKinds: 48;
 };
 export declare const TERRAIN_LAYOUT: LayoutSpec;
+export declare const TILE_CODEC_PARAMS: {
+    readonly BYTES: 40;
+    readonly src: 0;
+    readonly srcBytes: 4;
+    readonly dst: 8;
+    readonly dstBytes: 12;
+    readonly staging: 16;
+    readonly cols: 20;
+    readonly cellBytes: 24;
+    readonly codec: 28;
+    readonly checkCrc: 32;
+    readonly crc: 36;
+};
 export declare const WORKER_CONTEXT: {
     readonly BYTES: 4096;
     readonly scratchBase: 0;

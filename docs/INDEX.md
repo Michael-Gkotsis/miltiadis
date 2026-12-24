@@ -110,8 +110,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/symbology: instructions for coding agents](../packages/symbology/AGENTS.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [@miltiadis/symbology](../packages/symbology/README.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [API report: @miltiadis/symbology](../packages/symbology/etc/symbology.api.md): Every name that @miltiadis/symbology exports, with its declaration (STD-CMT-18).
-- [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the kernel module loader, the shared memory and the kernel self-test.
-- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the kernel module loader, the shared memory and the kernel self-test.
+- [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the grid files, the kernel module loader, the shared memory and the kernel self-test.
+- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the grid files, the kernel module loader, the shared memory and the kernel self-test.
 - [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
@@ -212,6 +212,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: build manifest (version 1)](formats/build-manifest.md): What a build is made of: application version and commit, tool versions, the digests of both lockfiles, the Wasm kernel module and the Electron fuses.
 - [Format: catalogue database](formats/catalogue-database.md): The one SQLite file that indexes the person's documents and holds the few records that have no file of their own (such as settings and recent files).
 - [Format: diagnostics record (version 1)](formats/diagnostics-record.md): One line of the application's own log: a time, a level, the part of the application, one event from a closed list, and a few small facts about it.
+- [Format: grid file (version 1)](formats/grid-store-v1.md): One layer of the analysis grid of a terrain pack, or of a patch: grid/<layer>.tgs.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.

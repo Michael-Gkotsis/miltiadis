@@ -320,6 +320,31 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
         { name: 'pinsB', type: 'i32', doc: 'Pins on the second half' },
       ],
     },
+    {
+      name: 'TileCodecParams',
+      bytes: 40,
+      doc: 'Parameters of the decoding and of the filtering of one tile.',
+      fields: [
+        { name: 'src', type: 'u32', doc: 'Offset of the payload; of the tile when filtering' },
+        { name: 'srcBytes', type: 'u32', doc: 'Bytes at `src`' },
+        {
+          name: 'dst',
+          type: 'u32',
+          doc: 'Offset of the tile; of the filtered bytes when filtering',
+        },
+        { name: 'dstBytes', type: 'u32', doc: 'Bytes at `dst`, a whole number of rows' },
+        {
+          name: 'staging',
+          type: 'u32',
+          doc: 'Offset of `dstBytes` bytes of scratch, used by predictor 2 when decoding',
+        },
+        { name: 'cols', type: 'u32', doc: 'Cells of a row' },
+        { name: 'cellBytes', type: 'u32', doc: '2 or 1' },
+        { name: 'codec', type: 'u32', doc: 'As in the file: predictor + 16 x compressor' },
+        { name: 'checkCrc', type: 'u32', doc: '1 to compare the decoded bytes with `crc`' },
+        { name: 'crc', type: 'u32', doc: 'Expected CRC-32 of the decoded bytes' },
+      ],
+    },
   ],
   counters: {
     sha256Blocks: 0,

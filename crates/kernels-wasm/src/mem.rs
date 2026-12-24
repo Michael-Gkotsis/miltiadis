@@ -16,7 +16,7 @@
 #![allow(unsafe_code)] // SAFETY: the one module allowed to make references from offsets (see above).
 
 use core::mem::offset_of;
-use tk_core::layout_gen::{REGION_CONTROL, WASM_PAGE_BYTES, WorkerContext};
+use tk_core::layout_gen::{REGION_CONTROL, TileCodecParams, WASM_PAGE_BYTES, WorkerContext};
 
 /// The lowest offset a host range may start at: the control header. Everything below is the linker's
 /// static data and default stack; the loader checks `__heap_base` against it.
@@ -40,6 +40,10 @@ pub enum Status {
     Misaligned = 2,
     /// A count is above the export's limit (`abi.json`).
     CountAboveLimit = 3,
+    /// The parameters contradict each other or ask for something that does not exist.
+    BadParams = 4,
+    /// The input is damaged: a stream that does not decode, or a CRC that differs.
+    Corrupt = 5,
 }
 
 /// A checked worker context block: its offset is inside the memory and 4-byte aligned.
@@ -141,6 +145,45 @@ pub unsafe fn words_u16<'a>(offset: u32, n_words: u32) -> Result<&'a [u16], Stat
     // SAFETY: as in `bytes`, and the offset is 2-byte aligned (checked). WebAssembly is little-endian,
     // as the host is (asserted at start, SIM-DET-08), so the words read as the `Uint16Array` wrote them.
     Ok(unsafe { core::slice::from_raw_parts(ptr, n_words as usize) })
+}
+
+/// Borrows `len` bytes at `offset`, writable.
+///
+/// # Safety
+/// The range belongs to the calling worker, and no other reference to it is alive (THREAD rule).
+pub unsafe fn bytes_mut<'a>(offset: u32, len: u32) -> Result<&'a mut [u8], Status> {
+    check(offset, u64::from(len), 1)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<u8>(offset as usize);
+    // SAFETY: as in `bytes`, and the caller guarantees the reference is unique.
+    Ok(unsafe { core::slice::from_raw_parts_mut(ptr, len as usize) })
+}
+
+/// Borrows `n_words` little-endian `u16` words at `offset`, writable.
+///
+/// # Safety
+/// As for [`bytes_mut`].
+pub unsafe fn words_u16_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [u16], Status> {
+    check(offset, 2 * u64::from(n_words), 2)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<u16>(offset as usize);
+    // SAFETY: as in `words_u16`, and the caller guarantees the reference is unique.
+    Ok(unsafe { core::slice::from_raw_parts_mut(ptr, n_words as usize) })
+}
+
+/// Parameter records that a kernel call takes by offset.
+///
+/// # Safety
+/// Only for `repr(C)` records whose fields are all `u32` or `i32`: every bit pattern is a value, and
+/// nothing between the fields is padding.
+pub unsafe trait Params: Sized {}
+// SAFETY: the generated record has ten `u32` fields and `repr(C)`.
+unsafe impl Params for TileCodecParams {}
+
+/// Copies the parameters at `offset`, so a later change of the memory cannot change a checked value.
+pub fn params<T: Params>(offset: u32) -> Result<T, Status> {
+    check(offset, size_of::<T>() as u64, 4)?;
+    let ptr = core::ptr::with_exposed_provenance::<T>(offset as usize);
+    // SAFETY: the range is inside the memory and aligned (checked), and `T` accepts every bit pattern.
+    Ok(unsafe { ptr.read_volatile() })
 }
 
 /// Borrows the eight-word SHA-256 state at `offset`, writable.

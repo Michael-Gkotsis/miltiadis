@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0x7be06c15`; a module or a memory with another is refused at attach |
+| Hash | `0xbc7a86e7`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -129,6 +129,23 @@ A block of the tile pool: one tile of 16 bits or two of 8 bits.
 | 4 | i32 | `ownerB` | The same for the second half |
 | 8 | i32 | `pinsA` | Pins on the first half |
 | 12 | i32 | `pinsB` | Pins on the second half |
+
+### TileCodecParams, 40 bytes
+
+Parameters of the decoding and of the filtering of one tile.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `src` | Offset of the payload; of the tile when filtering |
+| 4 | u32 | `srcBytes` | Bytes at `src` |
+| 8 | u32 | `dst` | Offset of the tile; of the filtered bytes when filtering |
+| 12 | u32 | `dstBytes` | Bytes at `dst`, a whole number of rows |
+| 16 | u32 | `staging` | Offset of `dstBytes` bytes of scratch, used by predictor 2 when decoding |
+| 20 | u32 | `cols` | Cells of a row |
+| 24 | u32 | `cellBytes` | 2 or 1 |
+| 28 | u32 | `codec` | As in the file: predictor + 16 x compressor |
+| 32 | u32 | `checkCrc` | 1 to compare the decoded bytes with `crc` |
+| 36 | u32 | `crc` | Expected CRC-32 of the decoded bytes |
 
 ## Numbers
 

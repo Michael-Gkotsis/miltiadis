@@ -48,8 +48,15 @@
         "M01-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 9da5b71",
+        "A frozen version 1 file (the fixture pack's) reads as the frozen version 2 output; an analysis grid off the frame of the pack, with another file, level, source or error than its parts say, is refused with the field (15 cases); a patch manifest likewise; frame hash equal to Python's struct and hashlib; 2,139 tiles for 20 km at 1 m, the figure of plan 3.1",
+        "pnpm check in its groups: static ok (21 steps) and gates ok (4) on the commit; unit ok (5) on the tree before one type assertion left a test helper, after which the 63 tests of domain passed again"
+      ],
+      "notes": [
+        "Opus 5.6. Differences from the plan's sketch are in docs/progress/M2-reconcile.md: the block is analysisGrid because grid is taken since version 1; grid files are four fixed names. The builder writes version 1 until T05; the catalogue keeps the version 1 shape of sources until T16"
+      ]
     },
     {
       "id": "M02-T04",

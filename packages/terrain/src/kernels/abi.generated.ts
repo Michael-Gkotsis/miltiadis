@@ -12,6 +12,8 @@ export const STATUS = {
   range: 1,
   misaligned: 2,
   countAboveLimit: 3,
+  badParams: 4,
+  corrupt: 5,
 } as const;
 
 /** The largest count each export accepts; a larger one returns `STATUS.countAboveLimit`. */
@@ -19,6 +21,7 @@ export const LIMITS = {
   sk_sha256_compress: 1023,
   tk_checksum_u16: 1048576,
   tk_stack_probe: 24,
+  tk_crc32: 4194304,
 } as const;
 
 /** Every export of the module, in `abi.json` order; the build fails on any other. */
@@ -28,6 +31,9 @@ export const EXPORT_NAMES = [
   'sk_sha256_compress',
   'tk_checksum_u16',
   'tk_stack_probe',
+  'tk_tile_decode',
+  'tk_tile_filter',
+  'tk_crc32',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -44,6 +50,12 @@ export interface KernelExports {
   tk_checksum_u16(ctx: number, data: number, nWords: number): number;
   /** The stack probe of plan 4.2: the mismatch count, 0 expected (0 on a bad argument; read lastError). Adds depth x 2,048 to counter stackProbeReads. */
   tk_stack_probe(ctx: number, depth: number, seed: number): number;
+  /** Decodes one tile of a grid file by the TileCodecParams at params. Returns a status; corrupt for a damaged payload or another CRC. Adds to counters tilesDecoded, decodeBytesIn and decodeBytesOut. */
+  tk_tile_decode(ctx: number, params: number): number;
+  /** Applies the predictor of the TileCodecParams at params to a tile, ready to compress. Returns a status. */
+  tk_tile_filter(ctx: number, params: number): number;
+  /** The CRC-32 of length bytes at offset (0 on a bad argument; read lastError). */
+  tk_crc32(ctx: number, offset: number, length: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

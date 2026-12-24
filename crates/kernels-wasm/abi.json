@@ -68,6 +68,28 @@
       "limit": { "param": "depth", "max": 24 }
     },
     {
+      "name": "tk_tile_decode",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Decodes one tile of a grid file by the TileCodecParams at params. Returns a status; corrupt for a damaged payload or another CRC. Adds to counters tilesDecoded, decodeBytesIn and decodeBytesOut."
+    },
+    {
+      "name": "tk_tile_filter",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Applies the predictor of the TileCodecParams at params to a tile, ready to compress. Returns a status."
+    },
+    {
+      "name": "tk_crc32",
+      "kind": "function",
+      "params": ["ctx", "offset", "length"],
+      "result": "u32",
+      "doc": "The CRC-32 of length bytes at offset (0 on a bad argument; read lastError).",
+      "limit": { "param": "length", "max": 4194304 }
+    },
+    {
       "name": "__stack_pointer",
       "kind": "global",
       "type": "i32",
@@ -86,6 +108,8 @@
     "ok": 0,
     "range": 1,
     "misaligned": 2,
-    "countAboveLimit": 3
+    "countAboveLimit": 3,
+    "badParams": 4,
+    "corrupt": 5
   }
 }

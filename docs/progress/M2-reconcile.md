@@ -14,6 +14,10 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | `nativeCellMm` of a source is always stated | Version 1 does not say it, and a vector source has none | Null when it is not known (T03) |
 | `file: PackRelPath` of a grid layer | Every file a manifest names is a flat name; the folder of a patch is another one | One of four fixed names, `<key>.tgs`, in `grid/` or in the folder of the patch (T03) |
 | The catalogue shows the sources of a pack | It keeps them as text in the shape of version 1 | It keeps that shape until T16, which writes version 2 of the indexer (T03) |
+| `tk_crc32(ptr, len)` | Every kernel takes the worker's context first, for its status and counters | `tk_crc32(ctx, offset, length)` (T04) |
+| The twin inflates through an asynchronous port | A twin that is compared byte by byte is easier to call when it is synchronous; the T04 line asks for an inflater in TypeScript | `inflateTs`, our own, checked against Python's zlib (T04) |
+| Kernel status codes 0 to 3 | A tile needs "wrong parameters" and "damaged payload" | `badParams` 4 and `corrupt` 5 (T04) |
+| `tileCount` is that of the frame | A patch is partial | From 1 to the count of the frame times the planes (T04) |
 | A frame of up to 65,536 cells on a side | The page table has 16,384 tiles for all levels together: 50 km at 1 m or 100 km at 2 m fits | T05 and T06 refuse a larger grid with a message that names the cell size that fits |
 
 ## Tasks after 24 December 2026 (ADR-0057)

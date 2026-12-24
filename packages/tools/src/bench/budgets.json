@@ -446,6 +446,19 @@
       "unit": "ms"
     },
     {
+      "basis": "estimate",
+      "budget": null,
+      "compare": "max",
+      "fixture": "hill-tile-512",
+      "gate": "ci-ratio",
+      "id": "terrain.tile.decode-u16",
+      "metric": "ms",
+      "patterns": ["PERF-IO-03"],
+      "since": "M2",
+      "stat": "p50",
+      "unit": "ms"
+    },
+    {
       "basis": "fact",
       "budget": 3,
       "compare": "eq",

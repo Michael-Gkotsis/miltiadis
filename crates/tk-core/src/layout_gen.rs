@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0x7be06c15;
+pub const LAYOUT_HASH: u32 = 0xbc7a86e7;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -257,3 +257,29 @@ pub struct BlockEntry {
     pub pins_b: i32,
 }
 const _: () = assert!(core::mem::size_of::<BlockEntry>() == 0x10);
+
+/// Parameters of the decoding and of the filtering of one tile.
+#[repr(C)]
+pub struct TileCodecParams {
+    /// Offset of the payload; of the tile when filtering.
+    pub src: u32,
+    /// Bytes at `src`.
+    pub src_bytes: u32,
+    /// Offset of the tile; of the filtered bytes when filtering.
+    pub dst: u32,
+    /// Bytes at `dst`, a whole number of rows.
+    pub dst_bytes: u32,
+    /// Offset of `dstBytes` bytes of scratch, used by predictor 2 when decoding.
+    pub staging: u32,
+    /// Cells of a row.
+    pub cols: u32,
+    /// 2 or 1.
+    pub cell_bytes: u32,
+    /// As in the file: predictor + 16 x compressor.
+    pub codec: u32,
+    /// 1 to compare the decoded bytes with `crc`.
+    pub check_crc: u32,
+    /// Expected CRC-32 of the decoded bytes.
+    pub crc: u32,
+}
+const _: () = assert!(core::mem::size_of::<TileCodecParams>() == 0x28);

@@ -4,14 +4,21 @@ Inputs and the answers that every implementation must give. One file is read by 
 
 | | |
 |---|---|
-| File | `crates/kernels-check/vectors/sha256.json` (the one file at M0) |
-| `kind`, `schemaVersion` | `kat-sha256`, `1` |
+| Folder | `crates/kernels-check/vectors/` |
 | Plan | [M0 plan 3.9](../plans/M00-foundations.md) |
-| Read by | `packages/domain/src/hash/sha256.test.ts` and `crates/kernels-check/tests/sha256.rs` |
 
-## Shape
+| File | `kind`, `schemaVersion` | Read by |
+|---|---|---|
+| `sha256.json` | `kat-sha256`, `1` | `packages/domain/src/hash/sha256.test.ts` and `crates/kernels-check/tests/sha256.rs` |
+| `tile-codec.json` | `kat-tile-codec`, `1` | `packages/terrain/src/kernels/ts/tile-codec.parity.test.ts` and `crates/kernels-check/tests/tile_codec.rs` |
+
+## Shape of `sha256.json`
 
 `{ "kind": "kat-sha256", "schemaVersion": 1, "cases": [...] }`. Each case has a `name`, `sha256Hex`, and exactly one of `inputHex` (the bytes in hexadecimal) or `generator`. A generator is `{ "pattern": "i*A+B", "bytes": n }`: byte `i` is `(i * A + B) mod 256`.
+
+## Shape of `tile-codec.json`
+
+Written by `crates/kernels-check/gen/tile_codec.py` with Python's zlib, which neither implementation shares. Each of `cases` holds a payload (`payloadHex`), its `codec`, `cellBytes` and `cols`, and the size and CRC-32 of the tile (`tileBytes`, `tileCrc`). Each of `refused` is a damaged DEFLATE stream that must not be read.
 
 ## Rules
 

@@ -12,6 +12,14 @@
       "tier": "local"
     },
     {
+      "path": "crates/kernels-check/vectors/tile-codec.json",
+      "bytes": 45814,
+      "sha256": "8e736a70afc976063a9ec871ec8b7104e6bb1ec2429d49f1ce5ced0ebf79843d",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.landmarks.json",
       "bytes": 1103,
       "sha256": "585f48dbf76b064d6807462f47f89746cc5806b069c9b6be4cc0ff7f1e1d76bc",

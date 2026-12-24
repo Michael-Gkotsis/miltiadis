@@ -6,12 +6,118 @@ Every name that `@miltiadis/terrain` exports, with its declaration (STD-CMT-18).
 
 ## `@miltiadis/terrain`
 
-No exports.
+```ts
+export interface CellFacts {
+    readonly minQ: number;
+    readonly maxQ: number;
+    readonly hasNoData: boolean;
+}
+export declare const GRID_ENTRY_BYTES = 32;
+export declare const GRID_HEADER_BYTES = 160;
+export declare const GRID_VERSION = 1;
+export declare class GridContentHash {
+    #private;
+    constructor(hasher: Hasher, header: Uint8Array);
+    add(tile: HashedTile, content: Uint8Array | number): void;
+    digest(): string;
+}
+export interface GridFileSpec {
+    readonly layer: GridLayer['key'];
+    readonly frame: GridFrame;
+    readonly planes: readonly (keyof typeof PLANE)[];
+    readonly tileCount: number;
+}
+export interface GridHeader {
+    readonly layer: GridLayer['key'];
+    readonly cellBytes: 1 | 2;
+    readonly noData: number;
+    readonly planeMask: number;
+    readonly frame: GridFrame;
+    readonly frameHash: string;
+    readonly tileCount: number;
+    readonly dataOffset: number;
+    readonly dataBytes: number;
+    readonly contentHash: string;
+}
+export interface GridIndex {
+    readonly keys: Uint32Array;
+    readonly flags: Uint8Array;
+    readonly codecs: Uint8Array;
+    readonly shifts: Uint8Array;
+    readonly sourceIxs: Uint8Array;
+    readonly payloadOffsets: Float64Array;
+    readonly payloadBytes: Uint32Array;
+    readonly bases: Int32Array;
+    readonly minQs: Uint16Array;
+    readonly maxQs: Uint16Array;
+    readonly crcs: Uint32Array;
+}
+export interface GridTile {
+    readonly key: number;
+    readonly flags: number;
+    readonly shift: number;
+    readonly sourceIx: number;
+    readonly base: number;
+    readonly cells: TileCells;
+}
+export interface GridWriter {
+    readonly headBytes: number;
+    add(tile: GridTile, packed: PackedCells | null): Uint8Array;
+    finish(): {
+        readonly head: Uint8Array;
+        readonly contentHash: string;
+        readonly fileBytes: number;
+    };
+}
+export interface HashedTile {
+    readonly key: number;
+    readonly flags: number;
+    readonly shift: number;
+    readonly sourceIx: number;
+    readonly base: number;
+}
+export declare const LAYER_KINDS: readonly {
+    readonly key: GridLayer['key'];
+    readonly cellBytes: 1 | 2;
+    readonly valueUnitUm: number;
+    readonly noData: number;
+}[];
+export declare const PAYLOAD_EXCESS_BYTES = 1024;
+export declare const PLANE: {
+    readonly value: 0;
+    readonly max: 1;
+};
+export interface PackedCells {
+    readonly predictor: number;
+    readonly deflated: Uint8Array;
+}
+export declare const TILE_FLAG: {
+    readonly constant: 1;
+    readonly hasNoData: 2;
+    readonly mixedSources: 4;
+    readonly filledFromBase: 8;
+};
+export declare function cellFacts(cells: TileCells, noData: number): CellFacts;
+export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): GridWriter;
+export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
+export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
+export declare const tileBytesOf: (cellBytes: number) => number;
+export declare const tileKey: (plane: number, level: number, index: number) => number;
+export declare const tileOfKey: (key: number) => {
+    plane: number;
+    level: number;
+    index: number;
+};
+```
 
 ## `@miltiadis/terrain/kernels`
 
 ```ts
 export declare const ABI_VERSION = 2;
+export declare const COMPRESSOR: {
+    readonly stored: 0;
+    readonly deflate: 1;
+};
 export interface HeapLease {
     readonly offset: number;
     readonly bytes: number;
@@ -32,6 +138,9 @@ export interface KernelExports {
     sk_sha256_compress(ctx: number, state: number, data: number, nBlocks: number): number;
     tk_checksum_u16(ctx: number, data: number, nWords: number): number;
     tk_stack_probe(ctx: number, depth: number, seed: number): number;
+    tk_tile_decode(ctx: number, params: number): number;
+    tk_tile_filter(ctx: number, params: number): number;
+    tk_crc32(ctx: number, offset: number, length: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -69,6 +178,11 @@ export interface MemorySizes {
     readonly poolBlocks: number;
     readonly heapPages: number;
 }
+export declare const PREDICTOR: {
+    readonly none: 0;
+    readonly gradient: 1;
+    readonly gradientSplit: 2;
+};
 export interface ResponseLike {
     arrayBuffer(): Promise<ArrayBuffer>;
 }
@@ -77,6 +191,8 @@ export declare const STATUS: {
     readonly range: 1;
     readonly misaligned: 2;
     readonly countAboveLimit: 3;
+    readonly badParams: 4;
+    readonly corrupt: 5;
 };
 export interface SelfTestResult {
     readonly ok: boolean;
@@ -95,6 +211,7 @@ export interface StackStressResult {
     readonly statusOk: boolean;
     readonly trapped: boolean;
 }
+export type TileCells = Uint16Array | Uint8Array;
 export interface WasmMemory {
     readonly buffer: ArrayBufferLike;
 }
@@ -110,13 +227,16 @@ export interface WorkHeap {
 export declare function canaryIntact(k: KernelInstance): boolean;
 export declare function checksumU16Ts(words: Uint16Array): number;
 export declare function compileKernels(source: ResponseLike | Promise<ResponseLike> | Uint8Array): Promise<WasmModule>;
+export declare function crc32Ts(bytes: Uint8Array): number;
 export declare function createMemoryLedger(): MemoryLedger;
 export declare function createSmallestMemory(): WasmMemory;
 export declare function createTerrainMemory(sizes: MemorySizes): Result<WasmMemory, MemoryError>;
 export declare function createWorkHeap(memory: WasmMemory): WorkHeap;
+export declare function decodeTileTs(payload: Uint8Array, codec: number, cells: TileCells, cols: number): boolean;
 export declare function defaultStackPointer(module: WasmModule, memory: WasmMemory): number;
 export declare function fillShaPattern(bytes: Uint8Array): Uint8Array;
 export declare function fillTestWords(words: Uint16Array): Uint16Array;
+export declare function filterTileTs(cells: TileCells, predictor: number, cols: number): Uint8Array;
 export declare const headerWord: (memory: WasmMemory, field: number) => number;
 export declare function instantiateKernels(module: WasmModule, memory: WasmMemory): Result<KernelInstance, KernelAttachError>;
 export declare function memoryClassFor(facts: MemoryFacts): MemoryClass;

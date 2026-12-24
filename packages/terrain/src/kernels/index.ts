@@ -44,3 +44,6 @@ export type { HeapLease, WorkHeap } from '../memory/work-heap.ts';
 export { createWorkHeap } from '../memory/work-heap.ts';
 export type { LedgerEntry, MemoryLedger } from '../memory/ledger.ts';
 export { createMemoryLedger } from '../memory/ledger.ts';
+export type { TileCells } from './ts/predictor.ts';
+export { crc32Ts } from './ts/crc32.ts';
+export { COMPRESSOR, decodeTileTs, filterTileTs, PREDICTOR } from './ts/tile-codec.ts';
