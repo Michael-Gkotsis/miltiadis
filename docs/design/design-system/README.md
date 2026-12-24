@@ -54,7 +54,7 @@ The 20 approved screens live on the [Miltiadis UI mockups canvas](https://claude
 - One stroke icon set drawn for this product, on a 24px grid at 1.8 stroke with round caps and joins (`project/assets/Icons/`, 48 glyphs; also the `Icon` component). Shown at 11 to 18px in `currentColor`. The SVG files are stored in `ink-2` (#c9d2de) because an `<img>` cannot inherit colour; inline them to recolour.
 - No emoji. Status uses icon plus word (warn + "Placeholder 44", check + "Saved").
 - Military symbols are not icons: use mil-sym-ts.
-- The product is **Miltiadis**. The mark is a hexagon with a cross in `accent` (`project/assets/Logos/mark.svg`), shown at 22px beside the name in the top bar.
+- The product is **Miltiadis**. The mark is a map sheet folded into an M, with a route to a point (owner's choice, 24 Dec 2026; `project/assets/Logos/`). In the top bar it stands at 22px beside the name as `mark-small.svg`, without the route: `accent` panels, the shaded ones at 72% opacity.
 
 ## Accessibility
 

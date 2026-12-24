@@ -19,7 +19,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - [x] GitHub repository `miltiadis` created, added to the project and made public (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
 - [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); no required status checks (ADR-0043)
 - [x] CI service: GitHub Actions until 23 Dec 2026, then none (ADR-0043): checks and builds run in the agent's session
-- [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open
+- [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); logo and icons: the folded map (Michael, 24 Dec 2026; `docs/design/logo/`)
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
 - [x] Graphics: integrated graphics assumed; hardware WebGL2 is the floor (10 Dec 2026)

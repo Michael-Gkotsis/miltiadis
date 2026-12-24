@@ -208,7 +208,7 @@
     var lang = useState("EN");
     return h("header", { className: "tx-topbar" },
       h("div", { className: "tx-topbar__id" },
-        h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "var(--accent)", strokeWidth: 2, "aria-hidden": "true" }, h("path", { d: "M12 2l9 5v10l-9 5-9-5V7z" }), h("path", { d: "M12 8v8M8 12h8" })),
+        h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "var(--accent)", "aria-hidden": "true" }, h("path", { d: "M2 7.75L7 3.75V16.25L2 20.25Z" }), h("path", { d: "M7 3.75L12 7.75V20.25L7 16.25Z", fillOpacity: 0.72 }), h("path", { d: "M12 7.75L17 3.75V16.25L12 20.25Z" }), h("path", { d: "M17 3.75L22 7.75V20.25L17 16.25Z", fillOpacity: 0.72 })),
         h("span", { className: "tx-topbar__name" }, p.product || "Miltiadis"), h("span", { className: "tx-topbar__sep" }, "/"), h("span", { className: "tx-topbar__ex" }, p.exercise || "Exercise IRON LANTERN")),
       h("nav", { className: "tx-tabs", "aria-label": "Modes" }, (p.modes || MODES).map(function (m) {
         return h("a", { key: m, href: "#", "aria-current": m === s[0] ? "page" : undefined, className: cx(m === s[0] && "is-on"), onClick: function (e) { e.preventDefault(); s[1](m); } }, m);

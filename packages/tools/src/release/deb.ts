@@ -29,7 +29,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -90,6 +89,8 @@ LICENSE.electron.txt and LICENSES.chromium.html.
 
 /** What a package is made from. */
 export interface DebRequest {
+  /** The application's icons, a folder of `<size>x<size>.png`. */
+  readonly icons: string;
   /** The unpacked application folder. */
   readonly folder: string;
   /** The file to write. */
@@ -104,7 +105,7 @@ export interface DebRequest {
  * The version that Debian compares. It carries the commit's time, so that a later build of the same
  * application version is installed over an earlier one.
  */
-export function debVersion(request: Omit<DebRequest, 'folder' | 'file'>): string {
+export function debVersion(request: Omit<DebRequest, 'folder' | 'file' | 'icons'>): string {
   const time = new Date(request.commitSeconds * 1000).toISOString().replace(/\D/g, '').slice(0, 12);
   return `${request.appVersion}+${time}.${request.commit.slice(0, 7)}`;
 }
@@ -121,13 +122,6 @@ function settle(path: string): number {
   return readdirSync(path).reduce((sum, name) => sum + settle(join(path, name)), 1);
 }
 
-/** The icons that electron-builder puts into the AppImage, a folder of `<size>x<size>.png`. */
-function iconFolder(): string {
-  const require = createRequire(createRequire(import.meta.url).resolve('electron-builder'));
-  const library = dirname(require.resolve('app-builder-lib/package.json'));
-  return join(library, 'templates', 'icons', 'electron-linux');
-}
-
 /** Writes the Debian package; throws when `dpkg-deb` is missing or refuses. */
 export function writeDeb(request: DebRequest): void {
   const temporary = mkdtempSync(join(tmpdir(), 'miltiadis-deb-'));
@@ -141,10 +135,10 @@ export function writeDeb(request: DebRequest): void {
     cpSync(request.folder, app, { recursive: true });
     write('usr/share/applications/gr.miltiadis.app.desktop', DESKTOP_ENTRY);
     write('usr/share/doc/miltiadis/copyright', COPYRIGHT);
-    for (const name of readdirSync(iconFolder())) {
+    for (const name of readdirSync(request.icons)) {
       const size = name.replace(/\.png$/, '');
       const icon = join(tree, 'usr/share/icons/hicolor', size, 'apps', 'miltiadis.png');
-      cpSync(join(iconFolder(), name), icon);
+      cpSync(join(request.icons, name), icon);
     }
     mkdirSync(join(tree, 'usr/bin'));
     symlinkSync(`/${DEB_APP_DIR}/miltiadis`, join(tree, 'usr/bin/miltiadis'));

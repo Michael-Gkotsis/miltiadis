@@ -5,6 +5,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 | What | Where | Source here |
 |---|---|---|
 | Design system: tokens, 29 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
+| Logo and application icons (folded map, chosen by the owner on 24 Dec 2026) | `logo/*.svg`; `packages/app/build/` for the packages | `logo/build.py` |
 | 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
@@ -60,6 +61,9 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 Python 3 with numpy, Pillow and matplotlib.
 
 ```sh
+# logo: the .svg drawings, and packages/app/build/ (icon.ico, icons/) that the packages take (Playwright)
+NODE_PATH=$(npm root -g) python3 docs/design/logo/build.py
+
 # design system: writes design-system/out/project (tokens.json, tokens.css, components, previews)
 python3 docs/design/design-system/build.py
 
