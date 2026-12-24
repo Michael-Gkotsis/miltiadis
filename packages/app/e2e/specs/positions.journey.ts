@@ -106,7 +106,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     await expect(menu).toHaveCount(0);
   });
 
-  await test.step('the menu of a place has four large items and copies its reference', async () => {
+  await test.step('the menu of a place has six large items and copies its reference', async () => {
     await shell.app.evaluate(({ clipboard: system }) => {
       system.clear();
     });
@@ -114,6 +114,8 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     const items = menu.getByRole('menuitem');
     await expect(items).toHaveText([
       'Copy MGRS',
+      'Line of sight from here',
+      'Viewshed from here',
       'Measure from here',
       'Range rings here',
       'Centre here',
