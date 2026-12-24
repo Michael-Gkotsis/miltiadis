@@ -303,7 +303,7 @@
     },
     {
       "id": "M02-T27",
-      "title": "First task of the milestone: the GDAL that ships (section 1.6): a small build for Linux and Windows, its size, licences and advisories, where its files lie and how main checks and starts them. Runs on Linux and on Windows",
+      "title": "First task of the milestone: the GDAL that ships (section 1.6): a small build for Linux and Windows, its size, licences and advisories, where its files lie and how main checks and starts them. If it cannot ship: another built-in way with a similar or better result, compared with it on the sample pack; only then a separately installed GDAL (the owner's order, 24 December 2026). Runs on Linux and on Windows",
       "needs": [
         "M01-Close"
       ],
@@ -313,7 +313,7 @@
     },
     {
       "id": "M02-StopA",
-      "title": "REVIEW STOP: The owner decides on the GDAL that ships: GEOS (LGPL), the installer size, anything that looks wrong, and Q8. T26 does not start before",
+      "title": "REVIEW STOP: The owner decides on the GDAL that ships, or on what takes its place in the order of T27: GEOS (LGPL), the installer size, anything that looks wrong, and Q8. T26 does not start before",
       "needs": [
         "M02-T27"
       ],
