@@ -405,8 +405,15 @@
         "M01-T22"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Path B: 1 draw a frame, 24,000 bytes a tick; both paths agree within 0.4 pixel at zoom 12 to 16",
+        "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 62501f8: mouse 7 passed, touch 7 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). No basis yet to choose a path: docs/performance/r1000-M1.md waits for the laptop. Every interval of a scripted path now counts as a frame, stricter than plan 5.5"
+      ]
     },
     {
       "id": "M01-T24",
@@ -420,8 +427,16 @@
         "M01-T21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "30 of 30 repeated runs passed",
+        "Offline test of the release with the sample pack open and the camera path playing, network removed: 0 findings, 0 net.blocked",
+        "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 62501f8: mouse 7 passed, touch 7 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. Every flow of plan 10.5 is in pack-map, positions, measure, navigate or map-input. After a refused pack an immediate Escape can be lost"
+      ]
     },
     {
       "id": "M01-T25",
