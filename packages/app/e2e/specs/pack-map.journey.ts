@@ -66,6 +66,14 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await expectAccessible(page);
   });
 
+  await test.step('the performance overlay says how long the opening took', async () => {
+    const overlay = page.getByRole('region', { name: 'Performance overlay' });
+    await page.keyboard.press('Control+Alt+KeyP');
+    await expect(overlay).toContainText(/Pack open to full frame[1-9]\d* ms/);
+    await page.keyboard.press('Control+Alt+KeyP');
+    await expect(overlay).toHaveCount(0);
+  });
+
   await test.step('each layer of the terrain is switched off and on', async () => {
     const before = await drawn(picture);
     for (const layer of LAYERS) {

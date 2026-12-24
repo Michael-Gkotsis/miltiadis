@@ -169,7 +169,7 @@ async function forgetPack(page: Page): Promise<void> {
   );
 }
 
-test('bench pack-open: from the press to the first complete frame @exit:M01-X06', async ({
+test('bench pack-open: from the request to the first complete frame @exit:M01-X06', async ({
   launch,
 }) => {
   test.setTimeout(LAUNCHES * 90_000);
@@ -189,7 +189,7 @@ test('bench pack-open: from the press to the first complete frame @exit:M01-X06'
     // Cold: the first pack of this process, from its row of the library (`packs:open`).
     const coldMs = await timedOpen(shell, `Open ${name}`);
     await untilQuiet(page, 1000);
-    // Warm: the same pack again in the same process, from its folder.
+    // Warm: the same pack again in the same process, from its folder. Its time starts at main's answer.
     await shell.press(page.getByRole('button', { name: 'Open terrain pack…' }));
     const warmMs = await timedOpen(shell, 'Open folder…');
     opens.push({ coldMs, warmMs });

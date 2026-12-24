@@ -3,8 +3,8 @@
  * shows of the library (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the calls to main that open and close a pack, the setting `library.lastPack`, and the state
- * of the dialog.
+ * Owns: the calls to main that open and close a pack, the setting `library.lastPack`, the state of the
+ * dialog, and marking when a pack was asked for.
  * Does not own: which pack is open (`entities/terrain-pack`), the catalogue or main's folder
  * dialogs (main), or showing anything (`../ui/`).
  * Runs in: Electron renderer.
@@ -17,6 +17,7 @@ import { err, ok } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api, IpcError, LibraryProblemCode } from '@/shared/api/index.ts';
+import { markPackRequest } from '@/shared/perf/index.ts';
 
 /** How many of the recently opened packs the dialog lists first. */
 const RECENT_SHOWN = 5;
@@ -190,6 +191,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
 
   const openItem = (item: ItemId): Promise<boolean> =>
     attempt(item, async () => {
+      markPackRequest();
       const reply = await api.packs.open(item);
       return reply.ok ? ok({ item, ...reply.value }) : err(reply.error);
     });
@@ -219,7 +221,12 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       if (await openItem(item)) store.setState({ isOpen: false });
     },
     async openFolder() {
-      const opened = await attempt('folder', () => api.packs.openFolder());
+      const opened = await attempt('folder', async () => {
+        const reply = await api.packs.openFolder();
+        // The time that the person takes to choose a folder is not part of the opening.
+        markPackRequest();
+        return reply;
+      });
       if (opened) store.setState({ isOpen: false });
     },
     async addFolder() {

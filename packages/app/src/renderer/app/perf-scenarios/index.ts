@@ -19,7 +19,7 @@
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { PerfScenarios } from './api.ts';
 import { startDragLatency } from './drag-latency.ts';
-import { watchPackOpen } from './pack-open.ts';
+import { nextPackOpen } from './pack-open.ts';
 import { playPanZoom } from './play-pan-zoom.ts';
 import { countPathB, playR1000 } from './r1000.ts';
 
@@ -78,7 +78,7 @@ function scenarios(map: MapAdapter): PerfScenarios {
       playR1000(map, run, (quietMs, limitMs) => untilQuiet(map, quietMs, limitMs)),
     countPathB: (request) => countPathB(map, request),
     watchPackOpen() {
-      opening = watchPackOpen(map);
+      opening = nextPackOpen();
     },
     packOpenMs: () => opening ?? Promise.reject(new Error('perf: nothing watches for a pack')),
     startDragLatency() {

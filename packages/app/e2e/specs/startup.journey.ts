@@ -94,6 +94,8 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await expect(overlay).toContainText('self-test pass');
       // The WebGPU probe of this start has answered: its row ends in one of the two states.
       await expect(overlay).toContainText(/WebGPU.*(available|off)Kernels/);
+      // No terrain pack has been opened.
+      await expect(overlay).toContainText('Pack open to full frame—');
       // A movement of the map reaches the figures through the frame ring.
       await map.locator('canvas').focus();
       await page.keyboard.press('ArrowRight');

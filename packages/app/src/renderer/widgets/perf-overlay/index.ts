@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the public API of the `perf-overlay` slice: the panel of frame times, what the computer can
- * draw, what WebGPU answered, the kernel self-test and the counters, while the setting shows it.
+ * draw, what WebGPU answered, the kernel self-test, the counters and the time of the last pack opening,
+ * while the setting shows it.
  * Does not own: the setting and its shortcut (`shared/config`, `app/`), the numbers
  * (`shared/perf`, fed by `app/map-host`), the self-test (`shared/kernels`) or the WebGPU probe
  * (`shared/gpu-probe`).

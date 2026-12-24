@@ -3,7 +3,8 @@
  * (M1 plan 2.4, 3.5, 8).
  *
  * @remarks
- * Owns: telling the map which pack to draw: at once, at each opening and at each change of language.
+ * Owns: telling the map which pack to draw: at once, at each opening and at each change of language;
+ * and marking the first complete frame of each opening.
  * Does not own: opening a pack (`features/open-pack`), the store (`entities/terrain-pack`) or the
  * drawing (`shared/map-adapter`).
  * Runs in: Electron renderer.
@@ -14,6 +15,7 @@
 import type { i18n as I18n } from 'i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { BasePack, MapAdapter } from '@/shared/map-adapter/index.ts';
+import { markPackDrawn } from '@/shared/perf/index.ts';
 
 /** Follows `packs` and the language for as long as the application runs. */
 export function showPack(map: MapAdapter, { store }: PackStore, i18n: I18n): void {
@@ -25,8 +27,10 @@ export function showPack(map: MapAdapter, { store }: PackStore, i18n: I18n): voi
       (shown?.manifest ?? null) === (pack?.manifest ?? null) &&
       (shown === null || shown.labelLocale === labelLocale);
     if (isSame) return;
+    const isOpening = pack !== null && pack.manifest !== shown?.manifest;
     shown = pack && { mountId: pack.mountId, manifest: pack.manifest, labelLocale };
-    void map.setBasePack(shown);
+    const drawn = map.setBasePack(shown);
+    if (isOpening) void drawn.then(markPackDrawn);
   };
   store.subscribe(show);
   i18n.on('languageChanged', show);

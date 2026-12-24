@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, useEffect, useRef, useState, useSyncExternalS
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { readGraphicsFacts } from '@/shared/graphics/index.ts';
-import { everyFrameAt, FRAME_BUDGET_MS } from '@/shared/perf/index.ts';
+import { everyFrameAt, FRAME_BUDGET_MS, onPackOpened } from '@/shared/perf/index.ts';
 import { formatCount, formatMeasure } from '@/shared/lib/index.ts';
 import { CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { adapterName, webgpuName } from '../lib/adapter-name.ts';
@@ -26,7 +26,7 @@ interface RowProps {
   readonly name: string;
   /** A word on the value, before it. */
   readonly detail?: string | undefined;
-  readonly tone?: 'good' | 'warn' | 'bad' | 'quiet';
+  readonly tone?: 'good' | 'warn' | 'bad' | 'quiet' | undefined;
   /** Left out where the value is written through `valueRef`. */
   readonly children?: ReactNode;
   readonly valueRef?: Ref<HTMLSpanElement>;
@@ -52,6 +52,7 @@ export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps)
   const { result: webgpu } = useSyncExternalStore(gpu.store.subscribe, gpu.store.getState);
   // Asked once while the panel is up: each question makes two WebGL contexts.
   const [graphics] = useState(readGraphicsFacts);
+  const [packOpenMs, setPackOpenMs] = useState<number | null>(null);
   const percentiles = useRef<HTMLSpanElement>(null);
   const over = useRef<HTMLSpanElement>(null);
   const mapFrames = useRef<HTMLSpanElement>(null);
@@ -61,6 +62,8 @@ export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps)
   useEffect(() => {
     kernels.ensure();
   }, [kernels]);
+
+  useEffect(() => onPackOpened(setPackOpenMs), []);
 
   const locale = i18n.language;
   useEffect(() => {
@@ -171,6 +174,11 @@ export function OverlayPanel({ setting, stats, kernels, gpu }: PerfOverlayProps)
         </Row>
         <div className={styles['counters']}>
           <Row name={t('mapFrames')} valueRef={mapFrames} />
+          <Row name={t('packOpen')} tone={packOpenMs === null ? 'quiet' : undefined}>
+            {packOpenMs === null
+              ? t('noPackOpen')
+              : t('packOpenValue', { ms: formatMeasure(locale, packOpenMs) })}
+          </Row>
         </div>
         <p className={styles['note']}>{t('note')}</p>
       </div>

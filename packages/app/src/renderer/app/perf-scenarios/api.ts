@@ -69,9 +69,9 @@ export interface PerfScenarios {
   readonly playR1000: (run: R1000Run) => Promise<R1000Figures>;
   /** Takes the draws and uploads of the instanced point path over 60 ticks. */
   readonly countPathB: (request: R1000Request) => Promise<R1000Counters>;
-  /** Takes the next release of a pointer as the press that opens a terrain pack. */
+  /** Waits for the next opening of a terrain pack. */
   readonly watchPackOpen: () => void;
-  /** From that press to the first complete frame of the pack. */
+  /** From the request of that pack to its first complete frame, as the application measured it. */
   readonly packOpenMs: () => Promise<number>;
   /** Times every movement of a held pointer until `stopDragLatency`. */
   readonly startDragLatency: () => void;
