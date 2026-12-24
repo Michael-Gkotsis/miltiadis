@@ -20,7 +20,7 @@
  * the rays are shared out. Every product is below 2^53: heights above the eye are below 1.2e7 and r at most
  * 2,048, so S k stays below 5.1e13. Test: `viewshed-r2.parity.test.ts`.
  */
-import { max, min } from '@miltiadis/domain';
+import { abs, max, min } from '@miltiadis/domain';
 import { clampInt, divCeil, divFloor } from '@miltiadis/domain/det-math';
 import { NO_HEIGHT, OBJECT_MM } from './tile-cursor.ts';
 import type { WindowPlace } from './window.ts';
@@ -139,7 +139,7 @@ export function ranksOf({ place, ranks }: ViewWindow): {
 }
 
 /** The height in a texel for a target that is seen from `mm` above the ground: rounded up, within limits. */
-export const requiredCmOf = (mm: number): number =>
+const requiredCmOf = (mm: number): number =>
   clampInt(divCeil(mm, 10), REQUIRED_CM.lowest, REQUIRED_CM.highest);
 
 /**
@@ -148,6 +148,19 @@ export const requiredCmOf = (mm: number): number =>
  */
 export const critOf = (step: number, inverse: number): number =>
   min((step * inverse * 255 + 65_535) >> 16, 255);
+
+/**
+ * The texel of a cell whose target is seen from `mm` above the ground. When the height lies outside the limits,
+ * `crit` grows by as much as the height is cut, so that the gap that is estimated from the two stays what it was.
+ */
+export function answerOf(mm: number, crit: number, rank: number): number {
+  const cm = requiredCmOf(mm);
+  if (cm !== REQUIRED_CM.lowest && cm !== REQUIRED_CM.highest) return texel(cm, crit, rank);
+  const limit = abs(cm);
+  // More than this times any `crit` gives 255.
+  const all = min(abs(divCeil(mm, 10)), 255 * limit);
+  return texel(cm, min(divCeil(crit * all, limit), 255), rank);
+}
 
 /** Whether the view asks for the cell `x` east and `y` north of the observer. */
 export function isAsked({ radius, inner, limits }: View, x: number, y: number): boolean {
@@ -260,7 +273,7 @@ export function walkRaysTs(
           out[cell] = texel(REQUIRED_CM.lowest, 0, max(rank, rankAt(k, near)));
         } else {
           const crit = critOf(steepStep, inverse[k] ?? 0);
-          out[cell] = texel(requiredCmOf(eye + lineMm - ground), crit, max(rank, rankAt(k, near)));
+          out[cell] = answerOf(eye + lineMm - ground, crit, max(rank, rankAt(k, near)));
         }
       }
 

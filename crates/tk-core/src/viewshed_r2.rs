@@ -135,6 +135,24 @@ pub(crate) fn crit(step: i32, inverse: u32) -> u32 {
     ((step as u32 * inverse * 255 + 65_535) >> 16).min(255)
 }
 
+/// `crit` of a cell whose height of `mm` lies outside the limits of a texel: larger by as much as the height is
+/// cut, so that the gap that is estimated from the two stays what it was.
+#[inline(never)]
+fn crit_beyond(mm: i64, crit: u32) -> u32 {
+    let limit = if mm < 0 { -LOWEST_CM } else { HIGHEST_CM } as u32;
+    // More than this times any `crit` gives 255, and the product stays within 32 bits.
+    let cm = (-(-mm).div_euclid(10)).unsigned_abs().min(255 * u64::from(limit)) as u32;
+    (crit * cm).div_ceil(limit).min(255)
+}
+
+/// The texel of a cell whose target is seen from `mm` above the ground.
+#[inline(always)]
+pub(crate) fn answer(mm: i64, crit: u32, rank: u8) -> u32 {
+    let cm = required_cm(mm);
+    let is_cut = cm == LOWEST_CM || cm == HIGHEST_CM;
+    texel(cm, if is_cut { crit_beyond(mm, crit) } else { crit }, rank)
+}
+
 impl View {
     /// Whether the view asks for the cell `x` east and `y` north of the observer.
     pub(crate) fn has(&self, x: i32, y: i32) -> bool {
@@ -394,7 +412,7 @@ fn walk<const IS_HIGHEST: bool, const IS_PLAIN: bool>(
             } else {
                 let required = eye_mm + line.mm - n64(ground.into());
                 let crit = crit(steep_step.0, inverse[k.0 as usize]);
-                texel(required_cm(required.0), crit, rank_here)
+                answer(required.0, crit, rank_here)
             };
             owned[kept] = (cell as u32, answer);
             kept += usize::from(is_owned);

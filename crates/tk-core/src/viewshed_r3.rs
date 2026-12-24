@@ -68,7 +68,7 @@ fn texel_of(sight: &Sight, n: i32) -> u32 {
         return r2::texel(UNKNOWN_CM, 0, 0);
     }
     let crit = r2::crit(i32::from(sight.steep_step), 65_536 / n as u32);
-    r2::texel(r2::required_cm(sight.required.into()), crit, sight.rank)
+    r2::answer(sight.required.into(), crit, sight.rank)
 }
 
 /// Gives `put` the place in the window and the texel of each cell of `row`, a row of the frame, that `view`

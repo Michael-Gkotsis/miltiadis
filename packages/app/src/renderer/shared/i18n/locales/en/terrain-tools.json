@@ -27,7 +27,7 @@
     "eye": "Eye height, m",
     "target": "Target height, m",
     "range": "Range, m",
-    "heightError": "0 to 500",
+    "heightError": "0 to {max}",
     "rangeError": "1 to {metres}"
   },
   "problems": {

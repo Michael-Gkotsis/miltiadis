@@ -97,9 +97,13 @@ def answer(case, x, y):
     step = min(k for k, z in samples if (z - eye) / k == steepest)
     required = math.ceil(Fraction(eye + math.ceil(steepest * n) - there, 10))
     crit = min(255, (step * (65536 // n) * 255 + 65535) >> 16)
+    # A height that is cut to the limits leaves its share of the gap to `crit`.
+    kept = min(max(required, LOWEST), HIGHEST)
+    if kept != required:
+        crit = min(255, math.ceil(Fraction(crit * required, kept)))
     least = min(eye + Fraction((top - eye) * k, n) - z for k, z in samples)
     is_marginal = rank != 15 and abs(math.floor(least)) <= case["margins"][rank]
-    texel = (min(max(required, LOWEST), HIGHEST) & 0xFFFF) | crit << 16 | rank << 24
+    texel = (kept & 0xFFFF) | crit << 16 | rank << 24
     return texel | of(class_for(least >= 0, is_marginal)), n - 1
 
 

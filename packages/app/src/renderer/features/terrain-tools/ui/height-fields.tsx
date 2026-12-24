@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { AnalysisSettingsStore } from '../model/analysis-settings.ts';
 import { NumberField } from './number-field.tsx';
 
-/** The highest eye or target that the settings take, in metres. */
-const MAX_HEIGHT_M = 500;
+/** The highest eye that the settings take, and the highest target that a cell of a viewshed can tell, in metres. */
+const MAX_EYE_M = 500;
+const MAX_TARGET_M = 300;
 
 /** The heights of the eye and of the target above the ground. */
 export function HeightFields({ settings }: { readonly settings: AnalysisSettingsStore }) {
@@ -13,11 +14,11 @@ export function HeightFields({ settings }: { readonly settings: AnalysisSettings
     settings.store.subscribe,
     settings.store.getState,
   );
-  const limits = { min: 0, max: MAX_HEIGHT_M, error: t('fields.heightError') };
+  const upTo = (max: number) => ({ min: 0, max, error: t('fields.heightError', { max }) });
   return (
     <>
       <NumberField
-        {...limits}
+        {...upTo(MAX_EYE_M)}
         label={t('fields.eye')}
         value={observerMm / 1000}
         onChange={(metres) => {
@@ -25,7 +26,7 @@ export function HeightFields({ settings }: { readonly settings: AnalysisSettings
         }}
       />
       <NumberField
-        {...limits}
+        {...upTo(MAX_TARGET_M)}
         label={t('fields.target')}
         value={targetMm / 1000}
         onChange={(metres) => {

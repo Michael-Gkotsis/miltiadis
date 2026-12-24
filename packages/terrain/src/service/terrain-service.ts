@@ -29,7 +29,7 @@ import {
   type GridBearing,
   type Result,
 } from '@miltiadis/domain';
-import { bam16, cosQ15, isqrt53, sinQ15 } from '@miltiadis/domain/det-math';
+import { bam16, cosQ15, divFloor, isqrt53, sinQ15 } from '@miltiadis/domain/det-math';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
@@ -504,8 +504,10 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
 
   /** What one band of a viewshed needs: its record without the places in memory, its tiles and its key. */
   const planBand = (pack: Pack, request: ViewshedRequest, band: ViewBand) => {
-    const { level, radiusCells, innerRadiusCells, isHighest } = band;
+    const { level, innerRadiusCells, isHighest } = band;
     const { cols, rows, cellMm, cellAt } = levelOf(pack, level);
+    // Rounded up to coarser cells, the longest range would be longer than a call takes.
+    const radiusCells = min(band.radiusCells, divFloor(MAX_RADIUS_MM, cellMm));
     const [obsCol, obsRow] = cellAt(request.observer);
     const [winCol, winRow] = [max(0, obsCol - radiusCells), max(0, obsRow - radiusCells)];
     const winCols = min(cols, obsCol + radiusCells + 1) - winCol;

@@ -165,8 +165,8 @@
     },
     {
       "path": "crates/kernels-check/vectors/viewshed-r2.json",
-      "bytes": 173585,
-      "sha256": "da2a9a73e73b6ae9c5bcf7afe7be834f22637f5835efc5aa629edb6c2cda1cfb",
+      "bytes": 173605,
+      "sha256": "b91d9d0e01c7286ef22d3889f24e4869dcdf63821e8cf69da449b6c250e8c494",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -174,7 +174,7 @@
     {
       "path": "crates/kernels-check/vectors/viewshed-r3.json",
       "bytes": 131261,
-      "sha256": "c3ac086890ee7dcbe918b7b3b0409dd0bb787656570607d3b5e49e15d0bd8cc5",
+      "sha256": "c422799d2527c5159d1bf78748a38fc64f9169e77e591c8948295f2c65b67be8",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

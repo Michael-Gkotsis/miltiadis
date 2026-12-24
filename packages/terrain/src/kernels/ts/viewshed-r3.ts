@@ -16,12 +16,12 @@ import { classOfSight } from './classify.ts';
 import { LOS_FLAG, sightTs, type LosRules } from './los.ts';
 import { NO_HEIGHT, type Heights } from './tile-cursor.ts';
 import {
+  answerOf,
   critOf,
   groundAt,
   isAsked,
   ranksOf,
   REQUIRED_CM,
-  requiredCmOf,
   texel,
   type View,
   type ViewWindow,
@@ -106,11 +106,7 @@ export function answerRowTs(
     counts.steps += sight.steps - (isUnknown ? 0 : 1);
     const word = isUnknown
       ? texel(REQUIRED_CM.unknown, 0, 0)
-      : texel(
-          requiredCmOf(sight.requiredMm),
-          critOf(sight.steepStep, divFloor(65_536, n)),
-          sight.rank,
-        );
+      : answerOf(sight.requiredMm, critOf(sight.steepStep, divFloor(65_536, n)), sight.rank);
     out[first + i] = withClass(word, sight.flags);
   }
 }

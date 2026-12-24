@@ -98,7 +98,11 @@ def answer(case, cells, octant, k, j):
         return (LOWEST & 0xFFFF) | rank << 24
     required = math.ceil((eye + steepest[0] * k - target) / 10)
     crit = min(255, (steepest[1] * (65536 // k) * 255 + 65535) >> 16)
-    return (min(max(required, LOWEST), HIGHEST) & 0xFFFF) | crit << 16 | rank << 24
+    # A height that is cut to the limits leaves its share of the gap to `crit`.
+    kept = min(max(required, LOWEST), HIGHEST)
+    if kept != required:
+        crit = min(255, math.ceil(Fraction(crit * required, kept)))
+    return (kept & 0xFFFF) | crit << 16 | rank << 24
 
 
 def octant_of(x, y):

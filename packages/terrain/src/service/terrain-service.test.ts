@@ -236,6 +236,8 @@ test(
     expect(await code({ radiusMm: 40_000_000 })).toBe('terrain.request');
     // 2.5 MB of heap hold no window of 801 cells a side.
     expect(await code({ radiusMm: 400_000 })).toBe('terrain.heap-full');
+    // The longest range is within the limits in cells of every size: only the memory is short.
+    expect(await code({ radiusMm: 30_000_000 })).toBe('terrain.heap-full');
     expect(await code({})).toBe('ok');
 
     const slopes = await service.slopeTiles([
