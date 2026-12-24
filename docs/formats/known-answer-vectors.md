@@ -13,6 +13,7 @@ Inputs and the answers that every implementation must give. One file is read by 
 | `tile-codec.json` | `kat-tile-codec`, `1` | `packages/terrain/src/kernels/ts/tile-codec.parity.test.ts` and `crates/kernels-check/tests/tile_codec.rs` |
 | `pyramid.json` | `kat-pyramid`, `1` | `packages/terrain/src/kernels/ts/pyramid.parity.test.ts` and `crates/kernels-check/tests/pyramid.rs` |
 | `upsample.json` | `kat-upsample`, `1` | `packages/terrain/src/kernels/ts/upsample.parity.test.ts` and `crates/kernels-check/tests/upsample.rs` |
+| `captures/*.kcap` | [kernel capture](kernel-capture-v1.md), 1 | `packages/tools/src/kernels/captures.test.ts` and `crates/kernels-check/tests/replay.rs` |
 
 ## Shape of `sha256.json`
 
@@ -34,4 +35,4 @@ Written by `crates/kernels-check/gen/upsample.py` with exact fractions. Each of 
 
 - Golden values change only on a decision, never to make a test pass.
 - The reader is written twice, once per language, and each side refuses a row it does not understand.
-- There is no Zod schema: the vector file is data for the tests, not a file the application reads. The binary arena-image format for kernel calls arrives at M2 with the first real kernels.
+- There is no Zod schema: the vector file is data for the tests, not a file the application reads. Whole kernel calls are [captures](kernel-capture-v1.md).

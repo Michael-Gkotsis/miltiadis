@@ -113,6 +113,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
 - [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
 - [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
+- [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
@@ -215,6 +216,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: diagnostics record (version 1)](formats/diagnostics-record.md): One line of the application's own log: a time, a level, the part of the application, one event from a closed list, and a few small facts about it.
 - [Format: grid file (version 1)](formats/grid-store-v1.md): One layer of the analysis grid of a terrain pack, or of a patch: grid/<layer>.tgs.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
+- [Format: kernel capture (version 1)](formats/kernel-capture-v1.md): One call of a kernel in a file, <name>.kcap: its parameters, every byte it read and every byte it should have written.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.

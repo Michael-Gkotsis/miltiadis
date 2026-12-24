@@ -14,7 +14,7 @@
  * thread alive by itself: a worker listens for messages, as every worker of the application does.
  */
 import { err, InvariantError, ok, type Result } from '@miltiadis/domain';
-import type { KernelInstance } from '../kernels/load.ts';
+import type { WorkerKernels } from '../kernels/fallback.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
 import type { TileSource } from '../ports/tile-source.ts';
 import { GridFileSource, type OpenGridFile } from './grid-file-source.ts';
@@ -160,7 +160,7 @@ export interface OpenGrid {
  * @throws InvariantError `terrain.no-grid` without any file.
  */
 export function openTileCache(
-  kernels: KernelInstance,
+  kernels: WorkerKernels,
   grid: OpenGrid,
   bytes: ByteSource,
 ): TileCache {

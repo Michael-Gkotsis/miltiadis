@@ -30,6 +30,9 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | `max` tiles at every level | The finest level has one plane, because the highest cell and the only cell are the same | `PageMap` gives the value tile there (T06) |
 | Sections 3.5, 4.14: `phase` and `nextChunk` are words of their own | Two words cannot change together, so a slow worker could take a chunk of the next phase | One word `claim` holds use, phase, next chunk and the end of a job (`job-board.ts`, T07) |
 | One `job-done` message per job | Any thread can sleep on the state word of a job in the shared memory | The submitter waits there; no message and no table of ports (T07) |
+| Sections 4.17, 7.3: an export `tk_selftest` with cases inside the module | The start-up test calls the exports themselves, as jobs do, and compares with committed CRCs | `self-test-tiles.ts`; no export, no bytes in the module (T08) |
+| Section 7.2: `KernelSet` with status names of its own, `layoutHash`, `crc32` and `selfTest` | The module has its status codes since T02; nothing calls the other three | `KernelSet` has the kernels that take a record, `id` and `abiVersion`; later kernels are added with their tasks (T08) |
+| Section 3.9: payloads of kind 2, a seeded generator | The vectors are JSON files with generators since M0 | Captures hold bytes, plain or DEFLATE (T08) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

@@ -5,7 +5,7 @@
  * @remarks
  * Owns: `TileKernels`, where payload, staging and records lie in the worker's scratch, and the turns in
  * which loads use it.
- * Does not own: the kernels (`crates/`); which set of them is in use (`kernels/kernel-set.ts`, M2-T08).
+ * Does not own: the kernels (`crates/`); which set of them is in use (`kernels/fallback.ts`).
  * Runs in: terrain workers, Node. No DOM, no Node imports.
  *
  * INVARIANT: the scratch holds one payload at a time. A load that waits for bytes keeps its turn, so a
@@ -20,7 +20,7 @@ import {
 } from '@miltiadis/domain/layout';
 import { PAYLOAD_EXCESS_BYTES, tileBytesOf } from '../gridstore/format.ts';
 import { STATUS } from '../kernels/abi.generated.ts';
-import type { KernelInstance } from '../kernels/load.ts';
+import type { WorkerKernels } from '../kernels/fallback.ts';
 import type { ReducedTile } from '../kernels/ts/pyramid.ts';
 import type { UpsamplePlace } from '../kernels/ts/upsample.ts';
 import { scratchOffset, u32At, u8At, writeRecord } from '../memory/views.ts';
@@ -47,13 +47,13 @@ export interface PackedTile {
 
 /** The tile kernels of one worker. */
 export class TileKernels {
-  readonly #kernels: KernelInstance;
+  readonly #kernels: WorkerKernels;
   readonly #scratch: number;
   /** Ends when the last load that asked for the scratch is done with it. */
   #turn: Promise<unknown> = Promise.resolve();
 
   /** The kernels of one worker, on its own scratch. */
-  constructor(kernels: KernelInstance) {
+  constructor(kernels: WorkerKernels) {
     this.#kernels = kernels;
     this.#scratch = scratchOffset(kernels.workerIndex);
   }
@@ -78,7 +78,7 @@ export class TileKernels {
    * @throws InvariantError `terrain.kernel` for parameters that no checked file gives.
    */
   decode(payload: Uint8Array, tile: PackedTile, cellBytes: 1 | 2, slot: number): boolean {
-    const { exports, ctx, memory } = this.#kernels;
+    const { set, ctx, memory } = this.#kernels;
     writeRecord(memory, this.#scratch, TILE_CODEC_PARAMS, {
       src: payload.byteOffset,
       srcBytes: payload.length,
@@ -91,7 +91,7 @@ export class TileKernels {
       checkCrc: 1,
       crc: tile.crc,
     });
-    const status = exports.tk_tile_decode(ctx, this.#scratch) >>> 0;
+    const status = set.tileDecode(ctx, this.#scratch);
     if (status !== STATUS.ok && status !== STATUS.corrupt)
       throw new InvariantError('terrain.kernel');
     return status === STATUS.ok;
@@ -108,7 +108,7 @@ export class TileKernels {
     cellBytes: 1 | 2,
     slot: number,
   ): ReducedTile {
-    const { exports, ctx, memory } = this.#kernels;
+    const { set, ctx, memory } = this.#kernels;
     const result = this.#scratch + RESULT_AT;
     const none: SharedSource = { offset: 0, base: 0, shift: 255 };
     const [sw = none, se = none, nw = none, ne = none] = sources.map((source) => source ?? none);
@@ -130,7 +130,7 @@ export class TileKernels {
       neBase: ne.base,
       neShift: ne.shift,
     });
-    const status = exports.tk_tile_upsample(ctx, this.#scratch) >>> 0;
+    const status = set.tileUpsample(ctx, this.#scratch);
     if (status !== STATUS.ok) throw new InvariantError('terrain.kernel');
     const words = u32At(memory, result, PYRAMID_RESULT.BYTES / 4);
     const read = (field: number): number => words[field / 4] ?? 0;

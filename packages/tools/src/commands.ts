@@ -9,7 +9,8 @@
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
  * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
- * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02).
+ * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02,
+ * `kernel:captures`, `kernel:replay` and `kernel:triplets` by M02-T08).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -28,6 +29,8 @@ import { runBench } from './bench/harness.ts';
 import { runGenTables } from './det-math/gen-tables.ts';
 import { runGenWmm } from './geo-data/gen-wmm.ts';
 import { runKernelsBuild } from './kernels/build.ts';
+import { runKernelCaptures, runKernelReplay } from './kernels/captures.ts';
+import { runTripletCheck } from './kernels/triplet-check.ts';
 import { runGenLayout } from './layout/gen-layout.ts';
 import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
@@ -137,6 +140,18 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   'layout:gen': {
     help: 'writes the shared memory layout for TypeScript and Rust and its format page [--check]',
     run: (args) => Promise.resolve(runGenLayout(root, args)),
+  },
+  'kernel:captures': {
+    help: 'writes the sample captures in crates/kernels-check/vectors/captures/, after a change of the memory layout or the ABI',
+    run: () => Promise.resolve(runKernelCaptures(root)),
+  },
+  'kernel:replay': {
+    help: 'makes the kernel call of a capture again with both kernel sets <file.kcap>',
+    run: (args) => runKernelReplay(root, args),
+  },
+  'kernel:triplets': {
+    help: 'a kernel that this branch changes is changed in Rust, in TypeScript and in its vectors',
+    run: () => Promise.resolve(runTripletCheck(root)),
   },
   offline: {
     help: 'the release application makes no request: a control, a session under the network log that opens a terrain pack, plays the camera path and rests 60 s, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns] [--pack <folder>]; --static: the source that ships, its dependency tree and the packaging settings',

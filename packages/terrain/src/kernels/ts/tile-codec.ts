@@ -72,5 +72,5 @@ export function filterTileTs(cells: TileCells, predictor: number, cols: number):
 
 /** Whether `codec` is one that a tile with cells of `cellBytes` may have. */
 export const isCodecOf = (codec: number, cellBytes: number): boolean =>
-  codec >> 4 <= COMPRESSOR.deflate &&
+  codec >>> 4 <= COMPRESSOR.deflate &&
   (codec & 15) <= (cellBytes === 2 ? PREDICTOR.gradientSplit : PREDICTOR.gradient);

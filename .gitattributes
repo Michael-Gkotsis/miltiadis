@@ -17,6 +17,8 @@
 *.bin binary
 *.vec binary
 *.pmtiles binary
+*.tgs binary
+*.kcap binary
 *.zip binary
 *.gz binary
 *.xz binary

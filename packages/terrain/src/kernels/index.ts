@@ -16,7 +16,14 @@
 export type { KernelExports } from './abi.generated.ts';
 export { ABI_VERSION, STATUS } from './abi.generated.ts';
 export type { ResponseLike, WasmMemory, WasmModule } from './wasm-types.ts';
-export type { KernelAttachError, KernelInstance } from './load.ts';
+export type { KernelAttachError, KernelInstance, WorkerBlock } from './load.ts';
+export type { AttachOptions, KernelFault, WorkerKernels } from './fallback.ts';
+export { attachKernels } from './fallback.ts';
+export type { KernelName, KernelSet } from './kernel-set.ts';
+export { KERNELS, wasmKernelSet } from './kernel-set.ts';
+export { tsKernelSet } from './ts/kernel-set.ts';
+export type { CapturedRegion, KernelCapture, ReplayResult } from './capture.ts';
+export { captureCall, captureEnd, readCapture, replayCapture, writeCapture } from './capture.ts';
 export { compileKernels, defaultStackPointer, instantiateKernels } from './load.ts';
 export type { SelfTestResult, StackStressJob, StackStressResult } from './self-test.ts';
 export {
@@ -44,6 +51,7 @@ export type { HeapLease, WorkHeap } from '../memory/work-heap.ts';
 export { createWorkHeap } from '../memory/work-heap.ts';
 export type { LedgerEntry, MemoryLedger } from '../memory/ledger.ts';
 export { createMemoryLedger } from '../memory/ledger.ts';
+export { tileCases } from './self-test-tiles.ts';
 export type { TileCells } from './ts/predictor.ts';
 export { crc32Ts } from './ts/crc32.ts';
 export { COMPRESSOR, decodeTileTs, filterTileTs, PREDICTOR } from './ts/tile-codec.ts';

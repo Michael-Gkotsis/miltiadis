@@ -29,7 +29,7 @@ pub const REGION_SIM_BYTES: u32 = 0x400000;
 pub const HEADER: u32 = 0x100000;
 /// Offset of 32 x i32. One counter per stream of jobs; a job with an older epoch is cancelled.
 pub const CANCEL_EPOCHS: u32 = 0x100040;
-/// Offset of 4 x i32. Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused.
+/// Offset of 4 x i32. Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; kernel calls that trapped.
 pub const POOL_CONTROL: u32 = 0x1000c0;
 /// Offset of 64 x JobSlot. The job board.
 pub const JOB_SLOTS: u32 = 0x101000;

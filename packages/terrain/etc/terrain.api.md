@@ -291,7 +291,7 @@ export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): Gr
 export declare const halfOffset: (tables: SharedTables, half: number) => number;
 export declare const heightCmOf: (metres: number) => number;
 export declare function heightTile(heights: Int32Array): ChildTile;
-export declare function openTileCache(kernels: KernelInstance, grid: OpenGrid, bytes: ByteSource): TileCache;
+export declare function openTileCache(kernels: WorkerKernels, grid: OpenGrid, bytes: ByteSource): TileCache;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
 export declare function pinResident(tables: SharedTables, page: number): number;
@@ -316,10 +316,19 @@ export declare function unpin(tables: SharedTables, word: number): void;
 
 ```ts
 export declare const ABI_VERSION = 2;
+export interface AttachOptions {
+    readonly module?: WasmModule;
+    readonly onFault?: (fault: KernelFault) => void;
+    readonly captures?: boolean;
+    readonly moduleSha256?: Uint8Array;
+}
 export declare const COMPRESSOR: {
     readonly stored: 0;
     readonly deflate: 1;
 };
+export interface CapturedRegion extends Region {
+    readonly data: Uint8Array;
+}
 export interface ChildTile {
     readonly cells: TileCells;
     readonly base: number;
@@ -329,6 +338,12 @@ export interface HeapLease {
     readonly offset: number;
     readonly bytes: number;
 }
+export declare const KERNELS: {
+    readonly tileDecode: 'tk_tile_decode';
+    readonly tileFilter: 'tk_tile_filter';
+    readonly pyramidReduce: 'tk_pyramid_reduce';
+    readonly tileUpsample: 'tk_tile_upsample';
+};
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
     readonly field: 'magic' | 'layoutVersion' | 'layoutHash' | 'abiVersion';
@@ -339,6 +354,13 @@ export type KernelAttachError = {
 } | {
     readonly code: 'kernel.attach.instantiate';
 };
+export interface KernelCapture {
+    readonly kernel: KernelName;
+    readonly moduleSha256: Uint8Array;
+    readonly params: number;
+    readonly inputs: readonly CapturedRegion[];
+    readonly outputs: readonly CapturedRegion[];
+}
 export interface KernelExports {
     abi_version(): number;
     layout_hash(): number;
@@ -357,13 +379,26 @@ export interface KernelExports {
         readonly value: number;
     };
 }
-export interface KernelInstance {
-    readonly workerIndex: number;
-    readonly ctx: number;
+export type KernelFault = {
+    readonly code: 'kernel.attach';
+    readonly error: KernelAttachError;
+} | {
+    readonly code: 'kernel.selftest';
+    readonly step: SelfTestResult['failedStep'];
+} | {
+    readonly code: 'kernel.trap';
+    readonly kernel: KernelName;
+    readonly isSwitched: boolean;
+    readonly capture: KernelCapture | undefined;
+};
+export interface KernelInstance extends WorkerBlock {
     readonly exports: KernelExports;
-    readonly counters: Uint32Array;
-    readonly memory: WasmMemory;
 }
+export type KernelName = keyof typeof KERNELS;
+export type KernelSet = Readonly<Record<KernelName, (ctx: number, params: number) => number>> & {
+    readonly id: 'wasm' | 'ts';
+    readonly abiVersion: number;
+};
 export interface LedgerEntry {
     readonly id: string;
     readonly usedBytes: number;
@@ -403,6 +438,10 @@ export interface ReducedTile {
     readonly maxQ: number;
     readonly valid: number;
 }
+export interface ReplayResult {
+    readonly status: number;
+    readonly isEqual: boolean;
+}
 export interface ResponseLike {
     arrayBuffer(): Promise<ArrayBuffer>;
 }
@@ -416,7 +455,7 @@ export declare const STATUS: {
 };
 export interface SelfTestResult {
     readonly ok: boolean;
-    readonly failedStep: 'checksum' | 'sha256' | 'stack' | 'canary' | null;
+    readonly failedStep: 'checksum' | 'sha256' | 'tiles' | 'stack' | 'canary' | null;
     readonly ms: number;
 }
 export interface StackStressJob {
@@ -455,7 +494,19 @@ export interface WorkHeap {
         readonly totalBytes: number;
     };
 }
+export interface WorkerBlock {
+    readonly workerIndex: number;
+    readonly ctx: number;
+    readonly counters: Uint32Array;
+    readonly memory: WasmMemory;
+}
+export interface WorkerKernels extends WorkerBlock {
+    readonly set: KernelSet;
+}
+export declare function attachKernels(memory: WasmMemory, options?: AttachOptions): Result<WorkerKernels, KernelAttachError>;
 export declare function canaryIntact(k: KernelInstance): boolean;
+export declare function captureCall(memory: WasmMemory, kernel: KernelName, params: number, status: number, moduleSha256?: Uint8Array): KernelCapture;
+export declare const captureEnd: ({ inputs, outputs }: KernelCapture) => number;
 export declare function checksumU16Ts(words: Uint16Array): number;
 export declare function compileKernels(source: ResponseLike | Promise<ResponseLike> | Uint8Array): Promise<WasmModule>;
 export declare function crc32Ts(bytes: Uint8Array): number;
@@ -471,14 +522,23 @@ export declare function filterTileTs(cells: TileCells, predictor: number, cols: 
 export declare const headerWord: (memory: WasmMemory, field: number) => number;
 export declare function instantiateKernels(module: WasmModule, memory: WasmMemory): Result<KernelInstance, KernelAttachError>;
 export declare function memoryClassFor(facts: MemoryFacts): MemoryClass;
+export declare function readCapture(bytes: Uint8Array): Result<KernelCapture, {
+    readonly code: 'kernel.capture';
+    readonly reason: string;
+}>;
 export declare function reduceTilesTs(children: readonly (ChildTile | null)[], cols: number, rule: number, out: TileCells): ReducedTile;
+export declare function replayCapture(capture: KernelCapture, memory: WasmMemory, set: KernelSet, ctx: number): ReplayResult;
 export declare function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResult;
 export declare const scratchOffset: (index: number) => number;
 export declare function stressStack(k: KernelInstance, job: StackStressJob): StackStressResult;
+export declare function tileCases(set: KernelSet, worker: WorkerBlock): string[];
+export declare function tsKernelSet(memory: WasmMemory): KernelSet;
 export declare const u16At: (memory: WasmMemory, offset: number, count: number) => Uint16Array;
 export declare const u32At: (memory: WasmMemory, offset: number, count: number) => Uint32Array;
 export declare const u8At: (memory: WasmMemory, offset: number, count: number) => Uint8Array;
 export declare function upsampleTileTs(sources: readonly UpsampleSource[], at: UpsamplePlace, out: TileCells): ReducedTile;
+export declare function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): KernelSet;
+export declare function writeCapture(capture: KernelCapture): Uint8Array;
 ```
 
 ## `@miltiadis/terrain/testing`

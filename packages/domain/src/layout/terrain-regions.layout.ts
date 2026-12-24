@@ -90,7 +90,7 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
       of: 'i32',
       count: 4,
       writer: 'The scheduler; word 2 by workers, atomically',
-      doc: 'Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused.',
+      doc: 'Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; kernel calls that trapped.',
     },
     {
       name: 'jobSlots',

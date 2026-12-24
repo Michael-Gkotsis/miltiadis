@@ -4,6 +4,38 @@
   "schemaVersion": 1,
   "fixtures": [
     {
+      "path": "crates/kernels-check/vectors/captures/tk_pyramid_reduce.kcap",
+      "bytes": 1276,
+      "sha256": "26b0c2ab1a4dc0de8403ffef1dd8a5feaa819f7ed43c57c14385be947c505195",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_tile_decode.kcap",
+      "bytes": 883,
+      "sha256": "3e2569cc5315788b9ef00c6768b3457972a0f26d2535c80105aceaaa9c200678",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_tile_filter.kcap",
+      "bytes": 1212,
+      "sha256": "cc1f9f281c2c191cc85fa3d0309aab47284baa02d1fee0916940e92b67e745f2",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_tile_upsample.kcap",
+      "bytes": 1296,
+      "sha256": "d0274a3032221b6e1631e712abd582dd90a087486f112e1db82ed47bdd9107d2",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "crates/kernels-check/vectors/pyramid.json",
       "bytes": 16534,
       "sha256": "d91afdac8395ab1a67aed61ad6a38c64824b4bc06817f6a6dc84ac7eaea9d5e2",

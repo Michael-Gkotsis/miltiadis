@@ -30,7 +30,7 @@ export const PARTS = {
   header: { offset: 0x100000, count: 1 },
   /** i32: One counter per stream of jobs; a job with an older epoch is cancelled. */
   cancelEpochs: { offset: 0x100040, count: 32 },
-  /** i32: Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused. */
+  /** i32: Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; kernel calls that trapped. */
   poolControl: { offset: 0x1000c0, count: 4 },
   /** JobSlot: The job board. */
   jobSlots: { offset: 0x101000, count: 64 },

@@ -29,7 +29,7 @@ The tile pool starts where the fixed part ends and the work heap where the pool 
 |---|---|---|---|---|
 | `0x100000` | `header` | Header x 1 | The creator, once; `attachCount`, `poolLock` and `wakeSeq` by workers, atomically | Identity and sizes of this memory. |
 | `0x100040` | `cancelEpochs` | i32 x 32 | A submitter, atomically | One counter per stream of jobs; a job with an older epoch is cancelled. |
-| `0x1000c0` | `poolControl` | i32 x 4 | The scheduler; word 2 by workers, atomically | Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused. |
+| `0x1000c0` | `poolControl` | i32 x 4 | The scheduler; word 2 by workers, atomically | Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; kernel calls that trapped. |
 | `0x101000` | `jobSlots` | JobSlot x 64 | The scheduler while filling; then workers, atomically | The job board. |
 | `0x105000` | `heapExtents` | HeapExtent x 256 | The thread of the scheduler alone | The used extents of the work heap in ascending order; the first with `pages` 0 ends the list. |
 | `0x180000` | `jobParams` | u8 x 524,288 | The scheduler while filling the slot | The parameters of job slot i, 8 KiB each. |

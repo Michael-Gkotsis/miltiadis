@@ -1,0 +1,138 @@
+import {
+  COUNTERS,
+  FIXED_BYTES,
+  PYRAMID_PARAMS,
+  SIZES,
+  TILE_CODEC_PARAMS,
+  UPSAMPLE_PARAMS,
+  WORKER_CONTEXT,
+} from '@miltiadis/domain/layout';
+import { seededInts } from '@miltiadis/domain/testing';
+import { expect, test } from 'vitest';
+import { createSmallestMemory } from '../memory/create-memory.ts';
+import { scratchOffset, u32At, u8At, writeRecord } from '../memory/views.ts';
+import { builtKernels } from '../testing/index.ts';
+import { STATUS } from './abi.generated.ts';
+import { wasmKernelSet, type KernelName } from './kernel-set.ts';
+import { claimWorkerBlock, instantiateKernels } from './load.ts';
+import { PARAMS_BYTES } from './regions.ts';
+import { tsKernelSet } from './ts/kernel-set.ts';
+
+const NAMES = ['tileDecode', 'tileFilter', 'pyramidReduce', 'tileUpsample'] as const;
+/** Bytes of the pool in which all tiles of the test lie. */
+const ARENA = 16 * 1024;
+
+test(
+  'on 2,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
+  { tags: ['determinism', 'slow'] },
+  async () => {
+    const [left, right] = [createSmallestMemory(), createSmallestMemory()];
+    const module = instantiateKernels(await builtKernels(), left);
+    const block = claimWorkerBlock(right);
+    if (!module.ok || !block.ok) throw new Error('attach');
+    const { ctx } = module.value;
+    const sets = [wasmKernelSet(module.value), tsKernelSet(right)] as const;
+    const ints = seededInts(0x7365_7473);
+    const params = scratchOffset(0);
+    const slot = (n: number): number => FIXED_BYTES + n * 2048;
+
+    /** A sound record for a kernel; then every other time one or two of its words are spoiled. */
+    const recordOf = (name: KernelName): Uint32Array => {
+      const cellBytes = 1 + ints.below(2);
+      const cols = 2 * (1 + ints.below(8));
+      const bytes = cols * cols * cellBytes;
+      const base = (): number => (cellBytes === 2 ? ints.below(9000) - 1000 : ints.below(256));
+      const source = (): number => (ints.below(5) === 0 ? 0 : slot(ints.below(4)));
+      if (name === 'tileDecode' || name === 'tileFilter') {
+        const at = {
+          src: slot(0),
+          srcBytes: bytes,
+          dst: slot(5),
+          dstBytes: bytes,
+          staging: slot(6),
+        };
+        const codec = ints.below(cellBytes + 1);
+        writeRecord(left, params, TILE_CODEC_PARAMS, { ...at, cols, cellBytes, codec });
+      } else if (name === 'pyramidReduce') {
+        const rule = cellBytes === 1 ? 1 : ints.below(2);
+        const four = { swSrc: source(), seSrc: source(), nwSrc: source(), neSrc: source() };
+        const bases = { swBase: base(), seBase: base(), nwShift: ints.below(5), neBase: base() };
+        const to = { dst: slot(5), result: slot(6) };
+        writeRecord(left, params, PYRAMID_PARAMS, {
+          ...to,
+          cols,
+          cellBytes,
+          rule,
+          ...four,
+          ...bases,
+        });
+      } else {
+        const place = {
+          steps: 1 + ints.below(3),
+          col0: ints.below(cols),
+          row0: ints.below(cols),
+          lastCol: ints.below(2 * cols),
+          lastRow: ints.below(2 * cols),
+        };
+        const four = { swSrc: source(), seSrc: source(), nwSrc: source(), neShift: 255 };
+        const bases = { swBase: base(), seBase: base(), nwBase: base() };
+        const to = { dst: slot(5), result: slot(6), cols, cellBytes };
+        writeRecord(left, params, UPSAMPLE_PARAMS, { ...to, ...place, ...four, ...bases });
+      }
+      const words = u32At(left, params, PARAMS_BYTES[name] / 4);
+      for (let i = ints.below(3); i > 0 && ints.below(2) === 0; i -= 1) {
+        const strange = [
+          0,
+          1,
+          3,
+          255,
+          slot(0) + 1,
+          slot(5) + 2,
+          slot(6),
+          0xffff_fff0,
+          SIZES.poolBlockBytes + 2,
+          0xffff_ffff,
+          params,
+        ];
+        words[ints.below(words.length)] = strange[ints.below(strange.length)] ?? 0;
+      }
+      return words;
+    };
+
+    const seen = new Map<string, number>();
+    for (let run = 0; run < 2000; run += 1) {
+      const name = NAMES[run % NAMES.length] ?? 'tileDecode';
+      const arena = u8At(left, FIXED_BYTES, ARENA);
+      if (run % 40 === 0) for (let i = 0; i < ARENA; i += 1) arena[i] = ints.below(256);
+      recordOf(name);
+      u8At(right, params, 1024).set(u8At(left, params, 1024));
+      u8At(right, FIXED_BYTES, ARENA).set(arena);
+      const [wasm, ts] = [sets[0][name](ctx, params), sets[1][name](ctx, params)];
+      const record = [...u32At(left, params, PARAMS_BYTES[name] / 4)].join();
+      // Which of several faults is named first is not part of the bargain; damaged data is told apart.
+      const kind = (status: number): string =>
+        status === STATUS.ok ? 'done' : status === STATUS.corrupt ? 'corrupt' : 'refused';
+      expect(kind(ts), `${name} ${record}: ${String(ts)}, ${String(wasm)}`).toBe(kind(wasm));
+      seen.set(`${name} ${String(wasm)}`, (seen.get(`${name} ${String(wasm)}`) ?? 0) + 1);
+      if (wasm === STATUS.ok) {
+        // The kernel's staging, which follows the tile, is its own affair.
+        const end = name === 'tileDecode' ? slot(6) - FIXED_BYTES : ARENA;
+        const [mine, its] = [right, left].map((memory) => u32At(memory, FIXED_BYTES, end / 4));
+        let same = true;
+        for (let i = 0; i < end / 4; i += 1) same &&= mine?.[i] === its?.[i];
+        expect(same, `${name} ${record}`).toBe(true);
+      }
+      const counters = [left, right].map((memory) =>
+        u32At(memory, ctx + WORKER_CONTEXT.counters, 48).join(),
+      );
+      expect(counters[1]).toBe(counters[0]);
+    }
+    // Each kernel worked often and was refused often, for more than one reason.
+    for (const name of NAMES) {
+      const statuses = [...seen.keys()].filter((key) => key.startsWith(name));
+      expect(seen.get(`${name} 0`), name).toBeGreaterThan(150);
+      expect(statuses.length, name).toBeGreaterThan(3);
+    }
+    expect(module.value.counters[COUNTERS.pyramidCells]).toBeGreaterThan(0);
+  },
+);

@@ -6,7 +6,7 @@
  * Owns: `runSelfTest`, which checks known answers of the attached instance on this thread's own
  * block; the test inputs `fillTestWords` and `fillShaPattern`; `stressStack`, many rounds of the stack probe with the canary read after each (WASM-13); and
  * `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
- * Does not own: the attach (`load.ts`); the SHA-256 padding (`createSha256` in `domain`); what the
+ * Does not own: the attach (`load.ts`); the cases of the tile kernels (`self-test-tiles.ts`); the SHA-256 padding (`createSha256` in `domain`); what the
  * caller does on a failure (log `kernel.selftest` and use the TypeScript implementations).
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  *
@@ -20,7 +20,9 @@ import { InvariantError, createSha256, imul, toHex, type CompressFn } from '@mil
 import { COUNTERS, SIZES, WORKER_CONTEXT } from '@miltiadis/domain/layout';
 import { canaryOffset, scratchOffset, stackTop, u16At, u32At, u8At } from '../memory/views.ts';
 import { STATUS } from './abi.generated.ts';
+import { wasmKernelSet } from './kernel-set.ts';
 import type { KernelInstance } from './load.ts';
+import { tilesPass } from './self-test-tiles.ts';
 
 /** The checksum of no words, the FNV offset basis. */
 const CHECKSUM_SEED = 0x811c9dc5;
@@ -74,7 +76,7 @@ export interface SelfTestResult {
   /** Whether every step passed. */
   readonly ok: boolean;
   /** The first step that failed, or null. */
-  readonly failedStep: 'checksum' | 'sha256' | 'stack' | 'canary' | null;
+  readonly failedStep: 'checksum' | 'sha256' | 'tiles' | 'stack' | 'canary' | null;
   /** Milliseconds the test took by the caller's clock; 0 when no clock was given. */
   readonly ms: number;
 }
@@ -129,7 +131,7 @@ function passes(step: () => boolean): boolean {
 
 /**
  * Runs the self-test of plan 4.4 step 5 on an attached instance: the checksum of the first 4,096
- * test words, the SHA-256 of the 65,536-byte pattern (and 1,025 blocks on counter 0), the stack
+ * test words, the SHA-256 of the 65,536-byte pattern (and 1,025 blocks on counter 0), the tile kernels, the stack
  * probe at depth 24 on the private stack, and the canary.
  *
  * @param k - The instance this thread attached.
@@ -162,6 +164,8 @@ export function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResu
     return digest === EXPECTED.patternSha256 && blocks === EXPECTED.patternBlocks;
   });
   if (!sha) return finish('sha256');
+
+  if (!passes(() => tilesPass(wasmKernelSet(k), k))) return finish('tiles');
 
   const stack = passes(
     () =>

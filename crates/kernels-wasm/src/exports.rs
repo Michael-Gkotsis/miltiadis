@@ -146,6 +146,13 @@ pub extern "C" fn tk_stack_probe(ctx: u32, depth: u32, seed: u32) -> u32 {
 /// The shift that says a source tile has no value.
 const NO_VALUE_SHIFT: u32 = 255;
 
+/// Whether a square tile fits a slot. The width is looked at first, because the square of any `u32` times
+/// two leaves `u64`.
+fn fits_slot(cols: u32, cell_bytes: u32) -> bool {
+    cols <= MAX_TILE_BYTES
+        && u64::from(cols) * u64::from(cols) * u64::from(cell_bytes) <= MAX_TILE_BYTES.into()
+}
+
 /// Refuses ranges, each an offset and a length, of which two share a byte.
 fn apart(ranges: &[(u32, u32)]) -> Result<(), Status> {
     for (i, &(a, a_len)) in ranges.iter().enumerate() {
@@ -329,7 +336,7 @@ fn reduce_tile(ctx: Ctx, params: u32) -> Result<u32, Status> {
     if !matches!(p.cell_bytes, 1 | 2) || !is_rule || p.cols == 0 || !p.cols.is_multiple_of(2) {
         return Err(Status::BadParams);
     }
-    if u64::from(p.cols) * u64::from(p.cols) * u64::from(p.cell_bytes) > MAX_TILE_BYTES.into() {
+    if !fits_slot(p.cols, p.cell_bytes) {
         return Err(Status::CountAboveLimit);
     }
     let cells = p.cols * p.cols;
@@ -423,7 +430,7 @@ fn upsample_tile(ctx: Ctx, params: u32) -> Result<(), Status> {
     if !matches!(p.cell_bytes, 1 | 2) || p.cols == 0 || !(1..=upsample::MAX_STEPS).contains(&p.steps) {
         return Err(Status::BadParams);
     }
-    if u64::from(p.cols) * u64::from(p.cols) * u64::from(p.cell_bytes) > MAX_TILE_BYTES.into() {
+    if !fits_slot(p.cols, p.cell_bytes) {
         return Err(Status::CountAboveLimit);
     }
     let cells = p.cols * p.cols;

@@ -3,7 +3,7 @@
  * memory (M0 plan 4.4 steps 1 to 4; M2 plan 3.5).
  *
  * @remarks
- * Owns: `compileKernels`, `instantiateKernels`, `defaultStackPointer`, the attach checks (heap base, header against the
+ * Owns: `compileKernels`, `instantiateKernels`, `claimWorkerBlock`, `defaultStackPointer`, the attach checks (heap base, header against the
  * generated ABI and the module's own answers), the slot claim with `Atomics.add`, the private stack
  * (WASM-13), the context block and the canary.
  * Does not own: the self-test (step 5, `self-test.ts`); the addresses
@@ -53,14 +53,12 @@ export type KernelAttachError =
   | { readonly code: 'kernel.attach.heap-base' }
   | { readonly code: 'kernel.attach.instantiate' };
 
-/** One thread's attached kernel instance. */
-export interface KernelInstance {
+/** The block of the shared memory that one thread owns. */
+export interface WorkerBlock {
   /** The block this thread owns, 0 to 7. */
   readonly workerIndex: number;
   /** Byte offset of the context block; the first argument of every kernel call. */
   readonly ctx: number;
-  /** The module's exports, typed from `abi.json`. Results are `u32`: read them with `>>> 0`. */
-  readonly exports: KernelExports;
   /** The 48 counter slots of the context block (a view into the shared memory). */
   readonly counters: Uint32Array;
   /**
@@ -68,6 +66,12 @@ export interface KernelInstance {
    * into this thread's scratch arena through it.
    */
   readonly memory: WasmMemory;
+}
+
+/** One thread's attached kernel instance. */
+export interface KernelInstance extends WorkerBlock {
+  /** The module's exports, typed from `abi.json`. Results are `u32`: read them with `>>> 0`. */
+  readonly exports: KernelExports;
 }
 
 /**
@@ -94,6 +98,40 @@ function hasKernelExports(exports: Readonly<Record<string, unknown>>): boolean {
       ? typeof value === 'object' && value !== null && 'value' in value
       : typeof value === 'function';
   });
+}
+
+const mismatch = (
+  field: Extract<KernelAttachError, { field: string }>['field'],
+): Result<never, KernelAttachError> => err({ code: 'kernel.attach.layout-mismatch', field });
+
+/** Checks that the header was written for this layout and this ABI (plan 4.4 step 2). */
+function checkHeader(memory: WasmMemory): Result<void, KernelAttachError> {
+  if (headerWord(memory, HEADER.magic) !== LAYOUT_MAGIC) return mismatch('magic');
+  if (headerWord(memory, HEADER.layoutVersion) !== LAYOUT_VERSION) return mismatch('layoutVersion');
+  if (headerWord(memory, HEADER.layoutHash) !== LAYOUT_HASH) return mismatch('layoutHash');
+  if (headerWord(memory, HEADER.abiVersion) !== ABI_VERSION) return mismatch('abiVersion');
+  return ok(undefined);
+}
+
+/**
+ * Claims a block for the calling thread and writes its context and canary (plan 4.4 steps 2 to 4 without a
+ * module): all that the TypeScript kernels need. A claimed block stays claimed.
+ */
+export function claimWorkerBlock(memory: WasmMemory): Result<WorkerBlock, KernelAttachError> {
+  const header = checkHeader(memory);
+  if (!header.ok) return header;
+  // THREAD: the old value of the atomic add is this thread's index alone.
+  const attachCount = i32At(memory, PARTS.header.offset + HEADER.attachCount, 1);
+  const workerIndex = Atomics.add(attachCount, 0, 1);
+  if (workerIndex >= SIZES.workerCapacity) return err({ code: 'kernel.attach.no-slot' });
+  const ctx = contextOffset(workerIndex);
+  const context = u32At(memory, ctx, WORKER_CONTEXT.BYTES / 4).fill(0);
+  context[WORKER_CONTEXT.scratchBase / 4] = scratchOffset(workerIndex);
+  context[WORKER_CONTEXT.scratchBytes / 4] = SIZES.scratchBytes;
+  context[WORKER_CONTEXT.workerIndex / 4] = workerIndex;
+  u8At(memory, canaryOffset(workerIndex), SIZES.canaryBytes).fill(SIZES.canaryByte);
+  const counters = u32At(memory, ctx + WORKER_CONTEXT.counters, COUNTER_SLOTS);
+  return ok({ workerIndex, ctx, counters, memory });
 }
 
 /**
@@ -128,35 +166,16 @@ export function instantiateKernels(
   }
 
   // Step 2: the header was written for this layout and this ABI, and so was the module.
-  const mismatch = (
-    field: Extract<KernelAttachError, { field: string }>['field'],
-  ): Result<never, KernelAttachError> => err({ code: 'kernel.attach.layout-mismatch', field });
-  if (headerWord(memory, HEADER.magic) !== LAYOUT_MAGIC) return mismatch('magic');
-  if (headerWord(memory, HEADER.layoutVersion) !== LAYOUT_VERSION) return mismatch('layoutVersion');
-  const moduleHash = exports.layout_hash() >>> 0;
-  const moduleAbi = exports.abi_version() >>> 0;
-  if (headerWord(memory, HEADER.layoutHash) !== LAYOUT_HASH || moduleHash !== LAYOUT_HASH) {
-    return mismatch('layoutHash');
-  }
-  if (headerWord(memory, HEADER.abiVersion) !== ABI_VERSION || moduleAbi !== ABI_VERSION) {
-    return mismatch('abiVersion');
-  }
+  const header = checkHeader(memory);
+  if (!header.ok) return header;
+  if (exports.layout_hash() >>> 0 !== LAYOUT_HASH) return mismatch('layoutHash');
+  if (exports.abi_version() >>> 0 !== ABI_VERSION) return mismatch('abiVersion');
 
-  // Step 3: claim a block. THREAD: the old value of the atomic add is this thread's index alone.
-  const attachCount = i32At(memory, PARTS.header.offset + HEADER.attachCount, 1);
-  const index = Atomics.add(attachCount, 0, 1);
-  if (index >= SIZES.workerCapacity) return err({ code: 'kernel.attach.no-slot' });
-
-  // Step 4: the private stack, the context block and the canary.
-  exports.__stack_pointer.value = stackTop(index);
-  const ctx = contextOffset(index);
-  const context = u32At(memory, ctx, WORKER_CONTEXT.BYTES / 4).fill(0);
-  context[WORKER_CONTEXT.scratchBase / 4] = scratchOffset(index);
-  context[WORKER_CONTEXT.scratchBytes / 4] = SIZES.scratchBytes;
-  context[WORKER_CONTEXT.workerIndex / 4] = index;
-  u8At(memory, canaryOffset(index), SIZES.canaryBytes).fill(SIZES.canaryByte);
-  const counters = u32At(memory, ctx + WORKER_CONTEXT.counters, COUNTER_SLOTS);
-  return ok({ workerIndex: index, ctx, exports, counters, memory });
+  // Steps 3 and 4: a block, and the private stack in it.
+  const block = claimWorkerBlock(memory);
+  if (!block.ok) return block;
+  exports.__stack_pointer.value = stackTop(block.value.workerIndex);
+  return ok({ ...block.value, exports });
 }
 
 /**

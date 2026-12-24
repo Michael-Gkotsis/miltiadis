@@ -11,7 +11,7 @@ import { expect, test } from 'vitest';
 import { TILE_FLAG, tileKey } from '../gridstore/format.ts';
 import { parseGridHeader, parseGridIndex } from '../gridstore/reader.ts';
 import { createGridWriter } from '../gridstore/writer.ts';
-import { instantiateKernels } from '../kernels/load.ts';
+import { attachKernels } from '../kernels/fallback.ts';
 import type { TileCells } from '../kernels/ts/predictor.ts';
 import { createSmallestMemory } from '../memory/create-memory.ts';
 import { u16At, u8At } from '../memory/views.ts';
@@ -92,7 +92,7 @@ const CANOPY = fileOf('canopy', [
 
 /** A worker on a memory of 8 blocks with the three files open; `damaged` spoils a byte of the pack. */
 async function opened(damaged?: number) {
-  const attached = instantiateKernels(await builtKernels(), createSmallestMemory());
+  const attached = attachKernels(createSmallestMemory(), { module: await builtKernels() });
   if (!attached.ok) throw new Error(attached.error.code);
   const files: Record<string, Uint8Array> = {
     pack: PACK.bytes,
