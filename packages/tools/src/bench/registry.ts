@@ -19,6 +19,7 @@ import { hashCases } from './cases/hash.bench.ts';
 import { counterCases } from './cases/kernel-counters.bench.ts';
 import { launchCase } from './cases/launch.bench.ts';
 import { geoCases } from './cases/geo.bench.ts';
+import { cacheCases } from './cases/cache.bench.ts';
 import { appCounterCase, dragCase, packOpenCase, panZoomCase } from './cases/m1-app.bench.ts';
 import { framesCase, ipcCase } from './cases/pages.bench.ts';
 import { probeCase } from './cases/probe.bench.ts';
@@ -105,6 +106,7 @@ export function allCases(): readonly AnyCase[] {
     ...hashCases,
     ...geoCases,
     ...tileCases,
+    ...cacheCases,
     attachCase,
     launchCase,
     ipcCase,

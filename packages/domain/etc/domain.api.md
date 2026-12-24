@@ -1551,7 +1551,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 3174831766;
+export declare const LAYOUT_HASH = 2210784969;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export interface LayoutSpec {
@@ -1737,6 +1737,31 @@ export declare const TILE_CODEC_PARAMS: {
     readonly codec: 28;
     readonly checkCrc: 32;
     readonly crc: 36;
+};
+export declare const UPSAMPLE_PARAMS: {
+    readonly BYTES: 88;
+    readonly dst: 0;
+    readonly result: 4;
+    readonly cols: 8;
+    readonly cellBytes: 12;
+    readonly steps: 16;
+    readonly col0: 20;
+    readonly row0: 24;
+    readonly lastCol: 28;
+    readonly lastRow: 32;
+    readonly swSrc: 36;
+    readonly swBase: 40;
+    readonly swShift: 44;
+    readonly seSrc: 48;
+    readonly seBase: 52;
+    readonly seShift: 56;
+    readonly nwSrc: 60;
+    readonly nwBase: 64;
+    readonly nwShift: 68;
+    readonly neSrc: 72;
+    readonly neBase: 76;
+    readonly neShift: 80;
+    readonly reserved: 84;
 };
 export declare const WORKER_CONTEXT: {
     readonly BYTES: 4096;

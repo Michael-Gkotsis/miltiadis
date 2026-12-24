@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0xbd3c1696`; a module or a memory with another is refused at attach |
+| Hash | `0x83c5e6c9`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -182,6 +182,35 @@ What the index entry of a tile made by the pyramid kernel says.
 | 8 | u32 | `minQ` | Smallest value; the no-data code when no cell has one |
 | 12 | u32 | `maxQ` | Largest value; the no-data code when no cell has one |
 | 16 | u32 | `valid` | Cells that have a value |
+
+### UpsampleParams, 88 bytes
+
+Parameters of the making of one tile from the coarser tiles under it.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `dst` | Offset of the new tile |
+| 4 | u32 | `result` | Offset of the `PyramidResult` to write |
+| 8 | u32 | `cols` | Cells of a row; every tile is square |
+| 12 | u32 | `cellBytes` | 2 for heights, 1 for values taken as they are |
+| 16 | u32 | `steps` | Levels between the new tile and its sources, 1 to 8 |
+| 20 | u32 | `col0` | Fine cells from the west edge of the first source |
+| 24 | u32 | `row0` | Fine cells from its south edge |
+| 28 | u32 | `lastCol` | Last coarse column inside the frame |
+| 32 | u32 | `lastRow` | Last coarse row inside the frame |
+| 36 | u32 | `swSrc` | Offset of a source tile; 0 without cells |
+| 40 | i32 | `swBase` | Its base; without cells, the one height |
+| 44 | u32 | `swShift` | Its shift; 255 when it has no value at all |
+| 48 | u32 | `seSrc` | Offset of a source tile; 0 without cells |
+| 52 | i32 | `seBase` | Its base; without cells, the one height |
+| 56 | u32 | `seShift` | Its shift; 255 when it has no value at all |
+| 60 | u32 | `nwSrc` | Offset of a source tile; 0 without cells |
+| 64 | i32 | `nwBase` | Its base; without cells, the one height |
+| 68 | u32 | `nwShift` | Its shift; 255 when it has no value at all |
+| 72 | u32 | `neSrc` | Offset of a source tile; 0 without cells |
+| 76 | i32 | `neBase` | Its base; without cells, the one height |
+| 80 | u32 | `neShift` | Its shift; 255 when it has no value at all |
+| 84 | u32 | `reserved` | Zero |
 
 ## Numbers
 

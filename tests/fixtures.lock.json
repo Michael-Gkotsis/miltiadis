@@ -28,6 +28,14 @@
       "tier": "local"
     },
     {
+      "path": "crates/kernels-check/vectors/upsample.json",
+      "bytes": 14742,
+      "sha256": "d32489efc63832ed039afc23a1c3105f911a1b43cdfef31ecd7435c648d3f88a",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.landmarks.json",
       "bytes": 1103,
       "sha256": "585f48dbf76b064d6807462f47f89746cc5806b069c9b6be4cc0ff7f1e1d76bc",

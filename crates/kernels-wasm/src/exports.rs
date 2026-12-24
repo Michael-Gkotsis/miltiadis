@@ -14,7 +14,8 @@
 
 use crate::mem::{self, Ctx, Status};
 use crate::selftest;
-use tk_core::layout_gen::{self, PyramidParams, PyramidResult, TileCodecParams};
+use tk_core::layout_gen::{self, PyramidParams, PyramidResult, TileCodecParams, UpsampleParams};
+use tk_core::upsample::{self, Source};
 use tk_core::{crc32, inflate, predictor, pyramid};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
@@ -141,6 +142,9 @@ pub extern "C" fn tk_stack_probe(ctx: u32, depth: u32, seed: u32) -> u32 {
     ctx.finish(Status::Ok);
     mismatches
 }
+
+/// The shift that says a source tile has no value.
+const NO_VALUE_SHIFT: u32 = 255;
 
 /// Refuses ranges, each an offset and a length, of which two share a byte.
 fn apart(ranges: &[(u32, u32)]) -> Result<(), Status> {
@@ -407,6 +411,104 @@ pub extern "C" fn tk_pyramid_reduce(ctx: u32, params: u32) -> u32 {
     match reduce_tile(ctx, params) {
         Ok(cells) => {
             ctx.add_counter(layout_gen::COUNTER_PYRAMID_CELLS, cells);
+            ctx.finish(Status::Ok)
+        }
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Makes a tile by the `UpsampleParams` at `params`.
+fn upsample_tile(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let p: UpsampleParams = mem::params(params)?;
+    if !matches!(p.cell_bytes, 1 | 2) || p.cols == 0 || !(1..=upsample::MAX_STEPS).contains(&p.steps) {
+        return Err(Status::BadParams);
+    }
+    if u64::from(p.cols) * u64::from(p.cols) * u64::from(p.cell_bytes) > MAX_TILE_BYTES.into() {
+        return Err(Status::CountAboveLimit);
+    }
+    let cells = p.cols * p.cols;
+    let bytes = cells * p.cell_bytes;
+    // The four sources hold every coarse cell that the kernel reads: it stops at `last_col`, `last_row`.
+    if p.last_col.max(p.last_row) >= 2 * p.cols || p.col0.max(p.row0) > (2 * p.cols) << p.steps {
+        return Err(Status::BadParams);
+    }
+    let sources = [
+        (p.sw_src, p.sw_base, p.sw_shift),
+        (p.se_src, p.se_base, p.se_shift),
+        (p.nw_src, p.nw_base, p.nw_shift),
+        (p.ne_src, p.ne_base, p.ne_shift),
+    ];
+    for (src, base, shift) in sources {
+        let is_height = (pyramid::MIN_BASE..=pyramid::MAX_BASE).contains(&base);
+        let is_empty = src == 0 && shift == NO_VALUE_SHIFT;
+        let is_byte = p.cell_bytes == 1 && (0..=255).contains(&base) && shift == 0;
+        if !(is_empty || is_byte || p.cell_bytes == 2 && is_height && shift <= pyramid::MAX_SHIFT) {
+            return Err(Status::BadParams);
+        }
+        apart(&[
+            (src, if src == 0 { 0 } else { bytes }),
+            (p.dst, bytes),
+            (p.result, size_of::<PyramidResult>() as u32),
+            (params, size_of::<UpsampleParams>() as u32),
+            (ctx.offset(), mem::CTX_BYTES),
+        ])?;
+    }
+    let place = upsample::Place {
+        cols: p.cols as usize,
+        steps: p.steps,
+        col0: p.col0 as usize,
+        row0: p.row0 as usize,
+        last_col: p.last_col as usize,
+        last_row: p.last_row as usize,
+    };
+    // SAFETY: every source is apart from the new tile and the result (checked above); sources may be the
+    // same tile, which is only read. THREAD: the caller holds the sources and owns `dst` and `result`.
+    let made = unsafe {
+        if p.cell_bytes == 2 {
+            let source = |i: usize| -> Result<Source<u16>, Status> {
+                Ok(match sources[i] {
+                    (0, _, NO_VALUE_SHIFT) => Source::Empty,
+                    (0, base, _) => Source::Constant(base),
+                    (src, base, shift) => Source::Cells(mem::words_u16(src, cells)?, base, shift),
+                })
+            };
+            let from = [source(0)?, source(1)?, source(2)?, source(3)?];
+            upsample::heights(&from, &place, mem::words_u16_mut(p.dst, cells)?)
+        } else {
+            let source = |i: usize| -> Result<Source<u8>, Status> {
+                Ok(match sources[i] {
+                    (0, _, NO_VALUE_SHIFT) => Source::Empty,
+                    (0, base, _) => Source::Constant(base),
+                    (src, ..) => Source::Cells(mem::bytes(src, bytes)?, 0, 0),
+                })
+            };
+            let from = [source(0)?, source(1)?, source(2)?, source(3)?];
+            upsample::nearest_u8(&from, &place, mem::bytes_mut(p.dst, bytes)?)
+        }
+    };
+    let result = PyramidResult {
+        base: made.base,
+        shift: made.shift,
+        min_q: made.min_q,
+        max_q: made.max_q,
+        valid: made.valid,
+    };
+    // SAFETY: the range of the result is apart from every other (checked above).
+    unsafe { mem::write_record(p.result, result) }
+}
+
+/// Makes one tile of a finer level from the coarser ones under it (M2 plan 4.12). `params` is an
+/// `UpsampleParams`. Returns a status, writes a `PyramidResult` and adds 1 to the counter
+/// `virtualTiles`.
+// SAFETY: no other item of the module or its imports is named `tk_tile_upsample`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_tile_upsample(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match upsample_tile(ctx, params) {
+        Ok(()) => {
+            ctx.add_counter(layout_gen::COUNTER_VIRTUAL_TILES, 1);
             ctx.finish(Status::Ok)
         }
         Err(s) => ctx.finish(s),

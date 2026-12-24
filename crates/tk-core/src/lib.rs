@@ -19,6 +19,7 @@ pub mod layout_gen;
 pub mod predictor;
 pub mod pyramid;
 pub mod trig_gen;
+pub mod upsample;
 
 /// FNV offset basis: the checksum of no words.
 const CHECKSUM_SEED: u32 = 0x811C_9DC5;

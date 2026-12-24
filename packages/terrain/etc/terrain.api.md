@@ -8,6 +8,9 @@ Every name that `@miltiadis/terrain` exports, with its declaration (STD-CMT-18).
 
 ```ts
 export declare const ABOVE_GROUND_MAX = 254;
+export interface ByteSource {
+    read(file: string, offset: number, dst: Uint8Array): Promise<Result<void, TerrainError>>;
+}
 export interface CellFacts {
     readonly minQ: number;
     readonly maxQ: number;
@@ -87,6 +90,24 @@ export declare const LAYER_KINDS: readonly {
 }[];
 export declare const NO_ABOVE_GROUND = 255;
 export declare const NO_HEIGHT_CM = -2147483648;
+export interface OpenGrid {
+    readonly files: readonly OpenGridFile[];
+    readonly nativeLevels: readonly number[];
+}
+export interface OpenGridFile {
+    readonly file: string;
+    readonly header: GridHeader;
+    readonly index: GridIndex;
+    readonly sourceRanks: readonly number[];
+}
+export declare const PAGE: {
+    readonly absent: 0;
+    readonly loading: 1;
+    readonly failed: 2;
+    readonly constant: 1073741824;
+    readonly evicting: 1610612736;
+    readonly resident: -2147483648;
+};
 export declare const PAYLOAD_EXCESS_BYTES = 1024;
 export declare const PLANE: {
     readonly value: 0;
@@ -96,19 +117,95 @@ export interface PackedCells {
     readonly predictor: number;
     readonly deflated: Uint8Array;
 }
+export declare class PageMap {
+    #private;
+    readonly frame: GridFrame;
+    constructor(frame: GridFrame, nativeLevels: readonly number[]);
+    nativeLevel(kind: number): number;
+    tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress;
+}
+export interface SharedTables {
+    readonly memory: WasmMemory;
+    readonly pageWords: Int32Array;
+    readonly base: Int32Array;
+    readonly minQ: Uint16Array;
+    readonly maxQ: Uint16Array;
+    readonly crc: Uint32Array;
+    readonly shift: Uint8Array;
+    readonly flags: Uint8Array;
+    readonly sourceRank: Uint8Array;
+    readonly codec: Uint8Array;
+    readonly blocks: Int32Array;
+    readonly referenced: Uint8Array;
+    readonly lock: Int32Array;
+    readonly poolOffset: number;
+    readonly poolBlocks: number;
+}
 export declare const TILE_FLAG: {
     readonly constant: 1;
     readonly hasNoData: 2;
     readonly mixedSources: 4;
     readonly filledFromBase: 8;
 };
+export interface TerrainError {
+    readonly code: 'terrain.read' | 'terrain.corrupt' | 'terrain.tile-missing' | 'terrain.pool-full';
+}
+export interface TileAddress {
+    readonly kind: number;
+    readonly plane: number;
+    readonly level: number;
+    readonly col: number;
+    readonly row: number;
+    readonly page: number;
+}
+export declare class TileCache implements TilePins {
+    #private;
+    readonly map: PageMap;
+    readonly tables: SharedTables;
+    constructor(tables: SharedTables, map: PageMap, pool: TilePool, sources: (pins: TilePins) => readonly TileSource[]);
+    pin(tile: TileAddress): Promise<Result<number, TerrainError>>;
+    unpin(word: number): void;
+    slotOf(word: number): number;
+}
+export interface TileColumns {
+    readonly base: number;
+    readonly minQ: number;
+    readonly maxQ: number;
+    readonly crc: number;
+    readonly shift: number;
+    readonly flags: number;
+    readonly sourceRank: number;
+    readonly codec: number;
+}
+export interface TilePins {
+    pin(tile: TileAddress): Promise<Result<number, TerrainError>>;
+    unpin(word: number): void;
+}
+export declare class TilePool {
+    #private;
+    constructor(tables: SharedTables, workerIndex: number);
+    allocate(page: number, cellBytes: 1 | 2): number;
+    release(half: number, cellBytes: 1 | 2): void;
+}
+export interface TileSource {
+    load(tile: TileAddress, slot: number): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>>;
+}
 export declare const aboveGroundOf: (metres: number) => number;
 export declare function cellFacts(cells: TileCells, noData: number): CellFacts;
 export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): GridWriter;
+export declare const halfOffset: (tables: SharedTables, half: number) => number;
 export declare const heightCmOf: (metres: number) => number;
 export declare function heightTile(heights: Int32Array): ChildTile;
+export declare function openTileCache(kernels: KernelInstance, grid: OpenGrid, bytes: ByteSource): TileCache;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
+export declare function pinResident(tables: SharedTables, page: number): number;
+export declare function poolUse(tables: SharedTables): {
+    usedBytes: number;
+    pinnedBytes: number;
+};
+export declare function resetPages(tables: SharedTables): boolean;
+export declare function sharedTables(memory: WasmMemory): SharedTables;
 export declare const tileBytesOf: (cellBytes: number) => number;
 export declare const tileKey: (plane: number, level: number, index: number) => number;
 export declare const tileOfKey: (key: number) => {
@@ -116,6 +213,7 @@ export declare const tileOfKey: (key: number) => {
     level: number;
     index: number;
 };
+export declare function unpin(tables: SharedTables, word: number): void;
 ```
 
 ## `@miltiadis/terrain/kernels`
@@ -155,6 +253,7 @@ export interface KernelExports {
     tk_tile_filter(ctx: number, params: number): number;
     tk_crc32(ctx: number, offset: number, length: number): number;
     tk_pyramid_reduce(ctx: number, params: number): number;
+    tk_tile_upsample(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -237,6 +336,17 @@ export interface StackStressResult {
     readonly trapped: boolean;
 }
 export type TileCells = Uint16Array | Uint8Array;
+export interface UpsamplePlace {
+    readonly cols: number;
+    readonly steps: number;
+    readonly col0: number;
+    readonly row0: number;
+    readonly lastCol: number;
+    readonly lastRow: number;
+}
+export type UpsampleSource = ChildTile | {
+    readonly constant: number;
+} | null;
 export interface WasmMemory {
     readonly buffer: ArrayBufferLike;
 }
@@ -272,6 +382,7 @@ export declare function stressStack(k: KernelInstance, job: StackStressJob): Sta
 export declare const u16At: (memory: WasmMemory, offset: number, count: number) => Uint16Array;
 export declare const u32At: (memory: WasmMemory, offset: number, count: number) => Uint32Array;
 export declare const u8At: (memory: WasmMemory, offset: number, count: number) => Uint8Array;
+export declare function upsampleTileTs(sources: readonly UpsampleSource[], at: UpsamplePlace, out: TileCells): ReducedTile;
 ```
 
 ## `@miltiadis/terrain/testing`

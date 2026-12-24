@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0xbd3c1696;
+export const LAYOUT_HASH = 0x83c5e6c9;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -260,6 +260,55 @@ export const PYRAMID_RESULT = {
   maxQ: 0xc,
   /** u32: Cells that have a value. */
   valid: 0x10,
+} as const;
+
+/** Parameters of the making of one tile from the coarser tiles under it. Byte offsets of the fields; `BYTES` is the size. */
+export const UPSAMPLE_PARAMS = {
+  BYTES: 0x58,
+  /** u32: Offset of the new tile. */
+  dst: 0x0,
+  /** u32: Offset of the `PyramidResult` to write. */
+  result: 0x4,
+  /** u32: Cells of a row; every tile is square. */
+  cols: 0x8,
+  /** u32: 2 for heights, 1 for values taken as they are. */
+  cellBytes: 0xc,
+  /** u32: Levels between the new tile and its sources, 1 to 8. */
+  steps: 0x10,
+  /** u32: Fine cells from the west edge of the first source. */
+  col0: 0x14,
+  /** u32: Fine cells from its south edge. */
+  row0: 0x18,
+  /** u32: Last coarse column inside the frame. */
+  lastCol: 0x1c,
+  /** u32: Last coarse row inside the frame. */
+  lastRow: 0x20,
+  /** u32: Offset of a source tile; 0 without cells. */
+  swSrc: 0x24,
+  /** i32: Its base; without cells, the one height. */
+  swBase: 0x28,
+  /** u32: Its shift; 255 when it has no value at all. */
+  swShift: 0x2c,
+  /** u32: Offset of a source tile; 0 without cells. */
+  seSrc: 0x30,
+  /** i32: Its base; without cells, the one height. */
+  seBase: 0x34,
+  /** u32: Its shift; 255 when it has no value at all. */
+  seShift: 0x38,
+  /** u32: Offset of a source tile; 0 without cells. */
+  nwSrc: 0x3c,
+  /** i32: Its base; without cells, the one height. */
+  nwBase: 0x40,
+  /** u32: Its shift; 255 when it has no value at all. */
+  nwShift: 0x44,
+  /** u32: Offset of a source tile; 0 without cells. */
+  neSrc: 0x48,
+  /** i32: Its base; without cells, the one height. */
+  neBase: 0x4c,
+  /** u32: Its shift; 255 when it has no value at all. */
+  neShift: 0x50,
+  /** u32: Zero. */
+  reserved: 0x54,
 } as const;
 
 /** Other sizes and offsets. */

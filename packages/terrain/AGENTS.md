@@ -1,6 +1,6 @@
 # @miltiadis/terrain: instructions for coding agents
 
-The terrain engine: the grid files, the kernel module loader, the shared memory and the kernel self-test.
+The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
 Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Commands (run from the repository root)

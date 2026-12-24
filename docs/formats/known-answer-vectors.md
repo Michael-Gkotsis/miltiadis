@@ -12,6 +12,7 @@ Inputs and the answers that every implementation must give. One file is read by 
 | `sha256.json` | `kat-sha256`, `1` | `packages/domain/src/hash/sha256.test.ts` and `crates/kernels-check/tests/sha256.rs` |
 | `tile-codec.json` | `kat-tile-codec`, `1` | `packages/terrain/src/kernels/ts/tile-codec.parity.test.ts` and `crates/kernels-check/tests/tile_codec.rs` |
 | `pyramid.json` | `kat-pyramid`, `1` | `packages/terrain/src/kernels/ts/pyramid.parity.test.ts` and `crates/kernels-check/tests/pyramid.rs` |
+| `upsample.json` | `kat-upsample`, `1` | `packages/terrain/src/kernels/ts/upsample.parity.test.ts` and `crates/kernels-check/tests/upsample.rs` |
 
 ## Shape of `sha256.json`
 
@@ -24,6 +25,10 @@ Written by `crates/kernels-check/gen/tile_codec.py` with Python's zlib, which ne
 ## Shape of `pyramid.json`
 
 Written by `crates/kernels-check/gen/pyramid.py` with exact fractions. Each of `cases` holds four tiles (`children`: south-west, south-east, north-west, north-east; null for one without a value), the `rule`, and the tile that must come out with its `base`, `shift`, `minQ`, `maxQ` and `valid` (`want`).
+
+## Shape of `upsample.json`
+
+Written by `crates/kernels-check/gen/upsample.py` with exact fractions. Each of `cases` holds four coarse tiles (`sources`: south-west, south-east, north-west, north-east; `constant` for one height or value in every cell, null without any), the `place` of the new tile over them, and the tile that must come out (`want`), as above.
 
 ## Rules
 

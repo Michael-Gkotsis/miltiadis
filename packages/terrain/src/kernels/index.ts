@@ -49,3 +49,5 @@ export { crc32Ts } from './ts/crc32.ts';
 export { COMPRESSOR, decodeTileTs, filterTileTs, PREDICTOR } from './ts/tile-codec.ts';
 export type { ChildTile, ReducedTile } from './ts/pyramid.ts';
 export { PYRAMID_RULE, reduceTilesTs } from './ts/pyramid.ts';
+export type { UpsamplePlace, UpsampleSource } from './ts/upsample.ts';
+export { upsampleTileTs } from './ts/upsample.ts';

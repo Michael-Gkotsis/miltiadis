@@ -2,8 +2,9 @@
  * Terrain engine entry point.
  *
  * @remarks
- * Owns: the grid files: their format, reader, writer, rounding of heights and content hash (`src/gridstore/`). Terrain
- * analysis arrives here with the later tasks of M2.
+ * Owns: the grid files: their format, reader, writer, rounding of heights and content hash (`src/gridstore/`);
+ * the tile cache, which holds the tiles that are read (`src/cache/`), and its ports (`src/ports/`).
+ * Terrain analysis arrives here with the later tasks of M2.
  * Does not own: the kernel module loader, the shared memory and the TypeScript twins of the kernels,
  * which are the sub-path `@miltiadis/terrain/kernels` (`src/kernels/index.ts`); the Rust kernels
  * (`crates/`); anything that formats for people.
@@ -17,6 +18,16 @@
  * @packageDocumentation
  */
 
+export type { OpenGridFile } from './cache/grid-file-source.ts';
+export type { SharedTables, TileAddress, TileColumns } from './cache/page-table.ts';
+export { halfOffset, PAGE, PageMap, sharedTables } from './cache/page-table.ts';
+export { pinResident, unpin } from './cache/pins.ts';
+export type { OpenGrid } from './cache/tile-cache.ts';
+export { openTileCache, TileCache } from './cache/tile-cache.ts';
+export { poolUse, resetPages, TilePool } from './cache/tile-pool.ts';
+export type { TilePins } from './cache/virtual-tile.ts';
+export type { ByteSource, TerrainError } from './ports/byte-source.ts';
+export type { TileSource } from './ports/tile-source.ts';
 export type { HashedTile } from './gridstore/content-hash.ts';
 export { GridContentHash } from './gridstore/content-hash.ts';
 export type { GridHeader, GridIndex } from './gridstore/format.ts';

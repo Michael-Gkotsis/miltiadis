@@ -459,6 +459,19 @@
       "unit": "ms"
     },
     {
+      "basis": "estimate",
+      "budget": null,
+      "compare": "max",
+      "fixture": "drag-64-blocks",
+      "gate": "ci-ratio",
+      "id": "terrain.cache.thrash-64",
+      "metric": "ms",
+      "patterns": ["PERF-TER-01"],
+      "since": "M2",
+      "stat": "p50",
+      "unit": "ms"
+    },
+    {
       "basis": "fact",
       "budget": 3,
       "compare": "eq",

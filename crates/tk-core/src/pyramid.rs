@@ -78,14 +78,21 @@ fn height(child: &Child, at: usize, cols: usize, rule: Rule) -> Option<i32> {
     }
 }
 
-/// Calls `visit` with the index and the height of every new cell, south-west child first.
-fn each_cell(
+/// One pass over the cells of the new tile, south-west child first. Without `out` it finds the lowest
+/// and the highest height; with it, the base and the shift that follow from them, it writes the values
+/// and counts them.
+///
+/// Not inlined: the two passes share one copy of the code, which keeps the module small.
+#[inline(never)]
+fn pass(
     children: &[Option<Child>; 4],
     cols: usize,
     rule: Rule,
-    mut visit: impl FnMut(usize, Option<i32>),
-) {
+    made: &mut Reduced,
+    mut out: Option<&mut [u16]>,
+) -> (i32, i32) {
     let half = cols / 2;
+    let (mut low, mut high) = (i32::MAX, i32::MIN);
     for (c, child) in children.iter().enumerate() {
         let corner = (c / 2) * half * cols + (c % 2) * half;
         for y in 0..half {
@@ -93,10 +100,27 @@ fn each_cell(
                 let cm = child
                     .as_ref()
                     .and_then(|child| height(child, 2 * (y * cols + x), cols, rule));
-                visit(corner + y * cols + x, cm);
+                match (&mut out, cm) {
+                    (None, None) => {}
+                    (None, Some(cm)) => {
+                        low = low.min(cm);
+                        high = high.max(cm);
+                    }
+                    (Some(out), None) => out[corner + y * cols + x] = NO_DATA_U16,
+                    (Some(out), Some(cm)) => {
+                        let step = 1 << made.shift;
+                        let round = if rule == Rule::Max { step - 1 } else { step >> 1 };
+                        let q = ((cm - made.base + round) >> made.shift) as u32;
+                        made.min_q = made.min_q.min(q);
+                        made.max_q = made.max_q.max(q);
+                        made.valid += 1;
+                        out[corner + y * cols + x] = q as u16;
+                    }
+                }
             }
         }
     }
+    (low, high)
 }
 
 /// Fills `out` from `children`, in the order south-west, south-east, north-west, north-east; `None` is a
@@ -104,51 +128,25 @@ fn each_cell(
 ///
 /// Cost: O(cells), in two passes: the first finds the base and the shift.
 pub fn reduce_u16(children: &[Option<Child>; 4], cols: usize, rule: Rule, out: &mut [u16]) -> Reduced {
-    let (mut low, mut high) = (i32::MAX, i32::MIN);
-    each_cell(children, cols, rule, |_, cm| {
-        if let Some(cm) = cm {
-            low = low.min(cm);
-            high = high.max(cm);
-        }
-    });
     let empty = u32::from(NO_DATA_U16);
-    if low > high {
-        out.fill(NO_DATA_U16);
-        return Reduced {
-            base: 0,
-            shift: 0,
-            min_q: empty,
-            max_q: empty,
-            valid: 0,
-        };
-    }
-    let up = |d: i32, shift: u32| (d + (1 << shift) - 1) >> shift;
-    let mut shift = 0;
-    while up(high - low, shift) >= i32::from(NO_DATA_U16) {
-        shift += 1;
-    }
     let mut made = Reduced {
-        base: low,
-        shift,
+        base: 0,
+        shift: 0,
         min_q: empty,
         max_q: 0,
         valid: 0,
     };
-    each_cell(children, cols, rule, |at, cm| {
-        let Some(cm) = cm else {
-            out[at] = NO_DATA_U16;
-            return;
-        };
-        let d = cm - low;
-        let q = match rule {
-            Rule::Mean => (d + ((1 << shift) >> 1)) >> shift,
-            Rule::Max => up(d, shift),
-        };
-        out[at] = q as u16;
-        made.min_q = made.min_q.min(q as u32);
-        made.max_q = made.max_q.max(q as u32);
-        made.valid += 1;
-    });
+    let (low, high) = pass(children, cols, rule, &mut made, None);
+    if low > high {
+        out.fill(NO_DATA_U16);
+        made.max_q = empty;
+        return made;
+    }
+    made.base = low;
+    while (high - low + (1 << made.shift) - 1) >> made.shift >= i32::from(NO_DATA_U16) {
+        made.shift += 1;
+    }
+    pass(children, cols, rule, &mut made, Some(out));
     made
 }
 

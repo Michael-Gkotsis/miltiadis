@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0xbd3c1696;
+pub const LAYOUT_HASH: u32 = 0x83c5e6c9;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -339,3 +339,53 @@ pub struct PyramidResult {
     pub valid: u32,
 }
 const _: () = assert!(core::mem::size_of::<PyramidResult>() == 0x14);
+
+/// Parameters of the making of one tile from the coarser tiles under it.
+#[repr(C)]
+pub struct UpsampleParams {
+    /// Offset of the new tile.
+    pub dst: u32,
+    /// Offset of the `PyramidResult` to write.
+    pub result: u32,
+    /// Cells of a row; every tile is square.
+    pub cols: u32,
+    /// 2 for heights, 1 for values taken as they are.
+    pub cell_bytes: u32,
+    /// Levels between the new tile and its sources, 1 to 8.
+    pub steps: u32,
+    /// Fine cells from the west edge of the first source.
+    pub col0: u32,
+    /// Fine cells from its south edge.
+    pub row0: u32,
+    /// Last coarse column inside the frame.
+    pub last_col: u32,
+    /// Last coarse row inside the frame.
+    pub last_row: u32,
+    /// Offset of a source tile; 0 without cells.
+    pub sw_src: u32,
+    /// Its base; without cells, the one height.
+    pub sw_base: i32,
+    /// Its shift; 255 when it has no value at all.
+    pub sw_shift: u32,
+    /// Offset of a source tile; 0 without cells.
+    pub se_src: u32,
+    /// Its base; without cells, the one height.
+    pub se_base: i32,
+    /// Its shift; 255 when it has no value at all.
+    pub se_shift: u32,
+    /// Offset of a source tile; 0 without cells.
+    pub nw_src: u32,
+    /// Its base; without cells, the one height.
+    pub nw_base: i32,
+    /// Its shift; 255 when it has no value at all.
+    pub nw_shift: u32,
+    /// Offset of a source tile; 0 without cells.
+    pub ne_src: u32,
+    /// Its base; without cells, the one height.
+    pub ne_base: i32,
+    /// Its shift; 255 when it has no value at all.
+    pub ne_shift: u32,
+    /// Zero.
+    pub reserved: u32,
+}
+const _: () = assert!(core::mem::size_of::<UpsampleParams>() == 0x58);

@@ -17,7 +17,8 @@
 
 use core::mem::offset_of;
 use tk_core::layout_gen::{
-    PyramidParams, PyramidResult, REGION_CONTROL, TileCodecParams, WASM_PAGE_BYTES, WorkerContext,
+    PyramidParams, PyramidResult, REGION_CONTROL, TileCodecParams, UpsampleParams, WASM_PAGE_BYTES,
+    WorkerContext,
 };
 
 /// The lowest offset a host range may start at: the control header. Everything below is the linker's
@@ -183,6 +184,8 @@ unsafe impl Params for TileCodecParams {}
 unsafe impl Params for PyramidParams {}
 // SAFETY: five `u32` and `i32` fields and `repr(C)`.
 unsafe impl Params for PyramidResult {}
+// SAFETY: twenty-two `u32` and `i32` fields and `repr(C)`.
+unsafe impl Params for UpsampleParams {}
 
 /// Copies the parameters at `offset`, so a later change of the memory cannot change a checked value.
 pub fn params<T: Params>(offset: u32) -> Result<T, Status> {

@@ -24,6 +24,7 @@ export {
   REGIONS,
   SIZES,
   TILE_CODEC_PARAMS,
+  UPSAMPLE_PARAMS,
   WORKER_CONTEXT,
 } from './terrain-regions.generated.ts';
 export type { LayoutSpec, PartSpec, RecordSpec, RegionSpec } from './define-layout.ts';

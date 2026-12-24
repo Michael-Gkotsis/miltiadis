@@ -24,6 +24,10 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | `fixtures:terrain --analytic \| --synth-20k` | Fixtures of packs are made by `pack synth-inputs` | `pack synth-inputs --analytic` and `pack synth-grid --seed 1 --cells 20480` (T05) |
 | A pack from 32 m data has a 1 m frame | A pack of one tile has no level for it | The finest cell of 1 m or more whose levels reach the data (T05) |
 | The committed hash of `T-synth-20k` in CI | No hosted CI | The hash is in the evidence of T05; the pack is made where it is needed |
+| The builder steps move "to where the application may import them" | They need Node, which `domain` and `terrain` may not import | A package of their own between the engines and `app` and `tools`, made with T26 (proposed in T27) |
+| `TileCache` as a port with a plain-array cache for tests | The shared pool runs in a unit test as it is | One `TileCache`; a test gives it its own `TileSource` (T06) |
+| A failed load of a full pool is not described | A block may be free a moment later | `terrain.pool-full`, and the tile stays absent; damaged or unreadable tiles stay failed until the pack is opened again (T06) |
+| `max` tiles at every level | The finest level has one plane, because the highest cell and the only cell are the same | `PageMap` gives the value tile there (T06) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

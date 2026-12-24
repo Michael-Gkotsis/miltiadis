@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `u8At`, `u16At`, `i32At`, `u32At`, the only code of the engines that puts a view on a kernel
- * memory; the addresses of a worker's stack, canary, context and scratch.
+ * memory; `writeRecord`; the addresses of a worker's stack, canary, context and scratch.
  * Does not own: the offsets (`@miltiadis/domain/layout`, generated); creating the memory
  * (`create-memory.ts`); attaching a kernel instance (`../kernels/load.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -29,6 +29,19 @@ export const i32At = (memory: WasmMemory, offset: number, count: number): Int32A
 /** `count` words of 32 bits at `offset`. */
 export const u32At = (memory: WasmMemory, offset: number, count: number): Uint32Array =>
   new Uint32Array(memory.buffer, offset, count);
+
+/** Clears the record at `offset` and sets fields of it, by the names of its generated layout. */
+export function writeRecord<const L extends Readonly<Record<'BYTES', number>>>(
+  memory: WasmMemory,
+  offset: number,
+  layout: L,
+  fields: Readonly<Partial<Record<Exclude<keyof L, 'BYTES'>, number>>>,
+): void {
+  const words = u32At(memory, offset, layout.BYTES / 4).fill(0);
+  for (const [name, value] of Object.entries(fields)) {
+    words[Number(layout[name as keyof L]) / 4] = Number(value);
+  }
+}
 
 /** The word at `field` of the header. */
 export const headerWord = (memory: WasmMemory, field: number): number =>

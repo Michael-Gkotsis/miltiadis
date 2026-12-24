@@ -397,6 +397,35 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
         { name: 'valid', type: 'u32', doc: 'Cells that have a value' },
       ],
     },
+    {
+      name: 'UpsampleParams',
+      bytes: 88,
+      doc: 'Parameters of the making of one tile from the coarser tiles under it.',
+      fields: [
+        { name: 'dst', type: 'u32', doc: 'Offset of the new tile' },
+        { name: 'result', type: 'u32', doc: 'Offset of the `PyramidResult` to write' },
+        { name: 'cols', type: 'u32', doc: 'Cells of a row; every tile is square' },
+        { name: 'cellBytes', type: 'u32', doc: '2 for heights, 1 for values taken as they are' },
+        { name: 'steps', type: 'u32', doc: 'Levels between the new tile and its sources, 1 to 8' },
+        { name: 'col0', type: 'u32', doc: 'Fine cells from the west edge of the first source' },
+        { name: 'row0', type: 'u32', doc: 'Fine cells from its south edge' },
+        { name: 'lastCol', type: 'u32', doc: 'Last coarse column inside the frame' },
+        { name: 'lastRow', type: 'u32', doc: 'Last coarse row inside the frame' },
+        ...(['sw', 'se', 'nw', 'ne'] as const).flatMap(
+          (at) =>
+            [
+              { name: `${at}Src`, type: 'u32', doc: 'Offset of a source tile; 0 without cells' },
+              { name: `${at}Base`, type: 'i32', doc: 'Its base; without cells, the one height' },
+              {
+                name: `${at}Shift`,
+                type: 'u32',
+                doc: 'Its shift; 255 when it has no value at all',
+              },
+            ] as const,
+        ),
+        { name: 'reserved', type: 'u32', doc: 'Zero' },
+      ],
+    },
   ],
   counters: {
     sha256Blocks: 0,
