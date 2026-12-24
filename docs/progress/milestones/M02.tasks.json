@@ -3,7 +3,7 @@
   "title": "M2 Terrain analysis: technical plan",
   "plan": "docs/plans/M02-terrain-analysis.md",
   "branch": "milestone/m2",
-  "status": "not-started",
+  "status": "in-progress",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -308,7 +308,7 @@
         "M01-Close"
       ],
       "kind": "task",
-      "status": "todo",
+      "status": "doing",
       "evidence": []
     },
     {
