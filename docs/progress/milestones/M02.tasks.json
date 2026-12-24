@@ -324,7 +324,7 @@
     },
     {
       "id": "M02-T29",
-      "title": "Neighbouring packs as one map (owner, 24 December 2026; ADR-0057; section 1.6): design, cost and mockup of the ways to do it",
+      "title": "Neighbouring packs as one map (owner, 24 December 2026; ADR-0057; section 1.6): design, cost and mockup of the ways to do it, a less detailed overview map of a large region among them",
       "needs": [
         "M02-T03"
       ],
