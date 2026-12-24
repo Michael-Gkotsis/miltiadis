@@ -193,6 +193,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [engines-determinism.md](../.claude/rules/engines-determinism.md): These packages are deterministic engines: the same inputs give the same bytes on every runtime and system.
 - [renderer-fsd.md](../.claude/rules/renderer-fsd.md): Feature-Sliced Design v2.1 applies here only; Steiger enforces layers and public APIs.
 - [rust-kernels.md](../.claude/rules/rust-kernels.md): unsafe only in crates/kernels-wasm/src/mem.rs and exports.rs, each block with a // SAFETY: line.
+- [SKILL.md](../.claude/skills/dependency-check/SKILL.md): Check a package, crate or tool for compromise and known faults before it is added, updated or its release-age exception ends.
+- [SKILL.md](../.claude/skills/installers/SKILL.md): Build the Windows and Linux installers and portable versions, check them and hand them over.
+- [SKILL.md](../.claude/skills/map-packs/SKILL.md): Build terrain packs (.tpack map packs) for one or more areas from public data and hand them over.
 - [SKILL.md](../.claude/skills/milestone-close/SKILL.md): Close a milestone or reach a review stop: verify every exit item with evidence, get an independent review, run the demo, open and merge the PR once checks pass, then stop for...
 - [SKILL.md](../.claude/skills/milestone-start/SKILL.md): Start the next milestone of the tactical planning tool.
 - [SKILL.md](../.claude/skills/milestone-task/SKILL.md): Do the next task of the active milestone end to end, from reading its plan section to a pushed commit with evidence.
@@ -220,4 +223,5 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
+- [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation and OpenStreetMap features, built, zipped and checked.
 - [Data card: sample-public-01](../packs/sample-public-01.md): The public sample pack: about 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet.

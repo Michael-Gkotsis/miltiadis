@@ -1,10 +1,11 @@
 /**
- * `pnpm tools pack build | verify | info | synth-inputs`: the command line of the terrain pack builder
+ * `pnpm tools pack build | verify | info | area | synth-inputs`: the command line of the terrain pack builder
  * (M1 plan 7.x).
  *
  * @remarks
  * Owns: the arguments, which GDAL a build starts, the work folder and the exit status.
- * Does not own: what a command does (`pipeline.ts`, `verify.ts`, `synth-inputs.ts`).
+ * Does not own: what a command does (`pipeline.ts`, `verify.ts`, `build-area.ts`,
+ * `synth-inputs.ts`).
  * Runs in: Node 24 and 26 only.
  *
  * Exit status: 0 done; 1 a step or a check failed; 2 the arguments or the build configuration are wrong.
@@ -16,6 +17,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buildArea, checkAreas } from './build-area.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { datacard } from './datacard.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
@@ -27,6 +29,8 @@ const USAGE = [
   'usage: pnpm tools pack build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>]',
   '       pnpm tools pack verify <pack>',
   '       pnpm tools pack info <pack>',
+  '       pnpm tools pack area --check <areas file> <area>...',
+  '       pnpm tools pack area <areas file> <data folder> <area> <GDAL bin folder> <out folder>',
   '       pnpm tools pack synth-inputs --seed <n> --out <dir>',
 ];
 
@@ -135,6 +139,21 @@ function synth(args: readonly string[]): CommandResult {
   return { output: [`pack synth-inputs: ok, configuration ${config}`], status: 0 };
 }
 
+async function area(args: readonly string[]): Promise<CommandResult> {
+  if (args[0] === '--check') {
+    const [, file, ...ids] = args;
+    if (file === undefined || ids.length === 0) return usage('pack area: name a file and an area');
+    checkAreas(typed(file), ids);
+    return { output: [], status: 0 };
+  }
+  const [file, data, id, bin, out, ...rest] = args;
+  if (!file || !data || !id || !bin || !out || rest.length > 0) {
+    return usage('pack area: it takes five arguments');
+  }
+  await buildArea({ file: typed(file), data: typed(data), id, bin: typed(bin), out: typed(out) });
+  return { output: [], status: 0 };
+}
+
 /** Runs `pnpm tools pack <command> ...`. */
 export async function runPack(args: readonly string[]): Promise<CommandResult> {
   const [command, ...rest] = args;
@@ -142,6 +161,7 @@ export async function runPack(args: readonly string[]): Promise<CommandResult> {
     if (command === 'build') return await build(rest);
     if (command === 'verify') return await verify(rest);
     if (command === 'info') return info(rest);
+    if (command === 'area') return await area(rest);
     if (command === 'synth-inputs') return synth(rest);
   } catch (error) {
     // `parseArgs` refuses an option it does not know.

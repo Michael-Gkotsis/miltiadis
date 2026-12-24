@@ -11,7 +11,7 @@ and timing on the laptop) are in the [appendix](#appendix-for-a-developer).
 
 Ask the agent in the project for two things:
 
-1. **The application**: `Miltiadis-Setup-0.0.0-x64.exe` to install, or
+1. **The application**: `Miltiadis-Setup-0.0.0-x64.zip`, which holds the installer, or
    `Miltiadis-0.0.0-win-x64-portable.zip` to unzip anywhere and start with `Miltiadis.exe`.
 2. **The sample terrain pack**: `sample-public-01.tpack.zip` (about 2 MB). It is about 11 by 11 km of
    eastern Evia, across the meridian 24° E, from public data.
