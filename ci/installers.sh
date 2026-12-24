@@ -42,6 +42,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$to" ] || fail "name the folder with --to"
+twice="$(for file in "${with[@]}"; do basename "$file"; done | sort | uniq -d)"
+[ -z "$twice" ] || fail "two --with files have the name $twice"
 mkdir -p "$to" && [ -w "$to" ] || fail "cannot write into $to"
 cd "$root"
 

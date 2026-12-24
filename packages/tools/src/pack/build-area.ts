@@ -63,6 +63,28 @@ const PARTS: Readonly<Record<string, readonly (readonly [string, number, string]
 /** The most points of a contour line in the archive (`inShortLines`). */
 const LINE_POINTS = 256;
 
+/** A feature with a value of the right type in every property that `packs/fetch_areas.py` writes. */
+const COLUMNS = {
+  type: 'Feature',
+  properties: {
+    kind: 'columns',
+    shape: 'point',
+    subtype: '',
+    class: '',
+    name: '',
+    name_el: '',
+    name_en: '',
+    name_latin: '',
+    ref: '',
+    bridge: 0,
+    tunnel: 0,
+    intermittent: 0,
+    ele: 0,
+    id: '',
+  },
+  geometry: { type: 'Point', coordinates: [0, 0] },
+};
+
 function fail(message: string): never {
   throw new Error(`pack area: ${message}`);
 }
@@ -246,6 +268,9 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
   rmSync(pieces, { recursive: true, force: true });
   mkdirSync(pieces);
   const lines = join(folder, 'osm.geojsonl');
+  // GDAL takes the types of the columns from the first piece, and heights may be missing in all of it.
+  // This feature sets them; no layer selects its kind.
+  writeFileSync(join(pieces, 'columns'), `${JSON.stringify(COLUMNS)}\n`);
   execFileSync('split', ['-C', '60m', '-d', '-a', '4', lines, join(pieces, 'part')]);
   for (const [i, piece] of readdirSync(pieces).sort().entries()) {
     const how =

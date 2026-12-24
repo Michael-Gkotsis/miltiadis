@@ -81,12 +81,16 @@ bash ci/gdal.sh install
 gdal="$(bash ci/gdal.sh bin)"
 
 venv="$tools/packs-python-$(echo "$pyarrow" | sha256sum | cut -c1-12)"
+mkdir -p "$tools"
+exec 8> "$tools/packs-python.lock"
+flock 8
 if [ ! -f "$venv/.complete" ]; then
   python3 -m venv "$venv"
   echo "$pyarrow" > "$venv/requirements.txt"
   "$venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r "$venv/requirements.txt"
   touch "$venv/.complete"
 fi
+exec 8>&-
 
 mkdir -p "$to" "$data"
 exec 9> "$data/.lock"

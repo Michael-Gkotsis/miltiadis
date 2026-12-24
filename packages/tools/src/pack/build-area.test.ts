@@ -7,6 +7,25 @@ import { RecordedRunner } from './gdal/recorded-runner.ts';
 import { writeArchive } from './steps/pmtiles-archive.ts';
 
 test(
+  'the contours are written from short lines, every layer of them at its own zoom',
+  { tags: ['format'] },
+  async () => {
+    const recorded = new RecordedRunner(() => '');
+    const layers = { contour_100: 11, contour_5: 14 };
+    const spec = { name: 'contours', zooms: { min: 11, max: 15 }, layers };
+    const path = join(tmpdir(), 'no-such-folder', 'contours.pmtiles');
+    await writeArchive(forLargeAreas(recorded), 'lines.gpkg', { ...spec, path });
+
+    const [first, second, last] = recorded.calls.map(({ args }) => args.join(' '));
+    expect(first).toMatch(/^-f GPKG lines_short\.gpkg lines\.gpkg -nln contour_100 .*ST_Subdivide/);
+    expect(second).toMatch(/^-f GPKG -update -append lines_short\.gpkg .* -nln contour_5 /);
+    expect(last).toContain('contours.pmtiles lines_short.gpkg ');
+    expect(last).toContain('{"contour_100":{"minzoom":11,"maxzoom":15},"contour_5":{"minzoom":14,');
+    expect(recorded.calls).toHaveLength(3);
+  },
+);
+
+test(
   'footpaths start at a higher zoom than main roads, in one road layer of the basemap',
   { tags: ['format'] },
   async () => {
