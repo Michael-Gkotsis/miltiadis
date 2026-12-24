@@ -31,7 +31,9 @@ export function joinsOfDraft(
   if (tool === 'select' || tool === 'text') return [];
   const index = drag?.index ?? points.length;
   const beside = [points[index - 1], points[index + 1]];
-  const others = pointsOf(drawings).filter((at) => !beside.some((point) => isSamePlace(point, at)));
+  // The corners of an area stay apart; of a route, only the two ends of a leg.
+  const apart = tool === 'area' ? points.filter((_, i) => i !== index) : beside;
+  const others = pointsOf(drawings).filter((at) => !apart.some((point) => isSamePlace(point, at)));
   if (tool === 'distance') {
     // A route may come back to its own points, but no leg may end where it starts.
     const own = points.filter(

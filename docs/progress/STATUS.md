@@ -3,7 +3,7 @@
 Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
 
 ## Now
-- Milestone: M1 Offline map, started (Michael approved M0 and the start of M1 on 23 Dec 2026)
+- Milestone: M1 Offline map, in review: https://github.com/Michael-Gkotsis/miltiadis/pull/16 (Michael approved M0 and the start of M1 on 23 Dec 2026)
 - Branch: milestone/m1
 - M1 tasks done: T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T28, T30, T39. M0 is merged: PR 13, 98f1388
 - M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)

@@ -3,7 +3,7 @@
   "title": "M1 Offline map: technical plan",
   "plan": "docs/plans/M01-offline-map.md",
   "branch": "milestone/m1",
-  "status": "in-progress",
+  "status": "review",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -532,9 +532,11 @@
         "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d",
         "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test",
         "Fourth review (Fable), 24 Dec 2026, 6d417b7..48248da: NOT READY, 5 points, and one each on c165f45 and 2f2ac6a; all fixed by a28cb91",
-        "Rule 5, net new tests before the close: 100 of 110; journeys 4 of 4 (pnpm tools test-budget)",
+        "Rule 5, net new tests before the close: 101 of 110; journeys 4 of 4 (pnpm tools test-budget)",
         "Rule 5, flakes: the measure journey by touch failed once on a machine busy with a pack build (a key overtook a tap); it now waits for the tap",
-        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder"
+        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder",
+        "pnpm check 30 of 30 on the tree of 424ade5, 24 Dec 2026 (pack search, logo, joined points); mutation on d36c7b7: hot:detmath 92.4 %",
+        "Fifth review (Fable), 24 Dec 2026, d36c7b7..424ade5: no code fault that blocks; its two faults of behaviour (a double click with Bearing, a corner of an area on another) are fixed in the commit after it"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
@@ -639,7 +641,10 @@
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/16; the summary of pnpm check:full on its head is in its description",
+        "The owner, 24 Dec 2026, 12:16 UTC, on the closing card and in words: \"Also include the logos etc to close this too and then close the M1 Overall\"; the card also named the flat map with tilt, the sample area, the browser's own slider and tooltip, and the Debian package in the full check"
+      ],
       "approvedBy": null
     }
   ],
@@ -737,7 +742,7 @@
         "Answers to the [U] items: docs/reviews/2026-12-24-m1-unverified-items.md"
       ],
       "notes": [
-        "Open until the merge, the owner's word on ADR-0056, and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
+        "Open until the merge and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
         "The data card and the pack are committed; M01-T25 stays open only for its reference-machine gates"
       ]
     },

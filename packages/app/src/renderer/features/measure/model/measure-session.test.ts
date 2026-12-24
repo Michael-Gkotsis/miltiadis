@@ -133,6 +133,10 @@ test(
     session.send({ type: 'choose', tool: 'area' });
     place(at(24.1), at(24.11), at(24.11, 38.01), at(24.1005));
     expect.soft(drawing(3)?.points).toEqual([at(24.1), at(24.11), at(24.11, 38.01)]);
+    // Nor does it come back to a corner that stands on another drawing.
+    place(C, at(24.02, 38.01));
+    expect.soft(session.isJoined(C)).toBe(false);
+    session.send({ type: 'cancel' });
 
     // A finished point is moved onto one of another drawing; onto its neighbour it is not.
     session.send({ type: 'choose', tool: 'select' });
