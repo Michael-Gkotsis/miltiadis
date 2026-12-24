@@ -179,8 +179,18 @@
         "M02-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit bba6657: pnpm check in its three groups: static ok (22 steps), unit ok (5 steps), gates ok (4 steps)",
+        "vectors/los.json: 23 cases worked out by gen/los.py with exact fractions, the known answers of plan 10.1 for sight lines among them (1,001 and -2 on the plane; -8,500, 500, 18,000 and -8,517, 18,034 at the wall; -18,500, 454, 38,000 and 38,034 at the ridge; 1, 1,389, 14,216 at the horizon); Rust, WebAssembly and TypeScript give the same numbers",
+        "los.parity.test.ts: on 300 random pairs over six tiles the required height is the threshold, both directions agree, a higher eye sees no less, stopping early changes no class, and neither tile edges nor a constant height matter",
+        "terrain.los.point-2km.steps 1,999 (gate); one line of 2,000 cells both ways: median 0.094 ms on the build machine beside another build",
+        "model: claude-opus-5-6"
+      ],
+      "notes": [
+        "The budget terrain.los.point-2km (p95 0.1 ms) is judged on the reference machine; the build machine is just below it, so T23 may have to tune the walk",
+        "Kernel module 63,845 of 65,536 bytes: T11 to T13 need room"
+      ]
     },
     {
       "id": "M02-T11",
