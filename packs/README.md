@@ -3,7 +3,7 @@
 One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation and OpenStreetMap features, built, zipped and checked.
 
 ```bash
-bash ci/workspace.sh                                   # once on a new machine
+bash ci/workspace.sh                                   # once on a new machine; Python 3.13 must be there
 bash packs/make.sh --list
 bash packs/make.sh --to <folder> test-pindus test-athens
 ```
@@ -27,6 +27,8 @@ Add a row to [`areas.json`](areas.json), or to a file of your own given with `--
 - `box` is west, south, east, north in degrees (WGS 84). `zone` is the UTM zone; leave it out for that of the centre.
 - `about` opens the description that the application shows. The sources and limits are added to it.
 
+After a change of a row whose zip exists, build it with `--again`.
+
 The repository is public. An area that says something about real plans or units stays in a file outside it.
 
 ## What to know
@@ -35,7 +37,7 @@ The repository is public. An area that says something about real plans or units 
 - The elevation is a surface model of 30 m cells: roofs and tree tops, not bare ground. Ground that no tile covers, such as open sea, has no data and is drawn at 0 m.
 - Buildings are those of OpenStreetMap only, so many are missing. Military features are left out.
 - The fetch is slow because of the network. One call for several areas reads the shared blocks once. `WORKERS=4` lowers its memory.
-- Overture deletes a release after 60 days at most. The newest one is then used, and the pack's data card names it. Keep the data folder to build the same pack again.
+- Overture deletes a release after 60 days at most. An area fetched after that takes the newest one, and its data card names it. Keep the data folder: an area that is in it is built from the same data again, unless its box or the fetch scripts changed.
 - Roads and places start at a zoom for each class, which the build configuration cannot say; [`build-area.ts`](../packages/tools/src/pack/build-area.ts) explains how.
 
 ## The other files

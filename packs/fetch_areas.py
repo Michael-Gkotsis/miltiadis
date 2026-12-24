@@ -12,14 +12,18 @@ roads that are being built. It also leaves out what no layer of a pack draws.
 It writes into the data folder:
   dem/<tile>.tif              the Copernicus GLO-30 tiles, as published; a tile is fetched once
   <area>/osm.geojsonl         the features of the area, one a line, in a fixed order
-  <area>/inputs.json          the box, the release and the tiles: written last, so it marks a whole fetch
+  <area>/inputs.json          the box, the release, the rules and the tiles: written last, so it marks a
+                              whole fetch
 
-The release is the one the sample pins while Overture still publishes it (60 days at most), and the
-newest one after that. OVERTURE_RELEASE names another.
+An area that is there already is kept, whatever Overture publishes by now; it is fetched again when its
+box or these two scripts changed. The release to fetch is the one the sample pins while Overture still
+publishes it (60 days at most), and the newest one after that. OVERTURE_RELEASE names another one, and
+then an area of any other release is fetched again.
 """
 
 import collections
 import concurrent.futures as futures
+import hashlib
 import importlib.util
 import json
 import math
@@ -52,6 +56,26 @@ DRAWN = {
     'division': {'locality'},
 }
 ORDER = list(sample.TYPES)
+
+
+def rules():
+    """What decides which features an area gets: the bytes of the two scripts."""
+    digest = hashlib.sha256()
+    for script in (os.path.abspath(__file__), spec.origin):
+        with open(script, 'rb') as file:
+            digest.update(file.read())
+    return digest.hexdigest()
+
+
+def is_here(folder, name, box, with_rules):
+    """Whether the area was fetched whole, by these rules, and of the release that is asked for, if any."""
+    try:
+        with open(os.path.join(folder, name, 'inputs.json'), encoding='utf-8') as file:
+            have = json.load(file)
+    except (FileNotFoundError, ValueError):
+        return False
+    asked = os.environ.get('OVERTURE_RELEASE') or have.get('release')
+    return (have.get('box'), have.get('rules'), have.get('release')) == (box, with_rules, asked)
 
 
 def release():
@@ -156,21 +180,17 @@ def fetch_tile(name, folder):
 def main(areas_file, folder, *names):
     with open(areas_file, encoding='utf-8') as file:
         areas = json.load(file)
-    which = release()
+    with_rules = rules()
     todo = {}
     for name in names:
-        try:
-            with open(os.path.join(folder, name, 'inputs.json'), encoding='utf-8') as file:
-                have = json.load(file)
-        except FileNotFoundError:
-            have = {}
-        if (have.get('box'), have.get('release')) == (areas[name]['box'], which):
+        if is_here(folder, name, areas[name]['box'], with_rules):
             print(f'fetch: {name}: already here', flush=True)
         else:
             west, south, east, north = areas[name]['box']
             todo[name] = (west - MARGIN, south - MARGIN, east + MARGIN, north + MARGIN)
     if not todo:
         return
+    which = release()
     os.makedirs(os.path.join(folder, 'dem'), exist_ok=True)
 
     tiles = sorted({tile for box in todo.values() for tile in tile_names(box)})
@@ -180,6 +200,9 @@ def main(areas_file, folder, *names):
     for name, box in todo.items():
         if not any(exists[tile] for tile in tile_names(box)):
             raise SystemExit(f'{name}: no elevation tile: the area is all sea')
+        marker = os.path.join(folder, name, 'inputs.json')
+        if os.path.exists(marker):
+            os.remove(marker)
         parts = os.path.join(folder, name, 'parts')
         # Parts of a fetch that was cut off may be of another box.
         if os.path.isdir(parts):
@@ -208,8 +231,10 @@ def main(areas_file, folder, *names):
         with open(os.path.join(folder, name, 'osm.geojsonl'), 'w', encoding='utf-8', newline='\n') as out:
             out.writelines(line + '\n' for _, line in features)
         held = [tile for tile in tile_names(todo[name]) if exists[tile]]
-        with open(os.path.join(folder, name, 'inputs.json'), 'w', encoding='utf-8') as out:
-            json.dump({'box': areas[name]['box'], 'release': which, 'dem': held}, out, indent=2)
+        marker = os.path.join(folder, name, 'inputs.json')
+        with open(marker + '.part', 'w', encoding='utf-8') as out:
+            json.dump({'box': areas[name]['box'], 'release': which, 'rules': with_rules, 'dem': held}, out, indent=2)
+        os.rename(marker + '.part', marker)
         print(f'fetch: {name}: {len(features)} features', flush=True)
     print(f'fetch: left out: {dict(left_out)}')
 

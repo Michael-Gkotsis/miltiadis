@@ -43,7 +43,8 @@ if command -v dpkg-query >/dev/null 2>&1; then
       apt-get update -qq
       apt-get install -y --no-install-recommends "${missing[@]}"
     else
-      say "missing system packages; as root: apt-get install -y --no-install-recommends ${missing[*]}"
+      echo "workspace: system packages are missing; as root: apt-get install -y --no-install-recommends ${missing[*]}" >&2
+      exit 1
     fi
   fi
 fi
@@ -53,4 +54,6 @@ node packages/app/node_modules/electron/install.js
 pnpm kernels:build
 [ "$(uname -s)-$(uname -m)" != Linux-x86_64 ] || bash ci/gdal.sh install
 say "ready"
+python3 -c 'import sys, venv; sys.exit(sys.version_info[:2] != (3, 13))' 2>/dev/null ||
+  say "packs/make.sh alone also needs python3 to be Python 3.13 with venv, which is not here"
 say "in each new shell: source $tools/env.sh"

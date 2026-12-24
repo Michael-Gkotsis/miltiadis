@@ -12,7 +12,8 @@
 #
 # Each area gives <to>/<area>.tpack.zip, which unpacks to one <area>.tpack folder. The areas are fetched
 # in one pass, so name them all in one call. An area whose zip exists is skipped, so a run that was cut
-# off goes on where it stopped. The zip that was handed over is unpacked again and verified.
+# off goes on where it stopped; after a change of its row, use --again. A zip gets its name only after it
+# was unpacked and verified from the target folder. One run at a time uses a data folder.
 #
 # Needs: Linux x86_64, Python 3.13, the pinned Node on PATH and the installed packages
 # (`bash ci/workspace.sh`), and the network. It installs the pinned GDAL (ci/gdal.sh) and, in a folder of
@@ -59,12 +60,15 @@ PY
   exit 0
 fi
 [ ${#ids[@]} -gt 0 ] || fail "name an area, or --list"
+python3 -c 'import sys, venv; sys.exit(sys.version_info[:2] != (3, 13))' 2>/dev/null ||
+  fail "needs python3 to be Python 3.13 with its venv module: the pinned pyarrow is for that version"
 [ -d node_modules ] || fail "the packages are not installed; run 'bash ci/workspace.sh'"
 
 todo=()
 for id in "${ids[@]}"; do
+  [[ " ${todo[*]-} " != *" $id "* ]] || continue
   if [ "$again" = 0 ] && [ -f "$to/$id.tpack.zip" ]; then
-    say "$id: $to/$id.tpack.zip is there already (--again builds it anew)"
+    say "$id: $to/$id.tpack.zip is there already; --again builds it anew, as a changed row needs"
   else
     todo+=("$id")
   fi
@@ -76,7 +80,6 @@ node packages/tools/src/cli.ts pack area --check "$areas" "${todo[@]}"
 bash ci/gdal.sh install
 gdal="$(bash ci/gdal.sh bin)"
 
-python3 -c 'import sys; sys.exit(sys.version_info[:2] != (3, 13))' || fail "needs Python 3.13, the one of the pinned pyarrow"
 venv="$tools/packs-python-$(echo "$pyarrow" | sha256sum | cut -c1-12)"
 if [ ! -f "$venv/.complete" ]; then
   python3 -m venv "$venv"
@@ -86,6 +89,8 @@ if [ ! -f "$venv/.complete" ]; then
 fi
 
 mkdir -p "$to" "$data"
+exec 9> "$data/.lock"
+flock --nonblock 9 || fail "another run uses $data; wait for it, or name another folder with --data"
 "$venv/bin/python" -I packs/fetch_areas.py "$areas" "$data" "${todo[@]}"
 
 # The packs are built and checked in a folder of this run, which is removed at the end.
@@ -98,8 +103,8 @@ for id in "${todo[@]}"; do
   (cd "$work/built" && python3 -I -m zipfile -c "$work/$id.zip" "$id.tpack")
   # The target may be a network mount: copy under another name, then rename.
   cp "$work/$id.zip" "$to/$id.tpack.zip.part"
-  mv "$to/$id.tpack.zip.part" "$to/$id.tpack.zip"
-  python3 -I -m zipfile -e "$to/$id.tpack.zip" "$work/check"
+  python3 -I -m zipfile -e "$to/$id.tpack.zip.part" "$work/check"
   node packages/tools/src/cli.ts pack verify "$work/check/$id.tpack"
+  mv "$to/$id.tpack.zip.part" "$to/$id.tpack.zip"
   say "$id: $to/$id.tpack.zip, $(du -h "$to/$id.tpack.zip" | cut -f1), built in $((SECONDS - started)) s"
 done
