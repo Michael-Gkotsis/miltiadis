@@ -33,9 +33,9 @@ The first that applies takes it, and nothing below sees it:
 | `W` | Follow the latest event in the inspector (watch) | M9; was `F` |
 | `Y` | Accept the chosen outcome (yes), only in the adjudication panel | M10; was `A` |
 | `O` | Override, only in the adjudication panel | M10 |
-| `H` | A line along roads | M1, if the owner has the line tools built there |
-| `K` | Bend a line | the same |
-| `U` | A curved line | the same |
+| `H` | A line along roads | M1 |
+| `K` | Bend a line | M1 |
+| `U` | A curved line | M1 |
 | `I`, `J`, `M`, `Q`, `X`, `Z` | Free | |
 
 ## Other keys
