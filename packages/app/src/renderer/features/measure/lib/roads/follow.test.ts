@@ -88,7 +88,8 @@ test(
   'a rough line takes the bends of its road, over the edge of a tile and into a side road',
   { tags: ['hot:view'] },
   async () => {
-    const follow = (...points: Point[]) => followRoads(tiles, [points.map(placeOf)], 30);
+    const follow = async (...points: Point[]) =>
+      (await followRoads(tiles, [points.map(placeOf)], { reachM: 30 })) ?? [];
 
     // From beside the start to beyond the edge: every corner of the road, and no gap at the edge.
     const [far] = await follow([1000, 2060], [4700, 2150]);
@@ -120,10 +121,50 @@ test(
       read: () => Promise.resolve(new Uint8Array(tileOf('road', [ROAD]).slice(0, -9)).buffer),
     };
     const ends = [placeOf([1000, 2000]), placeOf([2000, 2000])];
-    await expect.soft(followRoads(cut, [ends], 30)).rejects.toMatchObject({
+    await expect.soft(followRoads(cut, [ends], { reachM: 30 })).rejects.toMatchObject({
       code: 'pack.tile-unknown',
     });
-    const [far] = await followRoads(tiles, [[placeOf([0, 0]), { latDeg: 41, lonDeg: 23 }]], 30);
-    expect.soft(far).toMatchObject({ isRoad: false, points: { length: 2 } });
+    const across = [placeOf([0, 0]), { latDeg: 41, lonDeg: 23 }];
+    const far = await followRoads(tiles, [across], { reachM: 30 });
+    expect.soft(far?.[0]).toMatchObject({ isRoad: false, points: { length: 2 } });
+  },
+);
+
+test(
+  'points along one road give it once in each direction, all at once or one by one',
+  { tags: ['hot:view'] },
+  async () => {
+    // Three of them on the same straight piece, then round the corners.
+    const line: readonly Point[] = [
+      [3900, 2010],
+      [3000, 1990],
+      [2300, 2005],
+      [2100, 2000],
+      [1500, 1710],
+      [1000, 1990],
+    ];
+    const lengthOf = (ways: readonly { readonly points: readonly Geodetic[] }[] | null): number =>
+      unitsOf((ways ?? []).flatMap(({ points }) => points)).reduce(
+        (sum, [x, y], i, all) =>
+          sum + Math.hypot(x - (all[i - 1]?.[0] ?? x), y - (all[i - 1]?.[1] ?? y)),
+        0,
+      );
+    const along = 1900 + 2 * Math.hypot(500, 300);
+    for (const points of [line, line.toReversed()]) {
+      const path = points.map(placeOf);
+      const whole = await followRoads(tiles, [path], { reachM: 30 });
+      expect.soft(whole?.every(({ isRoad }) => isRoad)).toBe(true);
+      expect.soft(Math.abs(lengthOf(whole) - along)).toBeLessThan(5);
+
+      // As it is drawn: each new point keeps what is known before it, and there is no gap.
+      let known: Awaited<ReturnType<typeof followRoads>> = [];
+      for (let n = 2; n <= path.length; n += 1) {
+        known = await followRoads(tiles, [path.slice(0, n)], { reachM: 30, known: known ?? [] });
+      }
+      expect.soft(lengthOf(known)).toBeCloseTo(lengthOf(whole), 0);
+      for (const [i, { points: way }] of (known ?? []).entries()) {
+        if (i > 0) expect.soft(way[0]).toEqual(known?.[i - 1]?.points.at(-1));
+      }
+    }
   },
 );

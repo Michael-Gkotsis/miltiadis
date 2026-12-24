@@ -385,6 +385,16 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await pressAt({ x: from.x - 150, y: from.y - 11 });
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(main).toHaveText(/ m · 270° grid$/);
+    if (input !== 'touch') {
+      // A point that is moved keeps to them as well, and the map stays where it is.
+      const { lonE7, zoomMilli } = await view(map);
+      await page.keyboard.press('KeyV');
+      await page.keyboard.down('Control');
+      await shell.drag({ x: from.x - 150, y: from.y }, { x: from.x - 8, y: from.y - 140 });
+      await page.keyboard.up('Control');
+      await expect(main).toHaveText(/ m · 000° grid$/);
+      expect(await view(map)).toMatchObject({ lonE7, zoomMilli });
+    }
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

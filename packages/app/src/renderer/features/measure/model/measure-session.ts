@@ -76,9 +76,11 @@ export interface MeasureState {
   readonly isBending: boolean;
   /** A leg of the shown drawing that a drag is bending; `via` is `null` where it is straight again. */
   readonly bent: (Leg & { readonly via: Geodetic | null }) | null;
-  /** Legs keep to fixed angles: by `Ctrl` while it is held, and by the button until it is let go. */
+  /** Legs keep to fixed angles: by `Ctrl` while it is held, and by the button until the drawing ends. */
   readonly isCtrlHeld: boolean;
   readonly isAngleFixed: boolean;
+  /** No point joins another: by the button, until the drawing ends. */
+  readonly isJoinOff: boolean;
   /** `Alt` is held: no point joins another. */
   readonly isAltHeld: boolean;
   /** Where the last distance was finished, which is where "Add leg" goes on. */
@@ -225,6 +227,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     bent: null,
     isCtrlHeld: false,
     isAngleFixed: false,
+    isJoinOff: false,
     isAltHeld: false,
     end: null,
     typingId: null,
@@ -247,8 +250,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     from: Geodetic | undefined,
     reachPx: number,
   ): Geodetic => {
-    const { isAltHeld, isCtrlHeld, isAngleFixed } = store.getState();
-    const on = isAltHeld ? at : joined(map.camera, joins, at, reachPx);
+    const { isAltHeld, isJoinOff, isCtrlHeld, isAngleFixed } = store.getState();
+    const on = isAltHeld || isJoinOff ? at : joined(map.camera, joins, at, reachPx);
     if (on !== at || from === undefined || !(isCtrlHeld || isAngleFixed)) return on;
     const { bearing: reference, system } = mapSettings.store.getState();
     return heldToStep(from, at, { reference, system, decimalYear: decimalYearOf(new Date()) });
@@ -352,8 +355,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       isByKeys,
       ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
       ...(next.commit === null ? {} : keep(next.commit, onto)),
-      // A shape is chosen for one drawing; the next is straight again.
-      ...(isOver ? { nextShape: 'straight', draftWays: [] } : {}),
+      // Chosen for one drawing: the next is straight, joins and has any angle.
+      ...(isOver
+        ? { nextShape: 'straight', draftWays: [], isAngleFixed: false, isJoinOff: false }
+        : {}),
     });
   };
 
@@ -449,6 +454,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     toggleShape(shape) {
       const state = store.getState();
       const shown = state.committed.find(({ id }) => id === state.shownId);
+      const present = state.draft.points.length > 0 ? state.nextShape : shown?.shape;
+      if (shape === 'roads' && present !== 'roads' && roads.hasNoRoads()) return;
       const isOfNext = state.draft.points.length > 0 || shown?.kind !== 'distance';
       if (isOfNext) {
         if (state.draft.tool !== 'distance') return;

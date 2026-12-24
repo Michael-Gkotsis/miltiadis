@@ -71,7 +71,7 @@ The first that applies takes it, and nothing below sees it:
 
 | Held | While drawing or moving a point | With Select |
 |---|---|---|
-| `Ctrl` | Fixed angles, in steps of 15 degrees from north (M1, the owner's request); the map does not turn or tilt | Click adds to the selection (M3, M4). Dragging turns and tilts the map (M1) |
+| `Ctrl` | Fixed angles, in steps of 15 degrees from north (M1, the owner's request); the map does not turn or tilt | Pressed on a point: moves it at fixed angles (M1). Click adds to the selection (M3, M4). Dragging turns and tilts the map (M1) |
 | `Alt` | No joining (M1) and no snapping (M4) | |
 | `Shift` | Free; kept free for M4 | Drag selects several with a band (M4), so the map's own box zoom on `Shift` and drag goes at M4 |
 | Middle button | Moves the map, in every tool | Same |

@@ -20,9 +20,9 @@ import type { BearingReference } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
 import type { Measurement } from '../model/measurement.ts';
-import { bearingOf, distanceOf, type Bearing, type Distance } from './compute.ts';
-import { coursePaths, isShaped, legCourse, type Line } from './course.ts';
-import { legsOf, pathsOf } from './shape.ts';
+import { bearingOf, distanceOf, distanceOfCourse, type Bearing } from './compute.ts';
+import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
+import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';
 
 export interface Wording {
   readonly t: TFunction<'measure'>;
@@ -126,14 +126,29 @@ export function readoutOf(
     : { main: parts([length, degrees]), detail: parts([mils, ...more]) };
 }
 
-/** The lengths of finished lines that are not straight, whose courses have many points. */
-const lengths = new WeakMap<Line, Partial<Record<ReferenceSystemId, Distance>>>();
-
-function lengthOf(line: Line, system: ReferenceSystemId): Distance {
-  const known = lengths.get(line) ?? {};
-  const found = known[system] ?? distanceOf(coursePaths(line), system);
-  lengths.set(line, { ...known, [system]: found });
-  return found;
+/** The roads that a line runs along, as words; they claim none for a leg that has none. */
+function roadsText({ t }: Wording, line: Line, leg: number | null): readonly (string | null)[] {
+  const all = pathsOf(line).flatMap((path) =>
+    path.slice(1).map((b, i): Leg => ({ a: path[i] ?? b, b })),
+  );
+  const legs = leg === null ? all : all.slice(leg, leg + 1);
+  const isOf =
+    (one: Leg) =>
+    ({ a, b }: Leg): boolean =>
+      isSamePlace(one.a, a) && isSamePlace(one.b, b);
+  let [along, open] = [0, 0];
+  for (const one of legs) {
+    const way = line.ways.find(isOf(one));
+    if (way === undefined) open += 1;
+    // A leg that was bent by hand has left its road.
+    else if (way.isRoad && !line.bends.some(isOf(one))) along += 1;
+  }
+  const roadless = legs.length - along - open;
+  return [
+    along > 0 ? t('alongRoads') : null,
+    open > 0 ? t('findingRoads') : null,
+    roadless > 0 ? t('roadless', { count: roadless }) : null,
+  ];
 }
 
 /**
@@ -145,10 +160,11 @@ export function shapedReadoutOf(words: Wording, line: Line, leg: number | null):
   const course = leg === null ? coursePaths(line)[0] : legCourse(line, leg);
   const [from, to] = [course?.[0], course?.at(-1)];
   if (course === undefined || from === undefined || to === undefined) return null;
-  const { geodesicM, gridM } = leg === null ? lengthOf(line, system) : distanceOf([course], system);
+  const { geodesicM, gridM } = distanceOfCourse(
+    leg === null ? courseOf(line).flat() : [course],
+    system,
+  );
   const count = pathsOf(line).reduce((sum, path) => sum + path.length - 1, 0);
-  const roadless = line.ways.filter(({ isRoad }) => !isRoad).length;
-  const isOnRoad = line.shape === 'roads';
   const bearing = leg === null && count > 1 ? null : bearingOf(from, to, words);
   return {
     main: parts([
@@ -156,8 +172,7 @@ export function shapedReadoutOf(words: Wording, line: Line, leg: number | null):
       leg === null && count > 1 ? t('legs', { count }) : null,
     ]),
     detail: parts([
-      isOnRoad ? t('alongRoads') : t('alongCurve'),
-      leg === null && isOnRoad && roadless > 0 ? t('roadless', { count: roadless }) : null,
+      ...(line.shape === 'roads' ? roadsText(words, line, leg) : [t('alongCurve')]),
       bearing === null ? null : t('endToEnd', { bearing: degreesText(words, bearing) }),
       ...notes(words, gridM, geodesicM, bearing),
     ]),

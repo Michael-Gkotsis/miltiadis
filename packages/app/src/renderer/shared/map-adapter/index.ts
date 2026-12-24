@@ -121,6 +121,8 @@ export interface MapAdapter {
    * other than the one on the map is brought into view. Call it before the earlier mount is closed.
    */
   setBasePack(pack: BasePack | null): Promise<void>;
+  /** Calls `listener` once another pack, or none, is on the map; returns the stop. */
+  onBasePack(listener: () => void): () => void;
   /** The tiles with the roads of the pack on the map, or `null` if it has none; new at each opening. */
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
@@ -181,6 +183,7 @@ export function createMapAdapter({
   const style = () =>
     buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all });
   let tiles: BasemapTiles | null = null;
+  const packListeners = new Set<() => void>();
   const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
     const layer = manifest.layers.find(({ key }) => key === 'basemap');
     if (layer?.vectorLayers.includes('road') !== true) return null;
@@ -318,6 +321,7 @@ export function createMapAdapter({
         if (pack === null) protocol.clear();
         else protocol.show(pack.mountId, files);
         tiles = pack === null ? null : tilesOf(pack);
+        for (const listener of packListeners) listener();
       }
       // A new opening loads every source again; another language only changes the names.
       if (isOpening) isStyleLoaded = false;
@@ -330,6 +334,10 @@ export function createMapAdapter({
         });
         map.triggerRepaint(); // so that `idle` comes when the style did not change
       });
+    },
+    onBasePack(listener) {
+      packListeners.add(listener);
+      return () => packListeners.delete(listener);
     },
     basemapTiles: () => tiles,
     isGroupVisible: (group) => !hidden.has(group),

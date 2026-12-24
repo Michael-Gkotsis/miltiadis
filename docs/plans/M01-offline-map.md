@@ -1132,6 +1132,7 @@ export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  expor
 | Measure two points | Press, drag, release; or click, click, then `Enter`, a double click or "Done" (the owner, 24 December 2026: every click adds a leg) | Drag; or tap, tap, "Done" | Tool key, then `Enter` to drop a point at the centre cross-hair, and again at the same place to end |
 | Measure a path or an area | Click each point; double click or "Done" ends | Tap each point; double tap or "Done" ends | `Enter` per point; `Enter` again at the same place or `Shift+Enter` ends (`Enter` alone where the pointer draws); `Backspace` or `Ctrl+Z` removes the last point; `E` goes on with a finished distance; `Delete` removes it |
 | Fixed angles, 15 degrees apart from the north in use (the owner, 24 December 2026) | `Ctrl` held | "Fixed angles" on the readout chip | "Fixed angles" on the readout chip |
+| No joining of points (the owner, 24 December 2026) | `Alt` held | "No joining" on the readout chip | "No joining" on the readout chip |
 | Bend a leg | `K` or "Bend a leg", then drag the leg | "Bend a leg", then drag the leg | "Curved" is the shape without a drag |
 | Range rings | Click the centre | Tap the centre | `Enter` at the cross-hair |
 | Context menu, with finish, undo, cancel, add leg and remove first while they apply | Right click | Long press, 500 ms | Context-menu key or `Shift+F10` |

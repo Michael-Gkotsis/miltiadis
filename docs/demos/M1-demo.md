@@ -158,7 +158,8 @@ you let go. An area is closed by a press on its first corner.
    Press **Bend a leg** (`K`) and pull one leg to the side; `Esc` ends it. **Straighten bent legs** takes
    the bends out.
 7. **Fixed angles.** Press `D`, click once, hold `Ctrl` and move: the line turns in steps of 15°. On a touch
-   screen press **Fixed angles** on the card.
+   screen press **Fixed angles** on the card. **No joining** beside it, or `Alt`, keeps a point apart from
+   its neighbours. Both last for one drawing.
 8. **The look of a label.** Choose a drawing in the list and type a label. Under **Label on the map** change
    its size, **Bold**, **Italic**, colour and outline. A text (`T`) can also be turned. Greek letters have the
    same choices.
