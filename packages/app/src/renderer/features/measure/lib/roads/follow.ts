@@ -403,12 +403,15 @@ export async function followRoads(
     const [first] = path;
     if (first === undefined) continue;
     const start = wentTo.get(nameOf(first));
+    let end = start;
     const known = path.slice(1).map((b, i): Found => {
       const way = before.get(`${nameOf(path[i] ?? b)} ${nameOf(b)}`);
-      if (way === undefined) return undefined;
-      // A branch whose beginning has moved is asked again.
-      const isElsewhere = i === 0 && start !== undefined && !isSamePlace(way.points[0], start);
-      return isElsewhere ? undefined : way.isRoad ? way.points : null;
+      // Found apart from the leg before, as when a line is drawn on, it may begin elsewhere on the roads
+      // than that one ends: then it is asked again.
+      const isGap = way?.isRoad === true && end !== undefined && !isSamePlace(way.points[0], end);
+      end = way?.isRoad === true ? way.points.at(-1) : undefined;
+      if (way === undefined || isGap) return undefined;
+      return way.isRoad ? way.points : null;
     });
     const found = await matchPath(tiles, path, start, known, options);
     if (found === null) return null;

@@ -16,7 +16,7 @@ The owner wants a drawn distance to follow the streets and paths of the map exac
 - A library for vector tiles. A new dependency for one layer of lines.
 
 ## Decision Outcome
-The basemap tiles at their highest zoom. `features/measure/lib/roads` reads the layer `road` of the tiles round the line, joins ends that meet, keeps a bridge apart from what it crosses, and finds the most likely way by map matching: near the drawn points, and not much longer than between them. The module is loaded when it is first needed. It works on the interface thread, a part of the line at a time, and gives the thread back between the parts; a new or moved point asks only for the legs next to it, and a newer question ends the one before.
+The basemap tiles at their highest zoom. `features/measure/lib/roads` reads the layer `road` of the tiles round the line, joins ends that meet, keeps a bridge apart from what it crosses, and finds the most likely way by map matching: near the drawn points, and not much longer than between them. The module is loaded when it is first needed. It works on the interface thread, a part of the line at a time, and gives the thread back between the parts; a new or moved point asks only for the legs next to it and for those that no longer meet, and a newer question ends the one before.
 
 The drawn points are kept. The shape (straight, curved, along roads) and the bends of legs are kept beside them, so a change of shape loses nothing. A length, a bearing or a leg belongs to the shape that is shown, and says so.
 

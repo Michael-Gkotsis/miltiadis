@@ -45,26 +45,29 @@ const withoutRoads = (paths: Paths): readonly Way[] =>
 interface Asked extends Pick<Measurement, 'points' | 'branches'> {
   readonly reachM: number;
   readonly tiles: BasemapTiles | null;
+  /** A tile could not be read: next time every leg is asked again. */
+  hasFailed: boolean;
 }
 
 export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState>) {
   /** What was last looked up for each drawing, and the reach it was drawn with. */
   const asked = new Map<number, Asked>();
-  let askedDraft: readonly Geodetic[] = [];
+  let askedDraft: Asked | null = null;
 
   const find = async (
     paths: Paths,
-    reachM: number,
+    asked: Asked,
     known: readonly Way[],
     isOver: () => boolean,
   ): Promise<readonly Way[] | null> => {
-    const tiles = map.basemapTiles();
+    const { tiles, reachM } = asked;
     if (tiles === null) return withoutRoads(paths);
     try {
       const { followRoads } = await import('../lib/roads/follow.ts');
       return await followRoads(tiles, paths, { reachM, known, isOver });
     } catch {
       // The adapter has told of the files that stopped answering.
+      asked.hasFailed = true;
       return withoutRoads(paths);
     }
   };
@@ -76,12 +79,12 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
     const last = asked.get(id);
     const tiles = map.basemapTiles();
     const reachM = last?.reachM ?? reachAt(map, first);
-    const now: Asked = { points, branches, reachM, tiles };
+    const now: Asked = { points, branches, reachM, tiles, hasFailed: false };
     asked.set(id, now);
     // A newer question, another shape or the end of the drawing takes this one's place.
     const isOver = (): boolean => asked.get(id) !== now;
-    const isSamePack = last === undefined || last.tiles === tiles;
-    const ways = await find([points, ...branches], reachM, isSamePack ? before : [], isOver);
+    const isKnown = last === undefined || (last.tiles === tiles && !last.hasFailed);
+    const ways = await find([points, ...branches], now, isKnown ? before : [], isOver);
     if (ways === null || isOver()) return;
     store.setState({
       committed: store
@@ -91,11 +94,15 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
   };
 
   const followDraft = async (points: readonly Geodetic[]): Promise<void> => {
-    askedDraft = points;
     const [first] = points;
     if (first === undefined) return;
-    const isOver = (): boolean => askedDraft !== points;
-    const ways = await find([points], reachAt(map, first), store.getState().draftWays, isOver);
+    const last = askedDraft;
+    const [reachM, tiles] = [reachAt(map, first), map.basemapTiles()];
+    const now: Asked = { points, branches: [], reachM, tiles, hasFailed: false };
+    askedDraft = now;
+    const isOver = (): boolean => askedDraft !== now;
+    const known = last?.hasFailed === true ? [] : store.getState().draftWays;
+    const ways = await find([points], now, known, isOver);
     if (ways !== null && !isOver()) store.setState({ draftWays: ways });
   };
 
@@ -112,8 +119,12 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
       }
     }
     if (nextShape !== 'roads' || draft.tool !== 'distance' || draft.points.length === 0) {
-      askedDraft = [];
-    } else if (draft.points.length > 1 && draft.drag === null && draft.points !== askedDraft) {
+      askedDraft = null;
+    } else if (
+      draft.points.length > 1 &&
+      draft.drag === null &&
+      draft.points !== askedDraft?.points
+    ) {
       void followDraft(draft.points);
     }
   };
@@ -124,7 +135,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
       draftWays: [],
       committed: committed.map((each) => (each.ways.length === 0 ? each : { ...each, ways: [] })),
     }));
-    askedDraft = [];
+    askedDraft = null;
     followAll(store.getState());
   });
 

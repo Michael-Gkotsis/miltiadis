@@ -166,5 +166,17 @@ test(
         if (i > 0) expect.soft(way[0]).toEqual(known?.[i - 1]?.points.at(-1));
       }
     }
+
+    // Drawn on from a point beside a crossing, the new leg was found apart from the one before, and its
+    // point went to the other road.
+    const [a, b, c] = [placeOf([2050, 2010]), placeOf([2440, 2050]), placeOf([2510, 2900])];
+    const parts = [
+      ...((await followRoads(tiles, [[a, b]], { reachM: 30 })) ?? []),
+      ...((await followRoads(tiles, [[b, c]], { reachM: 30 })) ?? []),
+    ];
+    expect.soft(parts[1]?.points[0]).not.toEqual(parts[0]?.points.at(-1));
+    const joined = await followRoads(tiles, [[a, b, c]], { reachM: 30, known: parts });
+    expect.soft(joined).toEqual(await followRoads(tiles, [[a, b, c]], { reachM: 30 }));
+    expect.soft(joined?.[1]?.points[0]).toEqual(joined?.[0]?.points.at(-1));
   },
 );

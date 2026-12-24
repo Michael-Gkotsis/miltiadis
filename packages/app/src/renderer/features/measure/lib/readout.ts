@@ -126,8 +126,16 @@ export function readoutOf(
     : { main: parts([length, degrees]), detail: parts([mils, ...more]) };
 }
 
-/** The roads that a line runs along, as words; they claim none for a leg that has none. */
-function roadsText({ t }: Wording, line: Line, leg: number | null): readonly (string | null)[] {
+/**
+ * The roads that a line runs along, as words; they claim none for a leg that has none. The last leg of
+ * a live line follows the pointer: no road is looked up for it before it is put down.
+ */
+function roadsText(
+  { t }: Wording,
+  line: Line,
+  leg: number | null,
+  isLive: boolean,
+): readonly (string | null)[] {
   const all = pathsOf(line).flatMap((path) =>
     path.slice(1).map((b, i): Leg => ({ a: path[i] ?? b, b })),
   );
@@ -144,6 +152,7 @@ function roadsText({ t }: Wording, line: Line, leg: number | null): readonly (st
     else if (way.isRoad && !line.bends.some(isOf(one))) along += 1;
   }
   const roadless = legs.length - along - open;
+  if (isLive) open -= 1;
   return [
     along > 0 ? t('alongRoads') : null,
     open > 0 ? t('findingRoads') : null,
@@ -155,11 +164,20 @@ function roadsText({ t }: Wording, line: Line, leg: number | null): readonly (st
  * The readout of a distance that does not run straight, or of its leg number `leg`: how long its line
  * is, and what that length was taken along. It has no bearing but that from its start to its end.
  */
-export function shapedReadoutOf(words: Wording, line: Line, leg: number | null): Readout | null {
+export function shapedReadoutOf(
+  words: Wording,
+  line: Line,
+  leg: number | null,
+  isLive = false,
+): Readout | null {
   const { t, system } = words;
   const course = leg === null ? coursePaths(line)[0] : legCourse(line, leg);
   const [from, to] = [course?.[0], course?.at(-1)];
   if (course === undefined || from === undefined || to === undefined) return null;
+  // Beside a leg that is bent, the others are straight.
+  if (leg !== null && line.shape === 'straight' && course.length === 2) {
+    return readoutOf(words, 'distance', course);
+  }
   const { geodesicM, gridM } = distanceOfCourse(
     leg === null ? courseOf(line).flat() : [course],
     system,
@@ -172,7 +190,7 @@ export function shapedReadoutOf(words: Wording, line: Line, leg: number | null):
       leg === null && count > 1 ? t('legs', { count }) : null,
     ]),
     detail: parts([
-      ...(line.shape === 'roads' ? roadsText(words, line, leg) : [t('alongCurve')]),
+      ...(line.shape === 'roads' ? roadsText(words, line, leg, isLive) : [t('alongCurve')]),
       bearing === null ? null : t('endToEnd', { bearing: degreesText(words, bearing) }),
       ...notes(words, gridM, geodesicM, bearing),
     ]),
