@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0xf7afae76`; a module or a memory with another is refused at attach |
+| Hash | `0xa494d732`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -260,6 +260,42 @@ Parameters of a batch of sight lines, and of the profile of one. The tiles are p
 | 36 | u32 | `surfacePage` | The same for what stands on the ground; 0xffffffff for bare ground |
 | 40 | u32 | `canopyPage` | The same for trees, which then do not block; 0xffffffff when they do |
 | 44 | u32 | `flags` | Bit 0 curvature, bit 1 stop when hidden for certain |
+
+### ViewshedParams, 128 bytes
+
+Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `groundPage` | Page of the first elevation tile of the level; of the highest cells with flag bit 2 |
+| 4 | u32 | `surfacePage` | The same for what stands on the ground; 0xffffffff for bare ground |
+| 8 | u32 | `canopyPage` | The same for trees, which then do not block; 0xffffffff when they do |
+| 12 | u32 | `meanPage` | With flag bit 2, page of the first tile of the elevation itself, for the ground under a cell |
+| 16 | u32 | `cols` | Cells of the frame at the level, west to east |
+| 20 | u32 | `rows` | The same, south to north |
+| 24 | u32 | `cellMm` | Side of a cell at the level |
+| 28 | u32 | `flags` | Bit 0 curvature, bit 1 limits, bit 2 highest cells |
+| 32 | u32 | `obsCol` | Column of the observer on the frame |
+| 36 | u32 | `obsRow` | Row of the observer |
+| 40 | u32 | `eyeMm` | Eye of the observer above the ground |
+| 44 | u32 | `radiusCells` | Radius, 1 to 2,048 cells |
+| 48 | u32 | `innerRadiusCells` | Cells nearer than this are left out |
+| 52 | i32 | `limLx` | Vector to the left limit, east; the view goes clockwise from left to right |
+| 56 | i32 | `limLy` | The same, north |
+| 60 | i32 | `limRx` | Vector to the right limit, east |
+| 64 | i32 | `limRy` | The same, north |
+| 68 | u32 | `winCol` | First column of the window, which holds the observer and at most the radius around it |
+| 72 | u32 | `winRow` | First row of the window |
+| 76 | u32 | `winCols` | Columns of the window |
+| 80 | u32 | `winRows` | Rows of the window |
+| 84 | u32 | `blk` | Offset of an `i32` for each cell of the window: height of what blocks |
+| 88 | u32 | `obj` | Offset of a `u8` for each cell: what stands there; with flag bit 2 of an `i32`, the ground |
+| 92 | u32 | `ranks` | Offset of a `u8` for each tile that the window touches: largest source rank |
+| 96 | u32 | `out` | Offset of a `u32` for each cell: the texel |
+| 100 | u32 | `sectorsPerOctant` | Parts into which each eighth of the circle is cut, 1 to 64 |
+| 104 | u32 | `first` | First row of the window, or first sector, that the call does |
+| 108 | u32 | `end` | The one after the last |
+| 112 | u32 x 4 | `reserved` | Zero |
 
 ## Numbers
 

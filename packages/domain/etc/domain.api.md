@@ -1551,7 +1551,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 4155485814;
+export declare const LAYOUT_HASH = 2761217842;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export declare const LOS_OUT: {
@@ -1802,6 +1802,38 @@ export declare const UPSAMPLE_PARAMS: {
     readonly neBase: 76;
     readonly neShift: 80;
     readonly reserved: 84;
+};
+export declare const VIEWSHED_PARAMS: {
+    readonly BYTES: 128;
+    readonly groundPage: 0;
+    readonly surfacePage: 4;
+    readonly canopyPage: 8;
+    readonly meanPage: 12;
+    readonly cols: 16;
+    readonly rows: 20;
+    readonly cellMm: 24;
+    readonly flags: 28;
+    readonly obsCol: 32;
+    readonly obsRow: 36;
+    readonly eyeMm: 40;
+    readonly radiusCells: 44;
+    readonly innerRadiusCells: 48;
+    readonly limLx: 52;
+    readonly limLy: 56;
+    readonly limRx: 60;
+    readonly limRy: 64;
+    readonly winCol: 68;
+    readonly winRow: 72;
+    readonly winCols: 76;
+    readonly winRows: 80;
+    readonly blk: 84;
+    readonly obj: 88;
+    readonly ranks: 92;
+    readonly out: 96;
+    readonly sectorsPerOctant: 100;
+    readonly first: 104;
+    readonly end: 108;
+    readonly reserved: 112;
 };
 export declare const WORKER_CONTEXT: {
     readonly BYTES: 4096;

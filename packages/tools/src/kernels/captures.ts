@@ -65,6 +65,8 @@ export function sampleCaptures(): Map<string, Uint8Array> {
       tileUpsample: taking('tileUpsample'),
       losBatch: taking('losBatch'),
       losProfile: taking('losProfile'),
+      windowBuild: taking('windowBuild'),
+      viewshedR2: taking('viewshedR2'),
     },
     worker,
   );

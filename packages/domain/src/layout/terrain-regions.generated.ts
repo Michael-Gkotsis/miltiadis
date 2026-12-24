@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0xf7afae76;
+export const LAYOUT_HASH = 0xa494d732;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -380,6 +380,69 @@ export const LOS_PARAMS = {
   canopyPage: 0x28,
   /** u32: Bit 0 curvature, bit 1 stop when hidden for certain. */
   flags: 0x2c,
+} as const;
+
+/** Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned. Byte offsets of the fields; `BYTES` is the size. */
+export const VIEWSHED_PARAMS = {
+  BYTES: 0x80,
+  /** u32: Page of the first elevation tile of the level; of the highest cells with flag bit 2. */
+  groundPage: 0x0,
+  /** u32: The same for what stands on the ground; 0xffffffff for bare ground. */
+  surfacePage: 0x4,
+  /** u32: The same for trees, which then do not block; 0xffffffff when they do. */
+  canopyPage: 0x8,
+  /** u32: With flag bit 2, page of the first tile of the elevation itself, for the ground under a cell. */
+  meanPage: 0xc,
+  /** u32: Cells of the frame at the level, west to east. */
+  cols: 0x10,
+  /** u32: The same, south to north. */
+  rows: 0x14,
+  /** u32: Side of a cell at the level. */
+  cellMm: 0x18,
+  /** u32: Bit 0 curvature, bit 1 limits, bit 2 highest cells. */
+  flags: 0x1c,
+  /** u32: Column of the observer on the frame. */
+  obsCol: 0x20,
+  /** u32: Row of the observer. */
+  obsRow: 0x24,
+  /** u32: Eye of the observer above the ground. */
+  eyeMm: 0x28,
+  /** u32: Radius, 1 to 2,048 cells. */
+  radiusCells: 0x2c,
+  /** u32: Cells nearer than this are left out. */
+  innerRadiusCells: 0x30,
+  /** i32: Vector to the left limit, east; the view goes clockwise from left to right. */
+  limLx: 0x34,
+  /** i32: The same, north. */
+  limLy: 0x38,
+  /** i32: Vector to the right limit, east. */
+  limRx: 0x3c,
+  /** i32: The same, north. */
+  limRy: 0x40,
+  /** u32: First column of the window, which holds the observer and at most the radius around it. */
+  winCol: 0x44,
+  /** u32: First row of the window. */
+  winRow: 0x48,
+  /** u32: Columns of the window. */
+  winCols: 0x4c,
+  /** u32: Rows of the window. */
+  winRows: 0x50,
+  /** u32: Offset of an `i32` for each cell of the window: height of what blocks. */
+  blk: 0x54,
+  /** u32: Offset of a `u8` for each cell: what stands there; with flag bit 2 of an `i32`, the ground. */
+  obj: 0x58,
+  /** u32: Offset of a `u8` for each tile that the window touches: largest source rank. */
+  ranks: 0x5c,
+  /** u32: Offset of a `u32` for each cell: the texel. */
+  out: 0x60,
+  /** u32: Parts into which each eighth of the circle is cut, 1 to 64. */
+  sectorsPerOctant: 0x64,
+  /** u32: First row of the window, or first sector, that the call does. */
+  first: 0x68,
+  /** u32: The one after the last. */
+  end: 0x6c,
+  /** u32 x 4: Zero. */
+  reserved: 0x70,
 } as const;
 
 /** Other sizes and offsets. */

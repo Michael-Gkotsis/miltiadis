@@ -30,6 +30,8 @@ export type { Chunk, JobOutcome, JobRef, JobSpec, JobView } from './jobs/job-boa
 export { JOB_CLASS, JobBoard, NO_STREAM } from './jobs/job-board.ts';
 export type { JobHandle, JobProgress } from './jobs/scheduler.ts';
 export { Scheduler } from './jobs/scheduler.ts';
+export type { ViewBand } from './jobs/view-bands.ts';
+export { previewBands, viewBands } from './jobs/view-bands.ts';
 export type { JobHandler, WorkerOptions } from './jobs/worker-loop.ts';
 export { runWorker, STATUS_NO_HANDLER, STATUS_THREW } from './jobs/worker-loop.ts';
 export type { TilePins } from './cache/virtual-tile.ts';

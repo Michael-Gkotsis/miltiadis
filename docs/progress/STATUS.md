@@ -5,7 +5,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M2 Terrain analysis, in progress (Michael approved M1 and the start of M2 on 24 Dec 2026, 14:53 UTC). M1 is merged: PR 16, f5c2a4e
 - Branch: milestone/m2
-- Done: T01 to T10. T27 (the GDAL that ships: `ci/gdal-app/README.md`). Stop A is answered by the owner on 24 Dec 2026: the GDAL stays, with GEOS as a file of its own that users can replace (19:03 and 19:04 UTC), and the application converts unsuitable elevation files itself (Q8, 19:29 UTC). T27 is open again after its independent review; its findings are fixed and it is reviewed again. `pnpm tools kernel:triplets` is a step of `pnpm check` (owner's card, 24 Dec 2026, 20:20 UTC). Next: T11
+- Done: T01 to T11, and T27 (the GDAL that ships: `ci/gdal-app/README.md`). Stop A is answered by the owner on 24 Dec 2026: the GDAL stays, with GEOS as a file of its own that users can replace (19:03 and 19:04 UTC), and the application converts unsuitable elevation files itself (Q8, 19:29 UTC). The findings of T27's two independent reviews are fixed. `pnpm tools kernel:triplets` is a step of `pnpm check` (owner's card, 24 Dec 2026, 20:20 UTC). The kernel module may have 256 KB (owner's card, 24 Dec 2026, 21:15 UTC). Next: T12
 - By card, 24 Dec 2026: the mockup of "New pack from files" and of opening a zip is approved as drawn (T26, T28); fixture-tiny was renewed with its analysis grid
 - M2 start: reconcile in `docs/progress/M2-reconcile.md`
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day. i18next 27.2.16 may be taken from 27 Dec

@@ -8,7 +8,7 @@
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  *
  * The cases of the tile kernels work on tiles of 16 by 16 cells in the worker's scratch, those of the sight
- * lines on two tiles without cells of their own, so that the step costs microseconds.
+ * lines and of the viewshed on tiles without cells of their own, so that the step costs microseconds.
  */
 import { imul } from '@miltiadis/domain';
 import {
@@ -21,6 +21,7 @@ import {
   SIZES,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
+  VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
 import { i32At, scratchOffset, u16At, u32At, u8At, writeRecord } from '../memory/views.ts';
 import { STATUS } from './abi.generated.ts';
@@ -46,6 +47,8 @@ const EXPECTED = [
   '7f1fb512 27b18249',
   'adac6e41',
   'cc792a75',
+  '112d3f94',
+  '66ebc860',
 ];
 
 /** What each case gives, as CRC-32 in hex; a status other than 0 gives its number. */
@@ -127,33 +130,47 @@ export function tileCases(set: KernelSet, worker: WorkerBlock): string[] {
   const upsampled = answer(set.tileUpsample(ctx, params), tile(6));
 
   const { profile, sights } = losCases(set, worker);
-  return [filtered, decoded, reduced, upsampled, sights, profile];
+  const { window, view } = viewCases(set, worker);
+  return [filtered, decoded, reduced, upsampled, sights, profile, window, view];
 }
 
 /** Cells on a side of the frame of one tile that the sight lines cross, 10 m each. */
 const FRAME = 512;
 
 /**
- * Two sight lines both ways over even ground with something 2 m high on it, and the profile of the second.
+ * Gives tile `tile` of the level one height, in centimetres, and what stands on it 2 m.
  *
- * THREAD: the tiles are two constant pages of the plane of highest cells at the finest level. No pack uses
+ * THREAD: the tiles are constant pages of the plane of highest cells at the finest level. No pack uses
  * them, since the highest and the only cell are the same there, and every worker writes the same words, so
  * it does not matter that others test at the same time.
+ */
+function setTile({ memory }: WorkerBlock, tile: number, groundCm: number, rank: number): void {
+  const word = u32At(memory, PARTS.pageTable.offset, PARTS.pageTable.count);
+  const setPage = (page: number, value: number, sourceRank: number): void => {
+    i32At(memory, PARTS.pageBase.offset, PARTS.pageBase.count)[page] = 0;
+    u8At(memory, PARTS.pageShift.offset, PARTS.pageShift.count)[page] = 0;
+    u8At(memory, PARTS.pageSourceRank.offset, PARTS.pageSourceRank.count)[page] = sourceRank;
+    word[page] = CONSTANT_PAGE + value;
+  };
+  setPage(PAGES.groundPage + tile, groundCm, rank);
+  setPage(PAGES.surfacePage + tile, 8, 2);
+}
+
+/** The pages of `setTile`. */
+const PAGES = {
+  groundPage: SIZES.tilesPerPlane,
+  surfacePage: 3 * SIZES.tilesPerPlane,
+  canopyPage: 0xffff_ffff,
+} as const;
+
+/**
+ * Two sight lines both ways over even ground with something 2 m high on it, and the profile of the second.
  */
 function losCases(set: KernelSet, worker: WorkerBlock): { sights: string; profile: string } {
   const { memory, ctx } = worker;
   const params = scratchOffset(worker.workerIndex);
   const [pairs, margins, out] = [params + 256, params + 512, params + 1024];
-  const [groundPage, surfacePage] = [SIZES.tilesPerPlane, 3 * SIZES.tilesPerPlane];
-  const word = u32At(memory, PARTS.pageTable.offset, PARTS.pageTable.count);
-  const setPage = (page: number, value: number, rank: number): void => {
-    i32At(memory, PARTS.pageBase.offset, PARTS.pageBase.count)[page] = 0;
-    u8At(memory, PARTS.pageShift.offset, PARTS.pageShift.count)[page] = 0;
-    u8At(memory, PARTS.pageSourceRank.offset, PARTS.pageSourceRank.count)[page] = rank;
-    word[page] = CONSTANT_PAGE + value;
-  };
-  setPage(groundPage, 10_000, 1);
-  setPage(surfacePage, 8, 2);
+  setTile(worker, 0, 10_000, 1);
   u32At(memory, margins, 16).forEach((_, rank, words) => {
     words[rank] = 100 * (rank + 1);
   });
@@ -180,9 +197,7 @@ function losCases(set: KernelSet, worker: WorkerBlock): { sights: string; profil
     cols: FRAME,
     rows: FRAME,
     cellMm: 10_000,
-    groundPage,
-    surfacePage,
-    canopyPage: 0xffff_ffff,
+    ...PAGES,
     flags: 1,
   };
   const answer = (status: number, bytes: number): string =>
@@ -201,6 +216,53 @@ function losCases(set: KernelSet, worker: WorkerBlock): { sights: string; profil
     outBytes: profileBytes,
   });
   return { sights, profile: answer(set.losProfile(ctx, params), profileBytes) };
+}
+
+/**
+ * A window over two tiles, the eastern one 4 m higher and of another source, and what is seen in it from a
+ * low eye beside the step, but for a part in the west.
+ */
+function viewCases(set: KernelSet, worker: WorkerBlock): { window: string; view: string } {
+  const { memory, ctx } = worker;
+  setTile(worker, 0, 10_000, 1);
+  setTile(worker, 1, 10_400, 3);
+  const params = scratchOffset(worker.workerIndex);
+  const [radius, across] = [9, 19];
+  const cells = across * across;
+  const blk = params + 1024;
+  const [out, obj] = [blk + 4 * cells, blk + 8 * cells];
+  const call = {
+    ...PAGES,
+    cols: 2 * FRAME,
+    rows: FRAME,
+    cellMm: 100_000,
+    flags: 3,
+    obsCol: 508,
+    obsRow: 100,
+    eyeMm: 700,
+    radiusCells: radius,
+    limLx: -1000,
+    limLy: 301,
+    limRx: -1000,
+    limRy: -299,
+    winCol: 508 - radius,
+    winRow: 100 - radius,
+    winCols: across,
+    winRows: across,
+    blk,
+    obj,
+    ranks: obj + cells,
+    out,
+    sectorsPerOctant: 2,
+  };
+  const answer = (status: number, offset: number, bytes: number): string =>
+    status === STATUS.ok
+      ? crc32Ts(u8At(memory, offset, bytes)).toString(16)
+      : `status ${String(status)}`;
+  writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: across });
+  const window = answer(set.windowBuild(ctx, params), blk, 9 * cells + 2);
+  writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: 16 });
+  return { window, view: answer(set.viewshedR2(ctx, params), out, 4 * cells) };
 }
 
 /** Whether every case gives its known answer. */

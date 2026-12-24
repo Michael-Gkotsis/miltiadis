@@ -11,6 +11,8 @@ use tk_core::los::{self, Pair, Rules, Sight};
 use tk_core::pyramid::{self, Child, Reduced, Rule};
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, TileCursor, Tiles};
 use tk_core::upsample::{self, Place, Source};
+use tk_core::viewshed_r2::{self as r2, View, Window};
+use tk_core::window;
 use tk_core::{crc32::crc32, inflate::inflate, predictor};
 
 fn cells_of(bytes: &[u8]) -> Vec<u16> {
@@ -160,6 +162,20 @@ impl Captured<'_> {
     }
 }
 
+/// The elevation tiles from `first` on that the capture has with cells of their own.
+fn own_cells(call: &Capture, first: u32, count: u32) -> Vec<(u32, Box<[u16; TILE_AREA]>)> {
+    let cells = |page: u32| {
+        let four = call.input(PAGE_TABLE + 4 * page, 4)?;
+        let word = u32::from_le_bytes([four[0], four[1], four[2], four[3]]);
+        let Some(Ok(at)) = place_of(word) else {
+            return None;
+        };
+        let cells = cells_of(call.input(at, 2 * TILE_AREA)?).into_boxed_slice();
+        Some((page, cells.try_into().ok()?))
+    };
+    (first..first + count).filter_map(cells).collect()
+}
+
 /// Where the cells of a tile lie, or the value of all of them.
 fn place_of(word: u32) -> Option<Result<u32, u32>> {
     let payload = word & 0x1fff_ffff;
@@ -229,18 +245,7 @@ fn sight_lines(call: &Capture, p: &[u32], is_profile: bool) -> Vec<Vec<u8>> {
         margins: std::array::from_fn(|rank| margins[rank]),
     };
     let tile_count = cols.div_ceil(512) * p[6].div_ceil(512);
-    // Tiles that the call did not read may not be in the capture.
-    let cells: Vec<(u32, Box<[u16; TILE_AREA]>)> = (p[8]..p[8] + tile_count)
-        .filter_map(|page| {
-            let four = call.input(PAGE_TABLE + 4 * page, 4)?;
-            let word = u32::from_le_bytes([four[0], four[1], four[2], four[3]]);
-            let Some(Ok(at)) = place_of(word) else {
-                return None;
-            };
-            let cells = cells_of(call.input(at, 2 * TILE_AREA)?).into_boxed_slice();
-            Some((page, cells.try_into().ok()?))
-        })
-        .collect();
+    let cells = own_cells(call, p[8], tile_count);
     let tiles = Captured {
         call,
         ground: p[8],
@@ -274,6 +279,120 @@ fn sight_lines(call: &Capture, p: &[u32], is_profile: bool) -> Vec<Vec<u8>> {
     vec![out]
 }
 
+/// The place of a window and what is asked for, from a `ViewshedParams`.
+fn asked(p: &[u32]) -> (window::Place, View) {
+    let pair = |at: usize| (p[at] as i32, p[at + 1] as i32);
+    let place = window::Place {
+        frame_cols: p[4],
+        first: pair(17),
+        size: pair(19),
+        observer: pair(8),
+        cell_mm: p[6],
+        is_curved: p[7] & 1 != 0,
+    };
+    let view = View {
+        eye_mm: p[10] as i32,
+        radius: p[11],
+        inner: p[12],
+        limits: (p[7] & 2 != 0).then(|| [pair(13), pair(15)]),
+    };
+    (place, view)
+}
+
+fn little_endian(words: &[i32]) -> Vec<u8> {
+    words.iter().flat_map(|word| word.to_le_bytes()).collect()
+}
+
+/// `tk_window_build` of a whole window.
+fn build_window(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let (place, _) = asked(p);
+    let (cols, rows, is_highest) = (p[19] as usize, p[20] as usize, p[7] & 4 != 0);
+    assert_eq!((p[26], p[27]), (0, p[20]), "the capture has every row");
+    let tile_cols = p[4].div_ceil(512);
+    let tile_count = tile_cols * p[5].div_ceil(512);
+    let cells = own_cells(call, p[0], tile_count);
+    let tiles = Captured {
+        call,
+        ground: p[0],
+        objects: [p[1], p[2]],
+        cells: &cells,
+    };
+    let mean_cells = if is_highest {
+        own_cells(call, p[3], tile_count)
+    } else {
+        Vec::new()
+    };
+    let (mut blocking, mut objects, mut own) = (vec![0; cols * rows], vec![0u8; cols * rows], Vec::new());
+    own.resize(if is_highest { cols * rows } else { 0 }, 0i32);
+    for row in 0..rows {
+        let range = row * cols..(row + 1) * cols;
+        let mut ground = if is_highest {
+            let mean = Captured {
+                call,
+                ground: p[3],
+                objects: [NO_PAGE; 2],
+                cells: &mean_cells,
+            };
+            window::Ground::Own(&mut own[range.clone()], mean)
+        } else {
+            window::Ground::Objects(&mut objects[range.clone()])
+        };
+        window::build_row(
+            &tiles,
+            &place,
+            (p[18] as usize + row) as i32,
+            &mut blocking[range],
+            &mut ground,
+        )
+        .expect("every tile of the call is in the capture");
+    }
+    let mut ranks = Vec::new();
+    for y in p[18] / 512..=(p[18] + p[20] - 1) / 512 {
+        for x in p[17] / 512..=(p[17] + p[19] - 1) / 512 {
+            ranks.push(window::tile_rank(&tiles, y * tile_cols + x).expect("a tile"));
+        }
+    }
+    let under = if is_highest { little_endian(&own) } else { objects };
+    let empty = little_endian(&vec![r2::NOT_COMPUTED as i32; cols * rows]);
+    vec![little_endian(&blocking), under, ranks, empty]
+}
+
+/// `tk_viewshed_r2_sector`.
+fn view_by_rays(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let (place, view) = asked(p);
+    let count = (p[19] * p[20]) as usize;
+    let ints = |offset: u32| -> Vec<i32> {
+        let bytes = call.input(offset, 4 * count).expect("a part of the window");
+        let fours = bytes.as_chunks::<4>().0;
+        fours.iter().map(|four| i32::from_le_bytes(*four)).collect()
+    };
+    let is_highest = p[7] & 4 != 0;
+    let blocking = ints(p[21]);
+    let own = if is_highest { ints(p[22]) } else { Vec::new() };
+    let tiles = |first: u32, cells: u32| (first + cells - 1) / 512 - first / 512 + 1;
+    let tile_count = tiles(p[17], p[19]) * tiles(p[18], p[20]);
+    let window = Window {
+        place,
+        blocking: &blocking,
+        ground: if is_highest {
+            r2::Ground::Own(&own)
+        } else {
+            r2::Ground::Objects(call.input(p[22], count).expect("what stands there"))
+        },
+        ranks: call.input(p[23], tile_count as usize).expect("the ranks"),
+    };
+    let mut out = vec![r2::NOT_COMPUTED as i32; count];
+    let mut put = |cell: usize, texel: u32| out[cell] = texel as i32;
+    if p[26] == 0 {
+        r2::observer_cell(&window, &view, &mut put);
+    }
+    for sector in p[26]..p[27] {
+        let (octant, from, end) = r2::octant_rays(sector, p[25], view.radius);
+        r2::walk_rays(&window, &view, octant, from, end, &mut put);
+    }
+    vec![little_endian(&out)]
+}
+
 /// Makes the call again and compares what it writes; the number is the export's place in `abi.json`.
 fn replay(file: &Path) {
     let name = file.display();
@@ -287,6 +406,8 @@ fn replay(file: &Path) {
         9 => upsample(&call, &p),
         10 => sight_lines(&call, &p, false),
         11 => sight_lines(&call, &p, true),
+        12 => build_window(&call, &p),
+        13 => view_by_rays(&call, &p),
         other => panic!("{name}: export {other} has no native replay"),
     };
     let expected: Vec<&[u8]> = call.outputs.iter().map(|region| &region.data[..]).collect();
@@ -304,6 +425,6 @@ fn captured_calls_replay_to_the_same_bytes() {
         .expect("vectors/captures")
         .map(|entry| entry.expect("a file").path())
         .collect();
-    assert_eq!(files.len(), 6, "one capture for each kernel that works on tiles");
+    assert_eq!(files.len(), 8, "one capture for each kernel that works on tiles");
     files.iter().for_each(|file| replay(file));
 }

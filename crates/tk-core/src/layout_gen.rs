@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0xf7afae76;
+pub const LAYOUT_HASH: u32 = 0xa494d732;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -463,3 +463,67 @@ pub struct LosParams {
     pub flags: u32,
 }
 const _: () = assert!(core::mem::size_of::<LosParams>() == 0x30);
+
+/// Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned.
+#[repr(C)]
+pub struct ViewshedParams {
+    /// Page of the first elevation tile of the level; of the highest cells with flag bit 2.
+    pub ground_page: u32,
+    /// The same for what stands on the ground; 0xffffffff for bare ground.
+    pub surface_page: u32,
+    /// The same for trees, which then do not block; 0xffffffff when they do.
+    pub canopy_page: u32,
+    /// With flag bit 2, page of the first tile of the elevation itself, for the ground under a cell.
+    pub mean_page: u32,
+    /// Cells of the frame at the level, west to east.
+    pub cols: u32,
+    /// The same, south to north.
+    pub rows: u32,
+    /// Side of a cell at the level.
+    pub cell_mm: u32,
+    /// Bit 0 curvature, bit 1 limits, bit 2 highest cells.
+    pub flags: u32,
+    /// Column of the observer on the frame.
+    pub obs_col: u32,
+    /// Row of the observer.
+    pub obs_row: u32,
+    /// Eye of the observer above the ground.
+    pub eye_mm: u32,
+    /// Radius, 1 to 2,048 cells.
+    pub radius_cells: u32,
+    /// Cells nearer than this are left out.
+    pub inner_radius_cells: u32,
+    /// Vector to the left limit, east; the view goes clockwise from left to right.
+    pub lim_lx: i32,
+    /// The same, north.
+    pub lim_ly: i32,
+    /// Vector to the right limit, east.
+    pub lim_rx: i32,
+    /// The same, north.
+    pub lim_ry: i32,
+    /// First column of the window, which holds the observer and at most the radius around it.
+    pub win_col: u32,
+    /// First row of the window.
+    pub win_row: u32,
+    /// Columns of the window.
+    pub win_cols: u32,
+    /// Rows of the window.
+    pub win_rows: u32,
+    /// Offset of an `i32` for each cell of the window: height of what blocks.
+    pub blk: u32,
+    /// Offset of a `u8` for each cell: what stands there; with flag bit 2 of an `i32`, the ground.
+    pub obj: u32,
+    /// Offset of a `u8` for each tile that the window touches: largest source rank.
+    pub ranks: u32,
+    /// Offset of a `u32` for each cell: the texel.
+    pub out: u32,
+    /// Parts into which each eighth of the circle is cut, 1 to 64.
+    pub sectors_per_octant: u32,
+    /// First row of the window, or first sector, that the call does.
+    pub first: u32,
+    /// The one after the last.
+    pub end: u32,
+    /// Zero.
+    pub reserved: [u32; 4],
+}
+const _: () = assert!(core::mem::size_of::<ViewshedParams>() == 0x80);

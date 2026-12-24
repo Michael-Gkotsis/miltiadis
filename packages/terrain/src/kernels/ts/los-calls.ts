@@ -114,7 +114,7 @@ function readCall(
   const isInside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
   return {
     rules,
-    cursor: new TileCursor(pinnedTiles(memory, pages, out), cols),
+    cursor: new TileCursor(pinnedTiles(memory, pages, [out]), cols),
     count,
     out,
     pair(i) {

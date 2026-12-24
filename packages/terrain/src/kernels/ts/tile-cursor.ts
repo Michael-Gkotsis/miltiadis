@@ -26,7 +26,7 @@ export const MAX_SHIFT = 4;
 export const NO_HEIGHT = -0x8000_0000;
 
 /** Millimetres in one step of a height above the ground. */
-const OBJECT_MM = 250;
+export const OBJECT_MM = 250;
 const TILE_BITS = 9;
 const WITHIN = GRID_TILE_CELLS - 1;
 
@@ -80,7 +80,8 @@ const emptyLane = (tile: number): Lane => ({
   rank: 0,
 });
 
-const valueAt = ({ cells, value }: TileValues, cell: number): number =>
+/** The value of cell number `cell` of a tile. */
+export const valueAt = ({ cells, value }: TileValues, cell: number): number =>
   cells === null ? value : (cells[cell] ?? 0);
 
 /** Reads heights from tiles, looking a tile up only when a lane enters it. */

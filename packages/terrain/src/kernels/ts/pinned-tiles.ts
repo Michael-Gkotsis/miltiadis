@@ -37,8 +37,8 @@ export interface LayerPages {
   readonly canopy: number;
 }
 
-/** The tiles of `memory` from these pages on. A tile that lies where the call writes, `out`, is refused. */
-export function pinnedTiles(memory: WasmMemory, pages: LayerPages, out: Region): Tiles {
+/** The tiles of `memory` from these pages on. A tile that lies where the call writes, in `outs`, is refused. */
+export function pinnedTiles(memory: WasmMemory, pages: LayerPages, outs: readonly Region[]): Tiles {
   const words = u32At(memory, PARTS.pageTable.offset, PARTS.pageTable.count);
   const bases = i32At(memory, PARTS.pageBase.offset, PARTS.pageBase.count);
   const shifts = u8At(memory, PARTS.pageShift.offset, PARTS.pageShift.count);
@@ -53,8 +53,9 @@ export function pinnedTiles(memory: WasmMemory, pages: LayerPages, out: Region):
     if (word >>> 29 !== RESIDENT) return null;
     const bytes = AREA * cellBytes;
     const offset = FIXED_BYTES + (payload * SIZES.poolBlockBytes) / 2;
-    const isWritten =
-      out.bytes > 0 && offset < out.offset + out.bytes && out.offset < offset + bytes;
+    const isWritten = outs.some(
+      (out) => out.bytes > 0 && offset < out.offset + out.bytes && out.offset < offset + bytes,
+    );
     if (isWritten || offset + bytes > memory.buffer.byteLength) return null;
     const cells = cellBytes === 2 ? u16At(memory, offset, AREA) : u8At(memory, offset, AREA);
     return { cells, value: 0, rank };

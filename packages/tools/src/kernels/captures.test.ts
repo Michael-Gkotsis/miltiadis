@@ -10,7 +10,7 @@ test(
   { tags: ['determinism'] },
   () => {
     const samples = sampleCaptures();
-    expect(samples.size).toBe(6);
+    expect(samples.size).toBe(8);
     for (const [name, bytes] of samples) {
       const committed = readFileSync(new URL(name, folder));
       expect(Buffer.compare(committed, bytes), `${name}: pnpm tools kernel:captures`).toBe(0);

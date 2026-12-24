@@ -14,12 +14,19 @@
  * @see docs/formats/kernel-capture-v1.md
  */
 import { err, ok, sha256TsFactory, type Result } from '@miltiadis/domain';
-import { LAYOUT_HASH, LOS_PAIR, LOS_PARAMS, PARTS } from '@miltiadis/domain/layout';
+import {
+  LAYOUT_HASH,
+  LOS_PAIR,
+  LOS_PARAMS,
+  PARTS,
+  VIEWSHED_PARAMS,
+} from '@miltiadis/domain/layout';
 import { i32At, u32At, u8At } from '../memory/views.ts';
 import { ABI_VERSION, EXPORT_NAMES, STATUS } from './abi.generated.ts';
 import { KERNELS, type KernelName, type KernelSet } from './kernel-set.ts';
-import { PARAMS_BYTES, regionsOf, type Region } from './regions.ts';
-import { pinnedRegions } from './ts/pinned-tiles.ts';
+import { PARAMS_BYTES, regionsOf, type ReadField, type Region } from './regions.ts';
+import { NO_PAGE, pinnedRegions } from './ts/pinned-tiles.ts';
+import { REQUIRED_CM } from './ts/viewshed-r2.ts';
 import { crc32Ts } from './ts/crc32.ts';
 import { inflateTs } from './ts/inflate.ts';
 import type { WasmMemory } from './wasm-types.ts';
@@ -66,7 +73,7 @@ const outputHash = (outputs: readonly Uint8Array[]): Uint8Array => {
 };
 
 /** The parts of the tables and the tiles that a call for sight lines reads. */
-function losTiles(memory: WasmMemory, read: (field: number) => number): Region[] {
+function losTiles(memory: WasmMemory, read: ReadField): Region[] {
   const pairs = i32At(
     memory,
     read(LOS_PARAMS.pairs),
@@ -80,6 +87,30 @@ function losTiles(memory: WasmMemory, read: (field: number) => number): Region[]
   if (cols.length === 0) return [];
   const pages = [LOS_PARAMS.groundPage, LOS_PARAMS.surfacePage, LOS_PARAMS.canopyPage].map(read);
   return pinnedRegions(memory, pages, read(LOS_PARAMS.cols), { cols, rows });
+}
+
+/** The same for a call that builds a window. */
+function windowTiles(memory: WasmMemory, read: ReadField): Region[] {
+  const { groundPage, surfacePage, canopyPage, meanPage } = VIEWSHED_PARAMS;
+  const span = (first: number, count: number): number[] => [
+    read(first),
+    read(first) + read(count) - 1,
+  ];
+  const box = {
+    cols: span(VIEWSHED_PARAMS.winCol, VIEWSHED_PARAMS.winCols),
+    rows: span(VIEWSHED_PARAMS.winRow, VIEWSHED_PARAMS.winRows),
+  };
+  const cols = read(VIEWSHED_PARAMS.cols);
+  const regions = pinnedRegions(memory, [groundPage, surfacePage, canopyPage].map(read), cols, box);
+  const isHighest = (read(VIEWSHED_PARAMS.flags) & 4) !== 0;
+  const mean = isHighest ? read(meanPage) : NO_PAGE;
+  return [...regions, ...pinnedRegions(memory, [mean], cols, box)];
+}
+
+/** What a call reads through the page table. */
+function tilesOf(memory: WasmMemory, kernel: KernelName, read: ReadField): Region[] {
+  if (kernel === 'losBatch' || kernel === 'losProfile') return losTiles(memory, read);
+  return kernel === 'windowBuild' ? windowTiles(memory, read) : [];
 }
 
 /**
@@ -96,8 +127,7 @@ export function captureCall(
   const record = u32At(memory, params, PARAMS_BYTES[kernel] / 4);
   const read = (field: number): number => record[field / 4] ?? 0;
   const { inputs, outputs } = regionsOf(kernel, params, read);
-  const isLos = kernel === 'losBatch' || kernel === 'losProfile';
-  const tiles = isLos && status === STATUS.ok ? losTiles(memory, read) : [];
+  const tiles = status === STATUS.ok ? tilesOf(memory, kernel, read) : [];
   const copy = (region: Region): CapturedRegion => ({
     ...region,
     data: u8At(memory, region.offset, region.bytes).slice(),
@@ -212,6 +242,12 @@ export function replayCapture(
   ctx: number,
 ): ReplayResult {
   for (const { offset, data } of capture.inputs) u8At(memory, offset, data.length).set(data);
+  if (capture.kernel === 'viewshedR2') {
+    // The call leaves cells that it does not own as the building of the window left them.
+    for (const { offset, bytes } of capture.outputs) {
+      u32At(memory, offset, bytes / 4).fill(REQUIRED_CM.notComputed);
+    }
+  }
   const status = set[capture.kernel](ctx, capture.params);
   if (capture.outputs.length === 0) return { status, isEqual: status !== STATUS.ok };
   const isEqual =

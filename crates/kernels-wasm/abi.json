@@ -5,7 +5,7 @@
   "abiVersion": 2,
   "module": {
     "file": "kernels.wasm",
-    "maxBytes": 65536,
+    "maxBytes": 262144,
     "features": [
       "atomics",
       "bulk-memory",
@@ -116,6 +116,20 @@
       "params": ["ctx", "params"],
       "result": "u32",
       "doc": "Writes for each step of the one LosPair of the LosParams at params the height of what blocks and that of the line. Returns a status. Adds to counters losRays, losSteps and cursorTileSwitches."
+    },
+    {
+      "name": "tk_window_build",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Copies the rows first to end of the window of the ViewshedParams at params from pinned tiles and marks their texels as not computed. Returns a status; adds to counter windowCells."
+    },
+    {
+      "name": "tk_viewshed_r2_sector",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes the texels of the cells that the sectors first to end of the ViewshedParams at params own, from a window that is built. Returns a status. Adds to counters r2Samples, r2Cells and r2HorizonUpdates."
     },
     {
       "name": "__stack_pointer",

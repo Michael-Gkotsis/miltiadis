@@ -12,14 +12,15 @@
 //! the module, and `pnpm kernels:build` fails on any other export or import.
 #![allow(unsafe_code)] // SAFETY: export attributes and calls into `mem.rs`; each has its own SAFETY line.
 
-use crate::mem::{self, Ctx, PinnedTiles, Status};
+use crate::mem::{self, Ctx, NO_PAGE, PinnedTiles, SharedWords, Status};
 use crate::selftest;
 use tk_core::layout_gen::{
     self, LosOut, LosPair, LosParams, PyramidParams, PyramidResult, TileCodecParams, UpsampleParams,
+    ViewshedParams,
 };
 use tk_core::tile_cursor::{TILE_LOG2, TileCursor};
 use tk_core::upsample::{self, Source};
-use tk_core::{crc32, inflate, los, predictor, pyramid};
+use tk_core::{crc32, inflate, los, predictor, pyramid, viewshed_r2, window};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -569,7 +570,7 @@ fn los_call(ctx: Ctx, offset: u32) -> Result<LosCall, Status> {
         p.ground_page,
         [p.surface_page, p.canopy_page],
         tiles_along(p.cols) * tiles_along(p.rows),
-        out,
+        [out, (0, 0), (0, 0), (0, 0)],
     )?;
     let rules = los::Rules {
         cell_mm: p.cell_mm,
@@ -701,6 +702,233 @@ pub extern "C" fn tk_los_profile(ctx: u32, params: u32) -> u32 {
         return Status::Range as u32;
     };
     match los_profile(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Most parts of an eighth of the circle.
+const MAX_SECTORS: u32 = 64;
+
+/// The bits of `ViewshedParams::flags`.
+const CURVED: u32 = 1;
+const LIMITED: u32 = 2;
+const HIGHEST: u32 = 4;
+
+/// Whether two vectors to limits are ones that the kernel can turn between.
+fn are_limits(limits: &[(i32, i32); 2]) -> bool {
+    let part = -viewshed_r2::MAX_LIMIT..=viewshed_r2::MAX_LIMIT;
+    let is_limit = |v: &(i32, i32)| *v != (0, 0) && part.contains(&v.0) && part.contains(&v.1);
+    limits.iter().all(is_limit)
+}
+
+/// The checked parameters of a viewshed call.
+struct ViewCall {
+    params: ViewshedParams,
+    place: window::Place,
+    view: viewshed_r2::View,
+    /// Cells of the window, and tiles that it touches.
+    cells: u32,
+    tiles: u32,
+    /// The blocking heights, what is under them, the ranks and the texels, as offsets and lengths.
+    parts: [(u32, u32); 4],
+}
+
+/// Reads and checks the parameters at `offset`; the chunk is checked by the caller.
+fn view_call(ctx: Ctx, offset: u32) -> Result<ViewCall, Status> {
+    let params: ViewshedParams = mem::params(offset)?;
+    let p = &params;
+    let is_frame = |cells: u32| (1..=MAX_FRAME_CELLS).contains(&cells);
+    let is_circle = (1..=viewshed_r2::MAX_RADIUS).contains(&p.radius_cells)
+        && (1..=los::MAX_CELL_MM).contains(&p.cell_mm)
+        && i64::from(p.radius_cells) * i64::from(p.cell_mm) <= los::MAX_LENGTH_MM
+        && p.inner_radius_cells <= p.radius_cells
+        && (1..=MAX_SECTORS).contains(&p.sectors_per_octant)
+        && p.eye_mm <= los::MAX_ABOVE_MM as u32;
+    // The window lies on the frame, holds the observer and leaves out what is beyond the radius.
+    let is_span = |first: u32, count: u32, observer: u32, frame: u32| {
+        first <= observer
+            && first < frame
+            && count <= frame - first
+            && observer - first < count
+            && observer - first <= p.radius_cells
+            && count - 1 - (observer - first) <= p.radius_cells
+    };
+    let limits = [(p.lim_lx, p.lim_ly), (p.lim_rx, p.lim_ry)];
+    if !is_frame(p.cols)
+        || !is_frame(p.rows)
+        || p.flags > CURVED + LIMITED + HIGHEST
+        || !is_circle
+        || !is_span(p.win_col, p.win_cols, p.obs_col, p.cols)
+        || !is_span(p.win_row, p.win_rows, p.obs_row, p.rows)
+        || p.flags & LIMITED != 0 && !are_limits(&limits)
+    {
+        return Err(Status::BadParams);
+    }
+    let cells = p.win_cols * p.win_rows;
+    let tiles_along = |first: u32, count: u32| ((first + count - 1) >> TILE_LOG2) - (first >> TILE_LOG2) + 1;
+    let tiles = tiles_along(p.win_col, p.win_cols) * tiles_along(p.win_row, p.win_rows);
+    let under = if p.flags & HIGHEST != 0 { 4 * cells } else { cells };
+    let parts = [
+        (p.blk, 4 * cells),
+        (p.obj, under),
+        (p.ranks, tiles),
+        (p.out, 4 * cells),
+    ];
+    let [blk, obj, ranks, out] = parts;
+    let record = (offset, size_of::<ViewshedParams>() as u32);
+    let tables = (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES);
+    apart(&[
+        blk,
+        obj,
+        ranks,
+        out,
+        record,
+        (ctx.offset(), mem::CTX_BYTES),
+        tables,
+    ])?;
+    let under_align = if p.flags & HIGHEST != 0 { 4 } else { 1 };
+    for ((at, len), align) in parts.into_iter().zip([4, under_align, 1, 4]) {
+        mem::range(at, len, align)?;
+    }
+    let place = window::Place {
+        frame_cols: p.cols,
+        first: (p.win_col as i32, p.win_row as i32),
+        size: (p.win_cols as i32, p.win_rows as i32),
+        observer: (p.obs_col as i32, p.obs_row as i32),
+        cell_mm: p.cell_mm,
+        is_curved: p.flags & CURVED != 0,
+    };
+    let view = viewshed_r2::View {
+        eye_mm: p.eye_mm as i32,
+        radius: p.radius_cells,
+        inner: p.inner_radius_cells,
+        limits: (p.flags & LIMITED != 0).then_some(limits),
+    };
+    Ok(ViewCall {
+        params,
+        place,
+        view,
+        cells,
+        tiles,
+        parts,
+    })
+}
+
+fn window_build(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let call = view_call(ctx, params)?;
+    let p = &call.params;
+    if p.first > p.end || p.end > p.win_rows {
+        return Err(Status::BadParams);
+    }
+    let frame_tiles = p.cols.div_ceil(1 << TILE_LOG2) * p.rows.div_ceil(1 << TILE_LOG2);
+    let pinned = |page, objects| PinnedTiles::new(page, objects, frame_tiles, call.parts);
+    let tiles = pinned(p.ground_page, [p.surface_page, p.canopy_page])?;
+    let is_highest = p.flags & HIGHEST != 0;
+    let mean = if is_highest {
+        Some(pinned(p.mean_page, [NO_PAGE; 2])?)
+    } else {
+        None
+    };
+    let cols = p.win_cols;
+    for row in p.first..p.end {
+        let at = row * cols;
+        // SAFETY: `view_call` found the parts of the window apart from each other and from all that is read,
+        // and a tile that lies in one is refused. THREAD: each row belongs to one chunk, which one worker does.
+        let (blocking, mut ground) = unsafe {
+            let ground = match mean {
+                Some(mean) => window::Ground::Own(mem::words_i32_mut(p.obj + 4 * at, cols)?, mean),
+                None => window::Ground::Objects(mem::bytes_mut(p.obj + at, cols)?),
+            };
+            mem::words_i32_mut(p.out + 4 * at, cols)?.fill(viewshed_r2::NOT_COMPUTED as i32);
+            (mem::words_i32_mut(p.blk + 4 * at, cols)?, ground)
+        };
+        let frame_row = p.win_row + row;
+        window::build_row(&tiles, &call.place, frame_row as i32, blocking, &mut ground)
+            .ok_or(Status::BadParams)?;
+        // The first row in a row of tiles writes their ranks.
+        if row == 0 || frame_row.is_multiple_of(1 << TILE_LOG2) {
+            let west = p.win_col >> TILE_LOG2;
+            let count = ((p.win_col + cols - 1) >> TILE_LOG2) - west + 1;
+            let tile_row = frame_row >> TILE_LOG2;
+            let first = tile_row * p.cols.div_ceil(1 << TILE_LOG2) + west;
+            let to = p.ranks + (tile_row - (p.win_row >> TILE_LOG2)) * count;
+            // SAFETY: as above.
+            for (rank, index) in unsafe { mem::bytes_mut(to, count)? }.iter_mut().zip(first..) {
+                *rank = window::tile_rank(&tiles, index).ok_or(Status::BadParams)?;
+            }
+        }
+    }
+    ctx.add_counter(layout_gen::COUNTER_WINDOW_CELLS, (p.end - p.first) * cols);
+    Ok(())
+}
+
+/// Copies the rows `first` to `end` of the window of a viewshed from pinned tiles, and marks their texels as
+/// not computed (M2 plan 4.10). `params` is a `ViewshedParams`; the rows of a window may be shared out.
+///
+/// Returns a status. Adds to the counter `windowCells`.
+// SAFETY: no other item of the module or its imports is named `tk_window_build`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_window_build(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match window_build(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+fn viewshed_r2_sectors(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let call = view_call(ctx, params)?;
+    let p = &call.params;
+    if p.first > p.end || p.end > 8 * p.sectors_per_octant {
+        return Err(Status::BadParams);
+    }
+    // SAFETY: the parts are apart from each other (`view_call`). THREAD: the window is built before a
+    // sector starts, and nobody writes it any more; each texel is written by the one sector that owns it.
+    let (window, out) = unsafe {
+        let window = viewshed_r2::Window {
+            place: call.place,
+            blocking: mem::words_i32(p.blk, call.cells)?,
+            ground: if p.flags & HIGHEST != 0 {
+                viewshed_r2::Ground::Own(mem::words_i32(p.obj, call.cells)?)
+            } else {
+                viewshed_r2::Ground::Objects(mem::bytes(p.obj, call.cells)?)
+            },
+            ranks: mem::bytes(p.ranks, call.tiles)?,
+        };
+        (window, SharedWords::new(p.out, call.cells)?)
+    };
+    let mut put = |cell: usize, texel: u32| out.put(cell, texel);
+    let add = |counts: viewshed_r2::Counts| {
+        ctx.add_counter(layout_gen::COUNTER_R2_SAMPLES, counts.samples);
+        ctx.add_counter(layout_gen::COUNTER_R2_CELLS, counts.cells);
+        ctx.add_counter(layout_gen::COUNTER_R2_HORIZON_UPDATES, counts.horizon_updates);
+    };
+    if p.first == 0 && p.end > 0 {
+        add(viewshed_r2::observer_cell(&window, &call.view, &mut put));
+    }
+    for sector in p.first..p.end {
+        let (octant, from, end) = viewshed_r2::octant_rays(sector, p.sectors_per_octant, p.radius_cells);
+        add(viewshed_r2::walk_rays(
+            &window, &call.view, octant, from, end, &mut put,
+        ));
+    }
+    Ok(())
+}
+
+/// Answers for the cells that the sectors `first` to `end` own from which height a target is seen (M2 plan
+/// 4.7). `params` is a `ViewshedParams` whose window is built; sectors may run at the same time.
+///
+/// Returns a status. Adds to the counters `r2Samples`, `r2Cells` and `r2HorizonUpdates`.
+// SAFETY: no other item of the module or its imports is named `tk_viewshed_r2_sector`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_viewshed_r2_sector(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match viewshed_r2_sectors(ctx, params) {
         Ok(()) => ctx.finish(Status::Ok),
         Err(s) => ctx.finish(s),
     }

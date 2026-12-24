@@ -37,6 +37,13 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 4.5: nothing on tiles that are not pinned | A walk would wait or read a free slot | The call is refused as `badParams`; the caller pins first (T10) |
 | A capture has at most 64 ranges (T08) | A sight line of 30 km crosses more tiles | 1,024 ranges; the format is not released yet (T10) |
 | Section 10.1: a ridge fixture of its own for `los-known-ridge` | The vectors describe terrain as rectangles over a plane | The ridge is a case of `vectors/los.json` (T10) |
+| Section 7.3: 96 bytes of `ViewshedParams`, the chunk as extra arguments | A captured call is one record | 128 bytes with the pages, the chunk (`first`, `end`) and four reserved words for T12 (T11) |
+| Section 4.9: with flag bit 2 the ground comes from the value plane | The window has one plane of heights and one byte of what stands on it | With the flag the window holds the highest cells, and the plane `obj` holds the ground from `meanPage` (T11) |
+| Section 4.9: band b covers `[2,048 × 2^(b−1), 2,048 × 2^b)` | The centres of coarser cells lie elsewhere, so the seam would have gaps | A band reaches two of its cells under the finer one, which counts where both answer (T11) |
+| Section 4.7: a counter of divisions | The sight line is carried from step to step and divided only when the steepest sample changes | `r2HorizonUpdates` counts those (T11) |
+| Section 10.1: the cone within 1 cm | The observer stands on the centre of a cell, half a cell off the slope: 3.5 cm on 1 in 10 | The test allows 4 cm (T11) |
+| The module has at most 64 KB | It has 97 KB with the viewshed, and more kernels follow | 256 KB (owner's card, 24 December 2026, 21:15 UTC; T11) |
+| Section 5.3: 7 ns a sample and 20 ns a cell | On the build machine a sample and its cell together take 18 to 21 ns | One thread: 0.09 s for 800 m and 0.6 s for 2 km; the budgets are for the pool on the reference machine (T11) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

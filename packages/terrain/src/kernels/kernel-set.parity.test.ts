@@ -1,4 +1,4 @@
-import { abs, max } from '@miltiadis/domain';
+import { abs, max, min } from '@miltiadis/domain';
 import {
   COUNTERS,
   FIXED_BYTES,
@@ -9,6 +9,7 @@ import {
   SIZES,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
+  VIEWSHED_PARAMS,
   WORKER_CONTEXT,
 } from '@miltiadis/domain/layout';
 import { seededInts } from '@miltiadis/domain/testing';
@@ -30,6 +31,8 @@ const NAMES = [
   'tileUpsample',
   'losBatch',
   'losProfile',
+  'windowBuild',
+  'viewshedR2',
 ] as const;
 /** The frame that the sight lines cross: four tiles without cells of their own. */
 const FRAME = { cols: 700, rows: 600 };
@@ -37,7 +40,7 @@ const FRAME = { cols: 700, rows: 600 };
 const ARENA = 16 * 1024;
 
 test(
-  'on 3,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
+  'on 4,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
   { tags: ['determinism', 'slow'] },
   async () => {
     const [left, right] = [createSmallestMemory(), createSmallestMemory()];
@@ -81,6 +84,41 @@ test(
       writeRecord(left, params, LOS_PARAMS, { ...call, cellMm: 5000, flags: ints.below(4) });
     };
 
+    /** A record for a small window somewhere on the frame, whole or a part of its rows or sectors. */
+    const viewRecord = (name: 'windowBuild' | 'viewshedR2'): void => {
+      const radius = 1 + ints.below(7);
+      const [obsCol, obsRow] = [ints.below(FRAME.cols), ints.below(FRAME.rows)];
+      const [winCol, winRow] = [max(obsCol - radius, 0), max(obsRow - radius, 0)];
+      const winCols = min(FRAME.cols, obsCol + radius + 1) - winCol;
+      const winRows = min(FRAME.rows, obsRow + radius + 1) - winRow;
+      const sectorsPerOctant = 1 + ints.below(3);
+      const all = name === 'windowBuild' ? winRows : 8 * sectorsPerOctant;
+      const first = ints.below(3) === 0 ? ints.below(all) : 0;
+      writeRecord(left, params, VIEWSHED_PARAMS, {
+        ...pages,
+        ...FRAME,
+        meanPage: pages?.groundPage ?? 0,
+        cellMm: 5000,
+        flags: ints.below(8),
+        ...{ obsCol, obsRow, winCol, winRow, winCols, winRows, sectorsPerOctant },
+        eyeMm: ints.below(30_000),
+        radiusCells: radius,
+        innerRadiusCells: ints.below(3) === 0 ? ints.below(radius + 1) : 0,
+        limLx: ints.below(2000) - 1000,
+        limLy: 1 + ints.below(1000),
+        limRx: ints.below(2000) - 1000,
+        limRy: -1 - ints.below(1000),
+        ...{
+          blk: slot(4) + (ints.below(20) === 0 ? 2 : 0),
+          out: slot(5),
+          obj: slot(6),
+          ranks: slot(7),
+        },
+        first,
+        end: first + ints.below(all - first + 1),
+      });
+    };
+
     /** The record, every other time with one or two of its words spoiled. */
     const spoiled = (name: KernelName): Uint32Array => {
       const words = u32At(left, params, PARAMS_BYTES[name] / 4);
@@ -107,6 +145,10 @@ test(
     const recordOf = (name: KernelName): Uint32Array => {
       if (name === 'losBatch' || name === 'losProfile') {
         losRecord(name);
+        return spoiled(name);
+      }
+      if (name === 'windowBuild' || name === 'viewshedR2') {
+        viewRecord(name);
         return spoiled(name);
       }
       const cellBytes = 1 + ints.below(2);
@@ -154,7 +196,7 @@ test(
     };
 
     const seen = new Map<string, number>();
-    for (let run = 0; run < 3000; run += 1) {
+    for (let run = 0; run < 4000; run += 1) {
       const name = NAMES[run % NAMES.length] ?? 'tileDecode';
       const arena = u8At(left, FIXED_BYTES, ARENA);
       if (run % 40 === 0) for (let i = 0; i < ARENA; i += 1) arena[i] = ints.below(256);

@@ -199,8 +199,16 @@
         "M02-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check in its three groups: static ok, unit ok, gates ok",
+        "vectors/viewshed-r2.json, 14 terrains worked out with fractions in Python: the native kernel, the module and the twin give the same texels; every cell of 64 radii is written once; quarter turns and mirrors of rough hills turn the view; 4,000 random calls to both kernel sets agree",
+        "pnpm bench terrain.viewshed: 4,510,476 samples and 2,010,573 cells at 800 m, 28,198,688 and 12,566,345 at 2 km, as section 4.7 states; one thread on the build machine: 116 ms at 800 m with the window, and about 0.7 s at 2 km",
+        "view-bands.test.ts: no cell between the bands of a 9 km viewshed is left without an answer"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md. The jobs that run bands and previews come with the service (T15 on); bands-lean-hidden needs R3 (T12)"
+      ]
     },
     {
       "id": "M02-T12",

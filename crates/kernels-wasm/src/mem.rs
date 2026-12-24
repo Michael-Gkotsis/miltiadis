@@ -19,7 +19,7 @@ use core::mem::offset_of;
 use tk_core::layout_gen::{
     LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE, POOL_BLOCK_BYTES,
     PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES, STORED_PLANES,
-    TILES_PER_PLANE, TileCodecParams, UpsampleParams, WASM_PAGE_BYTES, WorkerContext,
+    TILES_PER_PLANE, TileCodecParams, UpsampleParams, ViewshedParams, WASM_PAGE_BYTES, WorkerContext,
 };
 use tk_core::los::RANK_NOT_STATED;
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, Tiles};
@@ -78,10 +78,15 @@ fn check(offset: u32, len: u64, align: u32) -> Result<(), Status> {
 
 /// Checks that `len` bytes at `offset` can be read as words of 32 bits; no bytes lie anywhere.
 pub fn words_range(offset: u32, len: u32) -> Result<(), Status> {
+    range(offset, len, 4)
+}
+
+/// The same for elements of `align` bytes.
+pub fn range(offset: u32, len: u32, align: u32) -> Result<(), Status> {
     if len == 0 {
         return Ok(());
     }
-    check(offset, len.into(), 4)
+    check(offset, len.into(), align)
 }
 
 /// Whether two byte ranges share a byte.
@@ -183,6 +188,56 @@ pub unsafe fn words_u16_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [u1
     Ok(unsafe { core::slice::from_raw_parts_mut(ptr, n_words as usize) })
 }
 
+/// Borrows `n_words` words of 32 bits at `offset`, read-only.
+///
+/// # Safety
+/// As for [`bytes`].
+pub unsafe fn words_i32<'a>(offset: u32, n_words: u32) -> Result<&'a [i32], Status> {
+    check(offset, 4 * u64::from(n_words), 4)?;
+    let ptr = core::ptr::with_exposed_provenance::<i32>(offset as usize);
+    // SAFETY: as in `words_u16`, with 4-byte alignment.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, n_words as usize) })
+}
+
+/// Borrows `n_words` words of 32 bits at `offset`, writable.
+///
+/// # Safety
+/// As for [`bytes_mut`].
+pub unsafe fn words_i32_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [i32], Status> {
+    check(offset, 4 * u64::from(n_words), 4)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<i32>(offset as usize);
+    // SAFETY: as in `words_u16_mut`, with 4-byte alignment.
+    Ok(unsafe { core::slice::from_raw_parts_mut(ptr, n_words as usize) })
+}
+
+/// Words that several workers write at once, each word by one of them; so no reference to them exists.
+#[derive(Clone, Copy)]
+pub struct SharedWords {
+    offset: u32,
+    count: u32,
+}
+
+impl SharedWords {
+    /// `count` words at `offset`.
+    ///
+    /// # Safety
+    /// No reference to the range is alive while the value is in use.
+    pub unsafe fn new(offset: u32, count: u32) -> Result<Self, Status> {
+        check(offset, 4 * u64::from(count), 4)?;
+        Ok(Self { offset, count })
+    }
+
+    /// Writes word `index`; one beyond the range is left out.
+    #[inline(always)]
+    pub fn put(self, index: usize, word: u32) {
+        if index < self.count as usize {
+            let ptr = core::ptr::with_exposed_provenance_mut::<u32>(self.offset as usize + 4 * index);
+            // SAFETY: the whole range is inside the memory and aligned (`new`), and `index` is in it.
+            unsafe { ptr.write(word) };
+        }
+    }
+}
+
 /// Parameter records that a kernel call takes by offset.
 ///
 /// # Safety
@@ -199,6 +254,8 @@ unsafe impl Params for PyramidResult {}
 unsafe impl Params for UpsampleParams {}
 // SAFETY: twelve `u32` fields and `repr(C)`.
 unsafe impl Params for LosParams {}
+// SAFETY: thirty-two `u32` and `i32` words and `repr(C)`.
+unsafe impl Params for ViewshedParams {}
 // SAFETY: eight `i32` fields and `repr(C)`.
 unsafe impl Params for LosPair {}
 // SAFETY: two `i32`, two `u16`, two `u8` and a `u16`, 16 bytes in this order, and `repr(C)`.
@@ -257,16 +314,16 @@ pub struct PinnedTiles {
     /// By `ObjectLayer`.
     object_pages: [u32; 2],
     /// Where the call writes: a tile there is refused, so that no reference to it exists.
-    out: (u32, u32),
+    out: [(u32, u32); 4],
 }
 
 impl PinnedTiles {
-    /// The tiles from these pages on, `count` of each layer; `out` is an offset and a length.
+    /// The tiles from these pages on, `count` of each layer; `out` holds offsets and lengths, 0 for none.
     pub fn new(
         ground_page: u32,
         object_pages: [u32; 2],
         count: u32,
-        out: (u32, u32),
+        out: [(u32, u32); 4],
     ) -> Result<Self, Status> {
         let is_stored = |page: u32| u64::from(page) + u64::from(count) <= STORED_PAGES.into();
         let fits = |&page: &u32| page == NO_PAGE || is_stored(page);
@@ -289,7 +346,9 @@ impl PinnedTiles {
             0b100 => {
                 let offset = u64::from(POOL) + u64::from(payload) * u64::from(POOL_BLOCK_BYTES / 2);
                 let offset = u32::try_from(offset).ok()?;
-                (!overlap(offset, bytes.into(), self.out.0, self.out.1.into())).then_some(Ok(offset))
+                let is_written =
+                    |&(at, len): &(u32, u32)| len > 0 && overlap(offset, bytes.into(), at, len.into());
+                (!self.out.iter().any(is_written)).then_some(Ok(offset))
             }
             _ => None,
         }

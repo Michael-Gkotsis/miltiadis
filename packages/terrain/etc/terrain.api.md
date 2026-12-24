@@ -279,6 +279,12 @@ export declare class TilePool {
 export interface TileSource {
     load(tile: TileAddress, slot: number): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>>;
 }
+export interface ViewBand {
+    readonly level: number;
+    readonly radiusCells: number;
+    readonly innerRadiusCells: number;
+    readonly isHighest: boolean;
+}
 export interface WorkerOptions {
     readonly worker: number;
     readonly handlers: ReadonlyMap<number, JobHandler>;
@@ -299,6 +305,7 @@ export declare function poolUse(tables: SharedTables): {
     usedBytes: number;
     pinnedBytes: number;
 };
+export declare function previewBands(level: number, radiusCells: number, lastLevel: number): ViewBand[];
 export declare function resetPages(tables: SharedTables): boolean;
 export declare function runWorker(board: JobBoard, options: WorkerOptions): Promise<void>;
 export declare function sharedTables(memory: WasmMemory): SharedTables;
@@ -310,6 +317,7 @@ export declare const tileOfKey: (key: number) => {
     index: number;
 };
 export declare function unpin(tables: SharedTables, word: number): void;
+export declare function viewBands(level: number, radiusCells: number, lastLevel: number): ViewBand[];
 ```
 
 ## `@miltiadis/terrain/kernels`
@@ -345,6 +353,8 @@ export declare const KERNELS: {
     readonly tileUpsample: 'tk_tile_upsample';
     readonly losBatch: 'tk_los_batch';
     readonly losProfile: 'tk_los_profile';
+    readonly windowBuild: 'tk_window_build';
+    readonly viewshedR2: 'tk_viewshed_r2_sector';
 };
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
@@ -376,6 +386,8 @@ export interface KernelExports {
     tk_tile_upsample(ctx: number, params: number): number;
     tk_los_batch(ctx: number, params: number): number;
     tk_los_profile(ctx: number, params: number): number;
+    tk_window_build(ctx: number, params: number): number;
+    tk_viewshed_r2_sector(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };

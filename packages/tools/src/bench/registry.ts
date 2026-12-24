@@ -27,6 +27,7 @@ import { r1000Case } from './cases/r1000.bench.ts';
 import { losCases } from './cases/los.bench.ts';
 import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 import { tileCases } from './cases/tile.bench.ts';
+import { viewshedCases } from './cases/viewshed.bench.ts';
 
 type Row = BenchResult['results'][number];
 /** What one process says of one budget; the harness adds the number of processes. */
@@ -108,6 +109,7 @@ export function allCases(): readonly AnyCase[] {
     ...geoCases,
     ...tileCases,
     ...losCases,
+    ...viewshedCases,
     ...cacheCases,
     attachCase,
     launchCase,

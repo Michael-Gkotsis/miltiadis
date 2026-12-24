@@ -15,6 +15,7 @@ import {
   fillShaPattern,
   instantiateKernels,
   type KernelInstance,
+  type WasmMemory,
   type WasmModule,
 } from '@miltiadis/terrain/kernels';
 
@@ -27,9 +28,11 @@ export async function compileModule(): Promise<WasmModule> {
   return compileKernels(new Uint8Array(readFileSync(MODULE)));
 }
 
-/** One instance on a memory of its own. */
-export async function attachKernels(): Promise<KernelInstance> {
-  const attached = instantiateKernels(await compileModule(), createSmallestMemory());
+/** One instance on `memory`, or on a small one of its own. */
+export async function attachKernels(
+  memory: WasmMemory = createSmallestMemory(),
+): Promise<KernelInstance> {
+  const attached = instantiateKernels(await compileModule(), memory);
   if (!attached.ok) throw new Error(attached.error.code);
   return attached.value;
 }

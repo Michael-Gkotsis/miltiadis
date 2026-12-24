@@ -136,6 +136,8 @@ export function attachKernels(
     tileUpsample: call('tileUpsample'),
     losBatch: call('losBatch'),
     losProfile: call('losProfile'),
+    windowBuild: call('windowBuild'),
+    viewshedR2: call('viewshedR2'),
   };
   return ok({ workerIndex, ctx, counters, memory, set });
 }

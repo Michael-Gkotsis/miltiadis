@@ -14,6 +14,7 @@ import {
   PYRAMID_RESULT,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
+  VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
 import type { KernelName } from './kernel-set.ts';
 
@@ -40,6 +41,8 @@ export const PARAMS_BYTES: Readonly<Record<KernelName, number>> = {
   tileUpsample: UPSAMPLE_PARAMS.BYTES,
   losBatch: LOS_PARAMS.BYTES,
   losProfile: LOS_PARAMS.BYTES,
+  windowBuild: VIEWSHED_PARAMS.BYTES,
+  viewshedR2: VIEWSHED_PARAMS.BYTES,
 };
 
 const codecRegions = (read: ReadField): CallRegions => ({
@@ -77,6 +80,38 @@ const losRegions = (read: ReadField): CallRegions => ({
   outputs: [{ offset: read(LOS_PARAMS.out), bytes: read(LOS_PARAMS.outBytes) }],
 });
 
+/** The parts of the window of a viewshed. */
+export interface ViewParts {
+  /** Height of what blocks, for each cell. */
+  readonly blocking: Region;
+  /** What stands there, or the ground. */
+  readonly under: Region;
+  /** Largest source rank of each tile that the window touches. */
+  readonly ranks: Region;
+  /** The texels. */
+  readonly out: Region;
+}
+
+/** Bit 2 of `ViewshedParams.flags`: the window holds the highest of each cell, and the ground beside it. */
+const HIGHEST = 4;
+
+/** The parts of the window that the record at `read` describes. */
+export function viewParts(read: ReadField): ViewParts {
+  const [cols, rows] = [read(VIEWSHED_PARAMS.winCols), read(VIEWSHED_PARAMS.winRows)];
+  const cells = cols * rows;
+  const tilesOf = (first: number, count: number): number =>
+    ((first + count - 1) >> 9) - (first >> 9) + 1;
+  const tiles =
+    tilesOf(read(VIEWSHED_PARAMS.winCol), cols) * tilesOf(read(VIEWSHED_PARAMS.winRow), rows);
+  const underBytes = (read(VIEWSHED_PARAMS.flags) & HIGHEST) === 0 ? 1 : 4;
+  return {
+    blocking: { offset: read(VIEWSHED_PARAMS.blk), bytes: 4 * cells },
+    under: { offset: read(VIEWSHED_PARAMS.obj), bytes: underBytes * cells },
+    ranks: { offset: read(VIEWSHED_PARAMS.ranks), bytes: tiles },
+    out: { offset: read(VIEWSHED_PARAMS.out), bytes: 4 * cells },
+  };
+}
+
 const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> = {
   tileDecode: codecRegions,
   tileFilter: codecRegions,
@@ -84,6 +119,14 @@ const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> 
   tileUpsample: (read) => fourTiles(read, UPSAMPLE_PARAMS),
   losBatch: losRegions,
   losProfile: losRegions,
+  windowBuild: (read) => {
+    const { blocking, under, ranks, out } = viewParts(read);
+    return { inputs: [], outputs: [blocking, under, ranks, out] };
+  },
+  viewshedR2: (read) => {
+    const { blocking, under, ranks, out } = viewParts(read);
+    return { inputs: [blocking, under, ranks], outputs: [out] };
+  },
 };
 
 /** What the call of `kernel` with the record at `params` reads and writes; `read` reads that record. */

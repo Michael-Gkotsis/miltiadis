@@ -21,6 +21,8 @@ export const KERNELS = {
   tileUpsample: 'tk_tile_upsample',
   losBatch: 'tk_los_batch',
   losProfile: 'tk_los_profile',
+  windowBuild: 'tk_window_build',
+  viewshedR2: 'tk_viewshed_r2_sector',
 } as const;
 
 /** A kernel that takes a record of parameters. */
@@ -50,5 +52,7 @@ export function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): Ker
     tileUpsample: call('tileUpsample'),
     losBatch: call('losBatch'),
     losProfile: call('losProfile'),
+    windowBuild: call('windowBuild'),
+    viewshedR2: call('viewshedR2'),
   };
 }

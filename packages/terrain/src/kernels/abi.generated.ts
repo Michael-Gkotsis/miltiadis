@@ -38,6 +38,8 @@ export const EXPORT_NAMES = [
   'tk_tile_upsample',
   'tk_los_batch',
   'tk_los_profile',
+  'tk_window_build',
+  'tk_viewshed_r2_sector',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -68,6 +70,10 @@ export interface KernelExports {
   tk_los_batch(ctx: number, params: number): number;
   /** Writes for each step of the one LosPair of the LosParams at params the height of what blocks and that of the line. Returns a status. Adds to counters losRays, losSteps and cursorTileSwitches. */
   tk_los_profile(ctx: number, params: number): number;
+  /** Copies the rows first to end of the window of the ViewshedParams at params from pinned tiles and marks their texels as not computed. Returns a status; adds to counter windowCells. */
+  tk_window_build(ctx: number, params: number): number;
+  /** Writes the texels of the cells that the sectors first to end of the ViewshedParams at params own, from a window that is built. Returns a status. Adds to counters r2Samples, r2Cells and r2HorizonUpdates. */
+  tk_viewshed_r2_sector(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

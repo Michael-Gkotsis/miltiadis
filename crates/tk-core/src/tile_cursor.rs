@@ -18,7 +18,7 @@ pub const TILE_LOG2: u32 = 9;
 /// Cells of a tile.
 pub const TILE_AREA: usize = 1 << (2 * TILE_LOG2);
 /// Millimetres in one step of a height above the ground.
-const OBJECT_MM: i32 = 250;
+pub const OBJECT_MM: i32 = 250;
 const NO_TILE: u32 = u32::MAX;
 
 /// The cells of a tile, row 0 south.
@@ -32,7 +32,7 @@ pub enum Cells<'a, T> {
 
 impl<T: Copy> Cells<'_, T> {
     #[inline(always)]
-    fn at(&self, cell: usize) -> T {
+    pub(crate) fn at(&self, cell: usize) -> T {
         match self {
             Cells::Each(cells) => cells[cell % TILE_AREA],
             Cells::All(value) => *value,
