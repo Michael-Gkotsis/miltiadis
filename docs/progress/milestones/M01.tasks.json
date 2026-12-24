@@ -542,7 +542,8 @@
         "Seventh review (Fable) and the check against later milestones, 24 Dec 2026, 8cfc12e: NOT READY, 2 points: a way along one straight road went back to its end first, and a leg without a road was said to follow one. Both fixed in the commit after it, with a test each, and the smaller points: long lines in parts, another pack, fixed angles for a moved point, No joining by button. Length found against length walked, both directions, on real packs: 0.997 to 1.000 with a point every 60 m, 0.963 to 0.987 every 400 m",
         "Eighth review (Fable), 24 Dec 2026, ff2893e: NOT READY: both points of the seventh are fixed, but a road line drawn on with Add leg could leave a gap at a junction; fixed in the commit after it, with a test. The check against later milestones has nothing more for M1",
         "Ninth review (Fable), 24 Dec 2026, 84c00a9: READY on the code, 0 failures; open: the owner's word on the time of the measure and navigate journeys (31 to 42 s against 30 s), asked on a card the same day",
-        "On 84c00a9, 24 Dec 2026: pnpm check 30 of 30; full-check parts package, journeys (7 by mouse, 7 by touch), offline, windows, canaries, second-node and supply-chain pass"
+        "On 84c00a9, 24 Dec 2026: pnpm check 30 of 30; full-check parts package, journeys (7 by mouse, 7 by touch), offline, windows, canaries, second-node and supply-chain pass",
+        "Owner, card of 24 Dec 2026, 14:28 UTC: the measure and navigate journeys may take 60 s (`longer` in tests/budget.json); no other test gets more time"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",

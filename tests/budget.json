@@ -41,7 +41,11 @@
     "journey": {
       "count": 40,
       "testMs": 30000,
-      "longer": { "diagnostics.journey.ts": 60000 },
+      "longer": {
+        "diagnostics.journey.ts": 60000,
+        "measure.journey.ts": 60000,
+        "navigate.journey.ts": 60000
+      },
       "seconds": 880,
       "files": []
     },
