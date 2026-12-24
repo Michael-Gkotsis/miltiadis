@@ -727,25 +727,27 @@
     {
       "id": "M01-X09",
       "text": "Decision records, format pages, README and `AGENTS.md` changes, the sample pack's data card and `docs/demos/M1-demo.md` are merged; every [U] item of section 13.2 has an answer in the milestone report.",
-      "passes": true,
+      "passes": false,
       "evidence": [
         "ADR-0044 to ADR-0056; docs/formats/terrain-pack-manifest-v1.md; pnpm tools docs:check ok; the sample pack's data card (M01-T25); docs/demos/M1-demo.md",
         "Answers to the [U] items: docs/reviews/2026-12-24-m1-unverified-items.md"
       ],
       "notes": [
-        "Two items there have no measured answer: MapLibre's tile cache options (not used) and pack-open time on the laptop (postponed)"
+        "Open until the merge, the owner's word on ADR-0056, and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
+        "The data card and the pack are committed; M01-T25 stays open only for its reference-machine gates"
       ]
     },
     {
       "id": "M01-X10",
       "text": "The owner has seen the demo and answered, or deferred, the questions of section 13.3.",
-      "passes": true,
+      "passes": false,
       "evidence": [
         "The owner tried the build on 24 Dec 2026: \"This version is approved, it plays well\", with requests since built",
-        "Section 13.3: questions 2 to 6 accepted on a card, 24 Dec 2026 (\"Accept all six\"); question 1 told as a default on 23 Dec 2026, no objection"
+        "Section 13.3: questions 2, 4, 5 and 6 are among the six rules accepted on a card, 24 Dec 2026 (\"Accept all six\")"
       ],
       "notes": [
-        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are deferred to M2, with the screen that builds packs"
+        "Questions 1 (sample area and sources) and 3 (a flat map with tilt, not a draped surface) were told to the owner as defaults on 23 Dec 2026 with no answer: put to the owner at the close",
+        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are proposed for M2, with the screen that builds packs"
       ]
     },
     {
