@@ -1,0 +1,43 @@
+# Terrain packs from public data
+
+One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation and OpenStreetMap features, built, zipped and checked.
+
+```bash
+bash ci/workspace.sh                                   # once on a new machine
+bash packs/make.sh --list
+bash packs/make.sh --to <folder> test-pindus test-athens
+```
+
+The head of [`make.sh`](make.sh) lists its options. Each zip unpacks to one `.tpack` folder. Put the folders side by side in one library folder, add that folder once under **Open…** in the application, and every pack in it is offered there.
+
+## A new area
+
+Add a row to [`areas.json`](areas.json), or to a file of your own given with `--areas`:
+
+```json
+"test-pindus": {
+  "zone": 34,
+  "box": [20.62, 39.86, 21.06, 40.18],
+  "name": "Test: northern Pindus",
+  "about": "About 35 by 35 km of the northern Pindus (Greece). High mountains."
+}
+```
+
+- The key is the pack's identifier and the name of its folder: lower case, digits and hyphens.
+- `box` is west, south, east, north in degrees (WGS 84). `zone` is the UTM zone; leave it out for that of the centre.
+- `about` opens the description that the application shows. The sources and limits are added to it.
+
+The repository is public. An area that says something about real plans or units stays in a file outside it.
+
+## What to know
+
+- **At most 100 km a side.** The frame is turned against the parallels and rounded outward, so ask for about 94 km. `make.sh` checks this before it downloads. Cover more ground with several packs that overlap.
+- The elevation is a surface model of 30 m cells: roofs and tree tops, not bare ground. Ground that no tile covers, such as open sea, has no data and is drawn at 0 m.
+- Buildings are those of OpenStreetMap only, so many are missing. Military features are left out.
+- The fetch is slow because of the network. One call for several areas reads the shared blocks once. `WORKERS=4` lowers its memory.
+- Overture deletes a release after 60 days at most. The newest one is then used, and the pack's data card names it. Keep the data folder to build the same pack again.
+- Roads and places start at a zoom for each class, which the build configuration cannot say; [`build-area.ts`](../packages/tools/src/pack/build-area.ts) explains how.
+
+## The other files
+
+`sample-public-01.*` is the public sample pack: its [data card and procedure](sample-public-01.md), its configuration, from which every area takes its layers and licence texts, and its fetch script, whose rules `fetch_areas.py` uses. The builder is described in [its README](../packages/tools/src/pack/README.md).

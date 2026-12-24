@@ -284,7 +284,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   pack: {
-    help: 'the terrain pack builder: build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>] | verify <pack> | info <pack> | synth-inputs --seed <n> --out <dir>',
+    help: 'the terrain pack builder: build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>] | verify <pack> | info <pack> | area, which packs/make.sh runs | synth-inputs --seed <n> --out <dir>',
     run: async (args) => {
       const { output, status } = await runPack(args);
       for (const line of output) console.log(line);

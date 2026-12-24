@@ -1,0 +1,220 @@
+"""Fetches the inputs of terrain packs for any areas, in one pass over the public sources.
+
+    <venv>/bin/python -I packs/fetch_areas.py <areas.json> <data folder> <area>...
+
+`packs/make.sh` runs it; the areas file is described in `packs/README.md`. It is not part of the
+application, of a check or of a build. It needs the Python and the pyarrow that `make.sh` pins.
+
+It takes the sources, the reading of rows and the rules of `sample-public-01.fetch.py`, so the same
+things are left out: features that are not OpenStreetMap's, military features, rail and ferries, and
+roads that are being built. It also leaves out what no layer of a pack draws.
+
+It writes into the data folder:
+  dem/<tile>.tif              the Copernicus GLO-30 tiles, as published; a tile is fetched once
+  <area>/osm.geojsonl         the features of the area, one a line, in a fixed order
+  <area>/inputs.json          the box, the release and the tiles: written last, so it marks a whole fetch
+
+The release is the one the sample pins while Overture still publishes it (60 days at most), and the
+newest one after that. OVERTURE_RELEASE names another.
+"""
+
+import collections
+import concurrent.futures as futures
+import importlib.util
+import json
+import math
+import os
+import pickle
+import shutil
+import sys
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location('sample', os.path.join(HERE, 'sample-public-01.fetch.py'))
+sample = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sample)
+
+# Degrees fetched around the box: the frame of a pack is rounded outward and is turned against the box.
+MARGIN = 0.02
+# The subtypes that the layers of `sample-public-01.json` select. None takes every one.
+DRAWN = {
+    'land': {'forest', 'shrub', 'rock', 'sand', 'wetland', 'grass'},
+    'land_use': {'agriculture', 'horticulture', 'residential', 'developed', 'managed', 'resource_extraction'},
+    'water': {'ocean', 'river', 'lake', 'pond', 'reservoir', 'water', 'stream', 'canal'},
+    'segment': {'road'},
+    'building': None,
+    'division': {'locality'},
+}
+ORDER = list(sample.TYPES)
+
+
+def release():
+    """The release to read: the one asked for, the sample's while it exists, else the newest."""
+    s3 = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+    listing = ET.fromstring(sample.get(f'{sample.OVERTURE}/?list-type=2&prefix=release/&delimiter=/'))
+    found = sorted(p.find(s3 + 'Prefix').text.split('/')[1] for p in listing.findall(s3 + 'CommonPrefixes'))
+    asked = os.environ.get('OVERTURE_RELEASE')
+    if asked and asked not in found:
+        raise SystemExit(f'Overture release {asked} is not published; there are {", ".join(found)}')
+    return asked or (sample.RELEASE if sample.RELEASE in found else found[-1])
+
+
+def overlap(a, b):
+    return a[0] <= b[2] and a[2] >= b[0] and a[1] <= b[3] and a[3] >= b[1]
+
+
+def parquet(key, size):
+    return pq.ParquetFile(pa.PythonFile(sample.Ranged(f'{sample.OVERTURE}/{key}', size), 'r'), pre_buffer=False)
+
+
+def groups_of(job):
+    """The row groups of one object that can hold rows of an area, by their statistics."""
+    kind, (key, size, _), boxes = job
+    meta = parquet(key, size).metadata
+    column = {meta.row_group(0).column(i).path_in_schema: i for i in range(meta.num_columns)}
+
+    def bounds(group):
+        of = {k: meta.row_group(group).column(column['bbox.' + k]).statistics for k in ('xmin', 'ymin', 'xmax', 'ymax')}
+        return of['xmin'].min, of['ymin'].min, of['xmax'].max, of['ymax'].max
+
+    return [
+        (kind, key, size, group, boxes)
+        for group in range(meta.num_row_groups)
+        if any(overlap(bounds(group), box) for box in boxes.values())
+    ]
+
+
+def is_drawn(kind, row):
+    if kind == 'land' and row['class'] in ('peak', 'volcano'):
+        return True
+    return DRAWN[kind] is None or row['subtype'] in DRAWN[kind]
+
+
+def read_group(job, folder):
+    """Writes the features of one row group, by area, and counts what was left out."""
+    kind, key, size, group, boxes = job
+    file = parquet(key, size)
+    wanted = [c for c in sample.COLUMNS if c in file.schema_arrow.names]
+    table = file.read_row_group(group, columns=wanted, use_threads=False)
+    box_column = table['bbox'].combine_chunks()
+    west, south, east, north = (box_column.field(k) for k in ('xmin', 'ymin', 'xmax', 'ymax'))
+    left_out = collections.Counter()
+    for area, box in boxes.items():
+        inside = pc.and_(
+            pc.and_(pc.less_equal(west, box[2]), pc.greater_equal(east, box[0])),
+            pc.and_(pc.less_equal(south, box[3]), pc.greater_equal(north, box[1])),
+        )
+        features = []
+        for batch in table.filter(inside).to_batches(max_chunksize=5000):
+            for row in batch.to_pylist():
+                if not sample.from_osm(row):
+                    left_out[f'not OpenStreetMap: {kind}'] += 1
+                elif sample.is_military(row):
+                    left_out[f'military: {kind}'] += 1
+                elif is_drawn(kind, row):
+                    for part, feature in enumerate(sample.features_of(kind, row)):
+                        order = (ORDER.index(kind), -sample.area(feature['geometry']), row['id'], part)
+                        features.append((order, json.dumps(feature, ensure_ascii=False, separators=(',', ':'))))
+        if features:
+            name = f'{kind}-{os.path.basename(key)[:14]}-{group}.pkl'
+            with open(os.path.join(folder, area, 'parts', name), 'wb') as out:
+                pickle.dump(features, out)
+    return left_out
+
+
+def tile_names(box):
+    for lat in range(math.floor(box[1]), math.floor(box[3]) + 1):
+        for lon in range(math.floor(box[0]), math.floor(box[2]) + 1):
+            north, east = 'N' if lat >= 0 else 'S', 'E' if lon >= 0 else 'W'
+            yield f'Copernicus_DSM_COG_10_{north}{abs(lat):02d}_00_{east}{abs(lon):03d}_00_DEM'
+
+
+def fetch_tile(name, folder):
+    """Whether the tile exists: one that is all sea is not published."""
+    path = os.path.join(folder, 'dem', f'{name}.tif')
+    if os.path.exists(path):
+        return True
+    url = f'{sample.DEM}/{name}/{name}.tif'
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=60).close()
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    with open(path + '.part', 'wb') as out:
+        out.write(sample.get(url))
+    os.rename(path + '.part', path)
+    return True
+
+
+def main(areas_file, folder, *names):
+    with open(areas_file, encoding='utf-8') as file:
+        areas = json.load(file)
+    which = release()
+    todo = {}
+    for name in names:
+        try:
+            with open(os.path.join(folder, name, 'inputs.json'), encoding='utf-8') as file:
+                have = json.load(file)
+        except FileNotFoundError:
+            have = {}
+        if (have.get('box'), have.get('release')) == (areas[name]['box'], which):
+            print(f'fetch: {name}: already here', flush=True)
+        else:
+            west, south, east, north = areas[name]['box']
+            todo[name] = (west - MARGIN, south - MARGIN, east + MARGIN, north + MARGIN)
+    if not todo:
+        return
+    os.makedirs(os.path.join(folder, 'dem'), exist_ok=True)
+
+    tiles = sorted({tile for box in todo.values() for tile in tile_names(box)})
+    with futures.ThreadPoolExecutor(6) as pool:
+        exists = dict(zip(tiles, pool.map(lambda tile: fetch_tile(tile, folder), tiles)))
+    print(f'fetch: elevation: {sum(exists.values())} of {len(tiles)} tiles exist', flush=True)
+    for name, box in todo.items():
+        if not any(exists[tile] for tile in tile_names(box)):
+            raise SystemExit(f'{name}: no elevation tile: the area is all sea')
+        parts = os.path.join(folder, name, 'parts')
+        # Parts of a fetch that was cut off may be of another box.
+        if os.path.isdir(parts):
+            shutil.rmtree(parts)
+        os.makedirs(parts)
+
+    objects = [(k, o, todo) for k, p in sample.TYPES.items() for o in sample.objects(f'release/{which}/{p}/')]
+    with futures.ThreadPoolExecutor(16) as pool:
+        jobs = [job for found in pool.map(groups_of, objects) for job in found]
+    print(f'fetch: map features of {which}: {len(jobs)} blocks to read', flush=True)
+    left_out = collections.Counter()
+    # The network is what takes the time. Each process holds a block in memory: WORKERS lowers their number.
+    with futures.ProcessPoolExecutor(int(os.environ.get('WORKERS', '8'))) as pool:
+        for i, done in enumerate(futures.as_completed([pool.submit(read_group, job, folder) for job in jobs]), 1):
+            left_out += done.result()
+            if i % 25 == 0:
+                print(f'fetch: {i} of {len(jobs)} blocks', flush=True)
+
+    for name in todo:
+        parts, features = os.path.join(folder, name, 'parts'), []
+        for part in sorted(os.listdir(parts)):
+            with open(os.path.join(parts, part), 'rb') as file:
+                features += pickle.load(file)
+        shutil.rmtree(parts)
+        features.sort(key=lambda pair: pair[0])
+        with open(os.path.join(folder, name, 'osm.geojsonl'), 'w', encoding='utf-8', newline='\n') as out:
+            out.writelines(line + '\n' for _, line in features)
+        held = [tile for tile in tile_names(todo[name]) if exists[tile]]
+        with open(os.path.join(folder, name, 'inputs.json'), 'w', encoding='utf-8') as out:
+            json.dump({'box': areas[name]['box'], 'release': which, 'dem': held}, out, indent=2)
+        print(f'fetch: {name}: {len(features)} features', flush=True)
+    print(f'fetch: left out: {dict(left_out)}')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 4:
+        raise SystemExit('usage: fetch_areas.py <areas.json> <data folder> <area>...')
+    main(*sys.argv[1:])

@@ -8,6 +8,7 @@ Node 24 and 26 only, never in the application. GDAL programs are started one at 
 ## Public interface
 - `pnpm tools pack build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>]`: exit 0 built, 1 a step failed, 2 wrong arguments or configuration. GDAL is that of `--gdal-bin`, else `MILTIADIS_GDAL_BIN`, else `PATH`. `config.ts` is the format of the configuration.
 - `pnpm tools pack verify <pack>` (every tile read, every hash computed again) and `pack info <pack>` (the data card).
+- `pnpm tools pack area`: the pack of a row of an areas file. `packs/make.sh` runs it, after fetching public data (`packs/README.md`).
 - `pnpm tools pack synth-inputs --seed <n> --out <dir>`: the synthetic inputs and configuration of the fixture.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `contours`, `basemap`, `elevation`, `imagery`, `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
 - GDAL 3.11 is needed for imagery and for elevation with holes.
