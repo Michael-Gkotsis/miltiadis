@@ -5,7 +5,7 @@
  * Owns: the order of a package (kernels, electron-vite build, the check of what the bundler took, facts,
  * staging, electron-builder, the notices beside the program, the check of the result), the settings that are not product settings, the removal of Electron's sample
  * application, the `afterPack` step that writes the fuses, and the packaged spike build.
- * Does not own: the product settings (`packages/app/electron-builder.json`), the fuse values
+ * Does not own: the product settings (`packages/app/electron-builder.json`), the icons (`packages/app/build/`), the fuse values
  * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
  * notices (`../licences/`).
  * Runs in: Node 24 and 26 only. Builds for the system it runs on, or on Linux for Windows
@@ -194,6 +194,13 @@ interface BuilderRun {
 async function runBuilder(root: string, run: BuilderRun): Promise<string> {
   const { system } = run;
   const appDir = join(root, 'packages', 'app');
+  // `icon.ico` for Windows and `icons/` for Linux, drawn by docs/design/logo/build.py. Without them
+  // electron-builder only prints a line and takes Electron's own icon.
+  const buildResources = join(appDir, 'build');
+  for (const name of ['icon.ico', 'icons']) {
+    if (!existsSync(join(buildResources, name)))
+      throw new Error(`package: no ${name} in ${buildResources}`);
+  }
   const own = electronRuntime(appDir);
   const cross = system !== process.platform;
   if (cross && system !== 'win32') throw new Error(`package: no package for ${system} from here`);
@@ -255,7 +262,7 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
     config: {
       ...product,
       ...run.override,
-      directories: { app: run.staging, output: run.out },
+      directories: { app: run.staging, output: run.out, buildResources },
       electronDist: electron.dist,
       electronVersion: electron.version,
       // Beside the program, where Electron's own notices are (STD-DEP-04).
@@ -332,6 +339,7 @@ export async function packageApplication(root: string, request: PackageRequest):
       console.log(`package: ${flavour}, commit ${facts.commit}: ${folder}`);
       if (installer && system === 'linux') {
         await packageDeb(folder, join(out, `miltiadis-amd64-${facts.appVersion}.deb`), {
+          icons: join(appDir, 'build', 'icons'),
           appVersion: facts.appVersion,
           commit: facts.commit,
           commitSeconds: readCommitSeconds(root),

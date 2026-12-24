@@ -7,11 +7,11 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Branch: milestone/m1
 - M1 tasks done: T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T28, T30, T39. M0 is merged: PR 13, 98f1388
 - M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)
-- Next: pnpm check:full in its parts, the owner's try-out of the drawing changes they asked for on 24 Dec 2026, the reviewer's second look, then the pull request
+- Next: pnpm check:full in its parts, the reviewer's last look, then the pull request and the merge
 - Tests now, before the close: 100 of the 110 new ones used, 4 of 4 journeys (`pnpm tools test-budget`). At the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - Linux also gets a Debian package since 24 Dec 2026 (the owner's request; ADR-0055)
-- Waiting for the owner: ADR-0056 (slider and tooltip, proposed). They tried the M1 build on 24 Dec 2026 and approved it, on condition that the measuring buttons no longer cover the ground being drawn on (done the same day); ADR-0047, 0049 to 0051, 0053 and 0054 were accepted on 24 Dec 2026 (card). **No status check may be required on `main`**: no job reports one any more
+- The owner said on 24 Dec 2026, 12:16 UTC, to close M1 with the pack search and the logo in it; ADR-0056 was on that card. They tried the M1 build on 24 Dec 2026 and approved it, on condition that the measuring buttons no longer cover the ground being drawn on (done the same day); ADR-0047, 0049 to 0051, 0053 and 0054 were accepted on 24 Dec 2026 (card). **No status check may be required on `main`**: no job reports one any more
 - M1 closes without the laptop's figures (the owner, 24 Dec 2026, 10:29 UTC): X06, X07 and M00-X09 stay open and are recorded so. The run is made when the owner says they are at the laptop, not before
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
@@ -19,7 +19,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - [x] GitHub repository `miltiadis` created, added to the project and made public (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
 - [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); no required status checks (ADR-0043)
 - [x] CI service: GitHub Actions until 23 Dec 2026, then none (ADR-0043): checks and builds run in the agent's session
-- [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open
+- [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); logo and icons: the folded map (Michael, 24 Dec 2026; `docs/design/logo/`)
 - [x] Reference machine: Michael's PC (Ryzen 7 3700U, 4C/8T, Radeon Vega 10, Pop!_OS 22.04; budgets at 8 GB); Michael runs the M0 probe on it (10 Dec 2026)
 - [x] Supported systems: Windows 10 21H2/22H2 (incl. LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later, x64 (10 Dec 2026)
 - [x] Graphics: integrated graphics assumed; hardware WebGL2 is the floor (10 Dec 2026)

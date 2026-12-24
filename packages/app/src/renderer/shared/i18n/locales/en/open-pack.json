@@ -4,6 +4,13 @@
   "recent": "Recent",
   "all": "All packs",
   "problems": "Could not be read",
+  "search": {
+    "label": "Search packs",
+    "placeholder": "Part of the name",
+    "count": "{count, plural, one {# pack} other {# packs}}",
+    "found": "{found} of {count, plural, one {# pack} other {# packs}}",
+    "none": "No pack has a name like that."
+  },
   "loading": "Reading the library…",
   "empty": "No terrain packs yet. Add a folder that holds packs, or open one pack folder.",
   "libraryFailed": "The library could not be read.",

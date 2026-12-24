@@ -14,6 +14,7 @@
   "include": [".", "shared/i18n/locales/**/*.json"],
   "references": [
     { "path": "../../../domain" },
+    { "path": "../common" },
     { "path": "../ipc-contract" },
     { "path": "../preload" },
     { "path": "../workers" }

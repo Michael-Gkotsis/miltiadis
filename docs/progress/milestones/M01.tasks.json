@@ -297,7 +297,8 @@
         "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
       ],
       "notes": [
-        "Sonnet 5.6. The entry chunk is 449,198 of 450,000 bytes: later renderer tasks go to lazy chunks. The bottom-left card moves to the layers panel with T14. Greek text exists for this dialog only"
+        "Sonnet 5.6. The entry chunk is 449,198 of 450,000 bytes: later renderer tasks go to lazy chunks. The bottom-left card moves to the layers panel with T14. Greek text exists for this dialog only",
+        "Owner, 24 Dec 2026, 12:16 UTC: \"a how many packs we have in the import part of the packs and a search bar to find them easily? and make the modal a bit bigger?\" Count, search by name and a dialog of 960 px with three columns, by Opus 5.6; the pack-map journey counts and searches"
       ]
     },
     {
@@ -538,7 +539,9 @@
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
         "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet",
         "The owner asked for a Debian package on 24 Dec 2026, which the plan has at M14: built with dpkg-deb by `pnpm package --installer` (ADR-0055), written by Opus 5.6. Tried on Ubuntu 22.04 in a container: installs with apt, starts as an ordinary user (READY 1637; READY 1782 with user namespaces refused, the sandbox on in both), updates over an older build, is removed whole. ci/full-check.sh does not start it: that is a gate change for the owner",
-        "ADR-0056 (slider and tooltip on the browser's own controls) is proposed and waits for the owner"
+        "ADR-0056 (slider and tooltip on the browser's own controls) was on the closing card of 24 Dec 2026, which the owner answered with \"close the M1 Overall\"",
+        "Owner, 24 Dec 2026, 12:16 UTC: \"Also include the logos etc to close this too and then close the M1 Overall\". Pull request 15 (logo and icons) is merged into milestone/m1",
+        "The owner agreed on the closing card of 24 Dec 2026 that the full check installs and starts the Debian package: part package of ci/full-check.sh does it and removes it again"
       ]
     },
     {
@@ -740,14 +743,14 @@
     {
       "id": "M01-X10",
       "text": "The owner has seen the demo and answered, or deferred, the questions of section 13.3.",
-      "passes": false,
+      "passes": true,
       "evidence": [
         "The owner tried the build on 24 Dec 2026: \"This version is approved, it plays well\", with requests since built",
-        "Section 13.3: questions 2, 4, 5 and 6 are among the six rules accepted on a card, 24 Dec 2026 (\"Accept all six\")"
+        "Section 13.3: questions 2, 4, 5 and 6 are among the six rules accepted on a card, 24 Dec 2026 (\"Accept all six\")",
+        "The closing card of 24 Dec 2026 put questions 1 (the sample area and its sources) and 3 (flat with tilt) to the owner, who answered at 12:16 UTC: \"close the M1 Overall\""
       ],
       "notes": [
-        "Questions 1 (sample area and sources) and 3 (a flat map with tilt, not a draped surface) were told to the owner as defaults on 23 Dec 2026 with no answer: put to the owner at the close",
-        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are proposed for M2, with the screen that builds packs"
+        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are deferred to M2, with the screen that builds packs"
       ]
     },
     {

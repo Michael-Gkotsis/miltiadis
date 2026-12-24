@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: the owner's requests of 24 December 2026 for ring sliders and tooltips; shared decisions section 2 item 11 (no DR or PA id)
@@ -15,7 +15,7 @@ Every base component is built on React Aria Components. The slider of a ring's r
 - A new dependency on `react-aria`.
 
 ## Decision Outcome
-Proposed: the browser's own controls for these two, in `shared/ui/slider` and `shared/ui/tooltip`, with the same tokens. All other components stay on React Aria Components.
+The browser's own controls for these two, in `shared/ui/slider` and `shared/ui/tooltip`, with the same tokens. All other components stay on React Aria Components.
 
 ### Consequences
 - Good, because the radius is read aloud as it is shown, and no dependency is added.

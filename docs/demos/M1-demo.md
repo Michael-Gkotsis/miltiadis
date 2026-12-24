@@ -54,7 +54,8 @@ its name. **A** is west of 24° E (MGRS zone 34), **B** is east of it (zone 35).
 
 Get both files first. Then **turn the network off**: unplug the cable and switch Wi-Fi off. Leave it off.
 
-1. Run the setup file, or unzip the portable zip and start `Miltiadis.exe`.
+1. Run the setup file, or unzip the portable zip and start `Miltiadis.exe`. The setup file, the desktop
+   and the taskbar show the folded map as the icon.
 2. Unzip `sample-public-01.tpack.zip` into a new folder, for example `Documents\Miltiadis packs`
    (right click, **Extract All**, and choose that folder).
 
@@ -63,7 +64,8 @@ Get both files first. Then **turn the network off**: unplug the cable and switch
 1. At the first start the dialog **Open terrain pack** opens by itself. If it does not, press **Open…**
    at the foot of the **Layers** panel.
 2. Press **Add library folder…** and choose the folder you unzipped into.
-3. A card appears, **Sample: eastern Evia at 24° E**. It must say: Extent `11.1 × 11.1 km`, Grid zone
+3. The dialog says how many packs there are, and **Search packs** finds one by a part of its name.
+   A card appears, **Sample: eastern Evia at 24° E**. It must say: Extent `11.1 × 11.1 km`, Grid zone
    `UTM 34`, Finest cell `24.0 m`, Vertical datum `EGM2008`, a licence line (Copernicus and
    OpenStreetMap), Size `1.7 MB`.
 4. Press **Open**. The map of the valley appears, with hills, contours, roads, village names and grid
