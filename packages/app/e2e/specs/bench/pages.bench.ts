@@ -11,9 +11,13 @@
  *
  * It asserts that the application did the work, never how fast. The frame figures are the overlay's
  * reading of the application's frame ring. A reload empties the ring, so each side of a launch reads
- * only its own pan (and the few frames of the page's start).
+ * only its own pan (and the few frames of the page's start). The pan never pauses, so the bench loads
+ * the performance scenarios and holds the motion while it runs: every frame of the pan is in the
+ * ring, one that takes over 100 ms too (M1 plan 5.5).
  */
 import type { Page } from '@playwright/test';
+// The declaration of `window.perfScenarios` comes with the contract.
+import type {} from '../../../src/renderer/app/perf-scenarios/api.ts';
 import type { Bridge } from '../../../src/preload/bridge.ts';
 import { closePackDialog, expect, test } from '../../fixtures/app.ts';
 import { handOver } from '../../fixtures/bench.ts';
@@ -51,12 +55,16 @@ async function pan(page: Page): Promise<void> {
   // A system that asks for less motion would make the map jump instead of gliding.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('application', { name: 'Map' }).locator('canvas').focus();
+  await page.addScriptTag({ url: 'app://bundle/assets/perf-scenarios.js', type: 'module' });
+  await page.waitForFunction(() => window.perfScenarios !== undefined);
+  await page.evaluate(() => window.perfScenarios?.holdMotion());
   const end = Date.now() + PAN_MS;
   while (Date.now() < end) {
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(PRESS_MS);
   }
   await page.waitForTimeout(SETTLE_MS);
+  await page.evaluate(() => window.perfScenarios?.releaseMotion());
 }
 
 /** The percentiles and the count of the frame ring, as the overlay writes them. */

@@ -190,11 +190,13 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: diagnostics record (version 1)](formats/diagnostics-record.md): One line of the application's own log: a time, a level, the part of the application, one event from a closed list, and a few small facts about it.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
 - [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
 - [Format: spike memory layout (binary)](formats/spike-memory-layout.md): The layout of the one shared WebAssembly.Memory that the M0 spikes use: a fixed 8 MiB (128 pages of 64 KiB), with a control header, eight private worker blocks and a test region.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
+- [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
 - [Data card: sample-public-01](../packs/sample-public-01.md): The public sample pack: about 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet.

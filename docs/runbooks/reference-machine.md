@@ -8,7 +8,7 @@ For the owner. It needs no knowledge of the code. The reference machine is the A
 One result file with every figure of M0 and M1, committed as the benchmark baseline through a pull request, and the gate table in that pull request. With a new hardware profile (step 6), also the profile and the restated budgets. A run counts as evidence only when the files are committed and the gate table is in the pull request.
 
 ## How long (estimates)
-- First time: about 1 hour. Later runs: about 30 minutes.
+- First time: about 1 hour 15 minutes. Later runs: about 45 minutes.
 
 ## Run it yourself or with the agent
 - **Alone:** follow the steps below in a terminal.
@@ -87,11 +87,13 @@ If you downloaded them with the browser, close it again, wait 5 minutes, then, w
 pnpm bench --ref --pack ~/miltiadis-packs/sample-public-01.tpack --cloud ~/miltiadis-cloud/*.json
 pnpm bench:gate --ref
 ```
-`bench --ref` runs every case of M0 and M1 and writes one result file, `bench-results/<run>.json`. It takes about 15 to 25 minutes (estimate) and ends with a table. When a case fails, the others still run; the run ends with `bench: FAILED` and the reasons, which it also writes to `bench-results/<run>.failures.txt`. The budgets of a failed case then fail the gate with `no result`.
+`bench --ref` runs every case of M0 and M1 and writes one result file, `bench-results/<run>.json`. It takes about 30 to 45 minutes (estimate; R-1000 is about 15 of them) and ends with a table. When a case fails, the others still run; the run ends with `bench: FAILED` and the reasons, which it also writes to `bench-results/<run>.failures.txt`. The budgets of a failed case then fail the gate with `no result`.
 
 `bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the `ci-ratio` rows (`hash.*`, `geo.*` timings) say `not evaluated (no base)`: that is correct here.
 
-To look at the M1 cases alone, which does not count as a run: `pnpm bench m1 --pack ~/miltiadis-packs/sample-public-01.tpack` (about 8 minutes, estimate).
+To look at the M1 cases alone, which does not count as a run: `pnpm bench m1 --pack ~/miltiadis-packs/sample-public-01.tpack` (about 25 minutes, estimate).
+
+The frame figures count every frame of a scripted movement (M0's pan, M1's pan and zoom, R-1000), a frame over 100 ms too; the result names how many were over 100 ms (`gapsOver100Ms`). The rows `map.r1000.*` are recorded and have no limit: copy them into the empty table of [R-1000 at M1](../performance/r1000-M1.md) in the same pull request.
 
 This repository no longer measures the second and third start (ADR-0041). The M0 run still to do on the laptop measures them: it uses commit 8d0a67b, through the script that the owner has.
 

@@ -22,6 +22,7 @@ import { geoCases } from './cases/geo.bench.ts';
 import { appCounterCase, dragCase, packOpenCase, panZoomCase } from './cases/m1-app.bench.ts';
 import { framesCase, ipcCase } from './cases/pages.bench.ts';
 import { probeCase } from './cases/probe.bench.ts';
+import { r1000Case } from './cases/r1000.bench.ts';
 import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 
 type Row = BenchResult['results'][number];
@@ -109,6 +110,7 @@ export function allCases(): readonly AnyCase[] {
     panZoomCase,
     packOpenCase,
     dragCase,
+    r1000Case,
     probeCase,
   ];
 }

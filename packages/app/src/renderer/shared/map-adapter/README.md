@@ -7,7 +7,9 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 
 ## Public interface
 `createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
-`onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause), `frameCount`,
+`onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
+between `holdMotion` and its release, where a scripted camera or animation never pauses and every
+interval counts), `frameCount`, `repaint`,
 `onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
 `setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
@@ -48,6 +50,15 @@ hillshade would draw along its edge.
 that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
 `setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
 `setStyle` drops what was only added to the map. Text is drawn in the one font of the map. Colours and type sizes come from the design tokens.
+
+## Point paths
+`addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:
+one source and symbol layer, one `updateData` diff at a time) or `instanced` (path B: one custom
+layer, one instanced draw call), behind one `PointPath` (`points/point-path.ts`); the choice between
+them is made at M3 (M1 plan 4.12, PA-7; figures in `docs/performance/r1000-M1.md`). Both take the same
+ticks: the buffer of [point-instance-buffer.md](../../../../../../docs/formats/point-instance-buffer.md),
+which `instanceWriter(frame, rect)` writes from grid millimetres of a pack's frame. Both keep their
+points through `setStyle` and a lost WebGL context (`points/point-paths.ts`).
 
 ## Must not import
 `entities`, `features`, `widgets`, `pages`, `app`, React.

@@ -1,7 +1,7 @@
 /**
- * What M1 measures in the running application (M1 plan 5.1, 5.5): the counters of an opened pack,
- * the frame times of the scripted camera path, the time to open a pack and the input latency of a
- * measuring drag. Playwright drives it (`packages/app/e2e/specs/bench/m1.bench.ts`) and hands the raw
+ * What M1 measures in the running application (M1 plan 5.1, 5.5): the counters of an opened pack and
+ * of the instanced point path, the frame times of the scripted camera path, the time to open a pack
+ * and the input latency of a measuring drag. R-1000 is `r1000.bench.ts`. Playwright drives it (`packages/app/e2e/specs/bench/m1.bench.ts`) and hands the raw
  * figures over in a file.
  *
  * The counters need no package: they run the build of `pnpm build` on the fixture pack. The timed
@@ -16,11 +16,16 @@ import { median, statOf } from '../stats.ts';
 import { applicationFolder } from './application.ts';
 import { drive } from './drive.ts';
 
+/** A frame that takes longer is one of the gaps that a result names. */
+const GAP_MS = 100;
+
 /** The one pack that the reference machine's figures are of (M1 plan 5.5). */
 const SAMPLE_PACK = 'sample-public-01';
 
 const HEADER_READS = 'pack.open.header-reads';
 const IDLE_FRAMES = 'map.idle.frames-in-5s';
+const DRAWS = 'map.r1000.path-b.draws-per-frame';
+const UPLOAD = 'map.r1000.path-b.upload-bytes-per-tick';
 const P95 = 'map.pan-zoom.base-layers.p95';
 const P99 = 'map.pan-zoom.base-layers.p99';
 const PACK_OPEN = 'pack.open.first-full-frame';
@@ -29,32 +34,45 @@ const DRAG = 'measure.drag.input-latency';
 export const appCounterCase: MeasuredCase = {
   kind: 'measured',
   id: 'map.counters',
-  budgetIds: [HEADER_READS, IDLE_FRAMES],
+  budgetIds: [HEADER_READS, IDLE_FRAMES, DRAWS, UPLOAD],
   runtime: 'electron-renderer',
   kernelSet: 'none',
   processes: 1,
   measure({ root }) {
     // SAFETY: written by the spec of this repository just now, in this shape; the same below.
     const { counters } = drive(root, 'counters', {}) as {
-      counters: { headerReads: number; idleFrames: number };
+      counters: {
+        headerReads: number;
+        idleFrames: number;
+        pathB: { draws: number; frames: number; uploadBytes: number; ticks: number };
+      };
     };
-    const row = (budgetId: string, value: number, unit: string): Measurement => ({
+    const row = (
+      budgetId: string,
+      value: number,
+      unit: string,
+      found: Record<string, number> = { [unit]: value },
+    ): Measurement => ({
       budgetId,
       value,
       unit,
       samples: 1,
       checksum: null,
-      counters: { [unit]: value },
+      counters: found,
     });
+    const { draws, frames, uploadBytes, ticks } = counters.pathB;
     return Promise.resolve([
       row(HEADER_READS, counters.headerReads, 'count'),
       row(IDLE_FRAMES, counters.idleFrames, 'frames'),
+      // A quotient that is not whole is a missed or doubled draw or upload, and fails the gate.
+      row(DRAWS, draws / frames, 'calls', { draws, frames }),
+      row(UPLOAD, uploadBytes / ticks, 'bytes', { uploadBytes, ticks }),
     ]);
   },
 };
 
 /** The environment of a timed spec, and what the result says of its pack. */
-function timedRun({ root, isReference, pack, note, ...rest }: MeasureContext) {
+export function timedRun({ root, isReference, pack, note, ...rest }: MeasureContext) {
   if (isReference && pack === null) {
     throw new Error('bench --ref: name the sample pack with --pack <folder>');
   }
@@ -73,7 +91,10 @@ function timedRun({ root, isReference, pack, note, ...rest }: MeasureContext) {
   return { env, id, checksum: contentHash };
 }
 
-const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+/** The frame times over 100 ms, which are frames of a scripted path and are counted beside them. */
+export const gapsOf = (intervalsMs: readonly number[]): number =>
+  intervalsMs.filter((value) => value > GAP_MS).length;
 const ms = (value: number): string => `${value.toFixed(1)} ms`;
 const each = (values: readonly number[]): string => values.map((v) => v.toFixed(1)).join(', ');
 
@@ -87,12 +108,13 @@ export const panZoomCase: MeasuredCase = {
   measure(context) {
     const { env, id, checksum } = timedRun(context);
     const { paths, size } = drive(context.root, 'pan-zoom', env) as {
-      paths: { intervalsMs: number[]; stallCount: number }[];
+      paths: { intervalsMs: number[] }[];
       size: { width: number; height: number };
     };
     const frames = sum(paths.map((path) => path.intervalsMs.length));
-    const stalls = sum(paths.map((path) => path.stallCount));
-    const counts = `${String(frames)} frames and ${String(stalls)} gaps over 100 ms`;
+    // They are among the frames: the camera of the path never pauses (M1 plan 5.5).
+    const gaps = sum(paths.map((path) => gapsOf(path.intervalsMs)));
+    const counts = `${String(frames)} frames, ${String(gaps)} of them over 100 ms,`;
     if (paths.some((path) => path.intervalsMs.length === 0)) {
       throw new Error(
         `bench: a path gave no frame time: ${counts} over ${String(paths.length)} paths`,
@@ -110,7 +132,7 @@ export const panZoomCase: MeasuredCase = {
       samples: frames,
       processRuns: values.length,
       checksum,
-      counters: { frames, gapsOver100Ms: stalls, ...size },
+      counters: { frames, gapsOver100Ms: gaps, ...size },
     });
     return Promise.resolve([row(P95, p95), row(P99, p99)]);
   },

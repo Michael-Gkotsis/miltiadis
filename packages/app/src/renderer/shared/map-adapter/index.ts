@@ -7,7 +7,8 @@
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
  * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag, two
  * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
- * the mounted terrain pack, the overlays on it and which layer groups are shown.
+ * the mounted terrain pack, the overlays on it, the point paths over it (`points/`) and which layer
+ * groups are shown.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
  * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
  * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
@@ -27,11 +28,15 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { LayerGroupId } from '@miltiadis/domain';
+import { packFrameOf, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
 import { createFrameProbe } from './frame-probe.ts';
 import { createLiveOverlay, type LiveOverlay } from './live.ts';
+import { createInstanceWriter, type InstanceWriter } from './points/instance-buffer.ts';
+import { createMercatorGrid, type GridRect } from './points/mercator-grid.ts';
+import type { PointPath, PointPathOptions } from './points/point-path.ts';
+import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
@@ -42,6 +47,15 @@ import { viewOf, type ViewState } from './view.ts';
 export type { CameraPose, MapCamera } from './camera.ts';
 export type { LiveOverlay } from './live.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
+export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
+export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
+export type {
+  PointPath,
+  PointPathCounters,
+  PointPathOptions,
+  PointTick,
+} from './points/point-path.ts';
+export type { PointPathKind } from './points/point-paths.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
 export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
@@ -58,7 +72,10 @@ export interface MapAdapter {
   mount(container: HTMLElement): void;
   /** Calls `listener` once, at the first complete frame, at once if it is past; returns the stop. */
   onFirstFrame(listener: () => void): () => void;
-  /** Calls `listener` with the time between two frames of one movement; feeds the frame ring. */
+  /**
+   * Calls `listener` with the time between two frames of one movement, a gap over 100 ms left out
+   * as a pause unless the motion is held (`holdMotion`); feeds the frame ring.
+   */
   onFrame(listener: (intervalMs: number) => void): () => void;
   /** The frames the map has drawn since it was made: at rest the count stands. */
   frameCount(): number;
@@ -99,6 +116,17 @@ export interface MapAdapter {
     group: LayerGroupId,
     layers: readonly OverlayLayerSpec[],
   ): GeoJsonOverlay;
+  /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
+  addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
+  /** Writes ticks for a point path from places within `rect` of the grid of a pack's frame. */
+  instanceWriter(frame: PackManifest['frame'], rect: GridRect): InstanceWriter;
+  /**
+   * A scripted movement starts: until the returned function is called, `onFrame` hears of every
+   * interval between two frames, since no gap of it is a pause.
+   */
+  holdMotion(): () => void;
+  /** Asks for a frame though nothing of the map changed. */
+  repaint(): void;
   destroy(): void;
 }
 
@@ -136,6 +164,7 @@ export function createMapAdapter({
     (id) => map.getSource(id),
     () => {
       map.setStyle(style(), { diff: isStyleLoaded });
+      points.restore();
     },
   );
   const host = document.createElement('div');
@@ -150,6 +179,7 @@ export function createMapAdapter({
   const pointer = createPointer(map);
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
   const live = createLiveOverlay(map, camera);
+  const points = createPointPaths(map, look.palette, () => isStyleLoaded);
 
   let hasLoaded = false;
   const probe = createFrameProbe();
@@ -174,6 +204,12 @@ export function createMapAdapter({
       const group = groupOf(map.getLayer(id) ?? {});
       if (group !== undefined) show(id, !hidden.has(group));
     }
+    points.restore();
+  });
+  // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
+  map.on('webglcontextlost', () => {
+    isStyleLoaded = false;
+    points.lost();
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -242,6 +278,7 @@ export function createMapAdapter({
       // A new opening loads every source again; another language only changes the names.
       if (isOpening) isStyleLoaded = false;
       map.setStyle(style(), { diff: !isOpening });
+      points.restore();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
@@ -258,6 +295,13 @@ export function createMapAdapter({
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
+    addPointPath: points.add,
+    instanceWriter: (frame, rect) =>
+      createInstanceWriter(createMercatorGrid(packFrameOf({ frame }), rect)),
+    holdMotion: () => probe.hold(),
+    repaint() {
+      map.triggerRepaint();
+    },
     destroy() {
       firstFrameListeners.clear();
       frameListeners.clear();

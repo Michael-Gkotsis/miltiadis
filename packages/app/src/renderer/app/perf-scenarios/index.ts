@@ -8,17 +8,20 @@
  * `@miltiadis/tools`), or anything a planner sees.
  * Runs in: Electron renderer.
  *
- * A new scenario, such as the two R-1000 point paths of plan section 4.12, is a file beside this one
- * with a line in the table below and in `api.ts`.
+ * A new scenario is a file beside this one with a line in the table below and in `api.ts`.
  *
- * INVARIANT: every import of the application here is a type, so the chunk shares no code with the
- * application and leaves its entry chunk as it was (PERF-BLD-01).
+ * INVARIANT: every import of the application here is a type, so the chunk shares no code of the
+ * application and adds nothing to what a start loads (PERF-BLD-01). The one code it takes from a
+ * package is the seeded generator of `@miltiadis/domain/testing`; since the application uses the
+ * error classes that the generator uses, the build puts those in a small chunk of their own that the
+ * page preloads beside the entry.
  */
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { PerfScenarios } from './api.ts';
 import { startDragLatency } from './drag-latency.ts';
 import { watchPackOpen } from './pack-open.ts';
 import { playPanZoom } from './play-pan-zoom.ts';
+import { countPathB, playR1000 } from './r1000.ts';
 
 /** How often `untilQuiet` looks. */
 const LOOK_MS = 100;
@@ -58,10 +61,22 @@ function untilQuiet(map: MapAdapter, quietMs: number, limitMs: number): Promise<
 function scenarios(map: MapAdapter): PerfScenarios {
   let opening: Promise<number> | null = null;
   let stopLatency: (() => readonly number[]) | null = null;
+  let release: (() => void) | null = null;
   return {
     frameCount: () => map.frameCount(),
     untilQuiet: (quietMs, limitMs) => untilQuiet(map, quietMs, limitMs),
     playPanZoom: (latDeg, lonDeg) => playPanZoom(map, { latDeg, lonDeg }),
+    holdMotion() {
+      release?.();
+      release = map.holdMotion();
+    },
+    releaseMotion() {
+      release?.();
+      release = null;
+    },
+    playR1000: (run) =>
+      playR1000(map, run, (quietMs, limitMs) => untilQuiet(map, quietMs, limitMs)),
+    countPathB: (request) => countPathB(map, request),
     watchPackOpen() {
       opening = watchPackOpen(map);
     },
