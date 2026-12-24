@@ -355,6 +355,8 @@ export declare const KERNELS: {
     readonly losProfile: 'tk_los_profile';
     readonly windowBuild: 'tk_window_build';
     readonly viewshedR2: 'tk_viewshed_r2_sector';
+    readonly viewshedR3: 'tk_viewshed_r3_rows';
+    readonly classify: 'tk_classify_clearance';
 };
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
@@ -388,6 +390,8 @@ export interface KernelExports {
     tk_los_profile(ctx: number, params: number): number;
     tk_window_build(ctx: number, params: number): number;
     tk_viewshed_r2_sector(ctx: number, params: number): number;
+    tk_viewshed_r3_rows(ctx: number, params: number): number;
+    tk_classify_clearance(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -509,6 +513,7 @@ export interface Sight {
     readonly requiredMm: number;
     readonly critStep: number;
     readonly firstBlockStep: number;
+    readonly steepStep: number;
     readonly flags: number;
     readonly rank: number;
     readonly steps: number;

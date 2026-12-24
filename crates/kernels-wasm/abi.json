@@ -132,6 +132,20 @@
       "doc": "Writes the texels of the cells that the sectors first to end of the ViewshedParams at params own, from a window that is built. Returns a status. Adds to counters r2Samples, r2Cells and r2HorizonUpdates."
     },
     {
+      "name": "tk_viewshed_r3_rows",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes the texels of the rows first to end of the window of the ViewshedParams at params, each by a sight line of its own, from a window that is built without curvature. Returns a status. Adds to counters r3Rays and r3Steps."
+    },
+    {
+      "name": "tk_classify_clearance",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes the class of each texel of the ClassifyParams at params for a target of one height, and a ClassifyResult. Returns a status."
+    },
+    {
       "name": "__stack_pointer",
       "kind": "global",
       "type": "i32",

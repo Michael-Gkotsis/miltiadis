@@ -6,12 +6,14 @@
 
 use kernels_check::kcap::{self, Capture};
 use std::path::{Path, PathBuf};
+use tk_core::classify::classify;
 use tk_core::layout_gen::{PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE};
 use tk_core::los::{self, Pair, Rules, Sight};
 use tk_core::pyramid::{self, Child, Reduced, Rule};
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, TileCursor, Tiles};
 use tk_core::upsample::{self, Place, Source};
 use tk_core::viewshed_r2::{self as r2, View, Window};
+use tk_core::viewshed_r3;
 use tk_core::window;
 use tk_core::{crc32::crc32, inflate::inflate, predictor};
 
@@ -237,12 +239,11 @@ fn sight_lines(call: &Capture, p: &[u32], is_profile: bool) -> Vec<Vec<u8>> {
         fours.iter().map(|four| u32::from_le_bytes(*four)).collect()
     };
     let (count, cols, flags) = (p[1] as usize, p[5], p[11]);
-    let margins = words(p[4], 16);
     let rules = Rules {
         cell_mm: p[7],
         is_curved: flags & 1 != 0,
         stops_early: flags & 2 != 0,
-        margins: std::array::from_fn(|rank| margins[rank]),
+        margins: margins_of(call, p[4]),
     };
     let tile_count = cols.div_ceil(512) * p[6].div_ceil(512);
     let cells = own_cells(call, p[8], tile_count);
@@ -357,8 +358,8 @@ fn build_window(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
     vec![little_endian(&blocking), under, ranks, empty]
 }
 
-/// `tk_viewshed_r2_sector`.
-fn view_by_rays(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+/// The window that a call finds built, given to `answer` with the place of its texels.
+fn over_window(call: &Capture, p: &[u32], answer: impl FnOnce(&Window, &View, &mut [i32])) -> Vec<Vec<u8>> {
     let (place, view) = asked(p);
     let count = (p[19] * p[20]) as usize;
     let ints = |offset: u32| -> Vec<i32> {
@@ -382,15 +383,66 @@ fn view_by_rays(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
         ranks: call.input(p[23], tile_count as usize).expect("the ranks"),
     };
     let mut out = vec![r2::NOT_COMPUTED as i32; count];
-    let mut put = |cell: usize, texel: u32| out[cell] = texel as i32;
-    if p[26] == 0 {
-        r2::observer_cell(&window, &view, &mut put);
-    }
-    for sector in p[26]..p[27] {
-        let (octant, from, end) = r2::octant_rays(sector, p[25], view.radius);
-        r2::walk_rays(&window, &view, octant, from, end, &mut put);
-    }
+    answer(&window, &view, &mut out);
     vec![little_endian(&out)]
+}
+
+/// `tk_viewshed_r2_sector`.
+fn view_by_rays(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    over_window(call, p, |window, view, out| {
+        let mut put = |cell: usize, texel: u32| out[cell] = texel as i32;
+        if p[26] == 0 {
+            r2::observer_cell(window, view, &mut put);
+        }
+        for sector in p[26]..p[27] {
+            let (octant, from, end) = r2::octant_rays(sector, p[25], view.radius);
+            r2::walk_rays(window, view, octant, from, end, &mut put);
+        }
+    })
+}
+
+/// The 16 margins at `offset`.
+fn margins_of(call: &Capture, offset: u32) -> [u32; 16] {
+    let words = call.input(offset, 64).expect("the margins").as_chunks::<4>().0;
+    std::array::from_fn(|rank| u32::from_le_bytes(words[rank]))
+}
+
+/// `tk_viewshed_r3_rows`.
+fn view_by_sights(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let target = (p[28] != u32::MAX).then_some(p[28] as i32);
+    over_window(call, p, |window, view, out| {
+        let mut put = |cell: usize, texel: u32| out[cell] = texel as i32;
+        let rules = Rules {
+            cell_mm: p[6],
+            is_curved: p[7] & 1 != 0,
+            stops_early: false,
+            margins: target.map_or([0; 16], |_| margins_of(call, p[29])),
+        };
+        for row in p[26]..p[27] {
+            viewshed_r3::answer_row(window, view, &rules, target, (p[18] + row) as i32, &mut put);
+        }
+    })
+}
+
+/// `tk_classify_clearance`.
+fn classes(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let count = p[1] as usize;
+    let bytes = call
+        .input(p[0], 4 * count)
+        .expect("the texels")
+        .as_chunks::<4>()
+        .0;
+    let texels: Vec<u32> = bytes.iter().map(|four| u32::from_le_bytes(*four)).collect();
+    let mut out = vec![0u8; count];
+    let made = classify(&texels, p[4] as i32, &margins_of(call, p[5]), &mut out);
+    let words = [
+        made.seen,
+        made.marginal,
+        made.hidden,
+        made.unknown,
+        made.not_computed,
+    ];
+    vec![out, words.iter().flat_map(|word| word.to_le_bytes()).collect()]
 }
 
 /// Makes the call again and compares what it writes; the number is the export's place in `abi.json`.
@@ -408,6 +460,8 @@ fn replay(file: &Path) {
         11 => sight_lines(&call, &p, true),
         12 => build_window(&call, &p),
         13 => view_by_rays(&call, &p),
+        14 => view_by_sights(&call, &p),
+        15 => classes(&call, &p),
         other => panic!("{name}: export {other} has no native replay"),
     };
     let expected: Vec<&[u8]> = call.outputs.iter().map(|region| &region.data[..]).collect();
@@ -425,6 +479,6 @@ fn captured_calls_replay_to_the_same_bytes() {
         .expect("vectors/captures")
         .map(|entry| entry.expect("a file").path())
         .collect();
-    assert_eq!(files.len(), 8, "one capture for each kernel that works on tiles");
+    assert_eq!(files.len(), 10, "one capture for each kernel that works on tiles");
     files.iter().for_each(|file| replay(file));
 }

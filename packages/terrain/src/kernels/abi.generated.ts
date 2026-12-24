@@ -40,6 +40,8 @@ export const EXPORT_NAMES = [
   'tk_los_profile',
   'tk_window_build',
   'tk_viewshed_r2_sector',
+  'tk_viewshed_r3_rows',
+  'tk_classify_clearance',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -74,6 +76,10 @@ export interface KernelExports {
   tk_window_build(ctx: number, params: number): number;
   /** Writes the texels of the cells that the sectors first to end of the ViewshedParams at params own, from a window that is built. Returns a status. Adds to counters r2Samples, r2Cells and r2HorizonUpdates. */
   tk_viewshed_r2_sector(ctx: number, params: number): number;
+  /** Writes the texels of the rows first to end of the window of the ViewshedParams at params, each by a sight line of its own, from a window that is built without curvature. Returns a status. Adds to counters r3Rays and r3Steps. */
+  tk_viewshed_r3_rows(ctx: number, params: number): number;
+  /** Writes the class of each texel of the ClassifyParams at params for a target of one height, and a ClassifyResult. Returns a status. */
+  tk_classify_clearance(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

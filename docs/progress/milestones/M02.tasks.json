@@ -217,8 +217,16 @@
         "M02-T11"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check in its three groups: static ok, unit ok, gates ok",
+        "vectors/viewshed-r3.json, 11 terrains worked out with fractions in Python: the native kernel, the module and the twin give the same texels and classes; 5,000 random calls to both kernel sets agree",
+        "pnpm tools kernel:agreement on T-synth-20k, 200 observers at 800 m: 99.60 to 99.88 % of the cells in the same class, 99.88 to 99.95 % the same answer; shown but hidden in the 5 km bands at most 0.037 % (limit 0.1 %)",
+        "pnpm bench terrain.viewshed.r3-800m: 229 ms for 26 of 1,601 rows on one thread of the build machine"
+      ],
+      "notes": [
+        "claude-opus-5-6. Report: docs/performance/terrain-M2.md. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T13",

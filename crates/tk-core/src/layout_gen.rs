@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0xa494d732;
+pub const LAYOUT_HASH: u32 = 0x1ced6776;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -464,7 +464,7 @@ pub struct LosParams {
 }
 const _: () = assert!(core::mem::size_of::<LosParams>() == 0x30);
 
-/// Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned.
+/// Parameters of a viewshed: of the building of its window, and of the answers by rays and by sight lines. The tiles are pinned.
 #[repr(C)]
 pub struct ViewshedParams {
     /// Page of the first elevation tile of the level; of the highest cells with flag bit 2.
@@ -523,7 +523,45 @@ pub struct ViewshedParams {
     pub first: u32,
     /// The one after the last.
     pub end: u32,
+    /// By sight lines: top of a target above the ground, for its class; 0xffffffff for none.
+    pub target_mm: u32,
+    /// With a target, offset of 16 words: the margin of each source rank.
+    pub margins: u32,
     /// Zero.
-    pub reserved: [u32; 4],
+    pub reserved: [u32; 2],
 }
 const _: () = assert!(core::mem::size_of::<ViewshedParams>() == 0x80);
+
+/// Parameters of the classes of a viewshed for a target of one height.
+#[repr(C)]
+pub struct ClassifyParams {
+    /// Offset of the texels, a `u32` each.
+    pub texels: u32,
+    /// Texels, at most those of the largest window.
+    pub count: u32,
+    /// Offset of a `u8` for each: its class.
+    pub out: u32,
+    /// Offset of the `ClassifyResult` to write.
+    pub result: u32,
+    /// Top of the target above the ground.
+    pub target_mm: u32,
+    /// Offset of 16 words: the margin of each source rank.
+    pub margins: u32,
+}
+const _: () = assert!(core::mem::size_of::<ClassifyParams>() == 0x18);
+
+/// Cells of each class.
+#[repr(C)]
+pub struct ClassifyResult {
+    /// Seen for certain.
+    pub seen: u32,
+    /// Seen or hidden by no more than the margin.
+    pub marginal: u32,
+    /// Hidden for certain.
+    pub hidden: u32,
+    /// A height on the way is not known.
+    pub unknown: u32,
+    /// Outside what was asked for.
+    pub not_computed: u32,
+}
+const _: () = assert!(core::mem::size_of::<ClassifyResult>() == 0x14);

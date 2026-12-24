@@ -10,7 +10,8 @@
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
  * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
  * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02,
- * `kernel:captures`, `kernel:replay` and `kernel:triplets` by M02-T08).
+ * `kernel:captures`, `kernel:replay` and `kernel:triplets` by M02-T08,
+ * `kernel:agreement` by M02-T12).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -24,6 +25,7 @@ import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runProbeReport } from './bench/probe-report.ts';
+import { runViewAgreement } from './kernels/view-agreement.ts';
 import { runGate } from './bench/gate.ts';
 import { runBench } from './bench/harness.ts';
 import { runGenTables } from './det-math/gen-tables.ts';
@@ -140,6 +142,10 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   'layout:gen': {
     help: 'writes the shared memory layout for TypeScript and Rust and its format page [--check]',
     run: (args) => Promise.resolve(runGenLayout(root, args)),
+  },
+  'kernel:agreement': {
+    help: 'compares what can be seen by rays with sight lines to every cell, on the grid folder that pack synth-grid wrote <folder>',
+    run: (args) => runViewAgreement(args),
   },
   'kernel:captures': {
     help: 'writes the sample captures in crates/kernels-check/vectors/captures/, after a change of the memory layout or the ABI',

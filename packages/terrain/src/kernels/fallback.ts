@@ -138,6 +138,8 @@ export function attachKernels(
     losProfile: call('losProfile'),
     windowBuild: call('windowBuild'),
     viewshedR2: call('viewshedR2'),
+    viewshedR3: call('viewshedR3'),
+    classify: call('classify'),
   };
   return ok({ workerIndex, ctx, counters, memory, set });
 }

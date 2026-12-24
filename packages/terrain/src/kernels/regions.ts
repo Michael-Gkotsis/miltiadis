@@ -8,6 +8,8 @@
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  */
 import {
+  CLASSIFY_PARAMS,
+  CLASSIFY_RESULT,
   LOS_PAIR,
   LOS_PARAMS,
   PYRAMID_PARAMS,
@@ -43,6 +45,8 @@ export const PARAMS_BYTES: Readonly<Record<KernelName, number>> = {
   losProfile: LOS_PARAMS.BYTES,
   windowBuild: VIEWSHED_PARAMS.BYTES,
   viewshedR2: VIEWSHED_PARAMS.BYTES,
+  viewshedR3: VIEWSHED_PARAMS.BYTES,
+  classify: CLASSIFY_PARAMS.BYTES,
 };
 
 const codecRegions = (read: ReadField): CallRegions => ({
@@ -70,7 +74,7 @@ const fourTiles = (
 };
 
 /** Bytes of the margins, one word for each source rank. */
-const MARGIN_BYTES = 64;
+export const MARGIN_BYTES = 64;
 
 const losRegions = (read: ReadField): CallRegions => ({
   inputs: [
@@ -91,6 +95,9 @@ export interface ViewParts {
   /** The texels. */
   readonly out: Region;
 }
+
+/** The `ViewshedParams.targetMm` of a call that asks for no classes. */
+export const NO_TARGET = 0xffff_ffff;
 
 /** Bit 2 of `ViewshedParams.flags`: the window holds the highest of each cell, and the ground beside it. */
 const HIGHEST = 4;
@@ -126,6 +133,25 @@ const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> 
   viewshedR2: (read) => {
     const { blocking, under, ranks, out } = viewParts(read);
     return { inputs: [blocking, under, ranks], outputs: [out] };
+  },
+  viewshedR3: (read) => {
+    const { blocking, under, ranks, out } = viewParts(read);
+    const margins = { offset: read(VIEWSHED_PARAMS.margins), bytes: MARGIN_BYTES };
+    const more = read(VIEWSHED_PARAMS.targetMm) === NO_TARGET ? [] : [margins];
+    return { inputs: [blocking, under, ranks, ...more], outputs: [out] };
+  },
+  classify: (read) => {
+    const count = read(CLASSIFY_PARAMS.count);
+    return {
+      inputs: [
+        { offset: read(CLASSIFY_PARAMS.texels), bytes: 4 * count },
+        { offset: read(CLASSIFY_PARAMS.margins), bytes: MARGIN_BYTES },
+      ],
+      outputs: [
+        { offset: read(CLASSIFY_PARAMS.out), bytes: count },
+        { offset: read(CLASSIFY_PARAMS.result), bytes: CLASSIFY_RESULT.BYTES },
+      ],
+    };
   },
 };
 

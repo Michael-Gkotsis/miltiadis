@@ -17,6 +17,7 @@
 //! `terrain/src/kernels/ts/los.ts` has the same values in doubles. Heights lie between -1,000 and 9,064 m
 //! and eyes up to 1,000 m above them, so |S| < 1.2e7 n, and |S k| < 5.1e15 for n up to 20,480.
 
+use crate::int::n64;
 use crate::tile_cursor::Heights;
 
 /// Fewest steps of a ray: between neighbours nothing can stand.
@@ -89,6 +90,8 @@ pub struct Sight {
     pub crit_step: u16,
     /// First step that stands in the line; 0 for none.
     pub first_block: u16,
+    /// Step of the sample that `required` clears; of equal ones the first that the walk met.
+    pub steep_step: u16,
     /// `VISIBLE` and the other bits.
     pub flags: u8,
     /// Largest source rank on the ray.
@@ -144,7 +147,7 @@ impl Bulge {
     #[inline(always)]
     fn step(&mut self, k: i64) -> i64 {
         // k (n - k) grows by n - 2k + 1.
-        self.rest += self.drop_um * (self.n - 2 * k + 1);
+        self.rest += (n64(self.drop_um) * n64(self.n - 2 * k + 1)).0;
         if self.rest < 0 || self.rest >= self.denominator {
             self.mm += self.rest.div_euclid(self.denominator);
             self.rest = self.rest.rem_euclid(self.denominator);
@@ -211,11 +214,12 @@ impl Ray {
         let low = i64::from(heights.blocking_mm(0, col, row)?);
         // On a centre the cell beside it has no part, and may lie outside the frame.
         if self.acc == 0 {
-            return Some((low + bulge) * self.n);
+            return Some((n64(low + bulge) * n64(self.n)).0);
         }
         let (col, row) = self.cell(k as i32, self.j + 1);
         let high = i64::from(heights.blocking_mm(1, col, row)?);
-        Some(low * (self.n - self.acc) + high * self.acc + bulge * self.n)
+        let sum = n64(low) * n64(self.n - self.acc) + n64(high) * n64(self.acc) + n64(bulge) * n64(self.n);
+        Some(sum.0)
     }
 }
 
@@ -252,8 +256,8 @@ impl Side {
     /// far end: then the last of equal ones is the first from here.
     #[inline(always)]
     fn take<const REVERSED: bool>(&mut self, z: i64, k: i64, n: i64) {
-        let above = z - self.eye * n;
-        let gap = self.rise * k - above;
+        let above = (n64(z) - n64(self.eye) * n64(n)).0;
+        let gap = (n64(self.rise) * n64(k) - n64(above)).0;
         if gap < self.min || (REVERSED && gap == self.min) {
             self.min = gap;
             self.crit = k;
@@ -261,7 +265,7 @@ impl Side {
         if gap < 0 && (REVERSED || self.first_block == 0) {
             self.first_block = k;
         }
-        if above * self.steep_step > self.steep * k {
+        if n64(above) * n64(self.steep_step) > n64(self.steep) * n64(k) {
             self.steep = above;
             self.steep_step = k;
         }
@@ -285,6 +289,7 @@ impl Side {
             required: required.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
             crit_step: self.crit as u16,
             first_block: self.first_block as u16,
+            steep_step: self.steep_step as u16,
             flags,
             rank,
             steps: stopped_at.unwrap_or(n) as u16,

@@ -14,6 +14,7 @@
 #![no_std]
 #![deny(unsafe_code)]
 
+pub mod classify;
 pub mod crc32;
 pub mod inflate;
 mod int;
@@ -25,6 +26,7 @@ pub mod tile_cursor;
 pub mod trig_gen;
 pub mod upsample;
 pub mod viewshed_r2;
+pub mod viewshed_r3;
 pub mod window;
 
 /// FNV offset basis: the checksum of no words.

@@ -67,6 +67,8 @@ export function sampleCaptures(): Map<string, Uint8Array> {
       losProfile: taking('losProfile'),
       windowBuild: taking('windowBuild'),
       viewshedR2: taking('viewshedR2'),
+      viewshedR3: taking('viewshedR3'),
+      classify: taking('classify'),
     },
     worker,
   );

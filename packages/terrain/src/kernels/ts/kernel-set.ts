@@ -35,7 +35,7 @@ import { PYRAMID_RULE, reduceTilesTs, type ChildTile, type ReducedTile } from '.
 import type { Run } from './run.ts';
 import { MAX_BASE, MAX_SHIFT, MIN_BASE } from './tile-cursor.ts';
 import { decodeTileTs, filterTileTs, isCodecOf, PREDICTOR } from './tile-codec.ts';
-import { viewshedR2Call, windowBuildCall } from './viewshed-calls.ts';
+import { classifyCall, viewshedR2Call, viewshedR3Call, windowBuildCall } from './viewshed-calls.ts';
 import { upsampleTileTs, type UpsampleSource } from './upsample.ts';
 
 /** The shift that says a source has no value at all. */
@@ -276,5 +276,7 @@ export function tsKernelSet(memory: WasmMemory): KernelSet {
     losProfile: call('losProfile', (ctx, params) => losProfileCall(memory, ctx, params)),
     windowBuild: call('windowBuild', (ctx, params) => windowBuildCall(memory, ctx, params)),
     viewshedR2: call('viewshedR2', (ctx, params) => viewshedR2Call(memory, ctx, params)),
+    viewshedR3: call('viewshedR3', (ctx, params) => viewshedR3Call(memory, ctx, params)),
+    classify: call('classify', (ctx, params) => classifyCall(memory, ctx, params)),
   };
 }

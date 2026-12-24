@@ -1,22 +1,19 @@
 import { abs, floor } from '@miltiadis/domain';
 import { isqrt53 } from '@miltiadis/domain/det-math';
-import { COUNTERS, FIXED_BYTES, SIZES, VIEWSHED_PARAMS } from '@miltiadis/domain/layout';
+import { COUNTERS, FIXED_BYTES, SIZES } from '@miltiadis/domain/layout';
 import { seededInts } from '@miltiadis/domain/testing';
 import { expect, inject, test } from 'vitest';
-import { createTerrainMemory } from '../../memory/create-memory.ts';
-import { i32At, scratchOffset, u32At, u8At, writeRecord } from '../../memory/views.ts';
+import { i32At } from '../../memory/views.ts';
+import type { FrameSpec, LayerSpec } from '../../testing/index.ts';
 import {
-  builtKernels,
-  putFrame,
-  type FramePages,
-  type FrameSpec,
-  type LayerSpec,
-} from '../../testing/index.ts';
+  areEqual,
+  flat,
+  POOL_BLOCKS,
+  requiredOf,
+  viewBenches,
+  type Asked,
+} from '../../testing/views.ts';
 import { sharedTables } from '../../cache/page-table.ts';
-import { STATUS } from '../abi.generated.ts';
-import { wasmKernelSet, type KernelSet } from '../kernel-set.ts';
-import { claimWorkerBlock, instantiateKernels } from '../load.ts';
-import { tsKernelSet } from './kernel-set.ts';
 import { REQUIRED_CM } from './viewshed-r2.ts';
 
 declare module 'vitest' {
@@ -26,17 +23,6 @@ declare module 'vitest' {
   }
 }
 
-type Two = readonly [number, number];
-interface Asked {
-  readonly observer: Two;
-  readonly radius: number;
-  readonly eyeMm: number;
-  readonly cellMm?: number;
-  readonly curved?: boolean;
-  readonly inner?: number;
-  readonly limits?: readonly [Two, Two] | null;
-  readonly sectors?: number;
-}
 interface Vectors {
   readonly cases: readonly (FrameSpec &
     Required<Asked> & {
@@ -51,126 +37,11 @@ interface Vectors {
       };
     })[];
 }
-type Size = Pick<FrameSpec, 'cols' | 'rows'>;
-
-const POOL_BLOCKS = 32;
-/** Room for the window of a radius of 800 cells. */
-const HEAP_PAGES = 400;
-
-const memoryOf = () => {
-  const memory = createTerrainMemory({ poolBlocks: POOL_BLOCKS, heapPages: HEAP_PAGES });
-  if (!memory.ok) throw new Error(memory.error.code);
-  return memory.value;
-};
-
-/** One kernel set with a memory of its own, and viewsheds as plain values. */
-function bench(
-  set: KernelSet,
-  memory: ReturnType<typeof memoryOf>,
-  ctx: number,
-  slots: Uint32Array,
-) {
-  const params = scratchOffset(0);
-  const view = (pages: FramePages, { cols, rows }: Size, asked: Asked, meanPage?: number) => {
-    const { observer, radius, limits = null, sectors = 4 } = asked;
-    const [obsCol, obsRow] = observer;
-    const [winCol, winRow] = [obsCol - radius, obsRow - radius].map((at) => (at < 0 ? 0 : at));
-    const span = (at: number, first = 0, all = 0): number =>
-      (at + radius + 1 < all ? at + radius + 1 : all) - first;
-    const [winCols, winRows] = [span(obsCol, winCol, cols), span(obsRow, winRow, rows)];
-    const cells = winCols * winRows;
-    const blk = FIXED_BYTES + POOL_BLOCKS * SIZES.poolBlockBytes;
-    const [out, ranks] = [blk + 4 * cells, blk + 8 * cells];
-    const obj = ranks + 64;
-    const flags =
-      (asked.curved === true ? 1 : 0) + (limits ? 2 : 0) + (meanPage === undefined ? 0 : 4);
-    const call = {
-      ...pages,
-      meanPage: meanPage ?? 0,
-      ...{ cols, rows, flags, obsCol, obsRow, blk, obj, ranks, out },
-      ...{ winCol: winCol ?? 0, winRow: winRow ?? 0, winCols, winRows },
-      cellMm: asked.cellMm ?? 1000,
-      eyeMm: asked.eyeMm,
-      radiusCells: radius,
-      innerRadiusCells: asked.inner ?? 0,
-      limLx: limits?.[0][0] ?? 0,
-      limLy: limits?.[0][1] ?? 0,
-      limRx: limits?.[1][0] ?? 0,
-      limRy: limits?.[1][1] ?? 0,
-      sectorsPerOctant: sectors,
-    };
-    const run = (kernel: 'windowBuild' | 'viewshedR2', chunks: readonly Two[]): void => {
-      for (const [first, end] of chunks) {
-        writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, first, end });
-        expect(set[kernel](ctx, params), `${kernel} of ${set.id}`).toBe(STATUS.ok);
-      }
-    };
-    // Chunks from the last to the first: their order must not matter.
-    const half = winRows >> 1;
-    run('windowBuild', [
-      [half, winRows],
-      [0, half],
-    ]);
-    run('viewshedR2', [
-      [3 * sectors, 8 * sectors],
-      [0, 3 * sectors],
-    ]);
-    const under = meanPage === undefined ? u8At(memory, obj, cells) : i32At(memory, obj, cells);
-    return {
-      winCols,
-      cells,
-      blocking: i32At(memory, blk, cells),
-      under,
-      out: u32At(memory, out, cells),
-    };
-  };
-  return {
-    memory,
-    view,
-    put: (spec: FrameSpec): FramePages => putFrame(memory, spec),
-    counters: (): string => slots.join(),
-    /** What `run` adds to a counter. */
-    counted: (slot: number, run: () => void): number => {
-      const before = slots[slot] ?? 0;
-      run();
-      return (slots[slot] ?? 0) - before;
-    },
-  };
-}
-
-async function benches() {
-  const [left, right] = [memoryOf(), memoryOf()];
-  const module = instantiateKernels(await builtKernels(), left);
-  const block = claimWorkerBlock(right);
-  if (!module.ok || !block.ok) throw new Error('attach');
-  return [
-    bench(wasmKernelSet(module.value), left, module.value.ctx, module.value.counters),
-    bench(tsKernelSet(right), right, block.value.ctx, block.value.counters),
-  ] as const;
-}
-
-const requiredOf = (texel: number): number => (texel << 16) >> 16;
-/** Compares long lists without the cost of a message for each value. */
-const areEqual = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
-  return true;
-};
-const flat = (
-  cols: number,
-  rows: number,
-  ...spots: [number, number, number, number, number][]
-): FrameSpec => ({
-  cols,
-  rows,
-  ground: { fill: 5000, spots },
-});
-
 test(
   'a window and its viewshed from the kernels and from their twins equal the ones worked out with fractions, however they are cut',
   { tags: ['determinism', 'slow'] },
   async () => {
-    const both = await benches();
+    const both = await viewBenches();
     const { cases } = JSON.parse(inject('katViewshedR2Text')) as Vectors;
     for (const vector of cases) {
       const { want, mean } = vector;
@@ -219,7 +90,7 @@ test(
   'at a radius of 800 cells a plane, a wall and a cone give the heights that geometry gives, with the known counts, and at 64 radii each cell of the circle is written once',
   { tags: ['determinism', 'slow'] },
   async () => {
-    const [wasm] = await benches();
+    const [wasm] = await viewBenches();
     const R = 800;
     const size = { cols: 2 * R + 1, rows: 2 * R + 1 };
     const asked: Asked = { observer: [R, R], radius: R, eyeMm: 2000 };
@@ -297,7 +168,7 @@ test(
   'over rough hills the twins agree, turning and mirroring the land turns the view, a higher eye needs no higher target, limits only leave cells out, and neither tile edges nor ranks of other tiles matter',
   { tags: ['determinism', 'slow'] },
   async () => {
-    const [wasm, ts] = await benches();
+    const [wasm, ts] = await viewBenches();
     const ints = seededInts(0x7632_7232);
     const R = 90;
     const side = 2 * R + 1;

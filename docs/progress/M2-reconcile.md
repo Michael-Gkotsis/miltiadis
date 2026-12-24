@@ -44,6 +44,11 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 10.1: the cone within 1 cm | The observer stands on the centre of a cell, half a cell off the slope: 3.5 cm on 1 in 10 | The test allows 4 cm (T11) |
 | The module has at most 64 KB | It has 97 KB with the viewshed, and more kernels follow | 256 KB (owner's card, 24 December 2026, 21:15 UTC; T11) |
 | Section 5.3: 7 ns a sample and 20 ns a cell | On the build machine a sample and its cell together take 18 to 21 ns | One thread: 0.09 s for 800 m and 0.6 s for 2 km; the budgets are for the pool on the reference machine (T11) |
+| Section 7.3: `tk_viewshed_r3_rows(paramsPtr, rowStart, rowEnd, targetMm)` | A captured call is one record | `first`, `end`, `targetMm` and `margins` are words of `ViewshedParams`, two of them from its reserved ones (T12) |
+| Section 7.3: classification with loose arguments | As above, and the counts need a place | `ClassifyParams` and `ClassifyResult`; a class says seen, seen within the margin, hidden within the margin, hidden, unknown or not asked (T12) |
+| Section 4.8: nothing on cells on which no target can stand | Their heights are not a place for a target | They keep the answer for the top of what stands there, so a wall that faces the observer counts as seen (T12) |
+| Section 10.1: a flat plane shows a target of 0 m | Required heights are rounded up to whole centimetres | The test uses a target of 1 cm (T12) |
+| Section 10.2: `bands-lean-hidden` and the agreement report as tests | They need a terrain of 0.5 GB that is made in five minutes | `pnpm tools kernel:agreement`, run by hand; its figures are in `terrain-M2.md` (T12) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

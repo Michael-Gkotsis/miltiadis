@@ -4,9 +4,17 @@
   "schemaVersion": 1,
   "fixtures": [
     {
+      "path": "crates/kernels-check/vectors/captures/tk_classify_clearance.kcap",
+      "bytes": 2093,
+      "sha256": "9b58bbb5c4c237bfdb3a17ad30da478287e3f945770721383b3d37037106d416",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "crates/kernels-check/vectors/captures/tk_los_batch.kcap",
       "bytes": 552,
-      "sha256": "ec32a28ddfee640f344edd74758149f544b851c5d6e1f726260580c274dd21fa",
+      "sha256": "b96140a1b0b67fd212b090045a4ebf1d27b28cf6d0035cfacc5c6de91837dc3f",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -14,7 +22,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_los_profile.kcap",
       "bytes": 4552,
-      "sha256": "f990425fe71a92a225cbdd1dffd817f17a99a45b49ddb103b9fad8cf0c186d5d",
+      "sha256": "77f994d07eb3b8c60441d6bd2b288fc093c2d53cfe6d7096e76a579756efb010",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -22,7 +30,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_pyramid_reduce.kcap",
       "bytes": 1276,
-      "sha256": "d52333bcf5530470cfe507456eb6d5ed5dfe5afe6c8175e4a5f1577243607ab7",
+      "sha256": "512e32c7981b8634bcc235b730714bc7f3c1af209886eb65de6393a25b8b63a9",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -30,7 +38,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_decode.kcap",
       "bytes": 883,
-      "sha256": "a477c379b52732a461ab60894a668f1f7f5771696b6d8188f3071a7c0c06f3e0",
+      "sha256": "64452cbff5b8d8100b56bb98334aa14a7216476b7e258338ee30ff4d1a7c0539",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -38,7 +46,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_filter.kcap",
       "bytes": 1212,
-      "sha256": "77b9f648f1c6a84e6a382be58aa1c64dcbda9523cb9c8f1d0322c3dfba95c0ab",
+      "sha256": "3d11c58023e5270c3f4faea1b12a2e0c9022fe938a3dfa9f3bb9588aab750728",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -46,7 +54,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_upsample.kcap",
       "bytes": 1296,
-      "sha256": "dcf3bcc16d64e85d8867620e00d1f60cb50643ae56240fedc7eff8c19ceea147",
+      "sha256": "ba285c55066b1b9265fe9bc21eae9bd143e3f31102e65fe59ea037bf8ea6c01f",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -54,7 +62,15 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_viewshed_r2_sector.kcap",
       "bytes": 3559,
-      "sha256": "e35082c6e27dcb6ee7f17ce82aac127219867c28b48109ccada1f58dd9197408",
+      "sha256": "b8f00e2b1a479b6bf3806bede121d0f01d21f958f2c692540161f1ae996a3025",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_viewshed_r3_rows.kcap",
+      "bytes": 3639,
+      "sha256": "40d264db75870c5b27dd43ae67aa684c7b80ae8ee9479735ca946978ee9b8132",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -62,7 +78,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_window_build.kcap",
       "bytes": 3727,
-      "sha256": "3211d84ed8add99b3586f72efe9cc6be5bba14f28585962c7740524c19dc97c0",
+      "sha256": "e78d986156060607e307101348d34f6858408deab488ab7a7f35af0896f4da92",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -111,6 +127,14 @@
       "path": "crates/kernels-check/vectors/viewshed-r2.json",
       "bytes": 173585,
       "sha256": "da2a9a73e73b6ae9c5bcf7afe7be834f22637f5835efc5aa629edb6c2cda1cfb",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/viewshed-r3.json",
+      "bytes": 131261,
+      "sha256": "c3ac086890ee7dcbe918b7b3b0409dd0bb787656570607d3b5e49e15d0bd8cc5",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

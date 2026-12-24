@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0xa494d732`; a module or a memory with another is refused at attach |
+| Hash | `0x1ced6776`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -263,7 +263,7 @@ Parameters of a batch of sight lines, and of the profile of one. The tiles are p
 
 ### ViewshedParams, 128 bytes
 
-Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned.
+Parameters of a viewshed: of the building of its window, and of the answers by rays and by sight lines. The tiles are pinned.
 
 | Offset | Type | Field | Meaning |
 |---|---|---|---|
@@ -295,7 +295,34 @@ Parameters of a viewshed: of the building of its window and of the walk by rays.
 | 100 | u32 | `sectorsPerOctant` | Parts into which each eighth of the circle is cut, 1 to 64 |
 | 104 | u32 | `first` | First row of the window, or first sector, that the call does |
 | 108 | u32 | `end` | The one after the last |
-| 112 | u32 x 4 | `reserved` | Zero |
+| 112 | u32 | `targetMm` | By sight lines: top of a target above the ground, for its class; 0xffffffff for none |
+| 116 | u32 | `margins` | With a target, offset of 16 words: the margin of each source rank |
+| 120 | u32 x 2 | `reserved` | Zero |
+
+### ClassifyParams, 24 bytes
+
+Parameters of the classes of a viewshed for a target of one height.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `texels` | Offset of the texels, a `u32` each |
+| 4 | u32 | `count` | Texels, at most those of the largest window |
+| 8 | u32 | `out` | Offset of a `u8` for each: its class |
+| 12 | u32 | `result` | Offset of the `ClassifyResult` to write |
+| 16 | u32 | `targetMm` | Top of the target above the ground |
+| 20 | u32 | `margins` | Offset of 16 words: the margin of each source rank |
+
+### ClassifyResult, 20 bytes
+
+Cells of each class.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `seen` | Seen for certain |
+| 4 | u32 | `marginal` | Seen or hidden by no more than the margin |
+| 8 | u32 | `hidden` | Hidden for certain |
+| 12 | u32 | `unknown` | A height on the way is not known |
+| 16 | u32 | `notComputed` | Outside what was asked for |
 
 ## Numbers
 

@@ -23,6 +23,8 @@ export const KERNELS = {
   losProfile: 'tk_los_profile',
   windowBuild: 'tk_window_build',
   viewshedR2: 'tk_viewshed_r2_sector',
+  viewshedR3: 'tk_viewshed_r3_rows',
+  classify: 'tk_classify_clearance',
 } as const;
 
 /** A kernel that takes a record of parameters. */
@@ -54,5 +56,7 @@ export function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): Ker
     losProfile: call('losProfile'),
     windowBuild: call('windowBuild'),
     viewshedR2: call('viewshedR2'),
+    viewshedR3: call('viewshedR3'),
+    classify: call('classify'),
   };
 }

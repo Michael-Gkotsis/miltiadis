@@ -27,3 +27,35 @@ The decision is ADR-0059. Measured on 24 December 2026 on the build machine (a c
 | T-synth-20k | 1,875 | 1,520 | 880 | 2,090 |
 
 The Zstandard column is the C library, as the best case. A pure-Rust decoder in WebAssembly was not timed: the one looked at needs an allocator, which the kernel module does not have.
+
+## What can be seen: rays against sight lines (M02-T12)
+
+The fast method (R2) sends one ray to each cell of the rim and gives every cell between two rays an interpolated answer. The exact one (R3) works out a sight line to every cell. The comparison is `pnpm tools kernel:agreement <folder>` on the made-up terrain T-synth-20k (`pnpm tools pack synth-grid --seed 1 --cells 20480 --out <folder>`): the same 200 observers on every run, eye height 1.7 m, radius 800 cells of 1 m, one row in 32 answered by sight lines, and a made-up margin of 30 cm for every source. The first run is the baseline: a later drop of more than 0.5 points in the column "Same class" is a fault.
+
+The classes are seen, seen within the margin, hidden within the margin, and hidden. "Same answer" asks only whether the cell is seen or hidden. 11,191,645 cells in each row.
+
+| Blocks | Target | Same class | Same answer | The rays alone see it | The sight lines alone see it |
+|---|---|---|---|---|---|
+| The ground | 0.5 m | 99.595 % | 99.886 % | 0.056 % | 0.058 % |
+| The ground | 1.7 m | 99.806 % | 99.940 % | 0.030 % | 0.030 % |
+| The ground | 3 m | 99.849 % | 99.952 % | 0.024 % | 0.024 % |
+| Everything on it | 0.5 m | 99.780 % | 99.930 % | 0.034 % | 0.035 % |
+| Everything on it | 1.7 m | 99.865 % | 99.947 % | 0.026 % | 0.026 % |
+| Everything on it | 3 m | 99.877 % | 99.950 % | 0.025 % | 0.025 % |
+| Everything but trees | 0.5 m | 99.597 % | 99.877 % | 0.060 % | 0.063 % |
+| Everything but trees | 1.7 m | 99.773 % | 99.918 % | 0.041 % | 0.041 % |
+| Everything but trees | 3 m | 99.804 % | 99.924 % | 0.038 % | 0.038 % |
+
+The two methods err equally often in both directions, so neither favours "seen". The height that a target needs differs by 1 cm or less in half of the cells and by 3 to 4 cm or less in 95 of 100. In 1 of 100 it differs by more than 5 cm (the ground), 7 cm (everything but trees) and 90 cm (everything), near the edges of what stands on the ground.
+
+**Far away, in coarser bands** (`TER-BANDS-V1`, the property `bands-lean-hidden`): 20 observers at a radius of 5 km, 2,000 random cells in each band, everything on the ground blocks. Each cell is compared with a sight line at 1 m. Cells whose sight line crosses unknown ground are left out.
+
+| Band | Cells | Shown but hidden at 1 m (0.5 / 1.7 / 3 m targets) | Hidden but seen at 1 m |
+|---|---|---|---|
+| 1 m, to 2 km | 30,830 | 0.010 / 0.006 / 0.019 % | 0.006 / 0.010 / 0.010 % |
+| 2 m, to 4.1 km | 21,555 | 0.009 / 0.009 / 0.000 % | 0.292 / 0.269 / 0.264 % |
+| 4 m, to 5 km | 16,041 | 0.025 / 0.019 / 0.037 % | 0.455 / 0.212 / 0.256 % |
+
+The limit of the plan is 0.1 % shown but hidden, and every band is below it. As intended, a coarse band hides far more often than it shows too much.
+
+T-synth-20k has made-up hills, woods and buildings. Real terrain is compared when the first real pack with heights is built.

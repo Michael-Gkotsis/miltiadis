@@ -102,7 +102,8 @@ export function octantRays(
   return [octant, from(part), from(part + 1)];
 }
 
-const texel = (requiredCm: number, crit: number, rank: number): number =>
+/** The word of a cell. */
+export const texel = (requiredCm: number, crit: number, rank: number): number =>
   ((requiredCm & 0xffff) | (crit << 16) | (rank << 24)) >>> 0;
 
 /** Whether the way to a cell lies between the limits. */
@@ -114,7 +115,8 @@ function isInside([left, right]: readonly [Limit, Limit], x: number, y: number):
     : isRightOfLeft || isLeftOfRight; // Half a turn or more.
 }
 
-const groundAt = ({ blocking, under }: ViewWindow, cell: number): number => {
+/** The ground of a cell of the window, or `NO_HEIGHT`. */
+export const groundAt = ({ blocking, under }: ViewWindow, cell: number): number => {
   const below = under[cell] ?? 0;
   if (under instanceof Int32Array) return below;
   const height = blocking[cell] ?? 0;
@@ -123,7 +125,7 @@ const groundAt = ({ blocking, under }: ViewWindow, cell: number): number => {
 };
 
 /** Ranks by cell of the frame, and the rank itself when every tile has the same. */
-function ranksOf({ place, ranks }: ViewWindow): {
+export function ranksOf({ place, ranks }: ViewWindow): {
   readonly only: number | null;
   at(col: number, row: number): number;
 } {
@@ -134,6 +136,27 @@ function ranksOf({ place, ranks }: ViewWindow): {
     only: ranks.every((rank) => rank === head) ? head : null,
     at: (col, row) => ranks[((row >> TILE_BITS) - south) * cols + (col >> TILE_BITS) - west] ?? 0,
   };
+}
+
+/** The height in a texel for a target that is seen from `mm` above the ground: rounded up, within limits. */
+export const requiredCmOf = (mm: number): number =>
+  clampInt(divCeil(mm, 10), REQUIRED_CM.lowest, REQUIRED_CM.highest);
+
+/**
+ * Where the critical sample lies: `step` of the steps whose number `inverse` is 65,536 divided by, in parts
+ * of 255, rounded up.
+ */
+export const critOf = (step: number, inverse: number): number =>
+  min((step * inverse * 255 + 65_535) >> 16, 255);
+
+/** Whether the view asks for the cell `x` east and `y` north of the observer. */
+export function isAsked({ radius, inner, limits }: View, x: number, y: number): boolean {
+  const square = x * x + y * y;
+  return (
+    square >= inner * inner &&
+    square <= radius * radius &&
+    (square === 0 || limits === null || isInside(limits, x, y))
+  );
 }
 
 const observerIn = ({ winCol, winRow, winCols, obsCol, obsRow }: WindowPlace): number =>
@@ -236,10 +259,8 @@ export function walkRaysTs(
         } else if (steepStep === 0) {
           out[cell] = texel(REQUIRED_CM.lowest, 0, max(rank, rankAt(k, near)));
         } else {
-          const required = eye + lineMm - ground;
-          const cm = clampInt(divCeil(required, 10), REQUIRED_CM.lowest, REQUIRED_CM.highest);
-          const crit = min((steepStep * (inverse[k] ?? 0) * 255 + 65_535) >> 16, 255);
-          out[cell] = texel(cm, crit, max(rank, rankAt(k, near)));
+          const crit = critOf(steepStep, inverse[k] ?? 0);
+          out[cell] = texel(requiredCmOf(eye + lineMm - ground), crit, max(rank, rankAt(k, near)));
         }
       }
 

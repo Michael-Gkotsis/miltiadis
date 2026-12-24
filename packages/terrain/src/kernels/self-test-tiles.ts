@@ -12,6 +12,8 @@
  */
 import { imul } from '@miltiadis/domain';
 import {
+  CLASSIFY_PARAMS,
+  CLASSIFY_RESULT,
   LOS_OUT,
   LOS_PAIR,
   LOS_PARAMS,
@@ -49,6 +51,8 @@ const EXPECTED = [
   'cc792a75',
   '112d3f94',
   '66ebc860',
+  '6ff19aa6',
+  '1713568b 59dd304a',
 ];
 
 /** What each case gives, as CRC-32 in hex; a status other than 0 gives its number. */
@@ -130,8 +134,7 @@ export function tileCases(set: KernelSet, worker: WorkerBlock): string[] {
   const upsampled = answer(set.tileUpsample(ctx, params), tile(6));
 
   const { profile, sights } = losCases(set, worker);
-  const { window, view } = viewCases(set, worker);
-  return [filtered, decoded, reduced, upsampled, sights, profile, window, view];
+  return [filtered, decoded, reduced, upsampled, sights, profile, ...viewCases(set, worker)];
 }
 
 /** Cells on a side of the frame of one tile that the sight lines cross, 10 m each. */
@@ -220,9 +223,10 @@ function losCases(set: KernelSet, worker: WorkerBlock): { sights: string; profil
 
 /**
  * A window over two tiles, the eastern one 4 m higher and of another source, and what is seen in it from a
- * low eye beside the step, but for a part in the west.
+ * low eye beside the step, but for a part in the west: by rays, by sight lines, and the classes of the latter
+ * for another target.
  */
-function viewCases(set: KernelSet, worker: WorkerBlock): { window: string; view: string } {
+function viewCases(set: KernelSet, worker: WorkerBlock): string[] {
   const { memory, ctx } = worker;
   setTile(worker, 0, 10_000, 1);
   setTile(worker, 1, 10_400, 3);
@@ -262,7 +266,24 @@ function viewCases(set: KernelSet, worker: WorkerBlock): { window: string; view:
   writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: across });
   const window = answer(set.windowBuild(ctx, params), blk, 9 * cells + 2);
   writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: 16 });
-  return { window, view: answer(set.viewshedR2(ctx, params), out, 4 * cells) };
+  const byRays = answer(set.viewshedR2(ctx, params), out, 4 * cells);
+  const [result, margins, classes] = [params + 256, params + 512, blk + 10 * cells];
+  u32At(memory, margins, 16).forEach((_, rank, words) => {
+    words[rank] = 100 * (rank + 1);
+  });
+  writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, end: across, targetMm: 1500, margins });
+  const bySights = answer(set.viewshedR3(ctx, params), out, 4 * cells);
+  writeRecord(memory, params, CLASSIFY_PARAMS, {
+    texels: out,
+    count: cells,
+    out: classes,
+    result,
+    targetMm: 3700,
+    margins,
+  });
+  const status = set.classify(ctx, params);
+  const tally = answer(status, result, CLASSIFY_RESULT.BYTES);
+  return [window, byRays, bySights, `${answer(status, classes, cells)} ${tally}`];
 }
 
 /** Whether every case gives its known answer. */

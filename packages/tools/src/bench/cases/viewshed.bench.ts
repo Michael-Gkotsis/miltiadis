@@ -1,10 +1,11 @@
 /**
  * A viewshed by rays over hills, its window and its walk, on one thread (M2 plan 5.1, 5.5): the time of a
- * radius of 800 cells, and what radii of 800 and 2,000 cells take in samples and cells.
+ * radius of 800 cells, that of sight lines to every cell of some rows, and what radii of 800 and 2,000 cells take in samples and cells.
  *
  * @remarks
  * Owns: the hills, made from integers alone so that every process has the same.
- * Does not own: the kernels (`tk_window_build`, `tk_viewshed_r2_sector`); sharing the sectors out among
+ * Does not own: the kernels (`tk_window_build`, `tk_viewshed_r2_sector`,
+ * `tk_viewshed_r3_rows`); sharing the sectors out among
  * workers (`jobs/`).
  * Runs in: Node 24 and 26 only.
  */
@@ -154,6 +155,29 @@ const timed: TimedCase<State> = {
   toValue: (latencyMs) => latencyMs,
 };
 
+/** One of this many rows is answered by sight lines; all of them take seconds. */
+const R3_EVERY = 64;
+/** The exact method: a sight line to each cell of 26 rows of the same viewshed. */
+const exact: TimedCase<State> = {
+  ...timed,
+  id: 'terrain.viewshed.r3-800m',
+  budgetIds: ['terrain.viewshed.r3-800m'],
+  expectedChecksum: 'fd637246d8c5b2d8fa6e45a4815f10dd5a513029d3221a730950d5ebc3bf49d7',
+  run({ kernels, params, call, rows, out }) {
+    const { exports, ctx, memory } = kernels;
+    // The sight lines add the curvature themselves, so the window has none.
+    writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, flags: 0, end: rows });
+    let status = exports.tk_window_build(ctx, params);
+    for (let first = 0; first < rows; first += R3_EVERY) {
+      const chunk = { first, end: first + 1, targetMm: 0xffff_ffff, margins: call['obj'] ?? 0 };
+      writeRecord(memory, params, VIEWSHED_PARAMS, { ...call, ...chunk });
+      status ||= exports.tk_viewshed_r3_rows(ctx, params);
+    }
+    if (status !== STATUS.ok) throw new Error('bench: the sight lines were refused');
+    return out[0] ?? 0;
+  },
+};
+
 export const viewshedCases = [
   counted(800, 'samples', 'r2Samples'),
   counted(800, 'cells', 'r2Cells'),
@@ -161,4 +185,5 @@ export const viewshedCases = [
   counted(2000, 'samples', 'r2Samples'),
   counted(2000, 'cells', 'r2Cells'),
   timed,
+  exact,
 ];

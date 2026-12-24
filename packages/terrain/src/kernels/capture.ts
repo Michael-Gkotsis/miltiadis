@@ -242,7 +242,7 @@ export function replayCapture(
   ctx: number,
 ): ReplayResult {
   for (const { offset, data } of capture.inputs) u8At(memory, offset, data.length).set(data);
-  if (capture.kernel === 'viewshedR2') {
+  if (capture.kernel === 'viewshedR2' || capture.kernel === 'viewshedR3') {
     // The call leaves cells that it does not own as the building of the window left them.
     for (const { offset, bytes } of capture.outputs) {
       u32At(memory, offset, bytes / 4).fill(REQUIRED_CM.notComputed);

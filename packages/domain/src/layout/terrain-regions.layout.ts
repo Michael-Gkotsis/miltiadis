@@ -522,7 +522,7 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
     {
       name: 'ViewshedParams',
       bytes: 128,
-      doc: 'Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned.',
+      doc: 'Parameters of a viewshed: of the building of its window, and of the answers by rays and by sight lines. The tiles are pinned.',
       fields: [
         {
           name: 'groundPage',
@@ -596,7 +596,42 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
           doc: 'First row of the window, or first sector, that the call does',
         },
         { name: 'end', type: 'u32', doc: 'The one after the last' },
-        { name: 'reserved', type: 'u32', count: 4, doc: 'Zero' },
+        {
+          name: 'targetMm',
+          type: 'u32',
+          doc: 'By sight lines: top of a target above the ground, for its class; 0xffffffff for none',
+        },
+        {
+          name: 'margins',
+          type: 'u32',
+          doc: 'With a target, offset of 16 words: the margin of each source rank',
+        },
+        { name: 'reserved', type: 'u32', count: 2, doc: 'Zero' },
+      ],
+    },
+    {
+      name: 'ClassifyParams',
+      bytes: 24,
+      doc: 'Parameters of the classes of a viewshed for a target of one height.',
+      fields: [
+        { name: 'texels', type: 'u32', doc: 'Offset of the texels, a `u32` each' },
+        { name: 'count', type: 'u32', doc: 'Texels, at most those of the largest window' },
+        { name: 'out', type: 'u32', doc: 'Offset of a `u8` for each: its class' },
+        { name: 'result', type: 'u32', doc: 'Offset of the `ClassifyResult` to write' },
+        { name: 'targetMm', type: 'u32', doc: 'Top of the target above the ground' },
+        { name: 'margins', type: 'u32', doc: 'Offset of 16 words: the margin of each source rank' },
+      ],
+    },
+    {
+      name: 'ClassifyResult',
+      bytes: 20,
+      doc: 'Cells of each class.',
+      fields: [
+        { name: 'seen', type: 'u32', doc: 'Seen for certain' },
+        { name: 'marginal', type: 'u32', doc: 'Seen or hidden by no more than the margin' },
+        { name: 'hidden', type: 'u32', doc: 'Hidden for certain' },
+        { name: 'unknown', type: 'u32', doc: 'A height on the way is not known' },
+        { name: 'notComputed', type: 'u32', doc: 'Outside what was asked for' },
       ],
     },
   ],

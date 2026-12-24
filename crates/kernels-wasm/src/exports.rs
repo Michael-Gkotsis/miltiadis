@@ -15,12 +15,12 @@
 use crate::mem::{self, Ctx, NO_PAGE, PinnedTiles, SharedWords, Status};
 use crate::selftest;
 use tk_core::layout_gen::{
-    self, LosOut, LosPair, LosParams, PyramidParams, PyramidResult, TileCodecParams, UpsampleParams,
-    ViewshedParams,
+    self, ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PyramidParams, PyramidResult,
+    TileCodecParams, UpsampleParams, ViewshedParams,
 };
 use tk_core::tile_cursor::{TILE_LOG2, TileCursor};
 use tk_core::upsample::{self, Source};
-use tk_core::{crc32, inflate, los, predictor, pyramid, viewshed_r2, window};
+use tk_core::{classify, crc32, inflate, los, predictor, pyramid, viewshed_r2, viewshed_r3, window};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -561,10 +561,7 @@ fn los_call(ctx: Ctx, offset: u32) -> Result<LosCall, Status> {
     apart(&[tables, out])?;
     mem::words_range(p.pairs, pair_bytes)?;
     mem::words_range(p.out, p.out_bytes)?;
-    let margins: [u32; 16] = mem::params(p.margins)?;
-    if margins.iter().any(|&mm| mm > los::MAX_MARGIN_MM) {
-        return Err(Status::BadParams);
-    }
+    let margins = margins_at(p.margins)?;
     let tiles_along = |cells: u32| cells.div_ceil(1 << TILE_LOG2);
     let tiles = PinnedTiles::new(
         p.ground_page,
@@ -879,15 +876,12 @@ pub extern "C" fn tk_window_build(ctx: u32, params: u32) -> u32 {
     }
 }
 
-fn viewshed_r2_sectors(ctx: Ctx, params: u32) -> Result<(), Status> {
-    let call = view_call(ctx, params)?;
+/// The window of a call with what is in it, and the place of its texels.
+fn built_window(call: &ViewCall) -> Result<(viewshed_r2::Window<'_>, SharedWords), Status> {
     let p = &call.params;
-    if p.first > p.end || p.end > 8 * p.sectors_per_octant {
-        return Err(Status::BadParams);
-    }
-    // SAFETY: the parts are apart from each other (`view_call`). THREAD: the window is built before a
-    // sector starts, and nobody writes it any more; each texel is written by the one sector that owns it.
-    let (window, out) = unsafe {
+    // SAFETY: the parts are apart from each other (`view_call`). THREAD: the window is built before any
+    // cell is answered, and nobody writes it any more; each texel is written by the one chunk that owns it.
+    unsafe {
         let window = viewshed_r2::Window {
             place: call.place,
             blocking: mem::words_i32(p.blk, call.cells)?,
@@ -898,8 +892,17 @@ fn viewshed_r2_sectors(ctx: Ctx, params: u32) -> Result<(), Status> {
             },
             ranks: mem::bytes(p.ranks, call.tiles)?,
         };
-        (window, SharedWords::new(p.out, call.cells)?)
-    };
+        Ok((window, SharedWords::new(p.out, call.cells)?))
+    }
+}
+
+fn viewshed_r2_sectors(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let call = view_call(ctx, params)?;
+    let p = &call.params;
+    if p.first > p.end || p.end > 8 * p.sectors_per_octant {
+        return Err(Status::BadParams);
+    }
+    let (window, out) = built_window(&call)?;
     let mut put = |cell: usize, texel: u32| out.put(cell, texel);
     let add = |counts: viewshed_r2::Counts| {
         ctx.add_counter(layout_gen::COUNTER_R2_SAMPLES, counts.samples);
@@ -929,6 +932,134 @@ pub extern "C" fn tk_viewshed_r2_sector(ctx: u32, params: u32) -> u32 {
         return Status::Range as u32;
     };
     match viewshed_r2_sectors(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// The checked margins at `offset`.
+fn margins_at(offset: u32) -> Result<[u32; 16], Status> {
+    let margins: [u32; 16] = mem::params(offset)?;
+    if margins.iter().any(|&mm| mm > los::MAX_MARGIN_MM) {
+        return Err(Status::BadParams);
+    }
+    Ok(margins)
+}
+
+const MARGIN_BYTES: u32 = size_of::<[u32; 16]>() as u32;
+const NO_TARGET: u32 = u32::MAX;
+
+fn viewshed_r3_rows(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let call = view_call(ctx, params)?;
+    let p = &call.params;
+    let has_target = p.target_mm != NO_TARGET;
+    // A sight line goes between the cells of one plane.
+    if p.first > p.end
+        || p.end > p.win_rows
+        || p.flags & HIGHEST != 0
+        || has_target && p.target_mm > los::MAX_ABOVE_MM as u32
+    {
+        return Err(Status::BadParams);
+    }
+    let margins = if has_target {
+        apart(&[(p.margins, MARGIN_BYTES), (p.out, 4 * call.cells)])?;
+        margins_at(p.margins)?
+    } else {
+        [0; 16]
+    };
+    let rules = los::Rules {
+        cell_mm: p.cell_mm,
+        is_curved: call.place.is_curved,
+        stops_early: false,
+        margins,
+    };
+    let (window, out) = built_window(&call)?;
+    let target = has_target.then_some(p.target_mm as i32);
+    let mut put = |cell: usize, texel: u32| out.put(cell, texel);
+    for row in p.first..p.end {
+        let row = (p.win_row + row) as i32;
+        let counts = viewshed_r3::answer_row(&window, &call.view, &rules, target, row, &mut put);
+        ctx.add_counter(layout_gen::COUNTER_R3_RAYS, counts.rays);
+        ctx.add_counter(layout_gen::COUNTER_R3_STEPS, counts.steps);
+    }
+    Ok(())
+}
+
+/// Answers for the cells of the rows `first` to `end` of the window, each by a sight line of its own (M2 plan
+/// 4.8). `params` is a `ViewshedParams` whose window is built without curvature: with flag bit 0 the sight
+/// lines add it. Rows may run at the same time.
+///
+/// Returns a status. Adds to the counters `r3Rays` and `r3Steps`.
+// SAFETY: no other item of the module or its imports is named `tk_viewshed_r3_rows`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_viewshed_r3_rows(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match viewshed_r3_rows(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Most texels of a `tk_classify_clearance` call: those of the largest window.
+const MAX_TEXELS: u32 = (2 * viewshed_r2::MAX_RADIUS + 1).pow(2);
+
+fn classify_clearance(ctx: Ctx, params: u32) -> Result<(), Status> {
+    let p: ClassifyParams = mem::params(params)?;
+    if p.count > MAX_TEXELS {
+        return Err(Status::CountAboveLimit);
+    }
+    if p.target_mm > los::MAX_ABOVE_MM as u32 {
+        return Err(Status::BadParams);
+    }
+    let (out, result) = ((p.out, p.count), (p.result, size_of::<ClassifyResult>() as u32));
+    apart(&[out, result])?;
+    let read = [
+        (p.texels, 4 * p.count),
+        (p.margins, MARGIN_BYTES),
+        (params, size_of::<ClassifyParams>() as u32),
+        (ctx.offset(), mem::CTX_BYTES),
+        (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES),
+    ];
+    for part in read {
+        apart(&[part, out])?;
+        apart(&[part, result])?;
+    }
+    let margins = margins_at(p.margins)?;
+    mem::words_range(p.result, result.1)?;
+    // SAFETY: what is written touches nothing that is read, as checked above. THREAD: the caller owns the
+    // output, and nobody writes the texels any more.
+    unsafe {
+        let texels = mem::words_u32(p.texels, p.count)?;
+        let tally = classify::classify(
+            texels,
+            p.target_mm as i32,
+            &margins,
+            mem::bytes_mut(p.out, p.count)?,
+        );
+        let record = ClassifyResult {
+            seen: tally.seen,
+            marginal: tally.marginal,
+            hidden: tally.hidden,
+            unknown: tally.unknown,
+            not_computed: tally.not_computed,
+        };
+        mem::write_record(p.result, record)
+    }
+}
+
+/// Writes the class of each texel of a viewshed for a target of one height, and how many cells each class
+/// has (M2 plan 4.6). `params` is a `ClassifyParams`.
+///
+/// Returns a status.
+// SAFETY: no other item of the module or its imports is named `tk_classify_clearance`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_classify_clearance(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match classify_clearance(ctx, params) {
         Ok(()) => ctx.finish(Status::Ok),
         Err(s) => ctx.finish(s),
     }

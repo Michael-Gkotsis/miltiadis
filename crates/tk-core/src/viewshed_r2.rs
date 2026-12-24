@@ -102,7 +102,7 @@ pub fn octant_rays(sector: u32, per_octant: u32, radius: u32) -> (u32, u32, u32)
     (octant, from(part), from(part + 1))
 }
 
-fn texel(required_cm: i32, crit: u32, rank: u8) -> u32 {
+pub(crate) fn texel(required_cm: i32, crit: u32, rank: u8) -> u32 {
     (required_cm as u32 & 0xFFFF) | (crit << 16) | (u32::from(rank) << 24)
 }
 
@@ -120,17 +120,41 @@ fn is_inside(limits: &[(i32, i32); 2], x: i32, y: i32) -> bool {
     }
 }
 
+/// The height in a texel for a target that is seen from `mm` above the ground: rounded up, within limits.
+#[inline(always)]
+pub(crate) fn required_cm(mm: i64) -> i32 {
+    // The limits first, so that 32 bits are enough to round up to centimetres.
+    let mm = mm.clamp(10 * i64::from(LOWEST_CM), 10 * i64::from(HIGHEST_CM));
+    -(-mm as i32).div_euclid(10)
+}
+
+/// Where the critical sample lies: `step` of the steps whose number `inverse` is 65,536 divided by, in
+/// parts of 255, rounded up.
+#[inline(always)]
+pub(crate) fn crit(step: i32, inverse: u32) -> u32 {
+    ((step as u32 * inverse * 255 + 65_535) >> 16).min(255)
+}
+
+impl View {
+    /// Whether the view asks for the cell `x` east and `y` north of the observer.
+    pub(crate) fn has(&self, x: i32, y: i32) -> bool {
+        let square = x.unsigned_abs().pow(2) + y.unsigned_abs().pow(2);
+        (self.inner.pow(2)..=self.radius.pow(2)).contains(&square)
+            && (square == 0 || self.limits.is_none_or(|limits| is_inside(&limits, x, y)))
+    }
+}
+
 /// Ranks by cell of the frame.
-struct Ranks<'a> {
+pub(crate) struct Ranks<'a> {
     map: &'a [u8],
     first: (i32, i32),
     cols: i32,
     /// The rank, when every tile has the same.
-    only: Option<u8>,
+    pub(crate) only: Option<u8>,
 }
 
 impl<'a> Ranks<'a> {
-    fn new(window: &Window<'a>) -> Self {
+    pub(crate) fn new(window: &Window<'a>) -> Self {
         let Place { first, size, .. } = window.place;
         let tile = |cell: i32| cell >> TILE_LOG2;
         let head = window.ranks.first().copied().unwrap_or(0);
@@ -143,7 +167,7 @@ impl<'a> Ranks<'a> {
     }
 
     #[inline(always)]
-    fn at(&self, col: i32, row: i32) -> u8 {
+    pub(crate) fn at(&self, col: i32, row: i32) -> u8 {
         let (x, y) = (
             (col >> TILE_LOG2) - self.first.0,
             (row >> TILE_LOG2) - self.first.1,
@@ -208,7 +232,7 @@ fn eye_of(window: &Window, view: &View, cell: usize) -> Option<i64> {
 
 /// The ground of a cell whose blocking height is `blocking`, or `NO_HEIGHT`.
 #[inline(always)]
-fn ground_of(window: &Window, blocking: i32, cell: usize) -> i32 {
+pub(crate) fn ground_of(window: &Window, blocking: i32, cell: usize) -> i32 {
     match window.ground {
         Ground::Own(heights) => heights[cell],
         Ground::Objects(_) if blocking == NO_HEIGHT => NO_HEIGHT,
@@ -222,13 +246,8 @@ pub fn observer_cell(window: &Window, view: &View, put: &mut impl FnMut(usize, u
     if view.inner > 0 {
         return Counts::default();
     }
-    let Place {
-        first,
-        size,
-        observer,
-        ..
-    } = window.place;
-    let cell = ((observer.1 - first.1) * size.0 + observer.0 - first.0) as usize;
+    let Place { observer, .. } = window.place;
+    let cell = window.place.cell(observer.0, observer.1);
     let rank = Ranks::new(window).at(observer.0, observer.1);
     let answer = match eye_of(window, view, cell) {
         Some(_) => texel(LOWEST_CM, 0, rank),
@@ -289,7 +308,7 @@ fn walk<const IS_HIGHEST: bool, const IS_PLAIN: bool>(
     let (k_end, j_end) = (reach(along).min(r), reach(across));
     let step = |(x, y): (i32, i32)| y * size.0 + x;
     let (next, beside) = (step(along), step(across));
-    let origin = ((observer.1 - first.1) * size.0 + observer.0 - first.0) as usize;
+    let origin = window.place.cell(observer.0, observer.1);
     let eye = eye_of(window, view, origin);
     let above_eye = eye.unwrap_or(0) * r_wide;
     let ranks = Ranks::new(window);
@@ -374,13 +393,8 @@ fn walk<const IS_HIGHEST: bool, const IS_PLAIN: bool>(
                 texel(LOWEST_CM, 0, rank_here)
             } else {
                 let required = eye_mm + line.mm - n64(ground.into());
-                // The limits first, so that 32 bits are enough to round up to centimetres.
-                let required = required
-                    .0
-                    .clamp(10 * i64::from(LOWEST_CM), 10 * i64::from(HIGHEST_CM));
-                let cm = -(-required as i32).div_euclid(10);
-                let crit = (steep_step.0 as u32 * inverse[k.0 as usize] * 255 + 65_535) >> 16;
-                texel(cm, crit.min(255), rank_here)
+                let crit = crit(steep_step.0, inverse[k.0 as usize]);
+                texel(required_cm(required.0), crit, rank_here)
             };
             owned[kept] = (cell as u32, answer);
             kept += usize::from(is_owned);

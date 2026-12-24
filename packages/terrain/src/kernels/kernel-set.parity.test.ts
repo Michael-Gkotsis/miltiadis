@@ -1,5 +1,6 @@
 import { abs, max, min } from '@miltiadis/domain';
 import {
+  CLASSIFY_PARAMS,
   COUNTERS,
   FIXED_BYTES,
   LOS_OUT,
@@ -21,7 +22,7 @@ import { sharedTables } from '../cache/page-table.ts';
 import { STATUS } from './abi.generated.ts';
 import { wasmKernelSet, type KernelName } from './kernel-set.ts';
 import { claimWorkerBlock, instantiateKernels } from './load.ts';
-import { PARAMS_BYTES } from './regions.ts';
+import { NO_TARGET, PARAMS_BYTES } from './regions.ts';
 import { tsKernelSet } from './ts/kernel-set.ts';
 
 const NAMES = [
@@ -33,6 +34,8 @@ const NAMES = [
   'losProfile',
   'windowBuild',
   'viewshedR2',
+  'viewshedR3',
+  'classify',
 ] as const;
 /** The frame that the sight lines cross: four tiles without cells of their own. */
 const FRAME = { cols: 700, rows: 600 };
@@ -40,7 +43,7 @@ const FRAME = { cols: 700, rows: 600 };
 const ARENA = 16 * 1024;
 
 test(
-  'on 4,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
+  'on 5,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
   { tags: ['determinism', 'slow'] },
   async () => {
     const [left, right] = [createSmallestMemory(), createSmallestMemory()];
@@ -59,6 +62,11 @@ test(
       for (let tile = 0; tile < 4; tile += 1) base[made.groundPage + tile] = 4000 + 700 * tile;
       return made;
     })[0];
+
+    const marginsOf = (): number => {
+      u32At(left, params + 512, 16).fill(ints.below(5000));
+      return params + 512;
+    };
 
     /** A record for one to four pairs, now and then with an end outside the frame. */
     const losRecord = (name: 'losBatch' | 'losProfile'): void => {
@@ -85,21 +93,23 @@ test(
     };
 
     /** A record for a small window somewhere on the frame, whole or a part of its rows or sectors. */
-    const viewRecord = (name: 'windowBuild' | 'viewshedR2'): void => {
+    const viewRecord = (name: 'windowBuild' | 'viewshedR2' | 'viewshedR3'): void => {
       const radius = 1 + ints.below(7);
       const [obsCol, obsRow] = [ints.below(FRAME.cols), ints.below(FRAME.rows)];
       const [winCol, winRow] = [max(obsCol - radius, 0), max(obsRow - radius, 0)];
       const winCols = min(FRAME.cols, obsCol + radius + 1) - winCol;
       const winRows = min(FRAME.rows, obsRow + radius + 1) - winRow;
       const sectorsPerOctant = 1 + ints.below(3);
-      const all = name === 'windowBuild' ? winRows : 8 * sectorsPerOctant;
+      const all = name === 'viewshedR2' ? 8 * sectorsPerOctant : winRows;
       const first = ints.below(3) === 0 ? ints.below(all) : 0;
       writeRecord(left, params, VIEWSHED_PARAMS, {
         ...pages,
         ...FRAME,
         meanPage: pages?.groundPage ?? 0,
         cellMm: 5000,
-        flags: ints.below(8),
+        flags: ints.below(name === 'viewshedR3' ? 5 : 8),
+        targetMm: ints.below(3) === 0 ? NO_TARGET : ints.below(9000),
+        margins: marginsOf(),
         ...{ obsCol, obsRow, winCol, winRow, winCols, winRows, sectorsPerOctant },
         eyeMm: ints.below(30_000),
         radiusCells: radius,
@@ -147,7 +157,14 @@ test(
         losRecord(name);
         return spoiled(name);
       }
-      if (name === 'windowBuild' || name === 'viewshedR2') {
+      if (name === 'classify') {
+        writeRecord(left, params, CLASSIFY_PARAMS, {
+          ...{ texels: slot(ints.below(4)), count: ints.below(512), out: slot(5), result: slot(6) },
+          ...{ targetMm: ints.below(9000), margins: marginsOf() },
+        });
+        return spoiled(name);
+      }
+      if (name === 'windowBuild' || name === 'viewshedR2' || name === 'viewshedR3') {
         viewRecord(name);
         return spoiled(name);
       }
@@ -196,7 +213,7 @@ test(
     };
 
     const seen = new Map<string, number>();
-    for (let run = 0; run < 4000; run += 1) {
+    for (let run = 0; run < 5000; run += 1) {
       const name = NAMES[run % NAMES.length] ?? 'tileDecode';
       const arena = u8At(left, FIXED_BYTES, ARENA);
       if (run % 40 === 0) for (let i = 0; i < ARENA; i += 1) arena[i] = ints.below(256);

@@ -38,6 +38,14 @@ pub struct Place {
     pub is_curved: bool,
 }
 
+impl Place {
+    /// Where the window holds a cell of the frame that lies in it.
+    #[inline(always)]
+    pub fn cell(&self, col: i32, row: i32) -> usize {
+        ((row - self.first.1) * self.size.0 + col - self.first.0) as usize
+    }
+}
+
 /// Where the ground under a cell goes.
 pub enum Ground<'a, T> {
     /// The object height that the blocking height includes; the ground is what is left.

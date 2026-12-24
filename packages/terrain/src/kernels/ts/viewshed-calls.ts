@@ -2,7 +2,7 @@
  * The viewshed exports in TypeScript: a record in, a window and its texels out (M2 plan 4.7, 4.10).
  *
  * @remarks
- * Owns: `windowBuildCall` and `viewshedR2Call`: reading `ViewshedParams`, the same refusals as the exports
+ * Owns: `windowBuildCall`, `viewshedR2Call`, `viewshedR3Call` and `classifyCall`: reading `ViewshedParams`, the same refusals as the exports
  * of `crates/kernels-wasm/src/exports.rs`, and the counters.
  * Does not own: the window (`window.ts`) and the walk (`viewshed-r2.ts`); the tiles (`pinned-tiles.ts`);
  * the frame of every call (`kernel-set.ts`).
@@ -10,15 +10,26 @@
  */
 import { abs, GRID_TILE_CELLS, max } from '@miltiadis/domain';
 import {
+  CLASSIFY_PARAMS,
+  CLASSIFY_RESULT,
   COUNTERS,
   PARTS,
   REGIONS,
   VIEWSHED_PARAMS,
   WORKER_CONTEXT,
 } from '@miltiadis/domain/layout';
-import { i32At, u32At, u8At } from '../../memory/views.ts';
+import { i32At, u32At, u8At, writeRecord } from '../../memory/views.ts';
 import { STATUS } from '../abi.generated.ts';
-import { viewParts, type ReadField, type Region, type ViewParts } from '../regions.ts';
+import { classifyTs, CLEARANCE_CLASS } from './classify.ts';
+import { answerRowTs } from './viewshed-r3.ts';
+import {
+  MARGIN_BYTES,
+  NO_TARGET,
+  viewParts,
+  type ReadField,
+  type Region,
+  type ViewParts,
+} from '../regions.ts';
 import type { WasmMemory } from '../wasm-types.ts';
 import { isStoredPages, NO_PAGE, pinnedTiles, type LayerPages } from './pinned-tiles.ts';
 import type { Done, Run } from './run.ts';
@@ -32,6 +43,7 @@ import {
   walkRaysTs,
   type Limit,
   type View,
+  type ViewWindow,
 } from './viewshed-r2.ts';
 import { buildRowTs, tileRank, type WindowPlace } from './window.ts';
 
@@ -43,6 +55,8 @@ const MAX_CELL_MM = 1_024_000;
 const MAX_RADIUS_MM = 30_000_000;
 const MAX_EYE_MM = 1_000_000;
 const MAX_SECTORS = 64;
+const MAX_TEXELS = (2 * MAX_RADIUS + 1) * (2 * MAX_RADIUS + 1);
+const MAX_MARGIN_MM = 10_000_000;
 const TILE_BITS = 9;
 
 type Field = (name: Exclude<keyof typeof VIEWSHED_PARAMS, 'BYTES' | 'reserved'>) => number;
@@ -197,25 +211,33 @@ export const windowBuildCall =
     return [STATUS.ok, [[COUNTERS.windowCells, max(end - first, 0) * cols]]];
   };
 
+/** The window of a call with what is in it, and its texels. */
+function builtWindow(
+  memory: WasmMemory,
+  { place, parts, isHighest }: Call,
+): { readonly window: ViewWindow; readonly out: Uint32Array } {
+  const cells = place.winCols * place.winRows;
+  const window = {
+    place,
+    blocking: i32At(memory, parts.blocking.offset, cells),
+    under: isHighest
+      ? i32At(memory, parts.under.offset, cells)
+      : u8At(memory, parts.under.offset, cells),
+    ranks: u8At(memory, parts.ranks.offset, parts.ranks.bytes),
+  };
+  return { window, out: u32At(memory, parts.out.offset, cells) };
+}
+
 /** `tk_viewshed_r2_sector`. */
 export const viewshedR2Call =
   (memory: WasmMemory, ctx: number, params: number): Run =>
   (read): Done => {
     const call = readCall(memory, ctx, params, read);
     if (typeof call === 'number') return [call];
-    const { field, place, view, parts, isHighest } = call;
+    const { field, view } = call;
     const [first, end, perOctant] = [field('first'), field('end'), field('sectorsPerOctant')];
     if (first > end || end > 8 * perOctant) return [STATUS.badParams];
-    const cells = place.winCols * place.winRows;
-    const window = {
-      place,
-      blocking: i32At(memory, parts.blocking.offset, cells),
-      under: isHighest
-        ? i32At(memory, parts.under.offset, cells)
-        : u8At(memory, parts.under.offset, cells),
-      ranks: u8At(memory, parts.ranks.offset, parts.ranks.bytes),
-    };
-    const out = u32At(memory, parts.out.offset, cells);
+    const { window, out } = builtWindow(memory, call);
     const counts = { samples: 0, cells: 0, horizonUpdates: 0 };
     if (first === 0 && end > 0) counts.cells += observerCellTs(window, view, out);
     for (let sector = first; sector < end; sector += 1) {
@@ -230,4 +252,100 @@ export const viewshedR2Call =
         [COUNTERS.r2HorizonUpdates, counts.horizonUpdates],
       ],
     ];
+  };
+
+const isIn = (memory: WasmMemory, { offset, bytes }: Region): boolean =>
+  bytes === 0 || (offset >= PARTS.header.offset && offset + bytes <= memory.buffer.byteLength);
+
+/** The margins at `offset`, or the status that refuses them. */
+function marginsAt(memory: WasmMemory, offset: number): Uint32Array | number {
+  if (!isIn(memory, { offset, bytes: MARGIN_BYTES })) return STATUS.range;
+  if (offset % 4 !== 0) return STATUS.misaligned;
+  const margins = u32At(memory, offset, MARGIN_BYTES / 4).slice();
+  return margins.some((mm) => mm > MAX_MARGIN_MM) ? STATUS.badParams : margins;
+}
+
+/** `tk_viewshed_r3_rows`. */
+export const viewshedR3Call =
+  (memory: WasmMemory, ctx: number, params: number): Run =>
+  (read): Done => {
+    const call = readCall(memory, ctx, params, read);
+    if (typeof call === 'number') return [call];
+    const { field, place, view, parts, isHighest } = call;
+    const [first, end, targetMm] = [field('first'), field('end'), field('targetMm')];
+    const hasTarget = targetMm !== NO_TARGET;
+    // A sight line goes between the cells of one plane.
+    if (first > end || end > place.winRows || isHighest || (hasTarget && targetMm > MAX_EYE_MM)) {
+      return [STATUS.badParams];
+    }
+    let margins: ArrayLike<number> = new Uint32Array(16);
+    if (hasTarget) {
+      const at = field('margins');
+      if (touch({ offset: at, bytes: MARGIN_BYTES }, parts.out)) return [STATUS.range];
+      const found = marginsAt(memory, at);
+      if (typeof found === 'number') return [found];
+      margins = found;
+    }
+    const rules = {
+      cellMm: place.cellMm,
+      isCurved: place.isCurved,
+      stopsEarly: false,
+      margins,
+    };
+    const { window, out } = builtWindow(memory, call);
+    const counts = { rays: 0, steps: 0 };
+    for (let row = first; row < end; row += 1) {
+      const target = hasTarget ? targetMm : null;
+      answerRowTs(window, view, rules, target, place.winRow + row, out, counts);
+    }
+    return [
+      STATUS.ok,
+      [
+        [COUNTERS.r3Rays, counts.rays],
+        [COUNTERS.r3Steps, counts.steps],
+      ],
+    ];
+  };
+
+/** `tk_classify_clearance`. */
+export const classifyCall =
+  (memory: WasmMemory, ctx: number, params: number): Run =>
+  (read): Done => {
+    const field = (name: Exclude<keyof typeof CLASSIFY_PARAMS, 'BYTES'>): number =>
+      read(CLASSIFY_PARAMS[name]);
+    const [count, targetMm] = [field('count'), field('targetMm')];
+    if (count > MAX_TEXELS) return [STATUS.countAboveLimit];
+    if (targetMm > MAX_EYE_MM) return [STATUS.badParams];
+    const texels = { offset: field('texels'), bytes: 4 * count };
+    const out = { offset: field('out'), bytes: count };
+    const result = { offset: field('result'), bytes: CLASSIFY_RESULT.BYTES };
+    const readParts = [
+      texels,
+      { offset: field('margins'), bytes: MARGIN_BYTES },
+      { offset: params, bytes: CLASSIFY_PARAMS.BYTES },
+      { offset: ctx, bytes: WORKER_CONTEXT.BYTES },
+      REGIONS.tables,
+    ];
+    if (touch(out, result) || readParts.some((part) => touch(part, out) || touch(part, result))) {
+      return [STATUS.range];
+    }
+    const margins = marginsAt(memory, field('margins'));
+    if (typeof margins === 'number') return [margins];
+    if (![texels, out, result].every((part) => isIn(memory, part))) return [STATUS.range];
+    if (result.offset % 4 !== 0 || texels.offset % 4 !== 0) return [STATUS.misaligned];
+    const cells = classifyTs(
+      u32At(memory, texels.offset, count),
+      targetMm,
+      margins,
+      u8At(memory, out.offset, count),
+    );
+    const of = (name: keyof typeof CLEARANCE_CLASS): number => cells[CLEARANCE_CLASS[name]] ?? 0;
+    writeRecord(memory, result.offset, CLASSIFY_RESULT, {
+      seen: of('seen'),
+      marginal: of('marginalSeen') + of('marginalHidden'),
+      hidden: of('hidden'),
+      unknown: of('unknown'),
+      notComputed: of('notComputed'),
+    });
+    return [STATUS.ok];
   };

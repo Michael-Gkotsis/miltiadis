@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0xa494d732;
+export const LAYOUT_HASH = 0x1ced6776;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -382,7 +382,7 @@ export const LOS_PARAMS = {
   flags: 0x2c,
 } as const;
 
-/** Parameters of a viewshed: of the building of its window and of the walk by rays. The tiles are pinned. Byte offsets of the fields; `BYTES` is the size. */
+/** Parameters of a viewshed: of the building of its window, and of the answers by rays and by sight lines. The tiles are pinned. Byte offsets of the fields; `BYTES` is the size. */
 export const VIEWSHED_PARAMS = {
   BYTES: 0x80,
   /** u32: Page of the first elevation tile of the level; of the highest cells with flag bit 2. */
@@ -441,8 +441,44 @@ export const VIEWSHED_PARAMS = {
   first: 0x68,
   /** u32: The one after the last. */
   end: 0x6c,
-  /** u32 x 4: Zero. */
-  reserved: 0x70,
+  /** u32: By sight lines: top of a target above the ground, for its class; 0xffffffff for none. */
+  targetMm: 0x70,
+  /** u32: With a target, offset of 16 words: the margin of each source rank. */
+  margins: 0x74,
+  /** u32 x 2: Zero. */
+  reserved: 0x78,
+} as const;
+
+/** Parameters of the classes of a viewshed for a target of one height. Byte offsets of the fields; `BYTES` is the size. */
+export const CLASSIFY_PARAMS = {
+  BYTES: 0x18,
+  /** u32: Offset of the texels, a `u32` each. */
+  texels: 0x0,
+  /** u32: Texels, at most those of the largest window. */
+  count: 0x4,
+  /** u32: Offset of a `u8` for each: its class. */
+  out: 0x8,
+  /** u32: Offset of the `ClassifyResult` to write. */
+  result: 0xc,
+  /** u32: Top of the target above the ground. */
+  targetMm: 0x10,
+  /** u32: Offset of 16 words: the margin of each source rank. */
+  margins: 0x14,
+} as const;
+
+/** Cells of each class. Byte offsets of the fields; `BYTES` is the size. */
+export const CLASSIFY_RESULT = {
+  BYTES: 0x14,
+  /** u32: Seen for certain. */
+  seen: 0x0,
+  /** u32: Seen or hidden by no more than the margin. */
+  marginal: 0x4,
+  /** u32: Hidden for certain. */
+  hidden: 0x8,
+  /** u32: A height on the way is not known. */
+  unknown: 0xc,
+  /** u32: Outside what was asked for. */
+  notComputed: 0x10,
 } as const;
 
 /** Other sizes and offsets. */

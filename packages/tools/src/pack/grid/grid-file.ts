@@ -189,6 +189,15 @@ export class GridFile {
     return cells;
   }
 
+  /**
+   * Reads the bytes at `offset` into `dst`, as a byte source of the tile cache does.
+   *
+   * @throws DataError `grid.invalid` when the file ends before.
+   */
+  read(offset: number, dst: Uint8Array): void {
+    dst.set(readAt(this.#file, offset, dst.length));
+  }
+
   close(): void {
     closeSync(this.#file);
   }

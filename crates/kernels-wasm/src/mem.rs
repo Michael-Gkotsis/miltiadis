@@ -17,9 +17,10 @@
 
 use core::mem::offset_of;
 use tk_core::layout_gen::{
-    LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE, POOL_BLOCK_BYTES,
-    PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES, STORED_PLANES,
-    TILES_PER_PLANE, TileCodecParams, UpsampleParams, ViewshedParams, WASM_PAGE_BYTES, WorkerContext,
+    ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK,
+    PAGE_TABLE, POOL_BLOCK_BYTES, PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES,
+    STORED_PLANES, TILES_PER_PLANE, TileCodecParams, UpsampleParams, ViewshedParams, WASM_PAGE_BYTES,
+    WorkerContext,
 };
 use tk_core::los::RANK_NOT_STATED;
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, Tiles};
@@ -199,6 +200,17 @@ pub unsafe fn words_i32<'a>(offset: u32, n_words: u32) -> Result<&'a [i32], Stat
     Ok(unsafe { core::slice::from_raw_parts(ptr, n_words as usize) })
 }
 
+/// Borrows `n_words` words of 32 bits at `offset`, read-only.
+///
+/// # Safety
+/// As for [`bytes`].
+pub unsafe fn words_u32<'a>(offset: u32, n_words: u32) -> Result<&'a [u32], Status> {
+    check(offset, 4 * u64::from(n_words), 4)?;
+    let ptr = core::ptr::with_exposed_provenance::<u32>(offset as usize);
+    // SAFETY: as in `words_u16`, with 4-byte alignment.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, n_words as usize) })
+}
+
 /// Borrows `n_words` words of 32 bits at `offset`, writable.
 ///
 /// # Safety
@@ -256,6 +268,10 @@ unsafe impl Params for UpsampleParams {}
 unsafe impl Params for LosParams {}
 // SAFETY: thirty-two `u32` and `i32` words and `repr(C)`.
 unsafe impl Params for ViewshedParams {}
+// SAFETY: six `u32` words and `repr(C)`.
+unsafe impl Params for ClassifyParams {}
+// SAFETY: five `u32` words and `repr(C)`.
+unsafe impl Params for ClassifyResult {}
 // SAFETY: eight `i32` fields and `repr(C)`.
 unsafe impl Params for LosPair {}
 // SAFETY: two `i32`, two `u16`, two `u8` and a `u16`, 16 bytes in this order, and `repr(C)`.

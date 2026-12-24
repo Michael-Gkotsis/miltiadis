@@ -77,6 +77,8 @@ export interface Sight {
   readonly critStep: number;
   /** First step that stands in the line; 0 for none. */
   readonly firstBlockStep: number;
+  /** Step of the sample that `requiredMm` clears; of equal ones the first that the walk met. */
+  readonly steepStep: number;
   /** `LOS_FLAG` bits. */
   readonly flags: number;
   /** Largest source rank on the ray. */
@@ -223,6 +225,7 @@ class Side {
       requiredMm: clampInt(required, -0x8000_0000, 0x7fff_ffff),
       critStep: this.#crit,
       firstBlockStep: this.#firstBlock,
+      steepStep: this.#steepStep,
       flags,
       rank,
       steps: stoppedAt ?? n,
@@ -236,6 +239,7 @@ const unknown = (at: number): Sight => ({
   requiredMm: 0,
   critStep: 0,
   firstBlockStep: 0,
+  steepStep: 0,
   flags: LOS_FLAG.unknown,
   rank: 0,
   steps: at,

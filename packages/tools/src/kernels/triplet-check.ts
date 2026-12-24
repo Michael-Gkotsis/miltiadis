@@ -18,6 +18,8 @@ const KERNEL_FILES = [
   { rust: 'pyramid', ts: 'pyramid', vectors: 'pyramid' },
   { rust: 'tile_cursor', ts: 'tile-cursor', vectors: 'los' },
   { rust: 'viewshed_r2', ts: 'viewshed-r2', vectors: 'viewshed-r2' },
+  { rust: 'viewshed_r3', ts: 'viewshed-r3', vectors: 'viewshed-r3' },
+  { rust: 'classify', ts: 'classify', vectors: 'viewshed-r3' },
   { rust: 'window', ts: 'window', vectors: 'viewshed-r2' },
   { rust: 'upsample', ts: 'upsample', vectors: 'upsample' },
 ] as const;

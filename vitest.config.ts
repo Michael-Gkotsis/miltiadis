@@ -171,6 +171,7 @@ export default defineConfig({
       katUpsampleText: vectorText('upsample.json'),
       katLosText: vectorText('los.json'),
       katViewshedR2Text: vectorText('viewshed-r2.json'),
+      katViewshedR3Text: vectorText('viewshed-r3.json'),
       kernelsWasmHex: kernelsWasmHex(),
     },
     forceRerunTriggers: [

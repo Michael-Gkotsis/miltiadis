@@ -1480,6 +1480,23 @@ export declare const BLOCK_ENTRY: {
     readonly pinsA: 8;
     readonly pinsB: 12;
 };
+export declare const CLASSIFY_PARAMS: {
+    readonly BYTES: 24;
+    readonly texels: 0;
+    readonly count: 4;
+    readonly out: 8;
+    readonly result: 12;
+    readonly targetMm: 16;
+    readonly margins: 20;
+};
+export declare const CLASSIFY_RESULT: {
+    readonly BYTES: 20;
+    readonly seen: 0;
+    readonly marginal: 4;
+    readonly hidden: 8;
+    readonly unknown: 12;
+    readonly notComputed: 16;
+};
 export declare const COUNTERS: {
     readonly sha256Blocks: 0;
     readonly stackProbeReads: 1;
@@ -1551,7 +1568,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 2761217842;
+export declare const LAYOUT_HASH = 485320566;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export declare const LOS_OUT: {
@@ -1833,7 +1850,9 @@ export declare const VIEWSHED_PARAMS: {
     readonly sectorsPerOctant: 100;
     readonly first: 104;
     readonly end: 108;
-    readonly reserved: 112;
+    readonly targetMm: 112;
+    readonly margins: 116;
+    readonly reserved: 120;
 };
 export declare const WORKER_CONTEXT: {
     readonly BYTES: 4096;

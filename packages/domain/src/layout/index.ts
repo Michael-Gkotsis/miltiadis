@@ -29,6 +29,8 @@ export {
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
   VIEWSHED_PARAMS,
+  CLASSIFY_PARAMS,
+  CLASSIFY_RESULT,
   WORKER_CONTEXT,
 } from './terrain-regions.generated.ts';
 export type { LayoutSpec, PartSpec, RecordSpec, RegionSpec } from './define-layout.ts';

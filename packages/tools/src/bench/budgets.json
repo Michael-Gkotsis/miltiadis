@@ -576,6 +576,18 @@
       "basis": "estimate",
       "budget": null,
       "compare": "max",
+      "fixture": "hills-4096-rows-26",
+      "gate": "ci-ratio",
+      "id": "terrain.viewshed.r3-800m",
+      "metric": "ms",
+      "since": "M2",
+      "stat": "p50",
+      "unit": "ms"
+    },
+    {
+      "basis": "estimate",
+      "budget": null,
+      "compare": "max",
       "fixture": "drag-64-blocks",
       "gate": "ci-ratio",
       "id": "terrain.cache.thrash-64",
