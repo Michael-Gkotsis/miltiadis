@@ -75,6 +75,10 @@ The repository uses no container image (ADR-0043). Adding one is an owner decisi
   checks the download against it and installs with `--no-self-update`. Crates: section 5.
 - Anything else a task downloads: record the official source, the version, the checksum or signature
   that was checked, and where the check is repeated.
+- GDAL that ships in the application: sources and compiler, each named by URL and SHA-256 in
+  `ci/gdal-app/sources.lock`, which `ci/gdal-app/build.sh` checks before it unpacks. Read the advisories of
+  every source again before each release, because nothing else reads them. The record of the first set:
+  [audit-2026-12-11.md](audit-2026-12-11.md), addendum M02-T27.
 - GDAL for the pack builder (development only, never shipped): conda-forge packages for linux-64, each
   named by URL and SHA-256 in `ci/gdal.lock`; `ci/gdal.sh` checks every hash before it unpacks. To change
   the lock, solve from the channel without the packages of the last 7 days, read the advisories for each

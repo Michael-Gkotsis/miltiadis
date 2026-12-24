@@ -1,0 +1,14 @@
+# The sources and the compiler of the GDAL that ships in the application (build.sh).
+# One a line: SHA-256, name, URL. A change is an owner decision and repeats docs/security/supply-chain.md section 4.
+5322358853bffd5d62f1123cfffb54197cfef71fb750fc5b5d549ad795f005ca gdal https://github.com/OSGeo/gdal/releases/download/v3.13.4/gdal-3.13.4.tar.gz
+26b62002f5ab5c8b0ea77172b7dcff32e01a69b080e473f3a3b8bf2de5e23fc6 proj https://github.com/OSGeo/PROJ/releases/download/9.9.1/proj-9.9.1.tar.gz
+8eb6dc2ea78b00c2f5109c6b0dba9e028c60bad42d7b1b0cc9952b12dc71f571 geos https://github.com/libgeos/geos/releases/download/3.15.1/geos-3.15.1.tar.bz2
+6ad9c4e99734c201fb92f59d8866dfd912ec9159c5cb61b07aa9b1c0608e2ec7 sqlite https://codeload.github.com/sqlite/sqlite/tar.gz/refs/tags/version-3.55.0
+4b85df712560046e50a272887c0d558ad0c58528dd49fd40cae3630993d4e813 expat https://codeload.github.com/libexpat/libexpat/tar.gz/refs/tags/R_2_11_0
+93a852c2b3efafee3723efd4636de855b46f9fe1efddd607e1f42f60fc8f2136 webp https://codeload.github.com/webmproject/libwebp/tar.gz/refs/tags/v1.6.0
+02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 zlib https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz
+2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5 png https://codeload.github.com/pnggroup/libpng/tar.gz/refs/tags/v1.6.59
+6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a jpeg https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz
+38daedd29f8ad4648fe7176a5a0a846b6b9472d26ada08c626dde899cece0806 lerc https://codeload.github.com/Esri/lerc/tar.gz/refs/tags/v4.3.1
+f17a6d7d265cf840dfd8f0f46a606d98c6b5b26dc7cfe27275d1546a213086c8 jsonc https://codeload.github.com/json-c/json-c/tar.gz/refs/tags/json-c-0.19-20260627
+ea6cc5d87b033cf0aedfbc8f9549a908cae6c50ac31f1698188fa48a74524b54 zig https://files.pythonhosted.org/packages/59/e3/2a34676370a11c36b7cd04ffb2439c1089c0530cf4b01408c77cf7f8d9c3/ziglang-0.17.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl

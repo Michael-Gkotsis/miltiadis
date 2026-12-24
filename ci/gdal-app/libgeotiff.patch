@@ -1,0 +1,13 @@
+CVE-2026-149141 and CVE-2026-149142: a GeoTIFF whose key directory holds more values than the buffer it
+is copied into, or more keys than the list that sorts them, is refused as damaged.
+--- a/frmts/gtiff/libgeotiff/geo_new.c
++++ b/frmts/gtiff/libgeotiff/geo_new.c
+@@ -153,5 +153,8 @@
+     /* If we got here, then the geokey can be parsed */
+     const int count = header->hdr_num_keys;
+ 
++    if (gt->gt_nshorts > 4 + MAX_VALUES || count > MAX_KEYS)
++        goto failure;
++
+     if (count * sizeof(KeyEntry) >= (4 + MAX_VALUES) * sizeof(pinfo_t))
+         goto failure;
