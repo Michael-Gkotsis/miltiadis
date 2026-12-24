@@ -182,6 +182,7 @@ export const COMPONENT_SIZE = {
   'size-dialog': 560,
   'size-layers-panel': 272,
   'size-dialog-wide': 720,
+  'size-dialog-large': 960,
 } as const;
 
 /** The `font` group of the source, the same in every theme. */

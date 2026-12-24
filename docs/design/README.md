@@ -28,6 +28,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 |---|---|---|
 | Measuring chip (approved beside the leg in `s_main.py`) | M1 | moved to the bottom left corner of the map at the owner's request of 24 Dec 2026: it covered the ground being drawn on. The mockup still shows the old place |
 | Whole map button, shortcut list, icon tooltips | M1 | asked for by the owner on 24 Dec 2026 and built without a mockup, from components; the owner judges them in the application |
+| Open terrain pack: count, search field, larger dialog | M1 | the same |
 | Editor of a drawing in the list, legs, ring sliders, text field on the map, highlight | M1 | the same |
 | Diagnostics dialog | M0 | approved 10 Dec 2026 (`s_diag.py`) |
 | Performance overlay | M0 | approved 10 Dec 2026 (`s_diag.py`) |

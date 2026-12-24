@@ -1,4 +1,5 @@
 import type { PackSummary } from '@miltiadis/domain';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   PackCard,
@@ -7,7 +8,8 @@ import {
   type PackState,
 } from '@/entities/terrain-pack/index.ts';
 import type { IpcError } from '@/shared/api/index.ts';
-import { Button, Callout, Dialog, List, ListRow } from '@/shared/ui/index.ts';
+import { foldText } from '@/shared/lib/index.ts';
+import { Button, Callout, Dialog, List, ListRow, TextField } from '@/shared/ui/index.ts';
 import type { LibraryProblem, OpenPackModel, OpenPackState } from '../model/open-pack.ts';
 import styles from './open-pack.module.css';
 
@@ -172,6 +174,7 @@ function Library(props: OpenPackDialogProps) {
   const { model, state, pack } = props;
   const { t } = useTranslation('open-pack');
   const { library } = state;
+  const [query, setQuery] = useState('');
   if (library.kind === 'loading') {
     return (
       <p role="status" className={styles['muted']}>
@@ -189,9 +192,34 @@ function Library(props: OpenPackDialogProps) {
       </Callout>
     );
   }
-  const { recent, packs, problems } = library;
+  const { packs } = library;
+  const wanted = foldText(query.trim());
+  // Every word that was typed must be in the name: "athens test" finds "Test: Athens".
+  const isFound = ({ name }: PackSummary): boolean => {
+    const folded = foldText(name);
+    return wanted.split(/\s+/).every((word) => folded.includes(word));
+  };
+  const isSearching = wanted !== '';
+  const found = isSearching ? packs.filter(isFound) : packs;
+  const recent = isSearching ? [] : library.recent;
+  const problems = isSearching ? [] : library.problems;
   return (
     <>
+      {packs.length > 0 && (
+        <div className={styles['search']}>
+          <TextField
+            label={t('search.label')}
+            placeholder={t('search.placeholder')}
+            value={query}
+            onChange={setQuery}
+          />
+          <p role="status" className={styles['muted']}>
+            {isSearching
+              ? t('search.found', { found: found.length, count: packs.length })
+              : t('search.count', { count: packs.length })}
+          </p>
+        </div>
+      )}
       {packs.length === 0 && <p className={styles['muted']}>{t('empty')}</p>}
       {recent.length > 0 && (
         <section className={styles['section']}>
@@ -205,11 +233,12 @@ function Library(props: OpenPackDialogProps) {
           </div>
         </section>
       )}
-      {packs.length > 0 && (
+      {found.length === 0 && isSearching && <p className={styles['muted']}>{t('search.none')}</p>}
+      {found.length > 0 && (
         <section className={styles['section']}>
           <h3 className={styles['heading']}>{t('all')}</h3>
           <ul className={styles['cards']} aria-label={t('all')}>
-            {packs.map((row) => (
+            {found.map((row) => (
               <li key={row.item}>
                 <PackCard
                   pack={row}
@@ -254,7 +283,7 @@ export function OpenPackDialog(props: OpenPackDialogProps) {
       onOpenChange={(isOpen) => {
         if (!isOpen) model.hide();
       }}
-      size="wide"
+      size="large"
       title={t('title')}
       closeLabel={t('close')}
       footer={

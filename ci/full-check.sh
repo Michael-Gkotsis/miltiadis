@@ -12,7 +12,8 @@
 # Parts:
 #   install        the locked install and the Electron binary
 #   check          pnpm check
-#   package        the release flavour with its AppImage and the end-to-end flavour; fuses; smoke starts
+#   package        the release flavour with its AppImage and the end-to-end flavour; fuses; smoke starts;
+#                  the Debian package installed, started and removed again (root)
 #   journeys       every journey by mouse and by touch on the end-to-end flavour, and their total time
 #   canaries       the platform canaries that Electron runs (ADR-0041)
 #   offline        canary S-18 on the release folder, with the start in a network namespace (root)
@@ -108,6 +109,18 @@ part_check() {
   pnpm check
 }
 
+# As a person installs it: apt settles the needed libraries, and `remove` must leave nothing behind.
+smoke_installed() {
+  local status=0
+  [ "$(id -u)" = 0 ] || fail "installing the Debian package needs root"
+  [ ! -e /opt/Miltiadis ] || fail "/opt/Miltiadis is there already; remove that installation first"
+  apt-get install --yes --no-install-recommends "$PWD/$1" || status=$?
+  [ "$status" != 0 ] || pnpm tools release:smoke /opt/Miltiadis || status=$?
+  apt-get remove --yes miltiadis || status=$?
+  [ ! -e /opt/Miltiadis ] || fail "removing the Debian package left /opt/Miltiadis"
+  return "$status"
+}
+
 part_package() {
   local out=packages/app/out/package
   rm -f "$keep/packaged-commit"
@@ -117,6 +130,7 @@ part_package() {
   pnpm tools release:check-fuses "$out"/release/Miltiadis-*-linux-x64.AppImage
   pnpm tools release:smoke "$out/release/linux-unpacked"
   pnpm tools release:smoke "$out"/release/Miltiadis-*-linux-x64.AppImage
+  smoke_installed "$out"/release/miltiadis-amd64-*.deb
   mkdir -p "$keep"
   echo "$commit" > "$keep/packaged-commit"
 }
