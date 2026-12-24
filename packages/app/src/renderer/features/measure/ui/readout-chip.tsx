@@ -157,7 +157,9 @@ function paintState(
   const line = { ...draftLineOf(state), points: drawn };
   const [course = drawn] = kind === 'distance' ? coursePaths(line) : [drawn];
   paintDrawing(context, map.camera, { kind, points: drawn, course, radiiM });
-  if (kind === 'distance' && isShaped(line)) return { readout: shapedReadoutOf(words, line, null) };
+  if (kind === 'distance' && isShaped(line)) {
+    return { readout: shapedReadoutOf(words, line, null, isNew || drag !== null) };
+  }
   const readout =
     kind === 'rings'
       ? { main: radiiM.map((radiusM) => metresText(words, radiusM)).join(' · '), detail: '' }

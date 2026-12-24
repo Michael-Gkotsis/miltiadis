@@ -56,5 +56,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
 - 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
 - 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
-- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); no other test gets more time
+- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); on 24 Dec 2026 (card) also `measure.journey` and `navigate.journey` 60 s; no other test gets more time
 - 23 Dec 2026 (Michael, cards): map sheet import is its own milestone, M15, after M2; "New pack from files" in the app at M2; ED50 and Greek Grid coordinates in M1 (ADR-0044)
