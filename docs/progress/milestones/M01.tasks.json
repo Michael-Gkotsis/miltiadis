@@ -514,7 +514,8 @@
         "Rule 5, flakes: none kept on retries. The timed bench journey needed more room and the tap a stable target on a loaded machine, both fixed in 436dae7",
         "Rule 5, net count per layer on 7c513d6: unit 153 (+74), property 6 (+4), contract 17 (+6), golden 9 (+9), lint 11 (0) = 196 (+93); journeys 7 (+4); no layer is over its ceiling",
         "Rule 5, over the time of one test (50 ms for a unit test) and not tagged slow, on the loaded build machine: 19 to 23 tests, the longest crs 146 ms, mgrs-grid 185 ms and instanced-layer 258 ms; `pnpm tools test-budget` names them and the gate passes",
-        "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured"
+        "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured",
+        "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
