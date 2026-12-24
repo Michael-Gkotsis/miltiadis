@@ -397,7 +397,8 @@
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
       ],
       "notes": [
-        "Sonnet 5.6. MapLibre's own handlers: a right drag also tilts when it moves up or down"
+        "Sonnet 5.6. MapLibre's own handlers: a right drag also tilts when it moves up or down",
+        "Owner, 24 Dec 2026: \"Add a button to snap the screen to the full size of the active tile\". Whole map (F) in the zoom group, north up and flat, by Opus 5.6; the navigate journey gets lost and comes back by both"
       ]
     },
     {

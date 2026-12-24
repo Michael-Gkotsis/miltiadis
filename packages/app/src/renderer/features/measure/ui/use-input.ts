@@ -1,5 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
+import { isKeyTaken } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import { extendable, type MeasureSession } from '../model/measure-session.ts';
@@ -16,9 +17,6 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   KeyA: 'area',
   KeyR: 'rings',
 };
-
-/** Where a key belongs to what has focus and not to the tools. */
-const TAKEN = 'input, textarea, [contenteditable], [role="dialog"], [role="menu"]';
 
 /** The point of the drawing that `at` is on, if it is on one. */
 function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): number | null {
@@ -64,7 +62,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
   const onKey = (event: KeyboardEvent): void => {
     const { target, code, key } = event;
     if (event.defaultPrevented || event.metaKey || event.altKey) return;
-    if (!(target instanceof Element) || target.closest(TAKEN) !== null) return;
+    if (isKeyTaken(target)) return;
     const { draft, shownId, isByKeys } = session.store.getState();
     const isDrawing = draft.points.length > 0;
     if (event.ctrlKey) {

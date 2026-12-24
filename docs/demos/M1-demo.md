@@ -88,7 +88,8 @@ to hide it.
    sideways turns the map, up and down tilts it.
 3. **Touch.** Drag with one finger. Pinch to zoom. Twist two fingers to turn. Move two fingers up and
    down together to tilt.
-4. **Buttons**, top right: **+**, **−**, **Reset north**, and **Tilt**, which steps through 0°, 45° and 60°.
+4. **Buttons**, top right: **+**, **−**, **Whole map** (`F`), which brings all of the open map back from
+   wherever you are, **Reset north**, and **Tilt**, which steps through 0°, 45° and 60°.
 5. Finish with **Reset north** and tilt 0°.
 
 ## Step 4: read references

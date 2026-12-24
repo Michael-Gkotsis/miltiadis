@@ -19,6 +19,7 @@
     "view": "North and tilt",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
+    "wholeMap": "Whole map (F)",
     "resetNorth": "Reset north",
     "tilt": "Tilt {degrees}°"
   },

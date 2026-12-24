@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure, watchGestures } from '@/shared/lib/index.ts';
+import { formatMeasure, isKeyTaken, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg } from '../lib/map-readings.ts';
@@ -17,9 +17,11 @@ const glyph = (path: string) => (
 );
 const PLUS = glyph('M12 5v14M5 12h14');
 const MINUS = glyph('M5 12h14');
+/** Four corners round a sheet. */
+const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-/** Zoom, north and tilt (M1 plan 8), at the top right of the map. */
+/** Zoom, the whole map, north and tilt (M1 plan 8), at the top right of the map. */
 export const MapControls: FC<MapPartProps> = ({ map }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const [pitchDeg, setPitchDeg] = useState(0);
@@ -38,6 +40,21 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
     return () => {
       stopView();
       stopMoves();
+    };
+  }, [map]);
+
+  // `F` brings the whole map back from anywhere, by its place so that a Greek layout has it too.
+  useEffect(() => {
+    if (map === null) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.code !== 'KeyF' || event.defaultPrevented || isKeyTaken(event.target)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      map.camera.fitFrame();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
     };
   }, [map]);
 
@@ -84,6 +101,12 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
           icon={MINUS}
           isDisabled={isDisabled}
           onPress={() => map?.camera.zoomBy(-1)}
+        />
+        <IconButton
+          label={t('controls.wholeMap')}
+          icon={WHOLE}
+          isDisabled={isDisabled}
+          onPress={() => map?.camera.fitFrame()}
         />
       </Toolbar>
       <Toolbar label={t('controls.view')} orientation="vertical">

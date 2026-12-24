@@ -36,6 +36,9 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
   // Each change of the view is eased: it is looked at often, so that no step waits after its end.
   const soon = (read: () => Promise<number>) => expect.poll(read, { intervals: [100] });
 
+  /** The view that a pack opens with: all of it. */
+  const opened = await view(map);
+
   await test.step('a drag pans', async () => {
     const { lonE7 } = await view(map);
     await shell.drag(at(-100, 150), at(100, 150));
@@ -53,6 +56,28 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     before = await zoom();
     await press(page.getByRole('button', { name: 'Zoom out' }));
     await soon(zoom).toBeLessThan(before);
+  });
+
+  await test.step('from far out and away, the whole map comes back by its button and by its key', async () => {
+    const whole = page.getByRole('button', { name: 'Whole map (F)' });
+    const lost = async (): Promise<void> => {
+      for (let i = 0; i < 3; i += 1) {
+        const before = await zoom();
+        await press(page.getByRole('button', { name: 'Zoom out' }));
+        await soon(zoom).toBeLessThan(before);
+      }
+      const { lonE7 } = await view(map);
+      await shell.drag(at(-150, 150), at(150, 150));
+      await soon(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
+    };
+    for (const back of [() => press(whole), () => page.keyboard.press('KeyF')]) {
+      await lost();
+      await back();
+      await soon(zoom).toBe(opened.zoomMilli);
+      const { lonE7, latE7 } = await view(map);
+      expect(Math.abs(lonE7 - opened.lonE7)).toBeLessThan(100);
+      expect(Math.abs(latE7 - opened.latE7)).toBeLessThan(100);
+    }
   });
 
   await test.step('a twist or a right drag turns the map, and the compass resets north', async () => {
