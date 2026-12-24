@@ -302,15 +302,15 @@ const LabelStyle = z.strictObject({ sizePx: z.number().int().min(10).max(48), bo
 const base = { id: Id, label: DrawingText, labelStyle: LabelStyle, paint: Paint.nullable() };   // paint null: the colour of its kind
 const Bend = z.strictObject({ a: LatLonE8, b: LatLonE8, via: LatLonE8 });
 // What was found along the roads of a pack (ADR-0058): kept, so that a line reopens with the same course and length.
-const Ways = z.strictObject({ pack: z.strictObject({ uid: z.string(), contentHash: Hex64 }), reachMm: z.number().int().min(1),
-  legs: z.array(z.strictObject({ a: LatLonE8, b: LatLonE8, isRoad: z.boolean(), points: z.array(LatLonE8).max(20_000) })) });
+const Ways = z.strictObject({ pack: z.strictObject({ uid: z.string(), contentHash: Hex64 }), reachMm: z.number().int().min(1).max(1_000_000),
+  legs: z.array(z.strictObject({ a: LatLonE8, b: LatLonE8, isRoad: z.boolean(), points: z.array(LatLonE8).max(20_000) })).max(400_000) });
 export const Drawing = z.discriminatedUnion('kind', [
   z.strictObject({ ...base, kind: z.literal('distance'), points: Line, branches: z.array(Line).max(200),
-    shape: z.enum(['straight', 'curved', 'roads']), bends: z.array(Bend), ways: Ways.nullable() }),
+    shape: z.enum(['straight', 'curved', 'roads']), bends: z.array(Bend).max(400_000), ways: Ways.nullable() }),
   z.strictObject({ ...base, kind: z.literal('bearing'), points: z.array(LatLonE8).length(2) }),
   z.strictObject({ ...base, kind: z.literal('area'), points: z.array(LatLonE8).min(3).max(200) }),
   z.strictObject({ ...base, kind: z.literal('rings'), points: z.array(LatLonE8).length(1),
-    rings: z.array(z.strictObject({ radiusMm: z.number().int().min(1), paint: Paint.nullable(),   // null: no fill
+    rings: z.array(z.strictObject({ radiusMm: z.number().int().min(1).max(1_000_000_000), paint: Paint.nullable(),   // null: no fill
                                     label: DrawingText })).min(1).max(8) }),
   z.strictObject({ ...base, kind: z.literal('text'), points: z.array(LatLonE8).length(1) }),
 ]);
@@ -657,6 +657,7 @@ The manifest is written in CPF-1 and holds no time, so it is byte-stable like th
 | `export.banner` | `{ text: UserText(80), placement: 'top' \| 'top-and-bottom' }` | empty text, `top-and-bottom` |
 | `map.symbolSizePx` | 32, 40 or 48 (CSS pixels) | 40 |
 | `map.declutter` | `{ mode: 'auto' \| 'fixed', level: DisplayLevel, labels: 'auto' \| 'on' \| 'off' }` | `auto`, `entity`, `auto` |
+| `keys.singleLetters` | boolean; off: single letters do nothing, and `Ctrl`, `Alt` and named keys still work (shared decisions 6.3) | on |
 
 `shared/config/banner.ts` exports the pure function `resolveBanner(setting, facts, locale)`, which later products call (print at M6, report and clip at M12, charts at M13). Empty text resolves to the built-in message `banner.default`. When the scenario is flagged fictional or holds any placeholder value, the fixed line `banner.placeholder` is added and cannot be switched off. M3 shows the resolved banner in the settings preview and the status bar only; no M3 export is a rendered product.
 

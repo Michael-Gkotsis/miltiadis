@@ -18,7 +18,7 @@ ADR-0044 put a screen "New pack from files" in the application at M2, with a GDA
 Chosen option: "GDAL inside the application", because packs can then be made right after installing, on an offline computer, with one tested version for everyone.
 
 - GDAL ships as programs that main starts, beside the ASAR archive, from M2 (M02-T26 and T27). M2 begins with a check of its size, licences and security. If anything looks wrong, the owner decides again.
-- The owner's order if it cannot ship (message of 24 December 2026): another built-in way with a similar or better result, and only then a tool installed separately. In every case "New pack from files" is built and takes the same input formats.
+- The owner's order if it cannot ship (message of 24 December 2026): another built-in way with a similar or better result, and only then a tool installed separately. In every case "New pack from files" is built, so that maps can still be imported from the planner's files.
 - This replaces "GDAL is not bundled; the user installs it" in ADR-0044 and "GDAL is never shipped with the application" in ADR-0054. The rest of both stands: our own builds keep the set of `ci/gdal.lock`, and the command line still accepts a planner's GDAL.
 - A zipped pack is opened directly at M2 (M02-T28): it is unpacked once into a library folder, checked and opened. ADR-0045 stands, since a pack is still read as a folder.
 - Neighbouring packs shown together as one map are designed and costed in M2 (M02-T29) and shown to the owner. Nothing of it is built before the owner decides.

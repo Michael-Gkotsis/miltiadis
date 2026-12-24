@@ -62,7 +62,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - *The chosen coordinate system* (WGS 84, ED50 or Greek Grid; ADR-0053) *is used everywhere a position is read, typed or printed*, in every later milestone, and is named beside it. Files and digests keep WGS 84.
 17. **Detail follows the screen** (24 December 2026, the owner's message: "Increase the detail and focus on what is visible and a bit outside"; "we want that to be perfect and not regress the user's experience and to free up resources dynamically").
    - The map is in full detail on the screen and in a margin around it. Elsewhere it is coarser or not loaded, and its memory is given back.
-   - One memory limit holds for the map of all open packs together: the 0.4 GB for MapLibre in the 8 GB table (M1 plan 5.4).
+   - One memory limit holds for the map of all open packs together: the 0.4 GB that the 8 GB table of 3.5 gives to MapLibre (M1 plan 5.4 divides it).
    - The planner must not notice it: no blank or blurred ground while the map is moved at a normal pace, held by a measurement.
    - **Nothing that is computed depends on the screen.** Sight lines, viewsheds, routes, products and runs read full-accuracy terrain wherever the map stands (`TER-LEVEL-V1`).
    - Built for one pack at M2 (M02-T30); a requirement on every way to show neighbouring packs (M02-T29).

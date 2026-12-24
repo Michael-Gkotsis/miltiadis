@@ -48,10 +48,11 @@ Checked the same day at 8cfc12e, by an independent reviewer as well: lines along
 | Print needs the italic face, label sizes in points and the words "along the map's roads" | M6 | T17 |
 | Single letters work wherever the focus is, with no switch | all | Shared decisions 6.3, M3 T19 |
 
-What M1 itself has to change before it merges was sent to its thread.
+M1 changed what it had to before it merged (ff2893e): a leg without a road no longer claims one, and a 90 km line is matched in half a second without holding the interface.
 
 ## Open, for the start of M2
 
 - Which GDAL build ships: GEOS (LGPL) and the size (M02-T27).
 - Whether the application converts elevation files in another projection itself (M2 Q8).
 - The test allowances (M2 Q9).
+- Three accepted records read differently now and are edited only with the owner's word: ADR-0044 and ADR-0054 say that GDAL is not shipped (ADR-0057 replaces that), and ADR-0058 says that a line has the same way at every zoom, while the first look takes its reach from the zoom.
