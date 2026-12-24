@@ -150,6 +150,8 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
     await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
     await pressAt(alpha);
+    // The key must not overtake the tap on a busy machine: it would take the point before.
+    await expect.poll(metres).toBeGreaterThan(1400);
     await page.keyboard.press('Control+KeyZ');
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(chip.getByRole('button', { name: 'Add leg' })).toBeVisible();

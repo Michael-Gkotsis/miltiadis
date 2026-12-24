@@ -68,7 +68,15 @@ function runStryker(root: string, run: MutationRun): MutationReport {
       plugins: ['@stryker-mutator/vitest-runner'],
       vitest: { configFile: run.vitestConfig, dir: run.testFolder },
       mutate: run.mutate,
-      ignorePatterns: ['/.git', '/target', '/vendor', '/docs', '/packages/app/out'],
+      // A test of `domain` reads the format page; without it a run under CI fails.
+      ignorePatterns: [
+        '/.git',
+        '/target',
+        '/vendor',
+        '/docs/*',
+        '!/docs/formats',
+        '/packages/app/out',
+      ],
       reporters: ['json'],
       jsonReporter: { fileName: report },
       tempDirName: 'target/stryker',
