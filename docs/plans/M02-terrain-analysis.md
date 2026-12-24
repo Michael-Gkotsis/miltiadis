@@ -41,6 +41,8 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 | 14 | Content-addressed layer cache in memory; dirty-tile and sector invalidation; migration `0003_cache` | IMP-07, IMP-08; DB-58 |
 | 15 | The Zstandard decision | IMP-26 |
 | 16 | Memory ledger and overlay rows for terrain | PERF-BLD-05; IMP-18 |
+| 17 | "New pack from files" with the GDAL that ships in the application; opening a zipped pack | Shared decisions 2.13, 2.14; ADR-0057; section 1.6 |
+| 18 | Neighbouring packs as one map: design and cost only, for the owner's decision | Shared decisions 2.14; section 1.6 |
 
 ### 1.3 Out of scope
 
@@ -86,6 +88,56 @@ Nothing in the build plan's M2 section is dropped.
 | M6 | `KernelSet` with `losBatch`, `viewshedR2Sector`, `viewshedR3`; required target height as `int16` centimetres; `cancelEpoch`; in-memory layer cache; `0003_cache` | Provided; the R3 method is `viewshedR3Rows`. Azimuth limits exist on R2 and R3, and `tk_classify_clearance` exists, so M6 adds no kernel. M6's `crates/terrain-core` must read `crates/tk-core` (M0 name) |
 | M7 | Arena factory, layout generator, integer square root, `atan2` to a binary angle, pool and client | Provided. The path is `domain/src/det-math/` (M0 name), not `domain/detmath`. A 4 MiB region is reserved for the sim regions M7 defines; M8 grows it to 32 MiB in layout v5 (M8 section 3.8, the final layout table) |
 | M0 | `terrain/src/kernels/memory-plan.ts`, 384 KiB worker blocks, ABI of the spike | **Replaced** by the generated layout version 2 (2 MiB worker blocks). The header keeps its first 16 bytes, as M0 requires |
+
+### 1.6 Map packs in the app (added 24 December 2026; ADR-0057)
+
+**GDAL inside the application (T27, then T26).** T27 comes first in the milestone. What a first look on 24 December 2026 found in the set that builds our packs (`ci/gdal.lock`, GDAL 3.13.4, Linux):
+
+| Question | Found | For T27 |
+|---|---|---|
+| Size | The six programs that the builder starts need 64 libraries: 162 MB, with 14 MB of data files; about 63 MB compressed. The Linux packages of M1 are 90 MB (`.deb`) and 112 MB (AppImage) | A smaller build with only the drivers the builder uses; a size budget for it and for the installers |
+| Licences | That set holds GPL libraries (`librttopo`, `lzo`) and MPL ones (`freexl`, `libspatialite`), which may not ship. **GDAL's vector tile writer needs GEOS**, which is LGPL and not on the list of shipped licences (`packages/tools/src/licences/allow-list.json`) | A build without the GPL and MPL parts. GEOS is an owner decision: allow it as a separate, replaceable library, or write the vector tiles ourselves |
+| Security | Open: CVE-2026-112048 and -112052 in `libspatialite`, with no fixed release (`docs/security/audit-2026-12-11.md`, addendum M01-T10) | A build without `libspatialite` and without network libraries (curl, OpenSSL, libssh2, Kerberos); the advisories of what is left are read before every release |
+| Windows | Nothing of the builder has been tried on Windows | The same build for Windows x64, tried by the owner |
+
+**If GDAL cannot ship,** the owner's order holds (24 December 2026): first another built-in way with a similar or better result, such as our own code for the steps that need the parts we may not ship; only then a GDAL that the planner installs, as ADR-0044 had it. "New pack from files" (T26) is built in every case; a format that a fallback could not read is shown to the owner at Stop A.
+
+The built-in GDAL is a program that main starts, never a library in our process: programs and data lie beside the ASAR archive (`extraResources`), because the system cannot start a program from inside it. ASAR integrity does not cover them, so main compares their SHA-256 with the build manifest before the first start. The rules of IMPT-72 hold: no shell, a reduced environment, a timeout, no network (the runner of `packages/tools/src/pack/gdal/`). The steps of the builder move to where the application may import them, since `app` may not import `tools`; T27 proposes the place.
+
+**Zipped packs (T28).** ADR-0045 stands: a pack is read as a folder, because its archives are read by ranges. Opening a zip therefore unpacks it once into a library folder of the application, then opens that folder.
+- Main shows the dialog, or takes a file dropped on the window; the renderer names no path.
+- M2 writes the guarded reader `main/storage/zip.ts` that M3 planned; M3 adds the writer and its own limits. A pack may be larger than memory and than 4 GB, so entries are streamed and Zip64 is read.
+- One pack in a zip: the manifest at the root or in one `*.tpack` folder. Names must be those that the manifest and the pack format allow; links, `..`, absolute paths and a compression ratio above 200 to 1 are refused. Limits on size come from the manifest and from the free space of the disk, checked first.
+- Unpacked under a temporary name, checked against the digests of the manifest, then renamed. A pack that is already there (same content hash) is opened, not copied. Progress and cancel are shown.
+- It needs new `packs:*` channels and texts; the mockup of T26 shows this way in too.
+
+**Neighbouring packs as one map (T29).** Design and cost only. "One pack, one frame, one working zone" is assumed throughout, so the answer decides far more than the map:
+
+| Where | What assumes one pack |
+|---|---|
+| M1 | Two mounts at most (`MAX_MOUNTS` in `main/packs/mounts.ts`), one set of map sources, one pack in the pack store and the status bar |
+| M2 | One grid frame in shared memory; sight lines and viewsheds end at its edge; patches and the effective terrain hash belong to one pack |
+| M3, M4 | A scenario names one pack |
+| M5, M6 | Routes, exposure and range cards are computed in the pack frame |
+| M7 to M9, M13 | A run and a batch record one pack hash and positions in millimetres of one frame |
+| M15 | Map sheets lie beside one pack |
+
+T29 compares at least: (a) neighbours drawn as background, with analysis in the open pack only; (b) packs of one zone joined into one new pack with the built-in GDAL, after which nothing else changes; (c) analysis across packs; (d) a less detailed overview map of a large region, on which the packs of the library are outlined and one is opened by choosing it. The owner asked how to open all the packs of the Balkans together (24 December 2026), so each way is also judged by that case: a whole region at once, many packs, several UTM zones. (d) can be joined with any of the others. It states the cost of each in days, memory and changed formats, what happens where two packs overlap or lie in two zones, and brings a mockup.
+
+Every way must also follow "detail follows the screen" (shared decisions 2.17): packs in view and in the margin are open, distant ones are closed, and all of them share one memory limit. Today each pack brings map sources of its own and each source a cache of its own, so memory would grow with the number of packs.
+
+**Detail follows the screen (T30).** What is there and what is missing, read from the code on 24 December 2026:
+
+| Part | State |
+|---|---|
+| Coarser tiles when zoomed out, only tiles in view drawn | MapLibre does it (M1) |
+| Symbols by zoom and echelon | Planned (M3) |
+| Terrain for analysis under a byte cap, oldest given back first | Planned (section 3.6, T06); it follows the analysis, not the screen |
+| Limit on map tiles kept after they leave the screen | **Missing.** M1's plan (5.4) sets cache sizes for each source; the code sets none. MapLibre 6.21 then keeps up to five screens of tiles for each source, so memory grows with the window |
+| Tiles just outside the screen loaded ahead | **Missing, and planned nowhere.** MapLibre asks for a tile when it comes into view and shows a coarser one until it is there |
+| Memory given back while the window is hidden or a pack is left | Not stated anywhere |
+
+T30 sets the limits, loads a margin ahead (first the direction of movement; MapLibre has no setting for it, so T30 compares ways, such as reading the tiles into a small byte cache of our own before they are asked for), and gives memory back. It measures first and keeps only what helps: on a scripted path over the sample pack, frames with blank ground, the time until the ground is sharp, memory, and the frame times of M1, before and after. None may get worse. New budgets are proposed to the owner with the figures of the reference machine.
 
 ---
 
@@ -1272,6 +1324,8 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 | GeoTIFF import | A hostile TIFF; the renderer naming a path | Main owns the dialog and mounts the one file read-only at `app://bundle/~import/<token>/` through M1's `main/import/token-mount.ts`; the token is single-use and unmounted at commit, abort or after 10 minutes. `geotiff` 3.0.5 runs in a terrain worker (no Node access) with limits: 4 GiB file, 65,536 pixels a side, one band, the four codecs of section 4.16. BigTIFF and JPEG are refused with the `gdal_translate` command |
 | Patch store in main | A write outside the pack; a torn file | The renderer sends bytes, never a path. Main writes a temporary file, `fsync`, re-reads the headers and content hash, renames, then updates `patches/index.json` the same way. Patch ids come from main's counter. Channels are Zod-checked with sender checks (STD-SEC-06) |
 | Kernel capture files | Terrain bytes leaving the machine | Written only to `<userData>/diagnostics/kcap/`, at most 20 files and 200 MB; excluded from M0's diagnostics export unless the person ticks "Include kernel captures", beside a sentence saying they contain terrain data |
+| GDAL in the application (T26, T27) | A hostile input file; a swapped program | A separate process per step, by the rules of section 1.6: no shell, reduced environment, no network, timeout; only the drivers the builder needs; programs compared with the build manifest |
+| Zipped packs (T28) | A path outside the folder, a link, a zip bomb, a torn copy | The limits of section 1.6, enforced in main while streaming; unpacked under a temporary name and renamed only when every digest agrees |
 | Shared memory across workers | A worker overwriting another's region | Same-origin workers only (cross-origin isolation, M0); generated layout; per-worker stack canaries checked after each call in checked builds (WASM-13) |
 | The kernel module | A swapped `.wasm` | Loaded from the ASAR (M0); its SHA-256 is compared with the build manifest at load; a mismatch means TypeScript kernels and a diagnostics record |
 
@@ -1279,7 +1333,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 
 **Offline proof.** M0's zero-request test runs while a viewshed, a profile and a patch import run (section 10.5).
 
-**Supply chain.** `geotiff` 3.0.5 is already a run-time dependency of the app since M1 (the import window, M1 section 11); M2 adds it to the terrain worker bundle; its dependency tree and the codecs it pulls in are checked and listed in the licence report [U]. The shipped crates still have zero third-party dependencies: the inflater and CRC are our own. A Zstandard decoder enters only if T09 adopts it, and then it is vendored, licence-checked by `cargo-deny`, and allowed only if it needs no global allocator. No other run-time dependency is added.
+**Supply chain.** `geotiff` 3.0.5 is already a run-time dependency of the app since M1 (the import window, M1 section 11); M2 adds it to the terrain worker bundle; its dependency tree and the codecs it pulls in are checked and listed in the licence report [U]. The shipped crates still have zero third-party dependencies: the inflater and CRC are our own. A Zstandard decoder enters only if T09 adopts it, and then it is vendored, licence-checked by `cargo-deny`, and allowed only if it needs no global allocator. No other run-time dependency is added, except the GDAL of section 1.6 with the libraries it needs (T27), which is checked by `docs/security/supply-chain.md` section 4 and named in the licence report and the third-party notices.
 
 ---
 
@@ -1314,11 +1368,17 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T23 | Benchmarks, budgets, reference-machine run; tuning in the order of section 5.3 if a gate is missed | T15, T21 |
 | T24 | End-to-end suites by mouse and by touch; offline test; axe | T20 to T22 |
 | T25 | Decision records, README and `AGENTS.md` changes, assumption page, demo script, performance report, baseline | All |
-| T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with a GDAL that the user installed; it finds and checks that GDAL, runs it with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository | T03, T16 |
+| T27 | **First task of the milestone:** the GDAL that ships (section 1.6): a small build for Linux and Windows, its size, licences and advisories, where its files lie and how main checks and starts them. If it cannot ship: another built-in way with a similar or better result, compared with it on the sample pack; only then a separately installed GDAL (the owner's order, 24 December 2026). Runs on Linux and on Windows | M1 |
+| **Stop A** | The owner decides on the GDAL that ships, or on what takes its place in the order of T27: GEOS (LGPL), the installer size, anything that looks wrong, and Q8. T26 does not start before | T27 |
+| T29 | Neighbouring packs as one map (owner, 24 December 2026; ADR-0057; section 1.6): design, cost and mockup of the ways to do it, a less detailed overview map of a large region among them | T03 |
+| T30 | Detail follows the screen, for one pack (owner, 24 December 2026; shared decisions 2.17; section 1.6): a limit on map tiles, a margin loaded ahead, memory given back. Proof: the figures of section 1.6 before and after, none worse; the result of an analysis is the same bytes wherever the map stands | T06 |
+| **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
+| T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
+| T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
 
-**Critical path:** T02, T04, T06, T08, T10, T11, T15, T18, T19, T21, T23. **Internal checkpoints** (not owner stops): after T08, both kernel sets attach and pass the self-test on both systems in all three memory classes; if a class cannot be reserved the owner hears at once, because M5, M7 and M8 lease from the same memory. After T12, the R2 timing on the reference machine is read before interface work begins; a miss starts the section 5.3 sequence beside T18. **Owner review stop:** at the end, with the demo of section 14.
+**Critical path:** T02, T04, T06, T08, T10, T11, T15, T18, T19, T21, T23. **Internal checkpoints** (not owner stops): after T08, both kernel sets attach and pass the self-test on both systems in all three memory classes; if a class cannot be reserved the owner hears at once, because M5, M7 and M8 lease from the same memory. After T12, the R2 timing on the reference machine is read before interface work begins; a miss starts the section 5.3 sequence beside T18. **Owner review stops:** Stop A (the GDAL that ships, before T26), Stop B (neighbouring packs) and the end, with the demo of section 14.
 
-**Effort** [E]: 45 to 55 working days for one engineer: the build plan's XL plus 20 to 25 % for the second implementation of each kernel (WASM-42; C14).
+**Effort** [E]: 45 to 55 working days for one engineer: the build plan's XL plus 20 to 25 % for the second implementation of each kernel (WASM-42; C14). T26 to T30 are not in this figure; T27, T29 and T30 state their own cost.
 
 ---
 
@@ -1360,6 +1420,9 @@ Where this table and an earlier section differ, this table wins.
 | `app://bundle/~pack/<id>/…` | `~pack/<mountId>/<file>`, manifest-named flat names only | The allow-list extension of section 11 |
 | Long-press map menu | `widgets/map-canvas/ui/map-context-menu.tsx` on `shared/ui/context-menu`; right click and the context-menu key open it too | M2 adds its two items there |
 | `entities/terrain-pack`, `features/toggle-layers` | Exist (`model/pack-store.ts`, `model/layer-store.ts`); the layers panel defers "Analysis" and "Elevation source" to M2 | Extended as planned; those two panel sections arrive with the slope toggle and the patch list |
+| Tool keys `P`, `L`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
+| Two new menu items | The map menu begins with the actions on a drawing while they apply (`useMeasureMenu`) | M2's items come after them; the tools follow shared decisions 6.3, so the profile panel and the readouts stand at the edge of the map |
+| One feature drags on the map | `MapPointer.setClaim` holds one claimant, and M1's drawings set it | M2's handles need it too: it becomes an ordered list of claimants, as `onWheel` already is |
 | `fixture-tiny` | 4,096 m at 2 m cells, zone 34 forced, committed | Rebuilt with grids, plus a copy with patch `p0001`, through `pnpm golden:update` |
 
 ### 13.4 Open questions for the owner
@@ -1370,6 +1433,9 @@ Where this table and an earlier section differ, this table wins.
 4. **Q4 The marginal factor.** "Within twice the stated vertical error" (PA-9). Fixed, or a user setting saved with each product?
 5. **Q5 Viewshed range.** Default 800 m; the interface allows up to 5 km through range bands. Is a longer maximum needed?
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
+7. **Q7 Keys.** Answered on 24 December 2026: line of sight has `L`, route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
+8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Proposed: the application offers to convert the file itself. Decided at Stop A.
+9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 
 ---
 
@@ -1386,7 +1452,9 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 7. `docs/performance/terrain-M2.md` holds the R2 against R3 agreement report, the `bands-lean-hidden` rate and the Zstandard measurement; the Zstandard decision record is merged.
 8. The self-test fallback and a capture replay have been shown on both systems.
 9. Decision records, format pages, the assumption page, README and `AGENTS.md` changes and `docs/demos/M2-demo.md` are merged; every item of section 13.2 has an answer in the milestone report.
-10. The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q6.
+10. The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q9.
+11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
+12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

@@ -92,7 +92,7 @@
     },
     {
       "id": "M12-T09",
-      "title": "Review page shell, time-slider lanes and flags, `features/scrub-timeline`; scrub and open gates measured",
+      "title": "Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`; scrub and open gates measured",
       "needs": [
         "M12-T07",
         "M12-T08"
@@ -113,7 +113,7 @@
     },
     {
       "id": "M12-T11",
-      "title": "Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations",
+      "title": "Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations (label style and line shapes from `shared`, moved there at M4)",
       "needs": [
         "M12-T07"
       ],

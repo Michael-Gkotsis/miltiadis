@@ -361,7 +361,7 @@ M8's layout (v5 at M9, v6 from M10; M8 3.8, the final layout table) unchanged; M
   runs/<runId>/session.jsonl          M9: transport and view changes; advisory, under no digest
 ```
 
-An unsaved or built-in scenario cannot start a run: the page asks the planner to save first. Runs compile from the saved bundle bytes, so the manifest's `scenario.contentHash` names exactly what was simulated; unsaved edits block the start with "Save to run the current version". The catalogue links runs to the scenario by `inputs.scenario.uid`, not by folder name.
+An unsaved or built-in scenario cannot start a run: the page asks the planner to save first. Runs compile from the saved bundle bytes, so the manifest's `scenario.contentHash` names exactly what was simulated; unsaved edits block the start with "Save to run the current version" (an unsaved map drawing does not: it is outside the content hash, M3 section 3.2). The catalogue links runs to the scenario by `inputs.scenario.uid`, not by folder name.
 
 **Run id** (M8 3.1, `RUNID-V1`, folded into M8 from this plan's former "run id v2"): app runs take its random form, `runId = hex(manifestDigest)[0..16] ‖ hex(r)` with r from `crypto.getRandomValues`; the rule covers `origin` `app` and `branch` and CLI runs given `--commands`. The run id is in no digest.
 
@@ -770,10 +770,10 @@ Tier 1, run state: shared memory, never in React. Tier 2, readouts: frame bus th
 | Order menu | Right-click a unit, or the context-menu key on the focused unit | Long-press 500 ms (M1 recognizer) |
 | Move to destination | Click the map; Escape cancels | Tap; a 44 px confirm button |
 | Switch view | Selector buttons; Alt+1 to Alt+4 | Tap |
-| Speed | Selector; `+` and `−` | Tap |
-| Next turn, run to | Button; Enter in turn mode; drag the slider thumb forward | Tap; drag forward |
+| Speed | Selector; `,` slower and `.` faster (`+` and `−` zoom the map; `docs/design/keys.md`) | Tap |
+| Next turn, run to | Button; Enter in turn mode, when nothing is being drawn; drag the slider thumb forward | Tap; drag forward |
 | Select | Click a symbol | Tap |
-| Inspector | Arrow keys, Home and End, F toggles follow | Swipe scroll; follow toggle |
+| Inspector | Arrow keys, Home and End, `W` toggles follow (`F` shows the whole map) | Swipe scroll; follow toggle |
 
 Nothing is hover-only. A drag on the map never issues an order.
 

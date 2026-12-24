@@ -142,7 +142,7 @@
     },
     {
       "id": "M06-T12",
-      "title": "Product model, generator interface and pipeline, registry, input hashes, staleness",
+      "title": "Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness",
       "needs": [
         "M06-RS1"
       ],
@@ -193,7 +193,7 @@
     },
     {
       "id": "M06-T17",
-      "title": "Print: `PNode`, `toHtmlString`, print style sheet and fonts, print service and root; spike S-M6-1; PDF-1, PDF-2",
+      "title": "Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words \"along the map's roads\"), print service and root; spike S-M6-1; PDF-1, PDF-2",
       "needs": [
         "M06-T16"
       ],
@@ -349,6 +349,12 @@
     {
       "id": "M06-X09",
       "text": "Owner review at RS1 and RS2.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M06-X10",
+      "text": "A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.",
       "passes": false,
       "evidence": []
     }

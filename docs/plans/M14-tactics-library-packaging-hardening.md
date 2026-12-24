@@ -462,7 +462,7 @@ Both reports hold sizes, times, counts and hardware names only (STD-LOG-02). `ce
 ```ts
 export default {
   appId: OWNER.appId, productName: OWNER.productName,            // M0 open question 1
-  asar: true, asarUnpack: [],                                    // nothing unpacked: kernels.wasm stays inside (WASM-53)
+  asar: true, asarUnpack: [],                                    // nothing unpacked: kernels.wasm stays inside (WASM-53); GDAL lies beside it in extraResources (M02-T27)
   electronFuses: RELEASE_FUSES,                                  // STD-SEC-10; e2e flavour flips nodeCliInspect only
   publish: null,                                                 // no update feed (STD-SEC-04)
   npmRebuild: false, nodeGypRebuild: false, buildDependenciesFromSource: false,   // no native module ships (DB-56)
@@ -471,7 +471,7 @@ export default {
   win:   { target: [{ target: 'nsis', arch: ['x64'] }], signtoolOptions: { sign: 'tools/release/sign-windows.js' } },
   nsis:  { oneClick: false, perMachine: false, allowElevation: true, allowToChangeInstallationDirectory: true,
            deleteAppDataOnUninstall: false },                    // the user's library and catalogue survive an uninstall
-  linux: { target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }], category: 'Utility' },
+  linux: { target: [{ target: 'AppImage', arch: ['x64'] }], category: 'Utility' },   // the deb is ours, by dpkg-deb (ADR-0055)
   afterPack: 'tools/release/after-pack.js',                      // fuse read-back; @electron/fuses fallback (M0 S-17)
 };
 ```
@@ -653,9 +653,9 @@ The list of budgets is read from `budgets.json`, never hard-coded; section 5.2 l
 
 ### 4.12 Installer checks and the clean offline install (`tools/release`)
 
-`check-installer.ts` runs on the unpacked output and again on the installed tree inside the clean VM: fuse read-back (M0 `release:check-fuses`); `kernels.wasm` inside `app.asar` with the SHA-256 of the build manifest; no `app.asar.unpacked`; zero `.node` files (DB-58); no updater package in the archive and no `app-update.yml` in resources; `THIRD-PARTY-NOTICES.txt` present; the file list matches `release/allow-list.json`; installer sizes against their budgets; on Windows the Authenticode signature is valid and time-stamped; on Linux the deb's files are owned by root under `/opt/<Product>` and `chrome-sandbox` has the mode the Electron sandbox requires [U].
+`check-installer.ts` runs on the unpacked output and again on the installed tree inside the clean VM: fuse read-back (M0 `release:check-fuses`); `kernels.wasm` inside `app.asar` with the SHA-256 of the build manifest; no `app.asar.unpacked`; zero `.node` files (DB-58); no updater package in the archive and no `app-update.yml` in resources; `THIRD-PARTY-NOTICES.txt` present; the file list matches `release/allow-list.json`, the GDAL programs, libraries and data of M2 included, each with the SHA-256 of the build manifest (ADR-0057); installer sizes against their budgets; on Windows the Authenticode signature is valid and time-stamped; on Linux the deb's files are owned by root under `/opt/<Product>` and `chrome-sandbox` has the mode the Electron sandbox requires [U].
 
-`clean-install/run.ts` drives one snapshot VM per system, each with **no network adapter** (Windows 10 22H2 x64, Windows 11 x64 and Ubuntu 22.04 LTS x64: the supported floor set at Gate 0, shared decisions 2.9). Per artefact: revert the snapshot; attach the artefacts as a read-only disk image; install silently (NSIS `/S`; `apt-get install --no-download ./<deb>`; AppImage copied and marked executable); start; wait for `READY`; read the diagnostics file and assert `kernel.selftest` passed, `storage.migrated` reached 9, zero `net.blocked` and zero `csp.violation`; check the installed tree; uninstall and confirm the user's data folder remains. An **upgrade** case installs the M13 thin installer, creates a scenario, upgrades to M14, and asserts a backup was written before `0009` ran and the scenario still opens.
+`clean-install/run.ts` drives one snapshot VM per system, each with **no network adapter** (Windows 10 22H2 x64, Windows 11 x64 and Ubuntu 22.04 LTS x64: the supported floor set at Gate 0, shared decisions 2.9). Per artefact: revert the snapshot; attach the artefacts as a read-only disk image; install silently (NSIS `/S`; `apt-get install --no-download ./<deb>`; AppImage copied and marked executable); start; wait for `READY`; read the diagnostics file and assert `kernel.selftest` passed, `storage.migrated` reached 9, zero `net.blocked` and zero `csp.violation`; check the installed tree; make a small pack from files with the built-in GDAL and open a zipped pack; uninstall and confirm the user's data folder remains. An **upgrade** case installs the M13 thin installer, creates a scenario, upgrades to M14, and asserts a backup was written before `0009` ran and the scenario still opens.
 
 ---
 
@@ -677,7 +677,7 @@ Fixture **F-tactic-60**: a fictional tactic recorded on `T-synth-20k` (M2) from 
 | `app.frame.capturing` | F-1000-typical rehearsal at 1x, live capture `map` 720p30, 120 s | p95 16.7 ms | ref-machine | [E] M7's 9 ms frame plus 1 to 2 ms compositing; encoding runs on Chromium's media threads |
 | `capture.chunks.dropped` | Same run | 0 | counter, eq | Every second's chunk reaches the file |
 | `app.cold-start.first-after-install` | First launch after a clean install | recorded | ref-machine | Code cache is empty on the first launch (PERF-BLD-02) |
-| `release.installer.bytes.win`, `.appimage`, `.deb` | Artefact size | first green build + 10 % | counter, max | [E] Electron is 124 to 159 MB zipped [F, R4]; our code and data about 25 MB |
+| `release.installer.bytes.win`, `.appimage`, `.deb` | Artefact size | first green build + 10 % | counter, max | [E] Electron is 124 to 159 MB zipped [F, R4]; our code and data about 25 MB; the GDAL of M2 comes on top, with the size that M02-T27 records |
 | `i18n.missing-keys`, `i18n.clipped-elements`, `i18n.untranslated-visible` | K1 to K9; the pseudo run | 0 | counter, eq | STD-TEST-16 |
 | `soak.rss-slope`, `soak.js-slope`, `soak.handles-slope` | Section 4.11 | 5 MB/h, 3 MB/h, 50/h | ref-machine | PERF-BLD-08 [E] |
 
@@ -898,9 +898,9 @@ Names are sentences (STD-TEST-03); no retries except one for end-to-end in CI (S
 | Installer and update | No updater, `publish: null`, no `app-update.yml`; signing key on a hardware token in a manual release job, never in pull-request CI (STD-SEC-11) | `check-installer`; CI secrets audit |
 | Supply chain | SBOM cross-checked against the archive; licence report; offline build | `sbom.ts` checks; M0 jobs |
 
-**Security review** (`docs/security/review-M14.md`): every STD-SEC rule with its test; OWASP ASVS 5.0 chapters that apply (STD-DEP-07; requirement numbers read from the standard when cited); the IPC surface and bridge API report diff since M0; every file parser and its limits (packs, scenarios, CSV, GeoJSON, KML, GPX, XLIFF, doctrine packs, tactics, media); fuses per artefact; permissions; diagnostics content; Linux statement on ASAR integrity; open findings with owner decisions. The review is signed by the owner before release.
+**Security review** (`docs/security/review-M14.md`): every STD-SEC rule with its test; OWASP ASVS 5.0 chapters that apply (STD-DEP-07; requirement numbers read from the standard when cited); the IPC surface and bridge API report diff since M0; every file parser and its limits (packs, zipped packs, the inputs that the built-in GDAL reads, with the advisories of its libraries, scenarios, CSV, GeoJSON, KML, GPX, XLIFF, doctrine packs, tactics, media); fuses per artefact; permissions; diagnostics content; Linux statement on ASAR integrity; open findings with owner decisions. The review is signed by the owner before release.
 
-**Cross-reference: map import (M1 Addition A1, M4 part 2, shared decisions 3.10).** The review adds the map-sheet parsers (pdf.js, image and TIFF decoding, the SVG subset, MBTiles) and the sandboxed import window with its session blocking and watchdog, and the external LibreOffice or Inkscape run (IMPT-72), including the minimum LibreOffice version then current. Installer: pdfjs-dist adds about 4.5 MB; no converter is bundled, which `check-installer` asserts (no `soffice`, `inkscape`, GDAL or libcdr file in the archive). The clean-install case imports the fixture PDF sheet on a machine without LibreOffice. The documentation set gains `docs/user/import-map-sheets.md`, the export guide for CorelDRAW and LibreOffice Draw, in English and Greek.
+**Cross-reference: map import (M1 Addition A1, M4 part 2, shared decisions 3.10).** The review adds the map-sheet parsers (pdf.js, image and TIFF decoding, the SVG subset, MBTiles) and the sandboxed import window with its session blocking and watchdog, and the external LibreOffice or Inkscape run (IMPT-72), including the minimum LibreOffice version then current. Installer: pdfjs-dist adds about 4.5 MB; no converter is bundled, which `check-installer` asserts (no `soffice`, `inkscape` or libcdr file in the archive or beside it; GDAL ships since M2, ADR-0057). The clean-install case imports the fixture PDF sheet on a machine without LibreOffice. The documentation set gains `docs/user/import-map-sheets.md`, the export guide for CorelDRAW and LibreOffice Draw, in English and Greek.
 
 ---
 

@@ -77,6 +77,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Build our packs with a GDAL pinned by a lock file, and accept any GDAL 3.8 or newer from a planner](decisions/0054-gdal-for-builds-and-planners.md): The plan pinned GDAL as a container image.
 - [Give Linux a Debian package beside the AppImage, built with dpkg-deb](decisions/0055-debian-package.md): The owner asked for a .deb for Linux too.
 - [Build the slider and the tooltip on the browser's own controls, not on React Aria Components](decisions/0056-browser-slider-and-tooltip.md): Every base component is built on React Aria Components.
+- [Ship GDAL inside the application, open zipped packs directly, and design neighbouring packs as one map](decisions/0057-map-packs-in-the-application.md): ADR-0044 put a screen "New pack from files" in the application at M2, with a GDAL that each planner installs.
 - [Take the way of a line along roads from the basemap tiles of the open pack](decisions/0058-lines-along-the-roads-of-the-pack.md): The owner wants a drawn distance to follow the streets and paths of the map exactly, for a whole line of many legs, as a choice for each line.
 
 ## Decision sources
@@ -173,6 +174,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Part L: M10 to M14 and whole-product completeness](reviews/2026-12-10-foundation/part-L-m10-m14-and-product.md): Reviewer slice: adjudication machinery (software only), opposing force, replay and review, batch analytics, tactics library, packaging and hardening, R7, 04-sources.md, and...
 - [Foundation review, part S: mobility, planning workflow, rehearsal, simulation core (M5 to M9)](reviews/2026-12-10-foundation/part-S-m5-m9.md): Reviewed 10 December 2026.
 - [Part U: design system, mockups and their fit to the plans](reviews/2026-12-10-foundation/part-U-design-and-ui.md): Scope: docs/design/, heading 8 of M00 to M14, docs/build-plan/01-milestones.md.
+- [What M1 as it was built means for the later milestones](reviews/2026-12-24-m1-effects-on-later-plans.md): Checked on 24 December 2026, at the owner's request, on milestone/m1 at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2...
 - [M1: the unverified items of the plan, answered](reviews/2026-12-24-m1-unverified-items.md): For the milestone report (M1 plan 13.2 and exit item M01-X09).
 
 ## Security

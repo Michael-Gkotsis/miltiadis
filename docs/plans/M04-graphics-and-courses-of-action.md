@@ -48,7 +48,7 @@ Enemy COA templates and cards (M11); batch figures and the wargame pair matrix (
 | 9 | Mock-ups show matrix "Print" and a wargame matrix | Absent at M4: printing is M6, results are M13 | Build plan scope |
 | 10 | "Several courses of action side by side" | Duplicating copies with new ids; no inheritance. Sharing where safe: common graphics exist once, Immer shares subtrees, the render cache shares results (ADR-0044) | An inherited COA would change silently when its parent is edited |
 | 11 | "Triggers are structured data" | Adds a three-valued reference evaluator, used by tests at M4 | One meaning for M7, M9 and M11 (STD-PAT-12) |
-| 12 | Golden session "replays to identical files" | An end-to-end session by keyboard and MGRS entry must also save the golden bytes | Typed grid references, unlike pointer positions, do not depend on window size |
+| 12 | Golden session "replays to identical files" | An end-to-end session by keyboard and typed grid references (system fixed to WGS 84) must also save the golden bytes | Typed grid references, unlike pointer positions, do not depend on window size |
 
 No build-plan item is dropped.
 
@@ -138,7 +138,7 @@ packages/app/src/
     widgets/coa-cards/               ui/ model/thumbnail.ts
     widgets/plan-timeline/           phase bands and DP markers (static)
     features/draw-graphic/           model/tool-machine.ts  model/drag-session.ts  ui/palette.tsx  ui/hint-bar.tsx
-    features/edit-graphic/           properties, vertex list with MGRS entry, scope, delete
+    features/edit-graphic/           properties, vertex list with typed positions, scope, delete
     features/edit-phases/            add, rename, reorder, times
     features/edit-task/              cell editor, move task, link graphics
     features/edit-decision-point/    trigger editor, branch link, PIR list
@@ -203,7 +203,7 @@ All M3 entries stay. The scenario document version (the `schemaVersion` of `scen
 | `plan/graphics.json` | content | Every graphic, sorted by id, common and COA-specific |
 | `plan/coa-<id>.json` | content | One COA: its record, phases, matrix rows, tasks, decision points and branches, each list sorted by id; order lives in the COA record |
 
-`<id>` is the decimal COA id. The manifest limit holds [A: 6 fixed + 2 plan + 16 COAs + 2 x 256 capability files = 536 of 600]. Editing one COA rewrites one COA file, the manifest and `meta.json` (M3 save rule).
+`<id>` is the decimal COA id. The manifest limit holds [A: 6 fixed + `drawings.json` + 2 plan + 16 COAs + 2 x 256 capability files = 537 of 600]. Editing one COA rewrites one COA file, the manifest and `meta.json` (M3 save rule).
 
 ### 3.3 Plan schemas (Zod sketches)
 
@@ -829,7 +829,7 @@ No channel takes a path. The exchange worker protocol is `{ kind: 'parse'; forma
 
 ### 8.2 Components and stores
 
-`GraphicPalette` and `HintBar` (`features/draw-graphic`); `GraphicLayer` (`widgets/map-canvas/graphic-layer`, owns the two overlays and the render client); `GraphicProperties` and `VertexList` with MGRS text per vertex (`features/edit-graphic`); `PhaseList` (`features/edit-phases`, times typed as H+hh:mm or clock time); `SyncMatrix` (`widgets/synchronisation-matrix`: TanStack Virtual in two dimensions, 88-pixel rows of two 44-pixel lines, 160-pixel columns, sticky headers through `rangeExtractor`, cells placed by `transform`); `CellEditor` (`features/edit-task`: verb, text, window, linked graphics picked on the map or from a list, branch, "Move to…"); `TriggerEditor` (`features/edit-decision-point`: one row per condition with pickers, `all` or `any` groups to depth 4, each condition shown as a sentence); `CoaCard` and `CompareView`; `ImportPreview` and `ExportDialog`.
+`GraphicPalette` and `HintBar` (`features/draw-graphic`); `GraphicLayer` (`widgets/map-canvas/graphic-layer`, owns the two overlays and the render client); `GraphicProperties` and `VertexList` with the position of each vertex in the chosen system (`features/edit-graphic`); `PhaseList` (`features/edit-phases`, times typed as H+hh:mm or clock time); `SyncMatrix` (`widgets/synchronisation-matrix`: TanStack Virtual in two dimensions, 88-pixel rows of two 44-pixel lines, 160-pixel columns, sticky headers through `rangeExtractor`, cells placed by `transform`); `CellEditor` (`features/edit-task`: verb, text, window, linked graphics picked on the map or from a list, branch, "Move to…"); `TriggerEditor` (`features/edit-decision-point`: one row per condition with pickers, `all` or `any` groups to depth 4, each condition shown as a sentence); `CoaCard` and `CompareView`; `ImportPreview` and `ExportDialog`.
 
 Only M3's scenario store is undoable. `matrix-ui-store` (active cell, branch filter) and selection are view state. The draw session (tool state, preview geometry, snap result) is a plain module-level object read by the frame handler, never a React store, so pointer moves cause no commit (PERF-UI-01).
 
@@ -837,7 +837,7 @@ Only M3's scenario store is undoable. `matrix-ui-store` (active cell, branch fil
 
 | Action | Mouse and keyboard | Touch | Without dragging (STD-A11Y-03) |
 |---|---|---|---|
-| Draw | Click points; double-click or Enter finishes; Backspace removes the last; Esc cancels | Tap points; "Finish" or double tap; long-press for Finish, Undo point, Cancel | "Add point by grid reference" (MGRS, Enter) |
+| Draw | Click points; double-click or Enter finishes; Backspace removes the last; Esc cancels | Tap points; "Finish" or double tap; long-press for Finish, Undo point, Cancel | "Add point by grid reference" (in the chosen system, Enter) |
 | Move a vertex | Drag its handle | Drag its 44-pixel handle (14-pixel visible dot) | Edit its grid reference; arrows nudge 1 m, Shift 10 m |
 | Insert or delete a vertex | Drag a midpoint handle; Delete | Drag a midpoint handle; long-press, "Delete vertex" | Vertex list buttons |
 | Move a graphic | Drag its body | Long-press, then drag | "Move by…" in metres |
@@ -1010,7 +1010,7 @@ function segmentsMeet(ax: number, ay: number, bx: number, by: number,
 ### 10.3 Golden, end-to-end, spikes and benchmarks
 
 - **Golden.** `m4-plan-session.jsonl` on F-platoon (fixed uid): two COAs, 24 graphics placed by grid reference, vertex moves, four phases, 27 tasks, two decision points, a branch, a duplicate, an import of `sample.geojson`, a delete and its undo. `pnpm tools scenario replay` yields the committed bundle byte for byte on Node 24, Node 26 and the Electron renderer; its three exports equal their goldens.
-- **End-to-end, each by mouse and by touch** (two Playwright projects). E-1 draw a phase line and an objective, drag a vertex, fill a three-phase matrix (build plan). E-2 the golden session by keyboard and MGRS entry, saved: bytes equal the golden. E-3 create a DP with the mock-up trigger and a branch; filter the matrix by the branch. E-4 duplicate a COA, change it, open the COA page: two cards with different graphics. E-5 import the Google Earth KMZ, map one feature to a checkpoint, undo the import in one step. E-6 export all three formats; the files equal the goldens. E-7 every E-1 action without dragging (typed and menu paths). E-8 switch to Greek: palette, matrix, trigger sentences, labels on the map. E-9 the zero-request test with the symbology and exchange workers running. E-10 F-company and F-plan load together and render.
+- **End-to-end, each by mouse and by touch** (two Playwright projects). E-1 draw a phase line and an objective, drag a vertex, fill a three-phase matrix (build plan). E-2 the golden session by keyboard and typed references in WGS 84, saved: bytes equal the golden. E-3 create a DP with the mock-up trigger and a branch; filter the matrix by the branch. E-4 duplicate a COA, change it, open the COA page: two cards with different graphics. E-5 import the Google Earth KMZ, map one feature to a checkpoint, undo the import in one step. E-6 export all three formats; the files equal the goldens. E-7 every E-1 action without dragging (typed and menu paths). E-8 switch to Greek: palette, matrix, trigger sentences, labels on the map. E-9 the zero-request test with the symbology and exchange workers running. E-10 F-company and F-plan load together and render.
 - **Coverage spec** (`pnpm coverage:2525e`): CI fails if the committed CSV or generated catalogue differs from a fresh run. **Coverage and mutation:** coverage per `test-strategy.md` C3 (replaces the STD-TEST-09 floors: changed lines covered, safety floor of 80 % lines on `domain`); Stryker on `graphic/validity`, `exchange/coords`, `exchange/xml` (STD-TEST-08). **Benchmarks:** sections 5.1 and 5.4.
 
 | Spike (first tasks) | Pass criterion | Fallback |
@@ -1050,7 +1050,7 @@ One branch `milestone/m4`, one pull request, one owner review at the end (build 
 | T09 | `shared/graphic-render`: key, band, cache, scheduler, client; adapter `updateData`, `addImage`; graphic layer with its 12 layers | T08, T05 | MM-5, counters |
 | T10 | Spatial index (flatbush admitted with its note), picking, rubber band | T09 | `m4.pick-us` |
 | T11 | Drawing machine, draw session, frame handler, live overlay handles, edit source. **Checkpoint B:** both build-plan gates measured | T09, T10, T06 | DM-1, `m4.vertex-drag.frame-ms`, `m4.rerender-200-ms` |
-| T12 | Graphic properties, vertex list with MGRS entry, graphics list | T11 | E-1, E-7 |
+| T12 | Graphic properties, vertex list with positions in the chosen coordinate system, graphics list, "Turn into graphic" for a saved drawing (question 7) | T11 | E-1, E-7 |
 | T13 | Phases list, plan timeline strip | T06 | |
 | T14 | Synchronisation matrix and cell editor | T07 | E-1 matrix part, `m4.matrix.*` |
 | T15 | Decision point and trigger editor, branches, branch filter | T07, T14 | E-3 |
@@ -1103,6 +1103,18 @@ The mil-sym-ts-web multipoint entry point, its output format, its point limits a
 4. **Task verbs.** The 22 verbs of section 3.3 come from common usage, not the owner's doctrine. Default: provisional until the glossary arrives.
 5. **Exports.** Is the banner text in exported data files acceptable, and is the `rendered` mode needed beyond the QGIS demo? Default: both on.
 6. **GPX times.** Keep recorded times of imported tracks (for the later comparison of real movements with route estimates in the accuracy file)? Default: kept.
+7. **M1's drawings and coordinate setting.** Answered on 24 December 2026 (cards; shared decisions 2.16). A drawing saved by M3 can be turned into a tactical graphic: "Turn into graphic" in its menu and in the list, for a distance (line graphics) and an area (area graphics); the planner chooses the type and the side, one undo brings the drawing back (the command holds both the graphic and the drawing), and rings and texts stay drawings. It goes with T12. The vertex list and "Add point by grid reference" use the chosen system and name it.
+
+### 13.4 From M1 as it was built (24 December 2026; T00 folds these in)
+
+- Drawing and editing follow shared decisions 6.3. M1 has the same steps in `features/measure` (`model/tool-machine.ts`, `lib/shape.ts`, `lib/under-pointer.ts`); T00 decides what moves to `shared` so that they are not written twice, because a feature may not import another.
+- The rail holds six M1 tools (Select, Distance, Bearing, Area, Range rings, Text), not the one "Measure" of section 8.1. The hint bar stands at an edge of the map.
+- The code for lines along roads (`features/measure/lib/roads`, ADR-0058), for curves (`lib/course.ts`) and the label style live in M1's feature. Snapping here and the annotations of M12 want them, so T00 moves them to `shared` with their tests.
+- "Turn into graphic" takes the course that is shown, thinned to the point limit of the graphic, and says how many points it made; the drawing itself is untouched until then.
+- M1's Text tool and its coloured areas do nearly what the three annotation types do. T00 says in the interface which is which.
+- The course-of-action thumbnails (section 4) also hide the groups `measure` and `range-rings`.
+- Keys: "Draw graphic" is `G` (proposed; this plan named none). `Shift` and drag selects several, so the map library's box zoom on the same press is switched off here. `Ctrl` holds fixed angles while drawing (M1) and adds to the selection with Select; `Alt` suspends snapping. All keys: `docs/design/keys.md`.
+- M1's five colours include blue and red, which on a symbol mean friendly and hostile. Whatever turns a drawing into a graphic takes the side from the planner, never from the colour.
 
 ## 14. Exit checklist
 

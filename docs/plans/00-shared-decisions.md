@@ -49,7 +49,23 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 
 12. **No hosted CI** (23 December 2026; the owner, in the project thread: "remove the CI from github totally, we will produce here the installers and the portables"). Every check and build runs in the agent's session: `pnpm check` for each task, `pnpm check:full` before each merge, and the owner tries the Windows build at each milestone (ADR-0043). This takes precedence over M0 plan section 11.6, over items 9 and 10 and section 6.1 above where they speak of CI, runners or workflows, and over every "CI" in the plans.
 
-13. **M1 scope** (23 December 2026, owner's cards; ADR-0044). Map sheet import part 1 (section 3.10) is a milestone of its own, M15, built between M2 and M3. A screen in the app builds terrain packs from the planner's own files, at M2, with a GDAL that the user installs. A coordinate reference setting (WGS 84, ED50, Greek Grid TM87) is part of M1.
+13. **M1 scope** (23 December 2026, owner's cards; ADR-0044). Map sheet import part 1 (section 3.10) is a milestone of its own, M15, built between M2 and M3. A screen in the app builds terrain packs from the planner's own files, at M2 (item 14 replaces the user-installed GDAL of that day). A coordinate reference setting (WGS 84, ED50, Greek Grid TM87) is part of M1.
+
+14. **Map packs in the app** (24 December 2026, the owner's card "Build the mapping toolkit into the app?" and message; ADR-0057).
+   - *GDAL ships inside the application.* "New pack from files" (M02-T26) uses it and nobody installs anything. M2 begins with a check of its size, licences and security (M02-T27); if anything looks wrong, the owner decides again. The owner's order, given the same day: GDAL built in; if that is not possible, another built-in tool with a similar or better result; only then a tool installed separately. In every case the application builds packs from the planner's own files. This takes precedence over every "GDAL is not bundled" and "the user installs GDAL" in the plans and in ADR-0044 and ADR-0054. LibreOffice, Inkscape and libcdr stay outside.
+   - *A zipped pack is opened directly* at M2 (M02-T28): chosen or dropped on the window, with no unzipping by hand.
+   - *Neighbouring packs shown together as one map.* The design and its cost are worked out in M2's planning (M02-T29) and shown to the owner; nothing of it is built before the owner decides.
+15. **How map tools behave** (24 December 2026, the owner's requests while trying the M1 build; built in M1). They hold for every later tool that draws on the map (M2, M4, M5, M6, M12): section 6.3.
+16. **What M1 means for the later milestones** (24 December 2026, the owner's three cards; findings in `docs/reviews/2026-12-24-m1-effects-on-later-plans.md`).
+   - *Map drawings are saved with the scenario from M3* (distances, bearings, areas, range rings and texts, with their labels and colours): `drawings.json` of bundle v1. In M4 the planner can turn one into a tactical graphic. Until M3 they end with the session.
+   - *Keys.* The later tools take the letters their plans gave them: line of sight `L` (M2), route `R` (M5), bookmark `B` (M12). M1 gives them up before it closes: add leg is `E`, range rings `C`, bearing `N` (the owner, the same day: no key may conflict with a later milestone). All keys: `docs/design/keys.md`.
+   - *The chosen coordinate system* (WGS 84, ED50 or Greek Grid; ADR-0053) *is used everywhere a position is read, typed or printed*, in every later milestone, and is named beside it. Files and digests keep WGS 84.
+17. **Detail follows the screen** (24 December 2026, the owner's message: "Increase the detail and focus on what is visible and a bit outside"; "we want that to be perfect and not regress the user's experience and to free up resources dynamically").
+   - The map is in full detail on the screen and in a margin around it. Elsewhere it is coarser or not loaded, and its memory is given back.
+   - One memory limit holds for the map of all open packs together: the 0.4 GB that the 8 GB table of 3.5 gives to MapLibre (M1 plan 5.4 divides it).
+   - The planner must not notice it: no blank or blurred ground while the map is moved at a normal pace, held by a measurement.
+   - **Nothing that is computed depends on the screen.** Sight lines, viewsheds, routes, products and runs read full-accuracy terrain wherever the map stands (`TER-LEVEL-V1`).
+   - Built for one pack at M2 (M02-T30); a requirement on every way to show neighbouring packs (M02-T29).
 
 ## 3. Settled points (binding on every milestone plan)
 
@@ -125,7 +141,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 
 ### 3.10 Map import from CorelDRAW and LibreOffice Draw (10 December 2026)
 Owner requirement: import maps and overlays made in CorelDRAW and LibreOffice Draw, and their exports, with georeferencing. Research R6 (`IMPT-…`); design in M1 and M4 under "Addition A1".
-- **Inputs.** PDF, PNG, JPEG, TIFF and GeoTIFF are read in the app with nothing else installed. `.cdr` and `.odg` are converted to PDF by a LibreOffice (or Inkscape) **installed by the user**, run by main as an external program; without one, the user exports PDF or TIFF by the guide. No converter, GDAL or libcdr is bundled; libcdr in WebAssembly and a direct `.odg` reader are not built (IMPT-20 to -23, -12).
+- **Inputs.** PDF, PNG, JPEG, TIFF and GeoTIFF are read in the app with nothing else installed. `.cdr` and `.odg` are converted to PDF by a LibreOffice (or Inkscape) **installed by the user**, run by main as an external program; without one, the user exports PDF or TIFF by the guide. No converter and no libcdr is bundled (GDAL is, from M2: section 2 item 14; it reads neither `.cdr` nor `.odg`); libcdr in WebAssembly and a direct `.odg` reader are not built (IMPT-20 to -23, -12).
 - **Isolation.** Drawings are parsed only in a short-lived, sandboxed, hidden import window with its own session, in which every request outside `app://bundle/` is cancelled; main only sniffs bytes, mounts the file under a single-use `~import/<token>` and writes outputs atomically. External converters run with no shell, a fresh profile, a reduced environment, a timeout and a minimum version (IMPT-70 to -78).
 - **Dependencies.** pdfjs-dist (Apache-2.0) is admitted with its OpenJPEG, JBIG2 and qcms Wasm decoders (BSD-2-Clause, BSD-3-Clause, MIT); its script engine and its optional native canvas module are excluded. No licence outside the STD-DEP-04 allow-list enters; MPL-2.0 code (libcdr, LibreOffice) is never shipped.
 - **SVG.** STD-SEC-09's "imported SVG is not rendered" stands: SVG is read by our subset reader on M4's tokenizer and drawn by our own code (M4).
@@ -180,6 +196,16 @@ Plans describe software only. Model content for engagement outcomes is supplied 
 
 ### 6.3 Input and layout
 - **Input contract** (review U11). Map regions set `touch-action: none` and handle pan and pinch themselves; page visual zoom is locked; Chromium's own long-press menu and text selection are off outside text fields; bottom drawers move above the on-screen keyboard. Icon-only controls show a visible text label on touch input (tooltips do not appear on touch). Hybrid devices are treated as touch-capable whenever any touch point exists.
+- **Tools that draw on the map** (section 2 item 15).
+  - Nothing stands over the ground being drawn on: readouts, hints and buttons of a tool stand at an edge of the map.
+  - Every action of a tool is on a key and in the menu at the pointer (right click, long press), so nobody has to reach for a button. The actions on what is being drawn come first in that menu.
+  - Each click or tap adds a point; `Enter`, a double click or double tap, or "Done" ends; `Backspace` or `Ctrl+Z` takes the last point back; `Esc` cancels.
+  - The middle button, held and dragged, moves the map in every tool.
+  - What a panel lists is lit up on the map while it is pointed at, and is edited from the panel.
+  - An icon button has a tooltip with its use and its key.
+  - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no letter is given twice.
+  - Single letters can be switched off in the settings, from M3 (M03-T19), because they answer wherever the focus is (WCAG 2.1.4).
+  - A key is a row of `packages/app/src/renderer/shared/lib/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
 - **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
 
 ### 6.4 Test fixtures (review A12)
