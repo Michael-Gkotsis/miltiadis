@@ -335,8 +335,12 @@
         "M02-T18"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "One custom layer under the contours draws the rasters of the terrain service (`shared/map-adapter/analysis/`). One test: a raster stays until the next one of its name is sent, a large one takes several frames, a new graphics context is filled again, and each hold on shared memory ends once. Differences from section 7.5 are in `docs/progress/M2-reconcile.md`.",
+        "Looked at in the packaged application on fixture-tiny and on a 100 km pack with the software renderer: slopes and what can be seen lie where the contours say. The shader's classes were compared with the counts by eye only.",
+        "`node ci/check.mjs --group static` ok, `--group unit` ok (24 Dec 2026). `--group gates` runs next. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T20",
@@ -345,8 +349,11 @@
         "M02-T19"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Sight line and height profile in `features/terrain-tools`, with the keys `L` and `P`, the menu of a place, a chart and a table. One test (a line follows the pointer, only its newest end is asked for, unknown heights are skipped) and a part of `terrain.journey.ts`, which passed (mouse, 14.9 s).",
+        "Checks as for T19. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T21",
@@ -355,8 +362,11 @@
         "M02-T19"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Viewshed (key `S`) with quick answer, bands, shares, progress and stop, and the slope switch with its legend. One test (every part of the shared memory is given back: a finer part, a drag, another pack) and a part of `terrain.journey.ts`.",
+        "Checks as for T19. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T22",

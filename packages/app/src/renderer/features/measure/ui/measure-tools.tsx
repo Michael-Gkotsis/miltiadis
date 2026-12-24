@@ -65,6 +65,10 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     session.store.subscribe,
     () => session.store.getState().draft.tool,
   );
+  const isSuspended = useSyncExternalStore(
+    session.store.subscribe,
+    () => session.store.getState().isSuspended,
+  );
   const words = useWording(settings);
   useInput(map, session);
   useOverlays(session, words);
@@ -107,7 +111,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
                 {GLYPHS[each]}
               </svg>
             }
-            isSelected={tool === each}
+            isSelected={tool === each && !isSuspended}
             onPress={() => {
               // A second press of a tool puts it down.
               session.send({ type: 'choose', tool: tool === each ? 'select' : each }, false);

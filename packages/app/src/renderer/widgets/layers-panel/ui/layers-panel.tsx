@@ -8,15 +8,18 @@ import {
   LayerSwitch,
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
+import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import styles from './layers-panel.module.css';
 
 export interface LayersPanelProps {
   /** `null` while the map is loading. */
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
+  readonly terrain: TerrainClient;
   readonly api: Pick<Api, 'settings'> & OpenPackProps['api'];
 }
 
@@ -36,7 +39,7 @@ const BASE: readonly SwitchedGroup[] = [
 const OVERLAYS: readonly SwitchedGroup[] = ['measure', 'range-rings'];
 
 /** The layers of the map, what was measured on it and the terrain pack they come from. */
-export function LayersPanel({ map, packs, api }: LayersPanelProps) {
+export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   const { t } = useTranslation('layers-panel');
   const titleId = useId();
   const [layers] = useState(() => createLayerStore(api.settings));
@@ -70,6 +73,14 @@ export function LayersPanel({ map, packs, api }: LayersPanelProps) {
             <h3 className={styles['caption']}>{t('imagery')}</h3>
             <div className={styles['row']}>
               <LayerSwitch layers={layers} group="imagery" system={system} />
+            </div>
+          </>
+        )}
+        {map !== null && (
+          <>
+            <h3 className={styles['caption']}>{t('analysis')}</h3>
+            <div className={styles['row']}>
+              <SlopeSwitch map={map} terrain={terrain} />
             </div>
           </>
         )}

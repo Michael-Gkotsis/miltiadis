@@ -638,7 +638,8 @@ export declare const LAYER_GROUP_IDS: readonly [
     'labels',
     'mgrs-grid',
     'measure',
-    'range-rings'
+    'range-rings',
+    'analysis'
 ];
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
@@ -1167,6 +1168,7 @@ export declare const SettingSchemas: {
         contentHash: z.ZodMiniString<string>;
     }, z.core.$strict>>;
     readonly 'map.layers.visible': z.ZodMiniRecord<z.ZodMiniEnum<{
+        analysis: "analysis";
         buildings: "buildings";
         contours: "contours";
         hillshade: "hillshade";

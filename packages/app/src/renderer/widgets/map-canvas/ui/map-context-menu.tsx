@@ -13,10 +13,12 @@ import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
+import { useTerrainMenu } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { positionCopyText, positionText } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { ContextMenu } from '@/shared/ui/index.ts';
 import styles from './map-context-menu.module.css';
 
@@ -33,9 +35,10 @@ interface Place {
 interface MapContextMenuProps {
   readonly map: MapAdapter;
   readonly api: Api;
+  readonly terrain: TerrainClient;
 }
 
-export function MapContextMenu({ map, api }: MapContextMenuProps) {
+export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   const { t } = useTranslation('map-canvas');
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { system, digits } = useSyncExternalStore(
@@ -66,6 +69,7 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
   );
 
   const measuring = useMeasureMenu(measureSessionOf(map, api.settings), place?.at ?? null);
+  const looking = useTerrainMenu({ map, terrain, api }, place?.at ?? null);
   const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (at: Geodetic): Promise<void> => {
@@ -100,6 +104,7 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
       : [
           ...measuring,
           copyItem(place.at),
+          ...looking,
           {
             id: 'measure',
             label: t('menu.measure'),

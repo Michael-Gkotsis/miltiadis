@@ -17,6 +17,8 @@ export interface PlanSlots {
   readonly toolRail: ReactNode;
   /** Over the top right corner of the map. */
   readonly controls: ReactNode;
+  /** Along the foot of the map, over the scale. */
+  readonly results: ReactNode;
   /** Over the bottom right corner of the map. */
   readonly scale: ReactNode;
   /** The row across the foot. */
@@ -50,6 +52,7 @@ export function PlanPage(props: PlanPageProps) {
             <MapCanvas map={map} settings={settings} />
             <div className={styles['toolRail']}>{slots.toolRail}</div>
             <div className={styles['controls']}>{slots.controls}</div>
+            <div className={styles['results']}>{slots.results}</div>
             <div className={styles['scale']}>{slots.scale}</div>
             {notice !== null && <div className={styles['notice']}>{notice}</div>}
           </div>

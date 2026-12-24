@@ -60,7 +60,11 @@ export type LayerMessage = Omit<ViewshedLayer, 'release'> & { readonly id: numbe
 
 /** The answers of the service, by the kind of the question. */
 export interface TerrainAnswers {
-  readonly open: Result<{ readonly kernels: 'wasm' | 'ts' }, TerrainError>;
+  /** `marginsMm`: by source rank, the gap within which a sight line is uncertain. */
+  readonly open: Result<
+    { readonly kernels: 'wasm' | 'ts'; readonly marginsMm: readonly number[] },
+    TerrainError
+  >;
   readonly sight: Result<LosResult, TerrainError>;
   readonly profile: Result<ProfileResult, TerrainError>;
   readonly heights: Result<HeightSamples, TerrainError>;
@@ -132,4 +136,7 @@ export type PoolMessage =
 /** What a pool worker answers: how it attached, or how the opening went. */
 export type PoolReply =
   | { readonly kind: 'attached'; readonly code: string | null }
-  | { readonly kind: 'opened'; readonly result: TerrainAnswers['open'] };
+  | {
+      readonly kind: 'opened';
+      readonly result: Result<{ readonly kernels: 'wasm' | 'ts' }, TerrainError>;
+    };

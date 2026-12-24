@@ -1,6 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
-import { shortcutOf } from '@/shared/lib/index.ts';
+import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import type { MapAdapter, MapGesture } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
@@ -76,7 +76,8 @@ interface Held {
 function followGestures(map: MapAdapter, session: MeasureSession): () => void {
   const held: Held = { claimed: undefined, from: undefined, leg: undefined };
   map.pointer.setClaim((at) => {
-    const { draft, isBending } = session.store.getState();
+    const { draft, isBending, isSuspended } = session.store.getState();
+    if (isSuspended) return false;
     held.claimed = isBending ? undefined : heldPoint(session, at);
     held.leg =
       draft.tool !== 'select' || held.claimed !== undefined
@@ -85,6 +86,7 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
     return held.claimed !== undefined || held.leg !== undefined;
   });
   return map.pointer.onGesture((gesture) => {
+    if (session.store.getState().isSuspended) return;
     if (gesture.type === 'cancel') {
       held.from = undefined;
       held.leg = undefined;
@@ -167,6 +169,11 @@ function followWheel(map: MapAdapter, session: MeasureSession): () => void {
   });
 }
 
+/** Whether a key chooses one of these tools, which it does whatever is in use. */
+const isTool = (shortcut: Shortcut | null): boolean =>
+  shortcut !== null &&
+  ['select', 'distance', 'bearing', 'area', 'rings', 'text'].includes(shortcut);
+
 /** Starts a leg at the point nearest to the pointer; who draws by key goes on at the last one. */
 function addLeg(map: MapAdapter, session: MeasureSession): void {
   const { draft, isByKeys } = session.store.getState();
@@ -210,7 +217,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
   };
   const onKey = (event: KeyboardEvent): void => {
     const shortcut = shortcutOf(event);
-    const { draft, shownId } = session.store.getState();
+    const { draft, shownId, isSuspended } = session.store.getState();
+    if (isSuspended && !isTool(shortcut)) return;
     const isDrawing = draft.points.length > 0;
     switch (shortcut) {
       case 'select':
@@ -260,6 +268,9 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         else if (shownId !== null) session.dismiss();
         else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
         return;
+      case 'sight':
+      case 'profile':
+      case 'view':
       case 'wholeMap':
       case 'help':
       case null:

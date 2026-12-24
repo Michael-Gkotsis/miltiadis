@@ -8,6 +8,7 @@ import perfOverlay from './locales/en/perf-overlay.json';
 import shell from './locales/en/shell.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainPack from './locales/en/terrain-pack.json';
+import terrainTools from './locales/en/terrain-tools.json';
 import toggleLayers from './locales/en/toggle-layers.json';
 
 /** The English messages by namespace, one per slice (STD-I18N-02); the one complete language. */
@@ -23,4 +24,5 @@ export const EN = {
   'toggle-layers': toggleLayers,
   'status-bar': statusBar,
   measure,
+  'terrain-tools': terrainTools,
 } as const;

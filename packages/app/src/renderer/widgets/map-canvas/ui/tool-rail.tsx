@@ -1,13 +1,48 @@
-import type { FC } from 'react';
-import { MeasureTools } from '@/features/measure/index.ts';
+import { useEffect, useState, type FC } from 'react';
+import { measureSessionOf, MeasureTools } from '@/features/measure/index.ts';
+import { TerrainToolbar, terrainToolsOf } from '@/features/terrain-tools/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapContextMenu } from './map-context-menu.tsx';
 import type { MapPartProps } from './part-props.ts';
+import styles from './tool-rail.module.css';
 
-/** The tools of the map (M1 plan 8), at its top left, and the menu of a place. */
-export const ToolRail: FC<MapPartProps> = ({ map, api }) =>
-  map === null ? null : (
-    <>
+type Props = MapPartProps & { readonly map: MapAdapter };
+
+/** One tool of the map is in use at a time: to take one up in either set puts the other's down. */
+function useOneTool({ map, terrain, api }: Props): void {
+  const [measure] = useState(() => measureSessionOf(map, api.settings));
+  const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  useEffect(() => {
+    const stops = [
+      tools.store.subscribe(({ tool }, before) => {
+        if ((tool === null) === (before.tool === null)) return;
+        if (tool !== null) measure.suspend();
+        else if (measure.store.getState().isSuspended) measure.resume();
+      }),
+      measure.store.subscribe(({ isSuspended }, before) => {
+        if (before.isSuspended && !isSuspended && tools.store.getState().tool !== null) {
+          tools.leave();
+        }
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [measure, tools]);
+}
+
+function Tools(props: Props) {
+  const { map, terrain, api } = props;
+  useOneTool(props);
+  return (
+    <div className={styles['rail']}>
       <MeasureTools map={map} api={api} />
-      <MapContextMenu map={map} api={api} />
-    </>
+      <TerrainToolbar map={map} terrain={terrain} api={api} />
+      <MapContextMenu map={map} api={api} terrain={terrain} />
+    </div>
   );
+}
+
+/** The tools of the map (M1 plan 8; M2 plan 8), at its top left, and the menu of a place. */
+export const ToolRail: FC<MapPartProps> = ({ map, ...props }) =>
+  map === null ? null : <Tools map={map} {...props} />;

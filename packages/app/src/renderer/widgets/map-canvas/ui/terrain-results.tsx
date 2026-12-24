@@ -1,0 +1,13 @@
+import type { FC } from 'react';
+import { SectionCard, ViewCard } from '@/features/terrain-tools/index.ts';
+import styles from './terrain-results.module.css';
+import type { MapPartProps } from './part-props.ts';
+
+/** What the terrain tools found, side by side along the foot of the map (M2 plan 8). */
+export const TerrainResults: FC<MapPartProps> = ({ map, terrain, api }) =>
+  map === null ? null : (
+    <div className={styles['results']}>
+      <SectionCard map={map} terrain={terrain} api={api} />
+      <ViewCard map={map} terrain={terrain} api={api} />
+    </div>
+  );

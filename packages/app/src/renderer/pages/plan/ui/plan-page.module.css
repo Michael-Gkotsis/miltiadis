@@ -71,6 +71,16 @@
     margin: var(--space-12) var(--space-12) 0 0;
   }
 
+  /* Between the rail and the edge; only its cards take the pointer. */
+  .results {
+    position: absolute;
+    top: var(--space-12);
+    right: var(--space-12);
+    bottom: calc(var(--space-20) + var(--size-control));
+    left: calc(var(--space-20) + var(--size-control) + var(--space-12));
+    pointer-events: none;
+  }
+
   /* Above the version label, which stands out of the status bar. */
   .scale {
     position: absolute;

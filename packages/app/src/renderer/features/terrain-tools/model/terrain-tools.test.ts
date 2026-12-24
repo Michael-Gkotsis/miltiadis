@@ -1,0 +1,190 @@
+import { packFrameOf, type Geodetic } from '@miltiadis/domain';
+import { createMemorySettings } from '@miltiadis/domain/testing';
+import { expect, test } from 'vitest';
+import { createStore } from 'zustand/vanilla';
+import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
+import { placeOf } from '../lib/places.ts';
+import { figuresOf, stationsOf } from '../lib/section.ts';
+import { terrainToolsOf } from './terrain-tools.ts';
+
+const frame = packFrameOf({
+  frame: {
+    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
+    ...{ widthM: 4000, heightM: 4000 },
+  },
+});
+const at = (eastM: number, northM: number): Geodetic => {
+  const place = placeOf(frame, { xMm: eastM * 1000, yMm: northM * 1000 });
+  if (place === null) throw new Error('not on the grid');
+  return place;
+};
+const NONE = { seen: 0, marginal: 0, hidden: 0, unknown: 0 };
+const settle = () => new Promise((done) => setTimeout(done, 0));
+
+/** The tools with a service that the test answers for. */
+function setUp() {
+  const ready = {
+    status: 'ready',
+    ...{ frame, kernels: 'ts', marginsMm: [500] },
+    engine: { memory: { buffer: new ArrayBuffer(1_048_576) }, memoryClass: 'small', workers: 1 },
+  } as unknown as TerrainState;
+  const held = new Set<string>();
+  const runs: {
+    readonly isPreviewOnly: boolean;
+    layer: (name: string, of?: Partial<TerrainLayer>) => void;
+    end: (code?: string) => void;
+  }[] = [];
+  const profiles: number[] = [];
+  let cancels = 0;
+  const service = {
+    store: createStore<TerrainState>()(() => ready),
+    lineOfSight: () => Promise.resolve({ ok: false, error: { code: 'terrain.failed' } }),
+    profile: ({ b }: { b: { xMm: number } }) => {
+      profiles.push(Math.round(b.xMm / 1000));
+      const groundMm = [1000, 5000, null, 2000, 4000];
+      return Promise.resolve({ ok: true, value: { lengthMm: b.xMm, cellMm: 2000, groundMm } });
+    },
+    cancelStream: () => {
+      cancels += 1;
+      runs.at(-1)?.end('terrain.cancelled');
+    },
+    viewshed: (
+      { isPreviewOnly }: { isPreviewOnly: boolean },
+      onLayer: (layer: TerrainLayer) => void,
+    ) => {
+      let end: (code?: string) => void = () => undefined;
+      const done = new Promise((resolve) => {
+        end = (code) => {
+          resolve(code === undefined ? { ok: true } : { ok: false, error: { code } });
+        };
+      });
+      runs.push({
+        ...{ isPreviewOnly, end },
+        layer: (key, of) => {
+          held.add(key);
+          onLayer({
+            ...{ key, isPreview: false, band: 0, level: 0, cellMm: 2000, isCached: false },
+            ...{ originCol: 0, originRow: 0, cols: 64, rows: 64, offset: 0 },
+            counts: { seen: 3, marginal: 0, hidden: 1, unknown: 0 },
+            release: () => held.delete(key),
+            ...of,
+          });
+        },
+      });
+      return { done, progress: () => Promise.resolve(null) };
+    },
+  };
+  const rasters = new Map<string, AnalysisRaster>();
+  const drop = (id: string): void => {
+    rasters.get(id)?.release?.();
+    rasters.delete(id);
+  };
+  const map = {
+    analysis: {
+      upsert: (raster: AnalysisRaster) => {
+        drop(raster.id);
+        rasters.set(raster.id, raster);
+      },
+      remove: drop,
+      setStyle: () => undefined,
+    },
+    pointer: { setMode: () => undefined },
+  };
+  const tools = terrainToolsOf(
+    // SAFETY: the tools use only these parts of the map and of the service.
+    map as unknown as Parameters<typeof terrainToolsOf>[0],
+    service as unknown as TerrainClient,
+    createMemorySettings(),
+  );
+  return { tools, service, runs, held, rasters, profiles, cancels: () => cancels };
+}
+
+test(
+  'what can be seen gives every part back: a finer one, a newer place, a cleared view, another pack',
+  { tags: ['hot:view'] },
+  async () => {
+    const { tools, service, runs, held, rasters, cancels } = setUp();
+    const view = () => tools.store.getState().view;
+    tools.choose('view');
+    tools.send({ type: 'tap', at: at(60, 60) });
+    runs[0]?.layer('quick', { isPreview: true });
+    expect.soft([[...rasters.keys()], view()?.isPreview]).toEqual([['view'], true]);
+
+    // Two bands: the coarser one leaves out what the finer one draws, and the quick one goes last.
+    runs[0]?.layer('near');
+    runs[0]?.layer('far', { band: 1, cellMm: 4000, cols: 512, rows: 512 });
+    expect.soft([...held]).toEqual(['quick', 'near', 'far']);
+    expect.soft(rasters.get('view-1')?.hole?.radiusMm).toBeGreaterThan(60_000);
+    runs[0]?.end();
+    await settle();
+    expect.soft([...held]).toEqual(['near', 'far']);
+    // A cell of the outer band counts for four of the inner one.
+    expect.soft(view()?.counts).toEqual({ seen: 15, marginal: 0, hidden: 5, unknown: 0 });
+    expect.soft(view()?.tookMs).not.toBeNull();
+
+    // During a drag only quick ones are asked for, one at a time; its end asks for all.
+    tools.send({ type: 'dragStart', from: at(60, 60), at: at(70, 60), isOn: () => true });
+    tools.send({ type: 'dragMove', at: at(80, 60) });
+    tools.send({ type: 'dragMove', at: at(90, 60) });
+    expect.soft(runs.map(({ isPreviewOnly }) => isPreviewOnly)).toEqual([false, true]);
+    runs[1]?.layer('dragged', { isPreview: true });
+    expect.soft([...held]).toEqual(['dragged']);
+    tools.send({ type: 'dragEnd', at: at(90, 60) });
+    runs[1]?.end();
+    await settle();
+    expect.soft([runs.length, runs[2]?.isPreviewOnly, cancels()]).toEqual([3, false, 0]);
+
+    // The same cells again are not drawn anew, and their second hold ends at once.
+    runs[2]?.layer('full');
+    runs[2]?.end();
+    await settle();
+    const before = rasters.get('view-0');
+    expect.soft(before).toBeDefined();
+    tools.settings.change({ targetMm: 3000 });
+    await settle();
+    let ends = 0;
+    runs[3]?.layer('full', { release: () => (ends += 1), counts: { ...NONE, seen: 4 } });
+    expect
+      .soft([ends, rasters.get('view-0') === before, view()?.counts.seen])
+      .toEqual([1, true, 4]);
+
+    // Another pack takes the memory back.
+    service.store.setState({ status: 'opening' }, true);
+    expect.soft([held.size, rasters.size, tools.store.getState().tool]).toEqual([0, 0, null]);
+    runs[3]?.layer('late', { band: 1 });
+    expect.soft(held.size).toBe(0);
+  },
+);
+
+test(
+  'a line follows the pointer, is asked for its newest end, and its figures skip unknown heights',
+  { tags: ['hot:view'] },
+  async () => {
+    const { tools, profiles } = setUp();
+    tools.choose('profile');
+    await settle();
+    tools.send({ type: 'tap', at: at(100, 100) });
+    for (const eastM of [200, 300, 400]) tools.follow(at(eastM, 100));
+    await settle();
+    expect.soft(profiles).toEqual([200, 400]);
+    tools.send({ type: 'tap', at: at(500, 100) });
+    tools.follow(at(900, 100));
+    await settle();
+    expect.soft(profiles.at(-1)).toBe(500);
+
+    // An end that is dragged and taken away goes back; a third tap starts anew.
+    const { line } = tools.store.getState().places;
+    tools.send({ type: 'dragStart', from: at(500, 100), at: at(600, 100), isOn: () => true });
+    tools.send({ type: 'abort' });
+    expect.soft(tools.store.getState().places.line).toEqual(line);
+    const section = tools.store.getState().line?.section;
+    expect.soft(section && figuresOf(section)).toEqual({
+      ...{ lowestMm: 1000, highestMm: 5000, climbMm: 6000, descentMm: 0 },
+    });
+    expect.soft(section && stationsOf(section, 3)).toEqual([0, 2, 4]);
+    tools.send({ type: 'tap', at: at(50, 50) });
+    expect.soft(tools.store.getState().places.line?.b).toBeNull();
+    expect.soft(tools.store.getState().line).toBeNull();
+  },
+);

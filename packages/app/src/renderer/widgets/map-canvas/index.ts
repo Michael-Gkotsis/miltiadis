@@ -2,7 +2,7 @@
  * The map region of a workspace and what stands on it (M0 plan 8; M1 plan 8).
  *
  * @remarks
- * Owns: the public API of the `map-canvas` slice: the canvas, the tool rail, the map controls and the
+ * Owns: the public API of the `map-canvas` slice: the canvas, the tool rail, what the terrain tools found, the map controls and the
  * scale bar, each placed by the page.
  * Does not own: the map (`app/map-host` makes it, `shared/map-adapter` wraps it).
  * Runs in: Electron renderer.
@@ -11,4 +11,5 @@ export { MapCanvas } from './ui/map-canvas.tsx';
 export { MapControls } from './ui/map-controls.tsx';
 export type { MapPartProps } from './ui/part-props.ts';
 export { ScaleBar } from './ui/scale-bar.tsx';
+export { TerrainResults } from './ui/terrain-results.tsx';
 export { ToolRail } from './ui/tool-rail.tsx';

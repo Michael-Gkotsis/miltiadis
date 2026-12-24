@@ -1,0 +1,86 @@
+/**
+ * The places of the terrain tools as a pure transition function over taps and drags (M2 plan 8).
+ *
+ * @remarks
+ * Owns: which places a tool has and what a tap or a drag does to them.
+ * Does not own: telling gestures apart (`shared/lib`), or what is worked out for the places
+ * (`terrain-tools.ts`).
+ * Runs in: Electron renderer, without the DOM.
+ *
+ * INVARIANT: a line has its second place only after its first.
+ */
+import type { Geodetic } from '@miltiadis/domain';
+
+/** `sight` and `profile` have a line from A to B, `view` one place. */
+export type TerrainTool = 'sight' | 'profile' | 'view';
+
+export interface Line {
+  readonly a: Geodetic;
+  readonly b: Geodetic | null;
+}
+
+export interface Places {
+  readonly line: Line | null;
+  readonly observer: Geodetic | null;
+  /** What a drag under way moves, and what to put back if it is taken away. */
+  readonly drag: {
+    readonly end: 'a' | 'b' | 'observer';
+    readonly before: Pick<Places, 'line' | 'observer'>;
+  } | null;
+}
+
+export type PlaceEvent =
+  | { readonly type: 'tap'; readonly at: Geodetic }
+  | {
+      readonly type: 'dragStart';
+      readonly from: Geodetic;
+      readonly at: Geodetic;
+      /** Whether `place` is under the pointer. */
+      readonly isOn: (place: Geodetic) => boolean;
+    }
+  | { readonly type: 'dragMove' | 'dragEnd'; readonly at: Geodetic }
+  | { readonly type: 'abort' };
+
+export const NO_PLACES: Places = { line: null, observer: null, drag: null };
+
+function moved(places: Places, at: Geodetic): Places {
+  const { line, drag } = places;
+  if (drag === null) return places;
+  if (drag.end === 'observer') return { ...places, observer: at };
+  if (line === null) return places;
+  return { ...places, line: drag.end === 'a' ? { ...line, a: at } : { ...line, b: at } };
+}
+
+/** The places after `event` for the tool in use. */
+export function withEvent(places: Places, tool: TerrainTool, event: PlaceEvent): Places {
+  const { line, observer, drag } = places;
+  switch (event.type) {
+    case 'tap':
+      if (tool === 'view') return { ...places, observer: event.at };
+      // A third tap starts a new line.
+      return line?.b !== null
+        ? { ...places, line: { a: event.at, b: null } }
+        : { ...places, line: { ...line, b: event.at } };
+    case 'dragStart': {
+      const before = { line, observer };
+      if (tool === 'view')
+        return { ...places, observer: event.at, drag: { end: 'observer', before } };
+      const end =
+        line === null
+          ? null
+          : line.b !== null && event.isOn(line.b)
+            ? 'b'
+            : line.b !== null && event.isOn(line.a)
+              ? 'a'
+              : null;
+      if (end !== null) return moved({ ...places, drag: { end, before } }, event.at);
+      return { ...places, line: { a: event.from, b: event.at }, drag: { end: 'b', before } };
+    }
+    case 'dragMove':
+      return moved(places, event.at);
+    case 'dragEnd':
+      return { ...moved(places, event.at), drag: null };
+    case 'abort':
+      return drag === null ? places : { ...places, ...drag.before, drag: null };
+  }
+}

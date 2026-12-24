@@ -57,6 +57,8 @@ export type TerrainState =
       readonly frame: PackFrame;
       readonly engine: TerrainEngine;
       readonly kernels: 'wasm' | 'ts';
+      /** By source rank, the gap within which a sight line is uncertain. */
+      readonly marginsMm: readonly number[];
     }
   | { readonly status: 'failed'; readonly code: string };
 
@@ -199,7 +201,7 @@ export function createTerrainClient({
               manifest,
               frame: frameOf(analysisGrid.frame),
               engine: running.engine,
-              kernels: opened.value.kernels,
+              ...opened.value,
             }
           : { status: 'failed', code: opened.error.code },
         true,

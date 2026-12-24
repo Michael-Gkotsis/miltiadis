@@ -1,0 +1,62 @@
+/**
+ * What the analysis layer draws: rasters of the terrain service and how their classes look (M2 plan 7.5).
+ *
+ * @remarks
+ * Owns: the port that the features draw through, and the numbers of the classes of a view.
+ * Does not own: WebGL (`analysis-layer.ts`) or what is worked out (`@miltiadis/terrain`).
+ * Runs in: Electron renderer.
+ */
+import type { PackFrame } from '@miltiadis/domain';
+
+/** The classes of a viewshed as they are drawn: indices of a look. */
+export const VIEW_CLASS = { seen: 0, marginal: 1, hidden: 2, unknown: 3 } as const;
+
+/** How a class is filled, so that no class is told by its colour alone. */
+export type ClassPattern = 'solid' | 'stripes' | 'dots';
+
+/** UNITS: red, green, blue and alpha, each 0 to 1; alpha 0 leaves the class out. */
+export interface ClassLook {
+  readonly color: readonly [number, number, number, number];
+  readonly pattern: ClassPattern;
+}
+
+/** How the rasters of one kind look, and for a view the target and the margins that make the classes. */
+export interface AnalysisStyle {
+  /** By class, at most 16. */
+  readonly looks: readonly ClassLook[];
+  readonly targetMm?: number;
+  /** By source rank, 16 of them; as the service says when it opens a pack. */
+  readonly marginsMm?: readonly number[];
+}
+
+/** `view`: four bytes a cell, a texel of a viewshed. `classes`: one byte a cell, 255 for none. */
+export type RasterKind = 'view' | 'classes';
+
+/** UNITS: cells and millimetres of the grid that `frame` describes; row 0 is the southern one. */
+export interface AnalysisRaster {
+  /** A raster of the same id takes the place of the one before, once it is on the graphics card. */
+  readonly id: string;
+  /** Rasters of a higher order lie over those of a lower one. */
+  readonly order: number;
+  readonly kind: RasterKind;
+  readonly frame: PackFrame;
+  readonly cellMm: number;
+  readonly originCol: number;
+  readonly originRow: number;
+  readonly cols: number;
+  readonly rows: number;
+  /** The cells. It may lie in shared memory, and stays as it is until `release`. */
+  readonly data: Uint8Array;
+  /** Left out: what a finer raster draws round `xMm`, `yMm`. */
+  readonly hole?: { readonly xMm: number; readonly yMm: number; readonly radiusMm: number };
+  /** Called once, when the map needs `data` no more: it was replaced or removed. */
+  readonly release?: () => void;
+}
+
+/** The analysis rasters of the map. They lie on the ground: under contours, roads and names. */
+export interface AnalysisLayer {
+  upsert(raster: AnalysisRaster): void;
+  remove(id: string): void;
+  /** Changes the look of every raster of a kind without reading its cells again. */
+  setStyle(kind: RasterKind, style: AnalysisStyle): void;
+}

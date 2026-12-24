@@ -8,5 +8,5 @@
  * Runs in: Electron renderer.
  */
 export { LayersPanel } from '@/widgets/layers-panel/index.ts';
-export { MapControls, ScaleBar, ToolRail } from '@/widgets/map-canvas/index.ts';
+export { MapControls, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-canvas/index.ts';
 export { StatusBar } from '@/widgets/status-bar/index.ts';

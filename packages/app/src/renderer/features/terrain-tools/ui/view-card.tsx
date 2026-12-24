@@ -1,0 +1,151 @@
+/**
+ * What can be seen from a place: the legend with the share of each class, and what it reckons with
+ * (M2 plan 8; mock-up "Terrain analysis and routes").
+ *
+ * @remarks
+ * Owns: the words and figures of a viewshed.
+ * Does not own: the raster on the map (`../model/terrain-tools.ts`).
+ * Runs in: Electron renderer.
+ */
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatMeasure } from '@/shared/lib/index.ts';
+import { Button, CLOSE_GLYPH, IconButton, ProgressBar, Switch } from '@/shared/ui/index.ts';
+import { VIEW_SWATCHES } from '../lib/looks.ts';
+import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
+import { HeightFields } from './height-fields.tsx';
+import { NumberField } from './number-field.tsx';
+import { Swatch } from './swatch.tsx';
+import styles from './terrain-tools.module.css';
+import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+
+/** The longest range that the terrain service takes, in metres. */
+const MAX_RADIUS_M = 30_000;
+
+/** A short run shows no progress, which would only flicker. */
+const PROGRESS_AFTER_MS = 400;
+const PROGRESS_EVERY_MS = 200;
+
+/** How far a long run is, and the button that stops it. */
+function ViewProgress({ tools }: { readonly tools: TerrainTools }) {
+  const { t } = useTranslation('terrain-tools');
+  const [part, setPart] = useState<number | null>(null);
+  useEffect(() => {
+    let timer = window.setTimeout(read, PROGRESS_AFTER_MS);
+    let isOver = false;
+    async function read(): Promise<void> {
+      const now = await tools.viewProgress();
+      if (isOver) return;
+      setPart(now);
+      timer = window.setTimeout(read, PROGRESS_EVERY_MS);
+    }
+    return () => {
+      isOver = true;
+      window.clearTimeout(timer);
+    };
+  }, [tools]);
+  if (part === null) return null;
+  return (
+    <div className={styles['progress']}>
+      <ProgressBar label={t('view.progress')} value={Math.round(part * 100)} />
+      <Button variant="ghost" onPress={tools.stopView}>
+        {t('view.stop')}
+      </Button>
+    </div>
+  );
+}
+
+export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
+  const { t, i18n } = useTranslation('terrain-tools');
+  const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const { tool, places, view, viewProblem } = useSyncExternalStore(
+    tools.store.subscribe,
+    tools.store.getState,
+  );
+  const { radiusM, showDeadGround } = useSyncExternalStore(
+    tools.settings.store.subscribe,
+    tools.settings.store.getState,
+  );
+  if (tool !== 'view' && places.observer === null) return null;
+  const locale = i18n.language;
+  const counts = view?.counts;
+  const all =
+    counts === undefined ? 0 : counts.seen + counts.marginal + counts.hidden + counts.unknown;
+  const share = (part: number): string =>
+    all === 0 ? '' : t('share', { percent: formatMeasure(locale, (100 * part) / all, 1) });
+  const rows = [
+    { id: 'seen', label: t('view.seen'), count: counts?.seen },
+    { id: 'marginal', label: t('view.marginal'), count: counts?.marginal },
+    { id: 'hidden', label: t('view.hidden'), count: counts?.hidden },
+    { id: 'unknown', label: t('view.unknown'), count: counts?.unknown },
+  ] as const;
+  const status =
+    viewProblem === 'outside'
+      ? t('problems.outside')
+      : viewProblem === 'failed'
+        ? t('problems.failed')
+        : view === null
+          ? t('view.start')
+          : view.isStopped
+            ? t('view.stopped')
+            : view.tookMs === null
+              ? t('view.preview')
+              : t('view.took', {
+                  ms: formatMeasure(locale, view.tookMs),
+                  metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
+                });
+  return (
+    <section className={styles['card']} aria-label={t('view.title')}>
+      <header className={styles['header']}>
+        <h2 className={styles['title']}>{t('view.title')}</h2>
+        <IconButton
+          label={t('view.close')}
+          icon={CLOSE_GLYPH}
+          onPress={() => {
+            tools.clearView();
+            if (tool === 'view') tools.choose(null);
+          }}
+        />
+      </header>
+      <p className={styles['detail']} role="status">
+        {status}
+      </p>
+      {view?.tookMs === null && !view.isStopped && tool !== null && <ViewProgress tools={tools} />}
+      {view !== null && (
+        <dl className={styles['legend']}>
+          {rows.map(({ id, label, count = 0 }) =>
+            id === 'unknown' && count === 0 ? null : (
+              <div key={id} className={styles['entry']}>
+                <dt>
+                  <Swatch look={VIEW_SWATCHES[id]} />
+                  {label}
+                </dt>
+                <dd>{share(count)}</dd>
+              </div>
+            ),
+          )}
+        </dl>
+      )}
+      <div className={styles['fields']}>
+        <HeightFields settings={tools.settings} />
+        <NumberField
+          label={t('fields.range')}
+          value={radiusM}
+          min={1}
+          max={MAX_RADIUS_M}
+          error={t('fields.rangeError', { metres: formatMeasure(locale, MAX_RADIUS_M) })}
+          onChange={(metres) => {
+            tools.settings.change({ radiusM: Math.round(metres) });
+          }}
+        />
+      </div>
+      <Switch
+        label={t('view.showHidden')}
+        isSelected={showDeadGround}
+        onChange={(isShown) => {
+          tools.settings.change({ showDeadGround: isShown });
+        }}
+      />
+    </section>
+  );
+}

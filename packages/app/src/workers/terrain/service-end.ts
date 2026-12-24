@@ -13,6 +13,7 @@
 import { err, ok, type Result } from '@miltiadis/domain';
 import {
   createTerrainService,
+  marginsOf,
   packDescriptorOf,
   type PackDescriptor,
   type TerrainError,
@@ -106,7 +107,7 @@ export async function startService(
   const openIn = async (
     port: MessagePort,
     pack: PackDescriptor,
-  ): Promise<TerrainAnswers['open']> => {
+  ): Promise<Extract<PoolReply, { readonly kind: 'opened' }>['result']> => {
     const answer = await ask(port, { kind: 'open', mountId, pack });
     return answer.kind === 'opened' ? answer.result : err({ code: 'terrain.kernel' });
   };
@@ -193,7 +194,7 @@ export async function startService(
         held.clear();
         ({ mountId } = question);
         const opened = await service.openPack(pack);
-        return opened.ok ? ok({ kernels }) : opened;
+        return opened.ok ? ok({ kernels, marginsMm: marginsOf(pack.errorsMm) }) : opened;
       }
       case 'sight':
         return service.lineOfSight(question.request, question.options);

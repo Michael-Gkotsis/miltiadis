@@ -1,0 +1,29 @@
+# features/terrain-tools
+
+What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile
+along a line, what can be seen from a place (viewshed), and slopes.
+
+- `model/tool-points.ts`: a pure transition function over taps and drags: which places a tool has.
+- `model/terrain-tools.ts`: one store for each map. It asks the terrain service (`shared/worker-client`)
+  when a place or a setting changes, one question at a time and always the newest, and puts what can be
+  seen on the map as rasters (`shared/map-adapter`, `analysis`).
+- `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
+  about as large as a pixel.
+- `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
+- `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
+  chart along a line.
+- `ui/`: the buttons, the two cards, the switch of the slopes.
+
+Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
+go of what was made, then of the tool. What a tool made stays on the map until its card is closed. Another
+pack takes it away.
+
+A class is told by a pattern as well as by its colour. "Uncertain" is a gap within twice the vertical
+error that the pack states.
+
+## Public interface
+`TerrainToolbar`, `SectionCard`, `ViewCard` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`terrainToolsOf(map, terrain, settings)`.
+
+## Must not import
+`widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.

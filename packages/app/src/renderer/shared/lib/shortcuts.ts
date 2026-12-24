@@ -28,6 +28,9 @@ const SHORTCUTS = {
   area: [{ code: 'KeyA' }],
   rings: [{ code: 'KeyC' }],
   text: [{ code: 'KeyT' }],
+  sight: [{ code: 'KeyL' }],
+  profile: [{ code: 'KeyP' }],
+  view: [{ code: 'KeyS' }],
   finish: [{ key: 'Enter', anyShift: true }],
   undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
   cancel: [{ key: 'Escape' }],
@@ -49,8 +52,9 @@ export const WINDOW_SHORTCUTS = {
 export type Shortcut = keyof typeof SHORTCUTS;
 export type WindowShortcut = keyof typeof WINDOW_SHORTCUTS;
 
-/** What has the keyboard to itself while it has focus. */
-const TAKEN = 'input, textarea, [contenteditable], [role="dialog"], [role="menu"]';
+/** What has the keyboard to itself while it has focus; a switch takes no letters. */
+const TAKEN =
+  'input:not([type="checkbox"]), textarea, [contenteditable], [role="dialog"], [role="menu"]';
 
 const isPress = (event: KeyboardEvent, press: Press): boolean =>
   event.ctrlKey === (press.ctrl ?? false) &&

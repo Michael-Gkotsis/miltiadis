@@ -1,0 +1,86 @@
+{
+  "observer": "Eye",
+  "metres": "{value} m",
+  "share": "{percent} %",
+  "tools": {
+    "label": "Terrain tools",
+    "sight": "Line of sight",
+    "profile": "Elevation profile",
+    "view": "Viewshed"
+  },
+  "hints": {
+    "sight": "Whether one place is seen from another",
+    "profile": "Heights along a line",
+    "view": "What can be seen from a place",
+    "noHeights": "The open terrain pack has no heights to calculate with. Make it again to add them."
+  },
+  "keys": {
+    "sight": "L",
+    "profile": "P",
+    "view": "S"
+  },
+  "menu": {
+    "sight": "Line of sight from here",
+    "view": "Viewshed from here"
+  },
+  "fields": {
+    "eye": "Eye height, m",
+    "target": "Target height, m",
+    "range": "Range, m",
+    "heightError": "0 to 500",
+    "rangeError": "1 to {metres}"
+  },
+  "problems": {
+    "outside": "This place lies outside the terrain pack.",
+    "failed": "This could not be worked out. Try again, or open the pack again."
+  },
+  "line": {
+    "first": "Click the first place on the map.",
+    "second": "Click the second place.",
+    "close": "Clear the line",
+    "figures": "{length} long, from {lowest} to {highest} high; {climb} up, {descent} down",
+    "cells": "{length} · heights every {cell}",
+    "cursor": "At {distance}: {ground} high"
+  },
+  "sight": {
+    "seen": "B is seen from A",
+    "marginalSeen": "Uncertain: B is probably seen from A",
+    "marginalHidden": "Uncertain: B is probably hidden from A",
+    "hidden": "B is hidden from A",
+    "unknown": "Not known",
+    "unknownDetail": "Heights are missing on the way.",
+    "gap": "Smallest gap {metres}.",
+    "blocked": "Blocked {distance} from A; at B a height of {height} would be seen.",
+    "margin": "A gap under {metres} counts as uncertain.",
+    "errorNotStated": "The pack does not state the error of its heights."
+  },
+  "table": {
+    "show": "Table",
+    "distance": "Distance",
+    "ground": "Ground",
+    "line": "Line of sight"
+  },
+  "view": {
+    "title": "Viewshed",
+    "start": "Click the place of the observer on the map.",
+    "preview": "Quick first answer; the exact one follows.",
+    "progress": "Working out what can be seen",
+    "stop": "Stop",
+    "stopped": "Stopped. The map shows what was worked out until then.",
+    "took": "Worked out in {ms} ms, heights every {metres} m",
+    "seen": "Visible",
+    "marginal": "Uncertain",
+    "hidden": "Dead ground",
+    "unknown": "No heights",
+    "showHidden": "Show dead ground",
+    "close": "Clear the viewshed"
+  },
+  "slope": {
+    "label": "Slope",
+    "description": "6–13°, 13–24°, over 24°",
+    "cells": "Measured over cells of {metres} m",
+    "legend": "Classes of slope",
+    "between": "{from}–{to}°",
+    "over": "Over {from}°"
+  }
+}

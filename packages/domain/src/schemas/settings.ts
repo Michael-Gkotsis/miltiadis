@@ -30,6 +30,7 @@ export const LAYER_GROUP_IDS = [
   'mgrs-grid',
   'measure',
   'range-rings',
+  'analysis',
 ] as const;
 
 /** A layer group of the map: what a person shows or hides as one. */

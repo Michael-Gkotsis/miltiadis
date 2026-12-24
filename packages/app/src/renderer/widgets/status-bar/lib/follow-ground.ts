@@ -13,6 +13,7 @@ import {
   SLOPE_BAND_EDGES_V1,
   type Geodetic,
 } from '@miltiadis/domain';
+import { newestOnly } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 
 /** What is known of the ground at a place; null where it is not known. */
@@ -44,8 +45,6 @@ export function followGround(
   show: (ground: Ground) => void,
 ): (place: Geodetic) => void {
   const mm = new Int32Array(2);
-  let next: Geodetic | null = null;
-  let isAsking = false;
   let tile: { readonly key: string; readonly bands: Uint8Array } | undefined;
 
   const groundAt = async ({ latDeg, lonDeg }: Geodetic): Promise<Ground> => {
@@ -71,18 +70,7 @@ export function followGround(
     return { heightMm, band: band > SLOPE_BAND_EDGES_V1.length ? null : band };
   };
 
-  const run = async (): Promise<void> => {
-    if (isAsking) return;
-    isAsking = true;
-    while (next !== null) {
-      const place = next;
-      next = null;
-      show(await groundAt(place));
-    }
-    isAsking = false;
-  };
-  return (place) => {
-    next = place;
-    void run();
-  };
+  return newestOnly(async (place) => {
+    show(await groundAt(place));
+  });
 }

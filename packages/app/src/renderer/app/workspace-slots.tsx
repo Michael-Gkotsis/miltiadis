@@ -19,6 +19,7 @@ const LayersPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.Laye
 const MapControls = lazy(() => chrome().then((loaded) => ({ default: loaded.MapControls })));
 const ScaleBar = lazy(() => chrome().then((loaded) => ({ default: loaded.ScaleBar })));
 const StatusBar = lazy(() => chrome().then((loaded) => ({ default: loaded.StatusBar })));
+const TerrainResults = lazy(() => chrome().then((loaded) => ({ default: loaded.TerrainResults })));
 const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRail })));
 
 /** One part with a boundary of its own, so that its failure leaves the map and the other parts. */
@@ -36,6 +37,7 @@ export function workspaceSlots(props: WorkspaceProps): PlanSlots {
     panel: slot(<LayersPanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<MapControls {...props} />),
+    results: slot(<TerrainResults {...props} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),
   };

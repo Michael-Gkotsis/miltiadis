@@ -41,6 +41,7 @@ order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
 | `labels` | road names and places, `name_el` in Greek | `basemap` |
 | `mgrs-grid` | the grid lines and their values (`widgets/map-canvas`) | GeoJSON |
 | `measure`, `range-rings` | the overlays of `features/measure` | GeoJSON |
+| `analysis` | the line and the places of `features/terrain-tools` | GeoJSON |
 
 `background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
 under the labels: the elevation is 0 m outside the frame, and the cover hides the slope that
@@ -51,6 +52,14 @@ hillshade would draw along its edge.
 that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
 `setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
 `setStyle` drops what was only added to the map. Text is drawn in the one font of the map. Colours and type sizes come from the design tokens.
+
+## Rasters of the terrain analysis
+`analysis` (`analysis/`) draws what the terrain service worked out: `upsert(raster)` puts one on the map
+or replaces the one of its `id`, `remove(id)` takes it away, `setStyle(kind, style)` says how each class
+looks. All lie in one custom layer under the contours. A raster is a view of shared memory: it is held
+until its `release` is called, which the adapter does when the raster is replaced or removed. The one before
+stays on the map until the next is sent, 16 MB a frame. Classes of a viewshed are worked out on the graphics
+card from the target height that a cell needs, so that another target height sends nothing.
 
 ## Point paths
 `addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:

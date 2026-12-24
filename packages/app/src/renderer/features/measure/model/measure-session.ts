@@ -89,6 +89,8 @@ export interface MeasureState {
   readonly typingId: number | null;
   /** The rings that are put down next. */
   readonly nextRings: readonly Ring[];
+  /** Another tool of the map is in use: until one of these is chosen, they take no input. */
+  readonly isSuspended: boolean;
   /** True while the tools are worked by key: the centre of the view is then marked. */
   readonly isByKeys: boolean;
 }
@@ -103,6 +105,10 @@ export interface MeasureSession {
   readonly rings: GeoJsonOverlay;
   /** `isByKeys` stays as it is when it is left out by a key or button that places no point. */
   readonly send: (event: ToolEvent, isByKeys?: boolean) => void;
+  /** Lets go of everything while another tool of the map is in use. */
+  readonly suspend: () => void;
+  /** The other tool was put down. */
+  readonly resume: () => void;
   readonly remove: (id: number) => void;
   /** Takes out one leg; the drawing goes with its last one. */
   readonly removeLeg: (id: number, leg: number) => void;
@@ -233,6 +239,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     typingId: null,
     nextRings: withRadii([], mapSettings.store.getState().radiiM),
     isByKeys: false,
+    isSuspended: false,
   }));
   let lastId = 0;
   let saving: number | undefined;
@@ -351,6 +358,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     store.setState({
       draft: next.state,
       ...(event.type === 'choose' ? { isBending: false } : {}),
+      ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
       ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
@@ -396,6 +404,13 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS),
     rings: map.createGeoJsonOverlay('range-rings', 'range-rings', RING_LAYERS),
     send,
+    suspend() {
+      send({ type: 'choose', tool: 'select' });
+      store.setState({ ...none, isSuspended: true });
+    },
+    resume() {
+      store.setState({ isSuspended: false });
+    },
     remove,
     removeLeg,
     removeShown() {

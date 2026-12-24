@@ -68,6 +68,11 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Sections 2.1, 7.6: the client runs the service in the window, with the pool in workers | A lint rule keeps the window free of engine code, and a long answer would hold up a frame | The service has a worker of its own; the window sends typed questions, and the pool's channels go from worker to worker (`workers/terrain/`, `shared/worker-client/terrain-host.ts`, T18) |
 | Section 8: the slope under the pointer comes from `tk_sample_points` | That kernel gives heights only | The class out of the slope tile of the cell; the tile stays until the pointer leaves it (T18) |
 | Section 8: a viewshed's layers arrive as they finish | A worker's reply answers one request | The window asks for the next layer until there is none (T18) |
+| Section 7.5: a look-up texture for each kind of layer, `markDirty` on changed rows | A look has at most 16 classes, and a raster never changes once it is made | Uniform arrays; `upsert` replaces a raster whole, and the one before is drawn until the next is sent (T19) |
+| Section 7.5: `DisplayLayerPort` | The kinds of M2 are two, a viewshed and classes | `AnalysisLayer` of `shared/map-adapter/analysis/` with those two; a later kind adds its own branch of the shader (T19) |
+| Section 8: `features/line-of-sight`, `features/viewshed`, `features/slope` | They share places, settings, looks and one tool in use, and features may not import each other | One slice, `features/terrain-tools` (T20, T21) |
+| Section 8: a tool of the measure session for each analysis | The analysis tools have other places and nothing to keep | The measure session is suspended while one of them is in use (`tool-rail.tsx`, T20) |
+| Section 8: a layer group for each analysis | The rasters lie under the contours, the line and the places over the map | The group `analysis` holds the line and the places; the rasters are one custom layer (T19, T20) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

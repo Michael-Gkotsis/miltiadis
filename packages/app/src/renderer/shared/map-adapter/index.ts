@@ -29,9 +29,16 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { packFrameOf, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
+import {
+  LAYER_GROUP_IDS,
+  packFrameOf,
+  type LayerGroupId,
+  type PackManifest,
+} from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
+import { createAnalysisLayer } from './analysis/analysis-layer.ts';
+import type { AnalysisLayer } from './analysis/analysis-raster.ts';
 import { createFrameProbe } from './frame-probe.ts';
 import { createLiveOverlay, type LiveOverlay } from './live.ts';
 import { createInstanceWriter, type InstanceWriter } from './points/instance-buffer.ts';
@@ -46,6 +53,14 @@ import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './st
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
+export type {
+  AnalysisLayer,
+  AnalysisRaster,
+  AnalysisStyle,
+  ClassLook,
+  ClassPattern,
+  RasterKind,
+} from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
@@ -101,6 +116,8 @@ export interface MapAdapter {
   readonly pointer: MapPointer;
   /** A canvas over the map for what changes while a drag is live. */
   readonly live: LiveOverlay;
+  /** What the terrain service worked out, on the ground. */
+  readonly analysis: AnalysisLayer;
   /** Gives the canvas the keyboard. */
   focus(): void;
   /** Where the map stands in the window, in CSS pixels. */
@@ -150,6 +167,11 @@ export interface MapAdapter {
   repaint(): void;
   destroy(): void;
 }
+
+/** The groups that are drawn over an analysis. */
+const OVER_ANALYSIS: ReadonlySet<LayerGroupId | undefined> = new Set(
+  LAYER_GROUP_IDS.slice(LAYER_GROUP_IDS.indexOf('contours')),
+);
 
 /** The start view. An empty map has no place of its own; at this zoom it pans freely both ways. */
 const START_ZOOM = 10;
@@ -205,6 +227,7 @@ export function createMapAdapter({
     () => {
       map.setStyle(style(), { diff: isStyleLoaded });
       points.restore();
+      analysis.restore();
     },
   );
   const host = document.createElement('div');
@@ -221,6 +244,13 @@ export function createMapAdapter({
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, look.palette, () => isStyleLoaded);
+
+  const analysis = createAnalysisLayer(
+    map,
+    // Under the contours, roads and names, which stay readable.
+    () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
+    () => isStyleLoaded,
+  );
 
   let hasLoaded = false;
   const probe = createFrameProbe();
@@ -246,11 +276,13 @@ export function createMapAdapter({
       if (group !== undefined) show(id, !hidden.has(group));
     }
     points.restore();
+    analysis.restore();
   });
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {
     isStyleLoaded = false;
     points.lost();
+    analysis.lost();
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -271,6 +303,7 @@ export function createMapAdapter({
     camera,
     pointer,
     live,
+    analysis,
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
@@ -327,6 +360,7 @@ export function createMapAdapter({
       if (isOpening) isStyleLoaded = false;
       map.setStyle(style(), { diff: !isOpening });
       points.restore();
+      analysis.restore();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
