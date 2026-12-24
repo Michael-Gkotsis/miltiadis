@@ -11,7 +11,7 @@
  * move takes both along.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import type { Measurement } from '../model/measurement.ts';
+import type { Bend, Measurement } from '../model/measurement.ts';
 
 export const isSamePlace = (a: Geodetic | undefined, b: Geodetic | undefined): boolean =>
   a !== undefined && a.latDeg === b?.latDeg && a.lonDeg === b.lonDeg;
@@ -30,10 +30,10 @@ export interface Leg {
 export const pathsOf = ({
   points,
   branches,
-}: Measurement): readonly [readonly Geodetic[], ...(readonly Geodetic[])[]] => [
-  points,
-  ...branches,
-];
+}: Pick<Measurement, 'points' | 'branches'>): readonly [
+  readonly Geodetic[],
+  ...(readonly Geodetic[])[],
+] => [points, ...branches];
 
 /** The legs of a distance, line after line; no other kind has any. */
 export function legsOf(measurement: Measurement): readonly Leg[] {
@@ -69,17 +69,58 @@ export function withoutLeg(measurement: Measurement, leg: number): Measurement |
     return [path.slice(0, at + 1), path.slice(at + 1)].filter((part) => part.length >= 2);
   });
   const [points, ...branches] = left;
-  return points === undefined ? null : { ...measurement, points, branches };
+  if (points === undefined) return null;
+  const gone = legsOf(measurement)[leg];
+  const parted = gone === undefined ? measurement : withBend(measurement, gone, null);
+  return { ...parted, points, branches };
 }
 
-/** `measurement` with the point at `from` moved to `to`; unchanged where it already has a point. */
+/** `bend` after one end of its leg moved: it goes half as far, and so keeps its form. */
+function bendMoved(bend: Bend, from: Geodetic, to: Geodetic): Bend {
+  const { a, b, via } = bend;
+  const [isA, isB] = [isSamePlace(a, from), isSamePlace(b, from)];
+  if (!isA && !isB) return bend;
+  return {
+    a: isA ? to : a,
+    b: isB ? to : b,
+    via: {
+      latDeg: via.latDeg + (to.latDeg - from.latDeg) / 2,
+      lonDeg: via.lonDeg + (to.lonDeg - from.lonDeg) / 2,
+    },
+  };
+}
+
+/** `measurement` with the leg from `a` to `b` bent through `via`, or straightened for `null`. */
+export function withBend(
+  measurement: Measurement,
+  { a, b }: Leg,
+  via: Geodetic | null,
+): Measurement {
+  const others = measurement.bends.filter(
+    (bend) => !isSamePlace(bend.a, a) || !isSamePlace(bend.b, b),
+  );
+  return { ...measurement, bends: via === null ? others : [...others, { a, b, via }] };
+}
+
+/**
+ * `measurement` with the point at `from` moved to `to`. Unchanged where that would leave a leg of no
+ * length or, in anything but a distance, two points in one place.
+ */
 export function withMoved(measurement: Measurement, from: Geodetic, to: Geodetic): Measurement {
   const paths = pathsOf(measurement);
-  if (paths.some((path) => path.some((point) => isSamePlace(point, to)))) return measurement;
+  const isRefused = paths.some((path) =>
+    path.some((point, i) => {
+      if (!isSamePlace(point, to)) return false;
+      if (measurement.kind !== 'distance') return true;
+      return isSamePlace(path[i - 1], from) || isSamePlace(path[i + 1], from);
+    }),
+  );
+  if (isRefused || isSamePlace(from, to)) return measurement;
   const move = (path: readonly Geodetic[]) =>
     path.map((point) => (isSamePlace(point, from) ? to : point));
   return {
     ...measurement,
+    bends: measurement.bends.map((bend) => bendMoved(bend, from, to)),
     points: move(measurement.points),
     branches: measurement.branches.map(move),
   };

@@ -115,29 +115,34 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
     { signal },
   );
 
-  const stopGestures = watchGestures(surface, (gesture) => {
-    if (gesture.type === 'cancel') {
-      if (position?.kind === 'ground' && mode === 'navigate') stand(null);
-      for (const listener of gestureListeners) listener(gesture);
-      return;
-    }
-    const at = groundAt(gesture.x, gesture.y);
-    const from = gesture.type === 'dragStart' ? groundAt(gesture.fromX, gesture.fromY) : at;
-    if (gesture.pointer === 'touch') {
-      const isPan = mode === 'navigate' && !isClaimed && gesture.type.startsWith('drag');
-      stand(isPan ? null : { kind: 'ground', at });
-    }
-    const { type, x, y, pointer } = gesture;
-    for (const listener of gestureListeners) listener({ type, x, y, pointer, at, from });
-  });
+  const stopGestures = watchGestures(
+    surface,
+    (gesture) => {
+      if (gesture.type === 'cancel') {
+        if (position?.kind === 'ground' && mode === 'navigate') stand(null);
+        for (const listener of gestureListeners) listener(gesture);
+        return;
+      }
+      const at = groundAt(gesture.x, gesture.y);
+      const from = gesture.type === 'dragStart' ? groundAt(gesture.fromX, gesture.fromY) : at;
+      if (gesture.pointer === 'touch') {
+        const isPan = mode === 'navigate' && !isClaimed && gesture.type.startsWith('drag');
+        stand(isPan ? null : { kind: 'ground', at });
+      }
+      const { type, x, y, pointer } = gesture;
+      for (const listener of gestureListeners) listener({ type, x, y, pointer, at, from });
+    },
+    // Pressed on a point that can be moved, `Ctrl` holds it to fixed angles as well.
+    ({ clientX, clientY }) => mode === 'draw' || claims(groundAt(clientX, clientY)),
+  );
 
   // MapLibre pans by the left button and by one finger. While drawing, it is not told of either, and
-  // still hears of two fingers, the right button, `Ctrl` + drag and the wheel. The middle button pans in
+  // still hears of two fingers, the right button and the wheel; `Ctrl` + drag turns it only while
+  // nothing is drawn or moved, since `Ctrl` then holds a leg to fixed angles. The middle button pans in
   // both modes (`middle-pan.ts`).
   const keepFromMap = (event: MouseEvent | TouchEvent): void => {
     const [touch] = 'touches' in event ? event.touches : [event];
-    const isOthers =
-      'touches' in event ? event.touches.length !== 1 : event.button !== 0 || event.ctrlKey;
+    const isOthers = 'touches' in event ? event.touches.length !== 1 : event.button !== 0;
     if (event.type !== 'touchmove') {
       isClaimed =
         mode === 'navigate' &&

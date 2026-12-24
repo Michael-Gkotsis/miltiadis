@@ -11,6 +11,15 @@
   src: url('./fonts/InterVariable.woff2') format('woff2');
 }
 
+/* Only the labels of drawings on the map can be italic; the file is read when one first is. */
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./fonts/InterVariable-Italic.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;

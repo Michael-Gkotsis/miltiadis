@@ -12,6 +12,8 @@ export interface RadioOption<T extends string> {
   readonly label: string;
   /** A line under the label: what the choice is for. */
   readonly description?: string;
+  /** Shown, but not to be chosen now; the description says why. */
+  readonly isDisabled?: boolean;
 }
 
 export interface RadioGroupProps<T extends string> {
@@ -23,12 +25,18 @@ export interface RadioGroupProps<T extends string> {
 }
 
 /** One row: named by its label alone, with the description read after it. */
-function Choice<T extends string>({ value, label, description }: RadioOption<T>) {
+function Choice<T extends string>({
+  value,
+  label,
+  description,
+  isDisabled = false,
+}: RadioOption<T>) {
   const labelId = useId();
   const descriptionId = useId();
   return (
     <RadioField
       value={value}
+      isDisabled={isDisabled}
       aria-labelledby={labelId}
       {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
     >

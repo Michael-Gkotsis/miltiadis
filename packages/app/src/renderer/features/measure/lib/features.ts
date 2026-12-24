@@ -9,7 +9,8 @@
 import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';
 import type { OverlayData, OverlayFeature } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
-import type { Measurement, Paint, Ring } from '../model/measurement.ts';
+import type { LabelStyle, Measurement, Paint, Ring } from '../model/measurement.ts';
+import { coursePaths } from './course.ts';
 import { PAINT_COLORS } from './paints.ts';
 import { pathsOf } from './shape.ts';
 
@@ -32,16 +33,41 @@ export function ringOf(centre: Geodetic, radiusM: number): readonly Position[] {
 }
 
 const feature = (
-  role: 'shape' | 'fill' | 'vertex' | 'label' | 'area-label' | 'text',
+  role: 'shape' | 'fill' | 'vertex',
   color: string,
   geometry: OverlayFeature['geometry'],
-  text = '',
-): OverlayFeature => ({ type: 'Feature', properties: { role, color, text }, geometry });
+): OverlayFeature => ({ type: 'Feature', properties: { role, color }, geometry });
 
 const colorOf = (paint: Paint | null, otherwise: string): string =>
   paint === null ? otherwise : PAINT_COLORS[paint];
 
 const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates });
+
+const INK = COLORS.dark['paper-ink'];
+const LIGHT = COLORS.dark['map-halo'];
+const OUTLINE_PX = 1.5;
+
+/** A text at `at`, written as `style` says; without a colour of its own it has `ink`. */
+function written(
+  role: 'label' | 'area-label' | 'text',
+  at: Position,
+  text: string,
+  { sizePx, isBold, isItalic, outline, paint, turnDeg }: LabelStyle,
+  ink: string = INK,
+): OverlayFeature {
+  const properties = {
+    role,
+    text,
+    size: sizePx,
+    face: `${isBold ? 'bold' : ''}${isItalic ? 'italic' : ''}`,
+    ink: colorOf(paint, outline === 'dark' ? LIGHT : ink),
+    halo: outline === 'dark' ? INK : LIGHT,
+    // Larger letters need a wider edge to stand off the ground.
+    haloPx: outline === 'none' ? 0 : Math.max(OUTLINE_PX, sizePx / 8),
+    turn: role === 'text' ? turnDeg : 0,
+  };
+  return { type: 'Feature', properties, geometry: point(at) };
+}
 
 /** The middle of the corners of a shape: where an area says its size. */
 function middleOf(points: readonly Geodetic[]): Position {
@@ -68,31 +94,36 @@ export function measureFeatures(
     committed
       .filter(({ kind }) => kind !== 'rings')
       .flatMap((measurement) => {
-        const { kind, points, paint } = measurement;
+        const { kind, points, paint, labelStyle, shape } = measurement;
         const text = textOf(measurement);
         const place = points.at(-1);
         if (place === undefined) return [];
         if (kind === 'text') {
-          const ink = colorOf(paint, COLORS.dark['paper-ink']);
-          return [feature('text', ink, point(positionOf(place)), text)];
+          return [written('text', positionOf(place), text, labelStyle)];
         }
         const color = colorOf(paint, COLORS.dark.accent);
         const isArea = kind === 'area';
-        const corners = pathsOf(measurement).map((path) => path.map(positionOf));
-        const shapes = corners.map((path) =>
-          isArea
-            ? feature('shape', color, {
-                type: 'Polygon',
-                coordinates: [[...path, ...path.slice(0, 1)]],
-              })
-            : feature('shape', color, { type: 'LineString', coordinates: path }),
-        );
+        const paths = isArea ? pathsOf(measurement) : coursePaths(measurement);
+        // Along a road the planner's points mostly lie beside it: the ends of the line are marked.
+        const corners = (
+          shape === 'roads' ? coursePaths(measurement) : pathsOf(measurement)
+        ).flatMap((path) => (shape === 'roads' ? [...path.slice(0, 1), ...path.slice(-1)] : path));
+        const shapes = paths
+          .map((path) => path.map(positionOf))
+          .map((path) =>
+            isArea
+              ? feature('shape', color, {
+                  type: 'Polygon',
+                  coordinates: [[...path, ...path.slice(0, 1)]],
+                })
+              : feature('shape', color, { type: 'LineString', coordinates: path }),
+          );
         return [
           ...shapes,
-          ...corners.flat().map((corner) => feature('vertex', color, point(corner))),
+          ...corners.map((corner) => feature('vertex', color, point(positionOf(corner)))),
           isArea
-            ? feature('area-label', color, point(middleOf(points)), text)
-            : feature('label', color, point(positionOf(place)), text),
+            ? written('area-label', middleOf(points), text, labelStyle)
+            : written('label', positionOf(paths[0]?.at(-1) ?? place), text, labelStyle),
         ];
       }),
   );
@@ -106,9 +137,9 @@ export function ringFeatures(
   return collection(
     committed
       .filter(({ kind }) => kind === 'rings')
-      .flatMap(({ points, rings }) =>
+      .flatMap(({ points, rings, labelStyle }) =>
         points.flatMap((centre) => [
-          ...rings.flatMap((ring) => ringOfAll(centre, ring, rings, textOf(ring))),
+          ...rings.flatMap((ring) => ringOfAll(centre, ring, rings, textOf(ring), labelStyle)),
           feature('vertex', COLORS.dark['map-key-terrain'], point(positionOf(centre))),
         ]),
       ),
@@ -121,6 +152,7 @@ function ringOfAll(
   { radiusM, paint }: Ring,
   rings: readonly Ring[],
   text: string,
+  style: LabelStyle,
 ): readonly OverlayFeature[] {
   const color = colorOf(paint, COLORS.dark['map-key-terrain']);
   const corners = ringOf(centre, radiusM);
@@ -130,7 +162,13 @@ function ringOfAll(
   return [
     ...(paint === null ? [] : [feature('fill', color, area)]),
     feature('shape', color, { type: 'LineString', coordinates: corners }),
-    feature('label', color, point(corners[0] ?? positionOf(centre)), text),
+    written(
+      'label',
+      corners[0] ?? positionOf(centre),
+      text,
+      style,
+      COLORS.dark['map-key-terrain-ink'],
+    ),
   ];
 }
 
@@ -150,7 +188,7 @@ export function outlinesOf(measurement: Measurement): readonly (readonly Geodeti
 function outlineOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
   const { kind, points, rings } = measurement;
   if (kind === 'area') return [[...points, ...points.slice(0, 1)]];
-  if (kind !== 'rings') return pathsOf(measurement);
+  if (kind !== 'rings') return coursePaths(measurement);
   return points.flatMap((centre) => [
     [centre],
     ...rings.map(({ radiusM }) =>

@@ -2,7 +2,8 @@
  * What is being drawn, painted on the live canvas of the map (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the rubber band, the preview of range rings and the mark at the centre for work by key.
+ * Owns: the rubber band, the preview of range rings the mark at the centre for work by key and
+ * the one round a point that is joined.
  * Does not own: the canvas (`shared/map-adapter`) or finished measurements (`overlay-layers.ts`).
  * Runs in: Electron renderer.
  */
@@ -44,13 +45,15 @@ function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string, rad
 export interface LiveDrawing {
   readonly kind: MeasureKind;
   readonly points: readonly Geodetic[];
+  /** Where the line of a distance runs, if not straight from point to point. */
+  readonly course?: readonly Geodetic[];
   readonly radiiM: readonly number[];
 }
 
 export function paintDrawing(
   context: CanvasRenderingContext2D,
   camera: MapCamera,
-  { kind, points, radiiM }: LiveDrawing,
+  { kind, points, course = points, radiiM }: LiveDrawing,
 ): void {
   const pixels = points.map((at) => pixelOf(camera, at));
   context.save();
@@ -72,7 +75,8 @@ export function paintDrawing(
     for (const pixel of pixels) dot(context, pixel, color['map-key-terrain']);
   } else {
     const isArea = kind === 'area' && pixels.length >= 3;
-    trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : pixels);
+    const line = course.map((at) => pixelOf(camera, at));
+    trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : line);
     if (isArea) {
       context.globalAlpha = 0.18;
       context.fillStyle = color.accent;
@@ -106,6 +110,40 @@ export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): vo
   context.lineWidth = 2;
   context.strokeStyle = color['paper-ink'];
   context.stroke();
+  context.restore();
+}
+
+/** A ring round the point that the next one joins, before it is let go. */
+export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): void {
+  context.save();
+  context.beginPath();
+  context.arc(x, y, 12, 0, 2 * Math.PI);
+  context.lineWidth = 7;
+  context.strokeStyle = color['map-halo'];
+  context.stroke();
+  context.lineWidth = 3;
+  context.strokeStyle = color.info;
+  context.stroke();
+  context.restore();
+}
+
+/** The handles of bent legs: light with a blue edge, so that none is taken for a point. */
+export function paintHandles(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  places: readonly Geodetic[],
+): void {
+  context.save();
+  for (const at of places) {
+    const [x, y] = pixelOf(camera, at);
+    context.beginPath();
+    context.arc(x, y, 8, 0, 2 * Math.PI);
+    context.fillStyle = color['map-halo'];
+    context.fill();
+    context.lineWidth = 3;
+    context.strokeStyle = color.info;
+    context.stroke();
+  }
   context.restore();
 }
 

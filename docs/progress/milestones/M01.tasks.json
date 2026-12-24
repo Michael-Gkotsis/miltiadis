@@ -3,7 +3,7 @@
   "title": "M1 Offline map: technical plan",
   "plan": "docs/plans/M01-offline-map.md",
   "branch": "milestone/m1",
-  "status": "in-progress",
+  "status": "review",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -383,7 +383,8 @@
         "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6",
         "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6",
         "Owner, 24 Dec 2026: \"now the add leg is way out of my reach ... Also design shortcuts for all of this kind of actions that make sense and are easy to use\". A distance goes on with every tap until it is finished (before: two points ended it), so exit flow \"Enter twice\" of plan section 8 is now a third Enter at the last place; keys and the menu of the map are in the README of features/measure. By Opus 5.6",
-        "Owner, 24 Dec 2026, five requests from trying the build (list and map linked, legs as parts, a leg from the nearest or chosen point, rings with sliders, colours, labels and the wheel, labels and colours for polygons, a text tool, tooltips with keys): commits 48248da, c165f45, 2f2ac6a, a28cb91, by Opus 5.6. Drawings are not saved: they belong to the scenario of M3"
+        "Owner, 24 Dec 2026, five requests from trying the build (list and map linked, legs as parts, a leg from the nearest or chosen point, rings with sliders, colours, labels and the wheel, labels and colours for polygons, a text tool, tooltips with keys): commits 48248da, c165f45, 2f2ac6a, a28cb91, by Opus 5.6. Drawings are not saved: they belong to the scenario of M3",
+        "Owner, 24 Dec 2026, 12:28 UTC: \"i can start from a node but i cant connect with a node\". A point placed or moved near another joins it (lib/join.ts), by Opus 5.6"
       ]
     },
     {
@@ -531,9 +532,18 @@
         "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d",
         "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test",
         "Fourth review (Fable), 24 Dec 2026, 6d417b7..48248da: NOT READY, 5 points, and one each on c165f45 and 2f2ac6a; all fixed by a28cb91",
-        "Rule 5, net new tests before the close: 100 of 110; journeys 4 of 4 (pnpm tools test-budget)",
+        "Rule 5, net new tests before the close: 101 of 110; journeys 4 of 4 (pnpm tools test-budget)",
         "Rule 5, flakes: the measure journey by touch failed once on a machine busy with a pack build (a key overtook a tap); it now waits for the tap",
-        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder"
+        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder",
+        "pnpm check 30 of 30 on the tree of 424ade5, 24 Dec 2026 (pack search, logo, joined points); mutation on d36c7b7: hot:detmath 92.4 %",
+        "Fifth review (Fable), 24 Dec 2026, d36c7b7..424ade5: NOT READY for a fault of the records; no code fault that blocks; its two faults of behaviour (a double click with Bearing, a corner of an area on another) are fixed in the commit after it",
+        "Sixth review (Fable), 24 Dec 2026, f4c4196: READY FOR OWNER REVIEW, 0 failures",
+        "Line shapes, roads, bends, fixed angles, new keys and label styles (ADR-0058; the owner's requests of 24 Dec 2026, 12:47 to 13:06 UTC): the way along roads tried on two real packs before it was built. Points every 60 m met 99.4 % (Evia) and 95.7 % (Athens) of the road; every 1,000 m 90.5 % and 30 %; under 0.3 s a line. Rule 5: 107 of 110 new tests; the measure journey takes 31 s by mouse and 37 s by touch, over the 30 s of one test (a note, not a failure)",
+        "Seventh review (Fable) and the check against later milestones, 24 Dec 2026, 8cfc12e: NOT READY, 2 points: a way along one straight road went back to its end first, and a leg without a road was said to follow one. Both fixed in the commit after it, with a test each, and the smaller points: long lines in parts, another pack, fixed angles for a moved point, No joining by button. Length found against length walked, both directions, on real packs: 0.997 to 1.000 with a point every 60 m, 0.963 to 0.987 every 400 m",
+        "Eighth review (Fable), 24 Dec 2026, ff2893e: NOT READY: both points of the seventh are fixed, but a road line drawn on with Add leg could leave a gap at a junction; fixed in the commit after it, with a test. The check against later milestones has nothing more for M1",
+        "Ninth review (Fable), 24 Dec 2026, 84c00a9: READY on the code, 0 failures; open: the owner's word on the time of the measure and navigate journeys (31 to 42 s against 30 s), asked on a card the same day",
+        "On 84c00a9, 24 Dec 2026: pnpm check 30 of 30; full-check parts package, journeys (7 by mouse, 7 by touch), offline, windows, canaries, second-node and supply-chain pass",
+        "Owner, card of 24 Dec 2026, 14:28 UTC: the measure and navigate journeys may take 60 s (`longer` in tests/budget.json); no other test gets more time"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
@@ -638,7 +648,10 @@
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/16; the summary of pnpm check:full on its head is in its description",
+        "The owner, 24 Dec 2026, 12:16 UTC, on the closing card and in words: \"Also include the logos etc to close this too and then close the M1 Overall\"; the card also named the flat map with tilt, the sample area, the browser's own slider and tooltip, and the Debian package in the full check"
+      ],
       "approvedBy": null
     }
   ],
@@ -736,7 +749,7 @@
         "Answers to the [U] items: docs/reviews/2026-12-24-m1-unverified-items.md"
       ],
       "notes": [
-        "Open until the merge, the owner's word on ADR-0056, and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
+        "Open until the merge and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
         "The data card and the pack are committed; M01-T25 stays open only for its reference-machine gates"
       ]
     },

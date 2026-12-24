@@ -3,12 +3,12 @@
 Read at the start of every session (the SessionStart hook prints it). Update at the end of every task. Keep it under 60 lines: current state only; history is in git and the tasks files.
 
 ## Now
-- Milestone: M1 Offline map, started (Michael approved M0 and the start of M1 on 23 Dec 2026)
+- Milestone: M1 Offline map, in review: https://github.com/Michael-Gkotsis/miltiadis/pull/16 (Michael approved M0 and the start of M1 on 23 Dec 2026)
 - Branch: milestone/m1
 - M1 tasks done: T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T28, T30, T39. M0 is merged: PR 13, 98f1388
 - M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)
-- Next: pnpm check:full in its parts, the reviewer's last look, then the pull request and the merge
-- Tests now, before the close: 100 of the 110 new ones used, 4 of 4 journeys (`pnpm tools test-budget`). At the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
+- Next: the owner tries the build with the line tools and label styles they asked for on 24 Dec 2026 (ADR-0058); the check against later milestones; review, `pnpm check:full`, merge of the pull request
+- Tests now, before the close: 107 of the 110 new ones used, 4 of 4 journeys (`pnpm tools test-budget`). At the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
 - Linux also gets a Debian package since 24 Dec 2026 (the owner's request; ADR-0055)
 - The owner said on 24 Dec 2026, 12:16 UTC, to close M1 with the pack search and the logo in it; ADR-0056 was on that card. They tried the M1 build on 24 Dec 2026 and approved it, on condition that the measuring buttons no longer cover the ground being drawn on (done the same day); ADR-0047, 0049 to 0051, 0053 and 0054 were accepted on 24 Dec 2026 (card). **No status check may be required on `main`**: no job reports one any more
@@ -56,5 +56,5 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
 - 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
 - 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
-- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); no other test gets more time
+- 23 Dec 2026 (Michael, card): `diagnostics.journey` may take 60 s and canary S-18 75 s (`longer` in `tests/budget.json`); on 24 Dec 2026 (card) also `measure.journey` and `navigate.journey` 60 s; no other test gets more time
 - 23 Dec 2026 (Michael, cards): map sheet import is its own milestone, M15, after M2; "New pack from files" in the app at M2; ED50 and Greek Grid coordinates in M1 (ADR-0044)

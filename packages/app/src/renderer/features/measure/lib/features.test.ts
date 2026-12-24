@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Measurement } from '../model/measurement.ts';
+import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { measureFeatures } from './features.ts';
 
 const ALPHA = { latDeg: 38.00165228, lonDeg: 23.99349318 };
@@ -13,9 +13,13 @@ test(
       id,
       kind: 'distance',
       label: '',
+      labelStyle: { ...FIGURE_STYLE, isBold: id === 2, outline: id === 2 ? 'dark' : 'light' },
       paint: null,
       points: [ALPHA, BRAVO],
       branches: [],
+      shape: 'straight',
+      bends: [],
+      ways: [],
       rings: [],
     });
     const drawn = measureFeatures(
@@ -28,6 +32,10 @@ test(
       'text 1',
       'text 2',
     ]);
+    // Light ink where the outline is dark, or the label could not be read.
+    const [plain, bold] = featuresOf('label').map(({ properties }) => properties);
+    expect(plain).toMatchObject({ face: '', ink: bold?.['halo'], halo: bold?.['ink'] });
+    expect(bold).toMatchObject({ face: 'bold' });
     expect(featuresOf('shape')).toHaveLength(2);
     expect(featuresOf('vertex')).toHaveLength(4);
   },

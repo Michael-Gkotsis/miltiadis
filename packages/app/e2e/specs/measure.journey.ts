@@ -1,13 +1,15 @@
 /**
  * The measure journey (M1 plan 10.5): a planner measures the fixture's baseline by drag and by taps,
  * reads its bearing from each north, takes the area of a square, places range rings and measures a
- * distance with the keyboard alone. What was drawn is then changed: legs, points, labels, rings.
+ * distance with the keyboard alone. What was drawn is then changed: legs, points, labels, rings, and
+ * the shape of a line: along roads, curved or bent.
  *
  * @remarks
  * The corners of the square and the point of the ring were computed once with PROJ 9.8.1
  * (`pyproj.Geod` on WGS 84) from the landmark alpha: 300 m east, then north, and 600 m south. PROJ
  * gives the square 89,998 m². Alpha and bravo are 1,000 m apart by construction of the fixture, and
- * grid north of zone 34 lies 1.8 degrees east of true north there.
+ * grid north of zone 34 lies 1.8 degrees east of true north there. The two places on roads meet over
+ * the end that both roads share: 570.3 m straight, 925.4 m along them (PROJ, from the generator's lines).
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
@@ -28,6 +30,11 @@ const SQUARE = [
 const SQUARE_M2 = 89_998;
 /** 600 m due south of alpha. */
 const ON_RING = { latDeg: 37.9962467, lonDeg: 23.99349318 };
+/** On the tertiary road and on the secondary one, which part at the same junction. */
+const ON_ROADS = [
+  { latDeg: 37.99857526, lonDeg: 24.00589242 },
+  { latDeg: 37.99879854, lonDeg: 23.99940538 },
+] as const;
 
 test('measure: distance, bearing, area and range rings by pointer and by keys @journey @touch', async ({
   launch,
@@ -97,7 +104,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   });
 
   await test.step('a tap places range rings at the chosen radii', async () => {
-    await tool('Range rings (R)');
+    await tool('Range rings (C)');
     const radii = page.getByRole('textbox', { name: 'Ring radii in metres' });
     await radii.fill('200, 600');
     await press(page.getByRole('button', { name: 'Set', exact: true }));
@@ -147,8 +154,9 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   await test.step('each tap adds a leg, also right beside the last one, and a point can be taken back', async () => {
     const { x, y } = await pointOf(map, ON_RING);
     const metres = async () => Number.parseInt((await main.textContent()) ?? '', 10);
-    // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
-    await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
+    // Where the buttons stood when the chip was beside the leg: up and to the right of its middle,
+    // and too far from the corner of the area to join it.
+    await pressAt({ x: x + 80, y: (alpha.y + y) / 2 - 42 });
     await pressAt(alpha);
     // The key must not overtake the tap on a busy machine: it would take the point before.
     await expect.poll(metres).toBeGreaterThan(1400);
@@ -249,7 +257,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     if (input !== 'touch') {
       // On its way there: a tooltip waits for a mouse that moves after a key.
       await page.mouse.move(alpha.x, alpha.y);
-      await page.getByRole('button', { name: 'Bearing (B)' }).hover();
+      await page.getByRole('button', { name: 'Bearing (N)' }).hover();
       await expect(page.getByRole('tooltip')).toContainText('Bearing');
       await expectAccessible(page);
     }
@@ -315,6 +323,78 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expectAccessible(page);
+  });
+
+  await test.step('a point that is let go near another joins it exactly', async () => {
+    // The keys have moved the map; the tool is still chosen.
+    const [alpha, bravo] = [
+      await pointOf(map, LANDMARKS.alpha),
+      await pointOf(map, LANDMARKS.bravo),
+    ];
+    const beside = { x: bravo.x + 8, y: bravo.y + 6 };
+    await pressAt(beside);
+    await pressAt({ x: alpha.x + 8, y: alpha.y + 6 });
+    await press(chip.getByRole('button', { name: 'Done' }));
+    // From bravo to alpha exactly: the way back of the baseline, read on the grid of zone 35.
+    await expect(main).toHaveText(/^(999|1000|1001) m · 272° grid$/);
+    await expectAccessible(page);
+  });
+
+  await test.step('a line follows the roads, is curved, bent and held to fixed angles, and its label is styled', async () => {
+    const [from, to] = [await pointOf(map, ON_ROADS[0]), await pointOf(map, ON_ROADS[1])];
+    // In the list, because the readout makes room for the prompt while a leg is bent.
+    const metres = async () =>
+      Number(/^Distance 10(\d+) m /.exec((await row('Distance 10').textContent()) ?? '')?.[1]);
+    await pressAt(from);
+    await pressAt(to);
+    await press(chip.getByRole('button', { name: 'Done' }));
+    await expect.poll(metres).toBeLessThan(575);
+    const drawing = page.getByRole('button', { name: /^Distance 10 / });
+    await press(drawing);
+    await press(page.getByText('Along roads', { exact: true }));
+    // The tiles hold a road to about a metre, and the way starts where the road is nearest.
+    await expect.poll(metres).toBeGreaterThan(915);
+    expect(await metres()).toBeLessThan(935);
+    await expect(row('Distance 10')).toContainText("along the map's roads");
+    await press(page.getByText('Straight', { exact: true }));
+    await expect.poll(metres).toBeLessThan(575);
+
+    await press(page.getByRole('button', { name: 'Bend a leg' }));
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    await shell.drag(middle, { x: middle.x, y: middle.y - 60 });
+    await expect(row('Distance 10')).toContainText('along the curve');
+    expect(await metres()).toBeGreaterThan(580);
+    await expectAccessible(page);
+    await press(page.getByRole('button', { name: 'Straighten bent legs' }));
+    await expect.poll(metres).toBeLessThan(575);
+
+    await page.getByRole('textbox', { name: 'Label' }).fill('Δρόμος');
+    await press(page.getByRole('button', { name: 'Italic' }));
+    await expect(page.getByRole('button', { name: 'Italic' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('slider', { name: 'Size' }).press('ArrowRight');
+    await expect(page.getByText('13 px')).toBeVisible();
+    await expectAccessible(page);
+
+    await tool('Distance (D)');
+    await pressAt(from);
+    await press(chip.getByRole('button', { name: 'Fixed angles' }));
+    // Six degrees off the grid's west: it goes to 270.
+    await pressAt({ x: from.x - 150, y: from.y - 11 });
+    await press(chip.getByRole('button', { name: 'Done' }));
+    await expect(main).toHaveText(/ m · 270° grid$/);
+    if (input !== 'touch') {
+      // A point that is moved keeps to them as well, and the map stays where it is.
+      const { lonE7, zoomMilli } = await view(map);
+      await page.keyboard.press('KeyV');
+      await page.keyboard.down('Control');
+      await shell.drag({ x: from.x - 150, y: from.y }, { x: from.x - 8, y: from.y - 140 });
+      await page.keyboard.up('Control');
+      await expect(main).toHaveText(/ m · 000° grid$/);
+      expect(await view(map)).toMatchObject({ lonE7, zoomMilli });
+    }
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

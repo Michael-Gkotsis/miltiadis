@@ -131,24 +131,44 @@ finger on the map):
 
 | Key | What it does |
 |---|---|
-| `D`, `B`, `A`, `R`, `T`, `V` | distance, bearing, area, range rings, text, select |
+| `D`, `N`, `A`, `C`, `T`, `V` | distance, bearing, area, range rings, text, select |
 | `Enter`, or a double click | finish |
 | `Backspace` or `Ctrl+Z` | take the last point back |
 | `Esc` | cancel the drawing; again: close the card; again: put the tool away |
-| `L` | start a leg at the point of a distance nearest to the pointer, or at the chosen point |
+| `E` | start a leg at the point of a distance nearest to the pointer, or at the chosen point |
 | `Delete` | remove the chosen leg or drawing |
+| `U` | make the line curved, or straight again |
+| `H` | make the line follow the roads of the map, or leave them |
+| `K` | bend: pull a leg of a distance to the side |
+| `Ctrl` held | the next point goes to a fixed angle, 15° apart from grid north |
+| `Alt` held | the next point does not join another |
 | wheel held down and dragged | move the map without leaving the drawing |
 
 Every drawing stays in the list in the **Layers** panel; **Remove** takes it away. Point at one in the
 list: it is lit up on the map in blue. Press it (or, with **Select**, press the drawing on the map): the
 list then opens its label, its colour and, for a distance of several legs, each leg. With **Select**, drag
-one of its points to move it.
+one of its points to move it. A point let go close to another joins it: a blue ring shows which one before
+you let go. An area is closed by a press on its first corner.
+
+5. **Along roads.** Zoom in on a village until the scale bar says 50 m. Press `D`, then `H`, and click
+   roughly along a winding road, a point every 50 to 100 m. The line lies on the road, bends included, and
+   the card says `along the map's roads`. Press `H` again: your own points are back. The map's road can lie
+   some metres from the real one, so the length is that of the map's road.
+6. **Curved and bent.** Choose the line in the list. Under **Shape** choose **Curved**, then **Straight**.
+   Press **Bend a leg** (`K`) and pull one leg to the side; `Esc` ends it. **Straighten bent legs** takes
+   the bends out.
+7. **Fixed angles.** Press `D`, click once, hold `Ctrl` and move: the line turns in steps of 15°. On a touch
+   screen press **Fixed angles** on the card. **No joining** beside it, or `Alt`, keeps a point apart from
+   its neighbours. Both last for one drawing.
+8. **The look of a label.** Choose a drawing in the list and type a label. Under **Label on the map** change
+   its size, **Bold**, **Italic**, colour and outline. A text (`T`) can also be turned. Greek letters have the
+   same choices.
 
 ## Step 6: area, range rings, copy
 
 1. Press **Area** (`A`). Tap A, then B, then the middle of the village name **Manikia**, then **Done** on
    the card. About **`1.45 km²`**, perimeter `8952 m` (within about 0.1 km² and 100 m).
-2. Press **Range rings** (`R`). A card shows `300, 600` with a slider for each ring, and the rings follow
+2. Press **Range rings** (`C`). A card shows `300, 600` with a slider for each ring, and the rings follow
    the pointer. Tap A. Two rings appear, labelled `300 m` and `600 m`, and the list opens them: move a
    slider, press **Add ring**, give a ring a label and a colour. With a mouse, turn the wheel over a
    ring: that ring grows or shrinks, and the map does not zoom. `Esc` lets go of them. Press **Text**
