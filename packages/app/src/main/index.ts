@@ -7,7 +7,7 @@
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
  * hardware probe's system facts, the IPC handlers and the window; when the library is scanned (at
  * start and when the window regains focus); on quit the clean close of the database and of the open
- * packs; which events each part logs; that the window hears of a serious fault; restarting; and that
+ * packs; which events each part logs; that the window hears of a serious fault; and that
  * one instance runs at a time.
  * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `packs/`,
  * `probe/`, `storage/`, `window/`).
@@ -40,6 +40,7 @@ import { exportDiagnostics } from './diagnostics/export.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
+import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
@@ -142,13 +143,7 @@ const faultNotice = createFaultNotice((source) => {
   sendToWindow(EVENT_NAMES.diagnosticsFault, { source });
 });
 
-/** Quits by the normal path and starts again when this process has gone, so the lock is free. */
-function restart(): void {
-  // An AppImage's executable lies in a mount that goes when it ends: the image file is started.
-  const image = process.env['APPIMAGE'];
-  app.relaunch(image === undefined ? {} : { execPath: image, args: process.argv.slice(1) });
-  app.quit();
-}
+const restart = createRestart(app, { appImage: process.env['APPIMAGE'], argv: process.argv });
 
 /**
  * Starts the database thread, which opens the catalogue while the window is being made, and returns

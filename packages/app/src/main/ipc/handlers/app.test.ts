@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { createRegisterChannel } from '../register.ts';
+import { createRestart } from '../../restart.ts';
 import { readBuildManifest, registerAppHandlers } from './app.ts';
 
 const manifest = {
@@ -18,19 +19,19 @@ const manifest = {
 } as const;
 
 const runtime = { electron: '1', chromium: '2', node: '3', v8: '4', sqlite: '5' };
-const installed = {
-  catalogueVersion: Promise.resolve(1),
-  dataFolder: 'example',
-  restart: () => undefined,
-};
+const installed = { catalogueVersion: Promise.resolve(1), dataFolder: 'example' };
 
-/** Serves `app:getBuildInfo` over a packaged `build-manifest.json` and returns its answer. */
-async function answer(readFile: () => Promise<string>): Promise<unknown> {
+/** Calls `name` with the handlers over a packaged `build-manifest.json` and returns its answer. */
+async function answer(
+  readFile: () => Promise<string>,
+  name = 'app:getBuildInfo',
+  restart = (): void => undefined,
+): Promise<unknown> {
   let listener: ((event: never, request: unknown) => Promise<unknown>) | undefined;
   const register = createRegisterChannel({
     ipcMain: {
       handle: (channel, served) => {
-        if (channel === 'app:getBuildInfo') listener = served;
+        if (channel === name) listener = served;
       },
     },
     isAllowedSender: () => true,
@@ -41,6 +42,7 @@ async function answer(readFile: () => Promise<string>): Promise<unknown> {
     manifest: readBuildManifest(readFile),
     runtime,
     ...installed,
+    restart,
   });
   return listener?.(undefined as never, {});
 }
@@ -58,5 +60,30 @@ test(
     expect(await answer(() => Promise.resolve(newer))).toMatchObject(refused);
     // A development build has no manifest.
     expect(await answer(() => Promise.reject(new Error('ENOENT')))).toMatchObject(refused);
+  },
+);
+
+test(
+  'app:restart starts the application again and then quits, from an AppImage by its image file',
+  { tags: ['exit:M01-X04'] },
+  async () => {
+    const calls: unknown[] = [];
+    const app = {
+      relaunch: (options?: unknown) => calls.push(['relaunch', options]),
+      quit: () => calls.push(['quit']),
+    };
+    const argv = ['/tmp/.mount_x/miltiadis', '--example'];
+    for (const appImage of [undefined, '/home/example/Miltiadis.AppImage']) {
+      const restart = createRestart(app, { appImage, argv });
+      expect(
+        await answer(() => Promise.reject(new Error('ENOENT')), 'app:restart', restart),
+      ).toEqual({ ok: true, value: {} });
+    }
+    expect(calls).toEqual([
+      ['relaunch', undefined],
+      ['quit'],
+      ['relaunch', { execPath: '/home/example/Miltiadis.AppImage', args: ['--example'] }],
+      ['quit'],
+    ]);
   },
 );
