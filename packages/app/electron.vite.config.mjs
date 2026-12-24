@@ -11,7 +11,8 @@
  * (`out/bundled-modules.json`), which the packaging holds against the licence report. A Web Worker is a bundle of its own, asked for with
  * `?worker&url`. The performance scenarios are an entry of their own, `assets/perf-scenarios.js`, which
  * no page names: a bench run loads it (M1 plan 5.5). A build made with `--mode spike` adds the spike
- * pages and the entry of the S-12 threads and processes.
+ * pages, the entries of the S-04 and S-12 processes and threads, and the vector files of `det-math` as
+ * a constant.
  * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
  *
@@ -28,7 +29,7 @@
  */
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
 
@@ -79,6 +80,18 @@ const moduleListPlugin = () => ({
   },
 });
 
+/** The inputs of the `det-math` digest, which the canaries S-04 and S-08 compute in Electron. */
+const DET_MATH_VECTORS = new URL('../domain/fixtures/det-math/', import.meta.url);
+
+/** The vector files as hex, by function name, as `vitest.config.ts` hands them to the tests. */
+const detMathVectorsHex = () =>
+  Object.fromEntries(
+    readdirSync(DET_MATH_VECTORS).map((file) => [
+      file.replace(/\.vec$/, ''),
+      readFileSync(new URL(file, DET_MATH_VECTORS)).toString('hex'),
+    ]),
+  );
+
 /** The application's version, which the Plan page shows. */
 const { version } = /** @type {{ version: string }} */ (
   JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'))
@@ -89,16 +102,24 @@ export default defineConfig(({ mode }) => {
   const renderer = (file) => resolve(import.meta.dirname, 'src/renderer', file);
   /** @param {string} file A path below `src/main`. */
   const main = (file) => resolve(import.meta.dirname, 'src/main', file);
+  const spikeConstants =
+    mode === 'spike' ? { __DET_MATH_VECTORS_HEX__: JSON.stringify(detMathVectorsHex()) } : {};
   return {
     main: {
       plugins: [moduleListPlugin()],
+      define: spikeConstants,
       build: {
         externalizeDeps: false,
         rolldownOptions: {
           input: {
             index: main('index.ts'),
             'utility-entry': main('probe/utility-entry.ts'),
-            ...(mode === 'spike' ? { 's12-entry': main('spike/s12-entry.ts') } : {}),
+            ...(mode === 'spike'
+              ? {
+                  's04-entry': main('spike/s04-entry.ts'),
+                  's12-entry': main('spike/s12-entry.ts'),
+                }
+              : {}),
           },
           output: { chunkFileNames: '[name]-[hash].js' },
         },
@@ -121,7 +142,7 @@ export default defineConfig(({ mode }) => {
         moduleListPlugin(),
       ],
       worker: { plugins: () => [moduleListPlugin()] },
-      define: { __APP_VERSION__: JSON.stringify(version) },
+      define: { __APP_VERSION__: JSON.stringify(version), ...spikeConstants },
       resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer') } },
       build: {
         // electron-vite leaves code unminified by default; the entry-chunk budget counts minified bytes

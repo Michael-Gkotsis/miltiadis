@@ -3,9 +3,9 @@
  * and the writer of the spike report.
  *
  * @remarks
- * Owns: building the application in spike mode; packaging that build for S-12 and S-17; starting
- * Electron on a canary (under Xvfb when there is no display; S-12 and S-17 with a throw-away user-data
- * folder); reading its result; for S-17 the fuse read-back and the digest of the built kernel module;
+ * Owns: building the application in spike mode; packaging that build for S-04, S-08, S-12 and S-17;
+ * starting Electron on a canary (under Xvfb when there is no display; a packaged one with a throw-away
+ * user-data folder); reading its result; for S-17 the fuse read-back and the digest of the built kernel module;
  * and merging the record into the per-system spike report
  * `docs/spikes/M0-spike-report.<system>.json` (M0 plan 3.10).
  * Does not own: the pages and the pass criteria (`packages/app/src/renderer/spikes/`; those
@@ -14,8 +14,9 @@
  * them all (`suite.ts`) or the hand-written decision text of the report.
  * Runs in: Node 24 and 26 only.
  *
- * S-12 must hold in the packaged application with the fuses set, and S-17 is about the package, so
- * both run a packaged spike build, made in a temporary folder and removed afterwards. It is never a
+ * S-12 must hold in the packaged application with the fuses set, S-17 is about the package, and S-04
+ * and S-08 hold the identity goldens for the packaged application (M1 plan 14, exit item 2), so these
+ * run a packaged spike build, made in a temporary folder and removed afterwards. It is never a
  * release artefact (`../release/package.ts`).
  *
  * The launcher is the check launcher of plan 1.4 row 11: with `CI=true` it passes
@@ -45,7 +46,7 @@ import type { SpikeRecord } from './s08.ts';
 export const ELECTRON_SPIKES = ['S-01', 'S-02', 'S-04', 'S-08', 'S-11', 'S-12', 'S-17'] as const;
 
 /** The canaries that run in a packaged spike build. */
-const PACKAGED: readonly string[] = ['S-12', 'S-17'];
+const PACKAGED: readonly string[] = ['S-04', 'S-08', 'S-12', 'S-17'];
 
 const TITLES: Readonly<Record<(typeof ELECTRON_SPIKES)[number], string>> = {
   'S-01':

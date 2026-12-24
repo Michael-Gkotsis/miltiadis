@@ -144,7 +144,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one platform canary (a spike of M0) and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-12 and S-17 run a packaged spike build; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
+    help: 'runs one platform canary (a spike of M0) and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-04, S-08, S-12 and S-17 run a packaged spike build; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
     run: async (args) => {
       // On the release package, with rights the other canaries do not need; not part of `test:spikes`.
       if (args.length === 1 && args[0] === 'S-18') {

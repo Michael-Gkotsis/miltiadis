@@ -1148,6 +1148,13 @@ export declare function zoomOfTileId(tileId: number): number;
 ## `@miltiadis/domain/testing`
 
 ```ts
+export type DetMathVectorsHex = Readonly<Record<string, string>>;
+export declare const IDENTITY_ANSWERS: IdentityDigests;
+export interface IdentityDigests {
+    readonly detMath: string;
+    readonly geo: string;
+    readonly referenceSystems: string;
+}
 export type MemorySettingsInit = {
     readonly [K in SettingKey]?: SettingValue<K>;
 };
@@ -1169,6 +1176,7 @@ export declare function checkPackCatalogueContract(catalogue: PackCatalogue, hel
 export declare function checkSettingsContract(settings: Settings): Promise<string[]>;
 export declare function createMemoryPackCatalogue(packs: readonly PackDetail[], sortName: (name: string) => string): PackCatalogue;
 export declare function createMemorySettings(initial?: MemorySettingsInit): Settings;
+export declare function identityDigests(vectorsHex: DetMathVectorsHex): IdentityDigests;
 export declare function installThrowingMath(): () => void;
 export declare function readSha256Vectors(text: string): {
     readonly cases: readonly Sha256Vector[];

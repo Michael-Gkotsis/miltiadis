@@ -344,7 +344,7 @@ function reportLoadFailure(error: unknown): void {
 function runMainSpike(id: MainSpikeId): Promise<PageResult> {
   switch (id) {
     case 'S-04':
-      return runS04(utilityEntry, kernelsFile);
+      return runS04(utilityEntry, kernelsFile, join(mainDir, 's04-entry.js'));
     case 'S-12':
       return runS12(join(mainDir, 's12-entry.js'));
     case 'S-17':
