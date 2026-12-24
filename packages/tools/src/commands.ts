@@ -8,7 +8,8 @@
  * `tokens` by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17,
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
- * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29).
+ * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
+ * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -24,10 +25,13 @@ import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runProbeReport } from './bench/probe-report.ts';
 import { runGate } from './bench/gate.ts';
 import { runBench } from './bench/harness.ts';
+import { runGenWmm } from './geo-data/gen-wmm.ts';
 import { runKernelsBuild } from './kernels/build.ts';
 import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runJourneys } from './offline/journeys.ts';
+import { runPack } from './pack/cli.ts';
+import { runGoldenUpdate } from './pack/golden-update.ts';
 import { readStaticInput, staticProblems } from './offline/static-checks.ts';
 import { runZeroRequest } from './offline/zero-request.ts';
 import { runCheckFuses } from './release/check-fuses.ts';
@@ -116,8 +120,16 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       return Promise.resolve(status);
     },
   },
+  'geo:gen-wmm': {
+    help: 'writes the coefficient table of the World Magnetic Model that domain evaluates <WMM.COF>',
+    run: (args) => {
+      const { output, status } = runGenWmm(root, args);
+      for (const line of output) console.log(line);
+      return Promise.resolve(status);
+    },
+  },
   offline: {
-    help: 'the release application makes no request: a control, a 60 s session under the network log, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns]; --static: the source that ships, its dependency tree and the packaging settings',
+    help: 'the release application makes no request: a control, a session under the network log that opens a terrain pack, plays the camera path and rests 60 s, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns] [--pack <folder>]; --static: the source that ships, its dependency tree and the packaging settings',
     run: async (args) => {
       if (args[0] === '--static') {
         if (args.length > 1) throw new Error('offline --static takes no arguments');
@@ -132,7 +144,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   spike: {
-    help: 'runs one platform canary (a spike of M0) and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-12 and S-17 run a packaged spike build; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
+    help: 'runs one platform canary (a spike of M0) and prints its spike-report record; exit 0 unless it fails; the record is merged into docs/spikes/M0-spike-report.<system>.json [S-08 runs its Node half only and records nothing; S-08 --web runs both halves; S-04, S-08, S-12 and S-17 run a packaged spike build; S-18 is `offline` on the release folder of `pnpm package`, with --netns on Linux]',
     run: async (args) => {
       // On the release package, with rights the other canaries do not need; not part of `test:spikes`.
       if (args.length === 1 && args[0] === 'S-18') {
@@ -176,7 +188,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   package: {
-    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
+    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage and the Debian package, or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
     run: async (args) => {
       const { values } = parseArgs({
         args: [...args],
@@ -206,7 +218,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'release:check-fuses': {
-    help: 'reads a release artefact (unpacked folder or AppImage) back: fuses, archive content, manifest <artefact> [--e2e <end-to-end artefact>: it differs in one fuse only]',
+    help: 'reads a release artefact (unpacked folder, AppImage or Debian package) back: fuses, archive content, manifest <artefact> [--e2e <end-to-end artefact>: it differs in one fuse only]',
     run: async (args) => {
       const { output, status } = await runCheckFuses(args);
       for (const line of output) console.log(line);
@@ -214,7 +226,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'release:smoke': {
-    help: 'starts a release artefact (unpacked folder or AppImage) without automation, waits for READY and quits it <artefact>',
+    help: 'starts a release artefact (unpacked folder, AppImage or Debian package) without automation, waits for READY and quits it <artefact>',
     run: async (args) => {
       const { output, status } = await runSmoke(args);
       for (const line of output) console.log(line);
@@ -222,7 +234,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   bench: {
-    help: 'runs benchmarks and writes bench-results/<runId>.json [filter: a budget id prefix] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]',
+    help: 'runs benchmarks and writes bench-results/<runId>.json [filter: a budget id prefix, or m1] [--ref] [--pack <folder>] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]',
     run: async (args) => {
       const { output, status } = await runBench(root, args);
       for (const line of output) console.log(line);
@@ -269,6 +281,23 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       const { output, status } = runMutation(root);
       for (const line of output) console.log(line);
       return Promise.resolve(status);
+    },
+  },
+  pack: {
+    help: 'the terrain pack builder: build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>] | verify <pack> | info <pack> | synth-inputs --seed <n> --out <dir>',
+    run: async (args) => {
+      const { output, status } = await runPack(args);
+      for (const line of output) console.log(line);
+      return status;
+    },
+  },
+  'golden:update': {
+    help: 'builds the fixture pack again with GDAL and updates its entries in tests/fixtures.lock.json',
+    run: async (args) => {
+      if (args.length > 0) throw new Error('golden:update takes no arguments');
+      const { output, status } = await runGoldenUpdate(root);
+      for (const line of output) console.log(line);
+      return status;
     },
   },
   licences: {

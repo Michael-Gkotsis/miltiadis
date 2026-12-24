@@ -37,7 +37,8 @@ export type RejectReason =
   | 'outside-root'
   | 'extension'
   | 'range'
-  | 'not-found';
+  | 'not-found'
+  | 'read-failed';
 
 /** The outcome of reading a URL. */
 export type ParsedRequestPath =

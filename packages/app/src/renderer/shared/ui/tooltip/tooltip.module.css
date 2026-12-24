@@ -1,0 +1,50 @@
+/* A small card beside the control, over everything (the browser's top layer), in the look of the design system's `Menu`. */
+@layer components {
+  .root {
+    display: contents;
+  }
+
+  .tooltip {
+    position: fixed;
+    inset: auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    max-width: var(--size-menu);
+    padding: var(--space-6) var(--space-10);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-menu);
+    color: var(--ink-strong);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    pointer-events: none;
+  }
+
+  .tooltip:popover-open {
+    display: flex;
+  }
+
+  .name {
+    display: flex;
+    gap: var(--space-10);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .key {
+    padding: 0 var(--space-6);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+}

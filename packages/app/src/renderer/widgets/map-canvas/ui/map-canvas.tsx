@@ -1,3 +1,4 @@
+import type { Settings } from '@miltiadis/domain';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -6,6 +7,8 @@ import styles from './map-canvas.module.css';
 interface MapCanvasProps {
   /** `null` while the map is loading. */
   readonly map: MapAdapter | null;
+  /** Says which reference system's grid is drawn. */
+  readonly settings: Settings;
 }
 
 /**
@@ -31,13 +34,14 @@ function publishView(map: MapAdapter, region: HTMLElement): () => void {
   };
 }
 
-export function MapCanvas({ map }: MapCanvasProps) {
+export function MapCanvas({ map, settings }: MapCanvasProps) {
   const region = useRef<HTMLDivElement>(null);
   const { t } = useTranslation('map-canvas');
   const label = t('label');
+  const keys = t('keys');
   useEffect(() => {
-    map?.setLabel(label);
-  }, [map, label]);
+    map?.setLabel(label, keys);
+  }, [map, label, keys]);
   useEffect(() => {
     const element = region.current;
     if (map === null || element === null) return;
@@ -45,5 +49,19 @@ export function MapCanvas({ map }: MapCanvasProps) {
     map.mount(element);
     return publishView(map, element);
   }, [map]);
+  useEffect(() => {
+    const element = region.current;
+    if (map === null || element === null) return undefined;
+    let grid: { stop(): void } | undefined;
+    let isGone = false;
+    // The grid draws with the projections of `domain`: loaded after the shell (entry budget).
+    void import('../model/mgrs-grid-controller.ts').then(({ followChosenGrid }) => {
+      if (!isGone) grid = followChosenGrid(map, element, settings);
+    });
+    return () => {
+      isGone = true;
+      grid?.stop();
+    };
+  }, [map, settings]);
   return <div ref={region} className={styles['region']} role="application" aria-label={label} />;
 }

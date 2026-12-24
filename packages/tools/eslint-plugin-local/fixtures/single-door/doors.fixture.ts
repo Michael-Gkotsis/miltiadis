@@ -77,3 +77,14 @@ export { app, contextBridge };
 // @path packages/app/src/preload/index.ts
 import { contextBridge } from 'electron';
 export const a = contextBridge;
+
+// @path packages/app/src/renderer/shared/lib/project.ts
+// @fails local/single-door proj4
+import proj4 from 'proj4';
+// @fails local/single-door proj4
+export const lazy = await import('proj4/lib/index.js');
+export { proj4 };
+
+// @path packages/tools/src/geo-data/oracle.ts
+import proj4 from 'proj4';
+export { proj4 };

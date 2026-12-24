@@ -50,6 +50,8 @@ export interface ResponseHeaderInput {
   readonly contentRange?: string;
   /** True for a mounted root: adds `Accept-Ranges: bytes`. */
   readonly acceptRanges?: boolean;
+  /** True for a pack: adds `Cache-Control: no-store`, so no pack is copied to the disk cache. */
+  readonly noStore?: boolean;
   /** `Allow`, for a 405. */
   readonly allow?: string;
 }
@@ -61,6 +63,7 @@ export function responseHeaders(input: ResponseHeaderInput = {}): Headers {
   if (input.contentLength !== undefined) headers.set('Content-Length', String(input.contentLength));
   if (input.contentRange !== undefined) headers.set('Content-Range', input.contentRange);
   if (input.acceptRanges === true) headers.set('Accept-Ranges', 'bytes');
+  if (input.noStore === true) headers.set('Cache-Control', 'no-store');
   if (input.allow !== undefined) headers.set('Allow', input.allow);
   return headers;
 }

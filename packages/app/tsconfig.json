@@ -13,6 +13,7 @@
     { "path": "../terrain" },
     { "path": "../sim" },
     { "path": "../symbology" },
+    { "path": "src/common" },
     { "path": "src/ipc-contract" },
     { "path": "src/main" },
     { "path": "src/preload" },

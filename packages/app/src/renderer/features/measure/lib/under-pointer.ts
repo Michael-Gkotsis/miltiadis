@@ -1,0 +1,115 @@
+/**
+ * What of the finished drawings lies under a place on the screen.
+ *
+ * @remarks
+ * Owns: how near is near enough, for a finger too.
+ * Does not own: the shapes (`shape.ts`, `features.ts`) or what is done with what was found.
+ * Runs in: Electron renderer.
+ */
+import type { Geodetic } from '@miltiadis/domain';
+import type { MapCamera } from '@/shared/map-adapter/index.ts';
+import type { Measurement } from '../model/measurement.ts';
+import { pixelOf, type Pixel } from './draw-live.ts';
+import { outlinesOf } from './features.ts';
+import { legCourse } from './course.ts';
+import { legsOf, pathsOf, type Leg, type PointOf } from './shape.ts';
+
+/** A finger takes a point from this far off: half of the minimum target. */
+export const GRAB_PX = 22;
+/** A line is thinner than a point and lies among others, so less is near enough. */
+const LINE_PX = 12;
+
+/** How far `p` is from the line between `a` and `b`. */
+function fromLine([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const length = dx * dx + dy * dy;
+  const share = length === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length;
+  const t = Math.min(1, Math.max(0, share));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+
+/** The point of `measurements` within a finger's reach of `at`, the nearest if there are several. */
+export function pointUnder(
+  camera: MapCamera,
+  measurements: readonly Measurement[],
+  at: Geodetic,
+): PointOf | undefined {
+  const [x, y] = pixelOf(camera, at);
+  let found: PointOf | undefined;
+  let least = GRAB_PX;
+  for (const measurement of measurements) {
+    for (const point of pathsOf(measurement).flat()) {
+      const [px, py] = pixelOf(camera, point);
+      const away = Math.hypot(px - x, py - y);
+      if (away > least || (found !== undefined && away === least)) continue;
+      least = away;
+      found = { id: measurement.id, at: point };
+    }
+  }
+  return found;
+}
+
+/** The bent leg of `measurements` whose handle lies within a finger's reach of `at`. */
+export function bendUnder(
+  camera: MapCamera,
+  measurements: readonly Measurement[],
+  at: Geodetic,
+): (Leg & { readonly id: number }) | undefined {
+  const [x, y] = pixelOf(camera, at);
+  for (const { id, bends } of measurements) {
+    const found = bends.find(({ via }) => {
+      const [px, py] = pixelOf(camera, via);
+      return Math.hypot(px - x, py - y) <= GRAB_PX;
+    });
+    if (found !== undefined) return { id, a: found.a, b: found.b };
+  }
+  return undefined;
+}
+
+/** The leg of `measurements` that runs under `at`, for a finger too, the nearest if there are several. */
+export function legUnder(
+  camera: MapCamera,
+  measurements: readonly Measurement[],
+  at: Geodetic,
+): (Leg & { readonly id: number }) | undefined {
+  const pixel = pixelOf(camera, at);
+  let found: (Leg & { readonly id: number }) | undefined;
+  let least = GRAB_PX;
+  for (const measurement of measurements) {
+    for (const [i, leg] of legsOf(measurement).entries()) {
+      const course = (legCourse(measurement, i) ?? []).map((place) => pixelOf(camera, place));
+      for (const [k, to] of course.entries()) {
+        const away = fromLine(pixel, course[k - 1] ?? to, to);
+        if (away >= least) continue;
+        least = away;
+        found = { id: measurement.id, ...leg };
+      }
+    }
+  }
+  return found;
+}
+
+/** The drawing whose line runs under `at`, the nearest if there are several. */
+export function drawingUnder(
+  camera: MapCamera,
+  measurements: readonly Measurement[],
+  at: Geodetic,
+): Measurement | undefined {
+  const pixel = pixelOf(camera, at);
+  let found: Measurement | undefined;
+  let least = LINE_PX;
+  for (const measurement of measurements) {
+    for (const outline of outlinesOf(measurement)) {
+      let from: Pixel | undefined;
+      for (const place of outline) {
+        const to = pixelOf(camera, place);
+        const away = fromLine(pixel, from ?? to, to);
+        from = to;
+        if (away > least || (found !== undefined && away === least)) continue;
+        least = away;
+        found = measurement;
+      }
+    }
+  }
+  return found;
+}

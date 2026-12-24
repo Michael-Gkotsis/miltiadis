@@ -8,13 +8,10 @@
  * them (to 0.1 ms). The run with the overlay shown is printed beside the budgets, which are of the
  * run with the overlay hidden.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { runPlaywright } from '../../e2e/playwright.ts';
 import type { MeasureContext, MeasuredCase } from '../registry.ts';
 import { median, statOf } from '../stats.ts';
 import { applicationFolder } from './application.ts';
+import { drive } from './drive.ts';
 
 /** The frame figures of one launch. */
 interface Frames {
@@ -34,20 +31,9 @@ const P95 = 'app.frame.empty-map.p95';
 const P99 = 'app.frame.empty-map.p99';
 
 /** Runs the tests of the spec whose title starts with `bench <name>:`. */
-function drive(context: MeasureContext, name: 'ipc' | 'frames'): SpecOutput {
-  const temporary = mkdtempSync(join(tmpdir(), 'miltiadis-bench-'));
-  try {
-    const out = join(temporary, 'result.json');
-    const env = { MILTIADIS_BENCH_OUT: out, MILTIADIS_E2E_APP: applicationFolder(context) };
-    const args = ['--project=bench', '--grep', `bench ${name}:`];
-    const status = runPlaywright(context.root, args, env);
-    if (status !== 0 || !existsSync(out)) throw new Error(`bench: the ${name} run failed`);
-    // SAFETY: written by the spec of this repository just now, in this shape.
-    return JSON.parse(readFileSync(out, 'utf8')) as SpecOutput;
-  } finally {
-    rmSync(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  }
-}
+const driven = (context: MeasureContext, name: 'ipc' | 'frames'): SpecOutput =>
+  // SAFETY: written by the spec of this repository just now, in this shape.
+  drive(context.root, name, { MILTIADIS_E2E_APP: applicationFolder(context) }) as SpecOutput;
 
 const row = (budgetId: string, perLaunch: readonly number[], samples: number) => ({
   budgetId,
@@ -67,7 +53,7 @@ export const ipcCase: MeasuredCase = {
   kernelSet: 'none',
   processes: 1,
   measure(context) {
-    const launches = drive(context, 'ipc').ipcMs ?? [];
+    const launches = driven(context, 'ipc').ipcMs ?? [];
     const figures = launches.map((times) => statOf(times, 'p95'));
     const samples = launches.reduce((sum, times) => sum + times.length, 0);
     return Promise.resolve([row(IPC, figures, samples)]);
@@ -82,7 +68,7 @@ export const framesCase: MeasuredCase = {
   kernelSet: 'none',
   processes: 1,
   measure(context) {
-    const launches = drive(context, 'frames').frames ?? [];
+    const launches = driven(context, 'frames').frames ?? [];
     const of = (side: 'hidden' | 'shown', key: keyof Frames): number[] =>
       launches.map((launch) => launch[side][key]);
     const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);

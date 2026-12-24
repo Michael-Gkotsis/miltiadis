@@ -2,10 +2,13 @@
  * The launch fixture: the application as a planner starts it, observed (M0 plan 10.5).
  *
  * @remarks
- * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
+ * Owns: the launch of the packaged application, or for a counter of the unpackaged build of
+ * `pnpm build`, with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
- * went wrong in it, the press by the project's input, the clean quit, the removal of what the
- * launch wrote, and Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder.
+ * went wrong in it, the press and the drag by the project's input, the clean quit, the removal of what the
+ * launch wrote, Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder, and
+ * closing the terrain pack dialog of a start, so that a journey begins at the map (a start that
+ * opens the last pack again shows none).
  * Does not own: finding the application (`artefact.ts`), the gestures (`touch.ts`), the expectations
  * (the specs) or the scan of the network logs (`pnpm test:e2e`, in `@miltiadis/tools`, after the run).
  * Runs in: Node 24 (Playwright's runner).
@@ -21,6 +24,7 @@
  * Playwright on this fixture's word; the application never adds it.
  */
 import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir, userInfo } from 'node:os';
 import { basename, join } from 'node:path';
 import {
@@ -35,7 +39,13 @@ import {
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { launchLoaded } from './attach.ts';
 import { e2eExecutable } from './artefact.ts';
-import { createTouch, type Touch } from './touch.ts';
+import { createTouch, type Point, type Touch } from './touch.ts';
+
+/** The main entry of the build of `pnpm build`, which Electron starts as it starts a package's. */
+const BUILT_MAIN = join(import.meta.dirname, '../../out/main/index.js');
+
+/** The Electron runtime of the package, which in Node is the path of its executable. */
+const electronBinary = (): string => createRequire(import.meta.url)('electron') as string;
 
 /** How a project drives the application. */
 export type InputMode = 'mouse' | 'touch';
@@ -77,6 +87,10 @@ export interface Shell {
   readonly touch: () => Touch;
   /** A click in a launch by mouse, a tap in one by touch. */
   readonly press: (target: Locator) => Promise<void>;
+  /** The same press at a point of the window, such as a place on the map. */
+  readonly pressAt: (at: Point) => Promise<void>;
+  /** A drag from one point of the window to another: the left button, or one finger. */
+  readonly drag: (from: Point, to: Point) => Promise<void>;
   /** The user-data folder of this launch, which every launch of one test shares. */
   readonly userData: string;
   /** What main has printed since Playwright attached. */
@@ -92,6 +106,13 @@ export interface LaunchOptions {
   readonly input?: InputMode;
   /** More switches of the application, such as the probe's cap of an end-to-end build. */
   readonly switches?: readonly string[];
+  /** True for a start that opens the last terrain pack again, so that no dialog is to be closed. */
+  readonly reopensPack?: boolean;
+  /**
+   * True to start the build of `pnpm build` with the Electron runtime, so that a counter gate needs
+   * no package.
+   */
+  readonly unpackaged?: boolean;
 }
 
 /** Waits until the shell shows its map, drawn, or the message that stands in its place. */
@@ -114,6 +135,23 @@ async function overlayDone(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Performance overlay' })).toContainText(
     /self-test (pass|fail)/,
   );
+}
+
+/**
+ * Closes the "Open terrain pack" dialog, which stands over the map at a start with no pack to open
+ * again, as every start of these journeys is. The launch does it; a test that loads the page again
+ * calls it once the map is there.
+ */
+export async function closePackDialog(page: Page): Promise<void> {
+  // Asked for only where there is a map: the message that stands in its place has no dialog.
+  if ((await page.locator('[data-zoom-milli]').count()) === 0) return;
+  // In the language of the start: the startup journey leaves the application in Greek.
+  const dialog = page.getByRole('dialog', {
+    name: /^(Open terrain pack|Άνοιγμα πακέτου εδάφους)$/,
+  });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 }
 
 /** Policy violations of the current document, those from before this call included. */
@@ -147,23 +185,24 @@ async function start(
   env['XDG_CONFIG_HOME'] = join(folder, 'config');
   env['XDG_CACHE_HOME'] = join(folder, 'cache');
   const root = process.platform === 'linux' && userInfo().uid === 0;
-  const app = await launchLoaded(
-    (switches) =>
-      electron.launch({
-        executablePath: options.executable,
-        args: [
-          ...switches,
-          `--user-data-dir=${userData}`,
-          ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
-          ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
-          ...options.switches,
-        ],
-        env,
-        chromiumSandbox: !root,
-        timeout: ATTACH_MS,
-      }),
-    ATTACH_MS,
-  );
+  const launchWith = (switches: readonly string[]): Promise<ElectronApplication> =>
+    electron.launch({
+      executablePath: options.executable,
+      args: [
+        ...switches,
+        `--user-data-dir=${userData}`,
+        ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+        ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
+        ...options.switches,
+      ],
+      env,
+      chromiumSandbox: !root,
+      timeout: ATTACH_MS,
+    });
+  // Playwright holds an unpackaged application back by itself (`attach.ts`).
+  const app = options.unpackaged
+    ? await launchWith([BUILT_MAIN])
+    : await launchLoaded(launchWith, ATTACH_MS);
   running.push(app);
   const child = app.process();
   let output = '';
@@ -188,23 +227,43 @@ async function start(
   await settled(page);
   for (const message of await page.consoleMessages({ filter: 'all' })) note(message);
   const firstViolations = await reported(page);
+  // Before the overlay is looked for: a modal dialog hides what is behind it.
+  if (!options.reopensPack) await closePackDialog(page);
   await overlayDone(page);
   await page.reload();
   await settled(page);
+  if (!options.reopensPack) await closePackDialog(page);
+
+  const pressAt = async (at: Point): Promise<void> => {
+    if (touch === undefined) await page.mouse.click(at.x, at.y);
+    else await touch.tap(at);
+  };
 
   return {
     app,
     page,
     userData,
+    pressAt,
     async press(target) {
       if (touch === undefined) {
         await target.click();
         return;
       }
-      await expect(target).toBeEnabled();
+      // Waits, as a click does, until the target is enabled, stands still and is not covered.
+      await target.click({ trial: true });
       const box = await target.boundingBox();
       if (box === null) throw new Error('e2e: nothing to tap');
-      await touch.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await pressAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
+    async drag(from, to) {
+      if (touch !== undefined) {
+        await touch.drag(from, to);
+        return;
+      }
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 10 });
+      await page.mouse.up();
     },
     touch() {
       if (touch === undefined) throw new Error('e2e: this launch has no touch screen');
@@ -259,8 +318,10 @@ export const test = base.extend<{
         {
           softwareGl: options.softwareGl ?? SOFTWARE_GL,
           input: options.input ?? input,
-          executable: e2eExecutable(),
+          executable: options.unpackaged === true ? electronBinary() : e2eExecutable(),
           switches: options.switches ?? [],
+          reopensPack: options.reopensPack ?? false,
+          unpackaged: options.unpackaged ?? false,
           netLog: netLog(),
         },
         running,

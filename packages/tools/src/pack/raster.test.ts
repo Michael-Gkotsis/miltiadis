@@ -1,0 +1,47 @@
+import { createHash } from 'node:crypto';
+import { expect, test } from 'vitest';
+import { zlibDeflate } from '../pmtiles/zlib-deflate.ts';
+import { LayerHash } from './content-hash.ts';
+import { maxZoomFor } from './raster/mercator.ts';
+import { decodePng, encodePng } from './raster/png.ts';
+import { encodeTerrarium } from './raster/terrarium.ts';
+
+test(
+  'heights, tiles and their hash are the bytes that the plan gives, and a damaged PNG is refused',
+  { tags: ['format'] },
+  async () => {
+    // Expected values of M1 plan 10.1; a cell without data is drawn at 0 m.
+    const heights = Float32Array.of(0, 287.5, -12.25, -9999);
+    const rgb = new Uint8Array(12);
+    encodeTerrarium(heights, 64, rgb);
+    expect([...rgb]).toEqual([128, 0, 0, 129, 31, 128, 127, 243, 192, 128, 0, 0]);
+
+    // The zoom rule of M1 plan 3.4 at its two examples, the fixture, and a source coarser than zoom 8.
+    expect([
+      maxZoomFor(1, 39, 512),
+      maxZoomFor(30, 39, 512),
+      maxZoomFor(2, 38, 512),
+      maxZoomFor(2000, 38, 256),
+    ]).toEqual([15, 11, 14, 8]);
+
+    const png = await encodePng({ width: 2, height: 2, rgb }, zlibDeflate);
+    expect(decodePng(png)).toEqual({ width: 2, height: 2, rgb });
+    const damaged = Uint8Array.from(png);
+    damaged[20] = (damaged[20] ?? 0) ^ 1;
+    expect(() => decodePng(damaged)).toThrow('PNG: wrong CRC');
+    expect(() => decodePng(png.subarray(0, 50))).toThrow('PNG: a chunk leaves the file');
+
+    // The stream of M1 plan 3.3, written out by hand: one tile, id 258, two bytes.
+    const stream = Buffer.concat([
+      Buffer.from('TPL1'),
+      Uint8Array.of(9),
+      Buffer.from('elevation'),
+      Uint8Array.of(2, 1, 0, 0, 0, 0, 0, 0),
+      Uint8Array.of(2, 0, 0, 0),
+      Uint8Array.of(7, 8),
+    ]);
+    const hash = new LayerHash('elevation');
+    hash.add(258, Uint8Array.of(7, 8));
+    expect(hash.digest()).toBe(createHash('sha256').update(stream).digest('hex'));
+  },
+);

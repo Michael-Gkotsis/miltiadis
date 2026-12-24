@@ -1,4 +1,5 @@
 {
+  "workspace": "Map workspace",
   "version": "v{version}",
   "openAbout": "v{version}: About and diagnostics",
   "graphics": {
@@ -14,5 +15,19 @@
       "text": "Miltiadis needs hardware WebGL2 to draw the map. This computer reports none. Update the graphics driver or enable hardware acceleration, then restart. Your scenarios are safe and can still be opened on another computer.",
       "detail": "Graphics class: none · WebGL2 not available"
     }
+  },
+  "unreadableMap": {
+    "title": "Part of the map cannot be read",
+    "text": "The files of “{pack}” stopped answering, so parts of the map may be missing. Check that its drive is connected.",
+    "reopen": "Open the pack again",
+    "choose": "Choose another pack",
+    "dismiss": "Dismiss"
+  },
+  "backgroundFault": {
+    "title": "Something in the background stopped working",
+    "text": "Your work on screen is still here, but results may be missing. Restart Miltiadis when you can. The details are in the diagnostics.",
+    "restart": "Restart now",
+    "openDiagnostics": "Open diagnostics",
+    "dismiss": "Dismiss"
   }
 }

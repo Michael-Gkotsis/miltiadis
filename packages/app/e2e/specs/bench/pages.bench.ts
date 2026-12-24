@@ -11,12 +11,16 @@
  *
  * It asserts that the application did the work, never how fast. The frame figures are the overlay's
  * reading of the application's frame ring. A reload empties the ring, so each side of a launch reads
- * only its own pan (and the few frames of the page's start).
+ * only its own pan (and the few frames of the page's start). The pan never pauses, so the bench loads
+ * the performance scenarios and holds the motion while it runs: every frame of the pan is in the
+ * ring, one that takes over 100 ms too (M1 plan 5.5).
  */
-import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+// The declaration of `window.perfScenarios` comes with the contract.
+import type {} from '../../../src/renderer/app/perf-scenarios/api.ts';
 import type { Bridge } from '../../../src/preload/bridge.ts';
-import { expect, test } from '../../fixtures/app.ts';
+import { closePackDialog, expect, test } from '../../fixtures/app.ts';
+import { handOver } from '../../fixtures/bench.ts';
 
 const LAUNCHES = 5;
 /** Calls before the timed ones, and the timed ones, per launch. */
@@ -27,12 +31,6 @@ const PAN_MS = 10_000;
 const PRESS_MS = 100;
 /** The overlay writes four times a second. */
 const SETTLE_MS = 600;
-
-function handOver(result: object): void {
-  const file = process.env['MILTIADIS_BENCH_OUT'];
-  if (file === undefined) throw new Error('bench: run it with `pnpm bench`');
-  writeFileSync(file, JSON.stringify(result));
-}
 
 /** The time of each `settings.get` of the bridge, in milliseconds. */
 const roundTrips = async (counts: { warmUp: number; calls: number }): Promise<number[]> => {
@@ -57,12 +55,16 @@ async function pan(page: Page): Promise<void> {
   // A system that asks for less motion would make the map jump instead of gliding.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('application', { name: 'Map' }).locator('canvas').focus();
+  await page.addScriptTag({ url: 'app://bundle/assets/perf-scenarios.js', type: 'module' });
+  await page.waitForFunction(() => window.perfScenarios !== undefined);
+  await page.evaluate(() => window.perfScenarios?.holdMotion());
   const end = Date.now() + PAN_MS;
   while (Date.now() < end) {
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(PRESS_MS);
   }
   await page.waitForTimeout(SETTLE_MS);
+  await page.evaluate(() => window.perfScenarios?.releaseMotion());
 }
 
 /** The percentiles and the count of the frame ring, as the overlay writes them. */
@@ -108,8 +110,9 @@ test('bench frames: a pan of the empty map, overlay hidden and shown @exit:M00-X
     const hidden = await figures(page);
     // The setting is kept, so the page starts with the overlay and with an empty ring.
     await page.reload();
-    await expect(overlayOf(page)).toBeVisible();
     await expect(page.locator('[data-zoom-milli]')).toBeVisible();
+    await closePackDialog(page);
+    await expect(overlayOf(page)).toBeVisible();
     await pan(page);
     const shown = await figures(page);
     await page.keyboard.press('Control+Alt+KeyP');

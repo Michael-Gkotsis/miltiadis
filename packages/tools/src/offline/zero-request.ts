@@ -1,11 +1,13 @@
 /**
- * `pnpm tools offline <release artefact> [--netns]`: the release application is watched from outside
- * and must make no request of any kind (M0 plan 10.6; spike S-18; STD-SEC-04).
+ * `pnpm tools offline <release artefact> [--netns] [--pack <folder>]`: the release application is
+ * watched from outside and must make no request of any kind (M0 plan 10.6; M1 plan 11; spike S-18;
+ * STD-SEC-04).
  *
  * @remarks
- * Owns: the control start, the 60 s session with the network log, the start without a network (Linux,
- * `--netns`, `linux-netns.sh`), the firewall audit around the session (Windows, `windows-audit.ps1`),
- * the count of `net.blocked` records and the S-18 record of the spike report.
+ * Owns: the control start, the session with the network log (a terrain pack opened, the scripted
+ * camera path played over it, then 60 s at rest), the start without a network (Linux, `--netns`,
+ * `linux-netns.sh`), the firewall audit around the session (Windows, `windows-audit.ps1`), the count
+ * of `net.blocked` records and the S-18 record of the spike report.
  * Does not own: what a finding in a log is (`netlog-scan.ts`), how the application is started and quit
  * (`../release/smoke.ts`), the probe and the two dialogs, which the release flavour takes no automation
  * for and the journeys therefore observe (`journeys.ts`), or the static half (`static-checks.ts`).
@@ -17,6 +19,12 @@
  * TURN servers. The log must hold the attempted resolution, and no socket that leaves the machine.
  * Before the lock-down had its switches, the same page sent datagrams and DNS queries. The addresses are
  * reserved for documentation and tests (RFC 5737, RFC 6761).
+ *
+ * The pack is the committed fixture unless `--pack` names one, such as the public sample pack of the
+ * exit check. A release takes no automation that could choose a folder in main's dialog, so a first
+ * start makes the catalogue, the pack's folder is written into it as a library folder
+ * (`app/e2e/fixtures/seed-library.ts`), and the session then presses the pack's "Open" in the dialog
+ * through the debugger, as the control does its requests. The camera path is that of the performance scenarios, loaded as a bench run loads them.
  *
  * The S-18 record is written only where all three layers ran: with `--netns` on Linux, and on Windows,
  * where the audit always runs and needs administrator rights.
@@ -33,7 +41,7 @@ import {
   rmSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { openArtefact } from '../release/artefact.ts';
 import { packagedManifest } from '../release/check-fuses.ts';
 import { startOnce } from '../release/smoke.ts';
@@ -41,10 +49,15 @@ import { writeSpikeRecord } from '../spikes/electron-spike.ts';
 import type { SpikeRecord } from '../spikes/s08.ts';
 import { scanNetLog, traceNetLog } from './netlog-scan.ts';
 
-/** How long the watched session runs after `READY`. */
+/** How long the watched session rests once the camera path has played. */
 const SESSION_MS = 60_000;
 /** How long the control's requests get before the application is asked to quit. */
 const CONTROL_MS = 3000;
+/** How long the page may take to answer the control, and to open a pack and play the camera path. */
+const ANSWER_MS = 20_000;
+const WALK_MS = 180_000;
+/** The pack of the session when none is named, from the repository's root. */
+const FIXTURE_PACK = 'packages/app/e2e/fixtures/packs/fixture-tiny.tpack';
 
 /** A name that no resolver knows and a documentation address that nothing answers. */
 const CONTROL_HOST = 'miltiadis-offline-control.invalid';
@@ -83,36 +96,101 @@ const logFlag = (file: string): string => `--log-net-log=${file}`;
 
 const readLog = (file: string): string => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 
-/** Has the one page of the running application make the control's requests. */
-async function makeControlRequests(userData: string): Promise<void> {
+/**
+ * Has the one page of the running application evaluate `expression` through its debugger, waits for
+ * the promise it gives and answers its value.
+ *
+ * @throws when the page does not answer within `limitMs`, or the expression throws there.
+ */
+async function inPage(userData: string, expression: string, limitMs: number): Promise<unknown> {
   const [port = ''] = readFileSync(join(userData, 'DevToolsActivePort'), 'utf8').split('\n');
-  const signal = AbortSignal.timeout(20_000);
+  const signal = AbortSignal.timeout(limitMs);
   const list = await fetch(`http://127.0.0.1:${port}/json/list`, { signal });
   const targets = (await list.json()) as { type: string; webSocketDebuggerUrl: string }[];
   const page = targets.find((target) => target.type === 'page');
-  if (page === undefined) throw new Error('control: the debugger lists no page');
+  if (page === undefined) throw new Error('offline: the debugger lists no page');
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   try {
-    const answer = await new Promise<string>((resolve, reject) => {
+    const answer = await new Promise<string>((done, reject) => {
       const fail = (): void => {
-        reject(new Error('control: the debugger did not answer'));
+        reject(new Error('offline: the debugger did not answer'));
       };
       signal.addEventListener('abort', fail);
       socket.addEventListener('error', fail);
       socket.addEventListener('open', () => {
-        const params = { expression: CONTROL_REQUESTS, awaitPromise: true };
+        const params = { expression, awaitPromise: true, returnByValue: true };
         socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params }));
       });
       socket.addEventListener('message', ({ data }) => {
-        resolve(String(data));
+        done(String(data));
       });
     });
-    if (answer.includes('exceptionDetails')) throw new Error(`control: the page threw: ${answer}`);
+    if (answer.includes('exceptionDetails')) throw new Error(`offline: the page threw: ${answer}`);
+    const { result } = JSON.parse(answer) as { result?: { result?: { value?: unknown } } };
+    return result?.result?.value;
   } finally {
     socket.close();
   }
-  await pause(CONTROL_MS);
 }
+
+/** What the session needs of the pack it opens. */
+interface SessionPack {
+  readonly folder: string;
+  readonly name: string;
+  /** The middle of the pack, round which the camera path is played. */
+  readonly latDeg: number;
+  readonly lonDeg: number;
+}
+
+function sessionPack(folder: string): SessionPack {
+  const { name, extentE7 } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as {
+    name: string;
+    extentE7: Record<'minLatE7' | 'maxLatE7' | 'minLonE7' | 'maxLonE7', number>;
+  };
+  const { minLatE7, maxLatE7, minLonE7, maxLonE7 } = extentE7;
+  const latDeg = (minLatE7 + maxLatE7) / 2e7;
+  return { folder: realpathSync.native(folder), name, latDeg, lonDeg: (minLonE7 + maxLonE7) / 2e7 };
+}
+
+/**
+ * Writes the pack's folder into the library of the profile that a first start has made, in a process
+ * of its own and with the application's own database code.
+ */
+function seedLibrary(root: string, userData: string, { folder }: SessionPack): void {
+  const seed = join(root, 'packages/app/e2e/fixtures/seed-library.ts');
+  const run = spawnSync(process.execPath, [seed, userData, folder], { encoding: 'utf8' });
+  if (run.status !== 0) {
+    throw new Error(`offline: the pack was not added to the library: ${run.stderr}`);
+  }
+}
+
+/**
+ * What the page does in the session: it presses "Open" of the pack in the dialog, loads the
+ * performance scenarios and plays the camera path `M1-pan-zoom` (M1 plan 5.5), so that tiles, labels
+ * and glyphs are all drawn. It answers the number of frames drawn on the way.
+ */
+const walk = ({ name, latDeg, lonDeg }: SessionPack): string => `(async () => {
+  const until = (find) => new Promise((resolve) => {
+    const look = () => {
+      const found = find();
+      if (found) resolve(found);
+      else setTimeout(look, 100);
+    };
+    look();
+  });
+  const open = await until(() => [...document.querySelectorAll('button[aria-label]')].find(
+    (button) => button.getAttribute('aria-label') === ${JSON.stringify(`Open ${name}`)} && !button.disabled));
+  open.click();
+  await until(() => document.querySelector('[role="dialog"]') === null);
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = 'app://bundle/assets/perf-scenarios.js';
+  document.head.append(script);
+  const scenarios = await until(() => window.perfScenarios);
+  await scenarios.untilQuiet(1000, 30000);
+  const { intervalsMs } = await scenarios.playPanZoom(${String(latDeg)}, ${String(lonDeg)});
+  return intervalsMs.length;
+})()`;
 
 /** The lines of the diagnostics log under `userData` that record a cancelled request. */
 function blockedRecords(userData: string): { records: number; problem: string[] } {
@@ -207,8 +285,9 @@ const problemsOf = (part: string, problems: readonly string[]): string[] =>
  * Runs the observation.
  *
  * @param root - The repository, whose spike report gets the S-18 record.
- * @param args - `<release artefact> [--netns]`: an unpacked folder or an AppImage; `--netns` also
- * starts it in a network namespace without a network (Linux, as root).
+ * @param args - `<release artefact> [--netns] [--pack <folder>]`: an unpacked folder or an AppImage;
+ * `--netns` also starts it in a network namespace without a network (Linux, as root); `--pack` names
+ * the terrain pack folder of the session.
  * @returns Lines to print and the exit status.
  */
 export async function runZeroRequest(
@@ -216,10 +295,15 @@ export async function runZeroRequest(
   args: readonly string[],
 ): Promise<{ output: string[]; status: number }> {
   const netns = args.includes('--netns');
-  const [path, ...rest] = args.filter((arg) => arg !== '--netns');
-  if (path === undefined || path.startsWith('--') || rest.length > 0) {
-    throw new Error('offline <release artefact> [--netns], or offline --static');
+  const given = args.filter((arg) => arg !== '--netns');
+  const at = given.indexOf('--pack');
+  const named = at === -1 ? undefined : given.splice(at, 2)[1];
+  const [path, ...rest] = given;
+  const isWrong = at !== -1 && named === undefined;
+  if (path === undefined || path.startsWith('--') || rest.length > 0 || isWrong) {
+    throw new Error('offline <release artefact> [--netns] [--pack <folder>], or offline --static');
   }
+  const pack = sessionPack(named === undefined ? join(root, FIXTURE_PACK) : resolve(named));
   const windows = process.platform === 'win32';
   if (netns && process.platform !== 'linux') throw new Error('offline: --netns is for Linux');
 
@@ -240,7 +324,10 @@ export async function runZeroRequest(
     const controlLog = join(temporary, 'control.json');
     const control = await startOnce(artefact, folder('control'), {
       flags: [logFlag(controlLog), '--remote-debugging-port=0'],
-      ready: makeControlRequests,
+      ready: async (userData) => {
+        await inPage(userData, CONTROL_REQUESTS, ANSWER_MS);
+        await pause(CONTROL_MS);
+      },
     });
     const attempted = scanNetLog(readLog(controlLog)).findings;
     const problems = problemsOf('control', control.problems);
@@ -266,17 +353,22 @@ export async function runZeroRequest(
     // The session, and beside it on Linux the start without a network.
     const sessionLog = join(temporary, 'session.json');
     const sessionFolder = folder('session');
+    const first = await startOnce(artefact, sessionFolder);
+    problems.push(...problemsOf('first start', first.problems));
+    seedLibrary(root, first.userData, pack);
+    let frames = 0;
     let namespace: ReturnType<typeof startOnce> | undefined;
     let session: Awaited<ReturnType<typeof startOnce>> | undefined;
     const run = async (): Promise<void> => {
       session = await startOnce(artefact, sessionFolder, {
-        flags: [logFlag(sessionLog)],
+        flags: [logFlag(sessionLog), '--remote-debugging-port=0'],
         settleMs: SESSION_MS,
-        ready: () => {
+        ready: async (userData) => {
           // Started now, so that the two find their displays one after the other.
           if (netns) {
             namespace = startOnce(artefact, folder('namespace'), { wrapper: ['bash', NETNS] });
           }
+          frames = Number(await inPage(userData, walk(pack), WALK_MS));
         },
       });
     };
@@ -291,8 +383,9 @@ export async function runZeroRequest(
       ...problemsOf('session', [...session.problems, ...log.findings, ...blocked.problem]),
       ...(audited?.problems ?? []),
     );
+    if (!(frames > 0)) problems.push('session: the camera path drew no frame over the pack');
     output.push(
-      `offline: session of ${String(SESSION_MS / 1000)} s: ${String(log.events)} events in the network log, ${String(log.findings.length)} findings, ${String(blocked.records)} net.blocked`,
+      `offline: session with the pack "${pack.name}": ${String(frames)} frames of the camera path, then ${String(SESSION_MS / 1000)} s: ${String(log.events)} events in the network log, ${String(log.findings.length)} findings, ${String(blocked.records)} net.blocked`,
     );
     if (audited !== undefined) {
       output.push(
@@ -313,10 +406,11 @@ export async function runZeroRequest(
       const record: SpikeRecord = {
         id: 'S-18',
         title:
-          'Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)',
+          'Offline observation: the network log of a session with a terrain pack and the camera path, then 60 s at rest, and a start without a network (Linux) or a firewall audit (Windows)',
         outcome: problems.length === 0 ? 'pass' : 'fail',
         measured: {
           sessionSeconds: SESSION_MS / 1000,
+          cameraPathFrames: frames,
           netLogEvents: log.events,
           netLogFindings: log.findings.length,
           blockedRecords: blocked.records,

@@ -1,45 +1,153 @@
 /**
- * The only door to MapLibre: the map adapter (M0 plan 7.8; STD-FSD-07, STD-PAT-06).
+ * The only door to MapLibre and to `pmtiles`: the map adapter (M0 plan 7.8; M1 plan 3.5, 7.2;
+ * STD-FSD-07, STD-PAT-06).
  *
  * @remarks
- * Owns: every import of `maplibre-gl`, its stylesheet and its worker file; the one canvas and its
- * input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom; north stays up).
- * Does not own: how many maps exist or when one is made (`app/map-host`). Callers load this module
- * with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
+ * Owns: every import of `maplibre-gl`, its stylesheet and its worker file, and of `pmtiles`; the one
+ * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
+ * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag while no tool
+ * draws, two
+ * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
+ * the mounted terrain pack, the overlays on it, the point paths over it (`points/`), which layer
+ * groups are shown and telling when the files of the pack stop answering.
+ * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
+ * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
+ * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
  * Runs in: Electron renderer. MapLibre draws with one worker of its own, loaded from this origin.
  *
- * SECURITY: the style holds no URL (no glyphs, sprites, tiles or text plugin), so MapLibre asks for
- * nothing. The worker is a file of the application, which `worker-src 'self'` allows.
+ * SECURITY: the style holds no URL of a server (`style/build-style.ts`): every tile is a range of an
+ * archive of the mounted pack, read from this application's own origin. The worker is a file of the
+ * application, which `worker-src 'self'` allows.
  */
-import { Map as MapLibreMap, setWorkerCount, setWorkerUrl } from 'maplibre-gl';
+import {
+  addProtocol,
+  Map as MapLibreMap,
+  removeProtocol,
+  setWorkerCount,
+  setWorkerUrl,
+  type GetResourceResponse,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { packFrameOf, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
+import { createCamera, type MapCamera } from './camera.ts';
+import { createFrameProbe } from './frame-probe.ts';
+import { createLiveOverlay, type LiveOverlay } from './live.ts';
+import { createInstanceWriter, type InstanceWriter } from './points/instance-buffer.ts';
+import { createMercatorGrid, type GridRect } from './points/mercator-grid.ts';
+import type { PointPath, PointPathOptions } from './points/point-path.ts';
+import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
+import { createPointer, type MapPointer } from './pointer.ts';
+import { createPackProtocol } from './pmtiles/protocol.ts';
+import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import { groupOf } from './style/group.ts';
+import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
+import { viewOf, type ViewState } from './view.ts';
 
-/** A style with a background and nothing on it. */
-export interface EmptyStyle {
-  /** A CSS colour from the tokens. */
-  readonly backgroundColor: string;
+export type { CameraPose, MapCamera } from './camera.ts';
+export type { LiveOverlay } from './live.ts';
+export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
+export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
+export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
+export type {
+  PointPath,
+  PointPathCounters,
+  PointPathOptions,
+  PointTick,
+} from './points/point-path.ts';
+export type { PointPathKind } from './points/point-paths.ts';
+export type { BasePack, MapLook } from './style/build-style.ts';
+export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
+export type {
+  GeoJsonOverlay,
+  OverlayData,
+  OverlayFeature,
+  OverlayLayerSpec,
+} from './style/overlay.ts';
+export type { ViewState } from './view.ts';
+
+/** The vector tiles of the pack on the map at their largest zoom, where nothing is simplified. */
+export interface BasemapTiles {
+  readonly zoom: number;
+  /** The bytes of one tile, none for a tile without anything in it; a read that fails rejects. */
+  readonly read: (x: number, y: number) => Promise<ArrayBuffer>;
 }
 
-/** What the application does with the map. M1 adds sources and layers. */
+/** What the application does with the map. */
 export interface MapAdapter {
   /** Moves the one canvas into `container`; never creates a second map. */
   mount(container: HTMLElement): void;
   /** Calls `listener` once, at the first complete frame, at once if it is past; returns the stop. */
   onFirstFrame(listener: () => void): () => void;
-  /** Calls `listener` with the time between two frames of one movement; feeds the frame ring. */
+  /**
+   * Calls `listener` with the time between two frames of one movement, a gap over 100 ms left out
+   * as a pause unless the motion is held (`holdMotion`); feeds the frame ring.
+   */
   onFrame(listener: (intervalMs: number) => void): () => void;
+  /** The frames the map has drawn since it was made: at rest the count stands. */
+  frameCount(): number;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
-  onMoveEnd(listener: () => void): () => void;
-  /** The accessible name of the canvas, in the language of the interface. */
-  setLabel(label: string): void;
+  onMoveEnd(listener: (view: ViewState) => void): () => void;
+  /**
+   * Calls `listener` with the first read of the shown pack that fails, once for each opening, when
+   * its files stop answering; an aborted read and a pack that was replaced say nothing. Returns the
+   * stop.
+   */
+  onPackReadFailure(listener: (error: unknown) => void): () => void;
+  /** The view, moved by call. */
+  readonly camera: MapCamera;
+  /** Gestures on the map and the place of the pointer. */
+  readonly pointer: MapPointer;
+  /** A canvas over the map for what changes while a drag is live. */
+  readonly live: LiveOverlay;
+  /** Gives the canvas the keyboard. */
+  focus(): void;
+  /** Where the map stands in the window, in CSS pixels. */
+  getBox(): DOMRect;
+  /** The accessible name of the canvas and what it says of its keys, in the language of the interface. */
+  setLabel(label: string, description?: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
   panBy(dxPx: number, dyPx: number, durationMs?: number): void;
   /** The centre in degrees times ten million, longitude within -180 to 180. */
   getCenterE7(): { lonE7: number; latE7: number };
   /** The zoom level times one thousand. */
   getZoomMilli(): number;
+  /**
+   * Shows the terrain of `pack`, or only the ground for `null`, and resolves once that is drawn.
+   *
+   * @remarks
+   * Every new manifest object is an opening: its archives are read with empty caches, and a mount
+   * other than the one on the map is brought into view. Call it before the earlier mount is closed.
+   */
+  setBasePack(pack: BasePack | null): Promise<void>;
+  /** Calls `listener` once another pack, or none, is on the map; returns the stop. */
+  onBasePack(listener: () => void): () => void;
+  /** The tiles with the roads of the pack on the map, or `null` if it has none; new at each opening. */
+  basemapTiles(): BasemapTiles | null;
+  /** Shows or hides one layer group, of the pack on the map and of every later one. */
+  setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  isGroupVisible(group: LayerGroupId): boolean;
+  /**
+   * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
+   * on the map. The data and the group's visibility last through every later style.
+   */
+  createGeoJsonOverlay(
+    id: string,
+    group: LayerGroupId,
+    layers: readonly OverlayLayerSpec[],
+  ): GeoJsonOverlay;
+  /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
+  addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
+  /** Writes ticks for a point path from places within `rect` of the grid of a pack's frame. */
+  instanceWriter(frame: PackManifest['frame'], rect: GridRect): InstanceWriter;
+  /**
+   * A scripted movement starts: until the returned function is called, `onFrame` hears of every
+   * interval between two frames, since no gap of it is a pause.
+   */
+  holdMotion(): () => void;
+  /** Asks for a frame though nothing of the map changed. */
+  repaint(): void;
   destroy(): void;
 }
 
@@ -52,41 +160,97 @@ export function mapWorkerUrl(): URL {
 }
 
 /** Creates the map in an element of its own, which `mount` then places. */
-export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): MapAdapter {
-  setWorkerUrl(opts.workerUrl.href);
+export function createMapAdapter({
+  workerUrl,
+  look,
+}: {
+  workerUrl: URL;
+  look: MapLook;
+}): MapAdapter {
+  setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
+  const readFailureListeners = new Set<(error: unknown) => void>();
+  const protocol = createPackProtocol((error) => {
+    for (const listener of readFailureListeners) listener(error);
+  });
+  // SAFETY: MapLibre's type has no `null`, which it takes for a picture that does not exist.
+  addProtocol(
+    'pmtiles',
+    (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
+  );
+  const hidden = new Set<LayerGroupId>();
+  let shown: BasePack | null = null;
+  const style = () =>
+    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all });
+  let tiles: BasemapTiles | null = null;
+  const packListeners = new Set<() => void>();
+  const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
+    const layer = manifest.layers.find(({ key }) => key === 'basemap');
+    if (layer?.vectorLayers.includes('road') !== true) return null;
+    const { maxZoom, path } = layer;
+    const url = protocol.tileUrl(mountId, path).replace('{z}', String(maxZoom));
+    return {
+      zoom: maxZoom,
+      async read(x, y) {
+        const at = url.replace('{x}', String(x)).replace('{y}', String(y));
+        const { data } = await protocol.load({ url: at }, new AbortController());
+        return data ?? new ArrayBuffer(0);
+      },
+    };
+  };
+  let isStyleLoaded = false;
+  // A style that is still loading cannot be compared with, so it is replaced.
+  const overlays = createOverlays(
+    (id) => map.getSource(id),
+    () => {
+      map.setStyle(style(), { diff: isStyleLoaded });
+      points.restore();
+    },
+  );
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
     container: host,
-    style: {
-      version: 8,
-      sources: {},
-      layers: [
-        {
-          id: 'background',
-          type: 'background',
-          paint: { 'background-color': opts.style.backgroundColor },
-        },
-      ],
-    },
+    style: style(),
     center: [0, 0],
     zoom: START_ZOOM,
-    attributionControl: false, // nothing on the map has a source to credit
-    dragRotate: false,
-    pitchWithRotate: false,
-    touchPitch: false,
+    attributionControl: false, // no control on the canvas
+    fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
-  map.touchZoomRotate.disableRotation();
-  map.keyboard.disableRotation();
+  const pointer = createPointer(map);
+  const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
+  const live = createLiveOverlay(map, camera);
+  const points = createPointPaths(map, look.palette, () => isStyleLoaded);
 
   let hasLoaded = false;
-  let lastFrameMs: number | null = null;
+  const probe = createFrameProbe();
   const firstFrameListeners = new Set<() => void>();
   const frameListeners = new Set<(intervalMs: number) => void>();
-  const moveEndListeners = new Set<() => void>();
-  map.on('moveend', () => {
-    for (const listener of moveEndListeners) listener();
+  const moveEndListeners = new Set<(view: ViewState) => void>();
+  map.on('moveend', (event) => {
+    // A call of `jumpTo` within a longer movement ends nothing.
+    if (moveEndListeners.size === 0 || 'isUnderWay' in event) return;
+    const view = viewOf(map);
+    for (const listener of moveEndListeners) listener(view);
+  });
+  const show = (id: string, visible: boolean): void => {
+    map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+  };
+  // A group may be switched, or an overlay drawn, while a new style loads; the style then has the
+  // earlier choice and data.
+  map.on('style.load', () => {
+    isStyleLoaded = true;
+    overlays.restore();
+    for (const id of map.getLayersOrder()) {
+      const group = groupOf(map.getLayer(id) ?? {});
+      if (group !== undefined) show(id, !hidden.has(group));
+    }
+    points.restore();
+  });
+  // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
+  map.on('webglcontextlost', () => {
+    isStyleLoaded = false;
+    points.lost();
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -94,18 +258,23 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     firstFrameListeners.clear();
   });
   map.on('render', () => {
-    const nowMs = performance.now();
-    if (lastFrameMs !== null) {
-      for (const listener of frameListeners) listener(nowMs - lastFrameMs);
-    }
-    lastFrameMs = nowMs;
+    const intervalMs = probe.frame(performance.now());
+    if (intervalMs === null) return;
+    for (const listener of frameListeners) listener(intervalMs);
   });
   // The map draws only when something changes: the pause before the next frame is not a frame time.
   map.on('idle', () => {
-    lastFrameMs = null;
+    probe.rest();
   });
 
   return {
+    camera,
+    pointer,
+    live,
+    getBox: () => map.getContainer().getBoundingClientRect(),
+    focus() {
+      map.getCanvas().focus({ preventScroll: true });
+    },
     mount(container) {
       if (host.parentElement === container) return;
       container.append(host);
@@ -120,12 +289,18 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
       frameListeners.add(listener);
       return () => frameListeners.delete(listener);
     },
+    frameCount: () => probe.drawn(),
     onMoveEnd(listener) {
       moveEndListeners.add(listener);
       return () => moveEndListeners.delete(listener);
     },
-    setLabel(label) {
+    onPackReadFailure(listener) {
+      readFailureListeners.add(listener);
+      return () => readFailureListeners.delete(listener);
+    },
+    setLabel(label, description) {
       map.getCanvas().setAttribute('aria-label', label);
+      if (description !== undefined) map.getCanvas().setAttribute('aria-description', description);
     },
     panBy(dxPx, dyPx, durationMs) {
       map.panBy([dxPx, dyPx], durationMs === undefined ? {} : { duration: durationMs });
@@ -137,12 +312,60 @@ export function createMapAdapter(opts: { workerUrl: URL; style: EmptyStyle }): M
     getZoomMilli() {
       return Math.round(map.getZoom() * 1000);
     },
+    setBasePack(pack) {
+      const isOpening = pack?.manifest !== shown?.manifest || pack?.mountId !== shown?.mountId;
+      const isElsewhere = pack !== null && pack.mountId !== shown?.mountId;
+      shown = pack;
+      if (isOpening) {
+        const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
+        if (pack === null) protocol.clear();
+        else protocol.show(pack.mountId, files);
+        tiles = pack === null ? null : tilesOf(pack);
+        for (const listener of packListeners) listener();
+      }
+      // A new opening loads every source again; another language only changes the names.
+      if (isOpening) isStyleLoaded = false;
+      map.setStyle(style(), { diff: !isOpening });
+      points.restore();
+      if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
+      return new Promise((resolve) => {
+        void map.once('idle', () => {
+          resolve();
+        });
+        map.triggerRepaint(); // so that `idle` comes when the style did not change
+      });
+    },
+    onBasePack(listener) {
+      packListeners.add(listener);
+      return () => packListeners.delete(listener);
+    },
+    basemapTiles: () => tiles,
+    isGroupVisible: (group) => !hidden.has(group),
+    setGroupVisible(group, visible) {
+      if (visible) hidden.delete(group);
+      else hidden.add(group);
+      for (const id of map.getLayersOrder()) {
+        if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
+      }
+    },
+    createGeoJsonOverlay: overlays.createGeoJsonOverlay,
+    addPointPath: points.add,
+    instanceWriter: (frame, rect) =>
+      createInstanceWriter(createMercatorGrid(packFrameOf({ frame }), rect)),
+    holdMotion: () => probe.hold(),
+    repaint() {
+      map.triggerRepaint();
+    },
     destroy() {
       firstFrameListeners.clear();
       frameListeners.clear();
       moveEndListeners.clear();
+      readFailureListeners.clear();
+      pointer.destroy();
+      live.destroy();
       map.remove();
       host.remove();
+      removeProtocol('pmtiles');
     },
   };
 }

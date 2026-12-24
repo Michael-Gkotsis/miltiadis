@@ -21,9 +21,11 @@
  * Known-answer files live once, under `crates/kernels-check/vectors/`, where `cargo test` reads them
  * too (M0 plan 3.9: three implementations, one answer). Engine tests import no Node module, so this
  * file reads each one and provides its text; the files are rerun triggers, so `vitest run --changed`
- * reruns everything when a vector changes.
+ * reruns everything when a vector changes. The vector files of `det-math` lie in
+ * `packages/domain/fixtures/det-math/`, the reference files of `geo` in `packages/domain/fixtures/geo/`, and
+ * only the `domain` project is given them.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 /** The shape of `guard-tags.json` that this file reads. */
@@ -65,6 +67,15 @@ const tags = [
     name: 'exit:M00-X14',
     description: 'guard tag: exit item M00-X14 (the bundled fonts and their glyph coverage)',
   },
+  {
+    name: 'exit:M01-X04',
+    description:
+      'guard tag: exit item M01-X04 (the gestures and the pack states behind the mouse and touch flows)',
+  },
+  {
+    name: 'exit:M01-X06',
+    description: 'guard tag: exit item M01-X06 (the figures of the reference machine are taken)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */
@@ -89,8 +100,46 @@ const kernelsWasmHex = (): string => {
   return existsSync(url) ? Buffer.from(readFileSync(url)).toString('hex') : '';
 };
 
+/** The inputs and correctly rounded outputs of the float functions (M1 plan 3.9), one file each. */
+const DET_MATH_VECTORS = 'packages/domain/fixtures/det-math';
+
+/** The `det-math` vector files as lower-case hex, by function name. */
+const detMathVectorsHex = (): Record<string, string> => {
+  const folder = new URL(`${DET_MATH_VECTORS}/`, import.meta.url);
+  return Object.fromEntries(
+    readdirSync(folder).map((file) => [
+      file.replace(/\.vec$/, ''),
+      readFileSync(new URL(file, folder)).toString('hex'),
+    ]),
+  );
+};
+
+/** The coordinates, references and geodesics of PROJ and GeographicLib (M1 plan 3.9, 10.2). */
+const GEO_REFERENCES = 'packages/domain/fixtures/geo';
+
+/** The text of `<name>-reference.v1.csv`, by name. */
+const geoReferenceText = (): Record<string, string> =>
+  Object.fromEntries(
+    ['utm', 'mgrs', 'geodesic', 'crs'].map((name) => [
+      name,
+      readFileSync(new URL(`${GEO_REFERENCES}/${name}-reference.v1.csv`, import.meta.url), 'utf8'),
+    ]),
+  );
+
+/** The published test values of the World Magnetic Model (M1 plan 3.9). */
+const WMM_TEST_VALUES = 'packages/domain/fixtures/geo/wmm2025-test-values.csv';
+
+/** The committed fixture terrain pack, which the builder's tests and the application's read (M1 plan 10). */
+const FIXTURE_PACKS = 'packages/app/e2e/fixtures/packs';
+
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
+
+/**
+ * The digests over 10,000 positions. `pnpm tools mutation` leaves them out: a digest notices any change
+ * of a result, so it would hide which mutants the tests that say what is right do not notice.
+ */
+const DIGESTS = '**/geo.golden.test.ts';
 
 /** Lines of each engine package that a test must run (M0 plan 10.1; test-strategy.md change C3). */
 const LINE_FLOOR_PERCENT = 80;
@@ -116,14 +165,26 @@ export default defineConfig({
       ),
     },
     provide: { katSha256Text: vectorText('sha256.json'), kernelsWasmHex: kernelsWasmHex() },
-    forceRerunTriggers: [...configDefaults.forceRerunTriggers, `${VECTORS}/**`, KERNELS_WASM],
+    forceRerunTriggers: [
+      ...configDefaults.forceRerunTriggers,
+      `${VECTORS}/**`,
+      `${DET_MATH_VECTORS}/**`,
+      `${GEO_REFERENCES}/**`,
+      `${FIXTURE_PACKS}/**`,
+      KERNELS_WASM,
+    ],
     projects: [
       {
         extends: true,
         test: {
           name: 'domain',
+          provide: {
+            detMathVectorsHex: detMathVectorsHex(),
+            geoReferenceText: geoReferenceText(),
+            wmmTestValuesCsv: readFileSync(new URL(WMM_TEST_VALUES, import.meta.url), 'utf8'),
+          },
           include: ['packages/domain/src/**/*.test.ts'],
-          exclude: [TYPE_TESTS],
+          exclude: [TYPE_TESTS, ...(process.env['MILTIADIS_MUTATION'] === 'true' ? [DIGESTS] : [])],
           setupFiles: [ENGINE_SETUP],
           typecheck: {
             enabled: true,

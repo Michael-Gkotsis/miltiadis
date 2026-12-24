@@ -1,0 +1,134 @@
+/**
+ * Step `frame`: the working zone of the pack, its rectangle snapped to 512 m, the grid figures of the
+ * manifest and the WGS 84 box around the rectangle (M1 plan 4.4, 4.9).
+ *
+ * @remarks
+ * Owns: the choice of the zone and the rectangle that holds an extent.
+ * Does not own: zones, the projection, the box of a rectangle, the convergence fit and the scale error,
+ * which are `domain`'s (`geo`).
+ * Runs in: Node 24 and 26 only.
+ *
+ * DETERMINISM: the same extent, zone and `domain` give the same integers: points are taken along the
+ * edges at fixed positions, and the rectangle is rounded outward. Test: `frame.test.ts`.
+ */
+import {
+  DataError,
+  err,
+  frameExtentE7,
+  frameGrid,
+  GeoStatus,
+  ok,
+  type PackManifest,
+  packFrameOf,
+  type Result,
+  tmForward,
+  utmZoneOf,
+} from '@miltiadis/domain';
+import type { PackBuildConfig } from '../config.ts';
+
+/** The rectangle of a pack in its working zone, as the manifest holds it. */
+export type Frame = PackManifest['frame'];
+
+/** What the step makes. */
+export interface PackFraming {
+  readonly frame: Frame;
+  readonly grid: PackManifest['grid'];
+  readonly extentE7: PackManifest['extentE7'];
+}
+
+/** The frame's origin and sides are multiples of this (M1 plan 3.2). */
+const LATTICE_M = 512;
+
+/** UTM coordinates of the pack fit 32 bits in millimetres, with room to spare (M1 plan 4.4). */
+const MAX_SIDE_M = 100_000;
+
+/** The points taken along one edge, besides its first: an edge is a curve in the other system. */
+const EDGE_STEPS = 64;
+
+/** The central meridian of a UTM zone, in degrees. */
+const centralMeridian = (zone: number): number => zone * 6 - 183;
+
+/** `0, 1/n, ... 1`, and `also` when it lies between: where a line of the other system turns. */
+function positions(from: number, to: number, also: number): number[] {
+  const all = Array.from(
+    { length: EDGE_STEPS + 1 },
+    (_, i) => from + ((to - from) * i) / EDGE_STEPS,
+  );
+  return also > from && also < to ? [...all, also] : all;
+}
+
+/** The smallest and largest of each of two coordinates. */
+class Bounds {
+  minX = Infinity;
+  minY = Infinity;
+  maxX = -Infinity;
+  maxY = -Infinity;
+
+  add(x: number, y: number): void {
+    this.minX = Math.min(this.minX, x);
+    this.minY = Math.min(this.minY, y);
+    this.maxX = Math.max(this.maxX, x);
+    this.maxY = Math.max(this.maxY, y);
+  }
+}
+
+function invalid(code: string, message: string): Result<never, DataError> {
+  return err(new DataError(code, { field: 'extent' }, { message: `extent: ${message}` }));
+}
+
+/** The frame, grid figures and WGS 84 box of the extent of `config`. */
+export function frame(config: PackBuildConfig): Result<PackFraming, DataError> {
+  const { minLon, minLat, maxLon, maxLat } = config.extent;
+  const centre = { latDeg: (minLat + maxLat) / 2, lonDeg: (minLon + maxLon) / 2 };
+  let zone: number;
+  if (config.utmZone === 'auto') {
+    const found = utmZoneOf(centre);
+    if (!found.ok) return invalid('pack.extent-out-of-zone', 'its centre lies in no UTM zone');
+    zone = found.value;
+  } else {
+    zone = config.utmZone;
+  }
+  const lon0 = centralMeridian(zone);
+  const south = centre.latDeg < 0;
+  const out = new Float64Array(4);
+
+  // The box in the zone. Along a parallel the northing turns at the central meridian.
+  const grid = new Bounds();
+  const corners = [
+    ...positions(minLon, maxLon, lon0).flatMap((lon) => [
+      [minLat, lon],
+      [maxLat, lon],
+    ]),
+    ...positions(minLat, maxLat, 0).flatMap((lat) => [
+      [lat, minLon],
+      [lat, maxLon],
+    ]),
+  ];
+  for (const [lat = 0, lon = 0] of corners) {
+    if (tmForward(lon0, south, lat, lon, out) !== GeoStatus.Ok) {
+      return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
+    }
+    grid.add(out[0] ?? 0, out[1] ?? 0);
+  }
+  const originEastingM = Math.floor(grid.minX / LATTICE_M) * LATTICE_M;
+  const originNorthingM = Math.floor(grid.minY / LATTICE_M) * LATTICE_M;
+  const made: Frame = {
+    utmZone: zone,
+    hemisphere: south ? 'S' : 'N',
+    originEastingM,
+    originNorthingM,
+    widthM: Math.ceil(grid.maxX / LATTICE_M) * LATTICE_M - originEastingM,
+    heightM: Math.ceil(grid.maxY / LATTICE_M) * LATTICE_M - originNorthingM,
+  };
+  if (made.widthM > MAX_SIDE_M || made.heightM > MAX_SIDE_M) {
+    return invalid('pack.extent-too-large', 'a side of the pack is over 100 km');
+  }
+
+  const packFrame = packFrameOf({ frame: made });
+  const extentE7 = frameExtentE7(packFrame);
+  const figures = frameGrid(packFrame);
+  if (!extentE7.ok || !figures.ok) {
+    return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
+  }
+  return ok({ frame: made, grid: figures.value, extentE7: extentE7.value });
+}

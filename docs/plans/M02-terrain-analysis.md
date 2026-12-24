@@ -1314,6 +1314,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T23 | Benchmarks, budgets, reference-machine run; tuning in the order of section 5.3 if a gate is missed | T15, T21 |
 | T24 | End-to-end suites by mouse and by touch; offline test; axe | T20 to T22 |
 | T25 | Decision records, README and `AGENTS.md` changes, assumption page, demo script, performance report, baseline | All |
+| T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with a GDAL that the user installed; it finds and checks that GDAL, runs it with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository | T03, T16 |
 
 **Critical path:** T02, T04, T06, T08, T10, T11, T15, T18, T19, T21, T23. **Internal checkpoints** (not owner stops): after T08, both kernel sets attach and pass the self-test on both systems in all three memory classes; if a class cannot be reserved the owner hears at once, because M5, M7 and M8 lease from the same memory. After T12, the R2 timing on the reference machine is read before interface work begins; a miss starts the section 5.3 sequence beside T18. **Owner review stop:** at the end, with the demo of section 14.
 

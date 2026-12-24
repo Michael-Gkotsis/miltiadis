@@ -10,6 +10,7 @@ import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.
 /** One payload each channel accepts; the type demands one for every name. */
 const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'app:getBuildInfo': {},
+  'app:restart': {},
   'settings:get': { key: 'ui.locale' },
   'settings:set': { key: 'ui.locale', value: 'el' },
   'perf:mark': { name: 'shell-mounted', tMs: 12.5 },
@@ -18,6 +19,18 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:begin': {},
   'probe:sample': { label: 'after-wasm-reserve' },
   'probe:finish': { rendererPart: aRendererProbePart() },
+  'packs:open': { item: 7 },
+  'packs:close': { mountId: '0123456789abcdef' },
+  'packs:list': { sort: 'name', after: { key: 'ridge', item: 3 }, limit: 200 },
+  'packs:get': { item: 7 },
+  'packs:recent': { limit: 20 },
+  'packs:openFolder': {},
+  'library:listRoots': {},
+  'library:addRoot': {},
+  'library:removeRoot': { rootId: 2 },
+  'library:rescan': {},
+  'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
+  'clipboard:writeText': { text: 'x'.repeat(200) },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -34,6 +47,27 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { level: 'error', event: 'csp.violation', data: { directive: 'img-src', file: 'alpha' } },
   ],
   'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
+  'packs:open': [{ item: 0 }, { item: 1.5 }, { item: '7' }, { item: 7, folder: '/x' }, {}],
+  'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
+  'packs:list': [
+    { sort: 'name; DROP TABLE item', limit: 1 },
+    { sort: 'name', limit: 201 },
+    { sort: 'name', limit: 0 },
+    { sort: 'name', limit: 1, after: { key: 'a', item: 0 } },
+  ],
+  'packs:get': [{ item: -1 }, {}],
+  'packs:recent': [{ limit: 21 }, {}],
+  'packs:openFolder': [{ folder: '/x' }],
+  'library:addRoot': [{ path: '/x' }],
+  'library:removeRoot': [{ rootId: 0 }, {}],
+  'library:listProblems': [{ limit: 201 }, { limit: 1, after: { rootId: 1 } }],
+  'clipboard:writeText': [
+    { text: 'x'.repeat(201) },
+    { text: '' },
+    { text: 5 },
+    { text: 'a', html: '<b>a</b>' },
+    {},
+  ],
 };
 
 const appContents = { name: 'the main window' };

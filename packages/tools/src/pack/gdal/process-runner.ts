@@ -1,0 +1,130 @@
+/**
+ * The child-process adapter of `GdalRunner`: one GDAL program at a time, without a shell, with a small
+ * environment and a time limit (M1 plan 4.9, 11).
+ *
+ * @remarks
+ * Owns: `createProcessRunner`, the environment of a GDAL program, the time limit and the error of a
+ * failed call.
+ * Does not own: the port (`runner.ts`); which GDAL is used (the caller gives its bin folder, or leaves
+ * it to `PATH`).
+ * Runs in: Node 24 and 26 only, on Linux and Windows.
+ *
+ * SECURITY: arguments are an array and there is no shell. A program gets the variables of `INHERITED`
+ * and `FIXED` and `PATH`, nothing else of this process, and every HTTP request of GDAL or PROJ is off
+ * or sent to a port that answers nothing, so an input that names a remote file cannot reach it.
+ *
+ * DETERMINISM: one thread, C locale, UTC.
+ */
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { delimiter, join, resolve } from 'node:path';
+import { err, ok, UserError } from '@miltiadis/domain';
+import type { GdalProgram, GdalRunner } from './runner.ts';
+
+/** What a GDAL install may need from the parent: its data folders, and the system's folders. */
+const INHERITED = [
+  'GDAL_DATA',
+  'GDAL_DRIVER_PATH',
+  'PROJ_DATA',
+  'PROJ_LIB',
+  'SystemRoot',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+] as const;
+
+/** Set for every program. */
+const FIXED = {
+  LC_ALL: 'C',
+  TZ: 'UTC',
+  GDAL_NUM_THREADS: '1',
+  // No `.aux.xml` file is written beside an input.
+  GDAL_PAM_ENABLED: 'NO',
+  PROJ_NETWORK: 'OFF',
+  GDAL_HTTP_PROXY: 'http://127.0.0.1:0',
+  GDAL_HTTPS_PROXY: 'http://127.0.0.1:0',
+};
+
+/** A warp or a tiling of a large area takes minutes; one that takes an hour is stuck. */
+const DEFAULT_TIMEOUT_MS = 3_600_000;
+
+/** `gdalinfo -json` and `ogrinfo -json` of large inputs stay far below this. */
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+/** The lines of standard error that an error message carries. */
+const ERROR_LINES = 20;
+
+/** How a runner finds GDAL and what it gives it. */
+export interface ProcessRunnerOptions {
+  /** The folder of the GDAL programs; without it they are found on `PATH`. */
+  readonly binDir?: string;
+  /** The time limit of one program, in milliseconds. */
+  readonly timeoutMs?: number;
+  /** The date of the build in seconds since 1970, for tools that stamp their output. */
+  readonly sourceDateEpoch?: number;
+  /** The environment of this process. */
+  readonly env: Readonly<Record<string, string | undefined>>;
+}
+
+/** The environment of one GDAL program. */
+function childEnvironment(options: ProcessRunnerOptions): Record<string, string> {
+  const { binDir, env, sourceDateEpoch } = options;
+  const child: Record<string, string> = {};
+  for (const name of INHERITED) {
+    const value = env[name];
+    if (value !== undefined) child[name] = value;
+  }
+  // Windows loads the libraries of a program from `PATH`, and needs its own folder there.
+  const system = env['SystemRoot'] === undefined ? [] : [join(env['SystemRoot'], 'System32')];
+  child['PATH'] =
+    binDir === undefined ? (env['PATH'] ?? '') : [resolve(binDir), ...system].join(delimiter);
+  // A GDAL in a folder of its own (`ci/gdal.sh`, OSGeo4W) keeps its data beside its programs, and it
+  // wins over a variable of another install.
+  if (binDir !== undefined) {
+    for (const [name, folder] of [
+      ['GDAL_DATA', 'gdal'],
+      ['PROJ_DATA', 'proj'],
+    ] as const) {
+      const data = resolve(binDir, '..', 'share', folder);
+      if (existsSync(data)) child[name] = data;
+    }
+  }
+  if (sourceDateEpoch !== undefined) child['SOURCE_DATE_EPOCH'] = String(sourceDateEpoch);
+  return { ...child, ...FIXED };
+}
+
+/** A runner that starts the programs of one GDAL install. */
+export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
+  const env = childEnvironment(options);
+  const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const command = (program: GdalProgram): string =>
+    options.binDir === undefined ? program : join(resolve(options.binDir), program);
+  return {
+    run: (program, args) =>
+      new Promise((done) => {
+        execFile(
+          command(program),
+          [...args],
+          { env, timeout, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT_BYTES, windowsHide: true },
+          (error, stdout, stderr) => {
+            if (error === null) {
+              done(ok({ stdout, stderr }));
+              return;
+            }
+            if (error.code === 'ENOENT') {
+              const message = `cannot start ${program}: name the bin folder of a GDAL install`;
+              done(err(new UserError('pack.gdal-missing', { message, data: { program } })));
+              return;
+            }
+            const isTimeout = error.killed === true && typeof error.code !== 'string';
+            const said = stderr.trim().split('\n').slice(-ERROR_LINES).join('\n');
+            const message = isTimeout
+              ? `${program} did not end within ${String(timeout)} ms`
+              : `${program} failed (${String(error.code ?? error.signal)})\n${said}`;
+            const code = isTimeout ? 'pack.gdal-timeout' : 'pack.gdal-failed';
+            done(err(new UserError(code, { message, data: { program }, cause: error })));
+          },
+        );
+      }),
+  };
+}

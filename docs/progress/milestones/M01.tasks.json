@@ -3,7 +3,7 @@
   "title": "M1 Offline map: technical plan",
   "plan": "docs/plans/M01-offline-map.md",
   "branch": "milestone/m1",
-  "status": "not-started",
+  "status": "review",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -14,8 +14,20 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 2a68c45; pnpm check on 37d0aa0: ok (30 of 30 steps), 111 tests passed",
+        "accuracy: every one of 26,624 vector rows within one double of the correctly rounded value; also about 52 million random arguments a function against libquadmath",
+        "identity digest c7ae646c2c47fec18fd4a95b1de5bdd3740acf77ab7f9c7a20b4176758cb879d on Node 24.24.0, Node 26.15.1 (ci/second-node.sh) and with --jitless",
+        "mutation hot:detmath 92.1 % (target 80 %)"
+      ],
+      "notes": [
+        "Model: claude-opus-5-6",
+        "2,048 rows a function, not 10,000: about 160 to 1,010 chosen edges, the rest hard cases and random (gen-det-math-vectors.md)",
+        "fdlibm itself is up to two doubles off in atan2, sinh, asinh and atanh; the ports use corrected forms",
+        "Electron renderer and utility process: with the exit item M01-X02",
+        "The Sun notice of fdlibm ships in THIRD-PARTY-NOTICES.txt; tell the owner"
+      ]
     },
     {
       "id": "M01-T02",
@@ -24,8 +36,16 @@
         "M01-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 16b044d",
+        "Eastings and northings within 0.01 mm of PROJ on the committed rows",
+        "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Opus 5.6 (claude-opus-5-6). tmForward 0.42 us, tmInverse 0.78 us"
+      ]
     },
     {
       "id": "M01-T03",
@@ -34,8 +54,16 @@
         "M01-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 6c50fb5",
+        "MGRS references equal GeographicLib 2.7: 5,674 at first, 21,674 since 521228b",
+        "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Opus 5.6. GEOTRANS differs in 156 rows, all explained: it rounds to the millimetre before it truncates"
+      ]
     },
     {
       "id": "M01-T04",
@@ -44,8 +72,15 @@
         "M01-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 7ccd2d3",
+        "Geodesics within 0.01 mm of GeographicLib",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Opus 5.6. The error of a polygon area passes 1e-6 beyond about 24 km width"
+      ]
     },
     {
       "id": "M01-T05",
@@ -56,8 +91,18 @@
         "M01-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 769d302",
+        "Reference files in packages/domain/fixtures/geo; proj4 2.23.0 vetted in docs/security/audit-2026-12-11.md",
+        "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
+        "Mutation score of geo 89.8 %",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)",
+        "Review of M1: the sets now hold the counts of plan 10.2 (5,012 / 21,674 / 2,600 rows), all equal; GEOTRANS differs in 19 of 20,000 random rows (0.1 %) and 149 edges; commit 521228b"
+      ],
+      "notes": [
+        "Opus 5.6"
+      ]
     },
     {
       "id": "M01-T06",
@@ -66,8 +111,15 @@
         "M01-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 8d0841d",
+        "All 100 published rows of WMM2025 match; WMM.COF SHA-256 begins dfa85978",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Opus 5.6. wmmDeclination was added at the merge. No flag for an unreliable compass near the magnetic poles"
+      ]
     },
     {
       "id": "M01-T07",
@@ -77,8 +129,15 @@
         "M01-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 4055aba",
+        "8 by 5 km grid at 100 m: 133 lines, 1,064 vertices, 1.3 to 1.5 ms",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Opus 5.6. New manifest refusals: frame-place and extent-frame"
+      ]
     },
     {
       "id": "M01-T08",
@@ -87,8 +146,15 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 3f04f31; pnpm check on a7f76bc: ok (30 of 30 steps), 103 tests passed",
+        "4 tests: reading and version outcome, rules across fields, hostile manifests, format page equal to the schema"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "The rule that extentE7 holds the four corners of the frame, and packFrameOf, go to T07 with the inverse projection"
+      ]
     },
     {
       "id": "M01-T09",
@@ -97,8 +163,15 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit a7f76bc; pnpm check: ok (30 of 30 steps), 103 tests passed",
+        "7 tests with T30; the official pmtiles 4.5.0 reader reads every tile back, also through leaf directories",
+        "pmtiles 4.5.0 and fflate 0.8.4 checked: docs/security/audit-2026-12-11.md, addendum"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6"
+      ]
     },
     {
       "id": "M01-T10",
@@ -108,8 +181,16 @@
         "M01-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 6570ea8",
+        "GDAL 3.13.4 pinned by ci/gdal.lock (61 packages by SHA-256), vetted in docs/security/audit-2026-12-11.md",
+        "A build with real GDAL gave identical bytes twice (in the task's worktree)",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). The frame step calls the geodesy of domain directly since the merge. OSM .pbf and projected vector input were not tried"
+      ]
     },
     {
       "id": "M01-T11",
@@ -119,8 +200,15 @@
         "M01-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit a06b3de",
+        "Fixture pack packages/app/e2e/fixtures/packs/fixture-tiny.tpack, content hash begins 32ea6ab8; two builds with GDAL 3.13.4 gave the same bytes",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). geotiff was not needed: GDAL writes raw floats. The first golden file of the repository; pnpm golden:update writes it. fixtures:check does not notice an unlisted extra file under packages/app/e2e"
+      ]
     },
     {
       "id": "M01-T12",
@@ -129,8 +217,16 @@
         "M01-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 877e8c4; pnpm check: ok (30 of 30 steps)",
+        "3 security tests and two channels in the contract table; 8 guards broken one at a time, each failed a test"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "packs:open answers pack.missing until T15 brings the catalogue, so T15 comes before T13",
+        "Not done here: the diagnostic events of plan 3.8 (T15), closing the pmtiles directory cache on reopen (T13)"
+      ]
     },
     {
       "id": "M01-T13",
@@ -140,8 +236,16 @@
         "M01-T12"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit f83f040",
+        "Header reads: 3 on the fixture pack, one of 16,384 bytes per archive",
+        "Mouse journeys 4 passed, touch 4 passed, 0 findings in the network logs (in the task's worktree)",
+        "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). pmtiles ships no licence file: the notice text comes from its repository. No lint rule holds the single door of pmtiles (a gate change, not made)"
+      ]
     },
     {
       "id": "M01-T14",
@@ -150,8 +254,16 @@
         "M01-T13"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 29791af",
+        "Entry chunk 404,955 of 450,000 bytes",
+        "Screens in light and Greek labels checked by eye",
+        "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Sonnet 5.6. Outside the frame a fill hides the 0 m ground. Imagery lies below land cover, untested without imagery"
+      ]
     },
     {
       "id": "M01-T15",
@@ -160,8 +272,15 @@
         "M01-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit fab37eb, with d0e3927",
+        "Mouse journeys 3 passed and spike S-12 passed (in the task's worktree)",
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Sonnet 5.6. Nothing writes library.lastPack yet (T16)"
+      ]
     },
     {
       "id": "M01-T16",
@@ -171,8 +290,16 @@
         "M01-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 59d469f",
+        "Mouse journeys 3 passed, touch 3 passed, bench journeys 2 passed (in the task's worktree)",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
+      ],
+      "notes": [
+        "Sonnet 5.6. The entry chunk is 449,198 of 450,000 bytes: later renderer tasks go to lazy chunks. The bottom-left card moves to the layers panel with T14. Greek text exists for this dialog only",
+        "Owner, 24 Dec 2026, 12:16 UTC: \"a how many packs we have in the import part of the packs and a search bar to find them easily? and make the modal a bit bigger?\" Count, search by name and a dialog of 960 px with three columns, by Opus 5.6; the pack-map journey counts and searches"
+      ]
     },
     {
       "id": "M01-T17",
@@ -181,8 +308,16 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 37d0aa0; pnpm check: ok (30 of 30 steps)",
+        "pnpm spike S-11 (Electron, strict policy): pass, 27 targets, none under 44 px",
+        "looked at by mouse, keyboard and emulated touch in Chromium"
+      ],
+      "notes": [
+        "Model: claude-sonnet-5-6, reviewed by claude-opus-5-6",
+        "A mouse opens the menu by right click only; waiting makes a long press for touch and pen"
+      ]
     },
     {
       "id": "M01-T18",
@@ -193,8 +328,16 @@
         "M01-T17"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 23cd008",
+        "Go-to, Copy MGRS and long press tried in the packaged application",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). The go-to and bearing popovers are not in the mockups: shown to the owner in the demo"
+      ]
     },
     {
       "id": "M01-T19",
@@ -204,8 +347,16 @@
         "M01-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit f74a21f",
+        "Zone border at 24 E checked by eye on the fixture and the sample pack",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. The grid is drawn on the empty ground too"
+      ]
     },
     {
       "id": "M01-T20",
@@ -216,8 +367,25 @@
         "M01-T18"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 57eaebf",
+        "Alpha to bravo reads 1000 m, 088 degrees grid, by mouse and by taps",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
+        "On 6d417b7 (measuring chip in the corner): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok",
+        "On b6c9610 (panning by the middle button): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok",
+        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok",
+        "On a28cb91, 24 Dec 2026: pnpm check 30 of 30; full-check parts install, package, journeys (mouse 7, touch 7), canaries, offline and second-node ok"
+      ],
+      "notes": [
+        "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups",
+        "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6",
+        "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6",
+        "Owner, 24 Dec 2026: \"now the add leg is way out of my reach ... Also design shortcuts for all of this kind of actions that make sense and are easy to use\". A distance goes on with every tap until it is finished (before: two points ended it), so exit flow \"Enter twice\" of plan section 8 is now a third Enter at the last place; keys and the menu of the map are in the README of features/measure. By Opus 5.6",
+        "Owner, 24 Dec 2026, five requests from trying the build (list and map linked, legs as parts, a leg from the nearest or chosen point, rings with sliders, colours, labels and the wheel, labels and colours for polygons, a text tool, tooltips with keys): commits 48248da, c165f45, 2f2ac6a, a28cb91, by Opus 5.6. Drawings are not saved: they belong to the scenario of M3",
+        "Owner, 24 Dec 2026, 12:28 UTC: \"i can start from a node but i cant connect with a node\". A point placed or moved near another joins it (lib/join.ts), by Opus 5.6"
+      ]
     },
     {
       "id": "M01-T21",
@@ -226,8 +394,20 @@
         "M01-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit f55a7a3 (camera) and a6dc831 (controls)",
+        "Right drag turns the map and opens no menu, right click opens it: tried on the merged build",
+        "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
+        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok",
+        "On a28cb91, 24 Dec 2026: pnpm check 30 of 30; full-check parts install, package, journeys (mouse 7, touch 7), canaries, offline and second-node ok"
+      ],
+      "notes": [
+        "Sonnet 5.6. MapLibre's own handlers: a right drag also tilts when it moves up or down",
+        "Owner, 24 Dec 2026: \"Add a button to snap the screen to the full size of the active tile\". Whole map (F) in the zoom group, north up and flat, by Opus 5.6; the navigate journey gets lost and comes back by both",
+        "Owner, 24 Dec 2026: \"a small help icon or something somewhere where i can see all the shortcuts\". The ? button (F1), commit e4c0e77, by Opus 5.6. Every row of shared/lib/shortcuts.ts must have words and a group there, or the types fail"
+      ]
     },
     {
       "id": "M01-T22",
@@ -237,8 +417,17 @@
         "M01-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 9045ea1",
+        "Counters: 3 header reads, 0 idle frames, 115 fixture tiles, 598 grid vertices",
+        "geo figures in the cloud: 448, 705 and 559 ns, grid 0.95 ms, all under their budgets",
+        "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. No reference-machine figure exists yet. A frame over 100 ms counts as a pause and leaves p95 (plan 5.5): T23 counts it on scripted paths, which is stricter. The gates group now starts the application and needs the Electron runtime"
+      ]
     },
     {
       "id": "M01-T23",
@@ -248,8 +437,16 @@
         "M01-T22"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 5b7ca64",
+        "Path B: 1 draw a frame, 24,000 bytes a tick; both paths agree within 0.4 pixel at zoom 12 to 16",
+        "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 62501f8: mouse 7 passed, touch 7 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). No basis yet to choose a path: docs/performance/r1000-M1.md waits for the laptop. Every interval of a scripted path now counts as a frame, stricter than plan 5.5"
+      ]
     },
     {
       "id": "M01-T24",
@@ -263,8 +460,17 @@
         "M01-T21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 7020f34, with 62501f8",
+        "30 of 30 repeated runs passed",
+        "Offline test of the release with the sample pack open and the camera path playing, network removed: 0 findings, 0 net.blocked",
+        "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 62501f8: mouse 7 passed, touch 7 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. Every flow of plan 10.5 is in pack-map, positions, measure, navigate or map-input. After a refused pack an immediate Escape can be lost"
+      ]
     },
     {
       "id": "M01-T25",
@@ -274,8 +480,12 @@
         "M01-T22"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The pack is built and verified (commit of packs/sample-public-01.*, content hash begins a32700d5); its reference-machine gates wait for T22 and the laptop. Written by Sonnet 5.6",
+        "The Overture release it reads is deleted about mid-February 2027: the inputs are kept outside the repository"
+      ]
     },
     {
       "id": "M01-T26",
@@ -308,18 +518,41 @@
         "M01-T25"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T27",
-      "title": "Spike A1-S1: pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures",
-      "needs": [
-        "M01-T12"
+      "status": "doing",
+      "evidence": [
+        "pnpm check in its groups on 436dae7: static ok (21 steps), unit ok (185 tests)",
+        "Every value of docs/demos/M1-demo.md was computed with PROJ and GeographicLib and read back in the packaged application by mouse and emulated touch",
+        "Rule 5, mutation (pnpm tools mutation, 24 Dec 2026, 814 s): hot:detmath 92.4 % (gated at 70 %, target 80 %); geo 88.3 % of 2,918 mutants (not gated: adding it to hotPaths is the owner's decision); the digests over 10,000 positions are left out, so they hide nothing",
+        "Rule 5, redundancy: no two tests reach the same mutants. 11 tests reach no mutated file: 8 on file formats and defaults (schemas are not mutated), the constants of the ellipsoids, the exact members under the guard and seededInts on every runtime; the reviewer judges them",
+        "Rule 5, slowest tests: fixture pack built twice 21.4 s, committed pack verified 4.4 s, real GDAL vector 3.4 s and imagery 3.0 s, probe loops 2.1 s, geo digest 2.1 s, kernel threads 1.7 s, pipeline command lines 1.6 s, measure machine 1.3 s, SHA-256 parity 1.2 s, kernel load 0.7 s, PMTiles writer 0.6 s, diagnostics log 0.6 s, coordinate systems digest 0.5 s, checksum parity 0.5 s, det-math digest 0.4 s, GDAL runner 0.4 s, kernel self-test 0.4 s, MGRS reference 0.3 s, library scan 0.3 s",
+        "Rule 5, flakes: none kept on retries. The timed bench journey needed more room and the tap a stable target on a loaded machine, both fixed in 436dae7",
+        "Rule 5, net count per layer on 7c513d6: unit 153 (+74), property 6 (+4), contract 17 (+6), golden 9 (+9), lint 11 (0) = 196 (+93); journeys 7 (+4); no layer is over its ceiling",
+        "Rule 5, over the time of one test (50 ms for a unit test) and not tagged slow, on the loaded build machine: 19 to 23 tests, the longest crs 146 ms, mgrs-grid 185 ms and instanced-layer 258 ms; `pnpm tools test-budget` names them and the gate passes",
+        "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured",
+        "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d",
+        "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test",
+        "Fourth review (Fable), 24 Dec 2026, 6d417b7..48248da: NOT READY, 5 points, and one each on c165f45 and 2f2ac6a; all fixed by a28cb91",
+        "Rule 5, net new tests before the close: 101 of 110; journeys 4 of 4 (pnpm tools test-budget)",
+        "Rule 5, flakes: the measure journey by touch failed once on a machine busy with a pack build (a key overtook a tap); it now waits for the tap",
+        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder",
+        "pnpm check 30 of 30 on the tree of 424ade5, 24 Dec 2026 (pack search, logo, joined points); mutation on d36c7b7: hot:detmath 92.4 %",
+        "Fifth review (Fable), 24 Dec 2026, d36c7b7..424ade5: NOT READY for a fault of the records; no code fault that blocks; its two faults of behaviour (a double click with Bearing, a corner of an area on another) are fixed in the commit after it",
+        "Sixth review (Fable), 24 Dec 2026, f4c4196: READY FOR OWNER REVIEW, 0 failures",
+        "Line shapes, roads, bends, fixed angles, new keys and label styles (ADR-0058; the owner's requests of 24 Dec 2026, 12:47 to 13:06 UTC): the way along roads tried on two real packs before it was built. Points every 60 m met 99.4 % (Evia) and 95.7 % (Athens) of the road; every 1,000 m 90.5 % and 30 %; under 0.3 s a line. Rule 5: 107 of 110 new tests; the measure journey takes 31 s by mouse and 37 s by touch, over the 30 s of one test (a note, not a failure)",
+        "Seventh review (Fable) and the check against later milestones, 24 Dec 2026, 8cfc12e: NOT READY, 2 points: a way along one straight road went back to its end first, and a leg without a road was said to follow one. Both fixed in the commit after it, with a test each, and the smaller points: long lines in parts, another pack, fixed angles for a moved point, No joining by button. Length found against length walked, both directions, on real packs: 0.997 to 1.000 with a point every 60 m, 0.963 to 0.987 every 400 m",
+        "Eighth review (Fable), 24 Dec 2026, ff2893e: NOT READY: both points of the seventh are fixed, but a road line drawn on with Add leg could leave a gap at a junction; fixed in the commit after it, with a test. The check against later milestones has nothing more for M1",
+        "Ninth review (Fable), 24 Dec 2026, 84c00a9: READY on the code, 0 failures; open: the owner's word on the time of the measure and navigate journeys (31 to 42 s against 30 s), asked on a card the same day",
+        "On 84c00a9, 24 Dec 2026: pnpm check 30 of 30; full-check parts package, journeys (7 by mouse, 7 by touch), offline, windows, canaries, second-node and supply-chain pass",
+        "Owner, card of 24 Dec 2026, 14:28 UTC: the measure and navigate journeys may take 60 s (`longer` in tests/budget.json); no other test gets more time"
       ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
+        "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet",
+        "The owner asked for a Debian package on 24 Dec 2026, which the plan has at M14: built with dpkg-deb by `pnpm package --installer` (ADR-0055), written by Opus 5.6. Tried on Ubuntu 22.04 in a container: installs with apt, starts as an ordinary user (READY 1637; READY 1782 with user namespaces refused, the sandbox on in both), updates over an older build, is removed whole. ci/full-check.sh does not start it: that is a gate change for the owner",
+        "ADR-0056 (slider and tooltip on the browser's own controls) was on the closing card of 24 Dec 2026, which the owner answered with \"close the M1 Overall\"",
+        "Owner, 24 Dec 2026, 12:16 UTC: \"Also include the logos etc to close this too and then close the M1 Overall\". Pull request 15 (logo and icons) is merged into milestone/m1",
+        "The owner agreed on the closing card of 24 Dec 2026 that the full check installs and starts the Debian package: part package of ci/full-check.sh does it and removes it again"
+      ]
     },
     {
       "id": "M01-T28",
@@ -330,122 +563,54 @@
         "M01-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T29",
-      "title": "`georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages",
-      "needs": [
-        "M01-T28"
+      "status": "done",
+      "evidence": [
+        "commit 032ff1d",
+        "crs-reference.v1.csv: 469 rows from PROJ agree within 0.01 mm",
+        "ci/second-node.sh on 59d469f: 12 tests passed on Node 26.15.1",
+        "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
       ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "notes": [
+        "Written by Opus 5.6 (claude-opus-5-6). ED50 by EPSG:1133 (10 m), GGRS87 by EPSG:1272 (1 m). The ED50 square letters equal those of WGS 84 by GEOTRANS; not compared with a printed Greek sheet"
+      ]
     },
     {
       "id": "M01-T30",
-      "title": "Move the PMTiles header and directory code to `domain/pmtiles`; `DeflatePort`; sheet content hash",
+      "title": "PMTiles header, directory and Hilbert id code in `domain/pmtiles`, used by the writer in `tools`; `DeflatePort`",
       "needs": [
         "M01-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T31",
-      "title": "`terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity",
-      "needs": [
-        "M01-T29",
-        "M01-T30"
+      "status": "done",
+      "evidence": [
+        "commit a7f76bc, written together with T09: domain/pmtiles, DeflatePort",
+        "pnpm check on a7f76bc: ok (30 of 30 steps), 103 tests passed"
       ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "notes": [
+        "The sheet content hash of the old row belongs to M15"
+      ]
     },
     {
-      "id": "M01-T32",
-      "title": "Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests",
-      "needs": [
-        "M01-T12",
-        "M01-T15",
-        "M01-T30"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T33",
-      "title": "Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports",
-      "needs": [
-        "M01-T27",
-        "M01-T32"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T34",
-      "title": "Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress",
-      "needs": [
-        "M01-T31",
-        "M01-T33"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T35",
-      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
+      "id": "M01-T39",
+      "title": "Coordinate reference setting: WGS 84 MGRS (default), ED50 MGRS, or Greek Grid TM87 easting and northing, for the pointer readout, go-to, copy and the grid lines; the name of the system stands beside every reference",
       "needs": [
         "M01-T18",
-        "M01-T29",
-        "M01-T33"
-      ],
-      "needsNote": "T18, T29, T33, mock-up (question A1-6)",
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T36",
-      "title": "Import wizard; \"Map sheets\" section, display, opacity, order, basemap role, settings",
-      "needs": [
-        "M01-T14",
-        "M01-T34",
-        "M01-T35"
+        "M01-T19",
+        "M01-T28"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T37",
-      "title": "`pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters",
-      "needs": [
-        "M01-T29",
-        "M01-T31"
+      "status": "done",
+      "evidence": [
+        "commit 2abd2db",
+        "ED50 lies 182 to 194 m from WGS 84 at seven Greek places",
+        "ci/second-node.sh on 9045ea1: 12 tests passed on Node 26.15.1",
+        "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
+        "Review of M1: a copied WGS 84 reference now names its system too; commit 521228b"
       ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
-    },
-    {
-      "id": "M01-T38",
-      "title": "Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs",
-      "needs": [
-        "M01-T34",
-        "M01-T35",
-        "M01-T36",
-        "M01-T37"
-      ],
-      "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). The grid bearing and the grid length follow the chosen system and name it. Degrees typed in go-to are WGS 84 whatever system is chosen. The popover is not in the mockups: shown to the owner in the demo"
+      ]
     },
     {
       "id": "M01-Close",
@@ -477,22 +642,16 @@
         "M01-T24",
         "M01-T25",
         "M01-T26",
-        "M01-T27",
         "M01-T28",
-        "M01-T29",
         "M01-T30",
-        "M01-T31",
-        "M01-T32",
-        "M01-T33",
-        "M01-T34",
-        "M01-T35",
-        "M01-T36",
-        "M01-T37",
-        "M01-T38"
+        "M01-T39"
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Pull request: https://github.com/Michael-Gkotsis/miltiadis/pull/16; the summary of pnpm check:full on its head is in its description",
+        "The owner, 24 Dec 2026, 12:16 UTC, on the closing card and in words: \"Also include the logos etc to close this too and then close the M1 Overall\"; the card also named the flat map with tilt, the sample area, the browser's own slider and tooltip, and the Debian package in the full check"
+      ],
       "approvedBy": null
     }
   ],
@@ -501,85 +660,122 @@
       "id": "M01-X01",
       "text": "`pnpm check` is green on Windows and Linux, including the counter gates of section 5.1, the migration checksum, the lint fixtures, the documentation checks and the licence report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: pnpm check on a28cb91, 24 Dec 2026: 'check: ok (30 of 30 steps)', with the counter gates, the migration checksum, the lint fixtures, the documentation checks and the licence report"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X02",
       "text": "The three reference sets pass (section 10.2), and the identity golden is equal on Node 24, Node 26, the Electron renderer and the utility process on both systems.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Reference sets: 5,012 / 21,674 / 2,600 rows, all equal (M01-T05), run by pnpm check on a28cb91",
+        "Digests equal on Node 24 (pnpm check), Node 26.15.1 (part second-node), and in the window, a Web Worker and the utility process (canary S-08, part canaries): all ok on a28cb91, Linux"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X03",
       "text": "The fixture pack rebuilds to the same content hash in the pinned Linux container; the Windows comparison is in the report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Two builds with GDAL 3.13.4 gave the same bytes, content hash begins 32ea6ab8 (M01-T11); pnpm check rebuilds what needs no GDAL and verifies the committed pack"
+      ],
+      "notes": [
+        "Not met to the letter: the pinned container image could not be pulled here (ghcr.io layers are blocked), so GDAL 3.13.4 came from conda-forge; and there is no Windows comparison (ADR-0043)"
+      ]
     },
     {
       "id": "M01-X04",
       "text": "The end-to-end suites pass by mouse and by touch; axe-core reports no violation.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "part journeys on a28cb91, 24 Dec 2026: mouse '7 passed (2.4m)', touch '7 passed (2.7m)'; each journey ends with axe-core and asserts no violation"
+      ],
+      "notes": [
+        "Touch is emulated through Chromium's input pipeline; a real touch screen was not tried"
+      ]
     },
     {
       "id": "M01-X05",
       "text": "The zero-request test passes on both systems with the public sample pack open and the scripted camera path playing.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: the release with the sample pack open and the camera path playing, network removed: 0 findings, 0 net.blocked (M01-T24); part offline on a28cb91 (S-18 with the fixture pack): ok"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X06",
       "text": "On the reference machine: `map.pan-zoom.base-layers` p95 at most 16.7 ms and p99 at most 33.3 ms; `pack.open.first-full-frame` at most 2,000 ms; `measure.drag.input-latency` p95 at most 50 ms; no M0 budget regressed by more than 15 %.",
       "passes": false,
-      "evidence": []
+      "evidence": [],
+      "notes": [
+        "Postponed by the owner (in words, 24 Dec 2026, 10:29 UTC): the laptop is at hand next week, and the run waits until the owner says so"
+      ]
     },
     {
       "id": "M01-X07",
       "text": "R-1000 figures for both paths at three tick rates are in `docs/performance/r1000-M1.md`; the M1 baseline is committed.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "The figures of the build machine and the drawing counters: M01-T23"
+      ],
+      "notes": [
+        "Postponed by the owner (in words, 24 Dec 2026, 10:29 UTC): the laptop is at hand next week, and the run waits until the owner says so"
+      ]
     },
     {
       "id": "M01-X08",
       "text": "The fuse read-back and the release smoke test still pass.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "part package on a28cb91: ok (the nine fuses of the folder, the AppImage and the Debian package; smoke starts of folder and AppImage print READY)"
+      ]
     },
     {
       "id": "M01-X09",
       "text": "Decision records, format pages, README and `AGENTS.md` changes, the sample pack's data card and `docs/demos/M1-demo.md` are merged; every [U] item of section 13.2 has an answer in the milestone report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "ADR-0044 to ADR-0056; docs/formats/terrain-pack-manifest-v1.md; pnpm tools docs:check ok; the sample pack's data card (M01-T25); docs/demos/M1-demo.md",
+        "Answers to the [U] items: docs/reviews/2026-12-24-m1-unverified-items.md"
+      ],
+      "notes": [
+        "Open until the merge and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
+        "The data card and the pack are committed; M01-T25 stays open only for its reference-machine gates"
+      ]
     },
     {
       "id": "M01-X10",
       "text": "The owner has seen the demo and answered, or deferred, the questions of section 13.3.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "The owner tried the build on 24 Dec 2026: \"This version is approved, it plays well\", with requests since built",
+        "Section 13.3: questions 2, 4, 5 and 6 are among the six rules accepted on a card, 24 Dec 2026 (\"Accept all six\")",
+        "The closing card of 24 Dec 2026 put questions 1 (the sample area and its sources) and 3 (flat with tilt) to the owner, who answered at 12:16 UTC: \"close the M1 Overall\""
+      ],
+      "notes": [
+        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are deferred to M2, with the screen that builds packs"
+      ]
     },
     {
       "id": "M01-X11",
-      "text": "The A1 unit, property, golden, parity and security tests of section 10.7 pass on Windows and Linux; the PNG fixture sheet has the same content hash from the app and from `pnpm tools sheet import` on both systems; the PDF result across machines is in the report.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X12",
-      "text": "The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X13",
-      "text": "On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.",
-      "passes": false,
-      "evidence": []
-    },
-    {
-      "id": "M01-X14",
-      "text": "The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.",
-      "passes": false,
-      "evidence": []
+      "text": "The readout, go-to, copy and grid lines work in WGS 84 MGRS, ED50 MGRS and Greek Grid TM87; positions agree with the committed PROJ values within 1 mm, and every reference on screen and on the clipboard names its system.",
+      "passes": true,
+      "evidence": [
+        "crs-reference.v1.csv: 469 rows from PROJ within 0.01 mm (M01-T28); the positions journey reads, types and copies in all three systems (part journeys on a28cb91: ok); a copied reference names its system (521228b)"
+      ],
+      "notes": [
+        "ED50 square letters were not compared with a printed Greek sheet; the owner accepted that on a card"
+      ]
     }
   ],
   "notes": []

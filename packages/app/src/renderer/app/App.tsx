@@ -1,4 +1,5 @@
 import type { i18n as I18n } from 'i18next';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { OverlaySetting } from '@/shared/config/index.ts';
 import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
@@ -11,7 +12,10 @@ import { ErrorBoundary } from './error-boundary.tsx';
 import { MapHost } from './map-host/map-host.tsx';
 import type { MapHost as Host } from './map-host/host-store.ts';
 import { LocaleProvider } from './locale-provider.tsx';
+import type { BackgroundFaults } from './notices/background-faults.ts';
+import { MapNotices } from './notices/map-notices.tsx';
 import type { Report } from './report.ts';
+import { workspaceSlots } from './workspace-slots.tsx';
 
 interface AppProps {
   readonly host: Host;
@@ -23,12 +27,14 @@ interface AppProps {
   readonly stats: PerfStats;
   readonly kernels: KernelCheck;
   readonly gpu: GpuCheck;
+  readonly packs: PackStore;
+  readonly faults: BackgroundFaults;
   readonly onExportDiagnostics: () => void;
 }
 
 export function App(props: AppProps) {
   const { host, i18n, api, report, diagnostics, overlay, stats, kernels, gpu } = props;
-  const { onExportDiagnostics } = props;
+  const { packs, faults, onExportDiagnostics } = props;
   return (
     <LocaleProvider i18n={i18n}>
       {/* Its own boundary, so a failure of the dialog leaves the map; first, so it is seen. */}
@@ -53,8 +59,18 @@ export function App(props: AppProps) {
       <ErrorBoundary onReload={host.retry}>
         <MapHost
           host={host}
+          settings={api.settings}
           onExportDiagnostics={onExportDiagnostics}
           onOpenDiagnostics={diagnostics.open}
+          notices={
+            <MapNotices
+              api={api}
+              packs={packs}
+              faults={faults}
+              onOpenDiagnostics={diagnostics.open}
+            />
+          }
+          workspace={(map) => workspaceSlots({ map, packs, api })}
         />
       </ErrorBoundary>
     </LocaleProvider>

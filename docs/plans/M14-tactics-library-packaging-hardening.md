@@ -965,7 +965,7 @@ M9: the Simulate page, 60x runs in the renderer worker and their budgets. M10, M
 ### 13.3 Open questions for the owner
 
 1. Code-signing certificate (Windows) and the OpenPGP key for Linux sums: who holds them, and when?
-2. Deb, AppImage or both (M0 question 8). *Supported Windows and Linux versions answered 10 December 2026 (Gate 0, shared decision 2.9): Windows 10 21H2 and 22H2 (including Enterprise LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later LTS, x64; the clean-install VMs are those of section 4.12 (Windows 10 22H2, Windows 11, Ubuntu 22.04).*
+2. Deb, AppImage or both (M0 question 8): *answered 24 December 2026, both; the deb is built since M1, without electron-builder's target (ADR-0055).* *Supported Windows and Linux versions answered 10 December 2026 (Gate 0, shared decision 2.9): Windows 10 21H2 and 22H2 (including Enterprise LTSC 2021) and Windows 11, Ubuntu 22.04 LTS and later LTS, x64; the clean-install VMs are those of section 4.12 (Windows 10 22H2, Windows 11, Ubuntu 22.04).*
 3. H.264: is the licence position accepted, so MP4 can be offered where the system provides it?
 4. Is microphone narration wanted, and should recordings ever leave the tactic folder?
 5. Which machine, and which days, for the certification and the 8-hour soak?

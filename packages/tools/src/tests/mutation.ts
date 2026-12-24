@@ -23,7 +23,15 @@ import { readTestBudget } from './test-budget.ts';
 /** A hot path below this fails; 80 is the target (STD-TEST-08). */
 const FAIL_UNDER = 70;
 const TARGET = 80;
+/** Of one run of Stryker, so that one that hangs ends. */
 const TIMEOUT_MS = 600_000;
+
+/** The files of `domain` in parts, because Stryker takes over 10 minutes for all of them at once. */
+const PARTS: readonly (readonly string[])[] = [
+  ['packages/domain/src/**/*.ts', '!packages/domain/src/geo/**'],
+  ['packages/domain/src/geo/**/*.ts', '!packages/domain/src/geo/magnetic/**'],
+  ['packages/domain/src/geo/magnetic/**/*.ts'],
+];
 
 interface Mutant {
   readonly mutatorName: string;
@@ -60,7 +68,15 @@ function runStryker(root: string, run: MutationRun): MutationReport {
       plugins: ['@stryker-mutator/vitest-runner'],
       vitest: { configFile: run.vitestConfig, dir: run.testFolder },
       mutate: run.mutate,
-      ignorePatterns: ['/.git', '/target', '/vendor', '/docs', '/packages/app/out'],
+      // A test of `domain` reads the format page; without it a run under CI fails.
+      ignorePatterns: [
+        '/.git',
+        '/target',
+        '/vendor',
+        '/docs/*',
+        '!/docs/formats',
+        '/packages/app/out',
+      ],
       reporters: ['json'],
       jsonReporter: { fileName: report },
       tempDirName: 'target/stryker',
@@ -74,6 +90,7 @@ function runStryker(root: string, run: MutationRun): MutationReport {
     const cli = join(dirname(found), 'bin', 'stryker.js');
     const { status } = spawnSync(process.execPath, [cli, 'run', config], {
       cwd: root,
+      env: { ...process.env, MILTIADIS_MUTATION: 'true' }, // `vitest.config.ts` then leaves the digests out
       stdio: ['ignore', 'inherit', 'inherit'],
       timeout: TIMEOUT_MS,
     });
@@ -88,6 +105,31 @@ function runStryker(root: string, run: MutationRun): MutationReport {
 const isDetected = ({ status }: Mutant): boolean => status === 'Killed' || status === 'Timeout';
 const isCounted = ({ status }: Mutant): boolean =>
   isDetected({ status } as Mutant) || status === 'Survived' || status === 'NoCoverage';
+
+/** One report of several runs over different files. Each run numbers the tests anew, so names replace the ids. */
+export function mergeReports(reports: readonly MutationReport[]): MutationReport {
+  const files: Record<string, { mutants: Mutant[] }> = {};
+  const testFiles: Record<string, { tests: { id: string; name: string }[] }> = {};
+  for (const report of reports) {
+    const names = new Map<string, string>();
+    for (const [file, { tests }] of Object.entries(report.testFiles ?? {})) {
+      const named = tests.map(({ id, name }) => {
+        names.set(id, `${file} ${name}`);
+        return { id: `${file} ${name}`, name };
+      });
+      testFiles[file] ??= { tests: named }; // every run has the same tests
+    }
+    for (const [file, { mutants }] of Object.entries(report.files)) {
+      files[file] = {
+        mutants: mutants.map((mutant) => ({
+          ...mutant,
+          coveredBy: (mutant.coveredBy ?? []).map((id) => names.get(id) ?? id),
+        })),
+      };
+    }
+  }
+  return { files, testFiles };
+}
 
 /** The share of the valid mutants below the folders that a test detected, in percent. */
 export function scoreOf(report: MutationReport, folders: readonly string[]): number {
@@ -137,17 +179,20 @@ export function runMutation(root: string): {
   readonly status: number;
 } {
   const started = performance.now();
-  const report = runStryker(root, {
-    mutate: [
-      'packages/domain/src/**/*.ts',
-      '!packages/domain/src/**/*.test.ts',
-      // Descriptions and limits of file formats, which their own format tests hold.
-      '!packages/domain/src/schemas/**',
-      '!packages/domain/src/testing/**',
-    ],
-    vitestConfig: 'vitest.config.ts',
-    testFolder: 'packages/domain',
-  });
+  const reports = PARTS.map((part) =>
+    runStryker(root, {
+      mutate: [
+        ...part,
+        '!packages/domain/src/**/*.test.ts',
+        // Descriptions and limits of file formats, which their own format tests hold.
+        '!packages/domain/src/schemas/**',
+        '!packages/domain/src/testing/**',
+      ],
+      vitestConfig: 'vitest.config.ts',
+      testFolder: 'packages/domain',
+    }),
+  );
+  const report = mergeReports(reports);
   const seconds = Math.round((performance.now() - started) / 1000);
   const output = ['| file | mutants | not detected | score |', '| --- | ---: | ---: | ---: |'];
   for (const [file, { mutants }] of Object.entries(report.files)) {

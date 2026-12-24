@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the public API of the `i18n` segment of `shared`: the English files (`locales/en/`, one per
- * slice), the typed keys, the i18next instance with the ICU plugin and the `ui.locale` follower.
+ * slice), the Greek files there are (`locales/el/`), the typed keys, the i18next instance with the
+ * ICU plugin and the `ui.locale` follower.
  * Does not own: reading the messages (components use `useTranslation` of react-i18next), the
  * provider (`app/locale-provider.tsx`), numbers outside a message (`shared/lib`) or the Greek test messages
  * (`e2e/fixtures/locales/el/`, in no bundle).

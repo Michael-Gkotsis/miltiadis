@@ -1,0 +1,45 @@
+# features/measure
+
+Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing
+with mils, area, range rings and text; what was drawn is changed on the map and in the list.
+
+- `model/tool-machine.ts`: a pure transition function over taps, drags and keys.
+- `model/measure-session.ts`: one store for each map, kept in memory; finished measurements are
+  GeoJSON overlays of the groups `measure` and `range-rings`, so a new style has them again.
+- `lib/`: the figures (geodesic length, the grid length when it differs by 0.5 m or more, the bearing
+  from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
+  that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
+  so a bearing from grid north agrees with the grid lines on the map.
+- `lib/shape.ts`: legs added at any point or taken out, and a point moved; `lib/under-pointer.ts`: what
+  lies under a place of the screen; `lib/radii.ts`: the steps of a slider and of the wheel.
+- `ui/`: the tool rail, the readout chip (in the bottom left corner of the map, off the ground being
+  drawn on), the card of the next rings, the
+  list with the editor of the chosen drawing, and the field of a label on the map.
+
+A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
+(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
+tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
+`E` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes
+what is lit up, else the chosen leg or the shown drawing. A drawing whose layer is off takes none of
+these. Who draws
+by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same
+place, or with `Shift`+`Enter`. Every tap adds a leg to a distance; one drag is a whole one. The menu of
+the map (right click, long press) has the same actions first, from `useMeasureMenu`.
+
+A point that is placed or moved within 14 pixels of another (22 by touch) joins it: it takes exactly its
+place, and a ring on the map says so before it is let go (`lib/join.ts`). An area ends at its first
+corner. Zooming in keeps apart what should not meet, and so does `Alt`, or "No joining".
+
+A distance has a shape: straight, curved (`U`) or along the roads of the pack (`H`, ADR-0058), and a leg of
+it can be bent (`K`). `lib/course.ts` says where the line then runs; length, bearings and legs are read from
+it, and the drawn points stay as they are. `lib/roads/` finds the way along roads and is loaded when first
+used; `model/road-follower.ts` asks it again after a change of the line or of the pack, for the legs that changed. While `Ctrl` is held, or "Fixed angles" is on,
+the next point goes to a step of 15 degrees from the north in use (`lib/fixed-angle.ts`); joining a point
+comes before that. A label and a text have a `LabelStyle`: size, bold, italic, outline, colour and turn.
+
+## Public interface
+`MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
+`useMeasureMenu(session, at)`.
+
+## Must not import
+`widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

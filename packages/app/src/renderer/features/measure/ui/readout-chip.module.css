@@ -1,0 +1,66 @@
+/*
+ * The mockups' measuring chip (`s_main.py`): a dark card with an accent edge. It stands in the corner
+ * of the map, not beside the leg as there, because it covered the ground being drawn on.
+ */
+@layer components {
+  /* Placed over the map by the painter, in the coordinates of the window. */
+  .chip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: var(--space-10);
+    align-items: center;
+    padding: var(--space-6);
+    border: var(--size-border) solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
+    box-shadow: var(--shadow-menu);
+    /* A place on the map under the text can still be pressed. */
+    pointer-events: none;
+  }
+
+  .chip[hidden] {
+    display: none;
+  }
+
+  .figures {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-right: var(--space-4);
+  }
+
+  .main {
+    color: var(--ink-strong);
+    font-size: var(--type-caption-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .detail {
+    color: var(--ink-2);
+    font-size: var(--type-micro-font-size);
+    line-height: var(--type-micro-line-height);
+  }
+
+  .detail:empty {
+    display: none;
+  }
+
+  /* The key that does the same as the button, in the button's own ink so that it reads on each. */
+  .key {
+    font-family: inherit;
+    font-size: var(--type-micro-font-size);
+    font-weight: normal;
+    line-height: var(--type-micro-line-height);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-4);
+    pointer-events: auto;
+  }
+}

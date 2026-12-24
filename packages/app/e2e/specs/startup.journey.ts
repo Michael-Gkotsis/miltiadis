@@ -72,9 +72,19 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
     // Cross-origin isolation in the window and in a worker: MapLibre's own, reached by the protocol.
     expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
     await expect.poll(() => page.workers().length).toBeGreaterThan(0);
-    for (const worker of page.workers()) {
-      expect(await worker.evaluate(() => crossOriginIsolated)).toBe(true);
-    }
+    // A probe worker may end before it answers; every worker that is still there must say yes.
+    const isolated = await Promise.all(
+      page.workers().map((worker) =>
+        worker
+          .evaluate(() => crossOriginIsolated)
+          .catch((error: unknown) => {
+            if (page.workers().includes(worker)) throw error;
+            return 'ended';
+          }),
+      ),
+    );
+    expect(isolated).toContain(true);
+    expect(isolated).not.toContain(false);
 
     // The bundled interface font is the one that draws: the policy and the protocol let it load.
     expect(
@@ -94,6 +104,8 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await expect(overlay).toContainText('self-test pass');
       // The WebGPU probe of this start has answered: its row ends in one of the two states.
       await expect(overlay).toContainText(/WebGPU.*(available|off)Kernels/);
+      // No terrain pack has been opened.
+      await expect(overlay).toContainText('Pack open to full frame—');
       // A movement of the map reaches the figures through the frame ring.
       await map.locator('canvas').focus();
       await page.keyboard.press('ArrowRight');

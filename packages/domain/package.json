@@ -10,6 +10,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./det-math": {
+      "types": "./src/det-math/index.ts",
+      "default": "./src/det-math/index.ts"
+    },
+    "./pmtiles": {
+      "types": "./src/pmtiles/index.ts",
+      "default": "./src/pmtiles/index.ts"
+    },
     "./testing": {
       "types": "./src/testing/index.ts",
       "default": "./src/testing/index.ts"

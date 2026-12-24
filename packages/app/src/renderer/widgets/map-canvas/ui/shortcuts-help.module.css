@@ -1,0 +1,60 @@
+/* The list of shortcuts: two columns of groups, one when the window is narrow. */
+@layer components {
+  .groups {
+    columns: 2 260px;
+    column-gap: var(--space-20);
+  }
+
+  .group {
+    break-inside: avoid;
+    margin-bottom: var(--space-16);
+  }
+
+  .title {
+    margin: 0 0 var(--space-4);
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  .rows {
+    margin: 0;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-6) 0;
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .or {
+    color: var(--muted);
+    font-size: var(--type-small-font-size);
+  }
+
+  .key {
+    padding: var(--space-2) var(--space-6);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+    line-height: var(--type-mono-small-line-height);
+    white-space: nowrap;
+  }
+}

@@ -1,6 +1,6 @@
 /**
- * Measuring in the renderer: the frame ring, the counter block, spans and the rhythm of a readout
- * (M0 plan 5.3, 5.4; PERF-MSR-04, -05).
+ * Measuring in the renderer: the frame ring, the counter block, spans, the time to open a terrain pack
+ * and the rhythm of a readout (M0 plan 5.3, 5.4; PERF-MSR-04, -05).
  *
  * @remarks
  * Owns: the public API of the `perf` segment of `shared`, and `PerfStats`, the one ring and block of
@@ -16,6 +16,7 @@ export type { CounterBlock, CounterName } from './counter-block.ts';
 export { everyFrameAt } from './every-frame-at.ts';
 export { createFrameRing, FRAME_BUDGET_MS, FRAME_RING_SLOTS } from './frame-ring.ts';
 export type { FrameRing, FrameSummary } from './frame-ring.ts';
+export { markPackDrawn, markPackRequest, onPackOpened } from './pack-open.ts';
 export { span } from './span.ts';
 
 /** The numbers the application keeps about itself. */

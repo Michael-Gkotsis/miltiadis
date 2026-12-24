@@ -1,0 +1,171 @@
+{
+  "milestone": "M15",
+  "title": "Map sheet import: technical plan",
+  "plan": "docs/plans/M15-map-sheet-import.md",
+  "branch": "milestone/m15",
+  "status": "not-started",
+  "approvedBy": null,
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M15-T01",
+      "title": "Spike A1-S1 (M1 plan 13.4): pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures",
+      "needs": [
+        "M01-T12"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T02",
+      "title": "`georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages",
+      "needs": [
+        "M01-T28"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T03",
+      "title": "`terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity",
+      "needs": [
+        "M15-T02",
+        "M01-T30"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T04",
+      "title": "Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests",
+      "needs": [
+        "M01-T12",
+        "M01-T15",
+        "M01-T30"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T05",
+      "title": "Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports",
+      "needs": [
+        "M15-T01",
+        "M15-T04"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T06",
+      "title": "Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress",
+      "needs": [
+        "M15-T03",
+        "M15-T05"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T07",
+      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
+      "needs": [
+        "M01-T18",
+        "M15-T02",
+        "M15-T05"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T08",
+      "title": "Import wizard; \"Map sheets\" section, display, opacity, order, basemap role, settings",
+      "needs": [
+        "M01-T14",
+        "M15-T06",
+        "M15-T07"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T09",
+      "title": "`pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters",
+      "needs": [
+        "M15-T02",
+        "M15-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T10",
+      "title": "Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs",
+      "needs": [
+        "M15-T06",
+        "M15-T07",
+        "M15-T08",
+        "M15-T09"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M15-T01",
+        "M15-T02",
+        "M15-T03",
+        "M15-T04",
+        "M15-T05",
+        "M15-T06",
+        "M15-T07",
+        "M15-T08",
+        "M15-T09",
+        "M15-T10"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    }
+  ],
+  "exit": [
+    {
+      "id": "M15-X01",
+      "text": "The A1 unit, property, golden, parity and security tests of section 10.7 pass on Windows and Linux; the PNG fixture sheet has the same content hash from the app and from `pnpm tools sheet import` on both systems; the PDF result across machines is in the report.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M15-X02",
+      "text": "The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M15-X03",
+      "text": "On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M15-X04",
+      "text": "The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

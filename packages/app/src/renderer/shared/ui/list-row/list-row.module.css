@@ -1,0 +1,70 @@
+/* The design system's `SettingRow`, for a list of entries. */
+@layer components {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    min-height: var(--size-target-min);
+    /* A detail of two lines keeps clear of the next row. */
+    padding: var(--space-4) var(--space-14);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .press {
+    flex: 1;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: var(--size-target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .press:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+
+  .row[data-selected] {
+    background: var(--row-selected);
+    box-shadow: inset var(--space-2) 0 0 var(--accent);
+  }
+
+  @media (hover: hover) {
+    .row:has(> .press):hover {
+      background: var(--control);
+    }
+  }
+
+  /* A list that belongs to a row. */
+  .entry .list {
+    padding-left: var(--space-14);
+  }
+
+  .label {
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+}

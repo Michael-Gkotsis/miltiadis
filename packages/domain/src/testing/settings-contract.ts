@@ -14,18 +14,7 @@
 import type { Settings } from '../ports/settings.ts';
 import { SettingDefaults } from '../schemas/settings.ts';
 import type { SettingKey } from '../schemas/settings.ts';
-
-/** Whether two plain values are equal, whatever the order of their keys. */
-function same(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) =>
-      same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-    )
-  );
-}
+import { same } from './same.ts';
 
 /**
  * Checks one `Settings` that holds nothing yet. Returns one line per failure; an empty list means

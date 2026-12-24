@@ -1,0 +1,12 @@
+# features/toggle-layers
+
+Showing and hiding the layer groups of the map, kept in the setting `map.layers.visible`
+([settings](../../../../../../docs/formats/settings.md); M1 plan 7.2, 8).
+
+## Public interface
+`createLayerStore(settings)`: the stored choice, `set(group, isVisible)` and `follow(map)`, which shows
+it on a map. `LayerSwitch`: the switch of one group, with its texts (namespace `toggle-layers`).
+A group that the setting does not name is shown.
+
+## Must not import
+`widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible`).

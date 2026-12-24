@@ -3,8 +3,9 @@
  * has drawn its first frame, and quits it (M0 plan 10.8).
  *
  * @remarks
- * Owns: the launch with a throw-away user-data folder, the wait for the `READY` line, the clean quit
- * and the reading of the output for what must not be there. The cold-start benchmark
+ * Owns: the launch with a throw-away user-data folder, the wait for the `READY` line, the clean quit,
+ * what is told when it would not quit (with `processes.ts`) and the reading of the output for what
+ * must not be there. The cold-start benchmark
  * (`../bench/cases/launch.bench.ts`) and the offline test (`../offline/zero-request.ts`) start the
  * application through `startOnce` too.
  * Does not own: what the package holds (`check-fuses.ts`), the flags of a build machine (`launch.ts`)
@@ -21,12 +22,13 @@
  * given with `--user-data-dir`. Neither run touches the real one.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { openArtefact, type Artefact } from './artefact.ts';
 import { packagedManifest } from './check-fuses.ts';
 import { launchFlags, withDisplay } from './launch.ts';
+import { describeProcesses, mainProcessOf, processTable } from './processes.ts';
 
 /** How long the first map frame may take, and then the quit. */
 const READY_MS = 60_000;
@@ -56,41 +58,48 @@ function command(artefact: Artefact, flags: readonly string[]): [string, string[
   return [artefact.appImage, [...(fuse ? [] : ['--appimage-extract-and-run']), ...flags]];
 }
 
-/** The application's main process among the processes of the group that the launch made (Linux). */
-function mainProcess(group: number, executable: string): number | undefined {
-  for (const entry of readdirSync('/proc')) {
-    if (!/^\d+$/.test(entry)) continue;
-    try {
-      const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
-      // Fields after the name in parentheses: state, parent, process group.
-      if (Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[2]) !== group) continue;
-      const line = readFileSync(`/proc/${entry}/cmdline`, 'utf8');
-      const program = line.split('\0')[0] ?? '';
-      if (basename(program) === executable && !line.includes('--type=')) return Number(entry);
-    } catch {
-      // the process ended while the folder was read
-    }
-  }
-  return undefined;
-}
+/** How the process that was spawned ended, once it has; its output may still be open. */
+const exitOf = ({ exitCode, signalCode }: ChildProcess): string | undefined =>
+  signalCode ?? (exitCode === null ? undefined : `status ${String(exitCode)}`);
 
-/** Asks the application to quit, as the system would. */
+/**
+ * Asks the application to quit, as the system would. Its main process is looked for in the process
+ * group of the launch, as a wrapper such as `xvfb-run` stands before it; without one there, the
+ * spawned process is it when it was spawned from the executable itself.
+ */
 function askToQuit(child: ChildProcess, artefact: Artefact): boolean {
   if (child.pid === undefined) return false;
   if (process.platform === 'win32') {
     return spawnSync('taskkill', ['/pid', String(child.pid)]).status === 0;
   }
-  const pid = mainProcess(child.pid, basename(artefact.executable));
-  if (pid === undefined) return false;
-  process.kill(pid, 'SIGTERM');
-  return true;
+  const found = mainProcessOf(processTable(), child.pid, basename(artefact.executable));
+  if (found !== undefined) return process.kill(found, 'SIGTERM');
+  const isDirect = child.spawnfile === artefact.executable && exitOf(child) === undefined;
+  return isDirect && child.kill('SIGTERM');
 }
 
-/** Ends everything that the launch started. */
+/** What there is to tell of a start whose application would not quit. */
+function diagnosisOf(child: ChildProcess, artefact: Artefact): string {
+  const set = (name: string): string => ((process.env[name] ?? '') === '' ? 'unset' : 'set');
+  return [
+    `the started process ${String(child.pid)} is ${exitOf(child) === undefined ? 'running' : `ended with ${String(exitOf(child))}`}`,
+    `DISPLAY ${set('DISPLAY')}, WAYLAND_DISPLAY ${set('WAYLAND_DISPLAY')}`,
+    ...describeProcesses(processTable(), child.pid ?? 0, basename(artefact.executable)),
+  ].join('; ');
+}
+
+/** Ends everything that the launch started, also what outlived the process that was spawned. */
 function kill(child: ChildProcess): void {
-  if (child.pid === undefined || child.exitCode !== null) return;
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
-  else process.kill(-child.pid, 'SIGKILL');
+  if (child.pid === undefined) return;
+  if (process.platform === 'win32') {
+    if (child.exitCode === null) spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
+    return;
+  }
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    // every process of the group has ended
+  }
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -178,11 +187,21 @@ export async function startOnce(
         problems.push(error instanceof Error ? error.message : String(error));
       }
       await sleep(options.settleMs ?? SETTLE_MS);
-      if (ended === undefined && !askToQuit(child, artefact)) {
-        problems.push('the application could not be asked to quit');
+      const before = exitOf(child);
+      if (ended === undefined && before !== undefined) {
+        // Its other processes hold its output open, so the end is not seen there yet.
+        problems.push(
+          `the application ended with ${before} before it was asked to quit: ${diagnosisOf(child, artefact)}`,
+        );
+      } else if (ended === undefined && !askToQuit(child, artefact)) {
+        problems.push(
+          `the application could not be asked to quit: ${diagnosisOf(child, artefact)}`,
+        );
       }
       if (!(await until(() => ended !== undefined, QUIT_MS))) {
-        problems.push(`did not quit within ${String(QUIT_MS / 1000)} s`);
+        problems.push(
+          `did not quit within ${String(QUIT_MS / 1000)} s: ${diagnosisOf(child, artefact)}`,
+        );
       } else if (ended !== 'status 0') {
         problems.push(`ended with ${String(ended)}, not status 0`);
       }
@@ -203,7 +222,8 @@ export async function startOnce(
 /**
  * Runs the command.
  *
- * @param args - `<release artefact>`: an unpacked folder or an AppImage.
+ * @param args - `<release artefact>`: an unpacked folder, an AppImage or a Debian package, which is
+ *   started from a temporary folder and not installed.
  * @returns Lines to print and the exit status.
  */
 export async function runSmoke(

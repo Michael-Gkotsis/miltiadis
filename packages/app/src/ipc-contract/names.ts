@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the one list of channel names, which the channel declarations and the preload both read.
- * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`).
+ * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`,
+ * `packs.ts`, `library.ts`, `clipboard.ts`).
  * Runs in: Electron main, preload and renderer. No imports.
  *
  * INVARIANT: this file imports nothing. It is the only file of the contract the preload loads, so no
@@ -15,6 +16,7 @@
 /** The request channels: the renderer asks, main answers. */
 export const CHANNEL_NAMES = {
   getBuildInfo: 'app:getBuildInfo',
+  appRestart: 'app:restart',
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   perfMark: 'perf:mark',
@@ -23,11 +25,25 @@ export const CHANNEL_NAMES = {
   probeBegin: 'probe:begin',
   probeSample: 'probe:sample',
   probeFinish: 'probe:finish',
+  packsList: 'packs:list',
+  packsGet: 'packs:get',
+  packsRecent: 'packs:recent',
+  packsOpen: 'packs:open',
+  packsOpenFolder: 'packs:openFolder',
+  packsClose: 'packs:close',
+  libraryListRoots: 'library:listRoots',
+  libraryAddRoot: 'library:addRoot',
+  libraryRemoveRoot: 'library:removeRoot',
+  libraryRescan: 'library:rescan',
+  libraryListProblems: 'library:listProblems',
+  clipboardWriteText: 'clipboard:writeText',
 } as const;
 
 /** The events main sends to the window. */
 export const EVENT_NAMES = {
   settingsChanged: 'settings:changed',
+  catalogueChanged: 'catalogue:changed',
+  diagnosticsFault: 'diagnostics:fault',
 } as const;
 
 /** The name of a request channel. */

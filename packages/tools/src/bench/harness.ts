@@ -9,18 +9,24 @@
  * Runs in: Node 24 and 26 only.
  *
  * `pnpm bench [filter]` runs, without a filter, every case that needs no reference machine (counters,
- * hash rates); a filter runs the cases that have a budget id starting with it. `--ref` runs all, on
- * the reference machine only. `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each
+ * hash and geodesy rates); a filter runs the cases that have a budget id starting with it, and `m1`
+ * the timed cases of M1 in the application. `--pack <folder>` names the terrain pack that those cases
+ * open instead of the fixture pack. `--ref` runs all, on the reference machine only. `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each
  * half by that checkout's own code (`--half <file>` is that half), and writes the base's runs beside
  * the result file.
  *
- * SECURITY: a result file holds ids, numbers, versions and a commit; no user name, host name or path.
+ * INVARIANT: a case that fails stops no other case. Its budgets have no row in the result file, so
+ * the gate fails them; what went wrong is printed, written beside the result file as
+ * `<runId>.failures.txt`, and ends the run with status 1.
+ *
+ * SECURITY: a result file holds ids, numbers, versions and a commit; no user name, host name or
+ * path. A failure's text has the repository's and the user's folder taken out of it.
  *
  * @see docs/plans/M00-foundations.md sections 4.8, 5.5 and 7.9
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { cpus, tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpus, homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BenchResult, HardwareProfile, PerfBudget } from '@miltiadis/domain';
@@ -124,12 +130,6 @@ function child(id: string): ChildOutput {
   return JSON.parse(line) as ChildOutput;
 }
 
-/** What running a set of cases gives. */
-interface Outcome {
-  readonly rows: Row[];
-  readonly calibration: BenchResult['calibration'];
-}
-
 /** The median of the processes' medians, with every process's output asserted to be the same. */
 function combine(found: AnyCase, outputs: readonly ChildOutput[]): Row[] {
   const all = outputs.flatMap((output) => output.measurements);
@@ -155,28 +155,51 @@ function medianCalibration(all: readonly BenchResult['calibration'][]): BenchRes
   };
 }
 
-async function runCases(cases: readonly AnyCase[], context: MeasureContext): Promise<Outcome> {
+/** The message of `error` without the folders of this machine. */
+function reasonOf(error: unknown, root: string): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.replaceAll(root, '<repository>').replaceAll(homedir(), '~');
+}
+
+/** Runs one case, in this process or in its processes. */
+async function runCase(
+  found: AnyCase,
+  context: MeasureContext,
+): Promise<{ rows: readonly Row[]; calibrations: readonly BenchResult['calibration'][] }> {
+  const processes =
+    found.kind === 'timed' ? PROCESSES : found.kind === 'measured' ? found.processes : 1;
+  if (processes === 1) {
+    const measurements = await runInProcess(found, context);
+    return { rows: measurements.map((each) => ({ processRuns: 1, ...each })), calibrations: [] };
+  }
+  const outputs = Array.from({ length: processes }, () => child(found.id));
+  return { rows: combine(found, outputs), calibrations: outputs.map((each) => each.calibration) };
+}
+
+/** Runs every case; one that fails is reported to `context.fail` and the next one still runs. */
+export async function runEach(
+  cases: readonly AnyCase[],
+  context: MeasureContext,
+): Promise<{ rows: Row[]; calibrations: BenchResult['calibration'][] }> {
   const rows: Row[] = [];
   const calibrations: BenchResult['calibration'][] = [];
   for (const found of cases) {
     console.log(`bench: ${found.id}`);
-    const processes =
-      found.kind === 'timed' ? PROCESSES : found.kind === 'measured' ? found.processes : 1;
-    if (processes === 1) {
-      const measurements = await runInProcess(found, context);
-      rows.push(...measurements.map((each) => ({ processRuns: 1, ...each })));
-    } else {
-      const outputs = Array.from({ length: processes }, () => child(found.id));
-      calibrations.push(...outputs.map((output) => output.calibration));
-      rows.push(...combine(found, outputs));
+    try {
+      const outcome = await runCase(found, context);
+      rows.push(...outcome.rows);
+      calibrations.push(...outcome.calibrations);
+    } catch (error) {
+      const failure = `${found.id}: ${reasonOf(error, context.root)}`;
+      console.log(`bench: FAILED ${failure}`);
+      context.fail(failure);
     }
   }
-  if (calibrations.length === 0) calibrations.push(calibrate());
-  return { rows, calibration: medianCalibration(calibrations) };
+  return { rows, calibrations };
 }
 
 const USAGE =
-  'bench [filter] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>] [--half <file>]';
+  'bench [filter] [--ref] [--pack <folder>] [--profile <file>] [--cloud <file>...] [--ratio <checkout>] [--half <file>]';
 
 interface Arguments {
   readonly filter: string | undefined;
@@ -185,6 +208,7 @@ interface Arguments {
   readonly cloud: readonly string[];
   readonly ratio: string | undefined;
   readonly half: string | undefined;
+  readonly pack: string | undefined;
 }
 
 function parseArguments(args: readonly string[]): Arguments {
@@ -194,7 +218,7 @@ function parseArguments(args: readonly string[]): Arguments {
   const single: Record<string, string> = {};
   for (const arg of args) {
     if (arg === '--ref') isReference = true;
-    else if (['--profile', '--cloud', '--ratio', '--half'].includes(arg)) flag = arg;
+    else if (['--profile', '--cloud', '--ratio', '--half', '--pack'].includes(arg)) flag = arg;
     else if (arg.startsWith('--')) throw new Error(USAGE);
     else if (flag === '--cloud') cloud.push(arg);
     else {
@@ -205,9 +229,10 @@ function parseArguments(args: readonly string[]): Arguments {
     }
   }
   const { filter, '--profile': profile, '--ratio': ratio, '--half': half } = single;
+  const { '--pack': pack } = single;
   const modes = [isReference, filter !== undefined, ratio !== undefined, half !== undefined];
   if (modes.filter(Boolean).length > 1) throw new Error(USAGE);
-  return { filter, isReference, profile, cloud, ratio, half };
+  return { filter, isReference, profile, cloud, ratio, half, pack };
 }
 
 /** The cases of a run, after every id of every case was found among the budgets. */
@@ -224,7 +249,13 @@ function choose(budgets: readonly PerfBudget[], request: Arguments): readonly An
   if (request.half !== undefined) return only(['ci-ratio']);
   const { filter } = request;
   if (filter === undefined) return only(['counter', 'ci-ratio']);
-  const chosen = cases.filter((each) => each.budgetIds.some((id) => id.startsWith(filter)));
+  // The timed cases of M1 in the application.
+  const m1 = new Set(
+    budgets.filter((b) => b.since === 'M1' && b.gate === 'ref-machine').map((b) => b.id),
+  );
+  const chosen = cases.filter((each) =>
+    each.budgetIds.some((id) => (filter === 'm1' ? m1.has(id) : id.startsWith(filter))),
+  );
   if (chosen.length === 0)
     throw new Error(`bench: no case has a budget id starting with ${filter}`);
   return chosen;
@@ -337,7 +368,12 @@ export async function runBench(
   const profile = loadProfile(request.profile);
   if (request.isReference) assertReference(root, profile);
 
+  const pack = request.pack === undefined ? null : resolve(request.pack);
+  if (pack !== null && !existsSync(join(pack, 'manifest.json'))) {
+    throw new Error(`bench --pack: no manifest.json in ${request.pack ?? ''}`);
+  }
   const notes: string[] = [];
+  const failures: string[] = [];
   const context: MeasureContext = {
     root,
     isReference: request.isReference,
@@ -346,6 +382,10 @@ export async function runBench(
     note: (line) => {
       notes.push(line);
     },
+    fail: (what) => {
+      failures.push(what.replaceAll(root, '<repository>').replaceAll(homedir(), '~'));
+    },
+    pack,
   };
 
   let base: string | undefined;
@@ -362,16 +402,25 @@ export async function runBench(
     }
   }
 
-  const outcome = await runCases(cases, context);
-  const runs = base === undefined ? undefined : pairs(root, base);
+  const outcome = await runEach(cases, context);
+  if (outcome.calibrations.length === 0) outcome.calibrations.push(calibrate());
+  let runs: ReturnType<typeof pairs> | undefined;
+  try {
+    runs = base === undefined ? undefined : pairs(root, base);
+  } catch (error) {
+    context.fail(`ci-ratio pairs: ${reasonOf(error, root)}`);
+  }
   const rows = [...outcome.rows, ...(runs?.head.flatMap((run) => run.results) ?? [])];
   const result: BenchResult = {
-    ...header(root, cases, profile, outcome.calibration),
+    ...header(root, cases, profile, medianCalibration(outcome.calibrations)),
     results: rows,
   };
   const name = `${RESULTS_DIR}/${result.runId}.json`;
   const file = request.half ?? join(root, name);
   writeResult(file, result);
+  if (failures.length > 0) {
+    writeFileSync(file.replace(/\.json$/, '.failures.txt'), `${failures.join('\n\n')}\n`);
+  }
   const [first] = runs?.base ?? [];
   if (runs !== undefined && first !== undefined) {
     writeResult(baseFileOf(file), { ...first, results: runs.base.flatMap((run) => run.results) });
@@ -392,7 +441,14 @@ export async function runBench(
       ...notes,
       `calibration: arithmetic ${arithmeticNsPerOp.toFixed(3)} ns, memory walk ${memoryWalkNsPerOp.toFixed(3)} ns`,
       ...(request.half === undefined ? [`bench: written to ${name}`] : []),
+      ...(failures.length === 0
+        ? []
+        : [
+            '',
+            `bench: FAILED, ${String(failures.length)} recorded beside the result file:`,
+            ...failures,
+          ]),
     ],
-    status: 0,
+    status: failures.length === 0 ? 0 : 1,
   };
 }

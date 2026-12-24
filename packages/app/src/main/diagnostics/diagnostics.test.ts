@@ -14,6 +14,7 @@ import { crc32 } from 'node:zlib';
 import { afterEach, expect, test } from 'vitest';
 import { DiagnosticData, DiagnosticEvent, DiagnosticRecord } from '@miltiadis/domain';
 import { exportDiagnostics } from './export.ts';
+import { createFaultNotice } from './fault-notice.ts';
 import { createDiagnosticsLog, type DiagnosticsLog } from './log.ts';
 import { installUncaughtHandlers } from './uncaught.ts';
 
@@ -36,6 +37,12 @@ const SAMPLE: Readonly<Record<DiagnosticEvent, Readonly<Record<string, unknown>>
   'graphics.checked': { graphicsClass: 'hardware', renderer: 'Radeon Vega (radeonsi, LLVM 15)' },
   'gpu.probed': { status: 'unavailable', reason: 'no-adapter' },
   'probe.completed': { ms: 9000 },
+  'library.scanned': { roots: 1, scanned: 2, indexed: 2, problems: 0, ms: 40 },
+  'pack.indexed': { status: 'ok', layers: 2, bytes: 8192 },
+  'pack.hash-mismatch': { code: 'hash' },
+  'pack.opened': { layers: 2, ms: 12 },
+  'pack.open-failed': { code: 'pack.missing' },
+  'pack.closed': {},
   'error.uncaught': { source: 'window-error', name: 'TypeError', place: 'index.js:1:2' },
 };
 
@@ -235,7 +242,7 @@ test(
     const { log, echoed } = openLog(folder);
     const process = new EventEmitter();
     const app = new EventEmitter();
-    installUncaughtHandlers({ process, app, log: log.write });
+    installUncaughtHandlers({ process, app, log: log.write, serious: () => undefined });
     const secret = 'field-laptop-07 /home/pat/plans/alpha.tk C:\\Users\\pat\\alpha.tk';
 
     process.emit('uncaughtException', new TypeError(secret));
@@ -263,5 +270,63 @@ test(
     for (const text of [JSON.stringify(written), echoed.join('\n')]) {
       expect(text).not.toMatch(/field-laptop|alpha|pat\b|[\\/]/);
     }
+  },
+);
+
+test(
+  'the window is told of the first serious fault once, after it listens; a GPU process or a clean end is none',
+  { tags: ['format'] },
+  () => {
+    const cases = [
+      { event: 'uncaughtException', payload: [new Error('x')], told: 'uncaught-exception' },
+      { event: 'unhandledRejection', payload: ['x'], told: 'unhandled-rejection' },
+      {
+        event: 'child-process-gone',
+        payload: [{}, { type: 'Utility', reason: 'crashed', exitCode: 139 }],
+        told: 'child-process-gone',
+      },
+      {
+        event: 'child-process-gone',
+        payload: [{}, { type: 'GPU', reason: 'crashed', exitCode: 1 }],
+        told: null,
+      },
+      {
+        event: 'child-process-gone',
+        payload: [{}, { type: 'Utility', reason: 'clean-exit', exitCode: 0 }],
+        told: null,
+      },
+      // With the window's own process gone there is nothing to show a message.
+      {
+        event: 'render-process-gone',
+        payload: [{}, {}, { reason: 'crashed', exitCode: 139 }],
+        told: null,
+      },
+    ];
+    for (const { event, payload, told } of cases) {
+      const source = new EventEmitter();
+      const sent: string[] = [];
+      const notice = createFaultNotice((fault) => sent.push(fault));
+      installUncaughtHandlers({
+        process: source,
+        app: source,
+        log: () => undefined,
+        serious: notice.raise,
+      });
+      source.emit(event, ...payload);
+      // Held while the page loads.
+      expect.soft(sent, event).toEqual([]);
+      notice.windowReady();
+      // A later fault, and another load of the page, send nothing more.
+      source.emit(event, ...payload);
+      notice.windowReady();
+      expect.soft(sent, `${event} ${JSON.stringify(payload)}`).toEqual(told === null ? [] : [told]);
+    }
+
+    // A fault of a running window is told at once.
+    const sent: string[] = [];
+    const notice = createFaultNotice((fault) => sent.push(fault));
+    notice.windowReady();
+    notice.raise('storage-thread');
+    expect(sent).toEqual(['storage-thread']);
   },
 );

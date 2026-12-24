@@ -49,6 +49,8 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 
 12. **No hosted CI** (23 December 2026; the owner, in the project thread: "remove the CI from github totally, we will produce here the installers and the portables"). Every check and build runs in the agent's session: `pnpm check` for each task, `pnpm check:full` before each merge, and the owner tries the Windows build at each milestone (ADR-0043). This takes precedence over M0 plan section 11.6, over items 9 and 10 and section 6.1 above where they speak of CI, runners or workflows, and over every "CI" in the plans.
 
+13. **M1 scope** (23 December 2026, owner's cards; ADR-0044). Map sheet import part 1 (section 3.10) is a milestone of its own, M15, built between M2 and M3. A screen in the app builds terrain packs from the planner's own files, at M2, with a GDAL that the user installs. A coordinate reference setting (WGS 84, ED50, Greek Grid TM87) is part of M1.
+
 ## 3. Settled points (binding on every milestone plan)
 
 ### 3.1 Architecture

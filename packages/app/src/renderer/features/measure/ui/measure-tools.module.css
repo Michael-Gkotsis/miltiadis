@@ -1,0 +1,35 @@
+/* The rail and the card beside it. */
+@layer components {
+  .tools {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: var(--size-menu);
+    padding: var(--space-10);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    /* Many rings scroll in the card, which never covers the readout below it. */
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  /* Placed over the map by `LabelBox`, in the coordinates of the window. */
+  .typing {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--size-menu);
+    padding: var(--space-8);
+    border: var(--size-border) solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-menu);
+  }
+}

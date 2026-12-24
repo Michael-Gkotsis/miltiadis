@@ -119,7 +119,19 @@ export declare const BuildManifest: z.ZodMiniObject<{
     fuses: z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniBoolean<boolean>>;
 }, z.core.$strict>;
 export type BuildManifest = z.infer<typeof BuildManifest>;
+export type CatalogueError = DataError;
 export type CompressFn = (state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number) => void;
+export interface CoordError {
+    readonly code: 'coord.syntax' | 'coord.range' | 'coord.zone' | 'coord.grid-mismatch' | 'coord.degrees-datum' | MgrsParseError['code'];
+}
+export interface CoordinateText {
+    readonly position: Geodetic;
+    readonly grid: readonly [
+        number,
+        number
+    ];
+    readonly uncertaintyM: number;
+}
 export declare class DataError extends CodedError {
     readonly name: string;
     readonly file: string | undefined;
@@ -129,6 +141,12 @@ export declare class DataError extends CodedError {
 export interface DataErrorWhere {
     readonly file?: string;
     readonly field?: string;
+}
+export type DatumId = 'wgs84' | 'ed50' | 'ggrs87';
+export type Declination = Brand<number, 'Declination'>;
+export interface DeflatePort {
+    gzip(bytes: Uint8Array): Promise<Uint8Array>;
+    zlib(bytes: Uint8Array): Promise<Uint8Array>;
 }
 export declare const DiagnosticData: {
     'app.start': z.ZodMiniObject<{
@@ -191,6 +209,29 @@ export declare const DiagnosticData: {
     'probe.completed': z.ZodMiniObject<{
         ms: z.ZodMiniNumber<number>;
     }, z.core.$strict>;
+    'library.scanned': z.ZodMiniObject<{
+        roots: z.ZodMiniNumber<number>;
+        scanned: z.ZodMiniNumber<number>;
+        indexed: z.ZodMiniNumber<number>;
+        problems: z.ZodMiniNumber<number>;
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.indexed': z.ZodMiniObject<{
+        status: z.ZodMiniString<string>;
+        layers: z.ZodMiniNumber<number>;
+        bytes: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.hash-mismatch': z.ZodMiniObject<{
+        code: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'pack.opened': z.ZodMiniObject<{
+        layers: z.ZodMiniNumber<number>;
+        ms: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    'pack.open-failed': z.ZodMiniObject<{
+        code: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    'pack.closed': z.ZodMiniObject<{}, z.core.$strict>;
     'error.uncaught': z.ZodMiniObject<{
         source: z.ZodMiniString<string>;
         name: z.ZodMiniOptional<z.ZodMiniString<string>>;
@@ -210,7 +251,13 @@ export declare const DiagnosticEvent: z.ZodMiniEnum<{
     "graphics.checked": "graphics.checked";
     "ipc.rejected": "ipc.rejected";
     "kernel.selftest": "kernel.selftest";
+    "library.scanned": "library.scanned";
     "net.blocked": "net.blocked";
+    "pack.closed": "pack.closed";
+    "pack.hash-mismatch": "pack.hash-mismatch";
+    "pack.indexed": "pack.indexed";
+    "pack.open-failed": "pack.open-failed";
+    "pack.opened": "pack.opened";
     "probe.completed": "probe.completed";
     "protocol.rejected": "protocol.rejected";
     "storage.migrated": "storage.migrated";
@@ -244,7 +291,13 @@ export declare const DiagnosticRecord: z.ZodMiniObject<{
         "graphics.checked": "graphics.checked";
         "ipc.rejected": "ipc.rejected";
         "kernel.selftest": "kernel.selftest";
+        "library.scanned": "library.scanned";
         "net.blocked": "net.blocked";
+        "pack.closed": "pack.closed";
+        "pack.hash-mismatch": "pack.hash-mismatch";
+        "pack.indexed": "pack.indexed";
+        "pack.open-failed": "pack.open-failed";
+        "pack.opened": "pack.opened";
         "probe.completed": "probe.completed";
         "protocol.rejected": "protocol.rejected";
         "storage.migrated": "storage.migrated";
@@ -259,6 +312,16 @@ export declare const DiagnosticRecord: z.ZodMiniObject<{
     ]>>;
 }, z.core.$strict>;
 export type DiagnosticRecord = z.infer<typeof DiagnosticRecord>;
+export interface Ellipsoid {
+    readonly semiMajorM: number;
+    readonly semiMinorM: number;
+    readonly flattening: number;
+    readonly eccentricity: number;
+    readonly eccentricitySquared: number;
+    readonly rectifyingRadiusM: number;
+    readonly forwardSeries: readonly number[];
+    readonly inverseSeries: readonly number[];
+}
 export declare const EpochMs: z.ZodMiniNumber<number>;
 export type ErrorData = Readonly<Record<string, string | number | boolean | null>>;
 export interface ErrorDetails {
@@ -270,6 +333,32 @@ export interface ErrorFacts {
     readonly name: string;
     readonly code?: string;
     readonly place?: string;
+}
+export interface ExtentE7 {
+    readonly minLonE7: number;
+    readonly minLatE7: number;
+    readonly maxLonE7: number;
+    readonly maxLatE7: number;
+}
+export declare const GREEK_GRID: TmGrid;
+export interface GeoError {
+    readonly code: 'geo.range' | 'geo.out-of-zone' | 'geo.out-of-area' | 'geo.no-convergence' | 'mgrs.polar';
+}
+export declare const GeoStatus: {
+    readonly Ok: 0;
+    readonly Range: 1;
+    readonly OutOfZone: 2;
+    readonly OutOfArea: 3;
+};
+export type GeoStatus = (typeof GeoStatus)[keyof typeof GeoStatus];
+export interface GeodesicLine {
+    readonly distanceM: number;
+    readonly initial: TrueBearing;
+    readonly final: TrueBearing;
+}
+export interface Geodetic {
+    readonly latDeg: number;
+    readonly lonDeg: number;
 }
 export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
     z.ZodMiniObject<{
@@ -296,6 +385,18 @@ export declare const GpuProbe: z.ZodMiniDiscriminatedUnion<[
     }, z.core.$strict>
 ], "status">;
 export type GpuProbe = z.infer<typeof GpuProbe>;
+export type GridBearing = Brand<number, 'GridBearing'>;
+export type GridConvergence = Brand<number, 'GridConvergence'>;
+export interface GridLeg {
+    readonly bearing: GridBearing;
+    readonly distanceM: number;
+}
+export interface GridView {
+    readonly west: number;
+    readonly south: number;
+    readonly east: number;
+    readonly north: number;
+}
 export declare const HardwareProfile: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"hardware-profile">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -461,7 +562,249 @@ export interface HasherFactory {
 export declare class InvariantError extends CodedError {
     readonly name: string;
 }
+export type ItemId = number;
+export declare const LAYER_GROUP_IDS: readonly [
+    'imagery',
+    'landcover',
+    'water',
+    'hillshade',
+    'contours',
+    'roads',
+    'buildings',
+    'labels',
+    'mgrs-grid',
+    'measure',
+    'range-rings'
+];
+export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export type MagneticBearing = Brand<number, 'MagneticBearing'>;
+export interface MgrsCell {
+    readonly ref: MgrsRef;
+    readonly southWest: Geodetic;
+    readonly sizeM: number;
+}
+export interface MgrsGridBuffers {
+    coords: Float64Array;
+    lineStart: Uint32Array;
+    labels: MgrsGridLabel[];
+}
+export interface MgrsGridCounts {
+    readonly lines: number;
+    readonly vertices: number;
+    readonly levelM: number;
+}
+export type MgrsGridLabel = MgrsLineLabel | MgrsSquareLabel;
+export interface MgrsLineLabel {
+    readonly kind: 'easting' | 'northing';
+    readonly text: string;
+    readonly line: number;
+    readonly valueM: number;
+    readonly latDeg: number;
+    readonly lonDeg: number;
+}
+export interface MgrsParseError {
+    readonly code: 'mgrs.syntax' | 'mgrs.zone' | 'mgrs.band' | 'mgrs.letters' | 'mgrs.digits' | 'mgrs.polar';
+}
+export interface MgrsRef {
+    readonly zone: UtmZone;
+    readonly band: string;
+    readonly square: string;
+    readonly easting: number;
+    readonly northing: number;
+    readonly digits: 0 | 1 | 2 | 3 | 4 | 5;
+}
+export interface MgrsSquareLabel {
+    readonly kind: 'square';
+    readonly text: string;
+    readonly latDeg: number;
+    readonly lonDeg: number;
+}
+export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export interface PackCatalogue {
+    list(query: {
+        readonly sort: PackSort;
+        readonly after?: PackCursor | undefined;
+        readonly limit: number;
+    }): Promise<Result<{
+        readonly rows: readonly PackSummary[];
+        readonly next: PackCursor | null;
+    }, CatalogueError>>;
+    get(item: ItemId): Promise<Result<PackDetail, CatalogueError>>;
+    intersecting(extent: ExtentE7): Promise<Result<readonly PackSummary[], CatalogueError>>;
+}
+export interface PackCursor {
+    readonly key: string | number;
+    readonly item: ItemId;
+}
+export interface PackDetail extends PackSummary {
+    readonly layers: readonly PackDetailLayer[];
+    readonly sources: PackManifest['sources'];
+}
+export interface PackDetailLayer {
+    readonly key: string;
+    readonly format: 'pmtiles' | 'gridstore';
+    readonly cellMm: number | null;
+    readonly path: string;
+    readonly bytes: number;
+    readonly contentHash: string;
+}
+export interface PackFrame {
+    readonly utmZone: UtmZone;
+    readonly hemisphere: 'N' | 'S';
+    readonly originEastingM: number;
+    readonly originNorthingM: number;
+    readonly widthM: number;
+    readonly heightM: number;
+}
+export type PackLayer = z.infer<typeof PackLayerV1>;
+export declare const PackLayerV1: z.ZodMiniObject<{
+    key: z.ZodMiniEnum<{
+        basemap: "basemap";
+        contours: "contours";
+        elevation: "elevation";
+        imagery: "imagery";
+    }>;
+    format: z.ZodMiniLiteral<"pmtiles">;
+    encoding: z.ZodMiniEnum<{
+        jpeg: "jpeg";
+        mvt: "mvt";
+        png: "png";
+        "terrarium-png": "terrarium-png";
+        webp: "webp";
+    }>;
+    path: z.ZodMiniString<string>;
+    bytes: z.ZodMiniNumber<number>;
+    fileSha256: z.ZodMiniString<string>;
+    contentHash: z.ZodMiniString<string>;
+    minZoom: z.ZodMiniNumber<number>;
+    maxZoom: z.ZodMiniNumber<number>;
+    tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<256>,
+        z.ZodMiniLiteral<512>
+    ]>>;
+    tileCount: z.ZodMiniNumber<number>;
+    sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+    demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    noDataFilled: z.ZodMiniBoolean<boolean>;
+}, z.core.$strict>;
+export type PackManifest = z.infer<typeof PackManifestV1>;
+export declare const PackManifestV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"terrain-pack">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    id: z.ZodMiniString<string>;
+    name: z.ZodMiniString<string>;
+    description: z.ZodMiniString<string>;
+    fictional: z.ZodMiniBoolean<boolean>;
+    contentHash: z.ZodMiniString<string>;
+    inputsHash: z.ZodMiniString<string>;
+    builtOn: z.ZodMiniString<string>;
+    builder: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        gdal: z.ZodMiniString<string>;
+        proj: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    frame: z.ZodMiniObject<{
+        utmZone: z.ZodMiniNumber<number>;
+        hemisphere: z.ZodMiniEnum<{
+            N: "N";
+            S: "S";
+        }>;
+        originEastingM: z.ZodMiniNumber<number>;
+        originNorthingM: z.ZodMiniNumber<number>;
+        widthM: z.ZodMiniNumber<number>;
+        heightM: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    extentE7: z.ZodMiniObject<{
+        minLonE7: z.ZodMiniNumber<number>;
+        minLatE7: z.ZodMiniNumber<number>;
+        maxLonE7: z.ZodMiniNumber<number>;
+        maxLatE7: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    grid: z.ZodMiniObject<{
+        maxScaleErrorPpm: z.ZodMiniNumber<number>;
+        convergence: z.ZodMiniObject<{
+            c0: z.ZodMiniNumber<number>;
+            cE: z.ZodMiniNumber<number>;
+            cN: z.ZodMiniNumber<number>;
+            maxFitError: z.ZodMiniNumber<number>;
+        }, z.core.$strict>;
+    }, z.core.$strict>;
+    magnetic: z.ZodMiniObject<{
+        model: z.ZodMiniLiteral<"WMM2025">;
+        validUntil: z.ZodMiniString<string>;
+        evaluatedOn: z.ZodMiniString<string>;
+        declinationMicroDeg: z.ZodMiniNumber<number>;
+        annualChangeMicroDeg: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    resolution: z.ZodMiniObject<{
+        finestCellMm: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    verticalDatum: z.ZodMiniString<string>;
+    sources: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        role: z.ZodMiniEnum<{
+            elevation: "elevation";
+            imagery: "imagery";
+            vector: "vector";
+        }>;
+        licence: z.ZodMiniString<string>;
+        attribution: z.ZodMiniString<string>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        fileSha256: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+    licence: z.ZodMiniString<string>;
+    attribution: z.ZodMiniString<string>;
+    layers: z.ZodMiniArray<z.ZodMiniObject<{
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            contours: "contours";
+            elevation: "elevation";
+            imagery: "imagery";
+        }>;
+        format: z.ZodMiniLiteral<"pmtiles">;
+        encoding: z.ZodMiniEnum<{
+            jpeg: "jpeg";
+            mvt: "mvt";
+            png: "png";
+            "terrarium-png": "terrarium-png";
+            webp: "webp";
+        }>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        fileSha256: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
+        tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+            z.ZodMiniLiteral<256>,
+            z.ZodMiniLiteral<512>
+        ]>>;
+        tileCount: z.ZodMiniNumber<number>;
+        sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+        demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        noDataFilled: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export type PackSort = 'recent' | 'name';
+export type PackStatus = 'ok' | 'missing' | 'invalid' | 'newer_schema';
+export interface PackSummary {
+    readonly item: ItemId;
+    readonly uid: string | null;
+    readonly name: string;
+    readonly contentHash: string | null;
+    readonly utmZone: number | null;
+    readonly finestCellMm: number | null;
+    readonly verticalDatum: string | null;
+    readonly licence: string | null;
+    readonly bytes: number;
+    readonly extent: ExtentE7 | null;
+    readonly status: PackStatus;
+    readonly modifiedAtMs: number;
+}
 export declare const PerfBudget: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     fixture: z.ZodMiniString<string>;
@@ -496,6 +839,20 @@ export declare const PerfBudget: z.ZodMiniObject<{
     }>;
 }, z.core.$strict>;
 export type PerfBudget = z.infer<typeof PerfBudget>;
+export interface PolygonMeasures {
+    readonly areaM2: number;
+    readonly perimeterM: number;
+    readonly selfIntersecting: boolean;
+}
+export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
+export interface ReferenceSystem {
+    readonly name: string;
+    readonly datum: DatumId;
+    readonly transformationEpsg: number | null;
+    readonly accuracyM: number;
+    readonly grid: SheetGrid;
+}
+export type ReferenceSystemId = 'wgs84-mgrs' | 'ed50-mgrs' | 'ggrs87-tm87';
 export type Result<T, E> = {
     readonly ok: true;
     readonly value: T;
@@ -513,6 +870,15 @@ export declare const SettingDefaults: {
         readonly height: 900;
         readonly maximised: true;
     };
+    readonly 'library.lastPack': null;
+    readonly 'map.layers.visible': {};
+    readonly 'map.reference.system': 'wgs84-mgrs';
+    readonly 'map.mgrs.digits': 5;
+    readonly 'map.bearing.reference': 'grid';
+    readonly 'map.rings.radiiM': [
+        300,
+        600
+    ];
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -528,6 +894,39 @@ export declare const SettingSchemas: {
         height: z.ZodMiniNumber<number>;
         maximised: z.ZodMiniBoolean<boolean>;
     }, z.core.$strict>;
+    readonly 'library.lastPack': z.ZodMiniNullable<z.ZodMiniObject<{
+        uid: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+    readonly 'map.layers.visible': z.ZodMiniRecord<z.ZodMiniEnum<{
+        buildings: "buildings";
+        contours: "contours";
+        hillshade: "hillshade";
+        imagery: "imagery";
+        labels: "labels";
+        landcover: "landcover";
+        measure: "measure";
+        "mgrs-grid": "mgrs-grid";
+        "range-rings": "range-rings";
+        roads: "roads";
+        water: "water";
+    }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
+    readonly 'map.reference.system': z.ZodMiniEnum<{
+        "ed50-mgrs": "ed50-mgrs";
+        "ggrs87-tm87": "ggrs87-tm87";
+        "wgs84-mgrs": "wgs84-mgrs";
+    }>;
+    readonly 'map.mgrs.digits': z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<3>,
+        z.ZodMiniLiteral<4>,
+        z.ZodMiniLiteral<5>
+    ]>;
+    readonly 'map.bearing.reference': z.ZodMiniEnum<{
+        grid: "grid";
+        magnetic: "magnetic";
+        true: "true";
+    }>;
+    readonly 'map.rings.radiiM': z.ZodMiniArray<z.ZodMiniNumber<number>>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {
@@ -537,6 +936,12 @@ export interface Settings {
 }
 export type SettingsError = DataError;
 export declare const Sha256Hex: z.ZodMiniString<string>;
+export interface SheetGrid {
+    readonly id: SheetGridId;
+    readonly utmZone: UtmZone | null;
+    readonly accuracyMm: number;
+}
+export type SheetGridId = 'wgs84-geo' | 'wgs84-utm' | 'ed50-utm' | 'ggrs87-tm87' | 'pack-frame';
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -570,37 +975,186 @@ export declare const SpikeReport: z.ZodMiniObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type SpikeReport = z.infer<typeof SpikeReport>;
+export interface TmGrid {
+    readonly ellipsoid: Ellipsoid;
+    readonly scale: number;
+    readonly falseEastingM: number;
+}
+export type TrueBearing = Brand<number, 'TrueBearing'>;
+export declare const UTM_ED50: TmGrid;
+export declare const UTM_WGS84: TmGrid;
 export declare class UserError extends CodedError {
     readonly name: string;
+}
+export interface UtmPoint {
+    readonly zone: UtmZone;
+    readonly south: boolean;
+    readonly eastingM: number;
+    readonly northingM: number;
+}
+export type UtmZone = Brand<number, 'UtmZone'>;
+export interface WmmAnswer {
+    readonly declination: Declination;
+    readonly annualChange: Declination;
+    readonly outsideValidity: boolean;
 }
 export declare const abs: (x: number) => number;
 export declare function assertLittleEndian(): void;
 export declare function assertNever(x: never): never;
+export declare const bearingToMils: (b: GridBearing | TrueBearing | MagneticBearing) => number;
+export declare const bearingToWholeDegrees: (b: GridBearing | TrueBearing | MagneticBearing) => number;
 export declare const ceil: (x: number) => number;
 export declare const clz32: (x: number) => number;
 export declare function compressTs(state: Uint32Array, data: Uint8Array, offset: number, nBlocks: number): void;
 export declare function createSha256(compress?: CompressFn): Hasher;
+export declare function datumFromWgs84(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
 export declare const floor: (x: number) => number;
+export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
+export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
+export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
+export declare function geodesicInverse(a: Geodetic, b: Geodetic): Result<GeodesicLine, GeoError>;
+export declare function geodeticFromGrid(grid: SheetGrid, x: number, y: number, out: Float64Array): GeoStatus;
+export declare function geodeticFromGridMm(f: PackFrame, xMm: number, yMm: number, out: Float64Array): GeoStatus;
+export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
+export declare function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError>;
+export declare function gridConvergenceAt(p: Geodetic, zone?: UtmZone): Result<GridConvergence, GeoError>;
+export declare function gridFromGeodetic(grid: SheetGrid, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
+export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
+export declare const gridSpacingM: (view: GridView, zoom: number) => number;
 export declare const imul: (a: number, b: number) => number;
+export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
 export declare const max: (...values: number[]) => number;
+export declare const mgrsFromGeodetic: (p: Geodetic, digits: MgrsRef['digits']) => Result<MgrsRef, GeoError>;
+export declare const mgrsGridLines: (view: GridView, zoom: number, out: MgrsGridBuffers) => MgrsGridCounts;
+export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
+export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
+export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
+export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
+export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
+export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
+export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
+export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
+export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
+export declare function sheetGrid(id: SheetGridId, utmZone?: UtmZone | null): SheetGrid;
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
+export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array, grid?: TmGrid): GeoStatus;
+export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
+export declare const trueBearingFromDegrees: (degrees: number) => TrueBearing;
+export declare const trueFromGrid: (b: GridBearing, c: GridConvergence) => TrueBearing;
+export declare const trueFromMagnetic: (b: MagneticBearing, d: Declination) => TrueBearing;
 export declare const trunc: (x: number) => number;
+export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<UtmPoint, GeoError>;
+export declare function utmZone(zone: number): UtmZone;
+export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
+export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
+```
+
+## `@miltiadis/domain/det-math`
+
+```ts
+export declare const abs: (x: number) => number;
+export declare function asinh(x: number): number;
+export declare function atan(x: number): number;
+export declare function atan2(y: number, x: number): number;
+export declare function atanh(x: number): number;
+export declare const ceil: (x: number) => number;
+export declare const clz32: (x: number) => number;
+export declare function cos(x: number): number;
+export declare function cosh(x: number): number;
+export declare function exp(x: number): number;
+export declare function expm1(x: number): number;
+export declare const floor: (x: number) => number;
+export declare const fround: (x: number) => number;
+export declare const imul: (a: number, b: number) => number;
+export declare function log(x: number): number;
+export declare function log1p(x: number): number;
+export declare const max: (...values: number[]) => number;
+export declare const min: (...values: number[]) => number;
+export declare const round: (x: number) => number;
+export declare const sign: (x: number) => number;
+export declare function sin(x: number): number;
+export declare function sinCos(x: number, out: Float64Array): void;
+export declare function sinh(x: number): number;
+export declare const sqrt: (x: number) => number;
+export declare function tan(x: number): number;
+export declare const trunc: (x: number) => number;
+```
+
+## `@miltiadis/domain/pmtiles`
+
+```ts
+export declare const PM_HEADER_BYTES = 127;
+export declare const PM_MAX_ZOOM = 26;
+export type PmCompression = keyof typeof COMPRESSION_CODES;
+export interface PmDirectories {
+    readonly root: Uint8Array;
+    readonly leaves: Uint8Array;
+}
+export interface PmEntry {
+    readonly tileId: number;
+    readonly offset: number;
+    readonly length: number;
+    readonly runLength: number;
+}
+export interface PmHeader {
+    readonly rootOffset: number;
+    readonly rootLength: number;
+    readonly metadataOffset: number;
+    readonly metadataLength: number;
+    readonly leavesOffset: number;
+    readonly leavesLength: number;
+    readonly dataOffset: number;
+    readonly dataLength: number;
+    readonly addressedTiles: number;
+    readonly tileEntries: number;
+    readonly tileContents: number;
+    readonly clustered: boolean;
+    readonly internalCompression: PmCompression;
+    readonly tileCompression: PmCompression;
+    readonly tileType: PmTileType;
+    readonly minZoom: number;
+    readonly maxZoom: number;
+    readonly minLonE7: number;
+    readonly minLatE7: number;
+    readonly maxLonE7: number;
+    readonly maxLatE7: number;
+    readonly centerZoom: number;
+    readonly centerLonE7: number;
+    readonly centerLatE7: number;
+}
+export type PmTileType = keyof typeof TILE_TYPE_CODES;
+export declare function buildDirectories(entries: readonly PmEntry[], deflate: DeflatePort): Promise<PmDirectories>;
+export declare function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;
+export declare function encodeHeader(header: PmHeader): Uint8Array;
+export declare function tileIdFromZxy(z: number, x: number, y: number): number;
+export declare function zoomOfTileId(tileId: number): number;
 ```
 
 ## `@miltiadis/domain/testing`
 
 ```ts
+export type DetMathVectorsHex = Readonly<Record<string, string>>;
+export declare const IDENTITY_ANSWERS: IdentityDigests;
+export interface IdentityDigests {
+    readonly detMath: string;
+    readonly geo: string;
+    readonly referenceSystems: string;
+}
 export type MemorySettingsInit = {
     readonly [K in SettingKey]?: SettingValue<K>;
 };
@@ -615,13 +1169,19 @@ export interface Sha256Vector {
 }
 export declare function aBenchResult(overrides?: Partial<BenchResult>): BenchResult;
 export declare function aHardwareProfile(overrides?: Partial<HardwareProfile>): HardwareProfile;
+export declare function aPackLayer(key: PackLayer['key'], overrides?: Partial<PackLayer>): PackLayer;
+export declare function aPackManifest(overrides?: Partial<PackManifest>): PackManifest;
 export declare function checkHasherContract(factory: HasherFactory, vectorsText: string): string[];
+export declare function checkPackCatalogueContract(catalogue: PackCatalogue, held: readonly PackDetail[], sortName: (name: string) => string): Promise<string[]>;
 export declare function checkSettingsContract(settings: Settings): Promise<string[]>;
+export declare function createMemoryPackCatalogue(packs: readonly PackDetail[], sortName: (name: string) => string): PackCatalogue;
 export declare function createMemorySettings(initial?: MemorySettingsInit): Settings;
+export declare function identityDigests(vectorsHex: DetMathVectorsHex): IdentityDigests;
 export declare function installThrowingMath(): () => void;
 export declare function readSha256Vectors(text: string): {
     readonly cases: readonly Sha256Vector[];
     readonly problems: readonly string[];
 };
 export declare function seededInts(seed: number): SeededInts;
+export declare function toPackSummary(pack: PackDetail): PackSummary;
 ```

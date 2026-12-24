@@ -5,15 +5,15 @@
  * Owns: the order of a package (kernels, electron-vite build, the check of what the bundler took, facts,
  * staging, electron-builder, the notices beside the program, the check of the result), the settings that are not product settings, the removal of Electron's sample
  * application, the `afterPack` step that writes the fuses, and the packaged spike build.
- * Does not own: the product settings (`packages/app/electron-builder.json`), the fuse values
+ * Does not own: the product settings (`packages/app/electron-builder.json`), the icons (`packages/app/build/`), the fuse values
  * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
  * notices (`../licences/`).
  * Runs in: Node 24 and 26 only. Builds for the system it runs on, or on Linux for Windows
  * (`cross-windows.ts`); unsigned; publishes nothing.
  *
  * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or
- * `win-unpacked/`, and with `installer` what people get: the AppImage, or the NSIS installer and the
- * portable zip. The first use of an installer target downloads its tools from electron-builder's release
+ * `win-unpacked/`, and with `installer` what people get: the AppImage and the Debian package
+ * (`deb.ts`), or the NSIS installer and the portable zip. The first use of an installer target downloads its tools from electron-builder's release
  * page, each held to a SHA-256 value inside the locked `app-builder-lib` package.
  *
  * The runtime is the one that `packages/app/node_modules/electron/install.js` downloaded and checked,
@@ -42,9 +42,15 @@ import { runKernelsBuild } from '../kernels/build.ts';
 import { NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
 import { bundleProblems } from '../licences/report.ts';
 import { shippedPackages } from '../licences/shipped.ts';
-import { manifestText, packageVersion, readBuildFacts } from './build-manifest.ts';
+import {
+  manifestText,
+  packageVersion,
+  readBuildFacts,
+  readCommitSeconds,
+} from './build-manifest.ts';
 import { checkArtefact } from './check-fuses.ts';
 import { readUninstallerWithoutWine, windowsRuntime } from './cross-windows.ts';
+import { debProblems, writeDeb, type DebRequest } from './deb.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
 import { stageApp } from './stage.ts';
 
@@ -53,7 +59,10 @@ export type PackageSystem = 'linux' | 'win32';
 
 /** The electron-builder name of the folder it unpacks into, per system. */
 const UNPACKED = { linux: 'linux-unpacked', win32: 'win-unpacked' } as const;
-/** What people get, per system. An AppImage is one file that needs no installing. */
+/**
+ * What electron-builder makes of what people get, per system. An AppImage is one file that needs no
+ * installing. The Debian package is made by `deb.ts`.
+ */
 const DELIVERED = { linux: ['AppImage'], win32: ['nsis', 'zip'] } as const;
 
 /** The system this runs on; throws where no package can be made. */
@@ -185,6 +194,13 @@ interface BuilderRun {
 async function runBuilder(root: string, run: BuilderRun): Promise<string> {
   const { system } = run;
   const appDir = join(root, 'packages', 'app');
+  // `icon.ico` for Windows and `icons/` for Linux, drawn by docs/design/logo/build.py. Without them
+  // electron-builder only prints a line and takes Electron's own icon.
+  const buildResources = join(appDir, 'build');
+  for (const name of ['icon.ico', 'icons']) {
+    if (!existsSync(join(buildResources, name)))
+      throw new Error(`package: no ${name} in ${buildResources}`);
+  }
   const own = electronRuntime(appDir);
   const cross = system !== process.platform;
   if (cross && system !== 'win32') throw new Error(`package: no package for ${system} from here`);
@@ -246,7 +262,7 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
     config: {
       ...product,
       ...run.override,
-      directories: { app: run.staging, output: run.out },
+      directories: { app: run.staging, output: run.out, buildResources },
       electronDist: electron.dist,
       electronVersion: electron.version,
       // Beside the program, where Electron's own notices are (STD-DEP-04).
@@ -269,6 +285,19 @@ export interface PackageRequest {
   readonly installer: boolean;
   /** The system it is for; this one when left out. */
   readonly system?: PackageSystem;
+}
+
+/** Makes the Debian package of a release folder and reads it back; throws when it is wrong. */
+async function packageDeb(
+  folder: string,
+  file: string,
+  build: Omit<DebRequest, 'folder' | 'file'>,
+): Promise<void> {
+  writeDeb({ folder, file, ...build });
+  const problems = [...debProblems(file), ...(await checkArtefact(file, 'release'))];
+  if (problems.length > 0) {
+    throw new Error(`package: the Debian package is wrong:\n${problems.join('\n')}`);
+  }
 }
 
 /** Builds once and packages each flavour; throws when a result fails its check. */
@@ -308,6 +337,14 @@ export async function packageApplication(root: string, request: PackageRequest):
         throw new Error(`package: the ${flavour} package is wrong:\n${problems.join('\n')}`);
       }
       console.log(`package: ${flavour}, commit ${facts.commit}: ${folder}`);
+      if (installer && system === 'linux') {
+        await packageDeb(folder, join(out, `miltiadis-amd64-${facts.appVersion}.deb`), {
+          icons: join(appDir, 'build', 'icons'),
+          appVersion: facts.appVersion,
+          commit: facts.commit,
+          commitSeconds: readCommitSeconds(root),
+        });
+      }
       if (installer) console.log(`package: installer and portable form in ${out}`);
     } finally {
       rmSync(temporary, { recursive: true, force: true });

@@ -5,10 +5,12 @@
  * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
  * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
- * hardware probe's system facts, the IPC handlers and the window; on quit the clean close of the
- * database; and which events each part logs.
- * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `probe/`,
- * `storage/`, `window/`).
+ * hardware probe's system facts, the IPC handlers and the window; when the library is scanned (at
+ * start and when the window regains focus); on quit the clean close of the database and of the open
+ * packs; which events each part logs; that the window hears of a serious fault; and that
+ * one instance runs at a time.
+ * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `packs/`,
+ * `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one platform canary (a page, or a
@@ -21,26 +23,42 @@ import { readFile } from 'node:fs/promises';
 import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  powerMonitor,
+  protocol,
+  session,
+} from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
+import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
+import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
+import { registerLibraryHandlers } from './ipc/handlers/library.ts';
+import { registerPackHandlers } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
+import { createPackMounts, type PackMounts } from './packs/mounts.ts';
 import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
 import { readMachine } from './probe/machine.ts';
 import { privateBytesOf } from './probe/memory.ts';
 import { askProbeUtility } from './probe/utility-client.ts';
 import { createAppHandler } from './protocol/handler.ts';
 import { nodeFilePort } from './protocol/files.ts';
+import { createPackRange } from './protocol/pack-range.ts';
 import { createRootRegistry, type RootRegistry } from './protocol/roots.ts';
 import { APP_ORIGIN, APP_SCHEME, registerSchemePrivileges } from './protocol/scheme.ts';
 import { applyLockdown } from './security/lockdown.ts';
@@ -60,6 +78,7 @@ import { runS12 } from './spike/s12-run.ts';
 import { runS17 } from './spike/s17-run.ts';
 import { createStorageClient, type StorageReport } from './storage/client.ts';
 import { createSettings } from './storage/repos/settings-repo.ts';
+import type { CatalogueCall } from './storage/operations.ts';
 import createStorageThread from './storage/worker.ts?nodeWorker';
 import type { ThreadData } from './storage/worker.ts';
 import { createMainWindow } from './window/create-window.ts';
@@ -100,7 +119,8 @@ const log = diagnostics.write;
 
 function reportStorage(entry: StorageReport): void {
   const { event, ...data } = entry;
-  const isWarning = event === 'storage.rebuilt' || ('ok' in data && !data.ok);
+  const isWarning =
+    event === 'storage.rebuilt' || event === 'pack.hash-mismatch' || ('ok' in data && !data.ok);
   const level = event === 'error.uncaught' ? 'error' : isWarning ? 'warn' : 'info';
   log(level, 'storage', event, data);
 }
@@ -109,11 +129,25 @@ function reportStorage(entry: StorageReport): void {
 interface Storage {
   readonly settings: Settings;
   readonly catalogueVersion: Promise<number | null>;
+  readonly catalogue: CatalogueCall;
 }
+
+/** Sends an event to the window, when there is one. */
+function sendToWindow(name: string, payload: unknown): void {
+  if (mainWindow === undefined || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(name, payload);
+}
+
+/** Tells the window of the first serious fault of this run, once its page is there to hear it. */
+const faultNotice = createFaultNotice((source) => {
+  sendToWindow(EVENT_NAMES.diagnosticsFault, { source });
+});
+
+const restart = createRestart(app, { appImage: process.env['APPIMAGE'], argv: process.argv });
 
 /**
  * Starts the database thread, which opens the catalogue while the window is being made, and returns
- * the settings over it and its version. Quitting waits for the clean close.
+ * the settings and the catalogue over it, and its version. Quitting waits for the clean close.
  */
 function startStorage(): Storage {
   const workerData: ThreadData = {
@@ -124,6 +158,12 @@ function startStorage(): Storage {
   };
   const client = createStorageClient(createStorageThread({ workerData }), {
     report: reportStorage,
+    changed: () => {
+      sendToWindow(EVENT_NAMES.catalogueChanged, { kinds: ['terrain_pack'] });
+    },
+    lost: () => {
+      faultNotice.raise('storage-thread');
+    },
   });
   let closed = false;
   app.on('will-quit', (event) => {
@@ -140,7 +180,30 @@ function startStorage(): Storage {
       reportStorage({ event: 'storage.rebuilt', key });
     },
   });
-  return { settings, catalogueVersion: client.version };
+  return { settings, catalogueVersion: client.version, catalogue: client.call };
+}
+
+/**
+ * Reconciles the library with its folders now and each time the window regains focus (M1 plan 2.5),
+ * which is how a pack that was copied in meanwhile appears.
+ */
+function watchLibrary(catalogue: CatalogueCall): void {
+  const scan = (): void => {
+    // Without a database there is no library; the thread has said why.
+    void catalogue('library.scan', { force: false, nowMs: Date.now() }).catch(() => undefined);
+  };
+  scan();
+  app.on('browser-window-focus', scan);
+}
+
+/** Asks the person for a folder; `null` when they cancel. */
+async function chooseFolder(): Promise<string | null> {
+  const options = { properties: ['openDirectory' as const] };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
 }
 
 /** The versions of the running runtime. */
@@ -211,8 +274,21 @@ function startProbe(manifest: Promise<BuildManifest | null>, roots: RootRegistry
   return probe;
 }
 
+/** Makes the table of the open packs, whose handles are closed at quit. */
+function startPackMounts(): PackMounts {
+  const mounts = createPackMounts();
+  app.on('will-quit', () => {
+    void mounts.closeAll();
+  });
+  return mounts;
+}
+
 /** Serves every channel. */
-function registerIpc({ settings, catalogueVersion }: Storage, roots: RootRegistry): void {
+function registerIpc(
+  { settings, catalogueVersion, catalogue }: Storage,
+  roots: RootRegistry,
+  packMounts: PackMounts,
+): void {
   const register = createRegisterChannel({
     ipcMain,
     isAllowedSender: createSenderCheck(
@@ -231,13 +307,22 @@ function registerIpc({ settings, catalogueVersion }: Storage, roots: RootRegistr
     runtime: runtimeVersions(),
     catalogueVersion,
     dataFolder: app.getPath('userData'),
+    restart,
   });
   registerProbeHandlers(register, probe);
+  registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  registerPackHandlers(register, {
+    catalogue,
+    mounts: packMounts,
+    chooseFolder,
+    now: Date.now,
+    log,
+  });
+  registerLibraryHandlers(register, { catalogue, chooseFolder, now: Date.now });
   registerSettingsHandlers(register, {
     settings,
     notify: (key) => {
-      if (mainWindow === undefined || mainWindow.isDestroyed()) return;
-      mainWindow.webContents.send(EVENT_NAMES.settingsChanged, { key });
+      sendToWindow(EVENT_NAMES.settingsChanged, { key });
     },
   });
   registerPerfHandlers(register, {
@@ -269,23 +354,11 @@ function reportLoadFailure(error: unknown): void {
   reportFault(log, 'main', 'window-load', error);
 }
 
-installUncaughtHandlers({ process, app, log });
-app.on('quit', (_event, code) => {
-  log('info', 'main', 'app.exit', { code });
-  diagnostics.close();
-});
-applySwitches(app.commandLine);
-registerSchemePrivileges(protocol);
-
-app.on('window-all-closed', () => {
-  app.quit();
-});
-
 /** Runs a canary that has no page. */
 function runMainSpike(id: MainSpikeId): Promise<PageResult> {
   switch (id) {
     case 'S-04':
-      return runS04(utilityEntry, kernelsFile);
+      return runS04(utilityEntry, kernelsFile, join(mainDir, 's04-entry.js'));
     case 'S-12':
       return runS12(join(mainDir, 's12-entry.js'));
     case 'S-17':
@@ -316,12 +389,15 @@ async function main(): Promise<void> {
   });
   await app.whenReady();
   const roots = createRootRegistry();
+  const packMounts = startPackMounts();
+  const packRange = createPackRange(packMounts);
   protocol.handle(
     APP_SCHEME,
     createAppHandler({
       bundleDir,
       roots,
       files: nodeFilePort,
+      packs: packRange,
       // Reason code and status only, never a path (M0 plan 4.5).
       report: ({ status, reason }) => {
         log('warn', 'main', 'protocol.rejected', { status, reason });
@@ -346,13 +422,43 @@ async function main(): Promise<void> {
     return;
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.
-  registerIpc(startStorage(), roots);
+  const storage = startStorage();
+  registerIpc(storage, roots, packMounts);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
+  // The page's script has run by then, so a fault that came before is not sent into nothing.
+  mainWindow.webContents.once('did-finish-load', faultNotice.windowReady);
   log('info', 'main', 'window.created', {});
+  watchLibrary(storage.catalogue);
 }
 
-main().catch((error: unknown) => {
-  reportFault(log, 'main', 'main-start', error);
-  console.error(error);
-  app.exit(1);
-});
+/** A second start brings the window of the running application forward. */
+function showWindow(): void {
+  if (mainWindow === undefined || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
+/** Starts the application: the handlers that must be there before `ready`, then `main`. */
+function start(): void {
+  installUncaughtHandlers({ process, app, log, serious: faultNotice.raise });
+  app.on('quit', (_event, code) => {
+    log('info', 'main', 'app.exit', { code });
+    diagnostics.close();
+  });
+  applySwitches(app.commandLine);
+  registerSchemePrivileges(protocol);
+  app.on('second-instance', showWindow);
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+  main().catch((error: unknown) => {
+    reportFault(log, 'main', 'main-start', error);
+    console.error(error);
+    app.exit(1);
+  });
+}
+
+// One instance at a time, so one process writes the database and the log of a user-data folder. The
+// lock is that folder's. A canary runs beside whatever else is open.
+if (spikeBuild || app.requestSingleInstanceLock()) start();
+else app.quit();

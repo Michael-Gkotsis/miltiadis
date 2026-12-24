@@ -1,7 +1,8 @@
 import { expectTypeOf, test } from 'vitest';
 import type { Result } from '../core/result.ts';
+import type { ReferenceSystemId } from '../geo/crs.ts';
 import type { Settings, SettingsError } from './settings.ts';
-import type { SettingKey, SettingValue } from '../schemas/settings.ts';
+import type { LayerGroupId, SettingKey, SettingValue } from '../schemas/settings.ts';
 
 test('SettingValue and the Settings port follow the key', { tags: ['format'] }, () => {
   expectTypeOf<SettingValue<'ui.locale'>>().toEqualTypeOf<'en' | 'el'>();
@@ -13,7 +14,30 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     height: number;
     maximised: boolean;
   }>();
-  expectTypeOf<SettingKey>().toEqualTypeOf<'ui.locale' | 'dev.overlay.visible' | 'window.bounds'>();
+  expectTypeOf<SettingValue<'library.lastPack'>>().toEqualTypeOf<{
+    uid: string;
+    contentHash: string;
+  } | null>();
+  expectTypeOf<SettingValue<'map.layers.visible'>>().toEqualTypeOf<
+    Partial<Record<LayerGroupId, boolean>>
+  >();
+  expectTypeOf<SettingValue<'map.reference.system'>>().toEqualTypeOf<ReferenceSystemId>();
+  expectTypeOf<SettingValue<'map.mgrs.digits'>>().toEqualTypeOf<3 | 4 | 5>();
+  expectTypeOf<SettingValue<'map.bearing.reference'>>().toEqualTypeOf<
+    'grid' | 'true' | 'magnetic'
+  >();
+  expectTypeOf<SettingValue<'map.rings.radiiM'>>().toEqualTypeOf<number[]>();
+  expectTypeOf<SettingKey>().toEqualTypeOf<
+    | 'ui.locale'
+    | 'dev.overlay.visible'
+    | 'window.bounds'
+    | 'library.lastPack'
+    | 'map.layers.visible'
+    | 'map.reference.system'
+    | 'map.mgrs.digits'
+    | 'map.bearing.reference'
+    | 'map.rings.radiiM'
+  >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');
   expectTypeOf<ReturnType<Settings['get']>>().toEqualTypeOf<

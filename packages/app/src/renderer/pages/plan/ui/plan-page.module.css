@@ -1,15 +1,91 @@
 @layer components {
+  /* The Map workspace: the panel, the map and the status bar under both. */
   .page {
     position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) var(--size-statusbar);
+    grid-template-columns: var(--size-layers-panel) minmax(0, 1fr);
     width: 100%;
     height: 100%;
   }
 
-  .notice {
+  /* Read, not seen; out of the grid's flow. */
+  .title {
     position: absolute;
-    top: var(--space-14);
-    right: var(--space-14);
-    left: var(--space-14);
+    width: var(--size-border);
+    height: var(--size-border);
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .blocked {
+    position: relative;
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  .panel {
+    grid-row: 1;
+    grid-column: 1;
+    min-height: 0;
+  }
+
+  /*
+   * The map and what lies over it. Along its top stand the tool rail, a message and the map controls,
+   * side by side, so that the message covers neither, however wide they are (by touch their buttons
+   * carry words, and a tool opens a card beside the rail). The map itself fills the whole area.
+   */
+  .area {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-row: 1;
+    grid-column: 2;
+    align-items: start;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .statusBar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  /* Positioned, so that they are drawn over the map. */
+  .toolRail {
+    position: relative;
+    grid-row: 1;
+    grid-column: 1;
+    margin: var(--space-12) 0 0 var(--space-12);
+  }
+
+  .controls {
+    position: relative;
+    grid-row: 1;
+    grid-column: 3;
+    margin: var(--space-12) var(--space-12) 0 0;
+  }
+
+  /* Above the version label, which stands out of the status bar. */
+  .scale {
+    position: absolute;
+    right: var(--space-12);
+    bottom: var(--space-20);
+  }
+
+  .notice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    grid-row: 1;
+    grid-column: 2;
+    margin: var(--space-14) var(--space-8) 0;
   }
 
   /* The status corner: a target of the minimum size, its label in the corner of it. */

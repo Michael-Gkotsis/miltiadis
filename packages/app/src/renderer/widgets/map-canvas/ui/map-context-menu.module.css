@@ -1,0 +1,28 @@
+/* The design system's `MapNotice`, top-centre over the map: what "copy" put on the clipboard. */
+@layer components {
+  /* The map stands to the right of the layers panel, so its middle is half a panel to the right. */
+  .notice {
+    position: fixed;
+    top: var(--space-14);
+    left: calc(50% + var(--size-layers-panel) / 2);
+    width: max-content;
+    max-width: calc(100% - var(--size-layers-panel) - 2 * var(--space-20));
+    margin: 0;
+    padding: var(--space-6) var(--space-12);
+    border: var(--size-border) solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+    box-shadow: var(--shadow-menu);
+    transform: translateX(-50%);
+    /* It says something and is no control: the map under it stays reachable. */
+    pointer-events: none;
+  }
+
+  /* Still in the page while there is nothing to say, so that the next message is announced. */
+  .notice:empty {
+    visibility: hidden;
+  }
+}

@@ -1,0 +1,155 @@
+/**
+ * The style of the map for a mounted terrain pack (M1 plan 3.4, 3.5, 7.2; STD-PAT-14).
+ *
+ * @remarks
+ * Owns: the sources of a pack, the order of its layers and of the overlays over them, which groups
+ * are hidden, and the style of the map with no pack.
+ * Does not own: the layers of each kind (`fragments/`), those of an overlay (`overlay.ts`), the tiles
+ * (`../pmtiles/protocol.ts`) or
+ * setting the style on the map (`../index.ts`).
+ * Runs in: Electron renderer.
+ *
+ * SECURITY: the style holds no URL of a server: no `glyphs`, no `sprite`, and every tile URL is
+ * `pmtiles://`, which only the pack protocol answers. MapLibre draws the glyphs from the bundled font.
+ *
+ * INVARIANT: the layers of a group lie together, and the groups lie in the order of
+ * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. The cover of the ground
+ * outside the frame belongs to no group and lies under the labels.
+ */
+import {
+  LAYER_GROUP_IDS,
+  type LayerGroupId,
+  type PackLayer,
+  type PackManifest,
+} from '@miltiadis/domain';
+import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import { buildingLayers, roadLayers } from './fragments/culture.ts';
+import { frameLayers, frameSource } from './fragments/frame.ts';
+import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
+import { labelLayers, type LabelLocale } from './fragments/labels.ts';
+import { contourLayers, hillshadeLayers } from './fragments/relief.ts';
+import { groupOf } from './group.ts';
+import { MAP_FONT, type MapLook } from './look.ts';
+import type { StyleOverlay } from './overlay.ts';
+
+export type { LabelLocale };
+export type { MapLook };
+
+/** A mounted pack, as the map draws it. */
+export interface BasePack {
+  /** The segment of `app://bundle/~pack/<mountId>/<file>`. */
+  readonly mountId: string;
+  readonly manifest: PackManifest;
+  readonly labelLocale: LabelLocale;
+}
+
+export interface StyleOptions {
+  readonly look: MapLook;
+  /** The groups that are not shown. */
+  readonly hidden: ReadonlySet<LayerGroupId>;
+  readonly tileUrl: (mountId: string, file: string) => string;
+  /** What is drawn over a pack. */
+  readonly overlays?: Iterable<StyleOverlay>;
+}
+
+/** The box of the pack in degrees: west, south, east, north. */
+export function boundsOf({ extentE7 }: PackManifest): [number, number, number, number] {
+  return [
+    extentE7.minLonE7 / 1e7,
+    extentE7.minLatE7 / 1e7,
+    extentE7.maxLonE7 / 1e7,
+    extentE7.maxLatE7 / 1e7,
+  ];
+}
+
+function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
+  const tiles = {
+    tiles: [options.tileUrl(pack.mountId, layer.path)],
+    minzoom: layer.minZoom,
+    maxzoom: layer.maxZoom,
+    bounds: boundsOf(pack.manifest),
+  };
+  switch (layer.key) {
+    case 'elevation':
+      return {
+        type: 'raster-dem',
+        encoding: 'terrarium',
+        tileSize: layer.tileSizePx ?? 512,
+        ...tiles,
+      };
+    case 'imagery':
+      return { type: 'raster', tileSize: layer.tileSizePx ?? 256, ...tiles };
+    case 'basemap':
+    case 'contours':
+      return { type: 'vector', ...tiles };
+  }
+}
+
+/** Marks the layers of the hidden groups as not shown. */
+function hide(
+  layers: LayerSpecification[],
+  hidden: ReadonlySet<LayerGroupId>,
+): LayerSpecification[] {
+  return layers.map((layer) => {
+    const group = groupOf(layer);
+    if (group === undefined || !hidden.has(group)) return layer;
+    return { ...layer, layout: { ...layer.layout, visibility: 'none' } };
+  });
+}
+
+/** The empty ground with the overlays on it: what was measured is a place, with a pack or without. */
+function groundStyle(
+  background: LayerSpecification,
+  { overlays = [], hidden }: StyleOptions,
+): StyleSpecification {
+  const over = [...overlays].sort(
+    (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
+  );
+  const sources = over.map(({ id, data }) => [id, { type: 'geojson' as const, data }] as const);
+  const layers = over.flatMap((overlay) => overlay.layers);
+  return {
+    version: 8,
+    sources: Object.fromEntries(sources),
+    layers: [background, ...hide(layers, hidden)],
+  };
+}
+
+/** The style with `pack` on the map, or the empty ground for `null`. */
+export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleSpecification {
+  const { look } = options;
+  const { palette } = look;
+  const background: LayerSpecification = {
+    id: 'background',
+    type: 'background',
+    paint: { 'background-color': palette['map-ground'] },
+  };
+  if (pack === null) return groundStyle(background, options);
+
+  const { manifest, labelLocale } = pack;
+  const archives = new Map(manifest.layers.map((layer) => [layer.key, layer]));
+  const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
+  for (const [key, layer] of archives) sources[key] = sourceOf(layer, pack, options);
+  const elevation = archives.get('elevation');
+  const font = [...MAP_FONT];
+  const overlays = [...(options.overlays ?? [])].sort(
+    (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
+  );
+  for (const { id, data } of overlays) sources[id] = { type: 'geojson', data };
+
+  const layers = [
+    background,
+    ...(archives.has('imagery') ? imageryLayers() : []),
+    ...landcoverLayers(palette),
+    ...waterLayers(palette),
+    ...(elevation === undefined ? [] : hillshadeLayers(palette)),
+    // Flat ground has no contour archive.
+    ...(archives.has('contours') ? contourLayers(look, font) : []),
+    ...roadLayers(palette),
+    ...buildingLayers(palette),
+    ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
+    ...labelLayers(look, font, labelLocale),
+    // The groups of overlays lie over those of the pack.
+    ...overlays.flatMap((overlay) => overlay.layers),
+  ];
+  return { version: 8, sources, layers: hide(layers, options.hidden) };
+}

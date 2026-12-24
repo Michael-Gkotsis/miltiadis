@@ -1,0 +1,123 @@
+/**
+ * The steps of a pack build, in their one order (M1 plan 4.9; STD-PAT-07).
+ *
+ * @remarks
+ * Owns: the list of steps, what each hands to the next, their timings, and that a build never writes
+ * over a pack and never leaves a manifest that did not verify.
+ * Does not own: what a step does (`steps/`, `verify.ts`).
+ * Runs in: Node 24 and 26 only.
+ */
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { err, ok, UserError, type PackManifest, type Result } from '@miltiadis/domain';
+import type { PackBuildConfig } from './config.ts';
+import type { GdalRunner } from './gdal/runner.ts';
+import { basemap } from './steps/basemap.ts';
+import { contours } from './steps/contours.ts';
+import { demUtm, type UtmDem } from './steps/dem-utm.ts';
+import { elevation } from './steps/elevation.ts';
+import { frame, type PackFraming } from './steps/frame.ts';
+import { imagery } from './steps/imagery.ts';
+import { magnetic } from './steps/magnetic.ts';
+import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
+import { validate, type PackError, type Validated } from './steps/validate.ts';
+import { verifyPack } from './verify.ts';
+
+/** What the pipeline needs besides the configuration. */
+export interface BuildContext {
+  readonly runner: GdalRunner;
+  /** The folder of intermediate files; no part of the pack. */
+  readonly workDir: string;
+  /** The `.tpack` folder. */
+  readonly outDir: string;
+  /** Told the name of each step as it starts. */
+  readonly onStep?: (name: string) => void;
+}
+
+/** What the steps made. */
+export interface PackBuild {
+  readonly validated: Validated;
+  readonly framing: PackFraming;
+  readonly dem: UtmDem;
+  readonly archives: Archives;
+  readonly manifest: PackManifest;
+  /** What `verify` found that does not stop a pack. */
+  readonly warnings: readonly string[];
+}
+
+/** Runs the steps of one build; the first failure ends it. */
+export async function buildPack(
+  config: PackBuildConfig,
+  context: BuildContext,
+): Promise<Result<PackBuild, PackError>> {
+  const { runner } = context;
+  const workDir = resolve(context.workDir);
+  const outDir = resolve(context.outDir);
+  const manifestFile = join(outDir, 'manifest.json');
+  if (existsSync(manifestFile)) {
+    const message = 'the folder already holds a pack: name a new folder';
+    return err(new UserError('pack.output-exists', { message }));
+  }
+
+  const times: StepTime[] = [];
+  const step = async <T>(name: string, run: () => T | Promise<T>): Promise<T> => {
+    context.onStep?.(name);
+    const start = performance.now();
+    const made = await run();
+    times.push({ name, ms: Math.round(performance.now() - start) });
+    return made;
+  };
+
+  const validated = await step('validate', () => validate(config, runner));
+  if (!validated.ok) return validated;
+  const framing = await step('frame', () => frame(config));
+  if (!framing.ok) return framing;
+  for (const folder of [workDir, outDir]) mkdirSync(folder, { recursive: true });
+  const dem = await step('dem-utm', () =>
+    demUtm(config, validated.value, framing.value.frame, runner, workDir),
+  );
+  if (!dem.ok) return dem;
+  const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
+  if (!lines.ok) return lines;
+  const map = await step('basemap', () =>
+    basemap(config, validated.value, framing.value, runner, workDir, outDir),
+  );
+  if (!map.ok) return map;
+  const heights = await step('elevation', () =>
+    elevation(config, validated.value, framing.value, dem.value, runner, workDir, outDir),
+  );
+  if (!heights.ok) return heights;
+  const pictures = await step('imagery', () =>
+    imagery(config, validated.value, framing.value, runner, workDir, outDir),
+  );
+  if (!pictures.ok) return pictures;
+  const north = await step('magnetic', () => magnetic(config, framing.value));
+  if (!north.ok) return north;
+
+  const archives: Archives = {
+    basemap: map.value,
+    contours: lines.value,
+    elevation: heights.value,
+    imagery: pictures.value,
+  };
+  const manifest = await step('manifest', () =>
+    writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),
+  );
+  if (!manifest.ok) return manifest;
+  const checked = await step('verify', () => verifyPack(outDir));
+  if (checked.problems.length > 0) {
+    // Without a manifest the folder is an unfinished build, which nothing opens.
+    rmSync(manifestFile, { force: true });
+    const message = `the pack does not verify:\n${checked.problems.join('\n')}`;
+    return err(new UserError('pack.verify-failed', { message }));
+  }
+
+  return ok({
+    validated: validated.value,
+    framing: framing.value,
+    dem: dem.value,
+    archives,
+    manifest: manifest.value,
+    warnings: checked.warnings,
+  });
+}

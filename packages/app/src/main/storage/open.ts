@@ -1,18 +1,24 @@
 /**
- * The opening sequence of the catalogue database, its recovery and its clean close (M0 plan 3.7,
- * 4.7; DB-17, DB-21, DB-43, DB-53, DB-55).
+ * The opening sequence of the catalogue database, its backups, its recovery and its clean close
+ * (M0 plan 3.7, 4.7; DB-17, DB-21, DB-22, DB-43, DB-53, DB-55).
  *
  * @remarks
- * Owns: the folder and files, the order of opening (identify, pragmas, migrate, check), `install-id`,
- * and what happens to a file that cannot be used.
+ * Owns: the folder and files, the order of opening (identify, pragmas, back up, migrate, check),
+ * `install-id`, the two backups and what happens to a file that cannot be used.
  * Does not own: the steps (`migrate.ts`), the fingerprint (`fingerprint.ts`) or where the folder is
  * and what time it is, which main passes in.
  * Runs in: the database thread. Synchronous; it reads no clock.
  *
  * Recovery is rebuild, not repair. A file that is not ours, cannot be read, fails a check or has a
  * schema the migrations did not make is replaced: the new file is built as `catalogue.next.db` with
- * the settings that still parse, then the old one is renamed to `catalogue.broken-<n>.db` and the new
- * one takes its name.
+ * the rows that exist only in the database (settings, library folders, recent files and pins), then
+ * the old one is renamed to `catalogue.broken-<n>.db` and the new one takes its name. Everything
+ * else is an index that the next scan writes again.
+ *
+ * Two backups lie beside the database, each a whole copy. `catalogue.before-v<n>.db` is made before
+ * an existing file is migrated to version `n`. `catalogue.backup.db` is made after a change of the
+ * library folders or the recent files and at quit. A rebuild takes from it what the damaged file no
+ * longer gives, and a start that finds no database, or an empty one, takes it all from there.
  *
  * INVARIANT: `catalogue.next.db` exists without `catalogue.db` only when it is complete and closed,
  * so a start that finds it so gives it the name. No side file of an old database may lie beside a
@@ -24,7 +30,9 @@
 import {
   chmodSync,
   closeSync,
+  copyFileSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -35,12 +43,21 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { SettingSchemas, type SettingKey } from '@miltiadis/domain';
+import type * as z from 'zod/mini';
 import type { SqlDriver } from './driver.ts';
 import { schemaFingerprint, SCHEMA_FINGERPRINTS } from './fingerprint.ts';
 import { MIGRATIONS, runMigrations, userVersion } from './migrate.ts';
 import { openNodeSqliteDriver } from './node-sqlite-driver.ts';
 import { insertMeta, selectMeta, upsertMeta } from './queries/catalogue.ts';
 import { bindQuery } from './queries/define-query.ts';
+import {
+  insertPinRow,
+  insertRecentRow,
+  insertRootRow,
+  selectPinRows,
+  selectRecentRows,
+  selectRootRows,
+} from './queries/local.ts';
 import { selectSetting, upsertSetting } from './queries/settings.ts';
 import { parseStoredSetting } from './repos/settings-repo.ts';
 
@@ -48,6 +65,7 @@ import { parseStoredSetting } from './repos/settings-repo.ts';
 const APPLICATION_ID = 0x4d4c5444;
 const DATABASE = 'catalogue.db';
 const NEXT = 'catalogue.next.db';
+const BACKUP = 'catalogue.backup.db';
 const SIDE_FILES = ['-wal', '-shm', '-journal'] as const;
 const BROKEN = /^catalogue\.broken-(\d+)\.db$/;
 const INSTALL_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -69,7 +87,7 @@ export interface OpenOptions {
 
 /** Why a file was rebuilt, or given this machine's id. */
 export type RebuildReason =
-  'foreign' | 'unreadable' | 'check-failed' | 'fingerprint' | 'migration' | 'copied';
+  'foreign' | 'unreadable' | 'check-failed' | 'fingerprint' | 'migration' | 'copied' | 'missing';
 
 /** Something the diagnostics log records about opening. A key or a reason, never a path or value. */
 export type StorageEvent =
@@ -210,6 +228,34 @@ function stampMeta(driver: SqlDriver, version: number, options: OpenOptions): bo
   return stored !== undefined && stored !== id;
 }
 
+/**
+ * Copies the open database to `target`, replacing it in one step. With the log moved into the file
+ * and this connection the only writer, the file alone is the whole database. (`VACUUM INTO` would
+ * need an attached database, which DB-52 refuses.)
+ */
+function copyDatabase(driver: SqlDriver, file: string, target: string): void {
+  const moved = driver.prepare<[], { busy: number }>('PRAGMA wal_checkpoint(TRUNCATE)').get();
+  if (moved?.busy !== 0) throw new Error('storage.backup');
+  const temp = `${target}.tmp`;
+  removeDatabase(temp);
+  copyFileSync(file, temp);
+  chmodSync(temp, 0o600);
+  const handle = openSync(temp, 'r+');
+  try {
+    fsyncSync(handle);
+  } finally {
+    closeSync(handle);
+  }
+  // A log of the copy that was there before must not be read into the new one.
+  for (const suffix of SIDE_FILES) rmSync(`${target}${suffix}`, { force: true });
+  renameSync(temp, target);
+}
+
+/** Replaces `catalogue.backup.db` with a copy of the open catalogue of `folder`. */
+export function backUpCatalogue(driver: SqlDriver, folder: string): void {
+  copyDatabase(driver, join(folder, DATABASE), join(folder, BACKUP));
+}
+
 interface OpenedFile {
   readonly driver: SqlDriver;
   readonly from: number;
@@ -231,6 +277,12 @@ function openFile(path: string, options: OpenOptions): OpenedFile | 'newer' {
       return 'newer';
     }
     setPragmas(driver);
+    const held = userVersion(driver);
+    const latest = MIGRATIONS.at(-1)?.version ?? 0;
+    // DB-22: a copy of an existing file before its schema changes.
+    if (held > 0 && held < latest) {
+      copyDatabase(driver, path, join(options.folder, `catalogue.before-v${String(latest)}.db`));
+    }
     const { from, to } = migrate(driver, options);
     assertSound(driver, to);
     const copied = stampMeta(driver, to, options);
@@ -259,35 +311,101 @@ interface SavedSetting {
   readonly updatedAtMs: number;
 }
 
-/** The class L rows of an old file of ours that still parse; at M0 the settings (DB-21). */
-function salvage(path: string): { rows: SavedSetting[]; events: StorageEvent[] } {
-  const rows: SavedSetting[] = [];
-  const events: StorageEvent[] = [];
+type RootRow = z.infer<typeof selectRootRows.row>;
+type RecentRow = z.infer<typeof selectRecentRows.row>;
+type PinRow = z.infer<typeof selectPinRows.row>;
+
+/** What one file still gives of the rows that exist only in the database (DB-04, class L). */
+interface LocalRows {
+  /** A key is here when the file answered for it: its row, or `null` when it has none. */
+  readonly settings: Map<SettingKey, SavedSetting | null>;
+  /** The keys whose stored value no longer parses. */
+  readonly invalid: SettingKey[];
+  /** Absent when the table could not be read. */
+  roots?: RootRow[];
+  recent?: RecentRow[];
+  pins?: PinRow[];
+}
+
+/** The rows of a table that still parse, or `undefined` when the table cannot be read. */
+function readTable<R extends z.ZodMiniObject>(
+  read: () => readonly unknown[],
+  schema: R,
+): z.infer<R>[] | undefined {
+  try {
+    return read().flatMap((row) => {
+      const parsed = schema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** Reads what it can of an old or backed-up file of ours. */
+function readLocal(path: string): LocalRows {
+  const found: LocalRows = { settings: new Map(), invalid: [] };
+  if (!existsSync(path)) return found;
   let driver: SqlDriver | undefined;
   try {
     driver = openNodeSqliteDriver(path);
-    if (applicationId(driver) !== APPLICATION_ID) return { rows, events };
+    if (applicationId(driver) !== APPLICATION_ID) return found;
     const select = bindQuery(selectSetting, driver.prepare(selectSetting.sql), true);
     // SAFETY: the registry's keys are the setting keys.
     for (const key of Object.keys(SettingSchemas) as SettingKey[]) {
       try {
         const row = select.get(key);
-        if (row === undefined) continue;
-        if (parseStoredSetting(key, row.value) === undefined) {
-          events.push({ event: 'storage.rebuilt', key });
+        if (row === undefined) {
+          found.settings.set(key, null);
+        } else if (parseStoredSetting(key, row.value) === undefined) {
+          found.invalid.push(key);
         } else {
-          rows.push({ key, value: row.value, updatedAtMs: row.updated_at_ms });
+          found.settings.set(key, { key, value: row.value, updatedAtMs: row.updated_at_ms });
         }
       } catch {
         // one damaged page must not lose the other keys
       }
     }
+    const source = driver;
+    const roots = readTable(() => source.prepare(selectRootRows.sql).all(), selectRootRows.row);
+    const recent = readTable(
+      () => source.prepare(selectRecentRows.sql).all(),
+      selectRecentRows.row,
+    );
+    const pins = readTable(() => source.prepare(selectPinRows.sql).all(), selectPinRows.row);
+    if (roots !== undefined) found.roots = roots;
+    if (recent !== undefined) found.recent = recent;
+    if (pins !== undefined) found.pins = pins;
   } catch {
-    // nothing can be read: the new file starts with the defaults
+    // nothing can be read
   } finally {
     driver?.close();
   }
-  return { rows, events };
+  return found;
+}
+
+/** Writes the rows into a new catalogue, each part from the first of `sources` that gives it. */
+function restoreLocal(driver: SqlDriver, sources: readonly LocalRows[]): void {
+  const setting = bindQuery(upsertSetting, driver.prepare(upsertSetting.sql), false);
+  const root = bindQuery(insertRootRow, driver.prepare(insertRootRow.sql), false);
+  const recent = bindQuery(insertRecentRow, driver.prepare(insertRecentRow.sql), false);
+  const pin = bindQuery(insertPinRow, driver.prepare(insertPinRow.sql), false);
+  driver.transaction(() => {
+    // SAFETY: the registry's keys are the setting keys.
+    for (const key of Object.keys(SettingSchemas) as SettingKey[]) {
+      const row = sources.find((source) => source.settings.has(key))?.settings.get(key);
+      if (row != null) setting.run(row.key, row.value, row.updatedAtMs);
+    }
+    for (const r of sources.find((source) => source.roots !== undefined)?.roots ?? []) {
+      root.run(r.root_id, r.kind, r.abs_path, r.label, r.added_at_ms, r.last_scan_ms, r.status);
+    }
+    for (const r of sources.find((source) => source.recent !== undefined)?.recent ?? []) {
+      recent.run(r.kind, r.locator, r.uid, r.title, r.opened_at_ms, r.open_count);
+    }
+    for (const r of sources.find((source) => source.pins !== undefined)?.pins ?? []) {
+      pin.run(r.kind, r.uid, r.pinned_at_ms);
+    }
+  });
 }
 
 /** The highest `n` of the `catalogue.broken-<n>.db` files, or 0. */
@@ -320,19 +438,21 @@ function finishInterrupted(folder: string): void {
   if (existsSync(next)) renameSync(next, join(folder, DATABASE));
 }
 
-/** Replaces `catalogue.db` with a new one that holds what could be saved. */
+/**
+ * Replaces `catalogue.db` with a new one that holds what could be saved of it, and from the backup
+ * what it no longer gives.
+ */
 function rebuild(folder: string, options: OpenOptions): StorageEvent[] {
   const file = join(folder, DATABASE);
   const next = join(folder, NEXT);
-  const { rows, events } = salvage(file);
+  const old = readLocal(file);
+  const sources = [old, readLocal(join(folder, BACKUP))];
+  const events: StorageEvent[] = old.invalid.map((key) => ({ event: 'storage.rebuilt', key }));
   removeDatabase(next);
   const fresh = openFile(next, options);
   if (fresh === 'newer') throw new Error('storage.rebuild');
   try {
-    const upsert = bindQuery(upsertSetting, fresh.driver.prepare(upsertSetting.sql), false);
-    fresh.driver.transaction(() => {
-      for (const row of rows) upsert.run(row.key, row.value, row.updatedAtMs);
-    });
+    restoreLocal(fresh.driver, sources);
   } finally {
     closeCatalogue(fresh.driver);
   }
@@ -363,6 +483,12 @@ export function openCatalogue(options: OpenOptions): OpenResult {
     }
     if (opened === 'newer') return { ok: false, code: 'storage.newer', events };
     const { driver, from, to, copied } = opened;
+    // A database that had to be made anew while a backup lies beside it was lost, not never there.
+    const backup = join(options.folder, BACKUP);
+    if (from === 0 && existsSync(backup)) {
+      restoreLocal(driver, [readLocal(backup)]);
+      events.push({ event: 'storage.rebuilt', reason: 'missing' });
+    }
     if (from !== to) events.push({ event: 'storage.migrated', from, to });
     if (copied) events.push({ event: 'storage.rebuilt', reason: 'copied' });
     const state = from === to ? 'existing' : from === 0 ? 'created' : 'migrated';

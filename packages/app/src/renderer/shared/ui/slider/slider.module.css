@@ -1,0 +1,35 @@
+/* A track in the colours of the design system's `Switch`, with a target of the full height. */
+@layer components {
+  .slider {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .head {
+    display: flex;
+    gap: var(--space-8);
+    justify-content: space-between;
+    color: var(--ink-2);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .value {
+    color: var(--ink-strong);
+    font-family: var(--type-mono-small-font-family);
+    white-space: nowrap;
+  }
+
+  .input {
+    width: 100%;
+    height: var(--size-target-min);
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .input:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-offset));
+  }
+}

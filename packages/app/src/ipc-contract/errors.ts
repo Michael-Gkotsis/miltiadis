@@ -2,7 +2,8 @@
  * The plain-data error and reply that cross IPC (M0 plan 7.4; STD-ERR-01).
  *
  * @remarks
- * Owns: `IpcError`, the reply of a channel as a `Result`, and the schema that parses a reply.
+ * Owns: `IpcError` and its codes (`PackErrorCode` among them), the reply of a channel as a `Result`,
+ * and the schema that parses a reply.
  * Does not own: the error classes of `@miltiadis/domain`, which never cross a process boundary.
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  *
@@ -19,6 +20,12 @@ const IPC_ERROR_CODES = [
   'ipc.bad-sender',
   'ipc.handler-failed',
   'user.cancelled',
+  'pack.missing',
+  'pack.invalid',
+  'pack.newer-schema',
+  'pack.file-missing',
+  'pack.size-mismatch',
+  'pack.not-pmtiles',
 ] as const;
 
 /** A failed call. */
@@ -26,6 +33,9 @@ export interface IpcError {
   readonly code: (typeof IPC_ERROR_CODES)[number];
   readonly message: string;
 }
+
+/** Why `packs:open` refused a pack (M1 plan 7.4). */
+export type PackErrorCode = Extract<IpcError['code'], `pack.${string}`>;
 
 /** What channel `C` answers. */
 export type IpcReply<C extends AnyChannel> = Result<ResponseOf<C>, IpcError>;

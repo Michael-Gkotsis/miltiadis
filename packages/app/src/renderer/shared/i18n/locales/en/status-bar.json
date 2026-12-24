@@ -1,0 +1,63 @@
+{
+  "goTo": {
+    "label": "Go to a position",
+    "open": "Go to a position. Shown:",
+    "field": "Position",
+    "example": "34S GH 12345 67890",
+    "exampleTm87": "E 475846 N 4202400",
+    "readsMgrs": "Grid references are read as {system} MGRS. Latitude and longitude are read as WGS 84, as phones and GPS units give them.",
+    "readsTm87": "Easting and northing are read as Greek Grid TM87. Latitude and longitude are read as WGS 84, as phones and GPS units give them.",
+    "go": "Go",
+    "error": {
+      "syntax": "Not a position. Type an MGRS reference, or latitude and longitude.",
+      "syntaxTm87": "Not a position. Type TM87 easting and northing, or latitude and longitude.",
+      "range": "No position has these numbers.",
+      "zone": "The zone is missing or does not exist. Put it first, such as 34S.",
+      "otherSystem": "{system} is chosen, and this position belongs to another system. To read it, press “{system}” in the status bar and choose its system.",
+      "degreesDatum": "Latitude and longitude are read as WGS 84 only. Leave the other name out, or type a grid reference.",
+      "mgrsSyntax": "Not an MGRS reference, such as 34S GH 12345 67890.",
+      "mgrsZone": "No such MGRS zone. Zones go from 1 to 60.",
+      "mgrsBand": "The band letter does not fit the zone and the square.",
+      "mgrsSquare": "No such 100 km square in this zone.",
+      "mgrsDigits": "Easting and northing need the same number of digits, at most 5 each.",
+      "mgrsPolar": "Polar references are not supported."
+    }
+  },
+  "centre": "Centre",
+  "outsideArea": "Outside the {system} area",
+  "noReference": "No MGRS reference here",
+  "elevation": "Elev —",
+  "slope": "Slope —",
+  "scale": "Scale 1:{denominator}",
+  "bearings": {
+    "button": "Bearings: {reference}",
+    "label": "Bearings count from",
+    "grid": "Grid north",
+    "true": "True north",
+    "magnetic": "Magnetic north",
+    "namedGrid": "{system} grid north"
+  },
+  "reference": {
+    "grid": "grid",
+    "true": "true",
+    "magnetic": "magnetic",
+    "namedGrid": "{system} grid"
+  },
+  "offline": "Offline · no network",
+  "fictional": "Fictional terrain",
+  "systems": {
+    "label": "Coordinate reference system",
+    "wgs84": {
+      "name": "WGS 84 MGRS",
+      "use": "What GPS units and phones give."
+    },
+    "ed50": {
+      "name": "ED50 MGRS",
+      "use": "For older Greek military sheets printed in ED50. About 190\u00a0m from WGS\u00a084 in Greece; accurate to about {accuracy}\u00a0m."
+    },
+    "tm87": {
+      "name": "Greek Grid TM87 (ΕΓΣΑ87)",
+      "use": "Easting and northing of Greek survey and engineering maps. Greece only; accurate to about {accuracy}\u00a0m."
+    }
+  }
+}

@@ -1,0 +1,127 @@
+/**
+ * The terrain pack channels and the catalogue event (M1 plan 7.4).
+ *
+ * @remarks
+ * Owns: the `packs:*` channels, the event `catalogue:changed` and the shapes of an item id, a mount
+ * id and a catalogue row.
+ * Does not own: the manifest's schema (`@miltiadis/domain`), opening a pack (`../main/packs/`), the
+ * catalogue (`../main/storage/`) or the codes a refused pack gives (`errors.ts`).
+ * Runs in: Electron main and renderer. No DOM, no Node imports.
+ *
+ * SECURITY: the renderer names a pack by the id that main issued, never by a path, and a mount by
+ * 16 hexadecimal digits. No request and no response has a field for a path of the file system:
+ * `packs:openFolder` shows main's own dialog, and the only path in a row is the name of an archive
+ * inside its pack.
+ */
+import { PackManifestV1, Sha256Hex } from '@miltiadis/domain';
+import * as z from 'zod/mini';
+import { defineChannel } from './define-channel.ts';
+import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
+
+const Int = z.number().check(z.int());
+const Count = z.number().check(z.int(), z.gte(0));
+
+/** A catalogue item as main names it: a positive whole number that says nothing else. */
+const ItemId = z.number().check(z.int(), z.positive());
+
+/** A catalogue item id. */
+export type ItemId = z.infer<typeof ItemId>;
+
+/** The segment of a pack's address: the first 16 hexadecimal digits of its content hash. */
+const MountId = z.string().check(z.regex(/^[0-9a-f]{16}$/));
+
+const Extent = z.strictObject({ minLonE7: Int, minLatE7: Int, maxLonE7: Int, maxLatE7: Int });
+
+/** A row of the pack list, `PackSummary` of the `PackCatalogue` port. */
+const Summary = z.strictObject({
+  item: ItemId,
+  uid: z.nullable(z.string()),
+  name: z.string(),
+  contentHash: z.nullable(Sha256Hex),
+  utmZone: z.nullable(Int),
+  finestCellMm: z.nullable(Int),
+  verticalDatum: z.nullable(z.string()),
+  licence: z.nullable(z.string()),
+  bytes: Count,
+  extent: z.nullable(Extent),
+  status: z.enum(['ok', 'missing', 'invalid', 'newer_schema']),
+  modifiedAtMs: Int,
+});
+
+const Detail = z.strictObject({
+  ...Summary.shape,
+  layers: z.array(
+    z.strictObject({
+      key: z.string(),
+      format: z.enum(['pmtiles', 'gridstore']),
+      cellMm: z.nullable(Int),
+      path: z.string().check(z.regex(/^[^/\\]*$/)),
+      bytes: Count,
+      contentHash: Sha256Hex,
+    }),
+  ),
+  sources: z.array(PackManifestV1.shape.sources.def.element),
+});
+
+/** Where a page of the list ended. */
+const Cursor = z.strictObject({
+  key: z.union([z.string().check(z.maxLength(1000)), Int]),
+  item: ItemId,
+});
+
+const Rows = z.array(Summary).check(z.maxLength(200));
+
+/** `packs:list`. The sort is one of two fixed clauses in main. */
+export const packsList = defineChannel({
+  name: CHANNEL_NAMES.packsList,
+  request: z.strictObject({
+    sort: z.enum(['recent', 'name']),
+    after: z.optional(Cursor),
+    limit: z.number().check(z.int(), z.gte(1), z.lte(200)),
+  }),
+  response: z.strictObject({ rows: Rows, next: z.nullable(Cursor) }),
+});
+
+/** `packs:get`. An id the catalogue does not hold is `pack.missing`. */
+export const packsGet = defineChannel({
+  name: CHANNEL_NAMES.packsGet,
+  request: z.strictObject({ item: ItemId }),
+  response: Detail,
+});
+
+/** `packs:recent`: the packs that were opened, the latest first. */
+export const packsRecent = defineChannel({
+  name: CHANNEL_NAMES.packsRecent,
+  request: z.strictObject({ limit: z.number().check(z.int(), z.gte(1), z.lte(20)) }),
+  response: z.strictObject({ rows: z.array(Summary).check(z.maxLength(20)) }),
+});
+
+/** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
+export const packsOpen = defineChannel({
+  name: CHANNEL_NAMES.packsOpen,
+  request: z.strictObject({ item: ItemId }),
+  response: z.strictObject({ mountId: MountId, manifest: PackManifestV1 }),
+});
+
+/**
+ * `packs:openFolder`: main asks for a pack folder, opens it and adds it to the library.
+ * `user.cancelled` when the dialog is closed.
+ */
+export const packsOpenFolder = defineChannel({
+  name: CHANNEL_NAMES.packsOpenFolder,
+  request: z.strictObject({}),
+  response: z.strictObject({ item: ItemId, mountId: MountId, manifest: PackManifestV1 }),
+});
+
+/** `packs:close`. A mount that is not open is not an error. */
+export const packsClose = defineChannel({
+  name: CHANNEL_NAMES.packsClose,
+  request: z.strictObject({ mountId: MountId }),
+  response: z.strictObject({}),
+});
+
+/** The event main sends to the window after the catalogue changed: which kinds of item. */
+export const catalogueChanged = Object.freeze({
+  name: EVENT_NAMES.catalogueChanged,
+  payload: z.strictObject({ kinds: z.array(z.enum(['terrain_pack'])) }),
+});

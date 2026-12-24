@@ -1,0 +1,152 @@
+/**
+ * `pnpm tools pack build | verify | info | synth-inputs`: the command line of the terrain pack builder
+ * (M1 plan 7.x).
+ *
+ * @remarks
+ * Owns: the arguments, which GDAL a build starts, the work folder and the exit status.
+ * Does not own: what a command does (`pipeline.ts`, `verify.ts`, `synth-inputs.ts`).
+ * Runs in: Node 24 and 26 only.
+ *
+ * Exit status: 0 done; 1 a step or a check failed; 2 the arguments or the build configuration are wrong.
+ *
+ * The GDAL of a build is the one of `--gdal-bin`, else of `MILTIADIS_GDAL_BIN`, else the programs on
+ * `PATH`. A relative path is taken from the folder the command was typed in.
+ */
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { parsePackBuildConfig } from './config.ts';
+import { datacard } from './datacard.ts';
+import { createProcessRunner } from './gdal/process-runner.ts';
+import { buildPack } from './pipeline.ts';
+import { synthInputs } from './synth-inputs.ts';
+import { readManifestOf, verifyPack } from './verify.ts';
+
+const USAGE = [
+  'usage: pnpm tools pack build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>]',
+  '       pnpm tools pack verify <pack>',
+  '       pnpm tools pack info <pack>',
+  '       pnpm tools pack synth-inputs --seed <n> --out <dir>',
+];
+
+/** Lines to print and the exit status. */
+export interface CommandResult {
+  readonly output: readonly string[];
+  readonly status: number;
+}
+
+const usage = (why: string): CommandResult => ({ output: [why, ...USAGE], status: 2 });
+
+/** A path as the person typed it: `pnpm` starts the command at the root of the repository. */
+const typed = (path: string): string => resolve(process.env['INIT_CWD'] ?? process.cwd(), path);
+
+async function build(args: readonly string[]): Promise<CommandResult> {
+  const { values } = parseArgs({
+    args: [...args],
+    options: {
+      config: { type: 'string' },
+      out: { type: 'string' },
+      work: { type: 'string' },
+      'keep-work': { type: 'boolean' },
+      'gdal-bin': { type: 'string' },
+    },
+  });
+  if (values.config === undefined || values.out === undefined) {
+    return usage('pack build: --config and --out are required');
+  }
+  const file = typed(values.config);
+  if (!existsSync(file)) return usage(`pack build: no such file: ${values.config}`);
+  const config = parsePackBuildConfig(readFileSync(file, 'utf8'), dirname(file));
+  if (!config.ok) {
+    return { output: [`pack build: ${config.error.code}: ${config.error.message}`], status: 2 };
+  }
+  const named = values['gdal-bin'] ?? process.env['MILTIADIS_GDAL_BIN'];
+  const binDir = named === undefined ? {} : { binDir: typed(named) };
+  const runner = createProcessRunner({
+    ...binDir,
+    env: process.env,
+    sourceDateEpoch: Date.parse(`${config.value.builtOn}T00:00:00Z`) / 1000,
+  });
+  const workDir =
+    values.work === undefined ? mkdtempSync(join(tmpdir(), 'pack-work-')) : typed(values.work);
+  try {
+    const built = await buildPack(config.value, {
+      runner,
+      workDir,
+      outDir: typed(values.out),
+      onStep: (name) => {
+        console.log(`pack build: ${name}`);
+      },
+    });
+    if (!built.ok) {
+      return { output: [`pack build: ${built.error.code}: ${built.error.message}`], status: 1 };
+    }
+    const { manifest, warnings } = built.value;
+    return {
+      output: [
+        ...warnings.map((warning) => `pack build: warning: ${warning}`),
+        `pack build: ok, ${typed(values.out)}, content hash ${manifest.contentHash}`,
+      ],
+      status: 0,
+    };
+  } finally {
+    if (values['keep-work'] === true) console.log(`pack build: work files in ${workDir}`);
+    // A folder that the person named is theirs: only the temporary one is removed.
+    else if (values.work === undefined) rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
+async function verify(args: readonly string[]): Promise<CommandResult> {
+  const [folder, ...rest] = args;
+  if (folder === undefined || rest.length > 0) return usage('pack verify: name one pack folder');
+  const { problems, warnings, manifest } = await verifyPack(typed(folder));
+  const lines = warnings.map((warning) => `pack verify: warning: ${warning}`);
+  if (problems.length > 0) {
+    return {
+      output: [...lines, ...problems.map((problem) => `pack verify: FAILED: ${problem}`)],
+      status: 1,
+    };
+  }
+  const hash = manifest?.contentHash ?? '';
+  return { output: [...lines, `pack verify: ok, content hash ${hash}`], status: 0 };
+}
+
+function info(args: readonly string[]): CommandResult {
+  const [folder, ...rest] = args;
+  if (folder === undefined || rest.length > 0) return usage('pack info: name one pack folder');
+  const manifest = readManifestOf(typed(folder));
+  if (typeof manifest === 'string') {
+    return { output: [`pack info: FAILED: ${manifest}`], status: 1 };
+  }
+  return { output: [datacard(manifest)], status: 0 };
+}
+
+function synth(args: readonly string[]): CommandResult {
+  const { values } = parseArgs({
+    args: [...args],
+    options: { seed: { type: 'string' }, out: { type: 'string' } },
+  });
+  const seed = Number(values.seed);
+  if (values.seed === undefined || !Number.isInteger(seed) || values.out === undefined) {
+    return usage('pack synth-inputs: --seed <whole number> and --out are required');
+  }
+  const config = synthInputs(seed, typed(values.out));
+  return { output: [`pack synth-inputs: ok, configuration ${config}`], status: 0 };
+}
+
+/** Runs `pnpm tools pack <command> ...`. */
+export async function runPack(args: readonly string[]): Promise<CommandResult> {
+  const [command, ...rest] = args;
+  try {
+    if (command === 'build') return await build(rest);
+    if (command === 'verify') return await verify(rest);
+    if (command === 'info') return info(rest);
+    if (command === 'synth-inputs') return synth(rest);
+  } catch (error) {
+    // `parseArgs` refuses an option it does not know.
+    if (error instanceof TypeError && 'code' in error) return usage(`pack: ${error.message}`);
+    throw error;
+  }
+  return usage(command === undefined ? 'pack: name a command' : `pack: no command ${command}`);
+}

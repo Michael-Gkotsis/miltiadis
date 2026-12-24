@@ -24,7 +24,8 @@ export function measureTargets(into = new Map<Element, string | null>()): {
   under: string[];
 } {
   const interactive =
-    'button, a[href], input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
+    'button, a[href], input, select, textarea, [role="button"], [role="menuitem"], ' +
+    '[tabindex]:not([tabindex="-1"])';
   // True inside React Aria's `VisuallyHidden`: nothing there is a target for a pointer.
   const isScreenReaderOnly = (element: Element): boolean => {
     for (let node: Element | null = element; node !== null; node = node.parentElement) {

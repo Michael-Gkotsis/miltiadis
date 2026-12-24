@@ -33,6 +33,20 @@
     width: var(--size-dialog-wide);
   }
 
+  /* As high as the window lets it be, whatever a search leaves, so that nothing jumps. */
+  .large {
+    width: var(--size-dialog-large);
+    height: 100%;
+    max-height: var(--size-dialog-large);
+  }
+
+  .large .body {
+    flex: 1;
+    /* What takes the focus comes to rest below a search field that stays in sight. */
+    scroll-padding-top: calc(2 * var(--size-target-min));
+    scrollbar-gutter: stable;
+  }
+
   .dialog {
     display: flex;
     flex-direction: column;

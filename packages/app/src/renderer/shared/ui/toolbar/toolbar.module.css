@@ -1,0 +1,15 @@
+/* The design system's `ToolRail` and `MapControls`: a `FloatingPanel` of icon buttons. */
+@layer components {
+  .toolbar {
+    display: inline-flex;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+  }
+
+  .toolbar[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+}

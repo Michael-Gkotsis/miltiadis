@@ -3,6 +3,7 @@ import { IntlMessageFormat } from 'intl-messageformat';
 import { expect, test, vi } from 'vitest';
 import { createI18n } from './create-i18n.ts';
 import { followLocale } from './follow-locale.ts';
+import { EL } from './resources-el.ts';
 import { EN } from './resources.ts';
 
 /** The test-only Greek messages (M0 plan 3.11, 10.2), by path; no bundle of the application holds them. */
@@ -20,7 +21,7 @@ const texts = (tree: unknown): string[] =>
 // slow: this test comes first, so it pays for loading the message plugin and parses every message.
 test('every message of every locale file is valid ICU', { tags: ['format', 'slow'] }, () => {
   // The plugin shows the raw source of a message it cannot parse: a planner would read the syntax.
-  const files = [...Object.values(EN), ...Object.values(GREEK)];
+  const files = [...Object.values(EN), ...Object.values(EL), ...Object.values(GREEK)];
   for (const message of files.flatMap(texts)) {
     expect.soft(() => new IntlMessageFormat(message, 'en'), message).not.toThrow();
   }
@@ -60,5 +61,21 @@ test(
     });
     expect(i18n.t('diagnostics-panel:probe.workers', { count: 2 })).toBe('2 worker threads');
     stop();
+  },
+);
+
+test(
+  'a Greek message file holds the keys of the English one, no more',
+  { tags: ['format'] },
+  () => {
+    // A key that the Greek file misses shows English in a Greek dialog, and nothing else says so.
+    const keys = (tree: unknown, at: string): string[] =>
+      typeof tree === 'string'
+        ? [at]
+        : Object.entries(tree as object).flatMap(([key, child]) => keys(child, `${at}.${key}`));
+    for (const [namespace, messages] of Object.entries(EL)) {
+      const english = EN[namespace as keyof typeof EL];
+      expect.soft(keys(messages, namespace), namespace).toEqual(keys(english, namespace));
+    }
   },
 );

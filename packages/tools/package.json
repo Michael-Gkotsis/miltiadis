@@ -24,6 +24,8 @@
     "eslint": "catalog:",
     "eslint-plugin-jsdoc": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
+    "pmtiles": "catalog:",
+    "proj4": "catalog:",
     "tinybench": "catalog:",
     "typescript-eslint": "catalog:"
   },
@@ -31,6 +33,7 @@
     "@miltiadis/domain": "workspace:*",
     "@miltiadis/terrain": "workspace:*",
     "@miltiadis/sim": "workspace:*",
-    "@miltiadis/symbology": "workspace:*"
+    "@miltiadis/symbology": "workspace:*",
+    "zod": "catalog:"
   }
 }

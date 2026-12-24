@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -17,7 +18,7 @@ import type { SqlDriver } from './driver.ts';
 import { schemaFingerprint, SCHEMA_FINGERPRINTS } from './fingerprint.ts';
 import { MIGRATIONS, runMigrations } from './migrate.ts';
 import { openNodeSqliteDriver } from './node-sqlite-driver.ts';
-import { closeCatalogue, openCatalogue, type OpenOptions } from './open.ts';
+import { backUpCatalogue, closeCatalogue, openCatalogue, type OpenOptions } from './open.ts';
 import { temporaryCatalogue } from './temp-folder.ts';
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -70,24 +71,30 @@ test(
       chmodSync(options.folder, 0o755);
       chmodSync(file, 0o644);
     }
-    const sql = readFileSync(new URL('./migrations/0001_foundation.sql', import.meta.url));
-    const digest = createHash('sha256').update(sql).digest('hex');
+    const digestOf = (name: string): string =>
+      createHash('sha256')
+        .update(readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url)))
+        .digest('hex');
+    const names = ['0001_foundation', '0002_terrain'];
+    const digests = Object.fromEntries(names.map((name) => [name, digestOf(name)]));
     const checksums = readFileSync(new URL('./migrations/checksums.json', import.meta.url), 'utf8');
-    expect(JSON.parse(checksums)).toEqual({ '0001_foundation': digest });
+    expect(JSON.parse(checksums)).toEqual(digests);
 
     const first = opened(options);
     const { driver } = first;
-    expect(first).toMatchObject({ state: 'created', version: 1 });
-    expect(first.events).toEqual([{ event: 'storage.migrated', from: 0, to: 1 }]);
+    expect(first).toMatchObject({ state: 'created', version: 2 });
+    expect(first.events).toEqual([{ event: 'storage.migrated', from: 0, to: 2 }]);
     expect(applicationId(driver)).toEqual(OURS);
-    expect(version(driver)).toEqual({ user_version: 1 });
+    expect(version(driver)).toEqual({ user_version: 2 });
     expect(driver.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(driver.prepare('PRAGMA quick_check').all()).toEqual([{ quick_check: 'ok' }]);
-    expect(schemaFingerprint(driver)).toBe(SCHEMA_FINGERPRINTS[1]);
+    expect(schemaFingerprint(driver)).toBe(SCHEMA_FINGERPRINTS[2]);
     const audit = driver.prepare<[], Record<string, unknown>>('SELECT * FROM schema_migration');
-    const [row] = audit.all();
-    expect(row).toMatchObject({ version: 1, name: '0001_foundation', applied_at_ms: 1_000 });
-    expect(Buffer.from(row?.['checksum'] as Uint8Array).toString('hex')).toBe(digest);
+    const rows = audit.all();
+    expect(rows).toMatchObject(names.map((name, i) => ({ version: i + 1, name })));
+    expect(
+      rows.map((row) => [row['name'], Buffer.from(row['checksum'] as Uint8Array).toString('hex')]),
+    ).toEqual(Object.entries(digests));
     const meta = () =>
       driver.prepare<[], { key: string; value: string }>('SELECT * FROM meta ORDER BY key').all();
     const before = meta();
@@ -106,7 +113,7 @@ test(
 
     const second = opened({ ...options, nowMs: 2_000, freshInstallId: 'another' });
     expect(second).toMatchObject({ state: 'existing', events: [] });
-    expect(second.driver.prepare('SELECT version FROM schema_migration').all()).toHaveLength(1);
+    expect(second.driver.prepare('SELECT version FROM schema_migration').all()).toHaveLength(2);
     const after = second.driver.prepare('SELECT * FROM meta ORDER BY key').all();
     expect(after).toEqual(before);
     closeCatalogue(second.driver);
@@ -165,7 +172,7 @@ test(
     expect(applicationId(old)).toEqual({ application_id: 42 });
     old.close();
 
-    second.driver.prepare('PRAGMA user_version = 2').run();
+    second.driver.prepare('PRAGMA user_version = 3').run();
     closeCatalogue(second.driver);
     const newer = readFileSync(file);
     expect(openCatalogue(options)).toEqual({ ok: false, code: 'storage.newer', events: [] });
@@ -194,7 +201,7 @@ test(
     ]);
     expect(setting(rebuilt.driver, 'ui.locale')).toBe('"el"');
     expect(setting(rebuilt.driver, 'window.bounds')).toBeUndefined();
-    expect(schemaFingerprint(rebuilt.driver)).toBe(SCHEMA_FINGERPRINTS[1]);
+    expect(schemaFingerprint(rebuilt.driver)).toBe(SCHEMA_FINGERPRINTS[2]);
     expect(existsSync(join(options.folder, 'catalogue.broken-1.db'))).toBe(true);
     closeCatalogue(rebuilt.driver);
 
@@ -214,5 +221,96 @@ test(
       'catalogue.db',
       'install-id',
     ]);
+  },
+);
+
+// slow: it writes three database files, and waits for the disk.
+test(
+  'a catalogue of the first release is copied, then migrated to the schema of a new one',
+  { tags: ['format', 'slow'] },
+  () => {
+    const options = setUp();
+    mkdirSync(options.folder, { recursive: true });
+    const fixture = new URL('./fixtures/catalogue.v1.db', import.meta.url);
+    copyFileSync(fixture, join(options.folder, 'catalogue.db'));
+
+    const migrated = opened(options);
+    expect(migrated).toMatchObject({ state: 'migrated', version: 2 });
+    expect(migrated.events).toEqual([{ event: 'storage.migrated', from: 1, to: 2 }]);
+    expect(schemaFingerprint(migrated.driver)).toBe(SCHEMA_FINGERPRINTS[2]);
+    expect(setting(migrated.driver, 'ui.locale')).toBe('"el"');
+    closeCatalogue(migrated.driver);
+
+    const before = openNodeSqliteDriver(join(options.folder, 'catalogue.before-v2.db'));
+    expect(version(before)).toEqual({ user_version: 1 });
+    expect(setting(before, 'ui.locale')).toBe('"el"');
+    before.close();
+  },
+);
+
+/** The rows that only the database has, as one list. */
+function localRows(driver: SqlDriver): string[] {
+  const rows = [
+    driver.prepare('SELECT abs_path AS it FROM library_root ORDER BY root_id').all(),
+    driver.prepare('SELECT locator AS it FROM recent_file ORDER BY locator').all(),
+    driver.prepare('SELECT uid AS it FROM pin ORDER BY uid').all(),
+    driver.prepare("SELECT value AS it FROM setting WHERE key = 'ui.locale'").all(),
+  ];
+  return rows.flat().map((row) => (row as { it: string }).it);
+}
+
+// slow: it writes a real database file four times, and waits for the disk.
+test(
+  'library folders, recent packs and pins outlive a damaged catalogue and a lost one',
+  { tags: ['format', 'slow'] },
+  () => {
+    const options = setUp();
+    const file = join(options.folder, 'catalogue.db');
+    const first = opened(options);
+    const addRoot = (driver: SqlDriver, path: string): void => {
+      driver
+        .prepare(
+          `INSERT INTO library_root (kind, abs_path, label, added_at_ms)
+           VALUES ('library', ?, 'maps', 1)`,
+        )
+        .run(path);
+    };
+    addRoot(first.driver, '/maps/one');
+    first.driver
+      .prepare(
+        `INSERT INTO recent_file (kind, locator, uid, title, opened_at_ms)
+         VALUES ('terrain_pack', '/maps/one/a.tpack', 'a', 'a', 1)`,
+      )
+      .run();
+    first.driver.prepare("INSERT INTO pin VALUES ('terrain_pack', 'a', 1)").run();
+    insertSetting(first.driver, 'ui.locale', '"el"');
+    backUpCatalogue(first.driver, options.folder);
+    // Added after the last backup: only the file itself has it.
+    addRoot(first.driver, '/maps/two');
+    first.driver.prepare('CREATE TRIGGER extra AFTER INSERT ON setting BEGIN SELECT 1; END').run();
+    closeCatalogue(first.driver);
+    const backedUp = ['/maps/one', '/maps/one/a.tpack', 'a', '"el"'];
+    const all = ['/maps/one', '/maps/two', '/maps/one/a.tpack', 'a', '"el"'];
+
+    /** Opens, reads and closes; returns the reasons of the rebuild and the rows. */
+    const reopen = () => {
+      const next = opened(options);
+      const found = {
+        reasons: next.events.flatMap((e) => ('reason' in e ? [e.reason] : [])),
+        rows: localRows(next.driver),
+      };
+      closeCatalogue(next.driver);
+      return found;
+    };
+    // A file that still reads gives its own rows.
+    expect(reopen()).toEqual({ reasons: ['fingerprint'], rows: all });
+    // One that does not: the backup gives what it had.
+    writeFileSync(file, randomBytes(4));
+    expect(reopen()).toEqual({ reasons: ['unreadable'], rows: backedUp });
+    // No file, or an empty one, beside a backup was lost.
+    rmSync(file);
+    expect(reopen()).toEqual({ reasons: ['missing'], rows: backedUp });
+    writeFileSync(file, '');
+    expect(reopen()).toEqual({ reasons: ['missing'], rows: backedUp });
   },
 );

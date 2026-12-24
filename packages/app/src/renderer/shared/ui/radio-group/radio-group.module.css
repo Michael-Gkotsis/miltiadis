@@ -1,0 +1,68 @@
+/* A choice of one, in rows of the minimum target size. */
+@layer components {
+  .group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .label {
+    padding-bottom: var(--space-4);
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--size-target-min);
+    min-width: var(--size-target-min);
+    color: var(--ink);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    cursor: pointer;
+  }
+
+  .row[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
+  .name {
+    display: block;
+  }
+
+  .description {
+    display: block;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  /* Rows with a second line stand a little apart. */
+  .row:has(.description) {
+    padding: var(--space-6) 0;
+  }
+
+  .dot {
+    flex-shrink: 0;
+    width: var(--space-14);
+    height: var(--space-14);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-pill);
+    background: var(--control);
+  }
+
+  /* The filled centre shows the state, not only the colour. */
+  .row[data-selected] .dot {
+    border: var(--space-4) solid var(--accent);
+    background: var(--on-accent);
+  }
+
+  /* The input React Aria focuses is hidden, so the ring is drawn on the dot. */
+  .row[data-focus-visible] .dot {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+}

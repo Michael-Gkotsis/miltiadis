@@ -1,0 +1,93 @@
+/**
+ * Step `basemap`: the layers of the vector input and the outline of the frame, as `basemap.pmtiles`
+ * (M1 plan 3.4, 4.9).
+ *
+ * @remarks
+ * Owns: one selection per configured layer into one GeoPackage, the clip to the pack and the boundary.
+ * Does not own: the SQL of a layer (the configuration, which maps source tags to `class`); the driver
+ * options (`pmtiles-archive.ts`).
+ * Runs in: Node 24 and 26 only.
+ *
+ * DETERMINISM: layers are written in the order of their names and each SQL has an ORDER BY
+ * (`../config.ts`).
+ */
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { type Result } from '@miltiadis/domain';
+import { BASEMAP_ZOOMS, BOUNDARY_LAYER, type PackBuildConfig } from '../config.ts';
+import type { GdalRunner } from '../gdal/runner.ts';
+import { utmEpsg } from './dem-utm.ts';
+import type { Frame, PackFraming } from './frame.ts';
+import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
+import type { PackError, Validated } from './validate.ts';
+
+/** The outline gets a vertex at least this often, so it bends with the grid. */
+const OUTLINE_STEP_M = 512;
+
+/** The frame as a closed line in its own zone. */
+function outline({ originEastingM: west, originNorthingM: south, widthM, heightM }: Frame) {
+  const east = west + widthM;
+  const north = south + heightM;
+  const coordinates = [
+    [west, south],
+    [east, south],
+    [east, north],
+    [west, north],
+    [west, south],
+  ];
+  const geometry = { type: 'LineString', coordinates };
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry }] };
+}
+
+/** Writes `basemap.pmtiles` into `outDir`. */
+export async function basemap(
+  config: PackBuildConfig,
+  validated: Validated,
+  framing: PackFraming,
+  runner: GdalRunner,
+  workDir: string,
+  outDir: string,
+): Promise<Result<VectorArchive, PackError>> {
+  const layered = join(workDir, 'basemap.gpkg');
+  const boundary = join(workDir, 'boundary.geojson');
+  rmSync(layered, { force: true });
+  writeFileSync(boundary, JSON.stringify(outline(framing.frame)));
+  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = framing.extentE7;
+  const box = [minLonE7, minLatE7, maxLonE7, maxLatE7].map((e7) => String(e7 / 1e7));
+  // `-spat` is in the input's own system (GDAL refuses `-spat_srs` with `-sql`), so it only saves
+  // reading for an input in longitude and latitude; `-clipdst` cuts every input to the pack.
+  const spat = validated.isVectorLonLat ? ['-spat', ...box] : [];
+
+  const layers = Object.entries(config.vector.layers).sort(([a], [b]) => (a < b ? -1 : 1));
+  const selections = layers.map(([name, { sql }]) =>
+    [config.vector.path, '-nln', name, '-dialect', 'SQLite', '-sql', sql].concat(
+      spat,
+      ['-t_srs', 'EPSG:4326', '-makevalid', '-clipdst', ...box],
+      // A clip leaves single and many-part shapes in one layer.
+      ['-nlt', 'PROMOTE_TO_MULTI'],
+    ),
+  );
+  selections.push(
+    [boundary, '-nln', BOUNDARY_LAYER, '-s_srs', utmEpsg(framing.frame)].concat(
+      '-segmentize',
+      String(OUTLINE_STEP_M),
+      '-t_srs',
+      'EPSG:4326',
+    ),
+  );
+  for (const [i, selection] of selections.entries()) {
+    const append = i === 0 ? [] : ['-update', '-append'];
+    const run = await runner.run('ogr2ogr', ['-f', 'GPKG', ...append, layered, ...selection]);
+    if (!run.ok) return run;
+  }
+
+  return writeArchive(runner, layered, {
+    path: join(outDir, 'basemap.pmtiles'),
+    name: 'basemap',
+    zooms: BASEMAP_ZOOMS,
+    layers: {
+      ...Object.fromEntries(layers.map(([name, layer]) => [name, layer.minZoom])),
+      [BOUNDARY_LAYER]: BASEMAP_ZOOMS.min,
+    },
+  });
+}

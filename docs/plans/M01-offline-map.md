@@ -4,6 +4,8 @@ Written 10 December 2026. This plan follows `tech-plans/00-shared-decisions.md` 
 
 Evidence labels: **[E]** an estimate to be replaced by a measurement in this milestone; **[U]** a fact nobody has verified on Electron 45 or GDAL 3.13, each covered by a task with a fallback (section 13); **[C]** a value computed for this plan on 10 December 2026 with three public reference libraries (PROJ through pyproj 3.8.0, GeographicLib 2.1, and the GEOTRANS-based `mgrs` 1.7.1). [C] values are checked again when the committed reference files are generated (task T05). The npm scope is written `@miltiadis/`, as in M0.
 
+**Split (23 December 2026, ADR-0044).** The owner moved part 1 of Addition A1 to a milestone of its own after M2 (`M15-map-sheet-import.md`). The subsections titled "Addition A1" below stay here as its design; section 12.1 says what M1 still builds.
+
 **Addition A1 (10 December 2026).** The owner added a requirement after this plan was written: import maps and overlays made in CorelDRAW and LibreOffice Draw, and their usual exports, with georeferencing for sheets that carry no coordinates. The research is `research/R6-corel-libreoffice-map-import.md` (cited `IMPT-…`) and the binding decisions are shared decisions section 3.10. The addition is written as subsections titled "Addition A1: maps from CorelDRAW, LibreOffice Draw and other drawings" under each heading; nothing above them changes except where a subsection says so. Part 1 (PDF, PNG, JPEG, TIFF and GeoTIFF with georeferencing) is M1 work; part 2 (SVG, `.cdr`, `.odg`, tile sets, scenario overlays) is M4 work and is described here only so that part 1 leaves room for it.
 
 ---
@@ -1108,13 +1110,13 @@ export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  expor
 | Region | Slice | Content at M1 |
 |---|---|---|
 | Left panel, 272 px | `widgets/layers-panel` with `features/toggle-layers` | "Base terrain": hillshade, contours, land cover, roads and tracks, water, buildings, labels, MGRS grid, each a 44-pixel row with a switch and a one-line detail ("5 m, index 25 m"). "Imagery" when the pack has it. "Overlays": measurements, range rings. "Terrain pack": name, attribution, vertical datum, an "Open…" button. The mock-up's "Analysis" and "Elevation source" sections arrive at M2 |
-| Tool rail | `widgets/map-canvas` hosting `features/measure` | Select (V), Distance (D), Bearing (B), Area (A), Range rings (R). The three later tools are not shown as disabled icons; they appear when they exist |
-| Map controls | `widgets/map-canvas` | Zoom in, zoom out, reset north, tilt (0, 45, 60 degrees in turn), scale bar |
-| Readout chip | `features/measure` | Beside the live segment, as the mock-up: "570 m · 088° grid" and "1564 mils"; the grid distance is added when it differs by 0.5 m or more. The height difference of the mock-up arrives at M2 |
-| Measurement list | `features/measure` in the left panel | Every committed measurement and ring as text, with a remove button: the non-map route to each map fact (STD-A11Y-01) |
+| Tool rail | `widgets/map-canvas` hosting `features/measure` | Select (V), Distance (D), Bearing (N), Area (A), Range rings (C), Text (T; the owner, 24 December 2026), each with a tooltip that says its use and key. The three later tools are not shown as disabled icons; they appear when they exist |
+| Map controls | `widgets/map-canvas` | Zoom in, zoom out, whole map (`F`; the owner, 24 December 2026), reset north, tilt (0, 45, 60 degrees in turn), scale bar; the list of every shortcut (question mark, `F1` or `?`; the owner, 24 December 2026) |
+| Readout chip | `features/measure` | In the bottom left corner of the map (the owner, 24 December 2026: beside the live segment, as the mock-up has it, it covered the ground being drawn on): "570 m · 088° grid" and "1564 mils"; the grid distance is added when it differs by 0.5 m or more. The height difference of the mock-up arrives at M2 |
+| Measurement list | `features/measure` in the left panel | Every committed drawing as text, with a remove button: the non-map route to each map fact (STD-A11Y-01). Since 24 December 2026, at the owner's request: the entry under the pointer is lit up on the map; a chosen one opens its label, colour and rings (a slider, label and colour each, up to 8), and its points can be dragged on the map; a distance lists its legs, each removed on its own; the wheel over a chosen ring resizes it. A distance is straight, curved or along the roads of the map (`U`, `H`; ADR-0058), and one leg can be bent (`K`); its points are kept, and the length and the bearings are those of the shape shown. Labels and texts have a size (10 to 48 pixels), bold, italic, a colour and an outline; a text can be turned |
 | Status bar | `widgets/status-bar` | MGRS under the pointer ("34T FL 48213 73562" style, digits by setting); elevation and slope as dashes until M2; scale as "1:12 500"; the bearing reference in use; "Offline · no network"; "Fictional terrain" when the manifest says so; the pack's source line |
 | Open pack | `features/open-pack`, `entities/terrain-pack` | A dialog: recent packs, then all catalogued packs as cards (name, extent, finest cell, datum, licence, size, status), "Add library folder…", "Open folder…", and a list of files the indexer could not read. Shown at start when no pack is open |
-| Long-press menu | `shared/ui/context-menu`, composed in `widgets/map-canvas` | "Copy MGRS", "Measure from here", "Range rings here", "Centre here" |
+| Long-press menu | `shared/ui/context-menu`, composed in `widgets/map-canvas` | The actions on a drawing or the last measurement while they apply (the owner, 24 December 2026), then "Copy MGRS", "Measure from here", "Range rings here", "Centre here" |
 | Go to | `widgets/status-bar` | Activating the MGRS readout opens a field; a valid reference moves the map there (keyboard route to a position) |
 
 **State** (STD-REACT-03, -04). Zustand vanilla stores, one per slice: `packStore` (`none`, `opening`, `open`, `failed`; mount id; frozen manifest), `layerStore` (group visibility, persisted as `map.layers.visible`), `measureStore` (tool, committed measurements and rings, bearing reference, angle unit). Camera, pointer position, the rubber band and the readout text are tier 2: refs and direct writes from the frame bus (PERF-UI-01). The manifest is loaded once per open and passed by reference.
@@ -1123,14 +1125,17 @@ export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  expor
 
 | Action | Mouse | Touch | Keyboard |
 |---|---|---|---|
-| Pan | Drag | One-finger drag | Arrows |
+| Pan | Drag; also while drawing: drag with the middle button (the owner, 24 December 2026) | One-finger drag; while drawing, two fingers | Arrows |
 | Zoom | Wheel, double click, buttons | Pinch, double tap, buttons | `+`, `-` |
 | Rotate | Right-button drag, compass button to reset | Two-finger twist | `Shift` + left or right arrow |
-| Tilt | `Ctrl` + drag, tilt button | Two-finger vertical drag, tilt button | `Shift` + up or down arrow |
-| Measure two points | Press, drag, release; or click, click | Drag; or tap, tap | Tool key, then `Enter` to drop a point at the centre cross-hair |
-| Measure a path or an area | Click each point; double click or "Done" ends | Tap each point; double tap or "Done" ends | `Enter` per point; `Shift+Enter` ends; `Backspace` removes the last point |
+| Tilt | `Ctrl` + drag (not while a drawing tool is chosen), right-button drag, tilt button | Two-finger vertical drag, tilt button | `Shift` + up or down arrow |
+| Measure two points | Press, drag, release; or click, click, then `Enter`, a double click or "Done" (the owner, 24 December 2026: every click adds a leg) | Drag; or tap, tap, "Done" | Tool key, then `Enter` to drop a point at the centre cross-hair, and again at the same place to end |
+| Measure a path or an area | Click each point; double click or "Done" ends | Tap each point; double tap or "Done" ends | `Enter` per point; `Enter` again at the same place or `Shift+Enter` ends (`Enter` alone where the pointer draws); `Backspace` or `Ctrl+Z` removes the last point; `E` goes on with a finished distance; `Delete` removes it |
+| Fixed angles, 15 degrees apart from the north in use (the owner, 24 December 2026) | `Ctrl` held | "Fixed angles" on the readout chip | "Fixed angles" on the readout chip |
+| No joining of points (the owner, 24 December 2026) | `Alt` held | "No joining" on the readout chip | "No joining" on the readout chip |
+| Bend a leg | `K` or "Bend a leg", then drag the leg | "Bend a leg", then drag the leg | "Curved" is the shape without a drag |
 | Range rings | Click the centre | Tap the centre | `Enter` at the cross-hair |
-| Context menu | Right click | Long press, 500 ms | Context-menu key or `Shift+F10` |
+| Context menu, with finish, undo, cancel, add leg and remove first while they apply | Right click | Long press, 500 ms | Context-menu key or `Shift+F10` |
 | Cancel | `Esc` | "Cancel" chip beside the readout | `Esc` |
 
 Every drag has a tap alternative and every multi-finger gesture a single-pointer one (STD-A11Y-03). In a drawing tool a one-pointer drag draws and two fingers still pan and zoom. Nothing appears on hover only; hover styles sit inside `@media (hover: hover)`. Every control is at least 44 by 44 CSS pixels through `--size-target-min`; draggable end points of a live measurement have a 44-pixel hit area around a smaller mark.
@@ -1423,7 +1428,7 @@ Each flow runs in both Playwright projects against the end-to-end flavour with t
 | Range rings | A tap places rings at the configured radii; a point on the 600 m ring measures 600 m within 1 m |
 | Navigate | Drag pans; wheel and pinch zoom; right-drag and two-finger twist rotate; the compass resets north; the tilt button and a two-finger vertical drag pitch |
 | Long press | 500 ms opens the menu; a moving finger does not; every item is at least 44 by 44 pixels (measured) |
-| Keyboard only | Tool key, arrows, `Enter` twice commits a distance; the measurement appears in the list |
+| Keyboard only | Tool key, arrows, `Enter` for each point and once more at the last commits a distance; the measurement appears in the list |
 | Zone edge | With the fixture frame forced to zone 34, a point east of 24 E reads a `35` reference |
 | Bad pack | A pack with a missing archive shows the translated error and leaves the previous pack open |
 
@@ -1549,25 +1554,13 @@ Internal checkpoints, not owner stops: after T11 (the builder produces a pack th
 
 ### 12.1 Addition A1: maps from CorelDRAW, LibreOffice Draw and other drawings
 
-Track D. Effort per task in developer-days [E]; the sum is the addition's cost.
+Track D became a milestone of its own on 23 December 2026 (owner's card; ADR-0044): `M15-map-sheet-import.md`, built between M2 and M3. Its tasks T27, T29 and T31 to T38 are that plan's tasks. What M1 keeps is the groundwork that M1 itself uses or that would otherwise be written twice, and the coordinate reference setting the owner added the same day (T39).
 
-| # | Task | Needs | Days |
-|---|---|---|---|
-| T27 | Spike A1-S1: pdf.js 6.5 in a sandboxed hidden window under the policy of section 11.1; windowed rendering of a dense A0 page; `willReadFrequently` and canvas limits on both systems; `createImageBitmap` resize on a 140-megapixel JPEG. Decides window against worker and fixes the memory figures | T12 | 3 |
-| T28 | Ellipsoid parameter for the transverse Mercator; `geo/datum.ts`; `geo/crs.ts`; coordinate text parsing; reference values from PROJ committed | T02, T03, T05 | 4 |
-| T29 | `georef/`: four models, normalisation, QR, inverse, residuals, leave-one-out; world files, QGIS `.points`, GDAL commands; `MapSheetV1` and the format pages | T28 | 5 |
-| T30 | Move the PMTiles header and directory code to `domain/pmtiles`; `DeflatePort`; sheet content hash | T09 | 2 |
-| T31 | `terrain/sheet`: block planner, lattice, sampler, pyramid; Node and worker parity | T29, T30 | 4 |
-| T32 | Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests | T12, T15, T30 | 5 |
-| T33 | Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports | T27, T32 | 5 |
-| T34 | Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress | T31, T33 | 4 |
-| T35 | Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview | T18, T29, T33, mock-up (question A1-6) | 8 |
-| T36 | Import wizard; "Map sheets" section, display, opacity, order, basemap role, settings | T14, T34, T35 | 4 |
-| T37 | `pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters | T29, T31 | 3 |
-| T38 | Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs | T34 to T37 | 5 |
-| | **Total** | | **52** (45 to 52 with overlap of T28 to T31 with track A) |
-
-Checkpoint D1 (not an owner stop): after T34, the fixture PDF becomes a sheet that verifies, from the command line and from the app. The owner's review of A1 is part of the M1 review, with steps 10 to 12 of the demo.
+| # | Task | Needs |
+|---|---|---|
+| T28 | Ellipsoid parameter for the transverse Mercator; `geo/datum.ts`; `geo/crs.ts`; coordinate text parsing; reference values from PROJ committed | T02, T03, T05 |
+| T30 | PMTiles header, directory and Hilbert id code in `domain/pmtiles`, used by the writer in `tools`; `DeflatePort` | T09 |
+| T39 | Coordinate reference setting: WGS 84 MGRS (default), ED50 MGRS, or Greek Grid TM87 easting and northing, for the pointer readout, go-to, copy and the grid lines; the name of the system stands beside every reference | T18, T19, T28 |
 
 ---
 
@@ -1652,12 +1645,9 @@ The build plan's exit is "reference sets pass; offline test passes with a real p
 9. Decision records, format pages, README and `AGENTS.md` changes, the sample pack's data card and `docs/demos/M1-demo.md` are merged; every [U] item of section 13.2 has an answer in the milestone report.
 10. The owner has seen the demo and answered, or deferred, the questions of section 13.3.
 
-**Addition A1: maps from CorelDRAW, LibreOffice Draw and other drawings.**
+**Added on 23 December 2026 (ADR-0044).**
 
-11. The A1 unit, property, golden, parity and security tests of section 10.7 pass on Windows and Linux; the PNG fixture sheet has the same content hash from the app and from `pnpm tools sheet import` on both systems; the PDF result across machines is in the report.
-12. The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.
-13. On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.
-14. The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.
+11. The readout, go-to, copy and grid lines work in WGS 84 MGRS, ED50 MGRS and Greek Grid TM87; positions agree with the committed PROJ values within 1 mm, and every reference on screen and on the clipboard names its system.
 
 **Demo script** (`docs/demos/M1-demo.md`).
 
@@ -1670,6 +1660,4 @@ The build plan's exit is "reference sets pass; offline test passes with a real p
 7. Measure the baseline between the two landmarks the script names, by drag and then by two taps; compare the distance with the script's value. Switch the bearing between grid, true and magnetic and read three labelled numbers.
 8. Measure an area, place range rings, and copy an MGRS reference from the long-press menu.
 9. On the reference machine run `pnpm bench m1` and read the gate table and the R-1000 report for both symbol paths.
-10. (A1) Still offline, choose "Import map sheet…" and pick an overlay exported as PDF from CorelDRAW or LibreOffice Draw (the owner's sample if available, else the fixture). Switch off a PDF layer, answer the grid question, place five control points (two by mouse on printed grid crossings with typed MGRS, three by touch with the loupe and taps on the map), read the residual table and the RMSE, and build while panning the map.
-11. (A1) Set the sheet's opacity to 50 %, move it above another sheet, then switch "Use as basemap" and see the vector basemap give way. Choose "Edit georeference", disable the worst point, rebuild, and export the control points for QGIS.
-12. (A1) Pick a `.cdr` file and read the message that points to the export guide; open the guide in English.
+10. Switch the coordinate reference to ED50, then to Greek Grid TM87, and compare the readout on the landmark with the values printed in the script.

@@ -1,0 +1,65 @@
+# shared/map-adapter
+
+The one door to MapLibre and `pmtiles` (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the
+style of the mounted terrain pack and the `pmtiles://` protocol, which reads ranges of the pack's
+archives from `app://bundle/~pack/`. The application makes no network request: the style names no
+glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
+
+## Public interface
+`createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
+`onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
+between `holdMotion` and its release, where a scripted camera or animation never pauses and every
+interval counts), `frameCount`, `repaint`,
+`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of the shown pack that fails,
+once for each opening; not an aborted read, nor one of a pack that was replaced), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
+`jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
+`pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
+call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
+pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,
+`createGeoJsonOverlay(id, group, layers)` (`style/overlay.ts`) draws data that every later style has
+again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
+so that MapLibre stays a chunk of its own.
+
+On the canvas: drag, a drag of the middle button (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
+two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
+down and `Shift` with an up or down arrow tilt, to 60 degrees.
+
+## Layer groups
+A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
+order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
+
+| Group | Layers | Archive |
+|---|---|---|
+| `imagery` | the picture, when the pack has one | `imagery` |
+| `landcover` | land cover by `class` | `basemap` |
+| `water` | water areas, streams, intermittent streams | `basemap` |
+| `hillshade` | hillshade, sun from 315° | `elevation` |
+| `contours` | `contour_5`, `contour_25`, `contour_100` and the heights of the last two | `contours` |
+| `roads` | tracks and paths, casing, bridges, carriageway | `basemap` |
+| `buildings` | buildings | `basemap` |
+| `labels` | road names and places, `name_el` in Greek | `basemap` |
+| `mgrs-grid` | the grid lines and their values (`widgets/map-canvas`) | GeoJSON |
+| `measure`, `range-rings` | the overlays of `features/measure` | GeoJSON |
+
+`background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
+under the labels: the elevation is 0 m outside the frame, and the cover hides the slope that
+hillshade would draw along its edge.
+
+## Adding an overlay
+`createGeoJsonOverlay` makes one: a GeoJSON source and layers of one group, which lie at the place
+that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
+`setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
+`setStyle` drops what was only added to the map. Text is drawn in the one font of the map. Colours and type sizes come from the design tokens.
+
+## Point paths
+`addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:
+one source and symbol layer, one `updateData` diff at a time) or `instanced` (path B: one custom
+layer, one instanced draw call), behind one `PointPath` (`points/point-path.ts`); the choice between
+them is made at M3 (M1 plan 4.12, PA-7; figures in `docs/performance/r1000-M1.md`). Both take the same
+ticks: the buffer of [point-instance-buffer.md](../../../../../../docs/formats/point-instance-buffer.md),
+which `instanceWriter(frame, rect)` writes from grid millimetres of a pack's frame. Both keep their
+points through `setStyle` and a lost WebGL context (`points/point-paths.ts`).
+
+## Must not import
+`entities`, `features`, `widgets`, `pages`, `app`, React.

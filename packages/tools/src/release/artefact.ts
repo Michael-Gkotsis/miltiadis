@@ -2,10 +2,11 @@
  * A packaged artefact as the release checks see it: a folder with its executable and resources.
  *
  * @remarks
- * Owns: telling an unpacked folder from an AppImage, unpacking an AppImage into a temporary folder,
- * and finding the executable.
+ * Owns: telling an unpacked folder from an AppImage and a Debian package, unpacking those two into a
+ * temporary folder, and finding the executable.
  * Does not own: what is checked (`check-fuses.ts`, `smoke.ts`).
- * Runs in: Node 24 and 26 only. An AppImage is unpacked by running its own runtime, on Linux.
+ * Runs in: Node 24 and 26 only. On Linux an AppImage is unpacked by running its own runtime, and a
+ * Debian package by `dpkg-deb`; neither is installed.
  *
  * Only the two executable names of the application are accepted (`miltiadis`, `Miltiadis.exe`), so a
  * packaged spike build is not an artefact. An NSIS installer is not unpacked: check the
@@ -15,10 +16,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { DEB_APP_DIR } from './deb.ts';
 
 /** An opened artefact. */
 export interface Artefact {
-  /** The application folder: the unpacked folder, or the unpacked AppImage. */
+  /** The application folder: the unpacked folder, or the one inside the AppImage or package. */
   readonly folder: string;
   readonly executable: string;
   readonly system: 'linux' | 'win32';
@@ -46,14 +48,18 @@ export function openArtefact(path: string): Artefact {
   if (statSync(file).isDirectory()) {
     return { folder: file, ...executableIn(file), close: () => undefined };
   }
-  if (!file.endsWith('.AppImage')) {
-    throw new Error(`release: ${file} is neither a folder nor an AppImage`);
+  const isDeb = file.endsWith('.deb');
+  if (!isDeb && !file.endsWith('.AppImage')) {
+    throw new Error(`release: ${file} is neither a folder, an AppImage nor a Debian package`);
   }
-  const temporary = mkdtempSync(join(tmpdir(), 'miltiadis-appimage-'));
+  const temporary = mkdtempSync(join(tmpdir(), 'miltiadis-artefact-'));
   const close = (): void => {
     rmSync(temporary, { recursive: true, force: true });
   };
-  const unpacked = spawnSync(file, ['--appimage-extract'], {
+  const [command, args] = isDeb
+    ? ['dpkg-deb', ['--extract', file, 'deb-root']]
+    : [file, ['--appimage-extract']];
+  const unpacked = spawnSync(command, args, {
     cwd: temporary,
     stdio: 'ignore',
     timeout: 120_000,
@@ -61,6 +67,10 @@ export function openArtefact(path: string): Artefact {
   if (unpacked.status !== 0) {
     close();
     throw new Error(`release: ${file} could not be unpacked`);
+  }
+  if (isDeb) {
+    const folder = join(temporary, 'deb-root', DEB_APP_DIR);
+    return { folder, ...executableIn(folder), close };
   }
   const folder = join(temporary, 'squashfs-root');
   return { folder, ...executableIn(folder), appImage: file, close };

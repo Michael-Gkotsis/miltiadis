@@ -1,34 +1,70 @@
-import type { ReactNode } from 'react';
-import { Button } from 'react-aria-components/Button';
+import type { Settings } from '@miltiadis/domain';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapCanvas } from '@/widgets/map-canvas/index.ts';
 import styles from './plan-page.module.css';
 
+const VersionButton = lazy(() =>
+  import('./version-button.tsx').then((loaded) => ({ default: loaded.VersionButton })),
+);
+
+/** The places round the map (mock-up "Map workspace"), filled by `app/`. */
+export interface PlanSlots {
+  /** The column at the left. */
+  readonly panel: ReactNode;
+  /** Over the top left corner of the map. */
+  readonly toolRail: ReactNode;
+  /** Over the top right corner of the map. */
+  readonly controls: ReactNode;
+  /** Over the bottom right corner of the map. */
+  readonly scale: ReactNode;
+  /** The row across the foot. */
+  readonly statusBar: ReactNode;
+}
+
 interface PlanPageProps {
   readonly map: MapAdapter | null;
-  /** Shown in place of the map when there can be none. */
+  /** The settings that the map itself follows: the reference system of its grid. */
+  readonly settings: Settings;
+  /** Shown in place of the whole workspace when there can be no map. */
   readonly blocker: ReactNode;
-  /** Shown over the top of the map. */
+  /** Shown over the top of the map, one message under another. */
   readonly notice: ReactNode;
+  readonly slots: PlanSlots;
   /** A press on the version label. */
   readonly onOpenDiagnostics: () => void;
 }
 
-export function PlanPage({ map, blocker, notice, onOpenDiagnostics }: PlanPageProps) {
+export function PlanPage(props: PlanPageProps) {
+  const { map, settings, blocker, notice, slots, onOpenDiagnostics } = props;
   const { t } = useTranslation('shell');
   return (
     <main className={styles['page']}>
-      {blocker ?? <MapCanvas map={map} />}
-      {notice !== null && <div className={styles['notice']}>{notice}</div>}
-      {/* The label is the button's only face; the button gives it a target of the minimum size. */}
-      <Button
-        className={styles['version'] ?? ''}
-        aria-label={t('openAbout', { version: __APP_VERSION__ })}
-        onPress={onOpenDiagnostics}
-      >
-        <span className={styles['versionText']}>{t('version', { version: __APP_VERSION__ })}</span>
-      </Button>
+      {/* The page's one first-level heading, for those who read the page by its headings. */}
+      <h1 className={styles['title']}>{t('workspace')}</h1>
+      {blocker === null ? (
+        <>
+          <div className={styles['panel']}>{slots.panel}</div>
+          <div className={styles['area']}>
+            <MapCanvas map={map} settings={settings} />
+            <div className={styles['toolRail']}>{slots.toolRail}</div>
+            <div className={styles['controls']}>{slots.controls}</div>
+            <div className={styles['scale']}>{slots.scale}</div>
+            {notice !== null && <div className={styles['notice']}>{notice}</div>}
+          </div>
+          <div className={styles['statusBar']}>{slots.statusBar}</div>
+        </>
+      ) : (
+        // With no map there is nothing to open a pack for, or to measure.
+        <div className={styles['blocked']}>
+          {blocker}
+          {notice !== null && <div className={styles['notice']}>{notice}</div>}
+        </div>
+      )}
+      <Suspense fallback={null}>
+        <VersionButton onPress={onOpenDiagnostics} />
+      </Suspense>
     </main>
   );
 }

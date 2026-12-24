@@ -12,11 +12,219 @@
       "tier": "local"
     },
     {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.landmarks.json",
+      "bytes": 1103,
+      "sha256": "585f48dbf76b064d6807462f47f89746cc5806b069c9b6be4cc0ff7f1e1d76bc",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/basemap.pmtiles",
+      "bytes": 21915,
+      "sha256": "fa59e44781f75300d3a9dc42fcd4abd3824da51129592a594211bf8ef8f5609a",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/contours.pmtiles",
+      "bytes": 106929,
+      "sha256": "e5a51fa3d9a8db59825f1384ae6fce27e1bb1514092713c86fc5380a5933c088",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/datacard.md",
+      "bytes": 1812,
+      "sha256": "22b5f6fe1d8fce84e66381056d9e7dde19114408931f3a9349ced7d84fac2484",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/elevation.pmtiles",
+      "bytes": 608439,
+      "sha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/licences/elevation-1.txt",
+      "bytes": 90,
+      "sha256": "275c5a15e427f8c1140ed58de8b3d36ef0099e21aba41615f26bc054b557c54d",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/licences/vector.txt",
+      "bytes": 91,
+      "sha256": "fd5a4734dd552d6f0eaf8683c0fd87d6abcf942918156d56bf15311afb7f269a",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/manifest.json",
+      "bytes": 3626,
+      "sha256": "cab36f4cca3eb1f7c0c329d15ff1c4fa547c2a7d69a9112ab5b0bb1933abebde",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "packages/app/src/main/storage/fixtures/catalogue.v1.db",
       "bytes": 110592,
       "sha256": "6b71a094ddff7e5ab05dcb8414710f4fcf15f379b8be1c76b58aef3b78fc7f41",
       "url": null,
       "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/asinh.vec",
+      "bytes": 32768,
+      "sha256": "aa88485a484d673c66f2cc90792a89cf31cd4a74c1b41dcf48aa2275c72084f4",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atan.vec",
+      "bytes": 32768,
+      "sha256": "333d650dfc64ae6b11e97a3bb0373cebb279b2e85c53e4850862c4c617d64103",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atan2.vec",
+      "bytes": 49152,
+      "sha256": "b3cb82cce77434b6295cdc99a26c451b39ac7163ed8906cdbd180235f2edf079",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/atanh.vec",
+      "bytes": 32768,
+      "sha256": "941a25a213a8354b5dcf9221cf3575cd3879da954506ffa91c1a0083df6166de",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/cos.vec",
+      "bytes": 32768,
+      "sha256": "897fb4b5bec5267bb60a193ae3984dc4ef0f4c1a6fea0c0ace1b01d921166a79",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/cosh.vec",
+      "bytes": 32768,
+      "sha256": "a3721fa3a21f1def4722f8460554ee5496766bd93b977de4eb99a174621b2c1d",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/exp.vec",
+      "bytes": 32768,
+      "sha256": "9b57c9d620ecc72439c562de7ff198e2f5243d12aa9aa90a4d06591f36b9563b",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/expm1.vec",
+      "bytes": 32768,
+      "sha256": "f408bbbebdab04a4aa3f7b9c9d8d0a95f956804dec49fba75e9efd4111010202",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/log.vec",
+      "bytes": 32768,
+      "sha256": "3c4902c9efc08de09d2d4fc87a2024eb3a069de042d446c86c28c00bf22e14cd",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/log1p.vec",
+      "bytes": 32768,
+      "sha256": "f7f8355cf928836a64abfe806100c5c9bb87849e18f471bbcbb2be21f101d8bd",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/sin.vec",
+      "bytes": 32768,
+      "sha256": "f751cff5c093417327253fd3f13dcc402c329eff5232ea0833bd3e90a8d2770e",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/sinh.vec",
+      "bytes": 32768,
+      "sha256": "1b3f46b3a77b2a1277b47612ae0327b06423767b10c635e528bd941340f69480",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/det-math/tan.vec",
+      "bytes": 32768,
+      "sha256": "9e43c06255837a5cb28e70f76920751fb1b65e19812a2e5b5c1c182350cd6654",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/crs-reference.v1.csv",
+      "bytes": 74462,
+      "sha256": "fa7081461e9ed3b91b6220d36ad1b5cf902703d78e82137972145d2c25501ddb",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/geodesic-reference.v1.csv",
+      "bytes": 254125,
+      "sha256": "9c96bb4e12060b66381746411e5899ba6447d09409f0ead1c275b8acf56b104c",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/mgrs-reference.v1.csv",
+      "bytes": 903178,
+      "sha256": "952a044931b26b990bd8c939bfd8711c67ff5bd9cdb525561e719f1a0a92bdf5",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/utm-reference.v1.csv",
+      "bytes": 426599,
+      "sha256": "23387fbcbbd5d2d5cc0778270680b5af2078c68546b313ac30515f5ee45ebf92",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/domain/fixtures/geo/wmm2025-test-values.csv",
+      "bytes": 18132,
+      "sha256": "8dd7df769c067605386ac1afe9fc026681533ba4411b547a7134e1983ebc562c",
+      "url": "https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip",
+      "licence": "public domain (work of the US Government)",
       "tier": "local"
     }
   ]

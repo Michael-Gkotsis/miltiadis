@@ -1,0 +1,247 @@
+/**
+ * A measurement in words: the two lines of the readout and of its row in the list (M1 plan 8).
+ *
+ * @remarks
+ * Owns: which figures a readout of each kind shows, their units and their decimal places.
+ * Does not own: the figures (`compute.ts`) or the messages (`shared/i18n`).
+ * Runs in: Electron renderer.
+ *
+ * A distance has no group separator (`1000 m`), so that it is not read as a decimal number.
+ */
+import {
+  polygonArea,
+  REFERENCE_SYSTEMS,
+  referenceGridLeg,
+  type Geodetic,
+  type ReferenceSystemId,
+} from '@miltiadis/domain';
+import type { TFunction } from 'i18next';
+import type { BearingReference } from '@/shared/config/index.ts';
+import { formatMeasure } from '@/shared/lib/index.ts';
+import type { MeasureKind } from '../model/tool-machine.ts';
+import type { Measurement } from '../model/measurement.ts';
+import { bearingOf, distanceOf, distanceOfCourse, type Bearing } from './compute.ts';
+import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
+import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';
+
+export interface Wording {
+  readonly t: TFunction<'measure'>;
+  readonly locale: string;
+  readonly reference: BearingReference;
+  /** The reference system, whose grid "grid" means. */
+  readonly system: ReferenceSystemId;
+  readonly decimalYear: number;
+}
+
+export interface Readout {
+  readonly main: string;
+  readonly detail: string;
+}
+
+/** Parts that stand on one line. */
+const parts = (all: readonly (string | null)[]): string =>
+  all.filter((part) => part !== null).join(' · ');
+
+export function metresText({ t, locale }: Wording, metres: number, fractionDigits = 0): string {
+  return t('metres', { value: formatMeasure(locale, metres, fractionDigits) });
+}
+
+/** Square metres, and square kilometres from ten hectares. */
+function areaText({ t, locale }: Wording, squareMetres: number): string {
+  if (squareMetres < 100_000) {
+    return t('squareMetres', { value: formatMeasure(locale, squareMetres) });
+  }
+  const km2 = squareMetres / 1_000_000;
+  return t('squareKilometres', { value: formatMeasure(locale, km2, km2 < 1 ? 3 : 2) });
+}
+
+/** The name of the grid where it is not that of WGS 84, or `null`. */
+function namedGridOf({ system }: Wording): string | null {
+  const { datum, name } = REFERENCE_SYSTEMS[system];
+  return datum === 'wgs84' ? null : name;
+}
+
+/** The words of each north; a key is written out where it is used. */
+function degreesText(words: Wording, { degrees, reference }: Bearing): string {
+  const { t } = words;
+  const name = namedGridOf(words);
+  const north = {
+    grid: name === null ? t('reference.grid') : t('reference.namedGrid', { system: name }),
+    true: t('reference.true'),
+    magnetic: t('reference.magnetic'),
+  };
+  return t('degrees', { value: String(degrees).padStart(3, '0'), reference: north[reference] });
+}
+
+/** Outside the area of its system there is no grid to count from: that is said, not left out. */
+function missingGridOf({ t, reference, system }: Wording, a: Geodetic, b: Geodetic): string | null {
+  if (reference !== 'grid' || referenceGridLeg(system, a, b).ok) return null;
+  return t('noGrid', { system: REFERENCE_SYSTEMS[system].name });
+}
+
+/** What only sometimes needs saying of a length and a bearing. */
+function notes(words: Wording, gridM: number | null, shownM: number, bearing: Bearing | null) {
+  const { t } = words;
+  // A decimal where whole metres would not show the difference.
+  const digits = gridM !== null && Math.round(gridM) === Math.round(shownM) ? 1 : 0;
+  const name = namedGridOf(words);
+  const onGrid = (distance: string): string =>
+    name === null ? t('onGrid', { distance }) : t('onNamedGrid', { distance, system: name });
+  return [
+    gridM === null ? null : onGrid(metresText(words, gridM, digits)),
+    bearing?.isOutOfDate === true ? t('outOfDate') : null,
+  ];
+}
+
+/** The readout of the points of a measurement, a finished one or one still being drawn. */
+export function readoutOf(
+  words: Wording,
+  kind: MeasureKind,
+  points: readonly Geodetic[],
+): Readout | null {
+  const { t, system } = words;
+  const [a, b] = points.slice(-2);
+  if (kind === 'rings' || kind === 'text' || a === undefined || b === undefined) return null;
+  const { geodesicM, gridM } = distanceOf([points], system);
+  if (kind === 'area' && points.length >= 3) {
+    const area = polygonArea(points);
+    if (!area.ok) return null;
+    const { areaM2, perimeterM, selfIntersecting } = area.value;
+    return {
+      main: areaText(words, areaM2),
+      detail: parts([
+        t('perimeter', { distance: metresText(words, perimeterM) }),
+        selfIntersecting ? t('crossing') : null,
+      ]),
+    };
+  }
+  const bearing = bearingOf(a, b, words);
+  const length = metresText(words, geodesicM);
+  const degrees = bearing === null ? null : degreesText(words, bearing);
+  const mils =
+    bearing === null ? null : t('mils', { value: formatMeasure(words.locale, bearing.mils) });
+  const more = [...notes(words, gridM, geodesicM, bearing), missingGridOf(words, a, b)];
+  return kind === 'bearing'
+    ? { main: degrees ?? length, detail: parts([mils, degrees === null ? null : length, ...more]) }
+    : { main: parts([length, degrees]), detail: parts([mils, ...more]) };
+}
+
+/**
+ * The roads that a line runs along, as words; they claim none for a leg that has none. The last leg of
+ * a live line follows the pointer: no road is looked up for it before it is put down.
+ */
+function roadsText(
+  { t }: Wording,
+  line: Line,
+  leg: number | null,
+  isLive: boolean,
+): readonly (string | null)[] {
+  const all = pathsOf(line).flatMap((path) =>
+    path.slice(1).map((b, i): Leg => ({ a: path[i] ?? b, b })),
+  );
+  const legs = leg === null ? all : all.slice(leg, leg + 1);
+  const isOf =
+    (one: Leg) =>
+    ({ a, b }: Leg): boolean =>
+      isSamePlace(one.a, a) && isSamePlace(one.b, b);
+  let [along, open] = [0, 0];
+  for (const one of legs) {
+    const way = line.ways.find(isOf(one));
+    if (way === undefined) open += 1;
+    // A leg that was bent by hand has left its road.
+    else if (way.isRoad && !line.bends.some(isOf(one))) along += 1;
+  }
+  const roadless = legs.length - along - open;
+  if (isLive) open -= 1;
+  return [
+    along > 0 ? t('alongRoads') : null,
+    open > 0 ? t('findingRoads') : null,
+    roadless > 0 ? t('roadless', { count: roadless }) : null,
+  ];
+}
+
+/**
+ * The readout of a distance that does not run straight, or of its leg number `leg`: how long its line
+ * is, and what that length was taken along. It has no bearing but that from its start to its end.
+ */
+export function shapedReadoutOf(
+  words: Wording,
+  line: Line,
+  leg: number | null,
+  isLive = false,
+): Readout | null {
+  const { t, system } = words;
+  const course = leg === null ? coursePaths(line)[0] : legCourse(line, leg);
+  const [from, to] = [course?.[0], course?.at(-1)];
+  if (course === undefined || from === undefined || to === undefined) return null;
+  // Beside a leg that is bent, the others are straight.
+  if (leg !== null && line.shape === 'straight' && course.length === 2) {
+    return readoutOf(words, 'distance', course);
+  }
+  const { geodesicM, gridM } = distanceOfCourse(
+    leg === null ? courseOf(line).flat() : [course],
+    system,
+  );
+  const count = pathsOf(line).reduce((sum, path) => sum + path.length - 1, 0);
+  const bearing = leg === null && count > 1 ? null : bearingOf(from, to, words);
+  return {
+    main: parts([
+      metresText(words, geodesicM),
+      leg === null && count > 1 ? t('legs', { count }) : null,
+    ]),
+    detail: parts([
+      ...(line.shape === 'roads' ? roadsText(words, line, leg, isLive) : [t('alongCurve')]),
+      bearing === null ? null : t('endToEnd', { bearing: degreesText(words, bearing) }),
+      ...notes(words, gridM, geodesicM, bearing),
+    ]),
+  };
+}
+
+/**
+ * The readout of a finished measurement, or of its leg number `leg`. A distance of several legs has no
+ * one bearing: it says how many legs it has, and each leg says its own.
+ */
+export function summaryOf(
+  words: Wording,
+  measurement: Measurement,
+  leg: number | null = null,
+): Readout | null {
+  if (measurement.kind === 'distance' && isShaped(measurement)) {
+    return shapedReadoutOf(words, measurement, leg);
+  }
+  const legs = legsOf(measurement);
+  const one = leg === null ? undefined : legs[leg];
+  if (one !== undefined) return readoutOf(words, 'distance', [one.a, one.b]);
+  if (legs.length <= 1) return readoutOf(words, measurement.kind, measurement.points);
+  const { geodesicM, gridM } = distanceOf(pathsOf(measurement), words.system);
+  return {
+    main: parts([metresText(words, geodesicM), words.t('legs', { count: legs.length })]),
+    detail: parts(notes(words, gridM, geodesicM, null)),
+  };
+}
+
+/** What a drawing is called in the list: its label, or its kind and number. */
+export function nameOf({ t }: Pick<Wording, 't'>, { kind, id, label }: Measurement): string {
+  if (label !== '') return label;
+  const number = String(id);
+  const names: Readonly<Record<MeasureKind, string>> = {
+    distance: t('list.distance', { number }),
+    bearing: t('list.bearing', { number }),
+    area: t('list.area', { number }),
+    rings: t('list.rings', { number }),
+    text: t('list.text', { number }),
+  };
+  return names[kind];
+}
+
+/** The figures of a drawing on one line, for its row in the list; a text has none. */
+export function figuresOf(words: Wording, measurement: Measurement): string {
+  if (measurement.kind === 'rings') {
+    return parts(measurement.rings.map(({ radiusM }) => metresText(words, radiusM)));
+  }
+  return textOf(summaryOf(words, measurement));
+}
+
+/** Both lines of a readout as one. */
+export const textOf = (readout: Readout | null): string =>
+  readout === null ? '' : parts([readout.main, readout.detail].filter((part) => part !== ''));

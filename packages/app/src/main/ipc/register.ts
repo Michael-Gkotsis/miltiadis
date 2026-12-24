@@ -27,7 +27,7 @@ export interface IpcMainPort {
 /** A refused or failed call, as reported to the log (`ipc.rejected`). */
 export interface Rejection {
   readonly channel: string;
-  readonly code: Exclude<IpcError['code'], 'user.cancelled'>;
+  readonly code: Extract<IpcError['code'], `ipc.${string}`>;
 }
 
 /** What registration needs. */

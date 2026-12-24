@@ -2,8 +2,8 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `Settings` port and the schemas of the persisted files.
- * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`).
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
+ * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
  * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.
@@ -39,9 +39,22 @@ export {
   sqrt,
   trunc,
 } from './det-math/exact.ts';
+export type { DeflatePort } from './ports/deflate.ts';
 export type { Settings, SettingsError } from './ports/settings.ts';
-export { SettingDefaults, SettingSchemas } from './schemas/settings.ts';
-export type { SettingKey, SettingValue } from './schemas/settings.ts';
+export type {
+  CatalogueError,
+  ExtentE7,
+  ItemId,
+  PackCatalogue,
+  PackCursor,
+  PackDetail,
+  PackDetailLayer,
+  PackSort,
+  PackStatus,
+  PackSummary,
+} from './ports/pack-catalogue.ts';
+export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
+export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
 export { GpuProbe, HardwareProfile } from './schemas/hardware-profile.ts';
 export { BenchResult, BudgetFile, PerfBudget } from './schemas/bench.ts';
@@ -49,3 +62,77 @@ export { BuildManifest } from './schemas/build-manifest.ts';
 export { DiagnosticData, DiagnosticEvent, DiagnosticRecord } from './schemas/diagnostics.ts';
 export type { LogDiagnostic } from './schemas/diagnostics.ts';
 export { SpikeReport } from './schemas/spike-report.ts';
+export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
+export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
+export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
+export type { Ellipsoid } from './geo/ellipsoid.ts';
+export type { TmGrid } from './geo/transverse-mercator.ts';
+export {
+  GeoStatus,
+  GREEK_GRID,
+  tmForward,
+  tmInverse,
+  UTM_ED50,
+  UTM_WGS84,
+} from './geo/transverse-mercator.ts';
+export type { Geodetic, GeoError } from './geo/geodetic.ts';
+export type { UtmPoint, UtmZone } from './geo/utm.ts';
+export { geodeticFromUtm, utmFromGeodetic, utmZone, utmZoneOf } from './geo/utm.ts';
+export type { MgrsCell, MgrsParseError, MgrsRef } from './geo/mgrs.ts';
+export { mgrsFromGeodetic, mgrsToText, parseMgrs } from './geo/mgrs.ts';
+export type {
+  Declination,
+  GridBearing,
+  GridConvergence,
+  GridLeg,
+  MagneticBearing,
+  TrueBearing,
+} from './geo/bearing.ts';
+export {
+  bearingToMils,
+  bearingToWholeDegrees,
+  declinationFromDegrees,
+  gridBearing,
+  gridConvergenceAt,
+  gridFromTrue,
+  magneticFromTrue,
+  referenceGridLeg,
+  trueBearingFromDegrees,
+  trueFromGrid,
+  trueFromMagnetic,
+} from './geo/bearing.ts';
+export type { GeodesicLine } from './geo/geodesic.ts';
+export { geodesicDirect, geodesicInverse } from './geo/geodesic.ts';
+export type { PolygonMeasures } from './geo/area.ts';
+export { polygonArea } from './geo/area.ts';
+export type { WmmAnswer } from './geo/magnetic/wmm.ts';
+export { wmmDeclination } from './geo/magnetic/wmm.ts';
+export type { PackFrame } from './geo/pack-frame.ts';
+export {
+  frameExtentE7,
+  frameGrid,
+  geodeticFromGridMm,
+  gridMmFromGeodetic,
+  packFrameOf,
+} from './geo/pack-frame.ts';
+export type {
+  GridView,
+  MgrsGridBuffers,
+  MgrsGridCounts,
+  MgrsGridLabel,
+  MgrsLineLabel,
+  MgrsSquareLabel,
+} from './geo/mgrs-grid.ts';
+export { gridSpacingM, mgrsGridLines, referenceGridLines } from './geo/mgrs-grid.ts';
+export type { DatumId } from './geo/datum.ts';
+export { datumFromWgs84, wgs84FromDatum } from './geo/datum.ts';
+export type { ReferenceSystem, ReferenceSystemId, SheetGrid, SheetGridId } from './geo/crs.ts';
+export {
+  geodeticFromGrid,
+  gridFromGeodetic,
+  REFERENCE_SYSTEMS,
+  referenceText,
+  sheetGrid,
+} from './geo/crs.ts';
+export type { CoordError, CoordinateText } from './geo/coordinate-text.ts';
+export { parseCoordinateText, parseReferenceText } from './geo/coordinate-text.ts';

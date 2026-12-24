@@ -13,8 +13,8 @@ export interface DialogProps {
   readonly title: string;
   readonly closeLabel: string;
   readonly children: ReactNode;
-  /** `wide` for two columns of content. */
-  readonly size?: 'default' | 'wide';
+  /** `wide` for two columns of content; `large` for a list that is searched, at its full height. */
+  readonly size?: 'default' | 'wide' | 'large';
   /** Short text before the close button, such as the shortcut that opens the dialog. */
   readonly headerNote?: string;
   /** Buttons under the content, the primary one last. */

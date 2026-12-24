@@ -1,0 +1,46 @@
+{
+  "title": "Open terrain pack",
+  "close": "Close",
+  "recent": "Recent",
+  "all": "All packs",
+  "problems": "Could not be read",
+  "search": {
+    "label": "Search packs",
+    "placeholder": "Part of the name",
+    "count": "{count, plural, one {# pack} other {# packs}}",
+    "found": "{found} of {count, plural, one {# pack} other {# packs}}",
+    "none": "No pack has a name like that."
+  },
+  "loading": "Reading the library…",
+  "empty": "No terrain packs yet. Add a folder that holds packs, or open one pack folder.",
+  "libraryFailed": "The library could not be read.",
+  "retry": "Try again",
+  "actions": {
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "openRecentNamed": "Open recent pack {name}",
+    "opening": "Opening…",
+    "openingNamed": "Opening {name}…",
+    "addLibrary": "Add library folder…",
+    "openFolder": "Open folder…"
+  },
+  "note": {
+    "lastMissing": "The pack you used last is not in the library, or it has changed. Choose another, or add its folder.",
+    "folderAdded": "Added {folder}. Its packs appear here as they are read.",
+    "folderFailed": "The folder was not added."
+  },
+  "problem": {
+    "parse": "The manifest is not readable.",
+    "schema": "The manifest is not valid.",
+    "mismatch": "A file does not match the manifest.",
+    "io": "A file is missing or could not be read."
+  },
+  "switcher": {
+    "label": "Terrain pack",
+    "none": "None open",
+    "opening": "Opening…",
+    "open": "Open…",
+    "openLabel": "Open terrain pack…",
+    "datum": "Vertical datum: {datum}"
+  }
+}

@@ -19,5 +19,8 @@
   "kernels": "Kernels",
   "kernelsValue": "wasm · {selfTest, select, pass {self-test pass} fail {self-test failed} other {self-test running}}",
   "mapFrames": "Map frames drawn",
+  "packOpen": "Pack open to full frame",
+  "packOpenValue": "{ms} ms",
+  "noPackOpen": "—",
   "note": "Later milestones add rows here. Values update four times a second."
 }

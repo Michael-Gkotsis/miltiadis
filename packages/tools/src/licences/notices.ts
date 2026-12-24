@@ -1,6 +1,7 @@
 /**
  * The text of `THIRD-PARTY-NOTICES.txt`: every shipped package, the bundled fonts, the Rust code in
- * the kernel module and what the installers add, each with its licence and copyright.
+ * the kernel module, the routines ported by hand and what the installers add, each with its licence and
+ * copyright.
  *
  * @remarks
  * Owns: finding the licence files, what stands in for a missing one (`supplied.json`, `texts/`) and the
@@ -41,6 +42,9 @@ const normalise = (text: string): string =>
 
 const read = (...path: string[]): string => normalise(readFileSync(join(...path), 'utf8'));
 
+/** The licences whose standard text may stand in for a licence file that a package lacks. */
+const SUPPLIABLE: readonly string[] = ['BSD-3-Clause', 'MIT'];
+
 const standardText = (name: string): string =>
   normalise(readFileSync(new URL(`texts/${name}.txt`, import.meta.url), 'utf8'));
 
@@ -71,7 +75,7 @@ function packageComponent(
   }
   if (texts.length === 0) {
     const copyright = supplied[`${name}@${version}`]?.copyright;
-    if (copyright === undefined || licence !== 'MIT') {
+    if (copyright === undefined || !SUPPLIABLE.includes(licence)) {
       problems.push(
         `${name}@${version}: no licence file; supplied.json needs its copyright line (and texts/ the text of ${licence})`,
       );
@@ -104,6 +108,16 @@ function rustComponent(root: string): Component {
     title: `Rust core library ${channel} (compiled into kernels.wasm)`,
     licence: 'MIT OR Apache-2.0',
     texts: [`${holder}\n\n${standardText('MIT')}`, standardText('Apache-2.0')],
+  };
+}
+
+/** The fdlibm routines that `@miltiadis/domain/det-math` ports, which ask to keep their notice. */
+function portedComponent(): Component {
+  return {
+    title:
+      'fdlibm, from FreeBSD msun (ported to TypeScript in the application), source: https://github.com/freebsd/freebsd-src/tree/main/lib/msun',
+    licence: 'SunPro',
+    texts: [standardText('SunPro')],
   };
 }
 
@@ -168,6 +182,7 @@ export function noticesOf(
     ...packages,
     ...fontComponents(root, lists, problems),
     rustComponent(root),
+    portedComponent(),
     ...installerComponents(),
   ];
   return { text: render(components), problems };

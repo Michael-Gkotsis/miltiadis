@@ -34,7 +34,8 @@ export function runPlaywright(
     cwd: root,
     env: { ...process.env, ...env },
     stdio: 'inherit',
-    timeout: 900_000,
+    // Only for a run that hangs. The R-1000 bench is timed and takes about 14 minutes on any machine.
+    timeout: 1_800_000,
   });
   if (result.error !== undefined) throw new Error(`playwright: ${result.error.message}`);
   return result.status ?? 1;
