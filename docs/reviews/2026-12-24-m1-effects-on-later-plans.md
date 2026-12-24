@@ -2,7 +2,7 @@
 
 Checked on 24 December 2026, at the owner's request, on `milestone/m1` at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2 to M15. The aim, in the owner's words: the changes of M1 must not affect the quality of the other milestones.
 
-**Result.** No exit item, speed budget or test floor of a later milestone was lowered. M1 needs no change for them before it closes. Four things can still cost quality if nobody acts; they come first below. The rest is folded into the plans.
+**Result.** No exit item, speed budget or test floor of a later milestone was lowered. M1 needs no change for them before it closes. Three things can still cost quality if nobody acts; they come first below. The rest is folded into the plans.
 
 ## Can cost quality if left alone
 
@@ -11,7 +11,8 @@ Checked on 24 December 2026, at the owner's request, on `milestone/m1` at c165f4
 | 1 | M1 closes without speed figures from the reference laptop (M01-X06, X07, M00-X09 stay open, the owner's decision). Until that run, nobody knows whether the map with its drawings holds 60 frames a second there | M2, M3 (choice of symbol path, M03-T14) | The run is made when the owner is at the laptop. It has to come before M03-T14 |
 | 2 | M15 has no tests or journeys of its own in `test-strategy.md` section 7: sheet import was inside M1's row, and M1 used 100 of its 110 tests and all 4 journeys on other things. All 40 journeys are given out. M2's new pack tasks were not counted either, nor what the decisions below add to M3, M4 and M6 | M2, M3, M4, M6, M15 | M2 question Q9: the owner decides on the allowances at the start of M2; until then no milestone tests less |
 | 3 | Saved drawings could have made a scenario "changed", which blocks a run and parts it from its batches | M9, M13, M14 | Settled: drawings are a file outside the content hash (M3 section 3.2) |
-| 4 | The first script that the window loads was 449,198 of its 450,000 bytes at M01-T16 | M2 and later | New screens load on demand, as M1's later ones do. The gate stops anything else, so start-up cannot get slower unseen |
+
+Checked and in order: the first script that the window loads is 417,393 of its 450,000 bytes, so M1 left room for the later screens.
 
 ## Decided by the owner on 24 December 2026
 
