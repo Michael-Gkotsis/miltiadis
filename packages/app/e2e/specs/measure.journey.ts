@@ -27,6 +27,7 @@ const ON_RING = { latDeg: 37.9962467, lonDeg: 23.99349318 };
 
 test('measure: distance, bearing, area and range rings by pointer and by keys @journey @touch', async ({
   launch,
+  input,
 }) => {
   const shell = await launch();
   const { page, press, pressAt } = shell;
@@ -143,6 +144,30 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     expect(metres).toBeGreaterThan(650);
   });
 
+  await test.step('the map is moved while a distance is drawn, and the drawing stays on its ground', async () => {
+    const { lonE7 } = await view(map);
+    await press(chip.getByRole('button', { name: 'Close' }));
+    await pressAt(alpha);
+    const [y, near, far] = [alpha.y + 80, alpha.x + 40, alpha.x + 140];
+    if (input === 'touch') {
+      await shell.touch().twoFingers((share) => {
+        const x = near + (far - near) * share;
+        return [
+          { x: x - 60, y },
+          { x: x + 60, y },
+        ];
+      });
+    } else {
+      await page.mouse.move(near, y);
+      await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(far, y, { steps: 6 });
+      await page.mouse.up({ button: 'middle' });
+    }
+    await expect.poll(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
+    await pressAt(await pointOf(map, LANDMARKS.bravo));
+    await expect(main).toHaveText(BASELINE);
+  });
+
   await test.step('with the keyboard alone: a tool key, arrows and Enter twice', async () => {
     // The map's own canvas; the one over it takes no keys.
     const canvas = map.getByRole('region', { name: 'Map' });
@@ -156,7 +181,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await expect.poll(async () => (await view(map)).lonE7).toBeGreaterThan(lonE7);
     }
     await page.keyboard.press('Enter');
-    await expect(row('Distance 7')).toContainText(/[1-9]\d* m · \d{3}° grid/);
+    await expect(row('Distance 8')).toContainText(/[1-9]\d* m · \d{3}° grid/);
     // The menu of the place at the centre, by its key.
     await page.keyboard.press('Shift+F10');
     await expect(page.getByRole('menu')).toBeVisible();

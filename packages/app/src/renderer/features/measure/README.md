@@ -14,7 +14,7 @@ and range rings.
   drawn on), the radii card and the list.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a
+(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a
 tool; `Enter` puts a point at the centre of the map, `Shift`+`Enter` finishes, `Backspace` takes the
 last point, `Esc` cancels. A double click or double tap also finishes an area or a path.
 

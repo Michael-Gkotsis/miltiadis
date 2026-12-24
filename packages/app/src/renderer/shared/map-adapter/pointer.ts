@@ -20,6 +20,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { panByMiddleButton } from './middle-pan.ts';
 import { watchGestures, type Gesture, type PointerKind } from '../lib/index.ts';
 
 /** A gesture of the recognizer with its place in client pixels and on the ground. */
@@ -36,7 +37,7 @@ export type MapGesture =
       readonly from: Geodetic;
     };
 
-/** `draw`: a one-pointer drag is the caller's; two fingers still pan and zoom. */
+/** `draw`: a one-pointer drag is the caller's; two fingers and the middle button still pan. */
 export type PointerMode = 'navigate' | 'draw';
 
 export interface MapPointer {
@@ -114,7 +115,8 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   });
 
   // MapLibre pans by the left button and by one finger. While drawing, it is not told of either, and
-  // still hears of two fingers, the right button, `Ctrl` + drag and the wheel.
+  // still hears of two fingers, the right button, `Ctrl` + drag and the wheel. The middle button pans in
+  // both modes (`middle-pan.ts`).
   const keepFromMap = (event: MouseEvent | TouchEvent): void => {
     if (mode !== 'draw') return;
     const isOthers =
@@ -124,6 +126,7 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   for (const type of ['mousedown', 'touchstart', 'touchmove'] as const) {
     surface.addEventListener(type, keepFromMap, { capture: true, passive: true, signal });
   }
+  panByMiddleButton(map, signal);
   map.on('move', changed);
 
   return {

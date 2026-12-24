@@ -83,7 +83,8 @@ to hide it.
    tracks, Water, Buildings, Place names, MGRS grid. Only that part of the map may change.
    Buildings show when you zoom in close, and most houses are missing: the pack holds only those of
    OpenStreetMap.
-2. **Mouse.** Drag to move. Turn the wheel to zoom. Drag with the right button (or `Ctrl` and drag):
+2. **Mouse.** Drag to move, or hold the wheel down and drag, which also works while you draw.
+   Turn the wheel to zoom. Drag with the right button (or `Ctrl` and drag):
    sideways turns the map, up and down tilts it.
 3. **Touch.** Drag with one finger. Pinch to zoom. Twist two fingers to turn. Move two fingers up and
    down together to tilt.

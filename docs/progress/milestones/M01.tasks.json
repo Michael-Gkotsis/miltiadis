@@ -371,11 +371,13 @@
         "commit 57eaebf",
         "Alpha to bravo reads 1000 m, 088 degrees grid, by mouse and by taps",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
-        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+        "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
+        "On 6d417b7 (measuring chip in the corner): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok"
       ],
       "notes": [
         "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups",
-        "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6"
+        "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6",
+        "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6"
       ]
     },
     {
@@ -516,7 +518,8 @@
         "Rule 5, net count per layer on 7c513d6: unit 153 (+74), property 6 (+4), contract 17 (+6), golden 9 (+9), lint 11 (0) = 196 (+93); journeys 7 (+4); no layer is over its ceiling",
         "Rule 5, over the time of one test (50 ms for a unit test) and not tagged slow, on the loaded build machine: 19 to 23 tests, the longest crs 146 ms, mgrs-grid 185 ms and instanced-layer 258 ms; `pnpm tools test-budget` names them and the gate passes",
         "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured",
-        "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d"
+        "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d",
+        "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",

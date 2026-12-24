@@ -1125,7 +1125,7 @@ export function encodeDirectory(entries: readonly PmEntry[]): Uint8Array;  expor
 
 | Action | Mouse | Touch | Keyboard |
 |---|---|---|---|
-| Pan | Drag | One-finger drag | Arrows |
+| Pan | Drag; also while drawing: drag with the middle button (the owner, 24 December 2026) | One-finger drag; while drawing, two fingers | Arrows |
 | Zoom | Wheel, double click, buttons | Pinch, double tap, buttons | `+`, `-` |
 | Rotate | Right-button drag, compass button to reset | Two-finger twist | `Shift` + left or right arrow |
 | Tilt | `Ctrl` + drag, tilt button | Two-finger vertical drag, tilt button | `Shift` + up or down arrow |
