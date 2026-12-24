@@ -20,4 +20,4 @@ The calculations that run millions of times: in Rust as one WebAssembly module, 
 5. `kernel-set.ts`, `regions.ts`, a case in `self-test-tiles.ts`, then `pnpm tools kernel:captures`, and the replay in `crates/kernels-check/tests/replay.rs`.
 6. Its three files in `packages/tools/src/kernels/triplet-check.ts`, and a benchmark in `packages/tools/src/bench/cases/`.
 
-A change of a kernel touches the Rust, the TypeScript and a vector together (`pnpm tools kernel:triplets`). When the answers stay the same, such as after a change for speed, one commit of the branch says so on a line of its own: `Kernel-Behaviour: unchanged`.
+A change of a kernel touches the Rust, the TypeScript and a vector together (`pnpm tools kernel:triplets`, a step of `pnpm check`). When the answers stay the same, such as after a change for speed, one commit of the branch says so on a line of its own: `Kernel-Behaviour: unchanged`.

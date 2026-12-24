@@ -321,6 +321,13 @@ const steps = [
       ),
   },
   {
+    name: 'kernels change in Rust, TypeScript and vectors together',
+    group: 'static',
+    command: ['pnpm', 'tools', 'kernel:triplets'],
+    changed: (files) =>
+      files.some((f) => rustInput(f) || f.startsWith('packages/terrain/src/kernels/ts/')),
+  },
+  {
     name: 'commit messages (commitlint)',
     group: 'static',
     command: ['node', 'ci/commitlint-range.mjs'],
