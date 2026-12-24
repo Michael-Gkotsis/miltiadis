@@ -16,7 +16,9 @@
 #   Miltiadis-<version>-win-x64-portable.zip
 #   commit.txt                               the commit they were built from
 #   SHA256SUMS.txt                           their checksums; check with `sha256sum -c SHA256SUMS.txt`
-# and reads each file back. The commit is also read from inside both applications. The Windows files are not started: nothing here can (ADR-0043).
+# and reads each file back. It needs root: the Debian package is installed, started and removed again on
+# this machine, and the offline part starts the application in a network namespace. The commit is also read from
+# inside both applications. The Windows files are not started: nothing here can (ADR-0043).
 #
 # It refuses a tree with changes and a commit that is not pushed, so the files can be built again. It is
 # not the check before a merge: that is `pnpm check:full`, every part.

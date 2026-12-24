@@ -24,6 +24,8 @@ twice="$(for zip in "$@"; do basename "$zip"; done | sort | uniq -d)"
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
 for zip in "$@"; do python3 -I -m zipfile -e "$zip" "$work"; done
+set -- "$#" "$work"/*.tpack
+[ $(($# - 1)) = "$1" ] || fail "$1 zips gave $(($# - 1)) .tpack folders; each needs one of its own"
 
 cd "$root"
 [ -d packages/app/out/package/e2e/linux-unpacked ] || pnpm package:e2e
