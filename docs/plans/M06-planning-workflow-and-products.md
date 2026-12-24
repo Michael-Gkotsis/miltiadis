@@ -990,7 +990,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T14 | Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD | T13 |
 | T15 | Template resolution; the order in both languages; the other template and table products; ORD-1 | T12 |
 | T16 | Generated products screen, preview, badges, idle hash task | T14, T15 |
-| T17 | Print: `PNode`, `toHtmlString`, print style sheet and fonts, print service and root; spike S-M6-1; PDF-1, PDF-2 | T16 |
+| T17 | Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words "along the map's roads"), print service and root; spike S-M6-1; PDF-1, PDF-2 | T16 |
 | T18 | Disk tier: `.tkvr` codec, IPC, accounting, eviction; idle precompute item; TKVR-1 | T13 |
 | T19 | Budgets, counter gates, tuning to the gates | T17, T18 |
 | T20 | E2E-1 to E2E-3 in both projects; offline test with print | T19 |

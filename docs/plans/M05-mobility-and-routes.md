@@ -977,6 +977,7 @@ Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the secon
 2. Are the GPS-study time errors (26 % and 15.5 %, recreational walkers) acceptable defaults until you supply your own?
 3. Should the least-exposure weight be a free number or three named presets (low, medium, high)?
 4. The Route key is `R` (owner's card, 24 December 2026; shared decisions 2.16); M1's range rings are on `C`.
+5. A line that M1 draws along the map's roads (ADR-0058) is not a planned route: it knows no load, slope, exposure or time. The interface never calls it a route, and the route panel offers "Start from this line", which takes its points as waypoints; whether that is built is decided at T00 with the owner.
 
 ---
 

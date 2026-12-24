@@ -36,6 +36,20 @@ Checked and in order: the first script that the window loads is 417,393 of its 4
 | The key `A` accepts a request in M10's panel and is the Area tool on the map | M10 |
 | M14's installer check refused any GDAL file; the Debian package is made by us (ADR-0055), not by electron-builder | M14 |
 
+## Second check, with the line tools
+
+Checked the same day at 8cfc12e, by an independent reviewer as well: lines along roads, curved or bent, fixed angles, label styles, the new keys. For the later milestones:
+
+| Finding | Hits | In the plans |
+|---|---|---|
+| A saved line needs its shape, bends, label style and the way that was found, with the pack it came from; looked up again, its length could differ | M3 | Section 3.3, T25 |
+| The road and curve code lives in one feature, and another feature may not import it | M4, M12 | M4 section 13.4, M12 task 11 |
+| A line along roads can be taken for a planned route | M5 | Section 13.2, question 5 |
+| Print needs the italic face, label sizes in points and the words "along the map's roads" | M6 | T17 |
+| Single letters work wherever the focus is, with no switch | all | Shared decisions 6.3, M3 T19 |
+
+What M1 itself has to change before it merges was sent to its thread.
+
 ## Open, for the start of M2
 
 - Which GDAL build ships: GEOS (LGPL) and the size (M02-T27).

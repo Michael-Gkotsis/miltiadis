@@ -297,9 +297,16 @@ export const ScenarioHeader = z.strictObject({
 const Paint = z.enum(['blue', 'red', 'green', 'orange', 'violet']);
 const DrawingText = z.string().max(500).refine(isNfc);                    // JSON only, never a CSV cell: "+500 m" is allowed
 const Line = z.array(LatLonE8).min(2).max(2000);
-const base = { id: Id, label: DrawingText, paint: Paint.nullable() };   // paint null: the colour of its kind
+const LabelStyle = z.strictObject({ sizePx: z.number().int().min(10).max(48), bold: z.boolean(), italic: z.boolean(),
+  outline: z.enum(['light', 'dark', 'none']), paint: Paint.nullable(), turnDeg: z.number().int().min(-360).max(360) });
+const base = { id: Id, label: DrawingText, labelStyle: LabelStyle, paint: Paint.nullable() };   // paint null: the colour of its kind
+const Bend = z.strictObject({ a: LatLonE8, b: LatLonE8, via: LatLonE8 });
+// What was found along the roads of a pack (ADR-0058): kept, so that a line reopens with the same course and length.
+const Ways = z.strictObject({ pack: z.strictObject({ uid: z.string(), contentHash: Hex64 }), reachMm: z.number().int().min(1),
+  legs: z.array(z.strictObject({ a: LatLonE8, b: LatLonE8, isRoad: z.boolean(), points: z.array(LatLonE8).max(20_000) })) });
 export const Drawing = z.discriminatedUnion('kind', [
-  z.strictObject({ ...base, kind: z.literal('distance'), points: Line, branches: z.array(Line).max(200) }),
+  z.strictObject({ ...base, kind: z.literal('distance'), points: Line, branches: z.array(Line).max(200),
+    shape: z.enum(['straight', 'curved', 'roads']), bends: z.array(Bend), ways: Ways.nullable() }),
   z.strictObject({ ...base, kind: z.literal('bearing'), points: z.array(LatLonE8).length(2) }),
   z.strictObject({ ...base, kind: z.literal('area'), points: z.array(LatLonE8).min(3).max(200) }),
   z.strictObject({ ...base, kind: z.literal('rings'), points: z.array(LatLonE8).length(1),
@@ -313,7 +320,9 @@ export const DrawingsFile = z.strictObject({
 });
 ```
 
-The kinds and limits of `Drawing` are taken from the M1 code again at T00. Drawings count their ids in their own file: the scenario's `nextId` is content, and would change its hash. `validate.ts` checks that counter as it does the other. Whatever M1's tools accept must be saved whole. M1 sets no limit on the length of a label, on the number of legs or on the points that legs add, so the limits above are far beyond real use; T25 has the tools stop at them, in words, so that nothing drawn is ever cut on saving. They are the planner's notes: no computation reads them, and lengths, bearings and areas are worked out from the points and never stored. A colour says nothing about a side.
+The kinds and limits of `Drawing` are taken from the M1 code again at T00. Drawings count their ids in their own file: the scenario's `nextId` is content, and would change its hash. `validate.ts` checks that counter as it does the other. Whatever M1's tools accept must be saved whole. M1 sets no limit on the length of a label, on the number of legs or on the points that legs add, so the limits above are far beyond real use; T25 has the tools stop at them, in words, so that nothing drawn is ever cut on saving. **A line along roads is saved with the ways that were found, the pack they came from and the reach they were looked up with.** Looked up again they could differ, because another pack has other roads and the reach follows the zoom of the first look; the planner would then read another length off a line that nobody touched. The drawn points stay the source. When the open pack is not the one of the ways, the readout says so and offers to look again; that is a command, so it can be undone. A shape, a bend and a label style are changed by `drawing/update`.
+
+The drawings are the planner's notes: no computation reads them, and lengths, bearings and areas are worked out from the points and the saved course and never stored. A colour says nothing about a side.
 
 `ScenarioDoc` in memory holds collections as records keyed by id plus explicit order arrays (`units.byId`, `units.roots`, each unit's `children` and `entities`), as SIM-EDT-01 advises, so that patch paths never depend on array positions of records.
 
@@ -1287,12 +1296,12 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T16 | Order of battle panel and editor, templates, drag by mouse, touch and keyboard | T10, T12, T13 | E-1, E-7 |
 | T17 | Capability editor: grid, row panel, import, export, history | T10, T12 | V-2, X-1, X-2, E-3, E-4 |
 | T18 | `manage-scenario`: new, open, save, save as, recover | T09, T11 | E-5, E-9 |
-| T19 | Declutter control, settings, banner resolver | T14 | |
+| T19 | Declutter control, settings (single-letter shortcuts on or off among them, shared decisions 6.3), banner resolver | T14 | |
 | T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19 | |
 | T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20, T25 | E-1 to E-9 |
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |
 | T23 | READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script | all | Documentation checks |
-| T25 | Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. What M1's tools accept is saved whole (section 3.3): the tools stop at the limits of the schema, in words. Dragging a point still meets `measure.drag.input-latency` of M1 | T05, T10 | P-1, P-5, E-2 |
+| T25 | Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. What M1's tools accept is saved whole (section 3.3), with shape, bends, ways and label style: the tools stop at the limits of the schema, in words. Dragging a point still meets `measure.drag.input-latency` of M1 | T05, T10 | P-1, P-5, E-2 |
 | T24 | Owner review with the demo script | all | |
 
 ## 13. Risks, open questions and fallbacks

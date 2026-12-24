@@ -1109,6 +1109,8 @@ The mil-sym-ts-web multipoint entry point, its output format, its point limits a
 
 - Drawing and editing follow shared decisions 6.3. M1 has the same steps in `features/measure` (`model/tool-machine.ts`, `lib/shape.ts`, `lib/under-pointer.ts`); T00 decides what moves to `shared` so that they are not written twice, because a feature may not import another.
 - The rail holds six M1 tools (Select, Distance, Bearing, Area, Range rings, Text), not the one "Measure" of section 8.1. The hint bar stands at an edge of the map.
+- The code for lines along roads (`features/measure/lib/roads`, ADR-0058), for curves (`lib/course.ts`) and the label style live in M1's feature. Snapping here and the annotations of M12 want them, so T00 moves them to `shared` with their tests.
+- "Turn into graphic" takes the course that is shown, thinned to the point limit of the graphic, and says how many points it made; the drawing itself is untouched until then.
 - M1's Text tool and its coloured areas do nearly what the three annotation types do. T00 says in the interface which is which.
 - The course-of-action thumbnails (section 4) also hide the groups `measure` and `range-rings`.
 - Keys: "Draw graphic" is `G` (proposed; this plan named none). `Shift` and drag selects several, so the map library's box zoom on the same press is switched off here. `Ctrl` holds fixed angles while drawing (M1) and adds to the selection with Select; `Alt` suspends snapping. All keys: `docs/design/keys.md`.

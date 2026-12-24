@@ -193,7 +193,7 @@
     },
     {
       "id": "M06-T17",
-      "title": "Print: `PNode`, `toHtmlString`, print style sheet and fonts, print service and root; spike S-M6-1; PDF-1, PDF-2",
+      "title": "Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words \"along the map's roads\"), print service and root; spike S-M6-1; PDF-1, PDF-2",
       "needs": [
         "M06-T16"
       ],

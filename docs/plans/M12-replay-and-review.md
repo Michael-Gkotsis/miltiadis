@@ -877,7 +877,7 @@ New surface: the `~runs/<mountId>/` mount (read-only; `run-range.ts` allows only
 | 8 | Replay host in the sim worker, projector (truth and side), seek and play through M7 control words | 4 |
 | 9 | Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`; scrub and open gates measured | 7, 8 |
 | 10 | Record table windows, filters, event inspector source, `features/filter-events` | 8 |
-| 11 | Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations | 7 |
+| 11 | Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations (label style and line shapes from `shared`, moved there at M4) | 7 |
 | 12 | Plan overlay: M7 ghosts, trails, leg table | 8 |
 | 13 | Leak suite (section 10.3) | 8, 10, 11, 12 |
 | 14 | Branching: compat, restore and verify, writer seeding, parent command source, `run:branch`, M9 handover, `features/branch-run`; golden tests | 2, 5, M9 |
