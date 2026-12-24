@@ -13,6 +13,8 @@
 #![no_std]
 #![deny(unsafe_code)]
 
+pub mod trig_gen;
+
 /// FNV offset basis: the checksum of no words.
 const CHECKSUM_SEED: u32 = 0x811C_9DC5;
 /// Odd multiplier, the 32-bit golden ratio, so every input bit reaches the high bits.

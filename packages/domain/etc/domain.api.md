@@ -1067,28 +1067,47 @@ export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear
 ## `@miltiadis/domain/det-math`
 
 ```ts
+export type Bam16 = Brand<number, 'Bam16'>;
+export declare const CURVATURE_DENOMINATOR = 89293918000;
 export declare const abs: (x: number) => number;
 export declare function asinh(x: number): number;
 export declare function atan(x: number): number;
 export declare function atan2(y: number, x: number): number;
+export declare function atan2Bam32(y: number, x: number): number;
 export declare function atanh(x: number): number;
+export declare const bam16: (units: number) => Bam16;
+export declare const bamDiff16: (a: Bam16, b: Bam16) => number;
+export declare const bulgeMm: (dUm: number, k: number, n: number) => number;
 export declare const ceil: (x: number) => number;
+export declare const clampInt: (x: number, least: number, most: number) => number;
 export declare const clz32: (x: number) => number;
 export declare function cos(x: number): number;
+export declare const cosQ15: (a: Bam16) => number;
 export declare function cosh(x: number): number;
+export declare const divCeil: (a: number, b: number) => number;
+export declare const divFloor: (a: number, b: number) => number;
+export declare function divRound(a: number, b: number): number;
+export declare const dropMm: (dMm: number) => number;
+export declare function dropUm(squareMm2: number): number;
 export declare function exp(x: number): number;
 export declare function expm1(x: number): number;
 export declare const floor: (x: number) => number;
 export declare const fround: (x: number) => number;
 export declare const imul: (a: number, b: number) => number;
+export declare const isqrt32: (n: number) => number;
+export declare function isqrt53(n: number): number;
 export declare function log(x: number): number;
 export declare function log1p(x: number): number;
 export declare const max: (...values: number[]) => number;
 export declare const min: (...values: number[]) => number;
+export declare const mulDivFloor: (a: number, b: number, c: number) => number;
+export declare function mulQ16(a: number, b: number): number;
+export declare function mulhi(a: number, b: number): number;
 export declare const round: (x: number) => number;
 export declare const sign: (x: number) => number;
 export declare function sin(x: number): number;
 export declare function sinCos(x: number, out: Float64Array): void;
+export declare function sinQ15(a: Bam16): number;
 export declare function sinh(x: number): number;
 export declare const sqrt: (x: number) => number;
 export declare function tan(x: number): number;
