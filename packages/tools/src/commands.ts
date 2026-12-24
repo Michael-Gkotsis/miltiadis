@@ -213,13 +213,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   package: {
-    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage and the Debian package, or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
+    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also the installer of the release flavour, the Debian package or the NSIS installer] [--portable: also its form without installing, the AppImage or the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
     run: async (args) => {
       const { values } = parseArgs({
         args: [...args],
         options: {
           flavour: { type: 'string', default: 'release' },
           installer: { type: 'boolean', default: false },
+          portable: { type: 'boolean', default: false },
           system: { type: 'string' },
         },
       });
@@ -232,11 +233,12 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
       if (chosen === undefined) throw new Error('package: --flavour is release, e2e or both');
       if (values.system !== undefined && values.system !== 'windows')
         throw new Error('package: --system is windows, or left out for this system');
-      if (values.installer && !chosen.includes('release'))
-        throw new Error('package: only the release flavour has an installer');
+      if ((values.installer || values.portable) && !chosen.includes('release'))
+        throw new Error('package: only the release flavour has an installer or a portable form');
       await packageApplication(root, {
         flavours: chosen,
         installer: values.installer,
+        portable: values.portable,
         ...(values.system === undefined ? {} : { system: 'win32' as const }),
       });
       return 0;

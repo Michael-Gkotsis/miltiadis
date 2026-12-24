@@ -2,18 +2,20 @@
 # ci/installers.sh: what people install, in one command: built, checked, zipped, handed over.
 #
 # Usage:
-#   bash ci/installers.sh --to <folder> [--with <file>]... [--built]
+#   bash ci/installers.sh --to <folder> [--with <file>]... [--portable] [--built]
 #
 #   --to <folder>   the folder that gets the files; the installers in it are replaced
 #   --with <file>   a file to hand over beside them, such as the demo script of the milestone
+#   --portable      also the forms that need no installing: the AppImage and the portable zip. Only when the
+#                   owner asks for them (24 December 2026)
 #   --built         the parts below passed on this commit already: only hand over
 #
-# It runs the parts `windows package journeys offline` of ci/full-check.sh, which build the AppImage, the
-# Debian package, the Windows installer and the portable zip, start the Linux ones and play every journey.
+# It runs the parts `windows package journeys offline` of ci/full-check.sh, which build the
+# Debian package and the Windows installer, start the Linux one and play every journey.
 # Then it puts into the folder:
-#   Miltiadis-<version>-linux-x64.AppImage   miltiadis-amd64-<version>.deb
+#   miltiadis-amd64-<version>.deb
 #   Miltiadis-Setup-<version>-x64.zip        the Windows installer; a bare .exe is often not let through
-#   Miltiadis-<version>-win-x64-portable.zip
+#   Miltiadis-<version>-linux-x64.AppImage and Miltiadis-<version>-win-x64-portable.zip, with --portable
 #   commit.txt                               the commit they were built from
 #   SHA256SUMS.txt                           their checksums; check with `sha256sum -c SHA256SUMS.txt`
 # and reads each file back. It needs root: the Debian package is installed, started and removed again on
@@ -30,6 +32,7 @@ say() { echo "installers: $*"; }
 
 to=''
 built=0
+portable=0
 with=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -43,7 +46,8 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --built) built=1; shift ;;
-    *) fail "usage: bash ci/installers.sh --to <folder> [--with <file>]... [--built]" ;;
+    --portable) portable=1; shift ;;
+    *) fail "usage: bash ci/installers.sh --to <folder> [--with <file>]... [--portable] [--built]" ;;
   esac
 done
 [ -n "$to" ] || fail "name the folder with --to"
@@ -75,6 +79,7 @@ JS
     say "the download was cut; trying again"
   done
   # The Windows files first: they take the least time and need the most from the network.
+  export MILTIADIS_PORTABLE="$portable"
   CI=true bash ci/full-check.sh windows
   CI=true bash ci/full-check.sh package journeys offline
   [ "$(git rev-parse HEAD)" = "$commit" ] || fail "the checkout moved during the build"
@@ -104,11 +109,14 @@ for (const folder of folders) {
   }
 }
 JS
-appimage="$(one "$linux"/Miltiadis-*-linux-x64.AppImage)"
 deb="$(one "$linux"/miltiadis-amd64-*.deb)"
-portable="$(one "$windows"/Miltiadis-*-win-x64-portable.zip)"
 setup="$(one "$windows"/Miltiadis-Setup-*-x64.exe)"
-cp "$appimage" "$deb" "$portable" "$stage/"
+cp "$deb" "$stage/"
+if [ "$portable" = 1 ]; then
+  appimage="$(one "$linux"/Miltiadis-*-linux-x64.AppImage)"
+  zip="$(one "$windows"/Miltiadis-*-win-x64-portable.zip)"
+  cp "$appimage" "$zip" "$stage/"
+fi
 python3 -I -m zipfile -c "$stage/$(basename "$setup" .exe).zip" "$setup"
 [ ${#with[@]} -eq 0 ] || cp "${with[@]}" "$stage/"
 echo "${commit:0:7}" > "$stage/commit.txt"

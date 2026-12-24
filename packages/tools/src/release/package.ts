@@ -59,11 +59,10 @@ export type PackageSystem = 'linux' | 'win32';
 
 /** The electron-builder name of the folder it unpacks into, per system. */
 const UNPACKED = { linux: 'linux-unpacked', win32: 'win-unpacked' } as const;
-/**
- * What electron-builder makes of what people get, per system. An AppImage is one file that needs no
- * installing. The Debian package is made by `deb.ts`.
- */
-const DELIVERED = { linux: ['AppImage'], win32: ['nsis', 'zip'] } as const;
+/** What electron-builder makes of what people install, per system. The Debian package is made by `deb.ts`. */
+const INSTALLED = { linux: [], win32: ['nsis'] } as const;
+/** The forms that need no installing, made only when asked for. */
+const PORTABLE = { linux: ['AppImage'], win32: ['zip'] } as const;
 
 /** The system this runs on; throws where no package can be made. */
 function ownSystem(): PackageSystem {
@@ -185,6 +184,7 @@ interface BuilderRun {
   readonly staging: string;
   readonly out: string;
   readonly installer: boolean;
+  readonly portable: boolean;
   readonly fuses: FuseTable;
   /** Settings laid over the product settings. */
   readonly override?: Configuration;
@@ -236,7 +236,11 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
     `${JSON.stringify({ name: 'miltiadis-package', private: true, packageManager })}\n`,
   );
   rmSync(run.out, { recursive: true, force: true });
-  const targets = run.installer ? ['dir', ...DELIVERED[system]] : ['dir'];
+  const targets = [
+    'dir',
+    ...(run.installer ? INSTALLED[system] : []),
+    ...(run.portable ? PORTABLE[system] : []),
+  ];
   if (run.installer && process.platform === 'win32') {
     const nsis = product.toolsets?.nsis;
     if (typeof nsis !== 'string')
@@ -244,7 +248,7 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
     await useNsisDirectly(nsis);
   }
   if (run.installer && cross) readUninstallerWithoutWine();
-  if (run.installer && system === 'linux') {
+  if (run.portable && system === 'linux') {
     const appimage = product.toolsets?.appimage;
     if (typeof appimage !== 'string')
       throw new Error('package: electron-builder.json pins no AppImage tools');
@@ -281,8 +285,10 @@ const temporaryFolder = (prefix: string): string =>
 /** What to package. */
 export interface PackageRequest {
   readonly flavours: readonly Flavour[];
-  /** Also make what people get of the release flavour: the installer and the portable form. */
+  /** Also make the installer of the release flavour. */
   readonly installer: boolean;
+  /** Also make its form that needs no installing: the AppImage, or the portable zip. */
+  readonly portable: boolean;
   /** The system it is for; this one when left out. */
   readonly system?: PackageSystem;
 }
@@ -325,11 +331,13 @@ export async function packageApplication(root: string, request: PackageRequest):
       const cross = system !== process.platform;
       const out = join(appDir, 'out', 'package', cross ? `${flavour}-${system}` : flavour);
       const installer = request.installer && flavour === 'release';
+      const portable = request.portable && flavour === 'release';
       const folder = await runBuilder(root, {
         system,
         staging,
         out,
         installer,
+        portable,
         fuses: fuseTable(flavour),
       });
       const problems = await checkArtefact(folder, flavour);
@@ -345,7 +353,8 @@ export async function packageApplication(root: string, request: PackageRequest):
           commitSeconds: readCommitSeconds(root),
         });
       }
-      if (installer) console.log(`package: installer and portable form in ${out}`);
+      if (installer) console.log(`package: installer in ${out}`);
+      if (portable) console.log(`package: portable form in ${out}`);
     } finally {
       rmSync(temporary, { recursive: true, force: true });
     }
@@ -374,6 +383,7 @@ export async function packageSpikeBuild(root: string, into: string): Promise<str
     // relative to the project folder.
     out: join(into, 'dist'),
     installer: false,
+    portable: false,
     fuses: fuseTable('release'),
     override: {
       appId: 'gr.miltiadis.spike',

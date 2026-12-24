@@ -12,7 +12,7 @@
 # Parts:
 #   install        the locked install and the Electron binary
 #   check          pnpm check
-#   package        the release flavour with its AppImage and the end-to-end flavour; fuses; smoke starts;
+#   package        the release flavour and the end-to-end flavour; fuses; smoke starts;
 #                  the Debian package installed, started and removed again (root)
 #   journeys       every journey by mouse and by touch on the end-to-end flavour, and their total time
 #   canaries       the platform canaries that Electron runs (ADR-0041)
@@ -22,7 +22,10 @@
 #   ratio          the benchmarks against the base of the branch, and the gate (the ci-ratio budgets)
 #   supply-chain   the online supply-chain checks and the cargo advisories
 #   offline-build  install, build and package with the network off (root)
-#   windows        the Windows build, its installer and portable zip, made on this machine; fuses
+#   windows        the Windows build and its installer, made on this machine; fuses
+#
+# MILTIADIS_PORTABLE=1 also makes the forms that need no installing, the AppImage and the portable zip, and
+# checks the AppImage as the Debian package is. They are made only when the owner asks (24 December 2026).
 #
 # Needs: Linux, the pinned tools on PATH (`bash ci/setup.sh`), the packages of ci/apt-packages.txt,
 # `origin/main` fetched, and the network for install, supply-chain, ratio, second-node and offline-build.
@@ -94,6 +97,9 @@ finish() {
 }
 trap finish EXIT
 
+portable=()
+[ "${MILTIADIS_PORTABLE:-}" != 1 ] || portable=(--portable)
+
 # The artefacts on disk must be those of this commit, or a later part would pass on an old build.
 packaged() {
   [ "$(cat "$keep/packaged-commit" 2>/dev/null)" = "$commit" ] ||
@@ -124,12 +130,14 @@ smoke_installed() {
 part_package() {
   local out=packages/app/out/package
   rm -f "$keep/packaged-commit"
-  pnpm package --installer
+  pnpm package --installer ${portable[@]+"${portable[@]}"}
   pnpm package:e2e
   pnpm tools release:check-fuses "$out/release/linux-unpacked" --e2e "$out/e2e/linux-unpacked"
-  pnpm tools release:check-fuses "$out"/release/Miltiadis-*-linux-x64.AppImage
   pnpm tools release:smoke "$out/release/linux-unpacked"
-  pnpm tools release:smoke "$out"/release/Miltiadis-*-linux-x64.AppImage
+  if [ ${#portable[@]} -gt 0 ]; then
+    pnpm tools release:check-fuses "$out"/release/Miltiadis-*-linux-x64.AppImage
+    pnpm tools release:smoke "$out"/release/Miltiadis-*-linux-x64.AppImage
+  fi
   smoke_installed "$out"/release/miltiadis-amd64-*.deb
   mkdir -p "$keep"
   echo "$commit" > "$keep/packaged-commit"
@@ -199,7 +207,7 @@ part_offline_build() {
 }
 
 part_windows() {
-  pnpm package --installer --system windows
+  pnpm package --installer ${portable[@]+"${portable[@]}"} --system windows
   pnpm tools release:check-fuses packages/app/out/package/release-win32/win-unpacked
 }
 

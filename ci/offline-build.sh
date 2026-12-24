@@ -5,7 +5,7 @@
 # Two phases on two clean clones of the current commit, in a temporary folder that is removed at the end:
 #   with the network     `pnpm fetch --frozen-lockfile` into a store of its own; then one install and one
 #                        `pnpm package --installer`, which put the Electron binary and electron-builder's
-#                        AppImage tools into caches of their own;
+#                        tools into caches of their own;
 #   without the network  in a new network namespace (`unshare --net`): a control that shows the network is
 #                        off, then `pnpm install --offline --frozen-lockfile`, `pnpm kernels:build`,
 #                        `cargo build --locked --offline` and `pnpm package --installer` on the second
@@ -40,7 +40,7 @@ if [ "${1:-}" = --without-network ]; then
   pnpm kernels:build
   cargo build --locked --offline
   pnpm package --installer
-  installer="$(ls packages/app/out/package/release/Miltiadis-*.AppImage)"
+  installer="$(ls packages/app/out/package/release/miltiadis-amd64-*.deb)"
   say "ok: installed, built and packaged without a network: ${installer##*/}"
   exit 0
 fi
