@@ -395,6 +395,7 @@ Table-level checks: the unit's dimension equals the column's dimension (`unit_di
 | `h` | time | 3 | `%` | ratio | 4 |
 | `count` | count | 0 | `kg` | mass | 3 |
 | `m2` | area | 3 | `1/s`, `1/min` | rate | 6 |
+| `degC` | temperature | 1 | `lx` | illuminance | 6 |
 
 The list is a software artefact; adding a unit is a schema change with an ADR. A value with more significant decimals than its unit's scale is rejected (`decimal_too_precise`), never rounded.
 

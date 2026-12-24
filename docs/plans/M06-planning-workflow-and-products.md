@@ -493,7 +493,7 @@ The export banner (M3) is read, not added. Settings are per machine and never en
 | Reference raster file | 1 | Old files are ignored and evicted |
 | Catalogue | `user_version` 5; doctrine pack indexer 1; scenario indexer 4 | DB-39, DB-41 |
 
-`migrateV3ToV4` is pure (SIM-EDT-05): it sets `doctrine: null`, `workflow: null`, a time plan with null times, the zone `UTC` with one offset of 0, and empty collections, allocates no id and reads no clock. Choosing a pack later is an undoable command that also creates the initial workflow state. As in M3, the original is copied to `<name>.backup-v3` before the first save.
+`migrateV3ToV4` is pure (SIM-EDT-05): it sets `doctrine: null`, `workflow: null`, a time plan with null times, one zone offset taken from `zoneOffsetMin` of `conditions.json`, the placeholder table `weather-effects` with its entry in the table list, and empty collections, allocates no id and reads no clock. Choosing a pack later is an undoable command that also creates the initial workflow state. As in M3, the original is copied to `<name>.backup-v3` before the first save.
 
 ---
 

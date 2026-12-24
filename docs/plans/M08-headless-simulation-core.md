@@ -384,7 +384,7 @@ Header, 128 bytes: magic "SNP1"; `u16` version 1; `u16` reserved; `u32` tick; `u
 | Id | Section | Content |
 |---|---|---|
 | 1 | `entities` | Every store column tagged `state` (section 3.8), in layout order, each as an array in stable-id order |
-| 2 | `units` | Guide state per unit: `alongMm`, `pathRef`, `legIdx`, `state`, `orderSeq` |
+| 2 | `units` | Guide state per unit: `alongMm`, `pathRef`, `legIdx`, `state`, `orderSeq`, `orderGround` (ground state when the order took effect) |
 | 3 | `paths` | Active path vertices referenced by section 2, by path ref |
 | 4 | `wheel` | Pending effects as a sorted list: `dueMs`, `owner`, `seq`, `kind`, `gen`, four payload words (SIM-KRN-06) |
 | 5 | `perception` | Per side: next local track id; tracks by local id: `lastTick`, `x`, `y`, `flags`, `gen` |
@@ -513,7 +513,7 @@ M7's `posX`, `posY`, `heading`, `blockedMs`, `flags` are `state`; `nextX`, `next
 
 ### 3.9 Capability tables and assumption document v2
 
-M8 adds six capability tables to the built-in templates and fixtures (M3 format; every shipped row `placeholder`, the template flagged fictional): `sensor` (`<type>`: `max_range` m, `arc` deg, `class` count), `posture-height` (`<type>.<posture>`: `eye_height`, `target_height` m), `command-delay` (`<echelon>`: `delay` s), `perception-ageing` (`default`: `fresh_max`, `stale_max`, `drop_after` s), `detection-placeholder` (`r0500`, `r1000`, `r2000`, `r9999`: `rate` 1/min), `sensor-weather` (`<sensorClass>`: `limit_factor`; a missing row or table means 0, not limited by visibility, and is listed in the run's report). Binding converts once to engine units (section 4.6).
+M8 adds six capability tables to the built-in templates and fixtures (M3 format; every shipped row `placeholder`, the template flagged fictional): `sensor` (`<type>`: `max_range` m, `arc` deg, `class` count), `posture-height` (`<type>.<posture>`: `eye_height`, `target_height` m), `command-delay` (`<echelon>`: `delay` s), `perception-ageing` (`default`: `fresh_max`, `stale_max`, `drop_after` s), `detection-placeholder` (`r0500`, `r1000`, `r2000`, `r9999`: `rate` 1/min), `sensor-weather` (`<sensorClass>`: `limit_factor`, unit `1`, 0 to 80, a value above 80 refuses the run at binding; a missing row or table means 0, not limited by visibility, and is listed in the run's report). Binding converts once to engine units (section 4.6).
 
 ```ts
 interface AssumptionDocV2 {

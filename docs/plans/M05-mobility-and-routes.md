@@ -191,7 +191,7 @@ Movement tables are ordinary M3 capability tables (M3 section 3.4): a values CSV
 | | `<type>` | `time_error.section`, `time_error.route` | `%` | Half-width of the time range |
 | | `<type>` | `time_error.short_leg` | `m` | Legs shorter than this use the section value |
 | `mobility-surface` | `<type>.<classKey>` | `dry`, `wet`, `mud`, `snow`, `frozen` | `1`; 0 = no-go | Speed factor of a surface |
-| `mobility-snow` | `<type>` | `band_edge.1` to `.3` (`cm`), `factor.0` to `factor.3` | `1`; 0 = no-go | Speed factor by snow depth |
+| `mobility-snow` | `<type>` | `band_edge.1` to `.3` (`m`), `factor.0` to `factor.3` | `1`; 0 = no-go | Speed factor by snow depth |
 | `mobility-dirslope` | `<type>` | `slope.p010`, `slope.m005`, … (whole per cent, −100 to +100) | `1`; 0 = no-go | Only for the `table` slope function; interpolated linearly to quarter-per-cent steps at compile time |
 | `mobility-obstacle` | `<type>` | `<obstacleKind>` | `1`; 0 = block | Speed factor inside a drawn obstacle |
 | `concealment` | `<type>.<classKey>` | `class` | `count` (0 to 3) | Concealment class of a surface |
@@ -284,10 +284,11 @@ All blocks are little-endian, aligned to 8 bytes, and described in the one layou
 | 5,144 | `u8[256]` | `paletteMobility` |
 | 5,400 | `u16[801]` + 2 pad | `dirFactorQ10` |
 | 7,004 | `u8[1024]` | `ccLut` |
-| 8,028 | `u8[32]` + 4 pad | `obstaclePalette` |
+| 8,028 | `u8[32]` | `obstaclePalette` |
+| 8,060 | `u32` | `tileRev` |
 | 8,064 | | end (7.9 KB per class; stays in the L1 or L2 cache) |
 
-**Derived tiles.** Cost tile and cover/concealment tile: `u8[512 × 512]` = 262,144 bytes, row-major, row 0 south, one 256 KiB half-block of M2's tile pool (two share a 512 KiB block). They are derived kinds in M2's one page table (kinds 4 to 51; kind 4 is the slope band): M5 registers `cost.<m>` as kinds 5 to 20 and `cc.<m>` as kinds 21 to 36, one per move class, through `DerivedTileStore.registerKind`. M2's `stamp` column holds a 32-bit hash of the input tile CRCs, `tableRev` and the tile's `obstacleRev`; a stale stamp means rebuild (IMP-08). A constant land-cover tile over a constant slope-band tile with no obstacle span yields a constant derived tile: page-table state `0x4000_0000 | value`, no slot (PERF-FLY-07).
+**Derived tiles.** Cost tile and cover/concealment tile: `u8[512 × 512]` = 262,144 bytes, row-major, row 0 south, one 256 KiB half-block of M2's tile pool (two share a 512 KiB block). They are derived kinds in M2's one page table (kinds 4 to 51; kind 4 is the slope band): M5 registers `cost.<m>` as kinds 5 to 20 and `cc.<m>` as kinds 21 to 36, one per move class, through `DerivedTileStore.registerKind`. M2's `stamp` column holds a 32-bit hash of the input tile CRCs, the revision (`tileRev` for cost tiles, `tableRev` for cover/concealment tiles) and the tile's `obstacleRev`; a stale stamp means rebuild (IMP-08). A constant land-cover tile over a constant slope-band tile with no obstacle span yields a constant derived tile: page-table state `0x4000_0000 | value`, no slot (PERF-FLY-07).
 
 **Exposure raster.** `u16` per cell over the bounding rectangle of the observers' discs at the job level, row-major, a work-heap lease cached in M2's layer cache under its own key (section 3.8): low byte = number of observers that see the cell with clearance above the margin, high byte = number that see it only marginally (PA-9). Counts saturate at 255. It is uploaded as an `RG8` texture.
 
