@@ -249,7 +249,8 @@ async function start(
         await target.click();
         return;
       }
-      await expect(target).toBeEnabled();
+      // Waits, as a click does, until the target is enabled, stands still and is not covered.
+      await target.click({ trial: true });
       const box = await target.boundingBox();
       if (box === null) throw new Error('e2e: nothing to tap');
       await pressAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });

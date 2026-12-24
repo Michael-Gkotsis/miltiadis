@@ -73,8 +73,9 @@ Get both files first. Then **turn the network off**: unplug the cable and switch
 The application must not say that the map cannot start or runs without graphics acceleration. If it
 does, note the message.
 
-`Ctrl+Alt+P` shows the performance overlay (frame times). It has **no** pack-open time; the plan of this
-milestone expected one there. The time until the map is drawn is measured in the appendix.
+`Ctrl+Alt+P` shows the performance overlay. Its last row, **Pack open to full frame**, is the time from
+your press to the whole map; the target on the reference laptop is under 2,000 ms. Press the keys again
+to hide it.
 
 ## Step 3: layers, zoom, turn and tilt
 
