@@ -1,34 +1,19 @@
 {
   "test-pindus": {
     "zone": 34,
-    "box": [
-      20.62,
-      39.86,
-      21.06,
-      40.18
-    ],
+    "box": [20.62, 39.86, 21.06, 40.18],
     "name": "Test: northern Pindus",
     "about": "About 35 by 35 km of the northern Pindus (Greece): Smolikas, Tymfi and the Vikos gorge. High mountains."
   },
   "test-athens": {
     "zone": 34,
-    "box": [
-      23.52,
-      37.83,
-      23.92,
-      38.13
-    ],
+    "box": [23.52, 37.83, 23.92, 38.13],
     "name": "Test: Athens",
     "about": "About 33 by 33 km of Athens and Piraeus (Greece). A dense city with many roads and buildings."
   },
   "test-astypalaia": {
     "zone": 35,
-    "box": [
-      26.17,
-      36.45,
-      26.51,
-      36.67
-    ],
+    "box": [26.17, 36.45, 26.51, 36.67],
     "name": "Test: Astypalaia island",
     "about": "The island of Astypalaia (Greece) and the sea around it. A long, broken coastline."
   }

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
-import { inParts } from './build-area.ts';
+import { forLargeAreas } from './build-area.ts';
 import { RecordedRunner } from './gdal/recorded-runner.ts';
 import { writeArchive } from './steps/pmtiles-archive.ts';
 
@@ -17,7 +17,7 @@ test(
     const recorded = new RecordedRunner(() => '');
     const spec = { name: 'basemap', zooms: { min: 8, max: 15 }, layers: { road: 8, water: 8 } };
     const path = join(folder, 'basemap.pmtiles');
-    await writeArchive(inParts(recorded), 'layers.gpkg', { ...spec, path });
+    await writeArchive(forLargeAreas(recorded), 'layers.gpkg', { ...spec, path });
 
     const last = recorded.calls.at(-1)?.args ?? [];
     const conf = last.find((arg) => arg.startsWith('CONF=')) ?? '';

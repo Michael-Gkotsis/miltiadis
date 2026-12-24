@@ -10,14 +10,15 @@
  * Runs in: Node 24 and 26 only.
  *
  * The configuration is that of `packs/sample-public-01.json` with the area's box, name, sources and
- * dates. Two things differ from `pnpm tools pack build`:
+ * dates. Three things differ from `pnpm tools pack build`:
  * - the features are first put into a GeoPackage, from which SQLite answers the selections much faster;
+ * - contours are cut into short lines (`inShortLines`), for speed on wide, flat ground;
  * - a class of road or place starts at its own zoom, or the low zooms of a 100 km pack would hold every
  *   footpath. A configuration has one first zoom for a layer, so the last call of `ogr2ogr` is changed
  *   on its way to GDAL (`inParts`).
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePackBuildConfig } from './config.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
@@ -58,6 +59,9 @@ const PARTS: Readonly<Record<string, readonly (readonly [string, number, string]
     ['place_c', 11, "'hamlet','peak'"],
   ],
 };
+
+/** The most points of a contour line in the archive (`inShortLines`). */
+const LINE_POINTS = 256;
 
 function fail(message: string): never {
   throw new Error(`pack area: ${message}`);
@@ -121,32 +125,79 @@ function parsed(id: string, area: Area, data: string, inputs: Inputs) {
   return { text, config: config.value, frame: framing.value.frame };
 }
 
-/** `real`, with the layers of `PARTS` cut into their parts before the basemap is written. */
-export function inParts(real: GdalRunner): GdalRunner {
+/** The call that writes one archive of a pack: its source, its layers, and the call for others. */
+function archiveCall(args: readonly string[]) {
+  const at = args.findIndex((arg) => arg.startsWith('CONF='));
+  const [conf, source] = [args[at], args[3]];
+  if (conf === undefined || source === undefined) {
+    return fail('the builder calls ogr2ogr in another way than `forLargeAreas` expects');
+  }
+  const layers = JSON.parse(conf.slice('CONF='.length)) as Record<string, object>;
+  const withLayers = (changed: ReadonlyMap<string, object>): string[] => [
+    ...args.with(at, `CONF=${JSON.stringify(Object.fromEntries(changed))}`),
+    ...changed.keys(),
+  ];
+  return { source, layers: new Map(Object.entries(layers)), withLayers };
+}
+
+/** Writes the basemap with the layers of `PARTS` cut into their parts. */
+async function inParts(real: GdalRunner, args: readonly string[]): ReturnType<GdalRunner['run']> {
+  const { source, layers, withLayers } = archiveCall(args);
+  for (const [layer, parts] of Object.entries(PARTS)) {
+    for (const [name, minzoom, classes] of parts) {
+      const sql = `SELECT * FROM ${layer} WHERE class IN (${classes}) ORDER BY fid`;
+      const cut = ['-f', 'GPKG', '-update', '-append', source, source, '-nln', name];
+      const made = await real.run('ogr2ogr', [...cut, '-dialect', 'SQLite', '-sql', sql]);
+      if (!made.ok) return made;
+      layers.set(name, { target_name: layer, minzoom, maxzoom: 15 });
+    }
+    layers.delete(layer);
+  }
+  return real.run('ogr2ogr', withLayers(layers));
+}
+
+/**
+ * Writes the contours with each line cut into pieces of at most `LINE_POINTS`. GDAL clips a whole line
+ * again for every tile it meets, and a contour of flat ground has tens of thousands of points.
+ */
+async function inShortLines(
+  real: GdalRunner,
+  args: readonly string[],
+): ReturnType<GdalRunner['run']> {
+  const { source, layers } = archiveCall(args);
+  const short = source.replace(/\.gpkg$/, '_short.gpkg');
+  for (const [i, layer] of [...layers.keys()].entries()) {
+    const sql = `SELECT elev_m, ST_Subdivide(geom, ${String(LINE_POINTS)}) AS geom FROM ${layer} ORDER BY fid`;
+    const append = i === 0 ? [] : ['-update', '-append'];
+    const made = await real.run(
+      'ogr2ogr',
+      [
+        '-f',
+        'GPKG',
+        ...append,
+        short,
+        source,
+        '-nln',
+        layer,
+        '-dialect',
+        'SQLite',
+        '-sql',
+        sql,
+      ].concat('-explodecollections', '-nlt', 'LINESTRING'),
+    );
+    if (!made.ok) return made;
+  }
+  return real.run('ogr2ogr', args.with(3, short));
+}
+
+/** `real`, with the calls that write the two vector archives changed for areas up to 100 km. */
+export function forLargeAreas(real: GdalRunner): GdalRunner {
   return {
-    async run(program, args) {
-      const isBasemap = program === 'ogr2ogr' && args[2]?.endsWith('basemap.pmtiles') === true;
-      if (!isBasemap) return real.run(program, args);
-      const at = args.findIndex((arg) => arg.startsWith('CONF='));
-      const [conf, source] = [args[at], args[3]];
-      if (conf === undefined || source === undefined) {
-        return fail('the builder calls ogr2ogr in another way than `inParts` expects');
-      }
-      const layers = new Map(
-        Object.entries(JSON.parse(conf.slice('CONF='.length)) as Record<string, object>),
-      );
-      for (const [layer, parts] of Object.entries(PARTS)) {
-        for (const [name, minzoom, classes] of parts) {
-          const sql = `SELECT * FROM ${layer} WHERE class IN (${classes}) ORDER BY fid`;
-          const cut = ['-f', 'GPKG', '-update', '-append', source, source, '-nln', name];
-          const made = await real.run('ogr2ogr', [...cut, '-dialect', 'SQLite', '-sql', sql]);
-          if (!made.ok) return made;
-          layers.set(name, { target_name: layer, minzoom, maxzoom: 15 });
-        }
-        layers.delete(layer);
-      }
-      const changed = args.with(at, `CONF=${JSON.stringify(Object.fromEntries(layers))}`);
-      return real.run(program, [...changed, ...layers.keys()]);
+    run(program, args) {
+      const archive = program === 'ogr2ogr' && args[1] === 'PMTiles' ? args[2] : undefined;
+      if (archive?.endsWith('basemap.pmtiles') === true) return inParts(real, args);
+      if (archive?.endsWith('contours.pmtiles') === true) return inShortLines(real, args);
+      return real.run(program, args);
     },
   };
 }
@@ -190,13 +241,31 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
     GDAL_DATA: join(share, 'gdal'),
   };
   rmSync(config.vector.path, { force: true });
-  execFileSync(
-    join(bin, 'ogr2ogr'),
-    ['-f', 'GPKG', config.vector.path, `GeoJSONSeq:${join(folder, 'osm.geojsonl')}`]
-      .concat('-nln', 'osm', '-lco', 'GEOMETRY_NAME=geometry', '-nlt', 'GEOMETRY')
-      .concat('-gt', '100000', '-oo', 'NATIVE_DATA=NO'),
-    { env, stdio: 'inherit' },
-  );
+  // In pieces of 60 MB: GDAL holds about 20 times the size of a GeoJSON file in memory.
+  const pieces = join(folder, 'pieces');
+  rmSync(pieces, { recursive: true, force: true });
+  mkdirSync(pieces);
+  const lines = join(folder, 'osm.geojsonl');
+  execFileSync('split', ['-C', '60m', '-d', '-a', '4', lines, join(pieces, 'part')]);
+  for (const [i, piece] of readdirSync(pieces).sort().entries()) {
+    const how =
+      i === 0
+        ? ['-f', 'GPKG', '-lco', 'GEOMETRY_NAME=geometry', '-lco', 'SPATIAL_INDEX=NO'].concat(
+            '-nlt',
+            'GEOMETRY',
+          )
+        : ['-update', '-append'];
+    const from = `GeoJSONSeq:${join(pieces, piece)}`;
+    execFileSync(
+      join(bin, 'ogr2ogr'),
+      [...how, config.vector.path, from, '-nln', 'osm', '-gt', '100000'].concat(
+        '-oo',
+        'NATIVE_DATA=NO',
+      ),
+      { env, stdio: 'inherit' },
+    );
+  }
+  rmSync(pieces, { recursive: true, force: true });
 
   const workDir = join(folder, 'work');
   rmSync(workDir, { recursive: true, force: true });
@@ -208,7 +277,7 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
     sourceDateEpoch: Date.parse(`${config.builtOn}T00:00:00Z`) / 1000,
   });
   const built = await buildPack(config, {
-    runner: inParts(real),
+    runner: forLargeAreas(real),
     workDir,
     outDir: join(out, `${id}.tpack`),
     onStep: (step) => {
