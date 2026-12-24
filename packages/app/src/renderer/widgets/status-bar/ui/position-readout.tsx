@@ -117,7 +117,8 @@ export function PositionReadout({ map, settings }: ReadoutProps) {
         const { latE7, lonE7 } = map.getCenterE7();
         position = { latDeg: latE7 / 1e7, lonDeg: lonE7 / 1e7 };
       }
-      centre.hidden = isPointer;
+      // It keeps its room: the buttons beside it must not move under a pointer on its way to them.
+      centre.toggleAttribute('data-off', isPointer);
       const shown = positionText(system, position, digits);
       text.toggleAttribute('data-words', shown.text === null);
       if (shown.text !== null) text.textContent = shown.text;
@@ -139,7 +140,9 @@ export function PositionReadout({ map, settings }: ReadoutProps) {
         <AriaButton className={styles['button'] ?? ''}>
           <span className={styles['face']}>
             <VisuallyHidden>{t('goTo.open')} </VisuallyHidden>
-            <span ref={centreRef}>{t('centre')} </span>
+            <span ref={centreRef} className={styles['centre']}>
+              {t('centre')}{' '}
+            </span>
             <span ref={textRef} className={styles['reference']} data-readout>
               —
             </span>

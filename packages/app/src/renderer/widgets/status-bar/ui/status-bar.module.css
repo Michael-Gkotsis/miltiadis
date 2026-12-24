@@ -76,6 +76,10 @@
     background: var(--control);
   }
 
+  .centre[data-off] {
+    visibility: hidden;
+  }
+
   .reference {
     color: var(--ink);
     font-family: var(--type-mono-font-family);
