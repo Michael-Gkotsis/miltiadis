@@ -42,3 +42,7 @@ A package is checked in full, as `docs/security/supply-chain.md` asks, by the ta
 ## Taken over from M0
 
 One instance at a time; a message after a serious background error (mockup first); recovery of `library_root`, `recent_file` and `pin`, and a backup before migration 0002 (with T15); `schemaVersion` in the diagnostics record; the laptop's benchmark run (M00-X09); the recheck of Electron 45.8.2 and Node 26.15.1 on 25 December.
+
+## Differences found by the review (24 December 2026)
+
+- Plan 10.2 asks that GEOTRANS differ in under 0.2 % of the MGRS file and that the test print the count. The file holds 1,674 edges on purpose, where the two programs differ most, so the whole is 0.8 %. The test asserts both counts: 19 of 20,000 random points (0.1 %) and 149 edges.
