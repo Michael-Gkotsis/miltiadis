@@ -386,8 +386,16 @@
         "M01-T16"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Counters: 3 header reads, 0 idle frames, 115 fixture tiles, 598 grid vertices",
+        "geo figures in the cloud: 448, 705 and 559 ns, grid 0.95 ms, all under their budgets",
+        "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Sonnet 5.6. No reference-machine figure exists yet. A frame over 100 ms counts as a pause and leaves p95 (plan 5.5): T23 counts it on scripted paths, which is stricter. The gates group now starts the application and needs the Electron runtime"
+      ]
     },
     {
       "id": "M01-T23",
@@ -507,8 +515,16 @@
         "M01-T28"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "ED50 lies 182 to 194 m from WGS 84 at seven Greek places",
+        "ci/second-node.sh on 9045ea1: 12 tests passed on Node 26.15.1",
+        "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
+        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). The grid bearing and the grid length follow the chosen system and name it. Degrees typed in go-to are WGS 84 whatever system is chosen. The popover is not in the mockups: shown to the owner in the demo"
+      ]
     },
     {
       "id": "M01-Close",
