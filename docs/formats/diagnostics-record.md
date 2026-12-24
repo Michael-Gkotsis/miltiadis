@@ -48,7 +48,7 @@ One line of the application's own log: a time, a level, the part of the applicat
 | `pack.closed` | none |
 | `error.uncaught` | `source`, `name?`, `code?`, `place?`, `exitCode?` |
 
-`source` names the handler: `uncaught-exception`, `unhandled-rejection`, `main-start`, `window-load`, `render-process-gone`, `child-process-gone` (main); `storage-thread`; `window-error`, `unhandled-rejection`, `react-caught`, `react-uncaught`, `react-recoverable`, `map-load` (renderer).
+`source` names the handler: `uncaught-exception`, `unhandled-rejection`, `main-start`, `window-load`, `render-process-gone`, `child-process-gone` (main); `storage-thread`; `window-error`, `unhandled-rejection`, `react-caught`, `react-uncaught`, `react-recoverable`, `map-load`, `map-pack-read` (renderer).
 
 ## Fields
 

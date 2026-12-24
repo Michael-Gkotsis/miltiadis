@@ -10,7 +10,7 @@
  *
  * No channel takes a path, SQL text or a table name.
  */
-import { getBuildInfo } from './app.ts';
+import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
 import {
@@ -40,9 +40,11 @@ export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
 export { catalogueChanged } from './packs.ts';
+export { diagnosticsFault, type FaultSource } from './diagnostics.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
 export {
+  appRestart,
   clipboardWriteText,
   diagnosticsExport,
   diagnosticsLog,
@@ -69,6 +71,7 @@ export {
 /** Every request channel, in the order of `CHANNEL_NAMES`. */
 export const ALL_CHANNELS = [
   getBuildInfo,
+  appRestart,
   settingsGet,
   settingsSet,
   perfMark,

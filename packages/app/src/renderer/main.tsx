@@ -6,7 +6,7 @@
  * message catalogue and its language, the graphics check, the map host and React's root with its error
  * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
  * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
- * store, and the shortcuts of the developer surfaces.
+ * store, the listening for main's background faults, and the shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
@@ -20,6 +20,7 @@ import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { showPack } from './app/map-host/show-pack.ts';
+import { createBackgroundFaults } from './app/notices/background-faults.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createPackStore } from './entities/terrain-pack/index.ts';
 import { createApi } from './shared/api/index.ts';
@@ -35,6 +36,8 @@ const api = createApi();
 const report = createReport(api.diagnostics);
 installWindowHandlers(window, report);
 refuseContextMenu(document);
+// Before anything is drawn: main may tell of a fault as soon as the page has loaded.
+const faults = createBackgroundFaults(api.diagnostics);
 const diagnostics = createDiagnostics();
 // The open terrain pack: the dialog writes it, and the map draws from it.
 const packs = createPackStore();
@@ -61,7 +64,7 @@ const host = createMapHost({
   },
   loadMap: async () => {
     const map = await loadMap(api.perf, stats, gpu.ensureWhenIdle);
-    showPack(map, packs, i18n);
+    showPack(map, packs, i18n, report);
     return map;
   },
   reportFailure: (error) => {
@@ -99,6 +102,7 @@ createRoot(root, {
       kernels={kernels}
       gpu={gpu}
       packs={packs}
+      faults={faults}
       onExportDiagnostics={exportDiagnostics}
     />
   </StrictMode>,

@@ -24,6 +24,8 @@ test(
   async () => {
     const reports: unknown[] = [];
     const report = (entry: unknown) => reports.push(entry);
+    let losses = 0;
+    const lost = () => (losses += 1);
 
     const newer = fakeThread(() => ({ ok: false, code: 'storage.newer' }));
     const refused = createStorageClient(newer.thread, { report });
@@ -41,11 +43,19 @@ test(
           ? { ok: true, value: '"el"' }
           : { ok: false, code: 'storage.failed' },
     );
-    const client = createStorageClient(healthy.thread, { report });
+    const client = createStorageClient(healthy.thread, { report, lost });
     expect(await client.rows.read('ui.locale')).toBe('"el"');
     // A write the database refuses is a failure, not a silent change in memory.
     await expect(client.rows.write('ui.locale', '"en"', 1)).rejects.toThrow('storage.failed');
+    expect(losses).toBe(0);
+    // Its end is told once, however it comes; an end that was asked for, never.
     healthy.die();
+    healthy.die();
+    expect(losses).toBe(1);
+    const closed = fakeThread(() => ({ ok: true, value: info }));
+    await createStorageClient(closed.thread, { report: () => undefined, lost }).close(1000);
+    closed.die();
+    expect(losses).toBe(1);
     expect(await client.rows.read('ui.locale')).toBeUndefined();
     await client.rows.write('ui.locale', '"en"', 2);
     expect(await client.rows.read('ui.locale')).toBe('"en"');

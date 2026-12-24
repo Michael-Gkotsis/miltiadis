@@ -7,8 +7,8 @@
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
  * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag, two
  * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
- * the mounted terrain pack, the overlays on it, the point paths over it (`points/`) and which layer
- * groups are shown.
+ * the mounted terrain pack, the overlays on it, the point paths over it (`points/`), which layer
+ * groups are shown and telling when the files of the pack stop answering.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
  * (main, `entities/terrain-pack`) or the stored choice of groups (`features/toggle-layers`). Callers
  * load this module with a dynamic import, so MapLibre is a chunk of its own (M0 plan 5.1).
@@ -81,6 +81,12 @@ export interface MapAdapter {
   frameCount(): number;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
   onMoveEnd(listener: (view: ViewState) => void): () => void;
+  /**
+   * Calls `listener` with the first read of the shown pack that fails, once for each opening, when
+   * its files stop answering; an aborted read and a pack that was replaced say nothing. Returns the
+   * stop.
+   */
+  onPackReadFailure(listener: (error: unknown) => void): () => void;
   /** The view, moved by call. */
   readonly camera: MapCamera;
   /** Gestures on the map and the place of the pointer. */
@@ -148,7 +154,10 @@ export function createMapAdapter({
 }): MapAdapter {
   setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
-  const protocol = createPackProtocol();
+  const readFailureListeners = new Set<(error: unknown) => void>();
+  const protocol = createPackProtocol((error) => {
+    for (const listener of readFailureListeners) listener(error);
+  });
   // SAFETY: MapLibre's type has no `null`, which it takes for a picture that does not exist.
   addProtocol(
     'pmtiles',
@@ -253,6 +262,10 @@ export function createMapAdapter({
       moveEndListeners.add(listener);
       return () => moveEndListeners.delete(listener);
     },
+    onPackReadFailure(listener) {
+      readFailureListeners.add(listener);
+      return () => readFailureListeners.delete(listener);
+    },
     setLabel(label, description) {
       map.getCanvas().setAttribute('aria-label', label);
       if (description !== undefined) map.getCanvas().setAttribute('aria-description', description);
@@ -307,6 +320,7 @@ export function createMapAdapter({
       firstFrameListeners.clear();
       frameListeners.clear();
       moveEndListeners.clear();
+      readFailureListeners.clear();
       pointer.destroy();
       live.destroy();
       map.remove();

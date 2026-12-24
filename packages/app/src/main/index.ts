@@ -7,7 +7,8 @@
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
  * hardware probe's system facts, the IPC handlers and the window; when the library is scanned (at
  * start and when the window regains focus); on quit the clean close of the database and of the open
- * packs; which events each part logs; and that one instance runs at a time.
+ * packs; which events each part logs; that the window hears of a serious fault; restarting; and that
+ * one instance runs at a time.
  * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `packs/`,
  * `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.
@@ -36,6 +37,7 @@ import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
+import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
@@ -135,6 +137,19 @@ function sendToWindow(name: string, payload: unknown): void {
   mainWindow.webContents.send(name, payload);
 }
 
+/** Tells the window of the first serious fault of this run, once its page is there to hear it. */
+const faultNotice = createFaultNotice((source) => {
+  sendToWindow(EVENT_NAMES.diagnosticsFault, { source });
+});
+
+/** Quits by the normal path and starts again when this process has gone, so the lock is free. */
+function restart(): void {
+  // An AppImage's executable lies in a mount that goes when it ends: the image file is started.
+  const image = process.env['APPIMAGE'];
+  app.relaunch(image === undefined ? {} : { execPath: image, args: process.argv.slice(1) });
+  app.quit();
+}
+
 /**
  * Starts the database thread, which opens the catalogue while the window is being made, and returns
  * the settings and the catalogue over it, and its version. Quitting waits for the clean close.
@@ -150,6 +165,9 @@ function startStorage(): Storage {
     report: reportStorage,
     changed: () => {
       sendToWindow(EVENT_NAMES.catalogueChanged, { kinds: ['terrain_pack'] });
+    },
+    lost: () => {
+      faultNotice.raise('storage-thread');
     },
   });
   let closed = false;
@@ -294,6 +312,7 @@ function registerIpc(
     runtime: runtimeVersions(),
     catalogueVersion,
     dataFolder: app.getPath('userData'),
+    restart,
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
@@ -411,6 +430,8 @@ async function main(): Promise<void> {
   const storage = startStorage();
   registerIpc(storage, roots, packMounts);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
+  // The page's script has run by then, so a fault that came before is not sent into nothing.
+  mainWindow.webContents.once('did-finish-load', faultNotice.windowReady);
   log('info', 'main', 'window.created', {});
   watchLibrary(storage.catalogue);
 }
@@ -424,7 +445,7 @@ function showWindow(): void {
 
 /** Starts the application: the handlers that must be there before `ready`, then `main`. */
 function start(): void {
-  installUncaughtHandlers({ process, app, log });
+  installUncaughtHandlers({ process, app, log, serious: faultNotice.raise });
   app.on('quit', (_event, code) => {
     log('info', 'main', 'app.exit', { code });
     diagnostics.close();

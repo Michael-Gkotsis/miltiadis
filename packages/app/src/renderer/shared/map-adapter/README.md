@@ -10,7 +10,8 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 `onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
 between `holdMotion` and its release, where a scripted camera or animation never pauses and every
 interval counts), `frameCount`, `repaint`,
-`onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of the shown pack that fails,
+once for each opening; not an aborted read, nor one of a pack that was replaced), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
 `setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one

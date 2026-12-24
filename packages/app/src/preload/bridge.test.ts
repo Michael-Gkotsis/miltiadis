@@ -35,7 +35,7 @@ test(
       if (typeof value === 'function') {
         const before = calls.length;
         const call = value as (...args: unknown[]) => unknown;
-        call(path.endsWith('.onChanged') ? () => undefined : 'a', 1, {});
+        call(/\.on[A-Z]\w*$/.test(path) ? () => undefined : 'a', 1, {});
         lines.push(`- \`bridge.${path}\`: ${calls.slice(before).join(', ')}`);
         return;
       }

@@ -254,3 +254,46 @@ test(
     stop();
   },
 );
+
+test(
+  'a failed read of the pack stands until the pack opens again or is dismissed; a refused reopening says why',
+  { tags: ['exit:M01-X04'] },
+  async () => {
+    const { model, store, asked, answers } = aWorld([aRow(1), aRow(2)]);
+    const state = () => {
+      const { pack, failure: why, isUnreadable } = store.store.getState();
+      return { item: pack?.item ?? null, isUnreadable, why, dialog: model.store.getState().isOpen };
+    };
+    const fail = () => {
+      store.send({ kind: 'read-failed' });
+    };
+
+    await model.open(1);
+    fail();
+    expect(state()).toEqual({ item: 1, isUnreadable: true, why: null, dialog: false });
+
+    // Its drive is still away: the message stays, and the dialog says why.
+    answers.refused.set(1, 'pack.file-missing');
+    await model.reopen();
+    expect(state()).toEqual({
+      item: 1,
+      isUnreadable: true,
+      why: 'pack.file-missing',
+      dialog: true,
+    });
+
+    // Back: the same item opens, its mount is not closed, and the message goes.
+    answers.refused.clear();
+    model.hide();
+    await model.reopen();
+    expect(state()).toEqual({ item: 1, isUnreadable: false, why: null, dialog: false });
+    expect(asked).toEqual({ opened: [1, 1, 1], closed: [] });
+
+    fail();
+    store.send({ kind: 'read-failure-dismissed' });
+    expect(state().isUnreadable).toBe(false);
+    fail();
+    await model.open(2);
+    expect(state()).toEqual({ item: 2, isUnreadable: false, why: null, dialog: false });
+  },
+);

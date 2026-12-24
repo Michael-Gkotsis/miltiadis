@@ -1,6 +1,6 @@
 /**
- * The pack store: which terrain pack is open, and how the last attempt to open one went
- * (M1 plan 2.5, 8; STD-PAT-04, STD-REACT-04).
+ * The pack store: which terrain pack is open, how the last attempt to open one went, and whether the
+ * open pack's files stopped answering (M1 plan 2.5, 8; STD-PAT-04, STD-REACT-04).
  *
  * @remarks
  * Owns: the states of `PackState`, their transitions and the one frozen manifest of the open pack.
@@ -12,6 +12,9 @@
  * subscriber that compares references rebuilds the map then and at no other time. While another
  * pack is being opened, and after it was refused, the open pack stays. A subscriber is told before
  * the mount of the pack it replaces is closed.
+ *
+ * `isUnreadable` stands from a failed read of the pack until the person dismisses it or a pack is
+ * opened; an attempt that is under way or refused leaves it.
  */
 import type { ItemId, PackManifest } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -33,6 +36,8 @@ export interface PackState {
   readonly pack: OpenPack | null;
   /** Why the last attempt was refused, while `status` is `failed`. */
   readonly failure: IpcError['code'] | null;
+  /** A read of the open pack's files failed, so parts of the map may be missing. */
+  readonly isUnreadable: boolean;
 }
 
 export type PackEvent =
@@ -40,7 +45,11 @@ export type PackEvent =
   | { readonly kind: 'opened'; readonly pack: OpenPack }
   | { readonly kind: 'refused'; readonly code: IpcError['code'] }
   /** An attempt ended with nothing to say, or what it said has been read. */
-  | { readonly kind: 'settled' };
+  | { readonly kind: 'settled' }
+  /** The map could not read the open pack's files. */
+  | { readonly kind: 'read-failed' }
+  /** The person has read that, and wants no more of it for this opening. */
+  | { readonly kind: 'read-failure-dismissed' };
 
 /** The store and what can happen to it. */
 export interface PackStore {
@@ -60,19 +69,28 @@ function frozen<T>(value: T): T {
 function next(state: PackState, event: PackEvent): PackState {
   switch (event.kind) {
     case 'opening':
-      return { status: 'opening', pack: state.pack, failure: null };
+      return { ...state, status: 'opening', failure: null };
     case 'opened':
-      return { status: 'open', pack: frozen(event.pack), failure: null };
+      return { status: 'open', pack: frozen(event.pack), failure: null, isUnreadable: false };
     case 'refused':
-      return { status: 'failed', pack: state.pack, failure: event.code };
+      return { ...state, status: 'failed', failure: event.code };
     case 'settled':
-      return { status: state.pack === null ? 'none' : 'open', pack: state.pack, failure: null };
+      return { ...state, status: state.pack === null ? 'none' : 'open', failure: null };
+    case 'read-failed':
+      return { ...state, isUnreadable: state.pack !== null };
+    case 'read-failure-dismissed':
+      return { ...state, isUnreadable: false };
   }
 }
 
 /** Makes the one store of the application, with no pack open. */
 export function createPackStore(): PackStore {
-  const store = createStore<PackState>()(() => ({ status: 'none', pack: null, failure: null }));
+  const store = createStore<PackState>()(() => ({
+    status: 'none',
+    pack: null,
+    failure: null,
+    isUnreadable: false,
+  }));
   return {
     store,
     send(event) {

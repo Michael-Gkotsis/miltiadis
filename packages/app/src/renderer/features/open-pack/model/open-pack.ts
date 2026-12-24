@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the calls to main that open and close a pack, the setting `library.lastPack`, the state of the
- * dialog, and marking when a pack was asked for.
+ * dialog, marking when a pack was asked for, and the one model of a pack store (`openPackOf`).
  * Does not own: which pack is open (`entities/terrain-pack`), the catalogue or main's folder
  * dialogs (main), or showing anything (`../ui/`).
  * Runs in: Electron renderer.
@@ -72,6 +72,11 @@ export interface OpenPackModel {
   readonly reload: () => Promise<void>;
   /** Opens a pack of the library; the dialog closes when it is on the map. */
   readonly open: (item: ItemId) => Promise<void>;
+  /**
+   * Opens the open pack's item again, after its files stopped answering; a refusal is said in the
+   * dialog.
+   */
+  readonly reopen: () => Promise<void>;
   /** Asks main for a pack folder and opens it. */
   readonly openFolder: () => Promise<void>;
   /** Asks main for a folder of packs and adds it to the library. */
@@ -220,6 +225,11 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     async open(item) {
       if (await openItem(item)) store.setState({ isOpen: false });
     },
+    async reopen() {
+      const { pack, status } = packs.store.getState();
+      if (pack === null || status === 'opening') return;
+      if (!(await openItem(pack.item))) reveal(null);
+    },
     async openFolder() {
       const opened = await attempt('folder', async () => {
         const reply = await api.packs.openFolder();
@@ -253,4 +263,19 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       else if (!(await openItem(item))) reveal(null);
     },
   };
+}
+
+const models = new WeakMap<PackStore, OpenPackModel>();
+
+/**
+ * The one model over `packs`, made at the first call: the dialog and the map's message about an
+ * unreadable pack act on the same one.
+ */
+export function openPackOf(api: OpenPackDeps['api'], packs: PackStore): OpenPackModel {
+  let found = models.get(packs);
+  if (found === undefined) {
+    found = createOpenPack({ api, packs });
+    models.set(packs, found);
+  }
+  return found;
 }

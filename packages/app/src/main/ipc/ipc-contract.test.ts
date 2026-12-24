@@ -10,6 +10,7 @@ import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.
 /** One payload each channel accepts; the type demands one for every name. */
 const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'app:getBuildInfo': {},
+  'app:restart': {},
   'settings:get': { key: 'ui.locale' },
   'settings:set': { key: 'ui.locale', value: 'el' },
   'perf:mark': { name: 'shell-mounted', tMs: 12.5 },

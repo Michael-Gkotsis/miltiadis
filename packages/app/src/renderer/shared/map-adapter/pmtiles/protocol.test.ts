@@ -80,7 +80,7 @@ test(
       ['~pack/0a/elevation.pmtiles', await archive(tile)],
     ]);
     const reads = serve(files);
-    const protocol = createPackProtocol();
+    const protocol = createPackProtocol(() => undefined);
     const load = (file: string, z: number, type?: string) =>
       protocol.load(
         { url: `pmtiles://0a/${file}/${String(z)}/0/0`, ...(type === undefined ? {} : { type }) },
@@ -137,5 +137,51 @@ test(
     await expect.soft(load('basemap.pmtiles', 1)).rejects.toMatchObject({
       code: 'pack.range-refused',
     });
+  },
+);
+
+test(
+  'a read of the shown pack that fails is told once for each opening, never an aborted read or one of a replaced pack',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const files = new Map([['~pack/0a/basemap.pmtiles', await archive(Uint8Array.of(7))]]);
+    const told: unknown[] = [];
+    const protocol = createPackProtocol((error) => told.push(error));
+    const open = (status: number) => {
+      serve(files, status);
+      protocol.show('0a', ['basemap.pmtiles']);
+    };
+    const load = (abort = new AbortController()) =>
+      protocol.load({ url: 'pmtiles://0a/basemap.pmtiles/1/0/0' }, abort).catch(() => undefined);
+
+    // The mount is gone, the archive is cut short: main answers with no range.
+    open(403);
+    await Promise.all([load(), load()]);
+    await load();
+    expect.soft(told).toMatchObject([{ code: 'pack.range-refused' }]);
+
+    // A new opening tells again.
+    open(403);
+    await load();
+    expect.soft(told).toHaveLength(2);
+
+    // A tile that a zoom left behind.
+    open(403);
+    const left = new AbortController();
+    const pending = load(left);
+    left.abort();
+    await pending;
+    expect.soft(told).toHaveLength(2);
+
+    // The pack that was replaced, whose mount closes while a read of it is under way.
+    open(403);
+    const stale = load();
+    protocol.show('0b', ['basemap.pmtiles']);
+    await stale;
+    open(403);
+    const cleared = load();
+    protocol.clear();
+    await cleared;
+    expect.soft(told).toHaveLength(2);
   },
 );

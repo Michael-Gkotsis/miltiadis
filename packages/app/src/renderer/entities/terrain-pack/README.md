@@ -4,8 +4,8 @@ The terrain pack as the window knows it: which pack is open, and the card of a p
 (M1 plan 2.3, 8).
 
 ## Public interface
-- `createPackStore()`: the state of the open pack (`PackState`, changed by `PackEvent`s); `usePackState`
-  reads it in a component.
+- `createPackStore()`: the state of the open pack (`PackState`, changed by `PackEvent`s), with whether its
+  files stopped answering (`isUnreadable`); `usePackState` gives the word for the state of a row.
 - `PackCard`: the facts of one pack (extent, grid zone, finest cell, vertical datum, licence, size) and the
   word for the state of its row. Its texts are the namespace `terrain-pack`.
 - `datumName`: the name of a vertical datum for a person.

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import { createOpenPack, type OpenPackDeps } from '../model/open-pack.ts';
+import { openPackOf, type OpenPackDeps } from '../model/open-pack.ts';
 import { OpenPackDialog } from './open-pack-dialog.tsx';
 import { PackSection } from './pack-section.tsx';
 
@@ -14,7 +14,7 @@ export interface OpenPackProps {
  * pack when it first appears, or shows the dialog.
  */
 export function OpenPack({ api, packs }: OpenPackProps) {
-  const [model] = useState(() => createOpenPack({ api, packs }));
+  const [model] = useState(() => openPackOf(api, packs));
   const pack = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
 

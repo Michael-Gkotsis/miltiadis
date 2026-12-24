@@ -1,14 +1,15 @@
 /**
  * The pack-map journey (M1 plan 10.5): a planner opens a terrain pack, the map draws it from the
  * pack's own files, every layer of the terrain can be switched off and on, a damaged pack leaves the
- * open one on the map, and a layer that is switched off stays off at the next start.
+ * open one on the map, and a layer that is switched off stays off at the next start. Last, the pack's
+ * files are cut short and main raises a fault: the map says each, with its ways on.
  *
  * @remarks
  * The folder dialog is main's, so the journey answers it in main. What a canvas shows cannot be
  * read, so the journey compares pictures of the map region. That no request leaves the machine is
  * also held by the network log of every start, which `pnpm test:e2e` scans.
  */
-import { cpSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, rmSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
@@ -44,11 +45,16 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   const map = page.getByRole('application', { name: 'Map' });
   const picture = (): Promise<Buffer> => map.screenshot();
 
+  // A copy, so that the last step may cut its files short.
+  const opened = join(shell.userData, '..', 'opened.tpack');
+  cpSync(PACK, opened, { recursive: true });
+
   await test.step('the planner opens the pack folder from the dialog', async () => {
-    await openPack(shell, async () => {
+    const inDialog = async (): Promise<void> => {
       await expect(page.getByRole('dialog', { name: 'Open terrain pack' })).toBeVisible();
       await expectAccessible(page);
-    });
+    };
+    await openPack(shell, inDialog, opened);
   });
 
   await test.step('the map shows it offline, read by one header of each archive', async () => {
@@ -124,6 +130,45 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await expect(next.page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
     await expect(next.page.getByRole('switch', { name: 'Hillshade' })).toBeChecked();
     expect(await next.problems()).toEqual(NOTHING);
+
+    // From here on errors are wanted, so `problems` is not asked again.
+    await test.step('files that stop answering are said over the map, until the pack opens again', async () => {
+      const title = next.page.getByText('Part of the map cannot be read');
+      const again = next.page.getByRole('button', { name: 'Open the pack again' });
+      const archives = ['basemap.pmtiles', 'elevation.pmtiles'];
+      for (const name of archives) truncateSync(join(opened, name), 0);
+      await next.page.getByRole('application', { name: 'Map' }).locator('canvas').focus();
+      await next.page.keyboard.press('Minus');
+      await expect(title).toBeVisible();
+      await expectAccessible(next.page);
+      // Still cut short: the dialog says why, and the message stays.
+      await next.press(again);
+      await expect(next.page.getByRole('dialog').getByRole('alert')).toBeVisible();
+      await next.press(next.page.getByRole('button', { name: 'Close' }));
+      for (const name of archives) copyFileSync(join(PACK, name), join(opened, name));
+      await next.press(again);
+      await expect(title).toHaveCount(0);
+    });
+
+    await test.step('a fault in main is said over the map, with the diagnostics a press away', async () => {
+      await next.app.evaluate(() => {
+        setTimeout(() => {
+          throw new Error('e2e');
+        }, 0);
+      });
+      // The warning about software graphics is a message too, with a button of the same name.
+      const message = next.page
+        .getByRole('status')
+        .filter({ hasText: 'Something in the background stopped working' });
+      await expect(message).toBeVisible();
+      await expectAccessible(next.page);
+      await next.press(next.page.getByRole('button', { name: 'Open diagnostics' }));
+      const dialog = next.page.getByRole('dialog', { name: 'About and diagnostics' });
+      await expect(dialog).toBeVisible();
+      await next.press(dialog.getByRole('button', { name: 'Close' }));
+      await next.press(message.getByRole('button', { name: 'Dismiss' }));
+      await expect(message).toHaveCount(0);
+    });
     await next.quit();
   });
 });

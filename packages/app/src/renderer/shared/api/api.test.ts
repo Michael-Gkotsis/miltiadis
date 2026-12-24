@@ -92,7 +92,7 @@ const aPackDetail = (item: number, name: string, east: number): PackDetail => {
 };
 
 test(
-  'the IPC adapter meets the PackCatalogue port contract, and a change of the catalogue reaches its subscribers',
+  'the IPC adapter meets the PackCatalogue port contract, and the events of the catalogue and of a fault reach their subscribers',
   { tags: ['format'] },
   async () => {
     const held = [aPackDetail(1, 'Zulu', 0), aPackDetail(2, 'alpha', 10_000_000)];
@@ -128,5 +128,17 @@ test(
     stop();
     send({ kinds: ['terrain_pack'] });
     expect({ changes, listeners: listeners.size }).toEqual({ changes: 1, listeners: 0 });
+
+    // A fault is heard by its source; anything else in the payload's place is not one.
+    const faults: string[] = [];
+    const deaf = api.diagnostics.subscribeFaults((source) => faults.push(source));
+    send({ source: 'storage-thread' });
+    send({ source: '/home/someone/catalogue.db' });
+    deaf();
+    send({ source: 'uncaught-exception' });
+    expect({ faults, listeners: listeners.size }).toEqual({
+      faults: ['storage-thread'],
+      listeners: 0,
+    });
   },
 );

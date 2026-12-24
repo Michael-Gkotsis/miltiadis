@@ -76,12 +76,16 @@ export async function answerFolder(shell: Shell, folder: string): Promise<void> 
 }
 
 /**
- * Opens the fixture pack through the dialog and waits until it is drawn; `inDialog` runs while the
- * dialog is open.
+ * Opens the fixture pack, or a copy of it in `folder`, through the dialog and waits until it is drawn;
+ * `inDialog` runs while the dialog is open.
  */
-export async function openPack(shell: Shell, inDialog?: () => Promise<void>): Promise<Locator> {
+export async function openPack(
+  shell: Shell,
+  inDialog?: () => Promise<void>,
+  folder: string = PACK,
+): Promise<Locator> {
   const { page, press } = shell;
-  await answerFolder(shell, PACK);
+  await answerFolder(shell, folder);
   await press(page.getByRole('button', { name: 'Open terrain pack…' }));
   await inDialog?.();
   await press(page.getByRole('button', { name: 'Open folder…' }));

@@ -29,7 +29,7 @@ interface PlanPageProps {
   readonly settings: Settings;
   /** Shown in place of the whole workspace when there can be no map. */
   readonly blocker: ReactNode;
-  /** Shown over the top of the map. */
+  /** Shown over the top of the map, one message under another. */
   readonly notice: ReactNode;
   readonly slots: PlanSlots;
   /** A press on the version label. */

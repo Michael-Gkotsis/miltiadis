@@ -23,6 +23,8 @@ The offline map (M1):
 - **Distance, bearing, area and range rings**. Bearings from grid, true or magnetic north, in degrees and
   mils.
 - A terrain pack builder on the command line (GDAL), for elevation, vector data and optional imagery.
+- A message over the map when the files of the open terrain pack stop answering, and one when something
+  in the background stops working, with a way to restart or to open the diagnostics.
 
 What a planner saw first (M0):
 

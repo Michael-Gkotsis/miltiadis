@@ -16,6 +16,7 @@
 /** The request channels: the renderer asks, main answers. */
 export const CHANNEL_NAMES = {
   getBuildInfo: 'app:getBuildInfo',
+  appRestart: 'app:restart',
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   perfMark: 'perf:mark',
@@ -42,6 +43,7 @@ export const CHANNEL_NAMES = {
 export const EVENT_NAMES = {
   settingsChanged: 'settings:changed',
   catalogueChanged: 'catalogue:changed',
+  diagnosticsFault: 'diagnostics:fault',
 } as const;
 
 /** The name of a request channel. */

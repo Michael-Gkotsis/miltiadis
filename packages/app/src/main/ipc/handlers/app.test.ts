@@ -18,15 +18,19 @@ const manifest = {
 } as const;
 
 const runtime = { electron: '1', chromium: '2', node: '3', v8: '4', sqlite: '5' };
-const installed = { catalogueVersion: Promise.resolve(1), dataFolder: 'example' };
+const installed = {
+  catalogueVersion: Promise.resolve(1),
+  dataFolder: 'example',
+  restart: () => undefined,
+};
 
 /** Serves `app:getBuildInfo` over a packaged `build-manifest.json` and returns its answer. */
 async function answer(readFile: () => Promise<string>): Promise<unknown> {
   let listener: ((event: never, request: unknown) => Promise<unknown>) | undefined;
   const register = createRegisterChannel({
     ipcMain: {
-      handle: (_channel, served) => {
-        listener = served;
+      handle: (channel, served) => {
+        if (channel === 'app:getBuildInfo') listener = served;
       },
     },
     isAllowedSender: () => true,

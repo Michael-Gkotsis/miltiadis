@@ -8,6 +8,9 @@ reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 those that could not be read; add a library folder, open one pack folder). The pack used last is kept in
 the setting `library.lastPack` and opened again at the next start. Its texts are the namespace `open-pack`.
 
+`openPackOf(api, packs)`: the one model behind it. The message over the map about a pack whose files
+stopped answering (`app/notices`) calls its `reopen` and `show`.
+
 It asks `packs` and `library` of `shared/api` and tells the store of `entities/terrain-pack`. It sends ids
 of catalogue items, never a path: main's own dialog chooses folders.
 

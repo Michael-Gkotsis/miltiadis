@@ -23,7 +23,10 @@ export interface IpcRendererPort {
 
 /** The whole surface the page sees. */
 export interface Bridge {
-  readonly app: { readonly getBuildInfo: () => Promise<unknown> };
+  readonly app: {
+    readonly getBuildInfo: () => Promise<unknown>;
+    readonly restart: () => Promise<unknown>;
+  };
   readonly settings: {
     readonly get: (key: string) => Promise<unknown>;
     readonly set: (key: string, value: unknown) => Promise<unknown>;
@@ -38,6 +41,8 @@ export interface Bridge {
       data: Readonly<Record<string, unknown>>,
     ) => Promise<unknown>;
     readonly exportBundle: () => Promise<unknown>;
+    /** Calls `listener` with the source of a fault main tells of; returns the function that stops it. */
+    readonly onFault: (listener: (source: unknown) => void) => () => void;
   };
   readonly probe: {
     readonly begin: () => Promise<unknown>;
@@ -88,6 +93,7 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
   return Object.freeze({
     app: Object.freeze({
       getBuildInfo: () => ipc.invoke(CHANNEL_NAMES.getBuildInfo, {}),
+      restart: () => ipc.invoke(CHANNEL_NAMES.appRestart, {}),
     }),
     settings: Object.freeze({
       get: (key: string) => ipc.invoke(CHANNEL_NAMES.settingsGet, { key }),
@@ -109,6 +115,15 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
       log: (level: string, event: string, data: Readonly<Record<string, unknown>>) =>
         ipc.invoke(CHANNEL_NAMES.diagnosticsLog, { level, event, data }),
       exportBundle: () => ipc.invoke(CHANNEL_NAMES.diagnosticsExport, {}),
+      onFault: (listener: (source: unknown) => void) =>
+        // SAFETY: only main sends this event, with the payload of `diagnosticsFault`; the
+        // renderer's adapter checks the source.
+        subscribe(
+          ipc,
+          EVENT_NAMES.diagnosticsFault,
+          (payload) => (payload as { readonly source: unknown }).source,
+          listener,
+        ),
     }),
     probe: Object.freeze({
       begin: () => ipc.invoke(CHANNEL_NAMES.probeBegin, {}),

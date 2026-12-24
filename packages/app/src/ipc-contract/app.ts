@@ -1,9 +1,10 @@
 /**
- * The channel about the application itself (M0 plan 7.4).
+ * The channels about the application itself (M0 plan 7.4).
  *
  * @remarks
  * Owns: `app:getBuildInfo`: the build manifest plus what the running application adds: the versions
- * of its runtime, the version of its catalogue and its data folder, all shown in the diagnostics dialog.
+ * of its runtime, the version of its catalogue and its data folder, all shown in the diagnostics dialog;
+ * and `app:restart`, the way out of a background fault.
  * Does not own: writing the manifest (`@miltiadis/tools`) or answering the channel (`../main/ipc/handlers/app.ts`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  */
@@ -24,4 +25,11 @@ export const getBuildInfo = defineChannel({
     /** SECURITY: for the screen only; it can hold the person's account name (STD-LOG-02). */
     dataFolder: z.string(),
   }),
+});
+
+/** `app:restart`: main quits by its normal path and starts the application again. */
+export const appRestart = defineChannel({
+  name: CHANNEL_NAMES.appRestart,
+  request: z.strictObject({}),
+  response: z.strictObject({}),
 });

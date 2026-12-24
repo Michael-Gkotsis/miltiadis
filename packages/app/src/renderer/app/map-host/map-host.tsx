@@ -1,5 +1,5 @@
 import type { Settings } from '@miltiadis/domain';
-import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
 import { PlanPage, type PlanSlots } from '@/pages/plan/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { ErrorBoundary } from '../error-boundary.tsx';
@@ -19,12 +19,14 @@ interface MapHostProps {
   readonly settings: Settings;
   readonly onExportDiagnostics: () => void;
   readonly onOpenDiagnostics: () => void;
+  /** Messages over the top of the map, above the warning about the graphics. */
+  readonly notices: ReactNode;
   /** The parts round the map, for the map as it is now. */
   readonly workspace: (map: MapAdapter | null) => PlanSlots;
 }
 
 export function MapHost(props: MapHostProps) {
-  const { host, settings, onExportDiagnostics, onOpenDiagnostics, workspace } = props;
+  const { host, settings, onExportDiagnostics, onOpenDiagnostics, notices, workspace } = props;
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
@@ -45,11 +47,14 @@ export function MapHost(props: MapHostProps) {
           ) : null
         }
         notice={
-          graphics.kind === 'software' && graphics.isWarningShown ? (
-            <Suspense fallback={null}>
-              <SoftwareWarning onDismiss={host.dismissWarning} />
-            </Suspense>
-          ) : null
+          <>
+            {notices}
+            {graphics.kind === 'software' && graphics.isWarningShown ? (
+              <Suspense fallback={null}>
+                <SoftwareWarning onDismiss={host.dismissWarning} />
+              </Suspense>
+            ) : null}
+          </>
         }
       />
     </ErrorBoundary>

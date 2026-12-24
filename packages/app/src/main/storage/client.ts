@@ -101,6 +101,8 @@ export function createStorageClient(
     readonly report: (entry: StorageReport) => void;
     /** The catalogue's rows changed. */
     readonly changed?: () => void;
+    /** The thread died while the application was running. */
+    readonly lost?: () => void;
   },
 ): StorageClient {
   const pending = new Map<number, (reply: DbReply) => void>();
@@ -115,6 +117,7 @@ export function createStorageClient(
     options.report({ event: 'storage.opened', ok: false, code: 'storage.thread-lost' });
     for (const [id, settle] of pending) settle({ id, ok: false, code: 'storage.thread-lost' });
     pending.clear();
+    options.lost?.();
   };
   thread.on('message', (value) => {
     // SAFETY: only our thread posts here, and it posts replies and notices only.
