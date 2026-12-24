@@ -22,6 +22,7 @@ The offline map (M1):
 - **Drawings can be changed**: chosen in the list or on the map, each is lit up and takes a label, a
   colour and new places for its points. A distance lists its legs, each with its own figures and
   removed on its own; a leg starts at the point nearest the pointer, or at a chosen one.
+  A point let go near another joins it exactly; a ring shows which one before.
 - **Open terrain pack** says how many packs there are and finds them by a part of their name.
 - **Range rings** each have a slider, a label and a coloured area; the mouse wheel resizes the ring
   under it. **Text** (`T`) writes on the map. Icon buttons say their name and key in a tooltip.

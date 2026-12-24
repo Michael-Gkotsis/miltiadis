@@ -5,6 +5,8 @@ import type { MapAdapter, MapGesture } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import { ringAround, turned } from '../lib/radii.ts';
+import { JOIN_PX } from '../lib/join.ts';
+import { isSamePlace } from '../lib/shape.ts';
 import { GRAB_PX } from '../lib/under-pointer.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 
@@ -33,16 +35,23 @@ function choose({ store, under, pick, dismiss }: MeasureSession, at: Geodetic): 
   else if (store.getState().picked !== null) dismiss();
 }
 
+/** How near a point must come to another to join it: a finger is less exact. */
+const reachOf = (gesture: Exclude<MapGesture, { type: 'cancel' }>): number =>
+  gesture.pointer === 'touch' ? GRAB_PX : JOIN_PX;
+
 /** Without a tool: a tap chooses a drawing or a point of it, and a drag moves a point. */
 function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): void {
   const { type } = gesture;
+  if (type === 'cancel') return;
+  const reachPx = reachOf(gesture);
   if (type === 'tap') choose(session, gesture.at);
   else if (type === 'dragStart') {
     held.from = held.claimed;
-    if (held.from !== undefined) session.move(held.from, gesture.at);
-  } else if (held.from !== undefined && type === 'dragMove') session.move(held.from, gesture.at);
-  else if (held.from !== undefined && type === 'dragEnd') {
-    session.move(held.from, gesture.at);
+    if (held.from !== undefined) session.move(held.from, gesture.at, reachPx);
+  } else if (held.from !== undefined && type === 'dragMove') {
+    session.move(held.from, gesture.at, reachPx);
+  } else if (held.from !== undefined && type === 'dragEnd') {
+    session.move(held.from, gesture.at, reachPx);
     session.endMove(true);
     held.from = undefined;
   }
@@ -73,13 +82,16 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
     const { type, at } = gesture;
     // A long press is the menu's.
     if (type === 'longPress') return;
+    const reach = reachOf(gesture);
     if (draft.tool === 'select') selectBy(session, gesture, held);
     else if (type === 'dragStart') {
       const grab = grabbed(map, draft.points, gesture.from);
       // The point that a leg goes on from is the finished distance's: a drag from it draws.
       const isStart = grab === 0 && onto !== null;
-      session.send({ type, from: gesture.from, at, grab: isStart ? null : grab }, false);
-    } else session.send({ type, at }, false);
+      const from = grab === null ? session.join(gesture.from, reach) : gesture.from;
+      session.send({ type, from, at, grab: isStart ? null : grab }, false);
+    } else if (type === 'tap') session.place(at, false, reach);
+    else session.send({ type, at: session.join(at, reach) }, false);
   });
 }
 
@@ -126,6 +138,8 @@ function addLeg(map: MapAdapter, session: MeasureSession): void {
  * second `Enter` at the same place or with `Shift`+`Enter`.
  */
 function followKeys(map: MapAdapter, session: MeasureSession): () => void {
+  /** Where the centre was when `Enter` put the last point, which may have joined one beside it. */
+  let put: { readonly centre: Geodetic; readonly point: Geodetic | undefined } | undefined;
   const onEnter = (event: KeyboardEvent): void => {
     const { draft, isByKeys } = session.store.getState();
     const { target } = event;
@@ -135,10 +149,14 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
     event.preventDefault();
     const at = centreOf(map);
     const last = draft.points.at(-1);
-    const isAtLast = last?.latDeg === at.latDeg && last.lonDeg === at.lonDeg;
+    const isAtLast =
+      isSamePlace(last, at) || (isSamePlace(put?.point, last) && isSamePlace(put?.centre, at));
     const isEnd = event.shiftKey || (last !== undefined && (!isByKeys || isAtLast));
     if (isEnd) session.send({ type: 'finish' });
-    else session.send({ type: 'tap', at }, true);
+    else {
+      session.place(at, true);
+      put = { centre: at, point: session.store.getState().draft.points.at(-1) };
+    }
   };
   const onKey = (event: KeyboardEvent): void => {
     const shortcut = shortcutOf(event);

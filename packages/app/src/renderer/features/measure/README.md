@@ -26,6 +26,10 @@ by key puts a point at the centre of the map with `Enter` and finishes with a se
 place, or with `Shift`+`Enter`. Every tap adds a leg to a distance; one drag is a whole one. The menu of
 the map (right click, long press) has the same actions first, from `useMeasureMenu`.
 
+A point that is placed or moved within 14 pixels of another (22 by touch) joins it: it takes exactly its
+place, and a ring on the map says so before it is let go (`lib/join.ts`). An area ends at its first
+corner. Zooming in keeps apart what should not meet.
+
 ## Public interface
 `MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
 `useMeasureMenu(session, at)`.

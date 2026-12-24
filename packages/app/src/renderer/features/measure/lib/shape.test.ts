@@ -37,8 +37,11 @@ test(
     expect.soft(withoutLeg({ ...route, points: [A, B] }, 0)).toBeNull();
     const moved = withMoved(forked, B, D);
     expect.soft(moved).toMatchObject({ points: [A, D, C], branches: [[D, E]] });
-    // Two points never come to the same place.
+    // No leg gets a length of nothing; two ends may meet, and an area keeps its corners apart.
     expect.soft(withMoved(forked, B, C)).toBe(forked);
+    expect.soft(withMoved(forked, E, C)).toMatchObject({ points: [A, B, C], branches: [[B, C]] });
+    const area = { ...route, kind: 'area' as const, points: [A, B, C, D] };
+    expect.soft(withMoved(area, A, C)).toBe(area);
     expect.soft(nearestPoint([route, { ...forked, id: 2 }], at(24.0101, 38.009))).toEqual({
       id: 2,
       at: E,

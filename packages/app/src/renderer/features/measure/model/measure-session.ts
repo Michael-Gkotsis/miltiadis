@@ -14,8 +14,16 @@ import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
+import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
-import { grown, nearestPoint, withMoved, withoutLeg, type PointOf } from '../lib/shape.ts';
+import {
+  grown,
+  isSamePlace,
+  nearestPoint,
+  withMoved,
+  withoutLeg,
+  type PointOf,
+} from '../lib/shape.ts';
 import { drawingUnder, pointUnder } from '../lib/under-pointer.ts';
 import type { Measurement, Ring } from './measurement.ts';
 import {
@@ -81,8 +89,17 @@ export interface MeasureSession {
   /** Chooses a drawing or a part of it. */
   readonly pick: (target: Target) => void;
   readonly hint: (target: Target | null) => void;
-  /** Holds the point at `from` of the shown drawing at `to`, until `endMove` keeps or reverts it. */
-  readonly move: (from: Geodetic, to: Geodetic) => void;
+  /**
+   * Holds the point at `from` of the shown drawing at `to`, or at the point it joins there, until
+   * `endMove` keeps or reverts it.
+   */
+  readonly move: (from: Geodetic, to: Geodetic, reachPx?: number) => void;
+  /** Where the next point of the draft goes for `at`: on the point it joins, else there. */
+  readonly join: (at: Geodetic, reachPx?: number) => Geodetic;
+  /** Whether a point at `at` that is being placed or moved has joined another. */
+  readonly isJoined: (at: Geodetic) => boolean;
+  /** Places the next point of the draft, by a tap or a key; an area ends at its first corner. */
+  readonly place: (at: Geodetic, isByKeys: boolean, reachPx?: number) => void;
   readonly endMove: (isKept: boolean) => void;
   /** Opens or closes the field for a label on the map; a text without words goes. */
   readonly type: (id: number | null) => void;
@@ -156,6 +173,11 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   const isShownOnMap = (id: number): boolean =>
     store.getState().committed.some((each) => each.id === id && isSeen(each));
+
+  const join = (at: Geodetic, reachPx = JOIN_PX): Geodetic => {
+    const { draft, committed } = store.getState();
+    return joined(map.camera, joinsOfDraft(draft, committed.filter(isSeen)), at, reachPx);
+  };
 
   const nextLeg = (): PointOf | undefined => {
     const state = store.getState();
@@ -280,7 +302,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       if (start === undefined || store.getState().draft.points.length > 0) return;
       send({ type: 'extend', from: start.at });
       store.setState({ onto: start });
-      if (to !== undefined) send({ type: 'tap', at: to }, false);
+      if (to !== undefined) send({ type: 'tap', at: join(to) }, false);
     },
     ringsAt(at) {
       store.setState(keep({ kind: 'rings', points: [at] }, null));
@@ -304,8 +326,29 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     hint(target) {
       store.setState({ hinted: target });
     },
-    move(from, to) {
-      if (store.getState().shownId !== null) store.setState({ moving: { from, to } });
+    move(from, at, reachPx = JOIN_PX) {
+      const { committed, shownId } = store.getState();
+      const shown = committed.find(({ id }) => id === shownId);
+      if (shown === undefined) return;
+      const joins = joinsOfMove(shown, from, committed.filter(isSeen));
+      store.setState({ moving: { from, to: joined(map.camera, joins, at, reachPx) } });
+    },
+    join,
+    isJoined(at) {
+      const { draft, committed, moving, shownId } = store.getState();
+      const seen = committed.filter(isSeen);
+      const shown = committed.find(({ id }) => id === shownId);
+      const joins =
+        moving !== null && shown !== undefined
+          ? joinsOfMove(shown, moving.from, seen)
+          : joinsOfDraft(draft, seen);
+      return joins.some((point) => isSamePlace(point, at));
+    },
+    place(at, isByKeys, reachPx) {
+      const { tool, points } = store.getState().draft;
+      const to = join(at, reachPx);
+      const isClosed = tool === 'area' && points.length >= 3 && isSamePlace(points[0], to);
+      send(isClosed ? { type: 'finish' } : { type: 'tap', at: to }, isByKeys);
     },
     endMove(isKept) {
       const { moving, picked, end } = store.getState();

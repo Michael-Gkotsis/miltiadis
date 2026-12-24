@@ -142,7 +142,8 @@ finger on the map):
 Every drawing stays in the list in the **Layers** panel; **Remove** takes it away. Point at one in the
 list: it is lit up on the map in blue. Press it (or, with **Select**, press the drawing on the map): the
 list then opens its label, its colour and, for a distance of several legs, each leg. With **Select**, drag
-one of its points to move it.
+one of its points to move it. A point let go close to another joins it: a blue ring shows which one before
+you let go. An area is closed by a press on its first corner.
 
 ## Step 6: area, range rings, copy
 

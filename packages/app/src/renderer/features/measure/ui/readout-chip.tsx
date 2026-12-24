@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
-import { paintCross, paintDrawing, paintHighlight, pixelOf } from '../lib/draw-live.ts';
+import { paintCross, paintDrawing, paintHighlight, paintJoin, pixelOf } from '../lib/draw-live.ts';
 import { outlinesOf } from '../lib/features.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import { metresText, readoutOf, summaryOf, type Readout, type Wording } from '../lib/readout.ts';
@@ -95,18 +95,25 @@ function paintState(
   map: MapAdapter,
   state: MeasureState,
   words: Wording,
-  isSeen: (id: number) => boolean,
+  session: MeasureSession,
 ): Shown | null {
-  const { draft, onto, committed, isByKeys, nextRings } = state;
+  const { draft, onto, committed, isByKeys, nextRings, moving } = state;
+  const isSeen = session.isShownOnMap;
   const { tool, points, drag } = draft;
   const radiiM = nextRings.map(({ radiusM }) => radiusM);
   paintLit(context, map, state, isSeen);
   if (tool !== 'select' && isByKeys) {
     paintCross(context, pixelOf(map.camera, centreOf(map)));
   }
+  const pointed = isByKeys ? centreOf(map) : pointerOf(map);
+  const next =
+    tool === 'select' || drag !== null || pointed === null ? null : session.join(pointed);
+  // Before the point is let go: which one it will join.
+  const placed = moving?.to ?? (drag === null ? next : points[drag.index]);
+  if (placed != null && session.isJoined(placed)) paintJoin(context, pixelOf(map.camera, placed));
   if (tool === 'rings' && points.length === 0 && state.shownId === null) {
     // What a press would put down: at the pointer, or in the middle while a slider is moved.
-    const centre = pointerOf(map) ?? centreOf(map);
+    const centre = next ?? session.join(centreOf(map));
     paintDrawing(context, map.camera, { kind: tool, points: [centre], radiiM });
   }
   if (tool === 'select' || points.length === 0) {
@@ -116,10 +123,7 @@ function paintState(
       found === undefined || !isSeen(found.id) ? null : summaryOf(words, found, state.picked?.leg);
     return readout === null ? null : { readout };
   }
-  const next =
-    drag === null && tool !== 'rings' ? (isByKeys ? centreOf(map) : pointerOf(map)) : null;
-  const last = points.at(-1);
-  const isNew = next !== null && (next.latDeg !== last?.latDeg || next.lonDeg !== last.lonDeg);
+  const isNew = next !== null && tool !== 'rings' && !isSamePlace(points.at(-1), next);
   const drawn = isNew ? [...points, next] : points;
   const kind: MeasureKind = tool;
   paintDrawing(context, map.camera, { kind, points: drawn, radiiM });
@@ -167,7 +171,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
     const paint: Parameters<LiveOverlay['draw']>[0] = (context) => {
       const state = session.store.getState();
-      const shown = paintState(context, map, state, written, session.isShownOnMap);
+      const shown = paintState(context, map, state, written, session);
       const element = chip.current;
       if (element === null || main.current === null || detail.current === null) return;
       element.hidden = shown === null;

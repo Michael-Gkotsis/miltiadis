@@ -97,3 +97,51 @@ test(
     expect.soft(ids()).toEqual([1]);
   },
 );
+
+test(
+  'a point that is placed or moved near another joins it, unless a leg would lose its length',
+  { tags: ['hot:view'] },
+  () => {
+    const shown = { isOn: true };
+    const session = setUp(shown);
+    const drawing = (id: number) => session.store.getState().committed.find((it) => it.id === id);
+    const place = (...points: Geodetic[]): void => {
+      for (const point of points) session.place(point, false);
+    };
+    session.send({ type: 'choose', tool: 'distance' });
+    place(A, C);
+    session.send({ type: 'finish' });
+
+    // 8 pixels from C it ends on C, and says so before; 20 pixels off it does not.
+    const beside = at(24.0208);
+    place(at(24.05), at(24.05, 38.02), at(24.022));
+    expect.soft(session.join(beside)).toEqual(C);
+    expect.soft(session.isJoined(C)).toBe(true);
+    // Back to its own first point, but right beside the last one there is a new point.
+    place(at(24.0505), at(24.0505, 38.0005), beside);
+    session.send({ type: 'finish' });
+    expect
+      .soft(drawing(2)?.points)
+      .toEqual([at(24.05), at(24.05, 38.02), at(24.022), at(24.05), at(24.0505, 38.0005), C]);
+
+    // With the layer off there is nothing to join.
+    shown.isOn = false;
+    expect.soft(session.join(beside)).toBe(beside);
+    shown.isOn = true;
+
+    // A press at the first corner closes an area, without a corner more.
+    session.send({ type: 'choose', tool: 'area' });
+    place(at(24.1), at(24.11), at(24.11, 38.01), at(24.1005));
+    expect.soft(drawing(3)?.points).toEqual([at(24.1), at(24.11), at(24.11, 38.01)]);
+
+    // A finished point is moved onto one of another drawing; onto its neighbour it is not.
+    session.send({ type: 'choose', tool: 'select' });
+    session.pick({ id: 1, at: A });
+    session.move(A, at(24.0995));
+    session.endMove(true);
+    expect.soft(drawing(1)?.points).toEqual([at(24.1), C]);
+    session.move(at(24.1), at(24.0195));
+    session.endMove(true);
+    expect.soft(drawing(1)?.points).toEqual([at(24.0195), C]);
+  },
+);

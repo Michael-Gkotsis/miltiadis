@@ -147,8 +147,9 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   await test.step('each tap adds a leg, also right beside the last one, and a point can be taken back', async () => {
     const { x, y } = await pointOf(map, ON_RING);
     const metres = async () => Number.parseInt((await main.textContent()) ?? '', 10);
-    // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
-    await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
+    // Where the buttons stood when the chip was beside the leg: up and to the right of its middle,
+    // and too far from the corner of the area to join it.
+    await pressAt({ x: x + 80, y: (alpha.y + y) / 2 - 42 });
     await pressAt(alpha);
     // The key must not overtake the tap on a busy machine: it would take the point before.
     await expect.poll(metres).toBeGreaterThan(1400);
@@ -314,6 +315,21 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(page.getByRole('menu')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
+  await test.step('a point that is let go near another joins it exactly', async () => {
+    // The keys have moved the map; the tool is still chosen.
+    const [alpha, bravo] = [
+      await pointOf(map, LANDMARKS.alpha),
+      await pointOf(map, LANDMARKS.bravo),
+    ];
+    const beside = { x: bravo.x + 8, y: bravo.y + 6 };
+    await pressAt(beside);
+    await pressAt({ x: alpha.x + 8, y: alpha.y + 6 });
+    await press(chip.getByRole('button', { name: 'Done' }));
+    // From bravo to alpha exactly: the way back of the baseline, read on the grid of zone 35.
+    await expect(main).toHaveText(/^(999|1000|1001) m · 272° grid$/);
     await expectAccessible(page);
   });
 

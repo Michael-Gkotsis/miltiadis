@@ -72,10 +72,20 @@ export function withoutLeg(measurement: Measurement, leg: number): Measurement |
   return points === undefined ? null : { ...measurement, points, branches };
 }
 
-/** `measurement` with the point at `from` moved to `to`; unchanged where it already has a point. */
+/**
+ * `measurement` with the point at `from` moved to `to`. Unchanged where that would leave a leg of no
+ * length or, in anything but a distance, two points in one place.
+ */
 export function withMoved(measurement: Measurement, from: Geodetic, to: Geodetic): Measurement {
   const paths = pathsOf(measurement);
-  if (paths.some((path) => path.some((point) => isSamePlace(point, to)))) return measurement;
+  const isRefused = paths.some((path) =>
+    path.some((point, i) => {
+      if (!isSamePlace(point, to)) return false;
+      if (measurement.kind !== 'distance') return true;
+      return isSamePlace(path[i - 1], from) || isSamePlace(path[i + 1], from);
+    }),
+  );
+  if (isRefused || isSamePlace(from, to)) return measurement;
   const move = (path: readonly Geodetic[]) =>
     path.map((point) => (isSamePlace(point, from) ? to : point));
   return {

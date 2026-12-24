@@ -2,7 +2,8 @@
  * What is being drawn, painted on the live canvas of the map (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the rubber band, the preview of range rings and the mark at the centre for work by key.
+ * Owns: the rubber band, the preview of range rings the mark at the centre for work by key and
+ * the one round a point that is joined.
  * Does not own: the canvas (`shared/map-adapter`) or finished measurements (`overlay-layers.ts`).
  * Runs in: Electron renderer.
  */
@@ -105,6 +106,20 @@ export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): vo
   context.stroke();
   context.lineWidth = 2;
   context.strokeStyle = color['paper-ink'];
+  context.stroke();
+  context.restore();
+}
+
+/** A ring round the point that the next one joins, before it is let go. */
+export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): void {
+  context.save();
+  context.beginPath();
+  context.arc(x, y, 12, 0, 2 * Math.PI);
+  context.lineWidth = 7;
+  context.strokeStyle = color['map-halo'];
+  context.stroke();
+  context.lineWidth = 3;
+  context.strokeStyle = color.info;
   context.stroke();
   context.restore();
 }
