@@ -16,6 +16,14 @@ export interface CellFacts {
     readonly maxQ: number;
     readonly hasNoData: boolean;
 }
+export interface Chunk {
+    readonly job: JobView;
+    readonly phase: number;
+    readonly chunk: number;
+    readonly count: number;
+    readonly isLastPhase: boolean;
+    readonly isBackground: boolean;
+}
 export declare const GRID_ENTRY_BYTES = 32;
 export declare const GRID_HEADER_BYTES = 160;
 export declare const GRID_VERSION = 1;
@@ -82,6 +90,76 @@ export interface HashedTile {
     readonly sourceIx: number;
     readonly base: number;
 }
+export declare const JOB_CLASS: {
+    readonly interactive: 0;
+    readonly simulation: 1;
+    readonly background: 2;
+};
+export declare class JobBoard {
+    #private;
+    constructor(memory: WasmMemory);
+    post(spec: JobSpec): JobRef | undefined;
+    claim(): Chunk | undefined;
+    complete({ job, phase, chunk, count, isLastPhase, isBackground }: Chunk, status: number): boolean;
+    close({ slot, use }: JobRef): void;
+    sweep(): JobView | undefined;
+    finish({ slot }: JobRef): void;
+    outcome({ slot }: JobRef): JobOutcome | undefined;
+    isSuperseded({ slot }: JobRef): boolean;
+    progress({ slot }: JobRef): {
+        phase: number;
+        done: number;
+        count: number;
+        mask: Int32Array;
+    };
+    free({ slot }: JobRef): void;
+    cancelStream(stream: number): void;
+    setWorkers(count: number): void;
+    mayWork(worker: number): boolean;
+    stop(): void;
+    isStopped(): boolean;
+    wakeAll(): void;
+    get wakeWord(): {
+        readonly words: Int32Array;
+        readonly index: number;
+    };
+    stateWord({ slot }: JobRef): {
+        readonly words: Int32Array;
+        readonly index: number;
+    };
+}
+export interface JobHandle {
+    readonly outcome: Promise<JobOutcome>;
+    progress(): JobProgress | undefined;
+    cancel(): void;
+}
+export interface JobHandler {
+    run(chunk: Chunk): number | Promise<number>;
+    release?(job: JobView): void;
+}
+export interface JobOutcome {
+    readonly state: 'done' | 'cancelled' | 'failed';
+    readonly status: number;
+}
+export type JobProgress = ReturnType<JobBoard['progress']>;
+export interface JobRef {
+    readonly slot: number;
+    readonly use: number;
+    readonly jobId: number;
+}
+export interface JobSpec {
+    readonly kind: number;
+    readonly class: keyof typeof JOB_CLASS;
+    readonly stream: number;
+    readonly flags?: number;
+    readonly chunks: readonly number[];
+    readonly writeParams?: (offset: number) => void;
+}
+export interface JobView extends JobRef {
+    readonly kind: number;
+    readonly flags: number;
+    readonly paramsOffset: number;
+}
 export declare const LAYER_KINDS: readonly {
     readonly key: GridLayer['key'];
     readonly cellBytes: 1 | 2;
@@ -90,6 +168,7 @@ export declare const LAYER_KINDS: readonly {
 }[];
 export declare const NO_ABOVE_GROUND = 255;
 export declare const NO_HEIGHT_CM = -2147483648;
+export declare const NO_STREAM = 0;
 export interface OpenGrid {
     readonly files: readonly OpenGridFile[];
     readonly nativeLevels: readonly number[];
@@ -123,6 +202,16 @@ export declare class PageMap {
     constructor(frame: GridFrame, nativeLevels: readonly number[]);
     nativeLevel(kind: number): number;
     tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress;
+}
+export declare const STATUS_NO_HANDLER = 2147483646;
+export declare const STATUS_THREW = 2147483647;
+export declare class Scheduler {
+    #private;
+    constructor(board: JobBoard);
+    submit(spec: JobSpec): JobHandle;
+    cancelStream(stream: number): void;
+    setConcurrency(workers: number): void;
+    close(): Promise<void>;
 }
 export interface SharedTables {
     readonly memory: WasmMemory;
@@ -190,6 +279,12 @@ export declare class TilePool {
 export interface TileSource {
     load(tile: TileAddress, slot: number): Promise<Result<'loaded' | 'constant' | 'absent', TerrainError>>;
 }
+export interface WorkerOptions {
+    readonly worker: number;
+    readonly handlers: ReadonlyMap<number, JobHandler>;
+    readonly onError?: (error: unknown, job: JobView) => void;
+    readonly pause?: () => Promise<void>;
+}
 export declare const aboveGroundOf: (metres: number) => number;
 export declare function cellFacts(cells: TileCells, noData: number): CellFacts;
 export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): GridWriter;
@@ -205,6 +300,7 @@ export declare function poolUse(tables: SharedTables): {
     pinnedBytes: number;
 };
 export declare function resetPages(tables: SharedTables): boolean;
+export declare function runWorker(board: JobBoard, options: WorkerOptions): Promise<void>;
 export declare function sharedTables(memory: WasmMemory): SharedTables;
 export declare const tileBytesOf: (cellBytes: number) => number;
 export declare const tileKey: (plane: number, level: number, index: number) => number;

@@ -84,6 +84,15 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
       doc: 'One counter per stream of jobs; a job with an older epoch is cancelled.',
     },
     {
+      name: 'poolControl',
+      region: 'control',
+      at: 0xc0,
+      of: 'i32',
+      count: 4,
+      writer: 'The scheduler; word 2 by workers, atomically',
+      doc: 'Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused.',
+    },
+    {
       name: 'jobSlots',
       region: 'control',
       at: 0x1000,
@@ -285,8 +294,12 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
         { name: 'paramsOffset', type: 'u32', doc: 'Offset of the parameters' },
         { name: 'phaseCount', type: 'u32', doc: 'Phases, 1 to 4' },
         { name: 'chunkCount', type: 'u32', count: 4, doc: 'Chunks of each phase' },
-        { name: 'phase', type: 'i32', doc: 'The phase that runs' },
-        { name: 'nextChunk', type: 'i32', doc: 'The next chunk to claim' },
+        {
+          name: 'claim',
+          type: 'i32',
+          doc: 'Use of the slot, ended, closed, phase, next chunk (`job-board.ts`)',
+        },
+        { name: 'unused', type: 'i32', doc: 'Zero' },
         { name: 'doneChunks', type: 'i32', doc: 'Chunks of the phase that are done' },
         { name: 'status', type: 'u32', doc: 'Status of the kernel that failed first' },
         {

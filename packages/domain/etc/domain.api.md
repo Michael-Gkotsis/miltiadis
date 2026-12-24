@@ -1544,14 +1544,14 @@ export declare const JOB_SLOT: {
     readonly paramsOffset: 20;
     readonly phaseCount: 24;
     readonly chunkCount: 28;
-    readonly phase: 44;
-    readonly nextChunk: 48;
+    readonly claim: 44;
+    readonly unused: 48;
     readonly doneChunks: 52;
     readonly status: 56;
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 2210784969;
+export declare const LAYOUT_HASH = 3827983958;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export interface LayoutSpec {
@@ -1575,6 +1575,10 @@ export declare const PARTS: {
     readonly cancelEpochs: {
         readonly offset: 1048640;
         readonly count: 32;
+    };
+    readonly poolControl: {
+        readonly offset: 1048768;
+        readonly count: 4;
     };
     readonly jobSlots: {
         readonly offset: 1052672;

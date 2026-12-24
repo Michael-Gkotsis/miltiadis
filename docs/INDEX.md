@@ -205,6 +205,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 ## Other documents
 
+- [The GDAL that ships in the application](../ci/gdal-app/README.md): build.sh builds it from source, on Linux, for Linux and for Windows x64 (M02-T27; ADR-0057).
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.

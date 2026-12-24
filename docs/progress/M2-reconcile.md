@@ -28,6 +28,8 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | `TileCache` as a port with a plain-array cache for tests | The shared pool runs in a unit test as it is | One `TileCache`; a test gives it its own `TileSource` (T06) |
 | A failed load of a full pool is not described | A block may be free a moment later | `terrain.pool-full`, and the tile stays absent; damaged or unreadable tiles stay failed until the pack is opened again (T06) |
 | `max` tiles at every level | The finest level has one plane, because the highest cell and the only cell are the same | `PageMap` gives the value tile there (T06) |
+| Sections 3.5, 4.14: `phase` and `nextChunk` are words of their own | Two words cannot change together, so a slow worker could take a chunk of the next phase | One word `claim` holds use, phase, next chunk and the end of a job (`job-board.ts`, T07) |
+| One `job-done` message per job | Any thread can sleep on the state word of a job in the shared memory | The submitter waits there; no message and no table of ports (T07) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

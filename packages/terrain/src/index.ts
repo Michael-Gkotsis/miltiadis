@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the grid files: their format, reader, writer, rounding of heights and content hash (`src/gridstore/`);
- * the tile cache, which holds the tiles that are read (`src/cache/`), and its ports (`src/ports/`).
+ * the tile cache, which holds the tiles that are read (`src/cache/`), and its ports (`src/ports/`);
+ * the pool that shares work among threads: job board, worker loop and scheduler (`src/jobs/`).
  * Terrain analysis arrives here with the later tasks of M2.
  * Does not own: the kernel module loader, the shared memory and the TypeScript twins of the kernels,
  * which are the sub-path `@miltiadis/terrain/kernels` (`src/kernels/index.ts`); the Rust kernels
@@ -25,6 +26,12 @@ export { pinResident, unpin } from './cache/pins.ts';
 export type { OpenGrid } from './cache/tile-cache.ts';
 export { openTileCache, TileCache } from './cache/tile-cache.ts';
 export { poolUse, resetPages, TilePool } from './cache/tile-pool.ts';
+export type { Chunk, JobOutcome, JobRef, JobSpec, JobView } from './jobs/job-board.ts';
+export { JOB_CLASS, JobBoard, NO_STREAM } from './jobs/job-board.ts';
+export type { JobHandle, JobProgress } from './jobs/scheduler.ts';
+export { Scheduler } from './jobs/scheduler.ts';
+export type { JobHandler, WorkerOptions } from './jobs/worker-loop.ts';
+export { runWorker, STATUS_NO_HANDLER, STATUS_THREW } from './jobs/worker-loop.ts';
 export type { TilePins } from './cache/virtual-tile.ts';
 export type { ByteSource, TerrainError } from './ports/byte-source.ts';
 export type { TileSource } from './ports/tile-source.ts';

@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0x83c5e6c9;
+export const LAYOUT_HASH = 0xe42a6656;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -30,6 +30,8 @@ export const PARTS = {
   header: { offset: 0x100000, count: 1 },
   /** i32: One counter per stream of jobs; a job with an older epoch is cancelled. */
   cancelEpochs: { offset: 0x100040, count: 32 },
+  /** i32: Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused. */
+  poolControl: { offset: 0x1000c0, count: 4 },
   /** JobSlot: The job board. */
   jobSlots: { offset: 0x101000, count: 64 },
   /** HeapExtent: The used extents of the work heap in ascending order; the first with `pages` 0 ends the list. */
@@ -143,10 +145,10 @@ export const JOB_SLOT = {
   phaseCount: 0x18,
   /** u32 x 4: Chunks of each phase. */
   chunkCount: 0x1c,
-  /** i32: The phase that runs. */
-  phase: 0x2c,
-  /** i32: The next chunk to claim. */
-  nextChunk: 0x30,
+  /** i32: Use of the slot, ended, closed, phase, next chunk (`job-board.ts`). */
+  claim: 0x2c,
+  /** i32: Zero. */
+  unused: 0x30,
   /** i32: Chunks of the phase that are done. */
   doneChunks: 0x34,
   /** u32: Status of the kernel that failed first. */

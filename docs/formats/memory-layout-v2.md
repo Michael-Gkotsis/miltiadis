@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0x83c5e6c9`; a module or a memory with another is refused at attach |
+| Hash | `0xe42a6656`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -29,6 +29,7 @@ The tile pool starts where the fixed part ends and the work heap where the pool 
 |---|---|---|---|---|
 | `0x100000` | `header` | Header x 1 | The creator, once; `attachCount`, `poolLock` and `wakeSeq` by workers, atomically | Identity and sizes of this memory. |
 | `0x100040` | `cancelEpochs` | i32 x 32 | A submitter, atomically | One counter per stream of jobs; a job with an older epoch is cancelled. |
+| `0x1000c0` | `poolControl` | i32 x 4 | The scheduler; word 2 by workers, atomically | Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused. |
 | `0x101000` | `jobSlots` | JobSlot x 64 | The scheduler while filling; then workers, atomically | The job board. |
 | `0x105000` | `heapExtents` | HeapExtent x 256 | The thread of the scheduler alone | The used extents of the work heap in ascending order; the first with `pages` 0 ends the list. |
 | `0x180000` | `jobParams` | u8 x 524,288 | The scheduler while filling the slot | The parameters of job slot i, 8 KiB each. |
@@ -101,8 +102,8 @@ One job of the board.
 | 20 | u32 | `paramsOffset` | Offset of the parameters |
 | 24 | u32 | `phaseCount` | Phases, 1 to 4 |
 | 28 | u32 x 4 | `chunkCount` | Chunks of each phase |
-| 44 | i32 | `phase` | The phase that runs |
-| 48 | i32 | `nextChunk` | The next chunk to claim |
+| 44 | i32 | `claim` | Use of the slot, ended, closed, phase, next chunk (`job-board.ts`) |
+| 48 | i32 | `unused` | Zero |
 | 52 | i32 | `doneChunks` | Chunks of the phase that are done |
 | 56 | u32 | `status` | Status of the kernel that failed first |
 | 60 | i32 x 4 | `doneMask` | One bit per done chunk of the last phase |

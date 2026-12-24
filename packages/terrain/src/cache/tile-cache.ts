@@ -28,6 +28,7 @@ import {
   type SharedTables,
   type TileAddress,
 } from './page-table.ts';
+import { untilChanged } from '../memory/until-changed.ts';
 import { pinResident, unpin } from './pins.ts';
 import { halfOf, TilePool } from './tile-pool.ts';
 import { TileKernels } from './tile-kernels.ts';
@@ -35,15 +36,6 @@ import { VirtualTileSource, type TilePins } from './virtual-tile.ts';
 
 /** Milliseconds that a worker sleeps while another is in the few instructions of an eviction. */
 const EVICTION_WAIT_MS = 1;
-
-/** The part of `Atomics` that TypeScript's library for ES2024 leaves to a separate file. */
-interface AsyncAtomics {
-  waitAsync(
-    words: Int32Array,
-    index: number,
-    value: number,
-  ): { readonly async: false } | { readonly async: true; readonly value: Promise<string> };
-}
 
 /** The tiles of one open pack, as one worker uses them. */
 export class TileCache implements TilePins {
@@ -82,9 +74,7 @@ export class TileCache implements TilePins {
       if (word === PAGE.absent) return this.#load(tile);
       if (word === PAGE.failed) return err({ code: 'terrain.corrupt' });
       if (word === PAGE.loading) {
-        // SAFETY: V8 has it since version 8.7, in Node and in every worker of the application.
-        const wait = (Atomics as unknown as AsyncAtomics).waitAsync(pageWords, page, word);
-        if (wait.async) await wait.value;
+        await untilChanged(pageWords, page, word);
       } else if (stateOf(word) === PAGE.evicting) {
         Atomics.wait(pageWords, page, word, EVICTION_WAIT_MS);
       }

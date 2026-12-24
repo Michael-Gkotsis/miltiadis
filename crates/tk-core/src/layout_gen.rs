@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0x83c5e6c9;
+pub const LAYOUT_HASH: u32 = 0xe42a6656;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -29,6 +29,8 @@ pub const REGION_SIM_BYTES: u32 = 0x400000;
 pub const HEADER: u32 = 0x100000;
 /// Offset of 32 x i32. One counter per stream of jobs; a job with an older epoch is cancelled.
 pub const CANCEL_EPOCHS: u32 = 0x100040;
+/// Offset of 4 x i32. Workers that may take chunks; 1 when all shall end; 1 while a worker runs a background chunk; unused.
+pub const POOL_CONTROL: u32 = 0x1000c0;
 /// Offset of 64 x JobSlot. The job board.
 pub const JOB_SLOTS: u32 = 0x101000;
 /// Offset of 256 x HeapExtent. The used extents of the work heap in ascending order; the first with `pages` 0 ends the list.
@@ -215,10 +217,10 @@ pub struct JobSlot {
     pub phase_count: u32,
     /// Chunks of each phase.
     pub chunk_count: [u32; 4],
-    /// The phase that runs.
-    pub phase: i32,
-    /// The next chunk to claim.
-    pub next_chunk: i32,
+    /// Use of the slot, ended, closed, phase, next chunk (`job-board.ts`).
+    pub claim: i32,
+    /// Zero.
+    pub unused: i32,
     /// Chunks of the phase that are done.
     pub done_chunks: i32,
     /// Status of the kernel that failed first.
