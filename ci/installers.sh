@@ -34,6 +34,9 @@ while [ $# -gt 0 ]; do
     --to) to="$(realpath -m "${2:?--to needs a folder}")"; shift 2 ;;
     --with)
       [ -f "${2:-}" ] || fail "--with needs a file, not '${2:-}'"
+      case "${2##*/}" in
+        commit.txt | SHA256SUMS.txt | [Mm]iltiadis[-_]*) fail "--with: ${2##*/} is a name of the script's own files" ;;
+      esac
       with+=("$(realpath "$2")")
       shift 2
       ;;

@@ -64,7 +64,7 @@ const PARTS: Readonly<Record<string, readonly (readonly [string, number, string]
 const LINE_POINTS = 256;
 
 /** A feature with a value of the right type in every property that `packs/fetch_areas.py` writes. */
-const COLUMNS = {
+export const COLUMNS = {
   type: 'Feature',
   properties: {
     kind: 'columns',

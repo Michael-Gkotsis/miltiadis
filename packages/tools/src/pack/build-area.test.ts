@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
-import { forLargeAreas } from './build-area.ts';
+import { COLUMNS, forLargeAreas } from './build-area.ts';
 import { RecordedRunner } from './gdal/recorded-runner.ts';
 import { writeArchive } from './steps/pmtiles-archive.ts';
 
@@ -51,5 +51,17 @@ test(
     expect(last.slice(-Object.keys(layers).length)).toEqual(Object.keys(layers));
     const cut = recorded.calls.slice(0, -1).map(({ args }) => args[args.indexOf('-nln') + 1]);
     expect(cut).toEqual(Object.keys(layers).filter((name) => /_[a-d]$/.test(name)));
+  },
+);
+
+test(
+  'every property that is fetched has its type set before the first feature is read',
+  { tags: ['format'] },
+  () => {
+    const script = join(import.meta.dirname, '../../../../packs/sample-public-01.fetch.py');
+    const written = /\n {4}properties = \{\n(.*?)\n {4}\}/s.exec(readFileSync(script, 'utf8'))?.[1];
+    const names = [...(written ?? '').matchAll(/^ {8}'(\w+)':/gm)].map(([, name]) => name);
+    expect(Object.keys(COLUMNS.properties)).toEqual(names);
+    expect(COLUMNS.properties.ele).toBeTypeOf('number');
   },
 );

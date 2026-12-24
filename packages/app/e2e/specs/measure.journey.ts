@@ -155,10 +155,10 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await page.keyboard.press('Control+KeyZ');
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(chip.getByRole('button', { name: 'Add leg' })).toBeVisible();
+    // Less than with the leg back to alpha, which was taken back; the readout follows a frame later.
+    await expect.poll(metres).toBeLessThan(1400);
     const finished = await metres();
     expect(finished).toBeGreaterThan(650);
-    // Less than with the leg back to alpha, which was taken back.
-    expect(finished).toBeLessThan(1400);
     // The menu at the pointer goes on with it from its nearest point, up to where it was opened, and
     // finishes it: it is the same distance, now with three legs.
     const beyond = { x: x + 120, y: (alpha.y + y) / 2 - 42 };

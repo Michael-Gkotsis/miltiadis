@@ -15,7 +15,7 @@ import { answerFolder, drawn } from '../../fixtures/pack.ts';
 
 const LIBRARY = process.env['MILTIADIS_LOOK_PACKS'] ?? '';
 const OUT = process.env['MILTIADIS_LOOK_OUT'] ?? '';
-/** Turns of the wheel from the whole map to a close view, 8 times nearer. */
+/** Turns of the wheel from the whole map to a close view. */
 const TURNS = 6;
 const NOTHING = { violations: [], blocked: [], errors: [] };
 
@@ -27,21 +27,36 @@ test('every pack opens and is drawn @format', async ({ launch }) => {
   const shell = await launch();
   const { page } = shell;
   const map = page.getByRole('application', { name: 'Map' });
+  // Without graphics acceleration a message covers the top of the map.
+  const dismiss = page.getByRole('button', { name: 'Dismiss' });
   const drawnMap = () => drawn(() => map.screenshot());
-  for (const pack of packs.sort()) {
+  const nameOf = (pack: string): string => {
     // SAFETY: the manifest of a pack that `pack verify` passed.
-    const { name } = JSON.parse(readFileSync(join(LIBRARY, pack, 'manifest.json'), 'utf8')) as {
+    const manifest = JSON.parse(readFileSync(join(LIBRARY, pack, 'manifest.json'), 'utf8')) as {
       name: string;
     };
+    return manifest.name;
+  };
+  // The panel shows the name of the pack before until the next one is open, so names must differ.
+  expect(new Set(packs.map(nameOf)).size, 'packs of the same name').toBe(packs.length);
+  for (const pack of packs.sort()) {
+    const name = nameOf(pack);
     await answerFolder(shell, join(LIBRARY, pack));
     await page
       .getByRole('button', { name: /^Open(…| terrain pack…)$/ })
       .first()
       .click();
     await page.getByRole('button', { name: 'Open folder…' }).click();
-    await expect(page.getByRole('region', { name: 'Terrain pack' })).toContainText(name);
+    const open = page
+      .getByRole('region', { name: 'Terrain pack' })
+      .getByText(name, { exact: true });
+    await expect(open).toBeVisible();
     const file = join(OUT, pack.replace(/\.tpack$/, ''));
     await drawnMap();
+    if (await dismiss.isVisible()) {
+      await dismiss.click();
+      await drawnMap();
+    }
     await page.screenshot({ path: `${file}-whole.png` });
     const box = await map.boundingBox();
     if (box === null) throw new Error('look: the map has no place in the window');
