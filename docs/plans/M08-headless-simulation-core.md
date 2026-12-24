@@ -57,7 +57,7 @@ Nothing in the build plan's M8 section is dropped.
 | 11 | Shared memory layout v5 (section 3.8 holds the final table and the version history): the sim reservation grows from 4 MiB to 32 MiB; the tile pool moves from 32 MiB to 60 MiB | Pair tables, bit matrix and grids live where the Rust service can read them | WASM-12; M2 section 3.5 |
 | 12 | Assumption hash v2 fills M3's empty `engine` and `modules` members | M3 section 3.5 reserved them for M8 | DB-29 |
 | 13 | Added: a minimal "Engine check" in M0's About and diagnostics dialog that runs the platoon fixture in the sim worker and the utility process and shows both digests | The demo says "run it in the app shell and compare again"; M8 has no screen | Build plan demo line |
-| 14 | Named limitations, each a versioned assumption: mobility conditions fixed at run start (`MOVE-COND-V1`); one terrain level per run (`VIS-LEVEL-V1`); one light band for the run area per sim minute (`COND-LIGHT-V1`); a held track stays fresh while in sight (`PERC-REFRESH-V1`); a mid-run path joins from the guide's current point (`MOVE-JOIN-V1`, from M9) | Each keeps the tick synchronous and integer-only; each is visible in the assumptions list | Sections 4.7 to 4.10 |
+| 14 | Named limitations, each a versioned assumption: mobility conditions taken from the weather period in force, load fixed for the run (`MOVE-COND-V1`); one terrain level per run (`VIS-LEVEL-V1`); one light band for the run area per sim minute (`COND-LIGHT-V1`); a held track stays fresh while in sight (`PERC-REFRESH-V1`); a mid-run path joins from the guide's current point (`MOVE-JOIN-V1`, from M9) | Each keeps the tick synchronous and integer-only; each is visible in the assumptions list | Sections 4.7 to 4.10 |
 | 15 | Budgets the build plan does not state are added: run start, snapshot, restore, segment flush | PA-1 | Section 5 |
 | 16 | Format changes that M9, M10, M12 and M13 asked of M8 are built here once (reconcile pass, 10 December 2026): command script with `atTick` and the run id rule with its random form (M9); `MOVE-JOIN-V1` (M9); `GZM-V1` gzip members and the scenario bundle stored with the run (M12); key-event, lineage and index fields in the summary and `lineage` in the manifest (M12); binding overrides and `batchRef` (M13); `resetForReplication`, tick observers and a relocatable sim base (M13); a snapshot section registry with ids reserved for M10 and M11. Format versions are assigned in build order (section 3.11) | Each run format is revised at most once more (by M10, which adds adjudication content M8 cannot know), not four times; the later plans keep only their own behaviour | README points 2 and 3 |
 
@@ -240,7 +240,7 @@ export const RunSpecV1 = z.strictObject({
   tickMs: z.union([z.literal(250), z.literal(500), z.literal(1000)]),
   endTick: z.int().min(1).max(345_600),                    // 24 h at 250 ms
   visibilitySchedule: z.enum(['VIS-SCHED-V1', 'VIS-SCHED-EVERY']),
-  conditions: z.strictObject({ weatherVisM: z.int().min(0).max(100_000) }),   // 0 = not limited; placeholder input
+  conditions: z.strictObject({ weatherVersionId: Id.nullable() }),   // null = the scenario's planning version (weather-and-conditions.md 9)
   record: z.enum(['full', 'log-only']),                    // log-only is the batch mode of M13
   commandsPath: z.string().max(1024).nullable(),           // command script v1, JSONL of CommandScriptLineV1 (below)
   terrainBudgetMiB: z.int().min(32).max(1024),
@@ -272,7 +272,7 @@ export const RunInputsV1 = z.strictObject({
   modules: z.array(z.strictObject({ slot: z.string(), id: z.string(), version: z.string(), contentHash: Hex64,
     status: z.enum(['placeholder', 'supplied']) })),
   bindings: z.strictObject({ hash: Hex64, count: z.int(), placeholder: z.int() }),
-  conditions: z.strictObject({ weatherVisM: z.int(), lightPointE8: LatLonE8 }),
+  conditions: z.strictObject({ weather: WeatherVersion, fogAreas: z.array(FogArea).max(16), lightPointE8: LatLonE8 }),   // resolved, whole
   record: z.enum(['full', 'log-only']),
 });
 export const RunManifestV1 = z.strictObject({
@@ -318,11 +318,12 @@ Envelope (SIM-LOG-02), written in compact canonical form, one record per line. `
 | `cmd/effective` | derived | issuer's side | `cmd` (seq of issued), `unit` | issued |
 | `cmd/completed`, `cmd/refused` | derived | issuer's side | `cmd`, `unit`, `code` | effective or issued |
 | `move/leg-start`, `move/arrived` | derived | own side | `unit`, `leg`, `plannedMs`, `actualMs` | effective |
-| `move/blocked`, `move/unblocked`, `move/left-area` | derived | own side | `entity`, `cellX`, `cellY` | none (tick-driven) |
+| `move/blocked`, `move/unblocked`, `move/left-area` | derived | own side | `entity`, `cellX`, `cellY`, `reason` (`terrain`, `ground`, `snow`) | none (tick-driven) |
 | `det/draw` | derived | 0 | `obs`, `tgt`, `purpose`, `subject`, `attempt`, `rateUps`, `visMs`, `thresh`, `word`, `hit`, `mod` (module index) | none |
 | `per/track-new` | derived | that side | `side`, `track`, `x`, `y` | the `det/draw` |
 | `per/track-drop` | derived | that side | `side`, `track`, `code` | none |
 | `per/assoc` | derived | 0 | `side`, `track`, `entity` | `per/track-new` |
+| `cond/changed` | derived | all | `version`, `period`, `cause` (`period`, `fog`, `light`) | none (tick-driven) |
 | `run/end` | derived | all | `code`, `lastTick` | none |
 
 `CommandInput` (Zod, checked at the boundary): `{ kind: 'order/follow-path' | 'order/halt' | 'order/resume' | 'order/set-posture' | 'run/stop', side, source: 'plan' | 'script' | 'ui', sourceSeq, unit, notBeforeMs, path?: Int32 pairs (mm, at most 4,096 vertices), formationId?, posture? }`. A command stores results, not intentions (M3 3.7): a path arrives as millimetre vertices, already planned.
@@ -630,12 +631,13 @@ Everything is integer arithmetic on recorded paths. Every product is bounded bel
 |---|---|
 | `MOVE-PACE-V1` | Pace in a cell = `paletteTu[cost] × dirFactorQ10[grade] / 1024`, floored at the type's maximum speed; grade from bilinear bare earth at the cell's entry and exit points |
 | `MOVE-GUIDE-V1` | A unit's guide point advances along the leg at the pace of its own cells, never faster than its slowest member; members keep formation slots (M7) and stop at impassable cells |
-| `MOVE-COND-V1` | Mobility conditions (ground state, light, load) are those at run start |
+| `MOVE-COND-V1` | Ground state, snow depth and light are those in force at the start of the tick; load is fixed for the run; the light bands map to two columns by `LIGHT-MOVE-V1` |
+| `COND-STEP-V1`, `COND-MOR-V1`, `COND-CONTRAST-V1`, `COND-PATH-V1`, `COND-SIGHT-V1` | Weather in a run (`weather-and-conditions.md` section 3) |
 | `MOVE-CORNER-V1` | A traversal through an exact cell corner steps x first |
 | `VIS-LEVEL-V1` | One terrain level per run: the finest whose pinned window fits the terrain budget |
 | `VIS-SCHED-V1` | Bands: under 300 m every tick; to 1 km every 2; to 2 km every 4; beyond every 4. Due when `(tick + phase) mod period = 0`, `phase = (31 × idA + idB) mod period`; a pair new to the candidate set is due at once |
 | `VIS-SUBTICK-V1` | An entity that crossed more than two run-level cells in the interval is sampled at each cell crossed; otherwise once, at the tick |
-| `COND-LIGHT-V1` | One light band for the run area, from `lightBandAt` at the light point, refreshed every 60 s of sim time |
+| `COND-LIGHT-V1` | One light band and one night light estimate for the run area, from `lightBandAt` and `lightUlxAt` at the light point, refreshed every 60 s of sim time |
 | `PERC-REFRESH-V1` | A side's track stays fresh while any of its observers has the target in sight, range and arc |
 | `ENG-RATE-V1` | A declared rate λ over visible time Δt becomes a chance `p = 1 − exp(−λ Δt)`, threshold `floor(p × 2^32)` |
 
@@ -648,15 +650,16 @@ M7's `SystemSpec` (assumed, M7: `{ id, phase, order, everyTicks, offset, reads, 
 | 1 | `cmd.accept` | read (effect) | Command source | Record arena (`cmd/issued`), wheel |
 | 2 | `effects.apply` | read (effect) | Wheel bucket for t | Orders, unit guides, `posture`, `eyeCm`, `tgtCm`, perception drops |
 | 3 | `plan.bind` (M7) | read (effect) | Compiled plan | Slots, `legIdx`, `group` |
-| 4 | `cond.light` | read | Clock | Light band (every 60 s of sim time) |
+| 4 | `cond.update` | read (effect) | Clock, conditions | Weather period, light (every 60 s of sim time), `cond/changed` |
 | 5 | `vis.service` | read | Positions, cells, heights, crossings of t − 1 | Pair table, matrix (section 4.8) |
-| 6 | `detect.evaluate` | intent | Matrix, pairs, types, association (held or not) | Detection intents, `det/draw` records |
+| 5a | `cond.sight` | read | Matrix, pairs, types, period, fog areas | `seen`: the matrix without pairs beyond the sight limit (`weather-and-conditions.md` 4.3) |
+| 6 | `detect.evaluate` | intent | `seen`, pairs, types, association (held or not) | Detection intents, `det/draw` records |
 | 7 | `guide.pace` | intent | Guides, paths, cost tiles | Guide intents, guide crossings |
 | 8 | `move.intent` (M7, extended) | intent | Slots, guide intents, masks | `nextX`, `nextY`, `nextHeading`, `nextAlongMm`, `nextMoveState`, member crossings |
 | 9 | `order.resolve` | resolve | Commands effective at t | One winner per unit by (side, source, sourceSeq); `cmd/refused` for the rest |
 | 10 | `detect.resolve` | resolve | Detection intents | Per (side, target): the hit with the lowest observer stable id |
 | 11 | `move.commit` (M7, extended) | commit | Intents | `posX`, `posY`, `prevX`, `prevY`, `heading`, `alongMm`, `visCell`, `visTick`, `moveState`, crossings |
-| 12 | `perception.commit` | commit | Resolved detections, matrix | Association, `PerceptionEvent`s, side pictures, drop effects |
+| 12 | `perception.commit` | commit | Resolved detections, `seen` | Association, `PerceptionEvent`s, side pictures, drop effects |
 | 13 | `order.progress` | commit | Guides | `move/arrived`, `cmd/completed` |
 | 14 | `record.emit` | commit | Committed state | Track rows, snapshot at `t mod 64 = 0`, state hash, display sink |
 
@@ -753,16 +756,16 @@ One call per tick from `vis.service`: `sk_vis_tick(ctx, params)`, which runs pre
 | Stage | Computes (this project) | Source |
 |---|---|---|
 | 1 Geometry | `rangeMm`, `clearMm` (signed, mm), `marginal`, `exposedPermille = clamp(1000 × (tgt − req) / tgt, 0, 1000)`, `visMs`, `concealment` (0 to 3) from the target cell's `cc.<m>` tile, in-arc flag | Pair table, `sim.types`, M5 tiles |
-| 2 Conditions | `lightBand` (0 to 3, `COND-LIGHT-V1`), `weatherVisM` (run input, placeholder), `sensorClass`, `observerMoving`, `targetMoving`, `targetPosture` | M6, manifest |
+| 2 Conditions | `lightBand` (0 to 3, `COND-LIGHT-V1`), `weatherVisM` (visibility along the line, `COND-PATH-V1`; 0 = not limited), `contrastPermille`, `lightUlx`, `sensorClass`, `observerMoving`, `targetMoving`, `targetPosture` | M6, manifest |
 | 3 Module | Rate in micro-events per second | The slot |
 
-`detect.evaluate` builds an opportunity for each matrix bit whose target is not yet held by the observer's side (held targets are refreshed, section 4.10), fills one preallocated `OpportunityV1` object, calls the slot's module, converts its rate with `ENG-RATE-V1`, draws at (seed, `detection`, observer; tick, target, 0) and appends `det/draw`. Hits become detection intents.
+`detect.evaluate` builds an opportunity for each bit of `seen` whose target is not yet held by the observer's side (held targets are refreshed, section 4.10), fills one preallocated `OpportunityV1` object, calls the slot's module, converts its rate with `ENG-RATE-V1`, draws at (seed, `detection`, observer; tick, target, 0) and appends `det/draw`. Hits become detection intents.
 
 **Placeholder module** `detection.placeholder-table` v1.0.0, `status: 'placeholder'`, `fictional: true`. It declares two inputs (`rangeMm`, `clearMm`), one purpose (`detection`, at most one draw), four parameters (`detection-placeholder` rows `r0500`, `r1000`, `r2000`, `r9999`, column `rate`, unit `1/min`) and the promise "rate is 0 when `clearMm < 0`". It returns the row for the range band when visible, else 0. The shipped values are arbitrary, labelled "fictional placeholder, not a model", and every record and summary the module touches carries `placeholder: true` (SIM-MOD-07).
 
 ### 4.10 Perception (`perception-bridge` and `perception`)
 
-**Truth side** (`perception-bridge/associate.ts`). Holds, per side, `trackOfEntity: Int32Array(4,096)` by slot and a next local id. In `perception.commit`, for each resolved detection of an entity the side does not hold: allocate the next local id, emit `per/track-new` (side-visible), `per/assoc` (umpire only) and a `PerceptionEvent { side, track, kind: NEW, x, y, tick }`. For each held entity in sight of any of the side's observers (matrix row OR over the side's observers, `PERC-REFRESH-V1`): event `REFRESH` with the true position at t. A held entity out of sight produces nothing.
+**Truth side** (`perception-bridge/associate.ts`). Holds, per side, `trackOfEntity: Int32Array(4,096)` by slot and a next local id. In `perception.commit`, for each resolved detection of an entity the side does not hold: allocate the next local id, emit `per/track-new` (side-visible), `per/assoc` (umpire only) and a `PerceptionEvent { side, track, kind: NEW, x, y, tick }`. For each held entity in sight of any of the side's observers (`seen` row OR over the side's observers, `PERC-REFRESH-V1`): event `REFRESH` with the true position at t. A held entity out of sight produces nothing.
 
 **Side side** (`perception/side-picture.ts`). A reducer `(picture, events: PerceptionEventBatch, tick) → picture` over SoA columns per side: `localId u32`, `lastTick u32`, `x`, `y i32`, `gen u16`, `flags u8`. It imports only `domain` and its own folder; lint forbids imports from `store`, `movement`, `visibility`, `detection` and `perception-bridge`, and the event batch is plain typed arrays, never an object created in truth code (SIM-PER-01). `SideView` (own units and tracks) is not exported from `@miltiadis/sim`'s index.
 
@@ -792,6 +795,7 @@ Runs a fixture at 1,000, 500 and 250 ms (SIM-KRN-08). Deterministic measures, on
 |---|---|---|---|
 | `sim.tick.f1000-typical.p50` / `.p99` | F-1000-typical, ticks 100 to 1,100 | 5 ms / 15 ms | ref-machine |
 | `sim.tick.f1000-dense.p50` | F-1000-dense, 120 ticks, sim thread plus 2 walk helpers | 100 ms | ref-machine |
+| `sim.cond.sight.f1000-dense` | `cond.sight` with 16 fog areas, inside the tick budget above | recorded at task 19, then gated | ref-machine |
 | `sim.tick.f1000-dense.1t.p50` | Same, one thread | recorded, not gated | ref-machine |
 | `sim.run.f-platoon.full` | F-platoon, 9,000 ticks, `full`, CLI | 3.6 s | ref-machine |
 | `sim.tick.f-platoon.log-only.mean` | F-platoon, `log-only` | 0.20 ms (4 cores), 0.33 ms (6 cores); measured at M8 on the reference machine (4 physical cores) and reported against M13's 0.16 ms figure for three workers; gated at M13; a miss goes to the owner as a decision | ref-machine |
@@ -815,7 +819,7 @@ Walk cost basis: 1.0 to 1.2 µs per bidirectional 250 to 500-cell ray with early
 | Item | Size |
 |---|---|
 | Sim reservation in the shared memory (section 3.8) | 32 MiB, up from 4 MiB |
-| Worker heap: wheel 1.9 MB, record arena 1 MiB, three track builders 1.8 MB each at 1,000 entities, log segment buffer up to 8 MiB, snapshot buffers 0.6 MB, perception 0.2 MB, chunk pool 16 × 256 KiB | about 20 MB [E] |
+| Worker heap: wheel 1.9 MB, record arena 1 MiB, three track builders 1.8 MB each at 1,000 entities, log segment buffer up to 8 MiB, snapshot buffers 0.6 MB, perception 0.2 MB, `seen` 2 MiB, chunk pool 16 × 256 KiB | about 22 MB [E] |
 | CLI memory: fixed part 60 MiB, tile pool from `terrainBudgetMiB` (default 256), work heap 64 MiB | about 380 MiB |
 | Pinned window, 5 × 5 km at 1 m: 100 tile positions × (DTM 512 KiB + DSM 256 KiB + land cover 256 KiB + cost 256 KiB + cc 256 KiB) | 150 MiB |
 | Disk, F-1000-typical 9,000 ticks: truth track 64 MB, side tracks about 60 MB, snapshots 21 MB, log 10 to 40 MB, before gzip [E] | about 160 to 190 MB, about 50 MB stored [E: 3 to 4 times] |
@@ -1107,7 +1111,7 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 | # | Task | Depends on |
 |---|---|---|
 | 1 | Layout v5: tags, appended columns, `sim.types`, vis regions, `simBase`-relative offsets; generator, both languages; attach refusal test | M7 |
-| 2 | Formats in `domain`: spec (with binding overrides, `batchRef`), manifest (with `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures | 1 |
+| 2 | Formats in `domain`: spec (with the weather version, binding overrides, `batchRef`), manifest (with the resolved weather, `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures | 1 |
 | 3 | Threefry in TypeScript and Rust, KATs re-read from Random123, purposes, run seed, address guard, `rng:kat` | 1 |
 | 4 | Kernel: `schedule.sim.ts`, command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore | 2, 3 |
 | 5 | Model API, registry and `models:hash`, binding, contract kit subset, placeholder module and tables | 3 |
@@ -1117,8 +1121,10 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 | 8 | Visibility in TypeScript (`vis-ts`) and the every-pair reference; equality under `VIS-SCHED-EVERY` | 7 |
 | 9 | Visibility in Rust (`sk_vis_*`), parity suite, nightly fuzz entry | 8 |
 | 10 | Walk helpers, purity rebuild (`sk_vis_rebuild`), caches-off test | 9 |
-| 11 | Detection opportunity, rate conversion, draws, `det/draw` | 5, 8 |
+| 11 | Detection opportunity, rate conversion, draws, `det/draw` | 5, 8, 19 |
 | 12 | Perception bridge, side pictures, ageing, side streams, lint rule, the four perception tests | 11 |
+| 18 | Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles for each ground state, movement by period, the stop on ground that turns no-go, restore after a change | 6, 7 |
+| 19 | Sight limit and fog areas (`weather-and-conditions.md` sections 4.1 to 4.3): contrast, visibility along the line, `cond.sight`, the table `sensor-weather`; cost measured on both F-1000 fixtures | 8, 18 |
 | 13 | `0006_runs` and the run indexer | 2 |
 | 14 | Electron worker `run-headless`, utility process runner, Engine check, `sim:digest-matrix` | 7, 12 |
 | 15 | Benchmarks, counters, GC gate; tuning; dense measurement with helpers | 10, 12 |
@@ -1155,7 +1161,7 @@ Threefry-4x32 KATs against the Random123 file; R4's walk timings on Electron 45 
 1. May the dense 100 ms gate use two walk helpers (three threads), as section 5.1 proposes? On the reference machine that is three of its four physical cores (SMT threads are not counted).
 2. Accept `VIS-SCHED-V1`'s bands and periods as the default named assumption?
 3. Accept `PERC-REFRESH-V1` (a held track stays fresh in sight) as an engine placeholder until a module slot replaces it at M10?
-4. Where should weather visibility come from: a scenario field (scenario v5 at M11) or the run spec as now?
+4. Where should weather visibility come from? Answered on 24 December 2026 (card): the scenario's weather versions, from M3; the run spec names one (shared decisions 2.18).
 5. Is about 50 MB stored per 1,000-entity, 2.5-hour run acceptable, or should `log-only` be the default for long runs?
 
 ---
@@ -1169,6 +1175,7 @@ Threefry-4x32 KATs against the Random123 file; R4's walk timings on Electron 45 
 - [ ] Parity suite and every-pair equality under `VIS-SCHED-EVERY` green; schedule fidelity report filed.
 - [ ] All property and metamorphic tests of 10.2 green, including the four perception tests and caches-off.
 - [ ] Gates of 5.1 met on the reference machine, or the shortfall written in the exit report with the fallback chosen; counter and GC gates green in CI.
+- [ ] A run over three weather periods with a fog area is in the digest matrix, and a held track goes stale when fog closes in.
 - [ ] Step-size study report committed with engine, module and assumption hashes.
 - [ ] `0006_runs` migration and rebuild tests green; F-company simulates.
 - [ ] Docs, READMEs, AGENTS updates and decision records merged; both review stops held.

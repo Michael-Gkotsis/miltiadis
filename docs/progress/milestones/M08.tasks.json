@@ -19,7 +19,7 @@
     },
     {
       "id": "M08-T02",
-      "title": "Formats in `domain`: spec (with binding overrides, `batchRef`), manifest (with `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures",
+      "title": "Formats in `domain`: spec (with the weather version, binding overrides, `batchRef`), manifest (with the resolved weather, `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures",
       "needs": [
         "M08-T01"
       ],
@@ -131,7 +131,8 @@
       "title": "Detection opportunity, rate conversion, draws, `det/draw`",
       "needs": [
         "M08-T05",
-        "M08-T08"
+        "M08-T08",
+        "M08-T19"
       ],
       "kind": "task",
       "status": "todo",
@@ -142,6 +143,28 @@
       "title": "Perception bridge, side pictures, ageing, side streams, lint rule, the four perception tests",
       "needs": [
         "M08-T11"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M08-T18",
+      "title": "Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles for each ground state, movement by period, the stop on ground that turns no-go, restore after a change",
+      "needs": [
+        "M08-T06",
+        "M08-T07"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M08-T19",
+      "title": "Sight limit and fog areas (`weather-and-conditions.md` sections 4.1 to 4.3): contrast, visibility along the line, `cond.sight`, the table `sensor-weather`; cost measured on both F-1000 fixtures",
+      "needs": [
+        "M08-T08",
+        "M08-T18"
       ],
       "kind": "task",
       "status": "todo",
@@ -206,6 +229,8 @@
         "M08-T10",
         "M08-T11",
         "M08-T12",
+        "M08-T18",
+        "M08-T19",
         "M08-T13",
         "M08-T14",
         "M08-T15",
@@ -232,6 +257,8 @@
         "M08-T10",
         "M08-T11",
         "M08-T12",
+        "M08-T18",
+        "M08-T19",
         "M08-T13",
         "M08-T14",
         "M08-T15",
@@ -289,18 +316,24 @@
     },
     {
       "id": "M08-X08",
-      "text": "Step-size study report committed with engine, module and assumption hashes.",
+      "text": "A run over three weather periods with a fog area is in the digest matrix, and a held track goes stale when fog closes in.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M08-X09",
-      "text": "`0006_runs` migration and rebuild tests green; F-company simulates.",
+      "text": "Step-size study report committed with engine, module and assumption hashes.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M08-X10",
+      "text": "`0006_runs` migration and rebuild tests green; F-company simulates.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M08-X11",
       "text": "Docs, READMEs, AGENTS updates and decision records merged; both review stops held.",
       "passes": false,
       "evidence": []

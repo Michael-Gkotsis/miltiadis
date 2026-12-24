@@ -306,7 +306,7 @@ A rule's side is its COA's side. Hard rules (`rules/validate.ts`; a command that
 
 ### 3.4 Fact catalogue `FACTS-V1` (`domain/src/rules/facts.ts`)
 
-Facts are integers computed only from the side's picture, the side's own-unit table, own counters, flags and enums (M10), the side's flags and the clock. File units are what the editor and files hold; engine units are what the evaluator compares; compile converts constants once. "Temporal" facts change with time alone and feed the wake horizon (section 4.4). Unknown is a value, never an error.
+Facts are integers computed only from the side's picture, the side's own-unit table, own counters, flags and enums (M10), the side's flags, the weather and the clock. File units are what the editor and files hold; engine units are what the evaluator compares; compile converts constants once. "Temporal" facts change with time alone and feed the wake horizon (section 4.4). Unknown is a value, never an error.
 
 | Key | Args | File unit, engine unit | Group | Temporal | Unknown when |
 |---|---|---|---|---|---|
@@ -330,6 +330,7 @@ Facts are integers computed only from the side's picture, the side's own-unit ta
 | `pic.past-line` | age, line graphic, left or right | count (side-level) | PIC | | |
 | `side.flag` | key | bool | SIDE | | |
 | `side.dp` | decision point | bool, sticky | SIDE | | |
+| `cond.visibility`, `cond.light`, `cond.precip`, `cond.ground` | | m, enum, enum, enum; visibility at the unit, fog areas included (`weather-and-conditions.md` section 9) | COND, dirty at `cond/changed`; with fog areas present, visibility is part of `ownSig` too, so a moving unit wakes | | |
 | `time.coa` | | s (HS in the COA's time base), ms | TIME | yes | time base unset |
 | `rule.since-fired` | rule, self or side | s, ms | RULE | yes | never fired |
 
@@ -526,7 +527,7 @@ Cost: O(R × N + nodes) for R rules and N units; 200 × 100 is 20,000 scope test
 
 For each side s with rules, for each unit u of s in ascending stable id:
 
-1. **Wake test.** Evaluate u when `(ruleDeps(u) & dirty(s, u)) ≠ 0` or `t ≥ wakeTick[u]`, where `dirty` has OWN if `ownSig[u]` changed (a 32-bit multiply-xor over the own-unit row, the unit's counter sums, flag counts and enum counts), PIC if `pictureEpoch[s]` changed, SIDE if the side's flag or DP bits changed, RULE if any rule of s fired at t − 1. Otherwise skip: by construction its inputs are unchanged, so its selection is unchanged.
+1. **Wake test.** Evaluate u when `(ruleDeps(u) & dirty(s, u)) ≠ 0` or `t ≥ wakeTick[u]`, where `dirty` has OWN if `ownSig[u]` changed (a 32-bit multiply-xor over the own-unit row, the unit's counter sums, flag counts and enum counts), PIC if `pictureEpoch[s]` changed, SIDE if the side's flag or DP bits changed, COND if `cond/changed` was written in this tick (a period, a fog area or the light band), RULE if any rule of s fired at t − 1. Otherwise skip: by construction its inputs are unchanged, so its selection is unchanged.
 2. **Facts.** Fill u's fact slots into a scratch `Int32Array` (section 4.3); unknown is `−2^31`.
 3. **Atoms** are evaluated lazily with a per-tick stamp: an atom read by several rules of u is computed once.
 4. **Programs** of u's rules run in scope order. The first rule that is enabled, not exhausted, past its cooldown (`t − lastFiredTick ≥ cooldownTicks`) and returns true is the selection; later rules are not run.
@@ -945,9 +946,9 @@ M11 adds IPC channels and a new process role, but no network use and no dependen
 | # | Task | Depends on |
 |---|---|---|
 | 1 | Schemas: rules, facts, actions, scenario v5, COA v2, `v4-to-v5` with frozen fixture; drills v2 and migration; enemy template schema | M10 |
-| 2 | Front end: validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check` | 1 |
+| 2 | Front end (weather facts included): validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check` | 1 |
 | 3 | Spike: closures against bytecode on F-rules-200x100; decision record | 2 |
-| 4 | Sim: own-unit bridge, track grid, fact builders, evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests | 2, 3 |
+| 4 | Sim: own-unit bridge, track grid, fact builders (weather facts included), evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests | 2, 3 |
 | 5 | Sim: command kinds, `rule/command`, `rules.commit`, drill executor, records, snapshot section 14 (`SNP1` v3), schedule rows | 4 |
 | 6 | Blind-change, permutation, mirrored and rules-off tests; goldens; digest matrix entries; benchmarks and counters | 5 |
 | 7 | Template library content (fictional), `applyEnemyTemplate`, `opfor:apply-template`; doctrine pack indexer v2; scenario indexer v5 | 1 |

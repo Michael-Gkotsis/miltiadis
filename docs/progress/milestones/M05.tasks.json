@@ -9,7 +9,7 @@
   "tasks": [
     {
       "id": "M05-T1",
-      "title": "Mobility table schemas, defaults, compile, slope-table generator, `MOB-*` declarations",
+      "title": "Mobility table schemas (with `mud` and `mobility-snow`), defaults, compile, slope-table generator, `MOB-*` declarations",
       "needs": [
         "M03-Close"
       ],
@@ -19,7 +19,7 @@
     },
     {
       "id": "M05-T2",
-      "title": "Scenario v3 schemas, `v2-to-v3`, commands, indexer v3",
+      "title": "Scenario v3 schemas (with the weather time of a route), `v2-to-v3`, commands, indexer v3",
       "needs": [
         "M05-T1",
         "M04-Close"
@@ -196,6 +196,19 @@
       "evidence": []
     },
     {
+      "id": "M05-T19",
+      "title": "Weather (`weather-and-conditions.md` section 5): ground state and snow depth from the chosen time, what makes a route out of date, the visibility limit on sight-line layers",
+      "needs": [
+        "M05-T2",
+        "M05-T5",
+        "M05-T11",
+        "M05-T13"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M05-T18",
       "title": "Greek, accessibility pass, docs, AGENTS, ADRs, demo script",
       "needs": [
@@ -216,7 +229,8 @@
         "M05-T14",
         "M05-T15",
         "M05-T16",
-        "M05-T17"
+        "M05-T17",
+        "M05-T19"
       ],
       "kind": "task",
       "status": "todo",
@@ -244,6 +258,7 @@
         "M05-T15",
         "M05-T16",
         "M05-T17",
+        "M05-T19",
         "M05-T18"
       ],
       "kind": "owner-review",
@@ -291,24 +306,30 @@
     },
     {
       "id": "M05-X07",
-      "text": "v2 to v3 migration golden passes; the aggregate-company fixture loads and renders.",
+      "text": "A route names its weather version and time; a changed ground state makes it out of date, a changed temperature does not; no route gets faster from mud with the fixture table.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M05-X08",
-      "text": "GPU self-test passes on the CI software adapter; device-loss and sentinel tests pass; GPU state \"Unavailable\" handled.",
+      "text": "v2 to v3 migration golden passes; the aggregate-company fixture loads and renders.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M05-X09",
-      "text": "End-to-end flows of section 10.6 pass by mouse and by touch, in English and Greek, with axe-core.",
+      "text": "GPU self-test passes on the CI software adapter; device-loss and sentinel tests pass; GPU state \"Unavailable\" handled.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M05-X10",
+      "text": "End-to-end flows of section 10.6 pass by mouse and by touch, in English and Greek, with axe-core.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M05-X11",
       "text": "READMEs, AGENTS updates, `docs/assumptions/mobility.md` and the ADRs merged.",
       "passes": false,
       "evidence": []

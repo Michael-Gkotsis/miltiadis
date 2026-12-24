@@ -66,6 +66,9 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - The planner must not notice it: no blank or blurred ground while the map is moved at a normal pace, held by a measurement.
    - **Nothing that is computed depends on the screen.** Sight lines, viewsheds, routes, products and runs read full-accuracy terrain wherever the map stands (`TER-LEVEL-V1`).
    - Built for one pack at M2 (M02-T30); a requirement on every way to show neighbouring packs (M02-T29).
+18. **Weather that changes by period** (24 December 2026, the owner's message and the card "Choose how much weather goes into the plans": "Full weather plan"). The approved design had a timeline of conditions and the approved mockup a panel for them; the milestone plans had kept only one ground state and one visibility figure.
+   - The scenario holds up to four versions of the weather, each a list of periods with visibility, precipitation, wind, temperature, cloud and ground state. Routes, products and runs read them. Local fog areas and pasted airfield forecasts are part of it.
+   - `weather-and-conditions.md` is the design and is binding on M3 to M13. The effect of weather on movement, sensors and outcomes is capability data, a placeholder until the owner supplies it.
 
 ## 3. Settled points (binding on every milestone plan)
 

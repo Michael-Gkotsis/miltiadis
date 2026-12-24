@@ -34,6 +34,7 @@ Build, save and reopen a force, with every model number in a visible table. At t
 13. Fixtures F-platoon, F-company (aggregate), F-1000-typical and F-1000-dense, and the M3 benchmarks.
 14. The drawings of M1, saved with the scenario (owner's card, 24 December 2026; shared decisions 2.16): `drawings.json` in bundle v1, with undo.
 15. Positions typed and shown in the chosen coordinate system, which is named beside them (same date; shared decisions 2.16).
+16. Weather and conditions (owner's card, 24 December 2026; shared decisions 2.18): `conditions.json` in bundle v1 and the conditions panel, as `weather-and-conditions.md` sections 2.1 and 8 say.
 
 ### 1.3 Out of scope
 
@@ -232,6 +233,7 @@ A bundle is a folder `<name>.scn/` or a zip `<name>.scnz` with the same entries.
 | `forces/units.json` | content | Units, sorted by id; root order |
 | `forces/entities.json` | content | Entities, sorted by id |
 | `forces/entity-types.json` | content | Entity types, sorted by id |
+| `conditions.json` | content | Start time, and the versions of the weather with their periods (`weather-and-conditions.md` section 2.1) |
 | `drawings.json` | notes | The planner's map drawings, in list order, with an id counter of their own. Left out when there are none |
 | `capability/set.json` | content | Table list: key, titles, columns with dimensions |
 | `capability/<table_key>.csv` | content | Values, one line per value |
@@ -339,7 +341,8 @@ Rules checked beyond shape, by `scenario/validate.ts`: parent and child lists ag
 ```ts
 export const CapColumn = z.strictObject({
   key: AsciiKey, title: Localised,
-  dimension: z.enum(['length', 'time', 'speed', 'angle', 'ratio', 'count', 'mass', 'area', 'rate']),
+  dimension: z.enum(['length', 'time', 'speed', 'angle', 'ratio', 'count', 'mass', 'area', 'rate',
+                     'temperature', 'illuminance']),   // the last two: `weather-and-conditions.md` 2.3
   required: z.boolean(),
 });
 export const CapTableDef = z.strictObject({
@@ -1200,7 +1203,7 @@ export function fillInstances(list: DisplayList, count: number, atlas: AtlasLook
 | C-1 | `canonCompact({ b: 1, a: [true, null, 'é'] })` | `{"a":[true,null,"é"],"b":1}` |
 | C-2 | A non-integer number, a lone surrogate or a non-NFC string reaches the writer or the schema | `InvariantError`; schema issue |
 | D-1 | The decimal vectors of section 4.2 | As tabled |
-| U-1 | A row whose unit has another dimension than its column, over all 17 units x 9 dimensions | Rejected with `unit_dimension_mismatch` unless the dimensions are equal |
+| U-1 | A row whose unit has another dimension than its column, over all 19 units x 11 dimensions (`degC` and `lx` were added for weather) | Rejected with `unit_dimension_mismatch` unless the dimensions are equal |
 | V-1 | Status `sourced` or `validated` with an empty or blank source | `source_required` from Zod; the `cap_row` CHECK also fails on a direct insert |
 | V-2 | F-platoon: banner count, `manifest.summary.nPlaceholder`, a count over the CSV files, `cap_set.n_placeholder` | All four equal |
 | M-1 | Migrate the frozen v0 fixture | Byte-equal to the committed v1 golden; ids in depth-first order; history lines kept; a `backup-v0` copy on first save |
@@ -1284,9 +1287,9 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T03 | Units and decimal codec | T02 | D-1, U-1 |
 | T04 | Schemas (drawings included), `validate.ts`, builders and arbitraries | T03 | V-1 |
 | T05 | Bundle reader and writer (with the notes file, outside the content hash), summary, hashes, assumption document; `scenario validate`, `canon`, `hash` | T04 | H-1, H-2, P-5 |
-| T06 | Frozen v0 fixture and `migrateV0ToV1`; `scenario migrate` | T05 | M-1, M-2 |
+| T06 | Frozen v0 fixture and `migrateV0ToV1` (it adds the starting `conditions.json`); `scenario migrate` | T05, T26 | M-1, M-2 |
 | T07 | Commands, recipes, ids, `applyCommand`; `scenario replay` | T04 | I-1, P-6 |
-| T08 | Compile, layout descriptors, display list; fixture generator and fixtures. **Checkpoint A:** the data layer is demonstrable from the command line | T07 | L-1 to L-3, MM-1 to MM-3 |
+| T08 | Compile, layout descriptors, display list; fixture generator and fixtures. **Checkpoint A:** the data layer is demonstrable from the command line | T07, T26 | L-1 to L-3, MM-1 to MM-3 |
 | T09 | Main: zip, bundle store, handle table, atomic save, scenario channels | T05, T01 | Z-1, AS-1, IPC-1 |
 | T10 | Scenario store with Immer, undo, redo, coalescing | T07 | P-1 to P-4 |
 | T11 | Journal, autosave sessions, recovery | T09, T10 | J-1, P-7 |
@@ -1298,11 +1301,13 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T17 | Capability editor: grid, row panel, import, export, history | T10, T12 | V-2, X-1, X-2, E-3, E-4 |
 | T18 | `manage-scenario`: new, open, save, save as, recover | T09, T11 | E-5, E-9 |
 | T19 | Declutter control, settings (single-letter shortcuts on or off among them, shared decisions 6.3), banner resolver | T14 | |
-| T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19 | |
-| T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20, T25 | E-1 to E-9 |
+| T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19, T27 | |
+| T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20, T25, T27 | E-1 to E-9 |
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |
 | T23 | READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script | all | Documentation checks |
 | T25 | Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. What M1's tools accept is saved whole (section 3.3), with shape, bends, ways and label style: the tools stop at the limits of the schema, in words. Dragging a point still meets `measure.drag.input-latency` of M1 | T05, T10 | P-1, P-5, E-2 |
+| T26 | Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo; the units `degC` and `lx` (`weather-and-conditions.md` sections 2, 3) | T04, T05, T07 | V-1, P-1, P-5 |
+| T27 | Weather, screen (before T20): the conditions panel with periods, versions and ready-made starting points, by mouse, touch and keyboard, as the mockup shows it; starts only when `docs/design/README.md` marks that mockup approved by the owner (`weather-and-conditions.md` section 8) | T10, T26 | E-2 |
 | T24 | Owner review with the demo script | all | |
 
 ## 13. Risks, open questions and fallbacks
@@ -1355,6 +1360,7 @@ No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and c
 9. Deleting `catalogue.db` and restarting rebuilds the same rows (the rebuild test of DB-21).
 10. The spike report for M3-S1 to M3-S4 is filed, with the fallback taken where one was needed; the ten decision records of section 9 are merged with their merge-order numbers, and the symbol path record (working number ADR-0035) holds the numbers of both symbol paths.
 11. Drawings made with M1's tools are saved with the scenario, reopen the same and can be undone, and leave the content hash as it was; a unit is placed by a reference in ED50 and in Greek Grid, and the screen names the system.
+12. Weather with three periods and two versions is entered by mouse and by touch, saved, reopened the same and undone; a value that was not given is shown as not given.
 
 **Demo script (`docs/demos/m3.md`).**
 

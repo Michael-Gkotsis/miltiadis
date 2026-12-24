@@ -65,9 +65,10 @@
     },
     {
       "id": "M03-T06",
-      "title": "Frozen v0 fixture and `migrateV0ToV1`; `scenario migrate`",
+      "title": "Frozen v0 fixture and `migrateV0ToV1` (it adds the starting `conditions.json`); `scenario migrate`",
       "needs": [
-        "M03-T05"
+        "M03-T05",
+        "M03-T26"
       ],
       "kind": "task",
       "status": "todo",
@@ -87,7 +88,8 @@
       "id": "M03-T08",
       "title": "Compile, layout descriptors, display list; fixture generator and fixtures. Checkpoint A: the data layer is demonstrable from the command line",
       "needs": [
-        "M03-T07"
+        "M03-T07",
+        "M03-T26"
       ],
       "kind": "task",
       "status": "todo",
@@ -218,7 +220,8 @@
         "M03-T16",
         "M03-T17",
         "M03-T18",
-        "M03-T19"
+        "M03-T19",
+        "M03-T27"
       ],
       "kind": "task",
       "status": "todo",
@@ -234,7 +237,8 @@
         "M03-T18",
         "M03-T19",
         "M03-T20",
-        "M03-T25"
+        "M03-T25",
+        "M03-T27"
       ],
       "kind": "task",
       "status": "todo",
@@ -295,6 +299,29 @@
       "evidence": []
     },
     {
+      "id": "M03-T26",
+      "title": "Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo; the units `degC` and `lx` (`weather-and-conditions.md` sections 2, 3)",
+      "needs": [
+        "M03-T04",
+        "M03-T05",
+        "M03-T07"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M03-T27",
+      "title": "Weather, screen (before T20): the conditions panel with periods, versions and ready-made starting points, by mouse, touch and keyboard, as the mockup shows it; starts only when `docs/design/README.md` marks that mockup approved by the owner (`weather-and-conditions.md` section 8)",
+      "needs": [
+        "M03-T10",
+        "M03-T26"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M03-T24",
       "title": "Owner review with the demo script",
       "needs": [
@@ -322,7 +349,9 @@
         "M03-T21",
         "M03-T22",
         "M03-T23",
-        "M03-T25"
+        "M03-T25",
+        "M03-T26",
+        "M03-T27"
       ],
       "kind": "task",
       "status": "todo",
@@ -357,6 +386,8 @@
         "M03-T22",
         "M03-T23",
         "M03-T25",
+        "M03-T26",
+        "M03-T27",
         "M03-T24"
       ],
       "kind": "owner-review",
@@ -429,6 +460,12 @@
     {
       "id": "M03-X11",
       "text": "Drawings made with M1's tools are saved with the scenario, reopen the same and can be undone, and leave the content hash as it was; a unit is placed by a reference in ED50 and in Greek Grid, and the screen names the system.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M03-X12",
+      "text": "Weather with three periods and two versions is entered by mouse and by touch, saved, reopened the same and undone; a value that was not given is shown as not given.",
       "passes": false,
       "evidence": []
     }

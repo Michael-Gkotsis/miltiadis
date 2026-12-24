@@ -21,6 +21,7 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `M13-batch-runs-and-analytics.md` | M13 Batch runs and analytics | Opus |
 | `M14-tactics-library-packaging-hardening.md` | M14 Tactics library, packaging, hardening | Opus |
 | `M15-map-sheet-import.md` | Map sheet import, built between M2 and M3 (split from M1 on 23 December 2026) | Opus |
+| `weather-and-conditions.md` | Weather across M3 to M13: data, calculations, screens, tests and tasks (24 December 2026; binding, shared decisions 2.18) | Opus |
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports, with georeferencing (10 December 2026); applied as "Addition A1" in M1 and M4, cross-referenced in M2, M6 and M14, binding part in shared decisions 3.10 | Opus |

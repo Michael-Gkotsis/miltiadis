@@ -221,11 +221,12 @@ The sim worker is not started on planning screens (R2 section 0), which frees a 
 
 ### 3.1 Scenario bundle v4
 
-Version 4 adds nine content files to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
+Version 4 adds ten content files to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
 
 | Path | Content |
 |---|---|
 | `planning/workflow.json` | Workflow state (null until a doctrine pack is chosen) |
+| `conditions/fog-areas.json` | Local fog areas (`weather-and-conditions.md` section 2.2) |
 | `planning/time-plan.json` | Receipt time, H-hour, zone offsets, milestone overrides, light point |
 | `planning/mission.json` | Mission statement and analysis items with map links |
 | `planning/task-organisation.json` | Command relationships and roles per course of action |
@@ -547,7 +548,7 @@ Named assumption `LIGHT-V1`: sea-level horizon, standard refraction, no terrain 
 - **Moon.** Meeus chapter 47 with the series truncated to the largest terms (committed integer coefficient tables, generated once and hashed), topocentric parallax, rise and set at `0.7275 × π − 0.5667°` with π the horizontal parallax; illuminated fraction `(1 + cos i) / 2` from the phase angle, returned in per mille.
 - **Events.** For each local day the altitude is sampled every 600 s; each sign change is refined by exactly ten bisection steps (600 / 2^10 < 1 s) and floored to the second. A fixed iteration count keeps the work and the result identical on every runtime.
 - **Determinism.** Only `det-math` functions (bit-identical on every runtime, SIM-DET-07) and `+ − × ÷` are used, so a light table is the same in the renderer, the catalogue indexer and Node.
-- `lightForDay(dayStartUtcS, pointE8)` returns the event times (or `null` for an event that does not occur) and the illumination at local midnight. `lightBandAt(utcS, pointE8)` returns `{ band: 'day' | 'civil' | 'nautical' | 'night', moonUp: boolean, moonPermille }`, the "conditions" input M8 reads.
+- `lightForDay(dayStartUtcS, pointE8)` returns the event times (or `null` for an event that does not occur) and the illumination at local midnight. `lightBandAt(utcS, pointE8)` returns `{ band: 'day' | 'civil' | 'nautical' | 'night', moonUp: boolean, moonPermille }`, the "conditions" input M8 reads. `lightUlxAt` adds the night light estimate with cloud (`weather-and-conditions.md` section 4.4).
 - **Cost** [E]: 144 samples of sun and moon at about 2 µs each per day; the three days of a time plan cost under 3 ms.
 
 ### 4.5 Range card data (`terrain/src/products/range-card-batch.ts`)
@@ -973,7 +974,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | Task | Content | Needs |
 |---|---|---|
 | T00 | Check the interfaces of section 1.4 against merged code; record differences in `docs/demos/m6.md` notes | M5 merged |
-| T01 | Scenario v4 schemas, ids, validation, `v3-to-v4` migration with fixture and golden | T00 |
+| T01 | Scenario v4 schemas (`conditions/fog-areas.json` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden | T00 |
 | T02 | The commands of 7.4 with recipes, coalescing and journal entries | T01 |
 | T03 | Doctrine pack schemas, loader, cross-file checks, `doctrine:validate`, `doctrine:pack`; sample fictional pack in English and Greek | T01 |
 | T04 | Migration `0005_doctrine`, pack indexer, `doctrine:*` IPC, repository adapters | T03 |
@@ -983,13 +984,17 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T08 | Troop leading screen: steps, time plan editor, mission analysis with map links | T05, T06, T07 |
 | T09 | Task organisation and movement screen: drag and long-press, leg table, conflict mark | T02 |
 | T10 | Fire control screen: element tools, position panel, sector handles | T02 |
-| T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10 |
+| T22 | Weather, light and legs (`weather-and-conditions.md` sections 4.4, 5): night light estimate with cloud, wind chill, movement legs read the period and light at their start time | T07, T09 |
+| T24 | Weather, pasted forecast (`weather-and-conditions.md` section 7): the reader of TAF and METAR text in `domain`, the dialog with the periods beside the text | T02 |
+| T25 | Weather, fog areas (`weather-and-conditions.md` section 2.2): drawing and editing them by mouse and touch, commands with undo | T01, T02 |
+| T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10, T22, T24, T25 |
 | **RS1** | **Review stop 1 (PA-10):** the planning workflow without products. Demo: complete the steps on F-platoon-mission, undo and redo, save, reopen, see the step in the library | |
 | T12 | Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness | RS1 |
 | T13 | `classifyAtTargetMm` phase in M2's viewshed job; range-card batch; composition; RC tests | T12 |
 | T14 | Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD | T13 |
 | T15 | Template resolution; the order in both languages; the other template and table products; ORD-1 | T12 |
-| T16 | Generated products screen, preview, badges, idle hash task | T14, T15 |
+| T23 | Weather, products (`weather-and-conditions.md` sections 6, 8): weather effects chart, weather in the order, visibility limit on range cards, all in the products' input hashes | T13, T15, T22 |
+| T16 | Generated products screen, preview, badges, idle hash task | T14, T15, T23 |
 | T17 | Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words "along the map's roads"), print service and root; spike S-M6-1; PDF-1, PDF-2 | T16 |
 | T18 | Disk tier: `.tkvr` codec, IPC, accounting, eviction; idle precompute item; TKVR-1 | T13 |
 | T19 | Budgets, counter gates, tuning to the gates | T17, T18 |
@@ -1040,6 +1045,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 - [ ] Every product shows its data statement (cell size, heights, tier, placeholder count, doctrine pack); a test checks the fields.
 - [ ] Offline zero-request test with a print run; licence report includes the new development dependencies.
 - [ ] Formats, assumptions, READMEs, AGENTS files, decision records and the demo script merged.
+- [ ] A pasted forecast becomes periods that the planner confirms, with every group that was not understood listed; the weather effects chart names the value behind each cell; the night light estimate agrees with a published table.
 - [ ] Owner review at RS1 and RS2.
 - [ ] A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.
 

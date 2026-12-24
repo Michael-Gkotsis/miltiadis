@@ -467,10 +467,11 @@ All adjudication code is TypeScript on the sim thread (WASM-35: the owner suppli
 | Provider id | Unit | Source |
 |---|---|---|
 | `geom.range` | mm | `isqrt53` of squared offset, actor to subject 0 |
-| `geom.clear`, `geom.required` | mm | Pair table `clearAB`, `reqAB` × 10; `−2^31` when the pair is not a candidate |
+| `geom.clear`, `geom.required` | mm | Pair table `clearAB`, `reqAB` × 10; `−2^31` when the pair is not a candidate. `geom.*` values are terrain geometry and ignore weather on purpose; a module that needs the weather declares `cond.weather-vis` or `cond.contrast` |
 | `geom.exposed`, `geom.visible-ms`, `geom.in-arc` | permille, ms, bool | Pair table and `sim.types` (M8 section 4.9 stage 1) |
 | `geom.concealment` | class | `cc.<m>` tile at subject 0's cell |
 | `cond.light`, `cond.weather-vis` | class, m | M8 stage 2 |
+| `cond.contrast`, `cond.light-ulx`, `cond.precip`, `cond.precip-level`, `cond.wind-speed`, `cond.wind-from`, `cond.temperature`, `cond.humidity`, `cond.ground` | permille, µlx, class, class, mm/s, degrees true, 0.1 °C, per cent, class | The weather period in force (`weather-and-conditions.md` section 9). A declared value that the scenario does not give refuses the run at its start |
 | `state.posture`, `state.moving` | class, bool | Store, by role |
 | `state.counter:<id>`, `state.flag:<id>`, `state.enum:<id>` | count, bool, class | `sim.adj`, by role |
 | `type.class` | class | `sim.types.sensorClass` or `moveClass`, by role |
@@ -836,7 +837,7 @@ M10 adds no network use. New inputs: slot lists, state definitions, vector files
 |---|---|---|
 | 1 | `domain` schemas: slot list, state definitions, proposal, ops, ruling, vectors, validation log, module pack; record types; purposes 3 and 4; run spec, manifest, summary v2 with upcasters; assumption document v3; fixture files | M8 |
 | 2 | Layout v6 (`sim.adj`, `hookMask`, `VisParams` fields), generator, attach refusal test | 1 |
-| 3 | `compile.ts`, providers, input builder, triggers, preconditions, pending table; `adj.request` row | 1, 2 |
+| 3 | `compile.ts`, providers (weather among them), input builder, triggers, preconditions, pending table; `adj.request` row | 1, 2 |
 | 4 | Resolver interface, stochastic resolver, manual resolver, ruling sources (script, log, queue); `adj.rule` row; `step()` awaiting status | 3 |
 | 5 | Effect application, counters, flags, states, wheel kinds, follow-ups; `adj.apply` and `adj.check`; snapshot v2 | 4 |
 | 6 | Placeholder modules; full contract kit; broken modules; `modules:kit`, `modules:pack` | 3 |

@@ -56,7 +56,7 @@ Show where movement is possible and where it is exposed, and plan routes with ho
 | C8 | The 2.75 % closed-form tolerance is kept for the named cases. The random-direction property uses 2.76 % | The analytic bound is 2.7486 % [A]; integer rounding of edge costs adds up to 0.01 % [A] |
 | C9 | No database migration. Scenario indexer v3 fills `scenario.n_routes`. Cost tiles are **not** written to the disk cache; the cache kinds `exposure`, `cost_field` and `lc_summary` are reserved for M6 | R5 DB-58 lists "cache kinds for cost tiles and exposure" at M5; R4 section 12.3 rejects a disk cache for cost tiles because recomputing costs about what reading does. This plan follows R4 |
 | C10 | Exposure seconds of a route come from exact point sight lines along the path, not from the exposure raster. The raster (interactive viewshed kernel) feeds the display layer and the least-exposure weighting | The path needs few sight lines (6,000 for 2 km and three observers [A]), which is exact and needs no raster. Section 4.9 |
-| C11 | Scenario v3 also stores exposure observer sets and the mobility conditions (ground state, light, load), because a stored route result depends on them | A result must name every input it was computed from |
+| C11 | Scenario v3 also stores exposure observer sets and the mobility conditions (light, load; ground state and snow depth come from the weather period, `weather-and-conditions.md` section 5), because a stored route result depends on them | A result must name every input it was computed from |
 
 Nothing in the build plan's M5 section is dropped.
 
@@ -178,7 +178,7 @@ Job classes in the terrain pool (PERF-MEM-09; M2 section 4.14): `interactive`, `
 
 ### 3.1 Movement tables (source form)
 
-Movement tables are ordinary M3 capability tables (M3 section 3.4): a values CSV `capability/<table_key>.csv` with the columns `row_key, col_key, parameter, value, unit, source, status, range_lo, range_hi, note`, and a history CSV `capability/<table_key>.history.csv` written at save time. History is never a field of a row. Keys follow M3's `AsciiKey` rule (`^[a-z0-9][a-z0-9_.-]{0,63}$`, so no `/` or `*`), units come from M3's fixed list, and every table has `rowKeySource: 'free'`. Surface class keys are the pack manifest's (M2 section 3.3: land-cover codes 0 to 254 map to a `ClassKey`; 255 is no-data). M5 adds seven tables:
+Movement tables are ordinary M3 capability tables (M3 section 3.4): a values CSV `capability/<table_key>.csv` with the columns `row_key, col_key, parameter, value, unit, source, status, range_lo, range_hi, note`, and a history CSV `capability/<table_key>.history.csv` written at save time. History is never a field of a row. Keys follow M3's `AsciiKey` rule (`^[a-z0-9][a-z0-9_.-]{0,63}$`, so no `/` or `*`), units come from M3's fixed list, and every table has `rowKeySource: 'free'`. Surface class keys are the pack manifest's (M2 section 3.3: land-cover codes 0 to 254 map to a `ClassKey`; 255 is no-data). M5 adds eight tables:
 
 | `table_key` | `row_key` | `col_key` | Unit (M3 list) | Meaning |
 |---|---|---|---|---|
@@ -190,7 +190,8 @@ Movement tables are ordinary M3 capability tables (M3 section 3.4): a values CSV
 | | `<type>` | `target_height` | `m` | Height above ground used for exposure |
 | | `<type>` | `time_error.section`, `time_error.route` | `%` | Half-width of the time range |
 | | `<type>` | `time_error.short_leg` | `m` | Legs shorter than this use the section value |
-| `mobility-surface` | `<type>.<classKey>` | `dry`, `wet`, `snow`, `frozen` | `1`; 0 = no-go | Speed factor of a surface |
+| `mobility-surface` | `<type>.<classKey>` | `dry`, `wet`, `mud`, `snow`, `frozen` | `1`; 0 = no-go | Speed factor of a surface |
+| `mobility-snow` | `<type>` | `band_edge.1` to `.3` (`cm`), `factor.0` to `factor.3` | `1`; 0 = no-go | Speed factor by snow depth |
 | `mobility-dirslope` | `<type>` | `slope.p010`, `slope.m005`, … (whole per cent, −100 to +100) | `1`; 0 = no-go | Only for the `table` slope function; interpolated linearly to quarter-per-cent steps at compile time |
 | `mobility-obstacle` | `<type>` | `<obstacleKind>` | `1`; 0 = block | Speed factor inside a drawn obstacle |
 | `concealment` | `<type>.<classKey>` | `class` | `count` (0 to 3) | Concealment class of a surface |
@@ -248,6 +249,7 @@ export interface CompiledMoveClass {
 export interface CompiledMobility {
   readonly tableRev: number;               // bumps on any change to rows, conditions or pack
   readonly contentHash: Sha256Hex;         // over the canonical bytes of every array
+  readonly tileHash: Sha256Hex;            // as contentHash without paletteTu; the key of cost tiles
   readonly classes: readonly CompiledMoveClass[];
   readonly report: CompileReport;          // fallbacks, placeholder count, clamps
 }
@@ -257,10 +259,10 @@ export function compileMobility(input: MobilityCompileInput): Result<CompiledMob
 Rules:
 
 - The time unit **tu = 100 µs**. A `u32` holds 119 hours [A: 2^32 × 10^−4 s]. Walking 1 m at 1,399 mm/s is 7,148 tu [A: round(10^7 / 1,399)].
-- `paletteTu = round(10^10 / (baseSpeedMmPerS × product of the factors))`, with each factor taken from its scaled integer (M3 `valueScaled`, unit `1`, scale 6) and computed with `BigInt` at compile time (not a hot path). Values are clamped to 64 ≤ pace < 2^20 (2^20 tu is 105 s per metre) and clamps are reported. The 2^20 cap is what keeps every edge product of section 4.4 below 2^53. The palette is **sorted by pace, ascending**, so a larger index is never faster; obstacle stamping relies on this (section 4.3).
-- The table is compiled for the **active conditions** (ground state, light, load). This refines PERF-FLY-05, which indexes ground state inside the table: with the state compiled in, a cell needs one byte, and a palette of at most 254 entries holds every distinct pace. Bound [A]: at most 40 surface classes × 2 (go or slow-go by slope band) + 16 obstacle kinds = 96 entries. More than 254 is a `MobilityCompileError` with code `MOB_PALETTE_FULL`.
+- `paletteTu = round(10^10 / (baseSpeedMmPerS × product of the factors))`, with each factor taken from its scaled integer (M3 `valueScaled`, unit `1`, scale 6) and computed with `BigInt` at compile time (not a hot path). Values are clamped to 64 ≤ pace < 2^20 (2^20 tu is 105 s per metre) and clamps are reported. The 2^20 cap is what keeps every edge product of section 4.4 below 2^53. The palette is **sorted by the pace from the surface and ground factors alone, ascending**; the condition factors scale all entries alike, so `paletteTu` never decreases with the index (two entries may become equal by rounding) and a larger index is never faster; obstacle stamping relies on this (section 4.3).
+- The table is compiled for the **active conditions** (ground state, light, load). This refines PERF-FLY-05, which indexes ground state inside the table: with the state compiled in, a cell needs one byte, and a palette of at most 254 entries holds every distinct pace of surface and ground. Bound [A]: at most 40 surface classes × 2 (go or slow-go by slope band) + 16 obstacle kinds = 96 entries. More than 254 is a `MobilityCompileError` with code `MOB_PALETTE_FULL`.
 - Slope band (steepest slope, bands 0 to 15, 255 no-data; M2 section 4.11) decides only no-go and the slow-go display class. A no-data land-cover or slope-band cell maps to 255 (impassable) and is counted, never guessed. Canopy bands come from M2's canopy height (`u8`, 0.25 m steps) through the committed edge table `CANOPY_BAND_EDGES_V1` (2, 8 and 20 steps, that is 0.5, 2 and 5 m; interface defaults flagged as placeholders). The speed effect of slope is direction-aware and comes from `dirFactorQ10` in the search (section 4.4), so it is never counted twice.
-- Changing a condition recompiles in microseconds and bumps `tableRev`; every cost tile of that class is then stale, which is correct because every value changed.
+- Changing a condition recompiles in microseconds and bumps `tableRev`; a changed ground state makes every cost tile of that class stale. Light, load and snow depth change only `paletteTu`, never a tile (`weather-and-conditions.md` section 4.3).
 
 ### 3.4 Binary layouts in the shared memory
 
@@ -306,7 +308,7 @@ A block is 64 × 64 cells; a node id is `(slot << 12) | (y << 6) | x`. Slots are
 
 Zod sketches (`domain`; strict objects; `RouteId`, `WaypointId`, `ExposureSetId` and `ObserverId` are `Id` brands from the scenario's one counter `nextId`, as in M3 section 3.3, SIM-EDT-03; `MovementTypeId` is an `AsciiKey` brand, because it is also the `<type>` part of the table keys; positions are M3's `LatLonE8`, integers of 10^−8 degree, SIM-EDT-04; text is M3's `UserText`).
 
-Bundle files added (M3 section 3.2 layout, class `content`, CPF-1): `mobility.json` (conditions and movement types), `routes.json`, `exposure-sets.json`, plus the seven `capability/mobility-*.csv`, `concealment*.csv` and `cover.csv` tables with their history files.
+Bundle files added (M3 section 3.2 layout, class `content`, CPF-1): `mobility.json` (conditions and movement types), `routes.json`, `exposure-sets.json`, plus the eight `capability/mobility-*.csv`, `concealment*.csv` and `cover.csv` tables with their history files.
 
 ```ts
 const WaypointV3 = z.strictObject({ id: WaypointId, pos: LatLonE8 })
@@ -327,7 +329,7 @@ const MovementTypeV3 = z.strictObject({
 
 const MobilityV3 = z.strictObject({
   conditions: z.strictObject({
-    groundState: z.enum(['dry', 'wet', 'snow', 'frozen']),
+    // ground state and snow depth: from the route's weather period (conditions.json, M3)
     light: z.enum(['day', 'night']), load: z.enum(['none', 'medium', 'heavy']),
   }),
   movementTypes: z.strictObject({ byId: z.record(MovementTypeId, MovementTypeV3), order: z.array(MovementTypeId) }),
@@ -369,6 +371,7 @@ const RouteV3 = z.strictObject({
   variant: z.enum(['fastest', 'least-exposure']),
   exposureWeight: z.int().min(0).max(64).describe('Extra cost per observer, in multiples of the travel time'),
   exposureSet: ExposureSetId.nullable(),
+  weather: z.strictObject({ versionId: Id, atMin: z.int().min(0) }).nullable(),   // a time, not a period; null = minute 0 of the planning version
   waypoints: z.strictObject({ byId: z.record(WaypointId, WaypointV3), order: z.array(WaypointId).min(2).max(64) }),
   result: RouteResultV3.nullable(),
 });
@@ -376,9 +379,9 @@ const RouteV3 = z.strictObject({
 
 `ScenarioV3` = `ScenarioV2` plus `mobility: MobilityV3`, `routes` and `exposureSets` (each `{ byId, order }`), and an optional `mobilityOverride` on a graphic (`{ role: 'obstacle' | 'avenue-of-approach' | 'key-terrain' | 'none', obstacleKind?, widthM? }`). Without an override the role comes from `mobilityRoleOf(graphic.type)`, a fixed table in `domain`; the migration therefore guesses nothing.
 
-**Staleness.** `inputsHash` is SHA-256 over the canonical bytes of: waypoint cells, movement type, variant and weight, conditions, `CompiledMobility.contentHash`, slope function id and version, the pack content hash, the canonical obstacle footprint list, the observer set (cells, heights, ranges, arcs), kernel algorithm version and route policy. A route whose stored hash differs from the current one is shown as out of date. It is recomputed only by a user action (or by the drag that edits it), never silently. M6 products use the same idea.
+**Staleness.** `inputsHash` is SHA-256 over the canonical bytes of: waypoint cells, movement type, variant and weight, the resolved conditions that movement reads (ground state, snow depth, light, load), `CompiledMobility.contentHash`, slope function id and version, the pack content hash, the canonical obstacle footprint list, the observer set (cells, heights, ranges, arcs), kernel algorithm version and route policy. A route whose stored hash differs from the current one is shown as out of date. It is recomputed only by a user action (or by the drag that edits it), never silently. M6 products use the same idea.
 
-**Migration `v2-to-v3`** (`domain/src/scenario/migrations/v2-to-v3.ts`; SIM-EDT-05, STD-SCHEMA-02): a pure function from `RawBundle` to `RawBundle`, registered in M3's explicit migration list. It adds `mobility.json` with conditions `dry`, `day`, `none` and the built-in movement types `foot` and `wheeled` (placeholders, flagged), empty `routes.json` and `exposure-sets.json`, the mobility capability tables copied from the committed defaults in `domain/src/mobility/defaults/` (status `placeholder` except the two `sourced` rows of section 3.1) with an empty history file each, and bumps `schemaVersion`. It allocates no ids (movement types are keys) and reads no clock. The assumption hash changes, as it must: new rows were bound. A frozen v2 fixture and its golden v3 bundle are committed; M3's loader keeps the `<name>.backup-v2` copy.
+**Migration `v2-to-v3`** (`domain/src/scenario/migrations/v2-to-v3.ts`; SIM-EDT-05, STD-SCHEMA-02): a pure function from `RawBundle` to `RawBundle`, registered in M3's explicit migration list. It adds `mobility.json` with conditions `day`, `none` and the built-in movement types `foot` and `wheeled` (placeholders, flagged), empty `routes.json` and `exposure-sets.json`, the mobility capability tables copied from the committed defaults in `domain/src/mobility/defaults/` (status `placeholder` except the two `sourced` rows of section 3.1) with an empty history file each, and bumps `schemaVersion`. It allocates no ids (movement types are keys) and reads no clock. The assumption hash changes, as it must: new rows were bound. A frozen v2 fixture and its golden v3 bundle are committed; M3's loader keeps the `<name>.backup-v2` copy.
 
 **Byte stability.** Routes are written by the canonical writer (sorted keys, LF, integers only). A route result contains no float and no time stamp.
 
@@ -467,7 +470,7 @@ All kernel arithmetic is integer; every product is bounded below 2^53 in the tex
 
 ### 4.2 Table compile (`domain/src/mobility/compile-mobility.ts`)
 
-Input: the mobility capability rows (M3 `CapRow` with `valueScaled`), the movement types, the active conditions, the pack's surface class list. Steps: resolve each (type, class, ground state) factor with the `default` fallback; multiply the condition factors; compute `paletteTu` with `BigInt`; sort the distinct paces ascending and assign palette indices; fill `cellLut` for every (surface code, band) with the band rules (`no_go_from_band` gives 255; `slow_go_from_band` sets the slow-go display class); build `dirFactorQ10` from the generated table or by linear interpolation of `mobility-dirslope` rows, marking indices beyond `max_dir_slope` and factors above 16,383 as `0xFFFF`; build `ccLut`; take `minPaceTu` and `minFactorQ10` for the heuristic; hash the canonical bytes of every array. Output `CompiledMobility` plus a `CompileReport` (fallback classes, clamps, placeholder count). Cost: under 1 ms for 16 classes [E]. Recompiling is driven by the document revision once per frame, like M3's compile.
+Input: the mobility capability rows (M3 `CapRow` with `valueScaled`), the movement types, the active conditions, the pack's surface class list. Steps: resolve each (type, class, ground state) factor with the `default` fallback; multiply the condition factors (load, light, and the snow-depth factor, which may be no-go); sort the distinct products of surface and ground factor by pace, ascending, and assign palette indices; compute `paletteTu` over these indices with every factor, with `BigInt` (a snow factor of 0 marks the class as unable to move); fill `cellLut` for every (surface code, band) with the band rules (`no_go_from_band` gives 255; `slow_go_from_band` sets the slow-go display class); build `dirFactorQ10` from the generated table or by linear interpolation of `mobility-dirslope` rows, marking indices beyond `max_dir_slope` and factors above 16,383 as `0xFFFF`; build `ccLut`; take `minPaceTu` and `minFactorQ10` for the heuristic; hash the canonical bytes of every array. Output `CompiledMobility` plus a `CompileReport` (fallback classes, clamps, placeholder count). Cost: under 1 ms for 16 classes [E]. Recompiling is driven by the document revision once per frame, like M3's compile.
 
 ### 4.3 Obstacles and class tiles
 
@@ -734,7 +737,7 @@ Terrain jobs use M2's job board; no new message kinds. The GPU worker takes `ini
 
 | Component | Slice | Notes |
 |---|---|---|
-| Movement type, conditions, layer toggles Mobility / Cover / Concealment, legend | `features/show-mobility-layers` in `widgets/terrain-analysis-panel` | No-go is hatched, so colour is never the only cue; a data line names the movement type, the function and the placeholder count |
+| Movement type, conditions (time in the weather version, light, load; the ground state is shown, not set), layer toggles Mobility / Cover / Concealment, legend | `features/show-mobility-layers` in `widgets/terrain-analysis-panel` | No-go is hatched, so colour is never the only cue; a data line names the movement type, the function and the placeholder count |
 | Observers (add by click or tap; eye height, range, arc), "Combine all observers", counts | `features/analyse-exposure` | Legend: seen by 0, 1, 2, 3+ observers, marginal hatched (PA-9); "GPU" mark on GPU layers |
 | Route planner: waypoints, leg table (length, time range, exposure seconds, status), totals, variant and weight, "Compare fastest and least exposed", "Copy to avenue of approach" | `widgets/route-panel`, `features/plan-route` | Times always as a range with nominal value and function, for example "24–33 min (nominal 28) · Tobler 1993" |
 | Route line, leg labels, handles, observer markers | `entities/route`, `entities/exposure-set` through `shared/map-adapter` | Out-of-date routes dashed, with a text badge |
@@ -920,8 +923,8 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 
 | Task | Content | Depends on | Days |
 |---|---|---|---|
-| T1 | Mobility table schemas, defaults, compile, slope-table generator, `MOB-*` declarations | M3 | 3 |
-| T2 | Scenario v3 schemas, `v2-to-v3`, commands, indexer v3 | T1, M4 | 3 |
+| T1 | Mobility table schemas (with `mud` and `mobility-snow`), defaults, compile, slope-table generator, `MOB-*` declarations | M3 | 3 |
+| T2 | Scenario v3 schemas (with the weather time of a route), `v2-to-v3`, commands, indexer v3 | T1, M4 | 3 |
 | T3 | Layout v3: table blocks, derived kinds, counters, ABI 3, generated files | T1, M2 | 1.5 |
 | T4 | `tk_class_tile` and twin; obstacle raster; derived-tile integration and stamps | T3 | 3 |
 | T5 | Mobility, cover and concealment layers in the panel (CPU display path) | T4 | 2 |
@@ -938,10 +941,11 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 | T15 | Threshold calibration for section 10.3; parity fuzz additions; Miri job | T8, T12 | 1.5 |
 | T16 | Idle precompute | T12 | 1 |
 | T17 | GPU path: detection, shaders, self-test, benefit test, device loss, toggle, CI adapter | T14 | 6 |
+| T19 | Weather (`weather-and-conditions.md` section 5): ground state and snow depth from the chosen time, what makes a route out of date, the visibility limit on sight-line layers | T2, T5, T11, T13 | 2 |
 | T18 | Greek, accessibility pass, docs, AGENTS, ADRs, demo script | all | 2 |
 | **Review stop B** | End-of-milestone review: gates, demo, the out-of-date and GPU behaviours | T18 | |
 
-Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the second implementation of each kernel. T17 starts only after T14 shows the CPU path passing its gates (shared decision 3.8).
+Total about 50 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the second implementation of each kernel. T17 starts only after T14 shows the CPU path passing its gates (shared decision 3.8).
 
 ---
 
@@ -989,9 +993,10 @@ Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the secon
 - [ ] T-ROUTE-01 to -06 pass (closed forms within 2.75 %); property, differential and obstacle-chain suites pass at their calibrated thresholds.
 - [ ] Parity fuzz clean; `route verify` hashes equal on Node 24, Node 26 and Electron; self-test cases 20 to 25 pass; Miri nightly green.
 - [ ] Least-exposure route has fewer exposed seconds than the fastest on F-ridge.
+- [ ] A route names its weather version and time; a changed ground state makes it out of date, a changed temperature does not; no route gets faster from mud with the fixture table.
 - [ ] v2 to v3 migration golden passes; the aggregate-company fixture loads and renders.
 - [ ] GPU self-test passes on the CI software adapter; device-loss and sentinel tests pass; GPU state "Unavailable" handled.
 - [ ] End-to-end flows of section 10.6 pass by mouse and by touch, in English and Greek, with axe-core.
 - [ ] READMEs, AGENTS updates, `docs/assumptions/mobility.md` and the ADRs merged.
 
-**Demo script** (`docs/demos/m5.md`). Open the sample pack and the fictional platoon scenario. Choose "foot", conditions dry, day, no load; switch on the mobility, cover and concealment layers. Plan a route of three waypoints across the sample area; read each leg's time range and the function named beside it. Drag the middle waypoint and read the new time. Draw an obstacle across the route; see the route go out of date, recompute, and pass around it. Place three observers on the ridge, combine them, plan the least-exposed variant and compare it with the fastest: travel time and exposed seconds side by side. Open the performance overlay and read the last route's expansions and time. Finally, run `pnpm tools route verify` on the saved scenario and show the matching hashes.
+**Demo script** (`docs/demos/m5.md`). Open the sample pack and the fictional platoon scenario. Choose "foot", a dry period, day, no load; switch on the mobility, cover and concealment layers. Plan a route of three waypoints across the sample area; read each leg's time range and the function named beside it. Drag the middle waypoint and read the new time. Draw an obstacle across the route; see the route go out of date, recompute, and pass around it. Place three observers on the ridge, combine them, plan the least-exposed variant and compare it with the fastest: travel time and exposed seconds side by side. Open the performance overlay and read the last route's expansions and time. Finally, run `pnpm tools route verify` on the saved scenario and show the matching hashes.
