@@ -2,28 +2,45 @@
  * The layers that finished measurements and range rings are drawn with (M1 plan 8).
  *
  * @remarks
- * Owns: their look: the colours and the type size of the mock-up (`s_main.py`).
+ * Owns: their look: the colours and the lines of the mock-up (`s_main.py`).
  * Does not own: the features they draw (`features.ts`) or where the overlays lie
  * (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
 import type { OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
-import { COLORS, TYPE } from '@/shared/ui/index.ts';
+import { COLORS } from '@/shared/ui/index.ts';
 
 /** The colours of the map are the same in every theme. */
 const color = COLORS.dark;
 
 type SymbolSpec = Extract<OverlayLayerSpec, { type: 'symbol' }>;
 
-/** A label of `id`, drawn over a halo so that it reads on any ground. */
-function label(id: string, ink: string, anchor: 'left' | 'center' | 'bottom'): SymbolSpec {
+/** The faces that a label can have, by the name of the font in which the map asks for each. */
+const FACES = ['bold', 'italic', 'bolditalic'] as const;
+const FONTS: Readonly<Record<(typeof FACES)[number], string>> = {
+  bold: 'Inter Bold',
+  italic: 'Inter Medium Italic',
+  bolditalic: 'Inter Bold Italic',
+};
+
+/** A label of `id`, written as its feature says (`features.ts`). */
+function label(id: string, role: string, anchor: 'left' | 'center' | 'bottom'): SymbolSpec {
+  const faces = FACES.flatMap((face) => [face, ['literal', [FONTS[face], 'Inter']]] as const);
   return {
     id,
     type: 'symbol',
-    filter: ['==', ['get', 'role'], 'label'],
+    filter: ['==', ['get', 'role'], role],
     layout: {
       'text-field': ['get', 'text'],
-      'text-size': TYPE.caption.sizePx,
+      // SAFETY: a `match` of names and fonts, which the types of MapLibre cannot spell for a list.
+      'text-font': [
+        'match',
+        ['get', 'face'],
+        ...faces,
+        ['literal', ['Inter Medium', 'Inter']],
+      ] as unknown as string[],
+      'text-size': ['get', 'size'],
+      'text-rotate': ['get', 'turn'],
       // In ems: a readout stays on one line.
       'text-max-width': 30,
       'text-anchor': anchor,
@@ -31,19 +48,11 @@ function label(id: string, ink: string, anchor: 'left' | 'center' | 'bottom'): S
       'text-allow-overlap': true,
       'text-ignore-placement': true,
     },
-    paint: { 'text-color': ink, 'text-halo-color': color['map-halo'], 'text-halo-width': 1.5 },
-  };
-}
-
-/** A text that a planner put on the map: larger than a figure, in its own colour. */
-function textLayer(): OverlayLayerSpec {
-  const base = label('measure-text', color['paper-ink'], 'center');
-  return {
-    ...base,
-    type: 'symbol',
-    filter: ['==', ['get', 'role'], 'text'],
-    layout: { ...base.layout, 'text-size': TYPE.title.sizePx },
-    paint: { ...base.paint, 'text-color': ['get', 'color'], 'text-halo-width': 2 },
+    paint: {
+      'text-color': ['get', 'ink'],
+      'text-halo-color': ['get', 'halo'],
+      'text-halo-width': ['get', 'haloPx'],
+    },
   };
 }
 
@@ -78,12 +87,9 @@ export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
       'circle-stroke-width': 1.5,
     },
   },
-  label('measure-label', color['paper-ink'], 'left'),
-  {
-    ...label('measure-area-label', color['paper-ink'], 'center'),
-    filter: ['==', ['get', 'role'], 'area-label'],
-  },
-  textLayer(),
+  label('measure-label', 'label', 'left'),
+  label('measure-area-label', 'area-label', 'center'),
+  label('measure-text', 'text', 'center'),
 ];
 
 export const RING_LAYERS: readonly OverlayLayerSpec[] = [
@@ -110,5 +116,5 @@ export const RING_LAYERS: readonly OverlayLayerSpec[] = [
       'circle-stroke-width': 1.5,
     },
   },
-  label('range-rings-label', color['map-key-terrain-ink'], 'bottom'),
+  label('range-rings-label', 'label', 'bottom'),
 ];

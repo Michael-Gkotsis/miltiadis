@@ -2,6 +2,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
+import type { LineShape } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { nameOf } from '../lib/readout.ts';
 import { canFinish } from '../model/tool-machine.ts';
@@ -18,6 +19,25 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   );
   if (at === null || state === null) return [];
   const { draft, shownId, committed, picked } = state;
+  /** The shapes that a distance does not have; that of `shape` is what it goes back from. */
+  const shapeItems = (shape: LineShape): ContextMenuItem[] => [
+    {
+      id: 'curved',
+      label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
+      shortcut: t('keys.curved'),
+      onAction: () => {
+        session.toggleShape('curved');
+      },
+    },
+    {
+      id: 'roads',
+      label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
+      shortcut: t('keys.roads'),
+      onAction: () => {
+        session.toggleShape('roads');
+      },
+    },
+  ];
   if (draft.points.length > 0) {
     const send = (type: 'finish' | 'back' | 'cancel') => (): void => {
       session.send({ type });
@@ -25,6 +45,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
     return [
       ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
+      ...(draft.tool === 'distance' ? shapeItems(state.nextShape) : []),
       {
         id: 'back',
         label: t('menu.back'),
@@ -69,6 +90,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   }
   if (found === undefined) return items;
   const { id } = found;
+  if (found.kind === 'distance' && id === shownId) items.push(...shapeItems(found.shape));
   items.push(
     {
       id: 'edit',

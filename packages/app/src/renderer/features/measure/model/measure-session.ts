@@ -14,18 +14,32 @@ import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
+import { decimalYearOf } from '../lib/compute.ts';
+import type { Line } from '../lib/course.ts';
+import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
 import {
   grown,
   isSamePlace,
   nearestPoint,
+  pathsOf,
+  withBend,
   withMoved,
   withoutLeg,
+  type Leg,
   type PointOf,
 } from '../lib/shape.ts';
-import { drawingUnder, pointUnder } from '../lib/under-pointer.ts';
-import type { Measurement, Ring } from './measurement.ts';
+import { bendUnder, drawingUnder, legUnder, pointUnder } from '../lib/under-pointer.ts';
+import {
+  FIGURE_STYLE,
+  TEXT_STYLE,
+  type LineShape,
+  type Measurement,
+  type Ring,
+  type Way,
+} from './measurement.ts';
+import { createRoadFollower } from './road-follower.ts';
 import {
   INITIAL_STATE,
   transition,
@@ -54,6 +68,19 @@ export interface MeasureState {
   readonly hinted: Target | null;
   /** A point of the shown drawing that a drag is moving. */
   readonly moving: { readonly from: Geodetic; readonly to: Geodetic } | null;
+  /** The shape of the distance that is being drawn, or is drawn next. */
+  readonly nextShape: LineShape;
+  /** What was found along the roads for the draft. */
+  readonly draftWays: readonly Way[];
+  /** While true a drag that starts on a leg bends it. */
+  readonly isBending: boolean;
+  /** A leg of the shown drawing that a drag is bending; `via` is `null` where it is straight again. */
+  readonly bent: (Leg & { readonly via: Geodetic | null }) | null;
+  /** Legs keep to fixed angles: by `Ctrl` while it is held, and by the button until it is let go. */
+  readonly isCtrlHeld: boolean;
+  readonly isAngleFixed: boolean;
+  /** `Alt` is held: no point joins another. */
+  readonly isAltHeld: boolean;
   /** Where the last distance was finished, which is where "Add leg" goes on. */
   readonly end: PointOf | null;
   /** The drawing whose label is being typed on the map. */
@@ -64,7 +91,9 @@ export interface MeasureState {
   readonly isByKeys: boolean;
 }
 
-export type Change = Partial<Pick<Measurement, 'label' | 'paint' | 'rings'>>;
+export type Change = Partial<
+  Pick<Measurement, 'label' | 'labelStyle' | 'paint' | 'rings' | 'shape' | 'bends'>
+>;
 
 export interface MeasureSession {
   readonly store: StoreApi<MeasureState>;
@@ -96,6 +125,15 @@ export interface MeasureSession {
   readonly move: (from: Geodetic, to: Geodetic, reachPx?: number) => void;
   /** Where the next point of the draft goes for `at`: on the point it joins, else there. */
   readonly join: (at: Geodetic, reachPx?: number) => Geodetic;
+  /** Gives the distance that is drawn, else the shown one, else the next one the shape, or takes it. */
+  readonly toggleShape: (shape: LineShape) => void;
+  /** Starts or ends the bending of legs. */
+  readonly setBending: (isOn: boolean) => void;
+  /** Holds a leg of the drawing `id` bent through `at` until `endBend` keeps or reverts it. */
+  readonly bend: (id: number, leg: Leg, at: Geodetic) => void;
+  readonly endBend: (isKept: boolean) => void;
+  /** What a drag from `at` would bend: the handle of a bent leg that is shown, or any leg in turn. */
+  readonly bendAt: (at: Geodetic) => (Leg & { readonly id: number }) | null;
   /** Whether a point at `at` that is being placed or moved has joined another. */
   readonly isJoined: (at: Geodetic) => boolean;
   /** Places the next point of the draft, by a tap or a key; an area ends at its first corner. */
@@ -115,14 +153,35 @@ export interface MeasureSession {
   readonly startNear: (at: Geodetic) => PointOf | undefined;
   /** Takes the readout of a finished measurement off the screen, and lets go of what was chosen. */
   readonly dismiss: () => void;
+  /** Whether the pack on the map has no roads to follow. */
+  readonly hasNoRoads: () => boolean;
 }
 
-/** The shown drawing as it is now, with the point that is being moved where it is. */
-export function shownOf({ committed, shownId, moving }: MeasureState): Measurement | undefined {
+/** The shown drawing as it is now, with the point or the leg that is being moved where it is. */
+export function shownOf({
+  committed,
+  shownId,
+  moving,
+  bent,
+}: MeasureState): Measurement | undefined {
   const found = committed.find(({ id }) => id === shownId);
+  if (found !== undefined && bent !== null) return withBend(found, bent, bent.via);
   if (found === undefined || moving === null) return found;
   return withMoved(found, moving.from, moving.to);
 }
+
+/** The distance that is being drawn, up to its last point. */
+export const draftLineOf = ({ draft, nextShape, draftWays }: MeasureState): Line => ({
+  points: draft.points,
+  branches: [],
+  bends: [],
+  shape: draft.tool === 'distance' ? nextShape : 'straight',
+  ways: draftWays,
+});
+
+/** The point that a leg to a point of `path` comes from: the one before it, or the next at the start. */
+const neighbourOf = (path: readonly Geodetic[], index: number): Geodetic | undefined =>
+  index === 0 ? path[1] : path[index - 1];
 
 /** Where a leg would be added without a pointer to say where, if there is a finished distance. */
 function extendable(state: MeasureState): PointOf | undefined {
@@ -160,6 +219,13 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     picked: null,
     hinted: null,
     moving: null,
+    nextShape: 'straight',
+    draftWays: [],
+    isBending: false,
+    bent: null,
+    isCtrlHeld: false,
+    isAngleFixed: false,
+    isAltHeld: false,
     end: null,
     typingId: null,
     nextRings: withRadii([], mapSettings.store.getState().radiiM),
@@ -174,9 +240,27 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   const isShownOnMap = (id: number): boolean =>
     store.getState().committed.some((each) => each.id === id && isSeen(each));
 
+  /** `at`, or the place that a point there goes to: on one of `joins`, else at a fixed angle. */
+  const placed = (
+    at: Geodetic,
+    joins: readonly Geodetic[],
+    from: Geodetic | undefined,
+    reachPx: number,
+  ): Geodetic => {
+    const { isAltHeld, isCtrlHeld, isAngleFixed } = store.getState();
+    const on = isAltHeld ? at : joined(map.camera, joins, at, reachPx);
+    if (on !== at || from === undefined || !(isCtrlHeld || isAngleFixed)) return on;
+    const { bearing: reference, system } = mapSettings.store.getState();
+    return heldToStep(from, at, { reference, system, decimalYear: decimalYearOf(new Date()) });
+  };
+
   const join = (at: Geodetic, reachPx = JOIN_PX): Geodetic => {
     const { draft, committed } = store.getState();
-    return joined(map.camera, joinsOfDraft(draft, committed.filter(isSeen)), at, reachPx);
+    const { tool, points, drag } = draft;
+    const hasLegs = tool === 'distance' || tool === 'bearing' || tool === 'area';
+    const from = drag === null ? points.at(-1) : neighbourOf(points, drag.index);
+    const joins = joinsOfDraft(draft, committed.filter(isSeen));
+    return placed(at, joins, hasLegs ? from : undefined, reachPx);
   };
 
   const nextLeg = (): PointOf | undefined => {
@@ -184,7 +268,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     return extendable({ ...state, committed: state.committed.filter(isSeen) });
   };
 
-  const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
+  const none = { shownId: null, picked: null, hinted: null, moving: null, bent: null } as const;
 
   // The stored radii, until the planner changes them here: from then on they are only written.
   const stopReading = mapSettings.store.subscribe(({ radiiM }) => {
@@ -210,22 +294,40 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   /** The list with what `commit` finished: a new entry, or the distance that it went on with. */
   const keep = ({ kind, points }: Commit, onto: PointOf | null): Partial<MeasureState> => {
-    const { nextRings } = store.getState();
+    const { nextRings, nextShape, draftWays } = store.getState();
     const committed = written();
     const at = points.at(-1);
     const base = committed.find(({ id }) => id === onto?.id);
     if (base !== undefined && at !== undefined) {
       return {
-        committed: committed.map((each) => (each === base ? grown(base, points) : each)),
+        committed: committed.map((each) =>
+          each === base ? { ...grown(base, points), ways: [...base.ways, ...draftWays] } : each,
+        ),
         shownId: base.id,
         end: { id: base.id, at },
       };
     }
     lastId += 1;
     const id = lastId;
-    const rings = kind === 'rings' ? nextRings : [];
+    const made: Measurement = {
+      id,
+      kind,
+      label: '',
+      // The next text looks like the last one.
+      labelStyle:
+        kind === 'text'
+          ? (committed.findLast((each) => each.kind === 'text')?.labelStyle ?? TEXT_STYLE)
+          : FIGURE_STYLE,
+      paint: null,
+      points,
+      branches: [],
+      shape: kind === 'distance' ? nextShape : 'straight',
+      bends: [],
+      ways: draftWays,
+      rings: kind === 'rings' ? nextRings : [],
+    };
     return {
-      committed: [...committed, { id, kind, label: '', paint: null, points, branches: [], rings }],
+      committed: [...committed, made],
       shownId: id,
       // Rings are there to be sized at once, and a text to be typed.
       picked: kind === 'rings' ? { id } : null,
@@ -242,12 +344,16 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     // With the last tool put away, what it made stays shown, so that its points can be moved.
     const isOther = event.type === 'choose' && event.tool !== 'select';
     const isNew = isOther || next.state.points.length > draft.points.length;
+    const isOver = draft.points.length > 0 && next.state.points.length === 0;
     store.setState({
       draft: next.state,
+      ...(event.type === 'choose' ? { isBending: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
       ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
       ...(next.commit === null ? {} : keep(next.commit, onto)),
+      // A shape is chosen for one drawing; the next is straight again.
+      ...(isOver ? { nextShape: 'straight', draftWays: [] } : {}),
     });
   };
 
@@ -278,6 +384,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     });
   };
 
+  const roads = createRoadFollower(map, store);
+
   return {
     store,
     lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS),
@@ -301,7 +409,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       const start = from ?? nextLeg();
       if (start === undefined || store.getState().draft.points.length > 0) return;
       send({ type: 'extend', from: start.at });
-      store.setState({ onto: start });
+      const base = store.getState().committed.find(({ id }) => id === start.id);
+      store.setState({ onto: start, nextShape: base?.shape ?? 'straight' });
       if (to !== undefined) send({ type: 'tap', at: join(to) }, false);
     },
     ringsAt(at) {
@@ -331,9 +440,47 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       const shown = committed.find(({ id }) => id === shownId);
       if (shown === undefined) return;
       const joins = joinsOfMove(shown, from, committed.filter(isSeen));
-      store.setState({ moving: { from, to: joined(map.camera, joins, at, reachPx) } });
+      const path = pathsOf(shown).find((each) => each.some((point) => isSamePlace(point, from)));
+      const index = path?.findIndex((point) => isSamePlace(point, from)) ?? 0;
+      const other = shown.kind === 'rings' ? undefined : neighbourOf(path ?? [], index);
+      store.setState({ moving: { from, to: placed(at, joins, other, reachPx) } });
     },
     join,
+    toggleShape(shape) {
+      const state = store.getState();
+      const shown = state.committed.find(({ id }) => id === state.shownId);
+      const isOfNext = state.draft.points.length > 0 || shown?.kind !== 'distance';
+      if (isOfNext) {
+        if (state.draft.tool !== 'distance') return;
+        store.setState({ nextShape: state.nextShape === shape ? 'straight' : shape });
+      } else if (isShownOnMap(shown.id)) {
+        change(shown.id, (it) => ({ ...it, shape: it.shape === shape ? 'straight' : shape }));
+      }
+    },
+    setBending(isOn) {
+      if (isOn && store.getState().draft.points.length > 0) return;
+      if (isOn) send({ type: 'choose', tool: 'select' });
+      store.setState({ isBending: isOn, bent: null });
+    },
+    bendAt(at) {
+      const { committed, isBending, shownId } = store.getState();
+      const seen = committed.filter((each) => each.kind === 'distance' && isSeen(each));
+      const shown = seen.filter(({ id }) => id === shownId);
+      const handle = bendUnder(map.camera, shown, at);
+      return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;
+    },
+    bend(id, { a, b }, at) {
+      // Back at the middle of the straight leg, it is straight again.
+      const middle = { latDeg: (a.latDeg + b.latDeg) / 2, lonDeg: (a.lonDeg + b.lonDeg) / 2 };
+      const isStraight = joined(map.camera, [middle], at, JOIN_PX) !== at;
+      store.setState({ shownId: id, picked: { id }, bent: { a, b, via: isStraight ? null : at } });
+    },
+    endBend(isKept) {
+      const { bent } = store.getState();
+      const shown = shownOf(store.getState());
+      if (isKept && bent !== null && shown !== undefined) change(shown.id, () => shown);
+      store.setState({ bent: null });
+    },
     isJoined(at) {
       const { draft, committed, moving, shownId } = store.getState();
       const seen = committed.filter(isSeen);
@@ -402,6 +549,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     dismiss() {
       store.setState({ ...none, committed: written() });
     },
+    hasNoRoads: roads.hasNoRoads,
   };
 }
 

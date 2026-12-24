@@ -14,18 +14,28 @@ export interface ButtonProps {
   /** A 24-unit stroke glyph before the label, with `aria-hidden`. */
   readonly icon?: ReactNode;
   readonly isDisabled?: boolean;
+  /** For a button that switches something on and off: whether it is on. */
+  readonly isPressed?: boolean;
   /** Mouse, touch, pen and keyboard alike. */
   readonly onPress?: () => void;
   /** `close` inside a `Dialog` closes it. */
   readonly slot?: 'close';
 }
 
-export function Button({ children, label, variant = 'default', icon, ...props }: ButtonProps) {
+export function Button({
+  children,
+  label,
+  variant = 'default',
+  icon,
+  isPressed,
+  ...props
+}: ButtonProps) {
   return (
     <AriaButton
       {...props}
       {...(label === undefined ? {} : { 'aria-label': label })}
-      className={`${styles['button'] ?? ''} ${styles[variant] ?? ''}`}
+      {...(isPressed === undefined ? {} : { 'aria-pressed': isPressed })}
+      className={`${styles['button'] ?? ''} ${styles[isPressed === true ? 'primary' : variant] ?? ''}`}
     >
       {icon !== undefined && <span className={styles['icon']}>{icon}</span>}
       {children}

@@ -39,6 +39,12 @@
     justify-content: space-between;
   }
 
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+  }
+
   .swatch {
     display: inline-block;
     width: var(--space-14);

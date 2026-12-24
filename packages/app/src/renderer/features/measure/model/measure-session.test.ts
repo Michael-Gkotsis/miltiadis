@@ -1,6 +1,7 @@
 import { SettingDefaults, type Geodetic, type Settings } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { bearingOf } from '../lib/compute.ts';
 import { measureSessionOf } from './measure-session.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
@@ -17,6 +18,7 @@ function setUp(shown: { isOn: boolean }) {
     pointer: { setMode: () => undefined },
     createGeoJsonOverlay: () => ({ setData: () => undefined, remove: () => undefined }),
     isGroupVisible: () => shown.isOn,
+    basemapTiles: () => null,
   };
   const settings: Settings = {
     get: (key) => Promise.resolve({ ok: true, value: SettingDefaults[key] }),
@@ -147,5 +149,60 @@ test(
     session.move(at(24.1), at(24.0195));
     session.endMove(true);
     expect.soft(drawing(1)?.points).toEqual([at(24.0195), C]);
+  },
+);
+
+test(
+  'a leg keeps to 15 degrees while Ctrl is held, but joins a point close by unless Alt is held',
+  { tags: ['hot:view'] },
+  () => {
+    const session = setUp({ isOn: true });
+    const drawing = (id: number) => session.store.getState().committed.find((it) => it.id === id);
+    const bearing = (to: Geodetic | undefined): number | undefined =>
+      to === undefined
+        ? undefined
+        : bearingOf(A, to, { reference: 'grid', system: 'wgs84-mgrs', decimalYear: 2027 })?.degrees;
+    session.send({ type: 'choose', tool: 'distance' });
+    session.place(A, false);
+    const rough = at(24.01, 38.0045);
+    expect.soft(bearing(rough)).toBe(62);
+    session.store.setState({ isCtrlHeld: true });
+    expect.soft(bearing(session.join(rough))).toBe(60);
+    session.store.setState({ isCtrlHeld: false, isAngleFixed: true });
+    session.place(rough, false);
+    session.store.setState({ isAngleFixed: false });
+    session.toggleShape('curved');
+    session.send({ type: 'finish' });
+    expect.soft(bearing(drawing(1)?.points[1])).toBe(60);
+    // The shape was that of one drawing.
+    expect.soft(drawing(1)?.shape).toBe('curved');
+    expect.soft(session.store.getState().nextShape).toBe('straight');
+
+    // The end of the first line lies within reach: it wins over the angle, and `Alt` over both.
+    session.place(at(24.02, 38.02), false);
+    const end = drawing(1)?.points[1] ?? A;
+    const beside = { ...end, lonDeg: end.lonDeg + 0.0005 };
+    session.store.setState({ isCtrlHeld: true });
+    expect.soft(session.join(beside)).toEqual(end);
+    session.store.setState({ isCtrlHeld: false, isAltHeld: true });
+    expect.soft(session.join(beside)).toBe(beside);
+    session.store.setState({ isAltHeld: false });
+    session.send({ type: 'cancel' });
+
+    // A leg is pulled out, and back at its middle it is straight again.
+    session.setBending(true);
+    const middle = { latDeg: (A.latDeg + end.latDeg) / 2, lonDeg: (A.lonDeg + end.lonDeg) / 2 };
+    const leg = session.bendAt({ ...middle, latDeg: middle.latDeg + 0.0005 });
+    expect.soft(leg).toMatchObject({ id: 1, a: A, b: end });
+    if (leg === null) return;
+    session.bend(1, leg, C);
+    session.endBend(false);
+    expect.soft(drawing(1)?.bends).toEqual([]);
+    session.bend(1, leg, C);
+    session.endBend(true);
+    expect.soft(drawing(1)?.bends).toEqual([{ a: A, b: end, via: C }]);
+    session.bend(1, leg, middle);
+    session.endBend(true);
+    expect.soft(drawing(1)?.bends).toEqual([]);
   },
 );

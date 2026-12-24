@@ -23,6 +23,9 @@ The offline map (M1):
   colour and new places for its points. A distance lists its legs, each with its own figures and
   removed on its own; a leg starts at the point nearest the pointer, or at a chosen one.
   A point let go near another joins it exactly; a ring shows which one before.
+- **The shape of a distance**: straight, curved (`U`) or along the roads of the map (`H`), changed at any
+  time without losing a point. `K` bends one leg. `Ctrl` held keeps to angles 15° apart.
+- **Labels and texts** have a size, bold, italic, a colour and an outline; a text can be turned.
 - **Open terrain pack** says how many packs there are and finds them by a part of their name.
 - **Range rings** each have a slider, a label and a coloured area; the mouse wheel resizes the ring
   under it. **Text** (`T`) writes on the map. Icon buttons say their name and key in a tooltip.

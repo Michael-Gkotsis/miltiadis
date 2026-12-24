@@ -17,9 +17,9 @@ with mils, area, range rings and text; what was drawn is changed on the map and 
   list with the editor of the chosen drawing, and the field of a label on the map.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R`, `T` choose a
+(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
-`L` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes
+`E` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes
 what is lit up, else the chosen leg or the shown drawing. A drawing whose layer is off takes none of
 these. Who draws
 by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same
@@ -28,7 +28,14 @@ the map (right click, long press) has the same actions first, from `useMeasureMe
 
 A point that is placed or moved within 14 pixels of another (22 by touch) joins it: it takes exactly its
 place, and a ring on the map says so before it is let go (`lib/join.ts`). An area ends at its first
-corner. Zooming in keeps apart what should not meet.
+corner. Zooming in keeps apart what should not meet, and so does `Alt`.
+
+A distance has a shape: straight, curved (`U`) or along the roads of the pack (`H`, ADR-0058), and a leg of
+it can be bent (`K`). `lib/course.ts` says where the line then runs; length, bearings and legs are read from
+it, and the drawn points stay as they are. `lib/roads/` finds the way along roads and is loaded when first
+used; `model/road-follower.ts` asks it again after a change. While `Ctrl` is held, or "Fixed angles" is on,
+the next point goes to a step of 15 degrees from the north in use (`lib/fixed-angle.ts`); joining a point
+comes before that. A label and a text have a `LabelStyle`: size, bold, italic, outline, colour and turn.
 
 ## Public interface
 `MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,

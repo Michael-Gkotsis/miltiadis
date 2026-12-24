@@ -45,13 +45,15 @@ function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string, rad
 export interface LiveDrawing {
   readonly kind: MeasureKind;
   readonly points: readonly Geodetic[];
+  /** Where the line of a distance runs, if not straight from point to point. */
+  readonly course?: readonly Geodetic[];
   readonly radiiM: readonly number[];
 }
 
 export function paintDrawing(
   context: CanvasRenderingContext2D,
   camera: MapCamera,
-  { kind, points, radiiM }: LiveDrawing,
+  { kind, points, course = points, radiiM }: LiveDrawing,
 ): void {
   const pixels = points.map((at) => pixelOf(camera, at));
   context.save();
@@ -73,7 +75,8 @@ export function paintDrawing(
     for (const pixel of pixels) dot(context, pixel, color['map-key-terrain']);
   } else {
     const isArea = kind === 'area' && pixels.length >= 3;
-    trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : pixels);
+    const line = course.map((at) => pixelOf(camera, at));
+    trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : line);
     if (isArea) {
       context.globalAlpha = 0.18;
       context.fillStyle = color.accent;
@@ -121,6 +124,26 @@ export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): voi
   context.lineWidth = 3;
   context.strokeStyle = color.info;
   context.stroke();
+  context.restore();
+}
+
+/** The handles of bent legs: light with a blue edge, so that none is taken for a point. */
+export function paintHandles(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  places: readonly Geodetic[],
+): void {
+  context.save();
+  for (const at of places) {
+    const [x, y] = pixelOf(camera, at);
+    context.beginPath();
+    context.arc(x, y, 8, 0, 2 * Math.PI);
+    context.fillStyle = color['map-halo'];
+    context.fill();
+    context.lineWidth = 3;
+    context.strokeStyle = color.info;
+    context.stroke();
+  }
   context.restore();
 }
 

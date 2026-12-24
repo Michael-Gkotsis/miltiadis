@@ -6,7 +6,7 @@ import { pixelOf } from '../lib/draw-live.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import { ringAround, turned } from '../lib/radii.ts';
 import { JOIN_PX } from '../lib/join.ts';
-import { isSamePlace } from '../lib/shape.ts';
+import { isSamePlace, type Leg } from '../lib/shape.ts';
 import { GRAB_PX } from '../lib/under-pointer.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 
@@ -44,6 +44,12 @@ function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): voi
   const { type } = gesture;
   if (type === 'cancel') return;
   const reachPx = reachOf(gesture);
+  if (held.leg !== undefined) {
+    if (type.startsWith('drag')) session.bend(held.leg.id, held.leg, gesture.at);
+    if (type === 'dragEnd') session.endBend(true);
+    if (type === 'dragEnd' || type === 'tap') held.leg = undefined;
+    if (type !== 'tap') return;
+  }
   if (type === 'tap') choose(session, gesture.at);
   else if (type === 'dragStart') {
     held.from = held.claimed;
@@ -62,19 +68,28 @@ interface Held {
   /** What the press was on: asked once, since a claimed drag must not move the map as well. */
   claimed: Geodetic | undefined;
   from: Geodetic | undefined;
+  /** The leg that a drag bends. */
+  leg: (Leg & { readonly id: number }) | undefined;
 }
 
 /** Feeds the tools from the gestures of the map. */
 function followGestures(map: MapAdapter, session: MeasureSession): () => void {
-  const held: Held = { claimed: undefined, from: undefined };
+  const held: Held = { claimed: undefined, from: undefined, leg: undefined };
   map.pointer.setClaim((at) => {
-    held.claimed = heldPoint(session, at);
-    return held.claimed !== undefined;
+    const { draft, isBending } = session.store.getState();
+    held.claimed = isBending ? undefined : heldPoint(session, at);
+    held.leg =
+      draft.tool !== 'select' || held.claimed !== undefined
+        ? undefined
+        : (session.bendAt(at) ?? undefined);
+    return held.claimed !== undefined || held.leg !== undefined;
   });
   return map.pointer.onGesture((gesture) => {
     if (gesture.type === 'cancel') {
       held.from = undefined;
+      held.leg = undefined;
       session.endMove(false);
+      session.endBend(false);
       session.send({ type: 'abort' });
       return;
     }
@@ -93,6 +108,36 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
     } else if (type === 'tap') session.place(at, false, reach);
     else session.send({ type, at: session.join(at, reach) }, false);
   });
+}
+
+/** `Ctrl` holds legs to fixed angles and `Alt` keeps points from joining, while they are held. */
+function followHeldKeys({ store }: MeasureSession): () => void {
+  const listening = new AbortController();
+  const options = { capture: true, signal: listening.signal };
+  const hold = (isCtrlHeld: boolean, isAltHeld: boolean): void => {
+    const state = store.getState();
+    if (state.isCtrlHeld === isCtrlHeld && state.isAltHeld === isAltHeld) return;
+    store.setState({ isCtrlHeld, isAltHeld });
+  };
+  const follow = (event: KeyboardEvent | PointerEvent): void => {
+    hold(event.ctrlKey, event.altKey);
+    // Let go alone, `Alt` would give the keyboard to the window's menu.
+    if (event.type === 'keyup' && 'key' in event && event.key === 'Alt') event.preventDefault();
+  };
+  for (const type of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) {
+    window.addEventListener(type, follow, options);
+  }
+  // Released in another window, a key says nothing here.
+  window.addEventListener(
+    'blur',
+    () => {
+      hold(false, false);
+    },
+    options,
+  );
+  return () => {
+    listening.abort();
+  };
 }
 
 /** The wheel resizes the ring that the pointer is in, of the rings that are chosen. */
@@ -132,8 +177,9 @@ function addLeg(map: MapAdapter, session: MeasureSession): void {
 
 /**
  * The keys of the tools: a letter chooses one; `Enter` finishes what the pointer draws; `Backspace`
- * or `Ctrl`+`Z` takes the last point; `L` draws a leg from the point nearest to the pointer, or from
- * the chosen one; `Delete` removes what is lit up, else the chosen leg or the shown drawing;
+ * or `Ctrl`+`Z` takes the last point; `E` draws a leg from the point nearest to the pointer, or from
+ * the chosen one; `U` curves a distance and `H` leads it along roads, or make it straight again; `K`
+ * starts and ends the bending of legs; `Delete` removes what is lit up, else the chosen leg or the shown drawing;
  * `Esc` lets go of what is drawn, then of the readout, then of the tool. Who draws by key puts a point at the centre of the map with `Enter`, and finishes with a
  * second `Enter` at the same place or with `Shift`+`Enter`.
  */
@@ -193,8 +239,20 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         event.preventDefault();
         session.removeShown();
         return;
+      case 'curved':
+      case 'roads':
+        if (event.repeat) return;
+        event.preventDefault();
+        session.toggleShape(shortcut);
+        return;
+      case 'bend':
+        if (event.repeat) return;
+        event.preventDefault();
+        session.setBending(!session.store.getState().isBending);
+        return;
       case 'cancel':
-        if (isDrawing) session.send({ type: 'cancel' });
+        if (session.store.getState().isBending) session.setBending(false);
+        else if (isDrawing) session.send({ type: 'cancel' });
         else if (shownId !== null) session.dismiss();
         else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
         return;
@@ -213,4 +271,5 @@ export function useInput(map: MapAdapter, session: MeasureSession): void {
   useEffect(() => followGestures(map, session), [map, session]);
   useEffect(() => followKeys(map, session), [map, session]);
   useEffect(() => followWheel(map, session), [map, session]);
+  useEffect(() => followHeldKeys(session), [session]);
 }

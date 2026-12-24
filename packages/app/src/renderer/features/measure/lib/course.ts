@@ -1,0 +1,114 @@
+/**
+ * The course of a distance: where its line runs between the points, by its shape (M1 plan 8).
+ *
+ * @remarks
+ * Owns: the smooth curve through the points, the leg bent by hand and the course along roads as it was
+ * found.
+ * Does not own: finding the roads (`roads/`) or the points themselves (`shape.ts`).
+ * Runs in: Electron renderer, without the DOM.
+ *
+ * INVARIANT: the planner's own points are never changed by a shape, so going from one shape to another
+ * and back loses nothing. The legs of a course follow each other without a gap.
+ *
+ * The curve is a centripetal Catmull-Rom spline: it passes through every point and makes no loop
+ * between two of them (Yuksel, Schaefer, Keyser, 2011). It is worked out on flat ground, which over a
+ * leg differs from the ellipsoid by less than a curve drawn by hand means.
+ */
+import type { Geodetic } from '@miltiadis/domain';
+import type { Measurement } from '../model/measurement.ts';
+import { isSamePlace } from './shape.ts';
+
+/** What decides a course; a line that is still being drawn has it too. */
+export type Line = Pick<Measurement, 'points' | 'branches' | 'shape' | 'bends' | 'ways'>;
+
+type Places = readonly Geodetic[];
+
+/** Enough that a leg across the whole screen shows no corners. */
+const STEPS = 24;
+
+const between = (a: Geodetic, b: Geodetic, share: number): Geodetic => ({
+  latDeg: a.latDeg + (b.latDeg - a.latDeg) * share,
+  lonDeg: a.lonDeg + (b.lonDeg - a.lonDeg) * share,
+});
+
+const steps = (at: (share: number) => Geodetic, a: Geodetic, b: Geodetic): Places => [
+  a,
+  ...Array.from({ length: STEPS - 1 }, (_, i) => at((i + 1) / STEPS)),
+  b,
+];
+
+/** The part of the spline from `a` to `b`, with the points before and after them if there are any. */
+function curveOf(before: Geodetic | undefined, a: Geodetic, b: Geodetic, after?: Geodetic): Places {
+  const east = Math.cos((a.latDeg * Math.PI) / 180);
+  const knot = (p: Geodetic, q: Geodetic): number =>
+    Math.max(Math.sqrt(Math.hypot((q.lonDeg - p.lonDeg) * east, q.latDeg - p.latDeg)), 1e-9);
+  // At an end the line goes on as it came.
+  const p0 = before ?? between(a, b, -1);
+  const p3 = after ?? between(a, b, 2);
+  const t1 = knot(p0, a);
+  const t2 = t1 + knot(a, b);
+  const t3 = t2 + knot(b, p3);
+  return steps(
+    (share) => {
+      const t = t1 + (t2 - t1) * share;
+      const a1 = between(p0, a, t / t1);
+      const a2 = between(a, b, share);
+      const a3 = between(b, p3, (t - t2) / (t3 - t2));
+      const b1 = between(a1, a2, t / t2);
+      const b2 = between(a2, a3, (t - t1) / (t3 - t1));
+      return between(b1, b2, share);
+    },
+    a,
+    b,
+  );
+}
+
+/** The arc from `a` to `b` that passes through `via` halfway. */
+function arcOf(a: Geodetic, via: Geodetic, b: Geodetic): Places {
+  const pull = between(between(a, b, 0.5), via, 2);
+  return steps((share) => between(between(a, pull, share), between(pull, b, share), share), a, b);
+}
+
+/** The course of each leg of one path. */
+function alongPath(path: Places, { shape, bends, ways }: Line): readonly Places[] {
+  const legs: Places[] = [];
+  for (const [i, b] of path.entries()) {
+    const a = path[i - 1];
+    if (a === undefined) continue;
+    const isOfLeg = (each: { readonly a: Geodetic; readonly b: Geodetic }): boolean =>
+      isSamePlace(each.a, a) && isSamePlace(each.b, b);
+    let leg: Places = [a, b];
+    if (shape === 'curved') leg = curveOf(path[i - 2], a, b, path[i + 1]);
+    // Until its road is found a leg goes on straight from where the last one ends.
+    if (shape === 'roads') leg = ways.find(isOfLeg)?.points ?? [legs.at(-1)?.at(-1) ?? a, b];
+    const via = bends.find(isOfLeg)?.via;
+    const [from, to] = [leg[0], leg.at(-1)];
+    if (via !== undefined && from !== undefined && to !== undefined) leg = arcOf(from, via, to);
+    legs.push(leg);
+  }
+  return legs;
+}
+
+const courses = new WeakMap<Line, readonly (readonly Places[])[]>();
+
+/** The course of every leg, path after path; worked out once for each line. */
+export function courseOf(line: Line): readonly (readonly Places[])[] {
+  let found = courses.get(line);
+  if (found === undefined) {
+    found = [line.points, ...line.branches].map((path) => alongPath(path, line));
+    courses.set(line, found);
+  }
+  return found;
+}
+
+/** Each path of `line` as one line of places. */
+export const coursePaths = (line: Line): readonly Places[] =>
+  courseOf(line).map((legs) => legs.flatMap((leg, i) => (i === 0 ? leg : leg.slice(1))));
+
+/** The course of one leg, counted through all paths. */
+export const legCourse = (line: Line, leg: number): Places | undefined =>
+  courseOf(line).flat()[leg];
+
+/** Whether the line runs anywhere but straight from point to point. */
+export const isShaped = ({ shape, bends }: Pick<Line, 'shape' | 'bends'>): boolean =>
+  shape !== 'straight' || bends.length > 0;

@@ -1,8 +1,9 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
-import type { Measurement } from '../model/measurement.ts';
+import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
+import { coursePaths, legCourse } from './course.ts';
 import { ringAround, stepOf, turned, RADIUS_STEPS_M } from './radii.ts';
-import { grown, legsOf, nearestPoint, withMoved, withoutLeg } from './shape.ts';
+import { grown, legsOf, nearestPoint, withBend, withMoved, withoutLeg } from './shape.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
 const [A, B, C, D, E] = [at(24), at(24.01), at(24.02), at(24.03), at(24.01, 38.01)];
@@ -10,9 +11,13 @@ const route: Measurement = {
   id: 1,
   kind: 'distance',
   label: '',
+  labelStyle: FIGURE_STYLE,
   paint: null,
   points: [A, B, C],
   branches: [],
+  shape: 'straight',
+  bends: [],
+  ways: [],
   rings: [],
 };
 
@@ -55,5 +60,37 @@ test(
     const rings = [2000, 300, 900].map((radiusM) => ({ radiusM, paint: null, label: '' }));
     expect.soft(ringAround(rings, A, at(24.00683))).toBe(2);
     expect.soft(ringAround(rings, A, D)).toBe(-1);
+  },
+);
+
+test(
+  'a curve passes every point, a bent leg its handle, and going back to straight loses nothing',
+  { tags: ['hot:view'] },
+  () => {
+    const zigzag = { ...route, points: [A, E, C, D] };
+    const [curve = []] = coursePaths({ ...zigzag, shape: 'curved' });
+    for (const point of zigzag.points) expect.soft(curve).toContainEqual(point);
+    // It turns through the corner: no two steps differ by more than a part of the turn.
+    const headings = curve.slice(1).map((to, i) => {
+      const from = curve[i] ?? to;
+      return Math.atan2(to.latDeg - from.latDeg, (to.lonDeg - from.lonDeg) * 0.788);
+    });
+    const turns = headings.slice(1).map((heading, i) => Math.abs(heading - (headings[i] ?? 0)));
+    expect.soft(Math.max(...turns)).toBeLessThan(0.35);
+    expect.soft(coursePaths(zigzag)).toEqual([zigzag.points]);
+
+    // Halfway along the leg lies the handle; the end that moves takes it half as far.
+    const via = at(24.015, 38.004);
+    const bent = withBend(route, { a: B, b: C }, via);
+    const course = legCourse(bent, 1) ?? [];
+    const middle = course[(course.length - 1) / 2];
+    expect.soft(middle?.latDeg).toBeCloseTo(via.latDeg, 9);
+    expect.soft(middle?.lonDeg).toBeCloseTo(via.lonDeg, 9);
+    expect.soft(legCourse(bent, 0)).toEqual([A, B]);
+    const moved = withMoved(bent, C, at(24.03));
+    expect.soft(moved.bends[0]?.b).toEqual(at(24.03));
+    expect.soft(moved.bends[0]?.via.lonDeg).toBeCloseTo(24.02, 9);
+    expect.soft(withBend(bent, { a: B, b: C }, null)).toEqual(route);
+    expect.soft(withoutLeg(bent, 1)?.bends).toEqual([]);
   },
 );

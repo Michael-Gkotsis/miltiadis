@@ -77,6 +77,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Build our packs with a GDAL pinned by a lock file, and accept any GDAL 3.8 or newer from a planner](decisions/0054-gdal-for-builds-and-planners.md): The plan pinned GDAL as a container image.
 - [Give Linux a Debian package beside the AppImage, built with dpkg-deb](decisions/0055-debian-package.md): The owner asked for a .deb for Linux too.
 - [Build the slider and the tooltip on the browser's own controls, not on React Aria Components](decisions/0056-browser-slider-and-tooltip.md): Every base component is built on React Aria Components.
+- [Take the way of a line along roads from the basemap tiles of the open pack](decisions/0058-lines-along-the-roads-of-the-pack.md): The owner wants a drawn distance to follow the streets and paths of the map exactly, for a whole line of many legs, as a choice for each line.
 
 ## Decision sources
 
@@ -183,6 +184,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 - [Design](design/README.md): The Miltiadis look lives in two linked places.
 - [README.md](design/design-system/README.md): A dark, dense interface for planning, rehearsing, simulating and reviewing platoon operations offline.
+- [Keys and mouse of the whole product](design/keys.md): Every key of M1 to M15 in one table, so that no letter is given twice (the owner's request, 24 December 2026).
 
 ## Agent kit
 

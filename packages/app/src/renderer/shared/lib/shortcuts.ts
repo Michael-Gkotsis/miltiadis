@@ -10,6 +10,9 @@
  * A listener asks `shortcutOf` and never looks at the event's key itself. So a new shortcut needs a
  * row here, and the help does not compile until it has words for it.
  *
+ * `docs/design/keys.md` lists every key of the whole product, with those that later milestones take: a
+ * new one is written there first.
+ *
  * MapLibre's own keys (arrows, `+`, `-`) are not here; the help lists them by hand.
  */
 
@@ -21,14 +24,17 @@ type Press = { readonly ctrl?: true; readonly anyShift?: true } & (
 const SHORTCUTS = {
   select: [{ code: 'KeyV' }],
   distance: [{ code: 'KeyD' }],
-  bearing: [{ code: 'KeyB' }],
+  bearing: [{ code: 'KeyN' }],
   area: [{ code: 'KeyA' }],
-  rings: [{ code: 'KeyR' }],
+  rings: [{ code: 'KeyC' }],
   text: [{ code: 'KeyT' }],
   finish: [{ key: 'Enter', anyShift: true }],
   undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
   cancel: [{ key: 'Escape' }],
-  addLeg: [{ code: 'KeyL' }],
+  addLeg: [{ code: 'KeyE' }],
+  curved: [{ code: 'KeyU' }],
+  roads: [{ code: 'KeyH' }],
+  bend: [{ code: 'KeyK' }],
   remove: [{ key: 'Delete' }],
   wholeMap: [{ code: 'KeyF' }],
   help: [{ key: 'F1' }, { key: '?', anyShift: true }],
