@@ -5,6 +5,8 @@ The Miltiadis look lives in two linked places. The design system is the source o
 | What | Where | Source here |
 |---|---|---|
 | Design system: tokens, 29 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
+| Logo and application icons (folded map, chosen by the owner on 24 Dec 2026) | `logo/*.svg`; `packages/app/build/` for the packages | `logo/build.py` |
+| Every key of the product, with those that later milestones take | [keys.md](keys.md) | `packages/app/src/renderer/shared/lib/shortcuts.ts` |
 | 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
@@ -27,6 +29,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 |---|---|---|
 | Measuring chip (approved beside the leg in `s_main.py`) | M1 | moved to the bottom left corner of the map at the owner's request of 24 Dec 2026: it covered the ground being drawn on. The mockup still shows the old place |
 | Whole map button, shortcut list, icon tooltips | M1 | asked for by the owner on 24 Dec 2026 and built without a mockup, from components; the owner judges them in the application |
+| Open terrain pack: count, search field, larger dialog | M1 | the same |
 | Editor of a drawing in the list, legs, ring sliders, text field on the map, highlight | M1 | the same |
 | Diagnostics dialog | M0 | approved 10 Dec 2026 (`s_diag.py`) |
 | Performance overlay | M0 | approved 10 Dec 2026 (`s_diag.py`) |
@@ -60,6 +63,9 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 Python 3 with numpy, Pillow and matplotlib.
 
 ```sh
+# logo: the .svg drawings, and packages/app/build/ (icon.ico, icons/) that the packages take (Playwright)
+NODE_PATH=$(npm root -g) python3 docs/design/logo/build.py
+
 # design system: writes design-system/out/project (tokens.json, tokens.css, components, previews)
 python3 docs/design/design-system/build.py
 

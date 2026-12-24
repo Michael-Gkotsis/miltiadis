@@ -109,6 +109,17 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await press(page.getByRole('button', { name: 'Open terrain pack…' }));
     await press(page.getByRole('button', { name: 'Open folder…' }));
     await expect(page.getByRole('alert')).toContainText('A file that it lists is missing.');
+    // The packs are counted, and found by a part of the name in any case.
+    const card = page.getByRole('list', { name: 'All packs' }).getByText(PACK_NAME);
+    const count = page.getByRole('status').filter({ hasText: / packs?$/ });
+    const search = page.getByRole('textbox', { name: 'Search packs' });
+    await expect(count).toHaveText(/^[12] packs?$/);
+    await search.fill('no such pack');
+    await expect(count).toHaveText(/^0 of [12] packs?$/);
+    await expect(card).toHaveCount(0);
+    await search.fill(PACK_NAME.slice(2).toUpperCase());
+    await expect(count).toHaveText(/^[12] of [12] packs?$/);
+    await expect(card.first()).toBeVisible();
     await expectAccessible(page);
     await press(page.getByRole('button', { name: 'Close' }));
     await expect(page.getByRole('dialog')).toBeHidden();

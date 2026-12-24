@@ -22,7 +22,7 @@ again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load 
 so that MapLibre stays a chunk of its own.
 
 On the canvas: drag, a drag of the middle button (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
-two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag, two fingers dragged up or
+two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees.
 
 ## Layer groups

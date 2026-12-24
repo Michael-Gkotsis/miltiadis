@@ -16,6 +16,10 @@
   "onGrid": "{distance} on the grid",
   "onNamedGrid": "{distance} on the {system} grid",
   "noGrid": "no {system} grid here",
+  "alongRoads": "along the map's roads",
+  "alongCurve": "along the curve",
+  "endToEnd": "start to end {bearing}",
+  "roadless": "{count, plural, one {# leg without a road} other {# legs without a road}}",
   "perimeter": "Perimeter {distance}",
   "crossing": "The edges cross",
   "outOfDate": "Magnetic model out of date",
@@ -30,13 +34,16 @@
     "escape": "Esc",
     "backspace": "Backspace",
     "delete": "Delete",
-    "addLeg": "L",
+    "addLeg": "E",
     "select": "V",
     "distance": "D",
-    "bearing": "B",
+    "bearing": "N",
     "area": "A",
-    "rings": "R",
-    "text": "T"
+    "rings": "C",
+    "text": "T",
+    "curved": "U",
+    "roads": "H",
+    "angles": "Ctrl"
   },
   "menu": {
     "finish": "Finish",
@@ -48,7 +55,11 @@
     "move": "Move the chosen point here",
     "edit": "Edit",
     "label": "Label",
-    "text": "Change the text"
+    "text": "Change the text",
+    "curved": "Make it curved",
+    "straight": "Take the curve out",
+    "roads": "Follow the roads",
+    "offRoads": "Leave the roads"
   },
   "chip": {
     "label": "Measurement",
@@ -56,7 +67,9 @@
     "done": "Done",
     "cancel": "Cancel",
     "addLeg": "Add leg",
-    "close": "Close"
+    "close": "Close",
+    "bend": "Pull a leg of a distance to bend it",
+    "angles": "Fixed angles"
   },
   "radii": {
     "label": "Ring radii in metres",
@@ -105,5 +118,31 @@
     "green": "green",
     "orange": "orange",
     "violet": "violet"
+  },
+  "shape": {
+    "label": "Shape",
+    "straight": "Straight",
+    "curved": "Curved",
+    "roads": "Along roads",
+    "roadsHelp": "The map's road can lie metres from the real one.",
+    "noRoads": "This pack has no roads.",
+    "bend": "Bend a leg",
+    "unbend": "Straighten bent legs"
+  },
+  "style": {
+    "ofLabel": "Label on the map",
+    "ofText": "Look of the text",
+    "size": "Size",
+    "pixels": "{value} px",
+    "bold": "Bold",
+    "italic": "Italic",
+    "labelOf": "label of {of}",
+    "outline": "Outline",
+    "outlineButton": "Outline: {name}",
+    "light": "light",
+    "dark": "dark",
+    "none": "none",
+    "turn": "Turn",
+    "degrees": "{value}°"
   }
 }

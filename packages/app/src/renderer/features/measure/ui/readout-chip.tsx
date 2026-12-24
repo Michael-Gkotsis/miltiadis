@@ -21,13 +21,29 @@ import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
-import { paintCross, paintDrawing, paintHighlight, pixelOf } from '../lib/draw-live.ts';
+import { coursePaths, isShaped, legCourse } from '../lib/course.ts';
+import {
+  paintCross,
+  paintDrawing,
+  paintHandles,
+  paintHighlight,
+  paintJoin,
+  pixelOf,
+} from '../lib/draw-live.ts';
 import { outlinesOf } from '../lib/features.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
-import { metresText, readoutOf, summaryOf, type Readout, type Wording } from '../lib/readout.ts';
+import {
+  metresText,
+  readoutOf,
+  shapedReadoutOf,
+  summaryOf,
+  type Readout,
+  type Wording,
+} from '../lib/readout.ts';
 import { isSamePlace, legsOf, pathsOf, type PointOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
 import {
+  draftLineOf,
   shownOf,
   type MeasureSession,
   type MeasureState,
@@ -41,8 +57,12 @@ const GAP_PX = 12;
 const SAY_EVERY_MS = 500;
 
 /** What the chip is about, which decides its buttons. */
-function subjectOf({ draft, committed, shownId }: MeasureState): string {
-  if (draft.points.length > 0) return canFinish(draft) ? 'drawing-done' : 'drawing';
+function subjectOf({ draft, committed, shownId, isBending }: MeasureState): string {
+  if (isBending) return 'bending';
+  if (draft.points.length > 0) {
+    const hasAngles = draft.tool !== 'rings' && draft.tool !== 'text';
+    return `drawing${canFinish(draft) ? '-done' : ''} ${hasAngles ? 'angles' : ''}`;
+  }
   const found = committed.find(({ id }) => id === shownId);
   // Rings and a text say all they have on the map.
   if (found === undefined || found.kind === 'rings' || found.kind === 'text') return '';
@@ -59,21 +79,33 @@ const movedOf = ({ moving, shownId }: MeasureState): Target | null =>
   moving === null || shownId === null ? null : { id: shownId };
 
 /** Lights up what is pointed at in the list, else what is chosen or moved. */
-function paintLit(context: CanvasRenderingContext2D, map: MapAdapter, state: MeasureState): void {
+function paintLit(
+  context: CanvasRenderingContext2D,
+  map: MapAdapter,
+  state: MeasureState,
+  isSeen: (id: number) => boolean,
+): void {
   const { hinted, picked, moving, committed } = state;
   const target = hinted ?? picked ?? movedOf(state);
-  if (target === null) return;
+  if (target === null || (hinted === null && !isSeen(target.id))) return;
   const shown = shownOf(state);
   const found = target.id === shown?.id ? shown : committed.find(({ id }) => id === target.id);
   if (found === undefined) return;
   const leg = target.leg !== undefined ? legsOf(found)[target.leg] : undefined;
   const points = leg === undefined ? pathsOf(found).flat() : [leg.a, leg.b];
   paintHighlight(context, map.camera, {
-    outlines: leg === undefined ? outlinesOf(found) : [points],
+    outlines:
+      target.leg === undefined ? outlinesOf(found) : [legCourse(found, target.leg) ?? points],
     points,
     chosen: moving?.to ?? target.at ?? null,
     isStrong: hinted !== null,
   });
+  if (hinted === null)
+    paintHandles(
+      context,
+      map.camera,
+      found.bends.map(({ via }) => via),
+    );
 }
 
 /** The points before the one that a leg goes on from, where it makes a line longer. */
@@ -90,31 +122,42 @@ function paintState(
   map: MapAdapter,
   state: MeasureState,
   words: Wording,
+  session: MeasureSession,
 ): Shown | null {
-  const { draft, onto, committed, isByKeys, nextRings } = state;
+  const { draft, onto, committed, isByKeys, nextRings, moving } = state;
+  const isSeen = session.isShownOnMap;
   const { tool, points, drag } = draft;
   const radiiM = nextRings.map(({ radiusM }) => radiusM);
-  paintLit(context, map, state);
+  paintLit(context, map, state, isSeen);
   if (tool !== 'select' && isByKeys) {
     paintCross(context, pixelOf(map.camera, centreOf(map)));
   }
+  const pointed = isByKeys ? centreOf(map) : pointerOf(map);
+  const next =
+    tool === 'select' || drag !== null || pointed === null ? null : session.join(pointed);
+  // Before the point is let go: which one it will join.
+  const placed = moving?.to ?? (drag === null ? next : points[drag.index]);
+  if (placed != null && session.isJoined(placed)) paintJoin(context, pixelOf(map.camera, placed));
   if (tool === 'rings' && points.length === 0 && state.shownId === null) {
     // What a press would put down: at the pointer, or in the middle while a slider is moved.
-    const centre = pointerOf(map) ?? centreOf(map);
+    const centre = next ?? session.join(centreOf(map));
     paintDrawing(context, map.camera, { kind: tool, points: [centre], radiiM });
   }
+  if (state.isBending && state.bent === null) return { readout: null };
   if (tool === 'select' || points.length === 0) {
     const found = shownOf(state);
-    const readout = found === undefined ? null : summaryOf(words, found, state.picked?.leg);
+    // With its layer off there is nothing on the map that the readout would belong to.
+    const readout =
+      found === undefined || !isSeen(found.id) ? null : summaryOf(words, found, state.picked?.leg);
     return readout === null ? null : { readout };
   }
-  const next =
-    drag === null && tool !== 'rings' ? (isByKeys ? centreOf(map) : pointerOf(map)) : null;
-  const last = points.at(-1);
-  const isNew = next !== null && (next.latDeg !== last?.latDeg || next.lonDeg !== last.lonDeg);
+  const isNew = next !== null && tool !== 'rings' && !isSamePlace(points.at(-1), next);
   const drawn = isNew ? [...points, next] : points;
   const kind: MeasureKind = tool;
-  paintDrawing(context, map.camera, { kind, points: drawn, radiiM });
+  const line = { ...draftLineOf(state), points: drawn };
+  const [course = drawn] = kind === 'distance' ? coursePaths(line) : [drawn];
+  paintDrawing(context, map.camera, { kind, points: drawn, course, radiiM });
+  if (kind === 'distance' && isShaped(line)) return { readout: shapedReadoutOf(words, line, null) };
   const readout =
     kind === 'rings'
       ? { main: radiiM.map((radiusM) => metresText(words, radiusM)).join(' · '), detail: '' }
@@ -159,7 +202,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
     const paint: Parameters<LiveOverlay['draw']>[0] = (context) => {
       const state = session.store.getState();
-      const shown = paintState(context, map, state, written);
+      const shown = paintState(context, map, state, written, session);
       const element = chip.current;
       if (element === null || main.current === null || detail.current === null) return;
       element.hidden = shown === null;
@@ -167,7 +210,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
         say('');
         return;
       }
-      const first = shown.readout?.main ?? measureT('chip.next');
+      const next = state.isBending ? measureT('chip.bend') : measureT('chip.next');
+      const first = shown.readout?.main ?? next;
       const second = shown.readout?.detail ?? '';
       main.current.textContent = first;
       detail.current.textContent = second;
@@ -178,8 +222,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       element.style.transform = `translate(${String(Math.round(left))}px, ${String(Math.round(top))}px)`;
     };
     const repaint = (): void => {
-      const { draft, shownId, hinted } = session.store.getState();
-      if (draft.tool !== 'select' || shownId !== null || hinted !== null) {
+      const { draft, shownId, hinted, isBending } = session.store.getState();
+      if (draft.tool !== 'select' || shownId !== null || hinted !== null || isBending) {
         map.live.draw(paint);
         return;
       }
@@ -203,14 +247,38 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
   }, [map, session, settings, measureT, locale, reference, system, decimalYear, subject]);
 
-  const [subjectKind = ''] = subject.split(' ');
+  const [subjectKind = '', more = ''] = subject.split(' ');
+  const isAngleFixed = useSyncExternalStore(
+    session.store.subscribe,
+    () => session.store.getState().isAngleFixed,
+  );
   const key = (name: string) => <kbd className={styles['key']}>{name}</kbd>;
   return (
     <>
       <div ref={chip} className={styles['chip']} role="group" aria-label={t('chip.label')} hidden>
         {subject !== '' && (
           <span className={styles['actions']}>
-            {subjectKind.startsWith('drawing') ? (
+            {more === 'angles' && (
+              <Button
+                isPressed={isAngleFixed}
+                onPress={() => {
+                  session.store.setState({ isAngleFixed: !isAngleFixed });
+                }}
+              >
+                {t('chip.angles')} {key(t('keys.angles'))}
+              </Button>
+            )}
+            {subjectKind === 'bending' && (
+              <Button
+                variant="primary"
+                onPress={() => {
+                  session.setBending(false);
+                }}
+              >
+                {t('chip.done')} {key(t('keys.escape'))}
+              </Button>
+            )}
+            {subjectKind === 'bending' ? null : subjectKind.startsWith('drawing') ? (
               <Button
                 onPress={() => {
                   session.send({ type: 'cancel' });

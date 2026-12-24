@@ -26,9 +26,11 @@ A = os.path.join(OUT, "assets")
 shutil.rmtree(A, ignore_errors=True); os.makedirs(A + "/Icons"); os.makedirs(A + "/Logos")
 for n, p in icons.items():
     open(f"{A}/Icons/{n}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9d2de" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{p.replace("currentColor", "#c9d2de")}</svg>\n')
-open(f"{A}/Logos/mark.svg", "w").write('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#f2b441" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 8v8M8 12h8"/></svg>\n')
+LOGO = os.path.join(HERE, "..", "logo")
+for n in ("mark", "mark-small", "mark-mono", "app-icon", "logo-on-dark", "logo-on-light", "logo-greek-on-dark", "logo-greek-on-light"):
+    shutil.copy(os.path.join(LOGO, n + ".svg"), f"{A}/Logos/{n}.svg")
 w("assets/Icons/README.md", "# Icons\n\nThe product's own stroke icons: 24px grid, 1.8 stroke, round caps and joins. Files are stored in `ink-2` (#c9d2de) for display on dark grounds; in the app they are inlined with `currentColor` (see the Icon component). Names match `Tactical.Icon` names.\n")
-w("assets/Logos/README.md", "# Logos\n\n- `mark.svg` — the product mark, a hexagon with a cross, single ink `accent` (#f2b441), 2px stroke on a 24px grid. Show it beside the product name in the top bar at 22px. The product name is Miltiadis.\n")
+w("assets/Logos/README.md", "# Logos\n\nThe mark is a map sheet folded into an M, with a route to a point. Drawn by `docs/design/logo/build.py`; do not redraw it by hand.\n\n- `mark.svg`: the full mark, 32px and larger.\n- `mark-small.svg`: without the route, below 32px. It stands beside the product name in the top bar at 22px.\n- `mark-mono.svg`: one ink, for print.\n- `app-icon.svg`: on its dark tile, for the application icon only.\n- `logo-on-dark.svg`, `logo-on-light.svg`: with the name; `logo-greek-...` adds the Greek name.\n\nKeep clear space of one panel width (a quarter of the mark) on every side. Do not recolour, tilt or outline the mark, and never place it on the map among unit symbols.\n")
 
 # types
 dts = ["import type * as React from 'react';",

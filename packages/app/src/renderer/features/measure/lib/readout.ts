@@ -20,7 +20,8 @@ import type { BearingReference } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
 import type { Measurement } from '../model/measurement.ts';
-import { bearingOf, distanceOf, type Bearing } from './compute.ts';
+import { bearingOf, distanceOf, type Bearing, type Distance } from './compute.ts';
+import { coursePaths, isShaped, legCourse, type Line } from './course.ts';
 import { legsOf, pathsOf } from './shape.ts';
 
 export interface Wording {
@@ -38,8 +39,8 @@ export interface Readout {
 }
 
 /** Parts that stand on one line. */
-const line = (parts: readonly (string | null)[]): string =>
-  parts.filter((part) => part !== null).join(' · ');
+const parts = (all: readonly (string | null)[]): string =>
+  all.filter((part) => part !== null).join(' · ');
 
 export function metresText({ t, locale }: Wording, metres: number, fractionDigits = 0): string {
   return t('metres', { value: formatMeasure(locale, metres, fractionDigits) });
@@ -98,7 +99,7 @@ export function readoutOf(
   kind: MeasureKind,
   points: readonly Geodetic[],
 ): Readout | null {
-  const { t, reference, system, decimalYear } = words;
+  const { t, system } = words;
   const [a, b] = points.slice(-2);
   if (kind === 'rings' || kind === 'text' || a === undefined || b === undefined) return null;
   const { geodesicM, gridM } = distanceOf([points], system);
@@ -108,21 +109,59 @@ export function readoutOf(
     const { areaM2, perimeterM, selfIntersecting } = area.value;
     return {
       main: areaText(words, areaM2),
-      detail: line([
+      detail: parts([
         t('perimeter', { distance: metresText(words, perimeterM) }),
         selfIntersecting ? t('crossing') : null,
       ]),
     };
   }
-  const bearing = bearingOf(a, b, reference, system, decimalYear);
+  const bearing = bearingOf(a, b, words);
   const length = metresText(words, geodesicM);
   const degrees = bearing === null ? null : degreesText(words, bearing);
   const mils =
     bearing === null ? null : t('mils', { value: formatMeasure(words.locale, bearing.mils) });
   const more = [...notes(words, gridM, geodesicM, bearing), missingGridOf(words, a, b)];
   return kind === 'bearing'
-    ? { main: degrees ?? length, detail: line([mils, degrees === null ? null : length, ...more]) }
-    : { main: line([length, degrees]), detail: line([mils, ...more]) };
+    ? { main: degrees ?? length, detail: parts([mils, degrees === null ? null : length, ...more]) }
+    : { main: parts([length, degrees]), detail: parts([mils, ...more]) };
+}
+
+/** The lengths of finished lines that are not straight, whose courses have many points. */
+const lengths = new WeakMap<Line, Partial<Record<ReferenceSystemId, Distance>>>();
+
+function lengthOf(line: Line, system: ReferenceSystemId): Distance {
+  const known = lengths.get(line) ?? {};
+  const found = known[system] ?? distanceOf(coursePaths(line), system);
+  lengths.set(line, { ...known, [system]: found });
+  return found;
+}
+
+/**
+ * The readout of a distance that does not run straight, or of its leg number `leg`: how long its line
+ * is, and what that length was taken along. It has no bearing but that from its start to its end.
+ */
+export function shapedReadoutOf(words: Wording, line: Line, leg: number | null): Readout | null {
+  const { t, system } = words;
+  const course = leg === null ? coursePaths(line)[0] : legCourse(line, leg);
+  const [from, to] = [course?.[0], course?.at(-1)];
+  if (course === undefined || from === undefined || to === undefined) return null;
+  const { geodesicM, gridM } = leg === null ? lengthOf(line, system) : distanceOf([course], system);
+  const count = pathsOf(line).reduce((sum, path) => sum + path.length - 1, 0);
+  const roadless = line.ways.filter(({ isRoad }) => !isRoad).length;
+  const isOnRoad = line.shape === 'roads';
+  const bearing = leg === null && count > 1 ? null : bearingOf(from, to, words);
+  return {
+    main: parts([
+      metresText(words, geodesicM),
+      leg === null && count > 1 ? t('legs', { count }) : null,
+    ]),
+    detail: parts([
+      isOnRoad ? t('alongRoads') : t('alongCurve'),
+      leg === null && isOnRoad && roadless > 0 ? t('roadless', { count: roadless }) : null,
+      bearing === null ? null : t('endToEnd', { bearing: degreesText(words, bearing) }),
+      ...notes(words, gridM, geodesicM, bearing),
+    ]),
+  };
 }
 
 /**
@@ -134,14 +173,17 @@ export function summaryOf(
   measurement: Measurement,
   leg: number | null = null,
 ): Readout | null {
+  if (measurement.kind === 'distance' && isShaped(measurement)) {
+    return shapedReadoutOf(words, measurement, leg);
+  }
   const legs = legsOf(measurement);
   const one = leg === null ? undefined : legs[leg];
   if (one !== undefined) return readoutOf(words, 'distance', [one.a, one.b]);
   if (legs.length <= 1) return readoutOf(words, measurement.kind, measurement.points);
   const { geodesicM, gridM } = distanceOf(pathsOf(measurement), words.system);
   return {
-    main: line([metresText(words, geodesicM), words.t('legs', { count: legs.length })]),
-    detail: line(notes(words, gridM, geodesicM, null)),
+    main: parts([metresText(words, geodesicM), words.t('legs', { count: legs.length })]),
+    detail: parts(notes(words, gridM, geodesicM, null)),
   };
 }
 
@@ -162,11 +204,11 @@ export function nameOf({ t }: Pick<Wording, 't'>, { kind, id, label }: Measureme
 /** The figures of a drawing on one line, for its row in the list; a text has none. */
 export function figuresOf(words: Wording, measurement: Measurement): string {
   if (measurement.kind === 'rings') {
-    return line(measurement.rings.map(({ radiusM }) => metresText(words, radiusM)));
+    return parts(measurement.rings.map(({ radiusM }) => metresText(words, radiusM)));
   }
   return textOf(summaryOf(words, measurement));
 }
 
 /** Both lines of a readout as one. */
 export const textOf = (readout: Readout | null): string =>
-  readout === null ? '' : line([readout.main, readout.detail].filter((part) => part !== ''));
+  readout === null ? '' : parts([readout.main, readout.detail].filter((part) => part !== ''));

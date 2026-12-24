@@ -102,15 +102,7 @@ function Row(props: RowProps) {
       {...rowActions(props, { id })}
       below={
         <div ref={below}>
-          {isPicked && (
-            <MeasureEditor
-              measurement={measurement}
-              words={words}
-              onChange={(change) => {
-                session.update(id, change);
-              }}
-            />
-          )}
+          {isPicked && <MeasureEditor measurement={measurement} words={words} session={session} />}
           {isShown && legsOf(measurement).length > 1 && <Legs {...props} />}
         </div>
       }
