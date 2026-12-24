@@ -50,7 +50,7 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 - The disk tier of the layer cache (IMP-17, M6). M2 creates the table and the key; no cache file is written.
 - Any GPU analysis path (M5, GPU-09). M2 fixes the raster layout a GPU path must reproduce.
 - A probable viewshed (repeated runs over simulated error fields). The marginal class covers PA-9.
-- Resampling or reprojecting in the app. A patch that is not in the pack's UTM zone, or not on the pack's cell ladder, is refused with the `gdalwarp` command that fixes it.
+- Resampling or reprojecting in our own code. A patch that is not in the pack's UTM zone, or not on the pack's cell ladder, is converted by the GDAL in the application and then checked again (Q8, answered on 24 December 2026; section 4.16).
 - Smoothing or feathering of patch seams. Seams are measured, reported and marked.
 - Greek text for the new screens (M3 brings every screen to Greek); strings are externalised now.
 - Model content for engagement outcomes. Heights and slope classes used here are terrain geometry and interface defaults, flagged as placeholders where they are values.
@@ -758,7 +758,7 @@ The memory tier maps a key (section 3.8) to a work-heap lease, least recently us
 
 ### 4.16 GeoTIFF patch import
 
-1. **Check** (sandboxed worker): GeoKeys give the pack's UTM zone; the pixel size is on the ladder and the origin is on whole cells (tolerance 1 mm); pixel-is-area or pixel-is-point is read and the half-cell shift applied; compression is none, DEFLATE, LZW or PackBits; one band of `int16`, `uint16` or `float32`. Each failure has its own error code, and the projection and grid failures carry the `gdalwarp` command that would fix the file (SIM-GEO-07).
+1. **Check** (sandboxed worker): GeoKeys give the pack's UTM zone; the pixel size is on the ladder and the origin is on whole cells (tolerance 1 mm); pixel-is-area or pixel-is-point is read and the half-cell shift applied; compression is none, DEFLATE, LZW or PackBits; one band of `int16`, `uint16` or `float32`. Each failure has its own error code, and the failures that a conversion can mend (projection, grid, height reference, compression, sample type, BigTIFF) say so: the dialog offers to convert the file with the GDAL in the application, and the result goes through this check again (Q8). The patch records that it was converted, from what and how (SIM-GEO-07). A file whose height reference is not stated asks the person for it.
 2. **Describe** (person): name, source, licence, acquisition date, vertical datum, vertical error. The datum must equal the pack's.
 3. **Encode** (worker, `background`): read strips, quantise, flip rows, cut tiles, complete partly covered tiles from the base, build levels up to one below the base's native level, filter, compress with `CompressionStream('deflate-raw')`.
 4. **Seam.** For every footprint boundary cell, offset = patch ground − base ground (bilinear) there. Mean, root mean square, 95th percentile and maximum go into `patch.json` and the dialog. A mean above twice the base's vertical error raises a warning that the datums may differ.
@@ -1027,7 +1027,7 @@ Client to worker: `init { module, memory, kernelPref, checked }` (validated once
 
 **Languages.** New namespaces `line-of-sight`, `viewshed`, `elevation-profile`, `import-terrain`, `terrain-analysis-panel`, in English, as ICU messages with whole sentences (STD-I18N-02, -03). Greek arrives with M3 for all screens. Numbers and units are formatted in `app:shared/lib`.
 
-**Errors.** Engine codes map to translated messages (STD-ERR-01): `PATCH_WRONG_ZONE` and `PATCH_OFF_GRID` show the `gdalwarp` command to copy; `PACK_NO_GRID` explains that the pack has no analysis grids; a kernel fallback shows a banner that is not blocking.
+**Errors.** Engine codes map to translated messages (STD-ERR-01): `PATCH_WRONG_ZONE`, `PATCH_OFF_GRID` and the other codes that a conversion can mend offer to convert the file (Q8); `PACK_NO_GRID` explains that the pack has no analysis grids; a kernel fallback shows a banner that is not blocking.
 
 **Empty, progress and timing states.** With no grid in the pack, the three tools are disabled with the `PACK_NO_GRID` text as their tooltip and accessible description. While a viewshed refines, the legend shows "Preview" and a determinate progress bar fed from `doneChunks / chunkCount`, read once per frame; "Cancel" bumps the stream epoch. When a job finishes, the panel's timing line reads, for example, "Computed in 46 ms · 2 workers · WebAssembly kernels · cached: no", and a cache hit reads "Computed earlier · 0 ms". This line is the "viewshed timing report" of the build plan's demo; the same figures, with nanoseconds per sample, appear in the performance overlay (IMP-18). The status-bar fields "Elev" and "Slope", dashes at M1 (assumed, M1), now show the bilinear ground height and slope band under the pointer from `tk_sample_points`, or a dash over no-data.
 
@@ -1288,7 +1288,7 @@ fast-check from integer seeds, 100 cases each on pull requests and 10,000 nightl
 - **Capture and replay**: a captured call replays to the same output hash in the TypeScript set, the Wasm set and natively.
 - **Layer cache**: a repeat request is a hit with `kernelCalls` 0; a changed tile CRC changes the key; the byte cap evicts least recently used first.
 - **Database**: `0001` to `0003` on an empty file and on an M1 file; schema fingerprint; checksums (DB-42). Indexer version 2 re-reads an M1 pack in the background and fills the v2 columns; deleting and rebuilding the catalogue gives the same ordered dump.
-- **Import** (against `fixture-analytic`, whose base states a vertical error of 0.10 m): each fixture patch gives its error code, and the zone and grid errors carry the `gdalwarp` command; the 0.30 m offset patch reports mean, root mean square, 95th percentile and maximum seam offsets of 300 mm and raises the datum warning (twice 0.10 m is below 0.30 m). After import, tiles outside the footprint are byte-identical and the effective terrain hash changes.
+- **Import** (against `fixture-analytic`, whose base states a vertical error of 0.10 m): each fixture patch gives its error code, and those that a conversion can mend say so, and the wrong-zone file is accepted after its conversion; the 0.30 m offset patch reports mean, root mean square, 95th percentile and maximum seam offsets of 300 mm and raises the datum warning (twice 0.10 m is below 0.30 m). After import, tiles outside the footprint are byte-identical and the effective terrain hash changes.
 - **IPC contract** (STD-TEST-14): every `terrain-patch:*` channel rejects a bad payload and a wrong sender; `append` over 4 MiB or out of sequence is refused; `commit` with a wrong hash leaves no file.
 
 ### 10.5 End-to-end, by mouse and by touch
@@ -1304,7 +1304,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 | Target height and margins | Moving the slider changes the summary and the map; `kernelCalls` does not change |
 | Slope layer | The toggle shows four classes; the status-bar slope reads the band under the pointer |
 | Import a patch | Three steps; the seam report; the viewshed over the mound recomputes and its summary changes; the patch is listed |
-| Refused patch | The wrong-zone file shows the `gdalwarp` command with a copy button |
+| Refused patch | The wrong-zone file is offered for conversion, converted and added |
 | Keyboard only | `L`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
 | Kernel set | One journey runs with `terrain.kernelSet` = `ts` and passes, and the overlay says so; the other flows are not repeated on `ts` (`test-strategy.md` C9) |
 | Offline | Zero non-local requests and zero `csp.violation` while a viewshed, a profile and an import run |
@@ -1434,7 +1434,7 @@ Where this table and an earlier section differ, this table wins.
 5. **Q5 Viewshed range.** Default 800 m; the interface allows up to 5 km through range bands. Is a longer maximum needed?
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
 7. **Q7 Keys.** Answered on 24 December 2026: line of sight has `L`, route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
-8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Proposed: the application offers to convert the file itself. Decided at Stop A.
+8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Answered on 24 December 2026 (owner, card): the application converts the file itself and then adds it. Where a later section still names a command to copy, this answer replaces it.
 9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 
 ---

@@ -123,8 +123,13 @@
         "M02-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit a0b71bd: pnpm check in its three groups: static ok (21 steps), unit ok (5 steps), gates ok (4 steps)",
+        "model test (job-board.property.test.ts, 6,000 steps): each chunk once, most urgent job first, phases in order, each job ends once; scheduler.test.ts: interactive work starts within one chunk of background work, a superseded epoch gives 'cancelled' also when done, setConcurrency(1), 70 jobs for 64 slots, a handler that throws fails its own job",
+        "stress with worker_threads (job-pool-threads.test.ts): 3 threads, 6,000 jobs, about 1 s; with the compare and exchange of the claim replaced by a load and a store it fails",
+        "model: claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T08",
@@ -134,8 +139,17 @@
         "M02-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 77dccc2: pnpm check in its three groups: static ok (21 steps), unit ok (5 steps), gates ok (4 steps)",
+        "kernel-set.parity.test.ts: 2,000 calls, many with a wrong parameter, give the same bytes, counters and refusals in both sets; it found an overflow for sizes near 2^32 in tk_pyramid_reduce and tk_tile_upsample, now refused",
+        "fallback.test.ts: a call that traps gives its right result from the other set, the third trap changes the session, and the capture replays to the same bytes; a module that fails the self-test is used by no worker",
+        "four committed captures replay to the same bytes in both sets (pnpm tools kernel:replay) and natively (cargo test --test replay)",
+        "model: claude-opus-5-6"
+      ],
+      "notes": [
+        "pnpm tools kernel:triplets is written and passes; making it a step of pnpm check (plan 8.3) changes a gate and waits for the owner's card of 24 Dec 2026"
+      ]
     },
     {
       "id": "M02-T09",
