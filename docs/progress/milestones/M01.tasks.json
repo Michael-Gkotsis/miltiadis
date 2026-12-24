@@ -372,7 +372,8 @@
         "Alpha to bravo reads 1000 m, 088 degrees grid, by mouse and by taps",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
-        "On 6d417b7 (measuring chip in the corner): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok"
+        "On 6d417b7 (measuring chip in the corner): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok",
+        "On b6c9610 (panning by the middle button): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok"
       ],
       "notes": [
         "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups",
