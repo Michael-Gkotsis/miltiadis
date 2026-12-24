@@ -20,7 +20,7 @@ Checked and in order: the first script that the window loads is 417,393 of its 4
 | Finding | Decision | In the plans |
 |---|---|---|
 | M1's drawings carry labels, colours and texts, and no plan saved them | Saved with the scenario from M3; can become a tactical graphic in M4 | M3 sections 1.2, 3.2, 3.3, 3.7, T25; M4 question 7 |
-| `L`, `R` and `B` are used by M1 and were planned for line of sight, route and bookmark | The later tools get them when they arrive | Shared decisions 2.16; M2 Q7; M5 question 4; M12 |
+| `L`, `R` and `B` are used by M1 and were planned for line of sight, route and bookmark | The later tools get them; M1 moves its own keys before it closes (`docs/design/keys.md`) | Shared decisions 2.16; M2 Q7; M5 question 4; M12 |
 | The chosen coordinate system reached only M1's tools | Used everywhere, also in print, and named | Shared decisions 2.16; M3 question 8; M4 question 7; M6 question 7 |
 | GDAL, zipped packs, neighbouring packs | ADR-0057 | M2 section 1.6, T26 to T29; M14; M15 |
 

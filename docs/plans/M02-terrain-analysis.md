@@ -1362,7 +1362,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T17 | Parity property suite, nightly fuzz job, golden digest matrix | T10 to T14 |
 | T18 | App: `terrain-host`, `terrain-client`, worker entry, status-bar readouts, overlay rows | T15, T16 |
 | T19 | Analysis layer: custom layer, shaders, LUT textures, mesh, `DisplayLayerPort` | T18 |
-| T20 | Sight-line and profile features; `L` becomes line of sight, and M1's "add a leg" moves to `E` in `shortcuts.ts`, the shortcut list and the tooltips | T19 |
+| T20 | Sight-line and profile features | T19 |
 | T21 | Viewshed feature, analysis panel widget, slope toggle, legend, timing line | T19 |
 | T22 | Patch import: worker encoder, seam report, IPC channels, patch store, invalidation, dialog | T15, T16, T19 |
 | T23 | Benchmarks, budgets, reference-machine run; tuning in the order of section 5.3 if a gate is missed | T15, T21 |
@@ -1420,7 +1420,7 @@ Where this table and an earlier section differ, this table wins.
 | `app://bundle/~pack/<id>/…` | `~pack/<mountId>/<file>`, manifest-named flat names only | The allow-list extension of section 11 |
 | Long-press map menu | `widgets/map-canvas/ui/map-context-menu.tsx` on `shared/ui/context-menu`; right click and the context-menu key open it too | M2 adds its two items there |
 | `entities/terrain-pack`, `features/toggle-layers` | Exist (`model/pack-store.ts`, `model/layer-store.ts`); the layers panel defers "Analysis" and "Elevation source" to M2 | Extended as planned; those two panel sections arrive with the slope toggle and the patch list |
-| Tool keys `P`, `L`, `S` | `L` adds a leg to a distance since 24 December 2026 | Line of sight takes `L` (shared decisions 2.16): T20 moves "add a leg" to `E` in `shortcuts.ts`, in the shortcut list and in the tooltips |
+| Tool keys `P`, `L`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
 | Two new menu items | The map menu begins with the actions on a drawing while they apply (`useMeasureMenu`) | M2's items come after them; the tools follow shared decisions 6.3, so the profile panel and the readouts stand at the edge of the map |
 | One feature drags on the map | `MapPointer.setClaim` holds one claimant, and M1's drawings set it | M2's handles need it too: it becomes an ordered list of claimants, as `onWheel` already is |
 | `fixture-tiny` | 4,096 m at 2 m cells, zone 34 forced, committed | Rebuilt with grids, plus a copy with patch `p0001`, through `pnpm golden:update` |
@@ -1433,7 +1433,7 @@ Where this table and an earlier section differ, this table wins.
 4. **Q4 The marginal factor.** "Within twice the stated vertical error" (PA-9). Fixed, or a user setting saved with each product?
 5. **Q5 Viewshed range.** Default 800 m; the interface allows up to 5 km through range bands. Is a longer maximum needed?
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
-7. **Q7 Keys.** Answered on 24 December 2026 (card): line of sight takes `L`, route `R`, bookmark `B` when they arrive (shared decisions 2.16). Open is only whether `E` suits "add a leg".
+7. **Q7 Keys.** Answered on 24 December 2026: line of sight has `L`, route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
 8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Proposed: the application offers to convert the file itself. Decided at Stop A.
 9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 

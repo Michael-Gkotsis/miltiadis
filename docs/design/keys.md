@@ -33,7 +33,9 @@ The first that applies takes it, and nothing below sees it:
 | `W` | Follow the latest event in the inspector (watch) | M9; was `F` |
 | `Y` | Accept the chosen outcome (yes), only in the adjudication panel | M10; was `A` |
 | `O` | Override, only in the adjudication panel | M10 |
-| `H`, `K`, `U` | Kept for M1's line shapes: along roads, bend, curve | M1, proposed |
+| `H` | A line along roads | M1, if the owner has the line tools built there |
+| `K` | Bend a line | the same |
+| `U` | A curved line | the same |
 | `I`, `J`, `M`, `Q`, `X`, `Z` | Free | |
 
 ## Other keys
@@ -69,8 +71,8 @@ The first that applies takes it, and nothing below sees it:
 
 | Held | While drawing or moving a point | With Select |
 |---|---|---|
-| `Ctrl` | Fixed angles (M1, the owner's request) | Click adds to the selection (M3, M4). Dragging turns and tilts the map (M1) |
-| `Alt` | No snapping and no joining (M4; proposed for M1's joining too) | |
+| `Ctrl` | Fixed angles, in steps of 15 degrees from north (M1, the owner's request); the map does not turn or tilt | Click adds to the selection (M3, M4). Dragging turns and tilts the map (M1) |
+| `Alt` | No joining (M1) and no snapping (M4) | |
 | `Shift` | Free; kept free for M4 | Drag selects several with a band (M4), so the map's own box zoom on `Shift` and drag goes at M4 |
 | Middle button | Moves the map, in every tool | Same |
 | Right button | A click opens the menu, a drag turns and tilts the map | Same |

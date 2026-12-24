@@ -215,7 +215,7 @@
     },
     {
       "id": "M02-T20",
-      "title": "Sight-line and profile features; `L` becomes line of sight, and M1's \"add a leg\" moves to `E` in `shortcuts.ts`, the shortcut list and the tooltips",
+      "title": "Sight-line and profile features",
       "needs": [
         "M02-T19"
       ],

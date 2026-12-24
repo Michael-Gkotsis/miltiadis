@@ -92,7 +92,7 @@
     },
     {
       "id": "M12-T09",
-      "title": "Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`, with M1's Bearing moved to `N` in `shortcuts.ts`, the shortcut list and the tooltips; scrub and open gates measured",
+      "title": "Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`; scrub and open gates measured",
       "needs": [
         "M12-T07",
         "M12-T08"

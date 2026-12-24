@@ -933,7 +933,7 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 | **Review stop A** | Owner reviews the 2 km and 20 km numbers, the open-list ADR and the slope tables (Langmuir constants checked) | T10 | |
 | T11 | `tk_route_measure`, time range, `inputsHash`, route cache, cost fields | T9 | 2.5 |
 | T12 | Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant | T11, M2 | 3 |
-| T13 | Route tool (`R`; M1's range rings move to `C`), route panel, observers, obstacle roles, "copy to avenue" (mouse and touch) | T5, T11, T12 | 5 |
+| T13 | Route tool (`R`), route panel, observers, obstacle roles, "copy to avenue" (mouse and touch) | T5, T11, T12 | 5 |
 | T14 | Benchmarks and gates; three-level schedule decision (ADR) | T13 | 2 |
 | T15 | Threshold calibration for section 10.3; parity fuzz additions; Miri job | T8, T12 | 1.5 |
 | T16 | Idle precompute | T12 | 1 |
@@ -976,7 +976,7 @@ Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the secon
 1. Which movement types ship as placeholders: only `foot` and `wheeled`, or also `tracked`?
 2. Are the GPS-study time errors (26 % and 15.5 %, recreational walkers) acceptable defaults until you supply your own?
 3. Should the least-exposure weight be a free number or three named presets (low, medium, high)?
-4. The Route key is `R` (owner's card, 24 December 2026; shared decisions 2.16). T13 moves M1's range rings to `C` in `shortcuts.ts`, the shortcut list and the tooltips.
+4. The Route key is `R` (owner's card, 24 December 2026; shared decisions 2.16); M1's range rings are on `C`.
 
 ---
 
