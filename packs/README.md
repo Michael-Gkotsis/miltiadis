@@ -10,6 +10,8 @@ bash packs/make.sh --to <folder> test-pindus test-athens
 
 The head of [`make.sh`](make.sh) lists its options. Each zip unpacks to one `.tpack` folder. Put the folders side by side in one library folder, add that folder once under **Open…** in the application, and every pack in it is offered there.
 
+`bash packs/look.sh --out <folder> <zip>...` opens finished packs one after the other in the end-to-end build and takes a picture of the whole map and a close one of each.
+
 ## A new area
 
 Add a row to [`areas.json`](areas.json), or to a file of your own given with `--areas`:

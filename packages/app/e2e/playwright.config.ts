@@ -10,7 +10,8 @@
  * Runs in: Node 24 (Playwright's runner).
  *
  * No retries: a journey that fails once is a failure. The `bench` project exists only when
- * `pnpm bench` asks for figures, so `pnpm test:e2e` does not run it.
+ * `pnpm bench` asks for figures, and `packs` when `packs/look.sh` names packs to look at, so
+ * `pnpm test:e2e` runs neither.
  */
 import { defineConfig } from '@playwright/test';
 import type { InputMode } from './fixtures/app.ts';
@@ -27,6 +28,11 @@ const bench =
         },
       ];
 
+const packs =
+  process.env['MILTIADIS_LOOK_PACKS'] === undefined
+    ? []
+    : [{ name: 'packs', testMatch: '**/packs/*.pack.ts', use: { input: 'mouse' as const } }];
+
 export default defineConfig<{ input: InputMode }>({
   testDir: './specs',
   outputDir: '../out/playwright',
@@ -42,5 +48,6 @@ export default defineConfig<{ input: InputMode }>({
     { name: 'mouse', testMatch: JOURNEYS, use: { input: 'mouse' } },
     { name: 'touch', testMatch: JOURNEYS, use: { input: 'touch' } },
     ...bench,
+    ...packs,
   ],
 });
