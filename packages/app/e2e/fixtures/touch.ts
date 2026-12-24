@@ -26,8 +26,11 @@ export interface Point {
 /** The gestures of one window. */
 export interface Touch {
   tap(at: Point): Promise<void>;
-  /** One finger from `from` to `to`, where it rests before it lifts, so nothing gets momentum. */
-  drag(from: Point, to: Point): Promise<void>;
+  /**
+   * One finger from `from` to `to`, where it rests before it lifts, so nothing gets momentum. With
+   * `pace` it moves in that many steps, one each `stepMs`, as a finger on a screen does.
+   */
+  drag(from: Point, to: Point, pace?: { steps: number; stepMs: number }): Promise<void>;
   /** Two fingers on a level line through `centre`, from `fromGap` pixels apart to `toGap` apart. */
   pinch(centre: Point, fromGap: number, toGap: number): Promise<void>;
   /** A finger that stays for `ms` and lifts, as raw touch events. */
@@ -97,18 +100,21 @@ export async function createTouch(page: Page): Promise<Touch> {
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const send = touches(session);
-  const along = (from: number, to: number, step: number): number =>
-    from + ((to - from) * step) / STEPS;
+  const along = (from: number, to: number, step: number, steps = STEPS): number =>
+    from + ((to - from) * step) / steps;
 
   return {
     async tap(at) {
       await send('touchStart', [at]);
       await send('touchEnd', []);
     },
-    async drag(from, to) {
+    async drag(from, to, pace = { steps: STEPS, stepMs: 0 }) {
       await send('touchStart', [from]);
-      for (let step = 1; step <= STEPS; step += 1) {
-        await send('touchMove', [{ x: along(from.x, to.x, step), y: along(from.y, to.y, step) }]);
+      for (let step = 1; step <= pace.steps; step += 1) {
+        const x = along(from.x, to.x, step, pace.steps);
+        const y = along(from.y, to.y, step, pace.steps);
+        await send('touchMove', [{ x, y }]);
+        if (pace.stepMs > 0) await lasting(pace.stepMs);
       }
       await lasting(REST_MS);
       await send('touchEnd', []);

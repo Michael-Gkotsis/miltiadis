@@ -72,6 +72,10 @@ const tags = [
     description:
       'guard tag: exit item M01-X04 (the gestures and the pack states behind the mouse and touch flows)',
   },
+  {
+    name: 'exit:M01-X06',
+    description: 'guard tag: exit item M01-X06 (the figures of the reference machine are taken)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */

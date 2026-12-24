@@ -1,0 +1,76 @@
+/**
+ * The performance scenarios of M1 (plan 5.5): a chunk of its own that a bench run loads into the
+ * running application, `assets/perf-scenarios.js`, and that nothing of the application imports.
+ *
+ * @remarks
+ * Owns: the table of the scenarios, `window.perfScenarios`, and asking the application for its map.
+ * Does not own: driving the input and judging the figures (`packages/app/e2e/specs/bench/`,
+ * `@miltiadis/tools`), or anything a planner sees.
+ * Runs in: Electron renderer.
+ *
+ * A new scenario, such as the two R-1000 point paths of plan section 4.12, is a file beside this one
+ * with a line in the table below and in `api.ts`.
+ *
+ * INVARIANT: every import of the application here is a type, so the chunk shares no code with the
+ * application and leaves its entry chunk as it was (PERF-BLD-01).
+ */
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { PerfScenarios } from './api.ts';
+import { startDragLatency } from './drag-latency.ts';
+import { watchPackOpen } from './pack-open.ts';
+import { playPanZoom } from './play-pan-zoom.ts';
+
+/** How often `untilQuiet` looks. */
+const LOOK_MS = 100;
+
+/** The one map of the application, which `app/map-host` answers the event with. */
+function theMap(): MapAdapter {
+  const found: MapAdapter[] = [];
+  window.dispatchEvent(
+    new CustomEvent('miltiadis:map-request', {
+      detail: (map: MapAdapter) => found.push(map),
+    }),
+  );
+  const [map] = found;
+  if (map === undefined) throw new Error('perf: the application has no map yet');
+  return map;
+}
+
+function untilQuiet(map: MapAdapter, quietMs: number, limitMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const startMs = performance.now();
+    let changedMs = startMs;
+    let count = map.frameCount();
+    const timer = setInterval(() => {
+      const nowMs = performance.now();
+      if (map.frameCount() !== count) {
+        count = map.frameCount();
+        changedMs = nowMs;
+      }
+      const isQuiet = nowMs - changedMs >= quietMs;
+      if (!isQuiet && nowMs - startMs < limitMs) return;
+      clearInterval(timer);
+      resolve(isQuiet);
+    }, LOOK_MS);
+  });
+}
+
+function scenarios(map: MapAdapter): PerfScenarios {
+  let opening: Promise<number> | null = null;
+  let stopLatency: (() => readonly number[]) | null = null;
+  return {
+    frameCount: () => map.frameCount(),
+    untilQuiet: (quietMs, limitMs) => untilQuiet(map, quietMs, limitMs),
+    playPanZoom: (latDeg, lonDeg) => playPanZoom(map, { latDeg, lonDeg }),
+    watchPackOpen() {
+      opening = watchPackOpen(map);
+    },
+    packOpenMs: () => opening ?? Promise.reject(new Error('perf: nothing watches for a pack')),
+    startDragLatency() {
+      stopLatency = startDragLatency();
+    },
+    stopDragLatency: () => stopLatency?.() ?? [],
+  };
+}
+
+window.perfScenarios = scenarios(theMap());

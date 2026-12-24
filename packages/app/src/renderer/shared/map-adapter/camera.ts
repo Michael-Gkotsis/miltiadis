@@ -33,8 +33,11 @@ export interface MapCamera {
   flyTo(p: Geodetic, zoom?: number): void;
   /** Shows the whole terrain pack, north up; nothing without one. */
   fitFrame(): void;
-  /** Stands at `pose` at once. */
-  jumpTo(pose: CameraPose): void;
+  /**
+   * Stands at `pose` at once. With `isUnderWay` the call is one step of a longer movement, as a step
+   * of a drag is, and no listener of `onMoveEnd` hears of it.
+   */
+  jumpTo(pose: CameraPose, isUnderWay?: boolean): void;
   view(): ViewState;
   /** UNITS: `out` is [x, y] in CSS pixels from the north-western corner of the canvas. */
   project(lonDeg: number, latDeg: number, out: Float64Array): void;
@@ -68,13 +71,15 @@ export function createCamera(
       const box = frame();
       if (box !== null) map.fitBounds(box, { bearing: 0, pitch: 0 });
     },
-    jumpTo({ center, zoom, bearingDeg, pitchDeg }) {
-      map.jumpTo({
-        center: [center.lonDeg, center.latDeg],
+    jumpTo({ center, zoom, bearingDeg, pitchDeg }, isUnderWay = false) {
+      const to = {
+        center: [center.lonDeg, center.latDeg] as [number, number],
         zoom,
         bearing: bearingDeg,
         pitch: pitchDeg,
-      });
+      };
+      // MapLibre copies the data onto the events of the movement.
+      map.jumpTo(to, isUnderWay ? { isUnderWay: true } : undefined);
     },
     view: () => viewOf(map),
     project(lonDeg, latDeg, out) {

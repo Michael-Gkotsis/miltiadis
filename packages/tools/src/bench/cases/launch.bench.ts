@@ -4,6 +4,9 @@
  * the time in the `READY` line (process creation to the first map frame); the opening is the
  * duration of the `storage.opened` record in the diagnostics log of the same launch, which creates
  * and migrates the database. The system's file cache is not emptied between the launches.
+ *
+ * A launch that reached `READY` has its figures, whatever went wrong after that, such as a quit;
+ * what went wrong is recorded as a failure of the run, with the diagnosis of the start.
  */
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,9 +47,9 @@ export const launchCase: MeasuredCase = {
       const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), 'miltiadis-bench-')));
       try {
         const run = await startOnce(artefact, temporary);
-        if (run.problems.length > 0 || run.readyMs === undefined) {
-          throw new Error(`bench: a launch failed: ${run.problems.join('; ')}`);
-        }
+        const problems = run.problems.join('; ');
+        if (run.readyMs === undefined) throw new Error(`bench: a launch failed: ${problems}`);
+        if (problems !== '') context.fail(`${COLD}: launch ${String(launch + 1)}: ${problems}`);
         cold.push(Number(run.readyMs));
         opening.push(openedMs(run.userData));
       } finally {

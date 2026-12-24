@@ -7,8 +7,10 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 
 ## Public interface
 `createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
-`onFrame`, `onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
-`setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`) and
+`onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause), `frameCount`,
+`onMoveEnd` (given the `ViewState`), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
+`jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
 call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
 pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,

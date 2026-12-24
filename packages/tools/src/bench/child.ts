@@ -23,6 +23,11 @@ const context = {
   note: (line: string): void => {
     process.stderr.write(`${line}\n`);
   },
+  // A case of its own process has no result file: what goes wrong ends the process.
+  fail: (what: string): void => {
+    throw new Error(what);
+  },
+  pack: null,
 };
 const measurements = await runInProcess(found, context);
 process.stdout.write(`${JSON.stringify({ measurements, calibration: calibrate() })}\n`);

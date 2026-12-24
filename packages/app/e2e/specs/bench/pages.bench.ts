@@ -13,10 +13,10 @@
  * reading of the application's frame ring. A reload empties the ring, so each side of a launch reads
  * only its own pan (and the few frames of the page's start).
  */
-import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Bridge } from '../../../src/preload/bridge.ts';
 import { closePackDialog, expect, test } from '../../fixtures/app.ts';
+import { handOver } from '../../fixtures/bench.ts';
 
 const LAUNCHES = 5;
 /** Calls before the timed ones, and the timed ones, per launch. */
@@ -27,12 +27,6 @@ const PAN_MS = 10_000;
 const PRESS_MS = 100;
 /** The overlay writes four times a second. */
 const SETTLE_MS = 600;
-
-function handOver(result: object): void {
-  const file = process.env['MILTIADIS_BENCH_OUT'];
-  if (file === undefined) throw new Error('bench: run it with `pnpm bench`');
-  writeFileSync(file, JSON.stringify(result));
-}
 
 /** The time of each `settings.get` of the bridge, in milliseconds. */
 const roundTrips = async (counts: { warmUp: number; calls: number }): Promise<number[]> => {

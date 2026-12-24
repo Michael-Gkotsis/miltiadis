@@ -9,8 +9,9 @@
  * the `@/` alias of the Feature-Sliced layers, the app version as a constant, and `kernels.wasm` beside
  * the page, where a worker fetches it); and the list of third-party modules that the bundler took
  * (`out/bundled-modules.json`), which the packaging holds against the licence report. A Web Worker is a bundle of its own, asked for with
- * `?worker&url`. A build made with `--mode spike` adds the spike pages and the entry of the S-12 threads
- * and processes.
+ * `?worker&url`. The performance scenarios are an entry of their own, `assets/perf-scenarios.js`, which
+ * no page names: a bench run loads it (M1 plan 5.5). A build made with `--mode spike` adds the spike
+ * pages and the entry of the S-12 threads and processes.
  * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
  * Runs in: Node 24 and 26 (electron-vite loads it).
  *
@@ -129,6 +130,7 @@ export default defineConfig(({ mode }) => {
         rolldownOptions: {
           input: {
             index: renderer('index.html'),
+            'perf-scenarios': renderer('app/perf-scenarios/index.ts'),
             ...(mode === 'spike'
               ? {
                   s01: renderer('spikes/s01.html'),
@@ -137,6 +139,11 @@ export default defineConfig(({ mode }) => {
                   s11: renderer('spikes/s11.html'),
                 }
               : {}),
+          },
+          output: {
+            // A name without a hash, so that a bench run can ask for it.
+            entryFileNames: (chunk) =>
+              chunk.name === 'perf-scenarios' ? 'assets/[name].js' : 'assets/[name]-[hash].js',
           },
         },
       },

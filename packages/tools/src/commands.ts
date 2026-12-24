@@ -234,7 +234,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   bench: {
-    help: 'runs benchmarks and writes bench-results/<runId>.json [filter: a budget id prefix] [--ref] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]',
+    help: 'runs benchmarks and writes bench-results/<runId>.json [filter: a budget id prefix, or m1] [--ref] [--pack <folder>] [--profile <file>] [--cloud <file>...] [--ratio <checkout>]',
     run: async (args) => {
       const { output, status } = await runBench(root, args);
       for (const line of output) console.log(line);

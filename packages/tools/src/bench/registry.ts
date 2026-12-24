@@ -18,8 +18,11 @@ import { entryChunkCase, kernelBytesCase } from './cases/bundle.bench.ts';
 import { hashCases } from './cases/hash.bench.ts';
 import { counterCases } from './cases/kernel-counters.bench.ts';
 import { launchCase } from './cases/launch.bench.ts';
+import { geoCases } from './cases/geo.bench.ts';
+import { appCounterCase, dragCase, packOpenCase, panZoomCase } from './cases/m1-app.bench.ts';
 import { framesCase, ipcCase } from './cases/pages.bench.ts';
 import { probeCase } from './cases/probe.bench.ts';
+import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 
 type Row = BenchResult['results'][number];
 /** What one process says of one budget; the harness adds the number of processes. */
@@ -73,6 +76,10 @@ export interface MeasureContext {
   readonly cloud: readonly HardwareProfile[];
   /** A line for the output beside the results. */
   readonly note: (line: string) => void;
+  /** Records something that went wrong without stopping the run: the run then ends as failed. */
+  readonly fail: (what: string) => void;
+  /** The folder of the terrain pack named by `--pack`; null runs the fixture pack. */
+  readonly pack: string | null;
 }
 
 /** A case that measures by itself: a size, a launch of the application, a file. */
@@ -91,11 +98,17 @@ export function allCases(): readonly AnyCase[] {
     entryChunkCase,
     kernelBytesCase,
     ...counterCases,
+    ...terrainCounterCases,
+    appCounterCase,
     ...hashCases,
+    ...geoCases,
     attachCase,
     launchCase,
     ipcCase,
     framesCase,
+    panZoomCase,
+    packOpenCase,
+    dragCase,
     probeCase,
   ];
 }

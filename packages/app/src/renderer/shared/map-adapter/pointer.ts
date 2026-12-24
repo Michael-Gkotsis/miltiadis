@@ -14,6 +14,9 @@
  * finger pans the map or a second finger comes down.
  *
  * There is no loop: a frame is asked for only when something changed (PERF-REN-12).
+ *
+ * PERF: an event only records the position and asks for one frame, so what follows the pointer runs
+ * once a frame. Bench: measure.drag.input-latency
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Map as MapLibreMap } from 'maplibre-gl';

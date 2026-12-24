@@ -10,7 +10,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 - Design tokens: `pnpm tools tokens [--check]`.
 - Licences and third-party notices: `pnpm tools licences [--check]` (the crate half runs on Linux only).
 - Hardware profile report: `pnpm tools probe:report <profile> [--cloud <profile>...] [--out <folder>]`; after it writes `docs/performance/`, run `pnpm tools docs:index`.
-- Benchmarks: `pnpm bench [filter]`, then `pnpm bench:gate`; the Electron cases (`app.`, `storage.`, `ipc.`) need `pnpm package:e2e`; `--ref` runs on the reference machine only; `pnpm bench --ratio <base checkout>` compares two checkouts (the `ratio` part of `ci/full-check.sh`).
+- Benchmarks: `pnpm bench [filter]`, then `pnpm bench:gate`; the Electron cases (`app.`, `storage.`, `ipc.`, and `m1`, which takes `--pack <folder>`) need `pnpm package:e2e`; the counters of the running map need the `pnpm build` output, the Electron runtime (`node packages/app/node_modules/electron/install.js`) and a display or Xvfb; `--ref` runs on the reference machine only; `pnpm bench --ratio <base checkout>` compares two checkouts (the `ratio` part of `ci/full-check.sh`).
 - Test suite: `pnpm tools test-budget [--slowest]` (after `pnpm check --group unit`), `pnpm tools coverage` (the changed lines of the hot paths), `pnpm tools fixtures:check`, `pnpm tools mutation` (about 2 minutes).
 - Supply chain: `pnpm tools supply-chain [--online]`.
 - Platform canaries: `pnpm spike <id>`, `pnpm test:spikes` (S-18 is `pnpm spike S-18`, after `pnpm package`); journeys: `pnpm test:e2e --project=mouse|touch` (after `pnpm package:e2e`; the network log of every start is scanned).

@@ -2,10 +2,10 @@
 
 For the owner. It needs no knowledge of the code. The reference machine is the AMD Ryzen 7 3700U laptop with Pop!_OS 22.04 (shared decisions 3.5).
 
-**Not yet tried on that laptop.** The commands were tried on a cloud VM with Ubuntu only. Times marked "estimate" are not measured on the laptop. Correct this page after the first run.
+**Partly tried on that laptop.** The full probe ran there on 23 December 2026. A benchmark run then stopped at the cold-start case (`could not be asked to quit`); a case that fails is now recorded and the others still run. The commands of M1 were tried on a cloud VM without graphics only. Times marked "estimate" are not measured on the laptop. Correct this page after the next run.
 
 ## What you get
-Three files, committed through a pull request: the laptop's hardware profile, the benchmark baseline and the restated budgets. A run counts as evidence only when they are committed and the gate table is in the pull request.
+One result file with every figure of M0 and M1, committed as the benchmark baseline through a pull request, and the gate table in that pull request. With a new hardware profile (step 6), also the profile and the restated budgets. A run counts as evidence only when the files are committed and the gate table is in the pull request.
 
 ## How long (estimates)
 - First time: about 1 hour. Later runs: about 30 minutes.
@@ -20,7 +20,7 @@ sudo apt-get update
 sudo apt-get install -y ca-certificates curl git xz-utils build-essential
 git clone <address from the repository's GitHub page> miltiadis
 cd miltiadis
-git switch milestone/m0          # or main, once M0 is merged
+git switch milestone/m1          # or main, once M1 is merged
 bash ci/setup.sh
 ```
 `ci/setup.sh` installs the pinned Node, pnpm and Rust (estimate: 15 to 30 minutes, most of it building two Rust tools). It ends with `setup: ok`. If it printed `run: export PATH=...`, run that line in this terminal, and again in every new terminal. Then:
@@ -30,20 +30,30 @@ node packages/app/node_modules/electron/install.js
 ```
 On later runs do only `git switch`, `git pull`, `bash ci/setup.sh` and the two commands above.
 
-## 2. Prepare the laptop
-1. Plug in the mains adapter and leave it plugged in until step 6 is done.
+## 2. Get the sample pack (once)
+The pan and zoom, pack-open and measure figures are those of the public sample pack `sample-public-01`. The repository does not hold it. Ask the agent in the project for `sample-public-01.tpack.zip`, then:
+```bash
+mkdir -p ~/miltiadis-packs
+unzip -o ~/Downloads/sample-public-01.tpack.zip -d ~/miltiadis-packs
+grep -m 1 contentHash ~/miltiadis-packs/sample-public-01.tpack/manifest.json
+```
+The last line begins `a32700d5`. Without the zip, build the pack as [its data card](../../packs/sample-public-01.md) says.
+
+## 3. Prepare the laptop
+1. Plug in the mains adapter and leave it plugged in until step 8 is done.
 2. Set the power profile to **Balanced** (menu at the top right). `system76-power profile` shows which one is active.
 3. Settings, Power: set Screen Blank to Never and automatic suspend to Off.
 4. Close every other application: browser, mail, chat, the file sync, the software updater.
 5. Leave the laptop alone for 5 minutes.
 
-## 3. Build the application
+## 4. Build the application
 ```bash
 pnpm package:e2e
 ```
 Estimate: a few minutes. It ends without an error and creates `packages/app/out/package/e2e/linux-unpacked/`.
 
-## 4. Run the full hardware probe
+## 5. Run the full hardware probe
+Skip this step and the next when the profile of 23 December 2026 still holds: go to step 7. If `bench --ref` then says `the profile ids differ`, the system or Electron was updated: come back here.
 ```bash
 ./packages/app/out/package/e2e/linux-unpacked/miltiadis
 ```
@@ -52,10 +62,10 @@ Estimate: a few minutes. It ends without an error and creates `packages/app/out/
 3. Wait for `Finished · the profile is in the data folder`. The dialog must say `On mains power`.
 4. Close the application. Do not run the quick probe afterwards: it replaces the full profile.
 
-## 5. Record the profile and build again
+## 6. Record the profile and build again
 The benchmarks refuse to run on a machine whose profile is not committed. Do this on a new branch:
 ```bash
-git switch -c reference-run/m0
+git switch -c reference-run/m1
 cp ~/.config/Miltiadis/hardware-profile.json packages/tools/src/bench/baselines/reference.hardware-profile.json
 pnpm exec prettier --write packages/tools/src/bench/baselines/reference.hardware-profile.json
 git add packages/tools/src/bench/baselines/reference.hardware-profile.json
@@ -66,33 +76,37 @@ The second build is needed because the application must be built from the commit
 
 Look into the file before you push: it holds hardware names, and no user name, computer name or folder path. The repository is public.
 
-## 6. Run the benchmarks and the gate
+## 7. Run the benchmarks and the gate
 The derating factor needs at least three quick-probe profiles of the cloud machine that runs the checks. Ask the agent in the project for them: each run of the `journeys` part of `ci/full-check.sh` on its machine leaves one, `test-results/full-check/hardware-profile-*.json`. Ask for the latest five (three at least) and put them into a folder outside the repository:
 ```bash
 mkdir -p ~/miltiadis-cloud
 mv ~/Downloads/hardware-profile-*.json ~/miltiadis-cloud/
 ```
-If you downloaded them with the browser, close it again, wait 5 minutes, then, without touching the laptop (application windows open and close by themselves):
+If you downloaded them with the browser, close it again, wait 5 minutes, then, without touching the laptop, its mouse included (application windows open and close by themselves):
 ```bash
-pnpm bench --ref --cloud ~/miltiadis-cloud/*.json
+pnpm bench --ref --pack ~/miltiadis-packs/sample-public-01.tpack --cloud ~/miltiadis-cloud/*.json
 pnpm bench:gate --ref
 ```
-`bench --ref` takes about 5 to 10 minutes (estimate) and ends with a table and `bench: written to bench-results/<run>.json`. `bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the three `hash.*` speed rows say `not evaluated (no base)`: that is correct here.
+`bench --ref` runs every case of M0 and M1 and writes one result file, `bench-results/<run>.json`. It takes about 15 to 25 minutes (estimate) and ends with a table. When a case fails, the others still run; the run ends with `bench: FAILED` and the reasons, which it also writes to `bench-results/<run>.failures.txt`. The budgets of a failed case then fail the gate with `no result`.
+
+`bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the `ci-ratio` rows (`hash.*`, `geo.*` timings) say `not evaluated (no base)`: that is correct here.
+
+To look at the M1 cases alone, which does not count as a run: `pnpm bench m1 --pack ~/miltiadis-packs/sample-public-01.tpack` (about 8 minutes, estimate).
 
 This repository no longer measures the second and third start (ADR-0041). The M0 run still to do on the laptop measures them: it uses commit 8d0a67b, through the script that the owner has.
 
-## 7. Save the results and open the pull request
-Run the gate (step 6) **before** you copy the baseline, or the run is compared with itself.
+## 8. Save the results and open the pull request
+Run the gate (step 7) **before** you copy the baseline, or the run is compared with itself. If you skipped steps 5 and 6, run `git switch -c reference-run/m1` first.
 ```bash
-cp "$(ls -t bench-results/*.json | head -n 1)" packages/tools/src/bench/baselines/M0.ryzen7-3700u.json
+cp "$(ls -t bench-results/*.json | head -n 1)" packages/tools/src/bench/baselines/M1.ryzen7-3700u.json
 pnpm tools probe:report packages/tools/src/bench/baselines/reference.hardware-profile.json --cloud ~/miltiadis-cloud/*.json
 pnpm tools docs:index
 pnpm exec prettier --write packages/tools/src/bench/baselines
 git add packages/tools/src/bench/baselines docs/performance docs/INDEX.md
-git commit -m "chore(bench): add the M0 baseline and restated budgets"
-git push -u origin reference-run/m0
+git commit -m "chore(bench): add the baseline of the M1 run on the reference machine"
+git push -u origin reference-run/m1
 ```
-`probe:report` prints the probe report (copy it too) and writes `docs/performance/budgets-restated-M0.md`. Open the pull request on GitHub with the gate table and the report in its description.
+`probe:report` prints the probe report (copy it too) and writes `docs/performance/budgets-restated-M0.md`. Open the pull request on GitHub with the gate table, the report and the lines that `bench` printed above its calibration line in its description.
 
 ## When something fails
 | What you see | What to do |
@@ -102,11 +116,13 @@ git push -u origin reference-run/m0
 | No map, or `Graphics` shows Software or none | Stop and tell the agent: the reference machine must draw with its Radeon graphics (M0 plan 4.9). |
 | `The probe stopped at: <step>` | Click **Export diagnostics** and give the file to the agent. |
 | Probe says `On battery` | Plug in the adapter and run the full probe again. |
-| `the reference profile is not committed yet` | Do step 5. |
-| `this is not the reference machine: the profile ids differ` | The system or Electron was updated since the profile was recorded. Do steps 4 and 5 again and say so in the pull request. |
+| `the reference profile is not committed yet` | Do steps 5 and 6. |
+| `this is not the reference machine: the profile ids differ` | The system or Electron was updated since the profile was recorded. Do steps 5 and 6 again and say so in the pull request. |
 | `the packaged application is of commit ...` | Run `pnpm package:e2e`. |
-| `probe.derating left out: ...` | Give `--cloud` at least three quick-probe profiles (step 6) and run `bench --ref` again. |
-| A row says `FAIL` in the gate table | That is a result, not a mistake in the steps. Do not repeat the run until it passes. Save the files as in step 7 and report the row. If something else was running on the laptop, say so, and repeat the run once. |
+| `probe.derating left out: ...` | Give `--cloud` at least three quick-probe profiles (step 7) and run `bench --ref` again. |
+| `bench: FAILED` and reasons at the end of `bench` | Keep `bench-results/<run>.failures.txt` and send it to the agent with what the terminal printed. A start that would not quit is described there process by process. |
+| `bench --ref: name the sample pack with --pack` or `the pack is ..., not sample-public-01` | Do step 2 and give its folder to `--pack`. |
+| A row says `FAIL` in the gate table | That is a result, not a mistake in the steps. Do not repeat the run until it passes. Save the files as in step 8 and report the row. If something else was running on the laptop, say so, and repeat the run once. |
 
 ## Not covered
 There is no hosted CI to run on the laptop (ADR-0043). Windows has no reference machine: its timings are reported and do not gate.

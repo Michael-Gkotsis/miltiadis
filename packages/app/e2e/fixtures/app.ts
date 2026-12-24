@@ -2,7 +2,8 @@
  * The launch fixture: the application as a planner starts it, observed (M0 plan 10.5).
  *
  * @remarks
- * Owns: the launch of the packaged application with a throw-away user-data folder, the software-GL
+ * Owns: the launch of the packaged application, or for a counter of the unpackaged build of
+ * `pnpm build`, with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
  * went wrong in it, the press by the project's input, the clean quit, the removal of what the
  * launch wrote, Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder, and
@@ -23,6 +24,7 @@
  * Playwright on this fixture's word; the application never adds it.
  */
 import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir, userInfo } from 'node:os';
 import { basename, join } from 'node:path';
 import {
@@ -38,6 +40,12 @@ import type { Bridge } from '../../src/preload/bridge.ts';
 import { launchLoaded } from './attach.ts';
 import { e2eExecutable } from './artefact.ts';
 import { createTouch, type Touch } from './touch.ts';
+
+/** The main entry of the build of `pnpm build`, which Electron starts as it starts a package's. */
+const BUILT_MAIN = join(import.meta.dirname, '../../out/main/index.js');
+
+/** The Electron runtime of the package, which in Node is the path of its executable. */
+const electronBinary = (): string => createRequire(import.meta.url)('electron') as string;
 
 /** How a project drives the application. */
 export type InputMode = 'mouse' | 'touch';
@@ -96,6 +104,11 @@ export interface LaunchOptions {
   readonly switches?: readonly string[];
   /** True for a start that opens the last terrain pack again, so that no dialog is to be closed. */
   readonly reopensPack?: boolean;
+  /**
+   * True to start the build of `pnpm build` with the Electron runtime, so that a counter gate needs
+   * no package.
+   */
+  readonly unpackaged?: boolean;
 }
 
 /** Waits until the shell shows its map, drawn, or the message that stands in its place. */
@@ -168,23 +181,24 @@ async function start(
   env['XDG_CONFIG_HOME'] = join(folder, 'config');
   env['XDG_CACHE_HOME'] = join(folder, 'cache');
   const root = process.platform === 'linux' && userInfo().uid === 0;
-  const app = await launchLoaded(
-    (switches) =>
-      electron.launch({
-        executablePath: options.executable,
-        args: [
-          ...switches,
-          `--user-data-dir=${userData}`,
-          ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
-          ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
-          ...options.switches,
-        ],
-        env,
-        chromiumSandbox: !root,
-        timeout: ATTACH_MS,
-      }),
-    ATTACH_MS,
-  );
+  const launchWith = (switches: readonly string[]): Promise<ElectronApplication> =>
+    electron.launch({
+      executablePath: options.executable,
+      args: [
+        ...switches,
+        `--user-data-dir=${userData}`,
+        ...(options.softwareGl ? ['--enable-unsafe-swiftshader'] : []),
+        ...(options.netLog === undefined ? [] : [`--log-net-log=${options.netLog}`]),
+        ...options.switches,
+      ],
+      env,
+      chromiumSandbox: !root,
+      timeout: ATTACH_MS,
+    });
+  // Playwright holds an unpackaged application back by itself (`attach.ts`).
+  const app = options.unpackaged
+    ? await launchWith([BUILT_MAIN])
+    : await launchLoaded(launchWith, ATTACH_MS);
   running.push(app);
   const child = app.process();
   let output = '';
@@ -283,9 +297,10 @@ export const test = base.extend<{
         {
           softwareGl: options.softwareGl ?? SOFTWARE_GL,
           input: options.input ?? input,
-          executable: e2eExecutable(),
+          executable: options.unpackaged === true ? electronBinary() : e2eExecutable(),
           switches: options.switches ?? [],
           reopensPack: options.reopensPack ?? false,
+          unpackaged: options.unpackaged ?? false,
           netLog: netLog(),
         },
         running,

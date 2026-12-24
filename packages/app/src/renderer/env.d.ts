@@ -1,2 +1,9 @@
 /** The version of `packages/app/package.json`, written into the bundle by `electron.vite.config.mjs`. */
 declare const __APP_VERSION__: string;
+
+/** Asked by `app/perf-scenarios`, answered by `app/map-host`: `detail` is given the one map. */
+interface WindowEventMap {
+  'miltiadis:map-request': CustomEvent<
+    (map: import('./shared/map-adapter/index.ts').MapAdapter) => void
+  >;
+}

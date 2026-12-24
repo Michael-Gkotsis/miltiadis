@@ -30,6 +30,7 @@ import bundledWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url
 import type { LayerGroupId } from '@miltiadis/domain';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
+import { createFrameProbe } from './frame-probe.ts';
 import { createLiveOverlay, type LiveOverlay } from './live.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
@@ -59,6 +60,8 @@ export interface MapAdapter {
   onFirstFrame(listener: () => void): () => void;
   /** Calls `listener` with the time between two frames of one movement; feeds the frame ring. */
   onFrame(listener: (intervalMs: number) => void): () => void;
+  /** The frames the map has drawn since it was made: at rest the count stands. */
+  frameCount(): number;
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
   onMoveEnd(listener: (view: ViewState) => void): () => void;
   /** The view, moved by call. */
@@ -149,12 +152,13 @@ export function createMapAdapter({
   const live = createLiveOverlay(map, camera);
 
   let hasLoaded = false;
-  let lastFrameMs: number | null = null;
+  const probe = createFrameProbe();
   const firstFrameListeners = new Set<() => void>();
   const frameListeners = new Set<(intervalMs: number) => void>();
   const moveEndListeners = new Set<(view: ViewState) => void>();
-  map.on('moveend', () => {
-    if (moveEndListeners.size === 0) return;
+  map.on('moveend', (event) => {
+    // A call of `jumpTo` within a longer movement ends nothing.
+    if (moveEndListeners.size === 0 || 'isUnderWay' in event) return;
     const view = viewOf(map);
     for (const listener of moveEndListeners) listener(view);
   });
@@ -177,15 +181,13 @@ export function createMapAdapter({
     firstFrameListeners.clear();
   });
   map.on('render', () => {
-    const nowMs = performance.now();
-    if (lastFrameMs !== null) {
-      for (const listener of frameListeners) listener(nowMs - lastFrameMs);
-    }
-    lastFrameMs = nowMs;
+    const intervalMs = probe.frame(performance.now());
+    if (intervalMs === null) return;
+    for (const listener of frameListeners) listener(intervalMs);
   });
   // The map draws only when something changes: the pause before the next frame is not a frame time.
   map.on('idle', () => {
-    lastFrameMs = null;
+    probe.rest();
   });
 
   return {
@@ -209,6 +211,7 @@ export function createMapAdapter({
       frameListeners.add(listener);
       return () => frameListeners.delete(listener);
     },
+    frameCount: () => probe.drawn(),
     onMoveEnd(listener) {
       moveEndListeners.add(listener);
       return () => moveEndListeners.delete(listener);
