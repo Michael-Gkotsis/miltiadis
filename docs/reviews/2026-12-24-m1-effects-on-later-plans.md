@@ -44,7 +44,7 @@ Checked the same day at 8cfc12e, by an independent reviewer as well: lines along
 |---|---|---|
 | A saved line needs its shape, bends, label style and the way that was found, with the pack it came from; looked up again, its length could differ | M3 | Section 3.3, T25 |
 | The road and curve code lives in one feature, and another feature may not import it | M4, M12 | M4 section 13.4, M12 task 11 |
-| A line along roads can be taken for a planned route | M5 | Section 13.2, question 5 |
+| A line along roads can be taken for a planned route | M5 | Section 13.3, question 5 |
 | Print needs the italic face, label sizes in points and the words "along the map's roads" | M6 | T17 |
 | Single letters work wherever the focus is, with no switch | all | Shared decisions 6.3, M3 T19 |
 
