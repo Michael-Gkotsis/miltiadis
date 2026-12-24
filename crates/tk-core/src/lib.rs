@@ -17,6 +17,7 @@ pub mod crc32;
 pub mod inflate;
 pub mod layout_gen;
 pub mod predictor;
+pub mod pyramid;
 pub mod trig_gen;
 
 /// FNV offset basis: the checksum of no words.

@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0xbc7a86e7;
+export const LAYOUT_HASH = 0xbd3c1696;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -206,6 +206,60 @@ export const TILE_CODEC_PARAMS = {
   checkCrc: 0x20,
   /** u32: Expected CRC-32 of the decoded bytes. */
   crc: 0x24,
+} as const;
+
+/** Parameters of the making of one tile from the four below it. Byte offsets of the fields; `BYTES` is the size. */
+export const PYRAMID_PARAMS = {
+  BYTES: 0x44,
+  /** u32: Offset of the new tile. */
+  dst: 0x0,
+  /** u32: Offset of the `PyramidResult` to write. */
+  result: 0x4,
+  /** u32: Cells of a row, even; every tile is square. */
+  cols: 0x8,
+  /** u32: 2 or 1. */
+  cellBytes: 0xc,
+  /** u32: 0 mean, 1 highest; cells of one byte take only 1. */
+  rule: 0x10,
+  /** u32: Offset of the south-west tile; 0 when no cell of it has a value. */
+  swSrc: 0x14,
+  /** i32: Its base. */
+  swBase: 0x18,
+  /** u32: Its shift. */
+  swShift: 0x1c,
+  /** u32: Offset of the south-east tile; 0 when no cell of it has a value. */
+  seSrc: 0x20,
+  /** i32: Its base. */
+  seBase: 0x24,
+  /** u32: Its shift. */
+  seShift: 0x28,
+  /** u32: Offset of the north-west tile; 0 when no cell of it has a value. */
+  nwSrc: 0x2c,
+  /** i32: Its base. */
+  nwBase: 0x30,
+  /** u32: Its shift. */
+  nwShift: 0x34,
+  /** u32: Offset of the north-east tile; 0 when no cell of it has a value. */
+  neSrc: 0x38,
+  /** i32: Its base. */
+  neBase: 0x3c,
+  /** u32: Its shift. */
+  neShift: 0x40,
+} as const;
+
+/** What the index entry of a tile made by the pyramid kernel says. Byte offsets of the fields; `BYTES` is the size. */
+export const PYRAMID_RESULT = {
+  BYTES: 0x14,
+  /** i32: Centimetres of the value 0. */
+  base: 0x0,
+  /** u32: Binary logarithm of the centimetres in one step. */
+  shift: 0x4,
+  /** u32: Smallest value; the no-data code when no cell has one. */
+  minQ: 0x8,
+  /** u32: Largest value; the no-data code when no cell has one. */
+  maxQ: 0xc,
+  /** u32: Cells that have a value. */
+  valid: 0x10,
 } as const;
 
 /** Other sizes and offsets. */

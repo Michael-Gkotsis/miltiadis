@@ -2,7 +2,7 @@
  * Terrain engine entry point.
  *
  * @remarks
- * Owns: the grid files: their format, reader, writer and content hash (`src/gridstore/`). Terrain
+ * Owns: the grid files: their format, reader, writer, rounding of heights and content hash (`src/gridstore/`). Terrain
  * analysis arrives here with the later tasks of M2.
  * Does not own: the kernel module loader, the shared memory and the TypeScript twins of the kernels,
  * which are the sub-path `@miltiadis/terrain/kernels` (`src/kernels/index.ts`); the Rust kernels
@@ -32,6 +32,16 @@ export {
   tileKey,
   tileOfKey,
 } from './gridstore/format.ts';
+export {
+  ABOVE_GROUND_MAX,
+  aboveGroundOf,
+  HEIGHT_MAX_CM,
+  HEIGHT_MIN_CM,
+  heightCmOf,
+  heightTile,
+  NO_ABOVE_GROUND,
+  NO_HEIGHT_CM,
+} from './gridstore/quantise.ts';
 export { parseGridHeader, parseGridIndex } from './gridstore/reader.ts';
 export type {
   CellFacts,

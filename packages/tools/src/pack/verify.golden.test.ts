@@ -53,6 +53,17 @@ const SPOILS: readonly Spoil[] = [
     /^contours: /,
   ],
   [
+    'one byte of a height for analysis',
+    (pack) => {
+      const file = join(pack, 'grid', 'elevation.tgs');
+      const bytes = readFileSync(file);
+      const at = bytes.length - 100;
+      bytes[at] = (bytes[at] ?? 0) ^ 1;
+      writeFileSync(file, bytes);
+    },
+    /^grid elevation: grid\/elevation\.tgs cannot be read: grid\.invalid/,
+  ],
+  [
     'a missing archive',
     (pack) => {
       rmSync(join(pack, 'basemap.pmtiles'));

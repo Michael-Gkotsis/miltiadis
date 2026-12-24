@@ -25,6 +25,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `imagery` | A source with `format` (`"webp"`, `"jpeg"` or `"png"`), or `null` |
 | `contours` | `intervalM` (metres, whole), `indexEvery` (every how many contours is an index one), `fromCellM` (cell of the smoothed raster the contours are cut from, metres) |
 | `demStepInv` | Optional, 64: steps of 1/64 m in the display elevation. A power of two up to 256 |
+| `grid` | Optional, `null`: the [heights for analysis](#the-analysis-grid). Without it the pack only shows a map |
 | `licence` | Licence of the pack, the text of the manifest |
 
 ### A source
@@ -37,6 +38,18 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `attribution` | Up to 300 characters: the notice the licence asks to show |
 | `verticalDatum` | Elevation only, such as `EPSG:3855` |
 | `acquiredOn` | Elevation only: `YYYY-MM-DD` or `null` |
+
+### The analysis grid
+
+| Field | Value |
+|---|---|
+| `verticalErrorMm` | Vertical error of the elevation as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
+| `verticalErrorBasis` | `"rmse"`, `"le90-converted"` or `"declared-by-user"` |
+| `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
+| `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
+| `classes` | The meaning of each code of `landcover`: `code`, `key`, `label`. Empty exactly without `landcover` |
+
+The data keeps the largest cell of that ladder that is at most 1.1 times its own: 30 m data lies in cells of 32 m, 25 m data in cells of 16 m. A plane has at most 16,384 tiles over all levels, so a pack of about 50 km fits 1 m and one of 100 km fits 2 m. Finer data in a larger pack is refused, unless `frameCellMm` asks for the coarser cell; it is then averaged.
 
 ### A vector layer
 
@@ -65,6 +78,7 @@ A configuration that breaks one is `pack.config-invalid`, naming the field (exit
 - At most 15 vector layers, none named `boundary`.
 - Each `sql` holds `ORDER BY`.
 - The distinct notices of all sources, joined, take at most 400 characters.
+- `grid.classes` is there exactly when `grid.landcover` is.
 - No path starts with `/vsi` (GDAL's virtual file systems reach archives and the network).
 
 The `validate` step then refuses an input that GDAL cannot read or place on the earth (`pack.input-invalid`).

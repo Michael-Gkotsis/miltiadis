@@ -14,8 +14,8 @@
 
 use crate::mem::{self, Ctx, Status};
 use crate::selftest;
-use tk_core::layout_gen::{self, TileCodecParams};
-use tk_core::{crc32, inflate, predictor};
+use tk_core::layout_gen::{self, PyramidParams, PyramidResult, TileCodecParams};
+use tk_core::{crc32, inflate, predictor, pyramid};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -142,6 +142,18 @@ pub extern "C" fn tk_stack_probe(ctx: u32, depth: u32, seed: u32) -> u32 {
     mismatches
 }
 
+/// Refuses ranges, each an offset and a length, of which two share a byte.
+fn apart(ranges: &[(u32, u32)]) -> Result<(), Status> {
+    for (i, &(a, a_len)) in ranges.iter().enumerate() {
+        for &(b, b_len) in &ranges[i + 1..] {
+            if a_len > 0 && b_len > 0 && mem::overlap(a, a_len.into(), b, b_len.into()) {
+                return Err(Status::Range);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Reads and checks the parameters at `params`: the sizes fit a tile, and no two ranges overlap.
 /// `decodes` says whether `staging` counts.
 fn codec_params(ctx: Ctx, params: u32, decodes: bool) -> Result<TileCodecParams, Status> {
@@ -161,20 +173,13 @@ fn codec_params(ctx: Ctx, params: u32, decodes: bool) -> Result<TileCodecParams,
         p.dst_bytes,
         if decodes && predictor == 2 { p.dst_bytes } else { 0 },
     ];
-    let ranges = [
+    apart(&[
         (p.src, bytes[0]),
         (p.dst, bytes[1]),
         (p.staging, bytes[2]),
         (params, size_of::<TileCodecParams>() as u32),
         (ctx.offset(), mem::CTX_BYTES),
-    ];
-    for (i, &(a, a_len)) in ranges.iter().enumerate() {
-        for &(b, b_len) in &ranges[i + 1..] {
-            if a_len > 0 && b_len > 0 && mem::overlap(a, a_len.into(), b, b_len.into()) {
-                return Err(Status::Range);
-            }
-        }
-    }
+    ])?;
     Ok(p)
 }
 
@@ -311,4 +316,99 @@ pub extern "C" fn tk_crc32(ctx: u32, offset: u32, length: u32) -> u32 {
     };
     ctx.finish(Status::Ok);
     crc
+}
+
+/// Makes a tile by the `PyramidParams` at `params`; returns the number of its cells.
+fn reduce_tile(ctx: Ctx, params: u32) -> Result<u32, Status> {
+    let p: PyramidParams = mem::params(params)?;
+    let is_rule = p.rule == 1 || (p.rule == 0 && p.cell_bytes == 2);
+    if !matches!(p.cell_bytes, 1 | 2) || !is_rule || p.cols == 0 || !p.cols.is_multiple_of(2) {
+        return Err(Status::BadParams);
+    }
+    if u64::from(p.cols) * u64::from(p.cols) * u64::from(p.cell_bytes) > MAX_TILE_BYTES.into() {
+        return Err(Status::CountAboveLimit);
+    }
+    let cells = p.cols * p.cols;
+    let bytes = cells * p.cell_bytes;
+    let children = [
+        (p.sw_src, p.sw_base, p.sw_shift),
+        (p.se_src, p.se_base, p.se_shift),
+        (p.nw_src, p.nw_base, p.nw_shift),
+        (p.ne_src, p.ne_base, p.ne_shift),
+    ];
+    for (src, base, shift) in children {
+        // Heights in this range cannot leave `i32`, whatever the cells hold.
+        let is_height = (pyramid::MIN_BASE..=pyramid::MAX_BASE).contains(&base);
+        if src != 0 && (!is_height || shift > pyramid::MAX_SHIFT) {
+            return Err(Status::BadParams);
+        }
+        apart(&[
+            (src, if src == 0 { 0 } else { bytes }),
+            (p.dst, bytes),
+            (p.result, size_of::<PyramidResult>() as u32),
+            (params, size_of::<PyramidParams>() as u32),
+            (ctx.offset(), mem::CTX_BYTES),
+        ])?;
+    }
+    let cols = p.cols as usize;
+    // SAFETY: every child is apart from the new tile and the result (checked above); children may be the
+    // same tile, which is only read. THREAD: the caller holds the children and owns `dst` and `result`.
+    let made = unsafe {
+        if p.cell_bytes == 2 {
+            let child = |i: usize| -> Result<Option<pyramid::Child>, Status> {
+                let (src, base, shift) = children[i];
+                if src == 0 {
+                    return Ok(None);
+                }
+                let cells = mem::words_u16(src, cells)?;
+                Ok(Some(pyramid::Child { cells, base, shift }))
+            };
+            let from = [child(0)?, child(1)?, child(2)?, child(3)?];
+            let rule = if p.rule == 1 {
+                pyramid::Rule::Max
+            } else {
+                pyramid::Rule::Mean
+            };
+            pyramid::reduce_u16(&from, cols, rule, mem::words_u16_mut(p.dst, cells)?)
+        } else {
+            let child = |i: usize| -> Result<Option<&[u8]>, Status> {
+                let src = children[i].0;
+                if src == 0 {
+                    Ok(None)
+                } else {
+                    mem::bytes(src, bytes).map(Some)
+                }
+            };
+            let from = [child(0)?, child(1)?, child(2)?, child(3)?];
+            pyramid::reduce_max_u8(&from, cols, mem::bytes_mut(p.dst, bytes)?)
+        }
+    };
+    let result = PyramidResult {
+        base: made.base,
+        shift: made.shift,
+        min_q: made.min_q,
+        max_q: made.max_q,
+        valid: made.valid,
+    };
+    // SAFETY: the range of the result is apart from every other (checked above).
+    unsafe { mem::write_record(p.result, result)? };
+    Ok(cells)
+}
+
+/// Makes one tile of a coarser level from the four below it (M2 plan 4.12). `params` is a
+/// `PyramidParams`. Returns a status, writes a `PyramidResult` and adds the cells of the new tile to the
+/// counter `pyramidCells`.
+// SAFETY: no other item of the module or its imports is named `tk_pyramid_reduce`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_pyramid_reduce(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match reduce_tile(ctx, params) {
+        Ok(cells) => {
+            ctx.add_counter(layout_gen::COUNTER_PYRAMID_CELLS, cells);
+            ctx.finish(Status::Ok)
+        }
+        Err(s) => ctx.finish(s),
+    }
 }

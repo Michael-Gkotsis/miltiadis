@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0xbc7a86e7;
+pub const LAYOUT_HASH: u32 = 0xbd3c1696;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -283,3 +283,59 @@ pub struct TileCodecParams {
     pub crc: u32,
 }
 const _: () = assert!(core::mem::size_of::<TileCodecParams>() == 0x28);
+
+/// Parameters of the making of one tile from the four below it.
+#[repr(C)]
+pub struct PyramidParams {
+    /// Offset of the new tile.
+    pub dst: u32,
+    /// Offset of the `PyramidResult` to write.
+    pub result: u32,
+    /// Cells of a row, even; every tile is square.
+    pub cols: u32,
+    /// 2 or 1.
+    pub cell_bytes: u32,
+    /// 0 mean, 1 highest; cells of one byte take only 1.
+    pub rule: u32,
+    /// Offset of the south-west tile; 0 when no cell of it has a value.
+    pub sw_src: u32,
+    /// Its base.
+    pub sw_base: i32,
+    /// Its shift.
+    pub sw_shift: u32,
+    /// Offset of the south-east tile; 0 when no cell of it has a value.
+    pub se_src: u32,
+    /// Its base.
+    pub se_base: i32,
+    /// Its shift.
+    pub se_shift: u32,
+    /// Offset of the north-west tile; 0 when no cell of it has a value.
+    pub nw_src: u32,
+    /// Its base.
+    pub nw_base: i32,
+    /// Its shift.
+    pub nw_shift: u32,
+    /// Offset of the north-east tile; 0 when no cell of it has a value.
+    pub ne_src: u32,
+    /// Its base.
+    pub ne_base: i32,
+    /// Its shift.
+    pub ne_shift: u32,
+}
+const _: () = assert!(core::mem::size_of::<PyramidParams>() == 0x44);
+
+/// What the index entry of a tile made by the pyramid kernel says.
+#[repr(C)]
+pub struct PyramidResult {
+    /// Centimetres of the value 0.
+    pub base: i32,
+    /// Binary logarithm of the centimetres in one step.
+    pub shift: u32,
+    /// Smallest value; the no-data code when no cell has one.
+    pub min_q: u32,
+    /// Largest value; the no-data code when no cell has one.
+    pub max_q: u32,
+    /// Cells that have a value.
+    pub valid: u32,
+}
+const _: () = assert!(core::mem::size_of::<PyramidResult>() == 0x14);

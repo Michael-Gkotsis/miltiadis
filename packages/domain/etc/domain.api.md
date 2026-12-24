@@ -1551,7 +1551,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 3162146535;
+export declare const LAYOUT_HASH = 3174831766;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export interface LayoutSpec {
@@ -1636,6 +1636,34 @@ export declare const PARTS: {
         readonly offset: 27852800;
         readonly count: 4096;
     };
+};
+export declare const PYRAMID_PARAMS: {
+    readonly BYTES: 68;
+    readonly dst: 0;
+    readonly result: 4;
+    readonly cols: 8;
+    readonly cellBytes: 12;
+    readonly rule: 16;
+    readonly swSrc: 20;
+    readonly swBase: 24;
+    readonly swShift: 28;
+    readonly seSrc: 32;
+    readonly seBase: 36;
+    readonly seShift: 40;
+    readonly nwSrc: 44;
+    readonly nwBase: 48;
+    readonly nwShift: 52;
+    readonly neSrc: 56;
+    readonly neBase: 60;
+    readonly neShift: 64;
+};
+export declare const PYRAMID_RESULT: {
+    readonly BYTES: 20;
+    readonly base: 0;
+    readonly shift: 4;
+    readonly minQ: 8;
+    readonly maxQ: 12;
+    readonly valid: 16;
 };
 export interface PartSpec {
     readonly name: string;

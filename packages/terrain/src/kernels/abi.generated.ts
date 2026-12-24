@@ -34,6 +34,7 @@ export const EXPORT_NAMES = [
   'tk_tile_decode',
   'tk_tile_filter',
   'tk_crc32',
+  'tk_pyramid_reduce',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -56,6 +57,8 @@ export interface KernelExports {
   tk_tile_filter(ctx: number, params: number): number;
   /** The CRC-32 of length bytes at offset (0 on a bad argument; read lastError). */
   tk_crc32(ctx: number, offset: number, length: number): number;
+  /** Makes one tile from the four below it by the PyramidParams at params and writes its PyramidResult. Returns a status; adds the cells of the new tile to counter pyramidCells. */
+  tk_pyramid_reduce(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

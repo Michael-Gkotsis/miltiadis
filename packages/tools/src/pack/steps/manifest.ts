@@ -17,20 +17,22 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import {
   err,
+  frameHashOf,
   ok,
   parsePackManifest,
   type DataError,
+  type PackLayer,
   type PackManifest,
-  type PackManifestAsV1,
   type Result,
 } from '@miltiadis/domain';
-import type { PackBuildConfig } from '../config.ts';
+import { gridRasters, type PackBuildConfig } from '../config.ts';
 import { datacard } from '../datacard.ts';
 import { packContentHash } from '../content-hash.ts';
 import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
 import type { ElevationArchive } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
+import type { BuiltGrid } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
 import { IMAGERY_TILE_PX } from './imagery.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
@@ -42,7 +44,11 @@ export interface Archives {
   readonly contours: VectorArchive | null;
   readonly elevation: ElevationArchive;
   readonly imagery: ImageryArchive | null;
+  readonly grid: BuiltGrid | null;
 }
+
+/** `gridFrameOf` takes its cell from the ladder, which the type of a frame does not say. */
+type GridFrameOfManifest = NonNullable<PackManifest['analysisGrid']>['frame'];
 
 /** What one step took, for `build-report.json`. */
 export interface StepTime {
@@ -50,16 +56,20 @@ export interface StepTime {
   readonly ms: number;
 }
 
-/** A layer as the builder writes it. */
-type BuiltLayer = PackManifestAsV1['layers'][number];
-
 /** What the archive itself does not say about a layer. */
 type Known = Pick<
-  BuiltLayer,
-  'key' | 'encoding' | 'tileSizePx' | 'sourceCellMm' | 'demStepInv' | 'noDataFilled'
+  PackLayer,
+  | 'key'
+  | 'encoding'
+  | 'tileSizePx'
+  | 'sourceCellMm'
+  | 'demStepInv'
+  | 'noDataFilled'
+  | 'verticalErrorMm'
+  | 'acquiredOn'
 >;
 
-async function layerOf(path: string, known: Known): Promise<BuiltLayer> {
+async function layerOf(path: string, known: Known): Promise<PackLayer> {
   const facts = await readArchive(path, known.key);
   return {
     ...known,
@@ -75,13 +85,23 @@ async function layerOf(path: string, known: Known): Promise<BuiltLayer> {
   };
 }
 
+/** The oldest of `dates`, or null when one is not known. */
+const oldest = (dates: readonly (string | null)[]): string | null =>
+  dates.includes(null) ? null : ([...dates].sort()[0] ?? null);
+
 /** The layers of the manifest, in the order basemap, contours, elevation, imagery. */
 async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
   archives: Archives,
-): Promise<BuiltLayer[]> {
-  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<BuiltLayer> =>
+): Promise<PackLayer[]> {
+  // Contours and display elevation are made of the same heights as the grid.
+  const heights = {
+    verticalErrorMm: config.grid?.verticalErrorMm ?? null,
+    acquiredOn: oldest(config.elevation.map((input) => input.acquiredOn)),
+  };
+  const unknown = { verticalErrorMm: null, acquiredOn: null };
+  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<PackLayer> =>
     layerOf(archive.path, {
       key,
       encoding: 'mvt',
@@ -89,6 +109,7 @@ async function layersOf(
       sourceCellMm: null,
       demStepInv: null,
       noDataFilled: false,
+      ...(key === 'contours' ? heights : unknown),
     });
   const layers = [await vector('basemap', archives.basemap)];
   if (archives.contours !== null) layers.push(await vector('contours', archives.contours));
@@ -100,6 +121,7 @@ async function layersOf(
       sourceCellMm: validated.finestCellMm,
       demStepInv: config.demStepInv,
       noDataFilled: archives.elevation.noDataFilled,
+      ...heights,
     }),
   );
   if (archives.imagery !== null && config.imagery !== null) {
@@ -111,6 +133,7 @@ async function layersOf(
         sourceCellMm: validated.imageryCellMm,
         demStepInv: null,
         noDataFilled: false,
+        ...unknown,
       }),
     );
   }
@@ -118,7 +141,7 @@ async function layersOf(
 }
 
 /** The sources of the manifest, in the order of the hashes of `validate`. */
-function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifestAsV1['sources'] {
+function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifest['sources'] {
   const inputs = [
     ...config.elevation.map((input, i) => ({
       ...input,
@@ -129,7 +152,16 @@ function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifestA
     ...(config.imagery === null
       ? []
       : [{ ...config.imagery, id: 'imagery', role: 'imagery' as const, acquiredOn: null }]),
+    ...gridRasters(config).map(({ key, input }) => ({
+      ...input,
+      id: key,
+      // Classes of land cover are read from pictures, the other two are heights.
+      role: key === 'landcover' ? ('imagery' as const) : ('elevation' as const),
+      acquiredOn: null,
+    })),
   ];
+  const { verticalErrorMm = null, verticalErrorBasis = null } = config.grid ?? {};
+  const isHeight = (i: number): boolean => i < config.elevation.length;
   return inputs.map(({ id, title, role, licence, attribution, acquiredOn }, i) => ({
     id,
     title,
@@ -138,7 +170,32 @@ function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifestA
     attribution,
     acquiredOn,
     fileSha256: validated.fileSha256[i] ?? '',
+    verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
+    verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
+    nativeCellMm: validated.cellsMm[i] ?? null,
   }));
+}
+
+/** The analysis grid as the manifest holds it. */
+function analysisGridOf(
+  config: PackBuildConfig,
+  sources: PackManifest['sources'],
+  built: BuiltGrid | null,
+): PackManifest['analysisGrid'] {
+  if (built === null) return null;
+  return {
+    frame: { ...built.frame, frameHash: frameHashOf(built.frame) } as GridFrameOfManifest,
+    layers: built.layers.map(({ path, sourceIxs, ...layer }) => ({
+      ...layer,
+      format: 'gridstore',
+      file: basename(path) as `${typeof layer.key}.tgs`,
+      sourceIxs: [...sourceIxs],
+      verticalErrorMm: layer.key === 'elevation' ? (config.grid?.verticalErrorMm ?? null) : null,
+      acquiredOn: oldest(sourceIxs.map((ix) => sources[ix]?.acquiredOn ?? null)),
+    })),
+    surfaceClasses: config.grid?.classes ?? [],
+    quantisation: 'floor(m*100+0.5)',
+  };
 }
 
 /**
@@ -157,14 +214,15 @@ export async function writeManifest(
 ): Promise<Result<PackManifest, DataError>> {
   const layers = await layersOf(config, validated, archives);
   const sources = sourcesOf(config, validated);
-  const manifest: PackManifestAsV1 = {
+  const analysisGrid = analysisGridOf(config, sources, archives.grid);
+  const manifest: PackManifest = {
     kind: 'terrain-pack',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: config.id,
     name: config.name,
     description: config.description,
     fictional: config.fictional,
-    contentHash: packContentHash(framing.frame, layers),
+    contentHash: packContentHash(framing.frame, layers, analysisGrid),
     inputsHash: validated.inputsHash,
     builtOn: config.builtOn,
     builder: { version: BUILDER_VERSION, ...validated.versions },
@@ -178,6 +236,7 @@ export async function writeManifest(
     licence: config.licence,
     attribution: [...new Set(sources.map((source) => source.attribution))].join('; '),
     layers,
+    analysisGrid,
   };
   const text = stableJson(manifest);
   // The same door as the application's, so a pack that is built can be opened.

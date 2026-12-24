@@ -90,6 +90,13 @@
       "limit": { "param": "length", "max": 4194304 }
     },
     {
+      "name": "tk_pyramid_reduce",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Makes one tile from the four below it by the PyramidParams at params and writes its PyramidResult. Returns a status; adds the cells of the new tile to counter pyramidCells."
+    },
+    {
       "name": "__stack_pointer",
       "kind": "global",
       "type": "i32",

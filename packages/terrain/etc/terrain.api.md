@@ -7,6 +7,7 @@ Every name that `@miltiadis/terrain` exports, with its declaration (STD-CMT-18).
 ## `@miltiadis/terrain`
 
 ```ts
+export declare const ABOVE_GROUND_MAX = 254;
 export interface CellFacts {
     readonly minQ: number;
     readonly maxQ: number;
@@ -69,6 +70,8 @@ export interface GridWriter {
         readonly fileBytes: number;
     };
 }
+export declare const HEIGHT_MAX_CM = 900000;
+export declare const HEIGHT_MIN_CM = -100000;
 export interface HashedTile {
     readonly key: number;
     readonly flags: number;
@@ -82,6 +85,8 @@ export declare const LAYER_KINDS: readonly {
     readonly valueUnitUm: number;
     readonly noData: number;
 }[];
+export declare const NO_ABOVE_GROUND = 255;
+export declare const NO_HEIGHT_CM = -2147483648;
 export declare const PAYLOAD_EXCESS_BYTES = 1024;
 export declare const PLANE: {
     readonly value: 0;
@@ -97,8 +102,11 @@ export declare const TILE_FLAG: {
     readonly mixedSources: 4;
     readonly filledFromBase: 8;
 };
+export declare const aboveGroundOf: (metres: number) => number;
 export declare function cellFacts(cells: TileCells, noData: number): CellFacts;
 export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): GridWriter;
+export declare const heightCmOf: (metres: number) => number;
+export declare function heightTile(heights: Int32Array): ChildTile;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
 export declare const tileBytesOf: (cellBytes: number) => number;
@@ -118,6 +126,11 @@ export declare const COMPRESSOR: {
     readonly stored: 0;
     readonly deflate: 1;
 };
+export interface ChildTile {
+    readonly cells: TileCells;
+    readonly base: number;
+    readonly shift: number;
+}
 export interface HeapLease {
     readonly offset: number;
     readonly bytes: number;
@@ -141,6 +154,7 @@ export interface KernelExports {
     tk_tile_decode(ctx: number, params: number): number;
     tk_tile_filter(ctx: number, params: number): number;
     tk_crc32(ctx: number, offset: number, length: number): number;
+    tk_pyramid_reduce(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -183,6 +197,17 @@ export declare const PREDICTOR: {
     readonly gradient: 1;
     readonly gradientSplit: 2;
 };
+export declare const PYRAMID_RULE: {
+    readonly mean: 0;
+    readonly max: 1;
+};
+export interface ReducedTile {
+    readonly base: number;
+    readonly shift: number;
+    readonly minQ: number;
+    readonly maxQ: number;
+    readonly valid: number;
+}
 export interface ResponseLike {
     arrayBuffer(): Promise<ArrayBuffer>;
 }
@@ -240,6 +265,7 @@ export declare function filterTileTs(cells: TileCells, predictor: number, cols: 
 export declare const headerWord: (memory: WasmMemory, field: number) => number;
 export declare function instantiateKernels(module: WasmModule, memory: WasmMemory): Result<KernelInstance, KernelAttachError>;
 export declare function memoryClassFor(facts: MemoryFacts): MemoryClass;
+export declare function reduceTilesTs(children: readonly (ChildTile | null)[], cols: number, rule: number, out: TileCells): ReducedTile;
 export declare function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResult;
 export declare const scratchOffset: (index: number) => number;
 export declare function stressStack(k: KernelInstance, job: StackStressJob): StackStressResult;
@@ -252,4 +278,20 @@ export declare const u8At: (memory: WasmMemory, offset: number, count: number) =
 
 ```ts
 export declare function builtKernels(): Promise<WasmModule>;
+```
+
+## `@miltiadis/terrain/testing/analytic`
+
+```ts
+export declare const ANALYTIC_PACK_CELLS = 2048;
+export interface AnalyticCell {
+    readonly groundCm: number | null;
+    readonly objectCm: number;
+    readonly canopyCm: number;
+    readonly landcover: number;
+}
+export declare const GROUND_CM = 10000;
+export type GroundCm = (col: number, row: number) => number | null;
+export declare const analyticGround: Readonly<Record<'plane' | 'tilted' | 'steep' | 'cone' | 'ridge' | 'wall' | 'hole' | 'sea', GroundCm>>;
+export declare function analyticPackCell(col: number, row: number): AnalyticCell;
 ```

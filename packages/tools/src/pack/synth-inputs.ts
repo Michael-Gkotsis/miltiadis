@@ -408,6 +408,16 @@ function buildConfig(): PackBuildConfig {
     imagery: null,
     contours: { intervalM: 5, indexEvery: 5, fromCellM: 10 },
     demStepInv: 64,
+    // A frame of 0.5 m for the patches that tests import; the surface itself lies at level 2.
+    grid: {
+      verticalErrorMm: 100,
+      verticalErrorBasis: 'declared-by-user',
+      frameCellMm: 500,
+      dsm: null,
+      canopy: null,
+      landcover: null,
+      classes: [],
+    },
     licence: 'CC0-1.0',
   };
 }

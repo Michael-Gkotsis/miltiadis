@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0xbc7a86e7`; a module or a memory with another is refused at attach |
+| Hash | `0xbd3c1696`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -146,6 +146,42 @@ Parameters of the decoding and of the filtering of one tile.
 | 28 | u32 | `codec` | As in the file: predictor + 16 x compressor |
 | 32 | u32 | `checkCrc` | 1 to compare the decoded bytes with `crc` |
 | 36 | u32 | `crc` | Expected CRC-32 of the decoded bytes |
+
+### PyramidParams, 68 bytes
+
+Parameters of the making of one tile from the four below it.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `dst` | Offset of the new tile |
+| 4 | u32 | `result` | Offset of the `PyramidResult` to write |
+| 8 | u32 | `cols` | Cells of a row, even; every tile is square |
+| 12 | u32 | `cellBytes` | 2 or 1 |
+| 16 | u32 | `rule` | 0 mean, 1 highest; cells of one byte take only 1 |
+| 20 | u32 | `swSrc` | Offset of the south-west tile; 0 when no cell of it has a value |
+| 24 | i32 | `swBase` | Its base |
+| 28 | u32 | `swShift` | Its shift |
+| 32 | u32 | `seSrc` | Offset of the south-east tile; 0 when no cell of it has a value |
+| 36 | i32 | `seBase` | Its base |
+| 40 | u32 | `seShift` | Its shift |
+| 44 | u32 | `nwSrc` | Offset of the north-west tile; 0 when no cell of it has a value |
+| 48 | i32 | `nwBase` | Its base |
+| 52 | u32 | `nwShift` | Its shift |
+| 56 | u32 | `neSrc` | Offset of the north-east tile; 0 when no cell of it has a value |
+| 60 | i32 | `neBase` | Its base |
+| 64 | u32 | `neShift` | Its shift |
+
+### PyramidResult, 20 bytes
+
+What the index entry of a tile made by the pyramid kernel says.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `base` | Centimetres of the value 0 |
+| 4 | u32 | `shift` | Binary logarithm of the centimetres in one step |
+| 8 | u32 | `minQ` | Smallest value; the no-data code when no cell has one |
+| 12 | u32 | `maxQ` | Largest value; the no-data code when no cell has one |
+| 16 | u32 | `valid` | Cells that have a value |
 
 ## Numbers
 

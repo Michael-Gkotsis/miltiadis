@@ -49,6 +49,18 @@ test(
         'attribution',
         { ...good, vector: { ...vector, attribution: 'x'.repeat(290) }, elevation: long },
       ],
+      [
+        'land cover without its classes',
+        'grid.classes',
+        {
+          ...good,
+          grid: {
+            verticalErrorMm: 100,
+            verticalErrorBasis: 'rmse',
+            landcover: { ...elevation[0], verticalDatum: undefined, acquiredOn: undefined },
+          },
+        },
+      ],
     ];
     for (const [name, field, json] of refused) {
       const result = parse(json);

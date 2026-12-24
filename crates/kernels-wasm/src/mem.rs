@@ -16,7 +16,9 @@
 #![allow(unsafe_code)] // SAFETY: the one module allowed to make references from offsets (see above).
 
 use core::mem::offset_of;
-use tk_core::layout_gen::{REGION_CONTROL, TileCodecParams, WASM_PAGE_BYTES, WorkerContext};
+use tk_core::layout_gen::{
+    PyramidParams, PyramidResult, REGION_CONTROL, TileCodecParams, WASM_PAGE_BYTES, WorkerContext,
+};
 
 /// The lowest offset a host range may start at: the control header. Everything below is the linker's
 /// static data and default stack; the loader checks `__heap_base` against it.
@@ -177,6 +179,10 @@ pub unsafe fn words_u16_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [u1
 pub unsafe trait Params: Sized {}
 // SAFETY: the generated record has ten `u32` fields and `repr(C)`.
 unsafe impl Params for TileCodecParams {}
+// SAFETY: seventeen `u32` and `i32` fields and `repr(C)`.
+unsafe impl Params for PyramidParams {}
+// SAFETY: five `u32` and `i32` fields and `repr(C)`.
+unsafe impl Params for PyramidResult {}
 
 /// Copies the parameters at `offset`, so a later change of the memory cannot change a checked value.
 pub fn params<T: Params>(offset: u32) -> Result<T, Status> {
@@ -184,6 +190,18 @@ pub fn params<T: Params>(offset: u32) -> Result<T, Status> {
     let ptr = core::ptr::with_exposed_provenance::<T>(offset as usize);
     // SAFETY: the range is inside the memory and aligned (checked), and `T` accepts every bit pattern.
     Ok(unsafe { ptr.read_volatile() })
+}
+
+/// Writes a result record to `offset`.
+///
+/// # Safety
+/// The range belongs to the calling worker, and no reference to it is alive (THREAD rule).
+pub unsafe fn write_record<T: Params>(offset: u32, value: T) -> Result<(), Status> {
+    check(offset, size_of::<T>() as u64, 4)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<T>(offset as usize);
+    // SAFETY: the range is inside the memory and aligned (checked), and the caller owns it.
+    unsafe { ptr.write_volatile(value) };
+    Ok(())
 }
 
 /// Borrows the eight-word SHA-256 state at `offset`, writable.

@@ -11,6 +11,7 @@ Inputs and the answers that every implementation must give. One file is read by 
 |---|---|---|
 | `sha256.json` | `kat-sha256`, `1` | `packages/domain/src/hash/sha256.test.ts` and `crates/kernels-check/tests/sha256.rs` |
 | `tile-codec.json` | `kat-tile-codec`, `1` | `packages/terrain/src/kernels/ts/tile-codec.parity.test.ts` and `crates/kernels-check/tests/tile_codec.rs` |
+| `pyramid.json` | `kat-pyramid`, `1` | `packages/terrain/src/kernels/ts/pyramid.parity.test.ts` and `crates/kernels-check/tests/pyramid.rs` |
 
 ## Shape of `sha256.json`
 
@@ -19,6 +20,10 @@ Inputs and the answers that every implementation must give. One file is read by 
 ## Shape of `tile-codec.json`
 
 Written by `crates/kernels-check/gen/tile_codec.py` with Python's zlib, which neither implementation shares. Each of `cases` holds a payload (`payloadHex`), its `codec`, `cellBytes` and `cols`, and the size and CRC-32 of the tile (`tileBytes`, `tileCrc`). Each of `refused` is a damaged DEFLATE stream that must not be read.
+
+## Shape of `pyramid.json`
+
+Written by `crates/kernels-check/gen/pyramid.py` with exact fractions. Each of `cases` holds four tiles (`children`: south-west, south-east, north-west, north-east; null for one without a value), the `rule`, and the tile that must come out with its `base`, `shift`, `minQ`, `maxQ` and `valid` (`want`).
 
 ## Rules
 

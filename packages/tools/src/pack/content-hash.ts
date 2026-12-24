@@ -44,16 +44,27 @@ export class LayerHash {
 type HashedLayer = Pick<PackLayer, 'key' | 'contentHash' | 'minZoom' | 'maxZoom'>;
 
 /**
- * The content hash of a pack: its frame, and for each layer the content hash and zooms. Name, dates and
- * the magnetic block are outside it.
+ * The content hash of a pack: its frame, for each layer the content hash and zooms, and for each layer
+ * of the analysis grid its content hash and stated error, with the classes of the land cover. Name,
+ * dates and the magnetic block are outside it. A pack without an analysis grid keeps the hash that it
+ * had in version 1 of the manifest.
  */
 export function packContentHash(
   frame: PackManifest['frame'],
   layers: readonly HashedLayer[],
+  grid: PackManifest['analysisGrid'],
 ): string {
   const sorted = [...layers]
     .sort((a, b) => (a.key < b.key ? -1 : 1))
     .map(({ contentHash, key, maxZoom, minZoom }) => ({ contentHash, key, maxZoom, minZoom }));
-  const text = sortedJson({ frame, layers: sorted, schemaVersion: 1 });
+  const analysis = grid && {
+    classes: grid.surfaceClasses.map(({ code, key }) => ({ code, key })),
+    frameHash: grid.frame.frameHash,
+    layers: grid.layers
+      .map(({ contentHash, key, verticalErrorMm }) => ({ contentHash, key, verticalErrorMm }))
+      .sort((a, b) => (a.key < b.key ? -1 : 1)),
+  };
+  const hashed = { frame, layers: sorted, schemaVersion: 1 };
+  const text = sortedJson(analysis === null ? hashed : { ...hashed, analysisGrid: analysis });
   return createHash('sha256').update(text).digest('hex');
 }

@@ -15,13 +15,17 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  DataError,
   PACK_MANIFEST_MAX_BYTES,
   parsePackManifest,
+  type GridLayer,
   type PackLayer,
   type PackManifest,
 } from '@miltiadis/domain';
 import { packContentHash } from './content-hash.ts';
+import { gridLayerFacts } from './grid/read-layer.ts';
 import { readArchive, type ArchiveFacts } from './read-archive.ts';
+import { GRID_FOLDER } from './steps/grid.ts';
 
 /** A tile above this size is slow to draw (M1 plan 13.1, risk 3). */
 export const LARGE_TILE_BYTES = 500_000;
@@ -73,6 +77,42 @@ function differences(layer: PackLayer, facts: ArchiveFacts): string[] {
   return pairs.filter(([, listed, found]) => listed !== found).map(([field]) => field);
 }
 
+/** Reads one file of the analysis grid; returns its content hash, or null when it cannot be read. */
+async function verifyGridLayer(
+  folder: string,
+  frameHash: string,
+  layer: GridLayer,
+  problems: string[],
+): Promise<string | null> {
+  const name = `${GRID_FOLDER}/${layer.file}`;
+  const at = `grid ${layer.key}`;
+  const path = join(folder, GRID_FOLDER, layer.file);
+  if (!existsSync(path)) {
+    problems.push(`${at}: ${name} is not there`);
+    return null;
+  }
+  try {
+    const facts = await gridLayerFacts(path);
+    const pairs: [string, unknown, unknown][] = [
+      ['key', layer.key, facts.key],
+      ['bytes', layer.bytes, facts.bytes],
+      ['frameHash', frameHash, facts.frameHash],
+      ['nativeLevel', layer.nativeLevel, facts.nativeLevel],
+      ['planes', [...layer.planes].sort().join(), facts.planes.join()],
+      ['contentHash', layer.contentHash, facts.contentHash],
+    ];
+    for (const [field, listed, found] of pairs) {
+      if (listed !== found) problems.push(`${at}: ${field} is not what the manifest says`);
+    }
+    for (const fault of facts.faults) problems.push(`${at}: ${fault}`);
+    return facts.contentHash;
+  } catch (error) {
+    if (!(error instanceof DataError)) throw error;
+    problems.push(`${at}: ${name} cannot be read: ${error.code} ${error.field ?? ''}`.trim());
+    return null;
+  }
+}
+
 /** Reads the pack in `folder`, every tile of it. */
 export async function verifyPack(folder: string): Promise<Verification> {
   const manifest = readManifestOf(folder);
@@ -104,7 +144,14 @@ export async function verifyPack(folder: string): Promise<Verification> {
       warnings.push(`${layer.key}: a tile of ${String(facts.largestTileBytes)} bytes`);
     }
   }
-  if (packContentHash(manifest.frame, hashed) !== manifest.contentHash) {
+  const grid = manifest.analysisGrid;
+  const gridLayers: GridLayer[] = [];
+  for (const layer of grid?.layers ?? []) {
+    const found = await verifyGridLayer(folder, grid?.frame.frameHash ?? '', layer, problems);
+    if (found !== null) gridLayers.push({ ...layer, contentHash: found });
+  }
+  const readGrid = grid && { ...grid, layers: gridLayers };
+  if (packContentHash(manifest.frame, hashed, readGrid) !== manifest.contentHash) {
     problems.push('pack: contentHash is not that of its layers');
   }
   return { problems, warnings, manifest };

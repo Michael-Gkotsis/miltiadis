@@ -10,7 +10,7 @@
  * SECURITY: titles, licences and notices are text of the person who builds the pack. Line breaks, pipes
  * and angle brackets are taken out of them, so they cannot add headings, cells or markup.
  */
-import type { PackManifestAsV1 } from '@miltiadis/domain';
+import type { PackManifest } from '@miltiadis/domain';
 
 /** Text of the configuration as one plain line. */
 const plain = (value: string): string =>
@@ -26,8 +26,34 @@ const micro = (value: number): string => (value / 1e6).toFixed(3);
 const table = (head: readonly string[], rows: readonly (readonly string[])[]): string[] =>
   [head, head.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`);
 
+const inMetres = (mm: number): string => `${String(mm / 1000)} m`;
+
+/** What analysis can count on, or that it cannot. */
+function gridSection({ analysisGrid: grid, sources }: PackManifest): string[] {
+  const title = ['## Heights for analysis', ''];
+  if (grid === null) return [...title, 'None: this pack only shows a map.', ''];
+  const heights = grid.layers.find(({ key }) => key === 'elevation');
+  const basis = sources[heights?.sourceIxs[0] ?? 0]?.verticalErrorBasis ?? '-';
+  return [
+    ...title,
+    ...table(
+      ['Layer', 'Cell', 'Levels from', 'Bytes', 'Cells cut to 63.5 m'],
+      grid.layers.map((layer) => [
+        layer.key,
+        inMetres(grid.frame.cellMm << layer.nativeLevel),
+        String(layer.nativeLevel),
+        String(layer.bytes),
+        String(layer.saturatedCells),
+      ]),
+    ),
+    '',
+    `Stated vertical error: ${inMetres(heights?.verticalErrorMm ?? 0)} root mean square (${basis}).`,
+    '',
+  ];
+}
+
 /** The data card of `manifest`. */
-export function datacard(manifest: Omit<PackManifestAsV1, 'schemaVersion'>): string {
+export function datacard(manifest: PackManifest): string {
   const { frame, extentE7, magnetic, builder, layers, sources, grid } = manifest;
   const fictional = manifest.fictional
     ? ['**Fictional terrain.** Every height, road, building and name in this pack is made up.', '']
@@ -68,6 +94,7 @@ export function datacard(manifest: Omit<PackManifestAsV1, 'schemaVersion'>): str
       ]),
     ),
     '',
+    ...gridSection(manifest),
     '## Sources',
     '',
     ...table(

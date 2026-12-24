@@ -167,6 +167,7 @@ export default defineConfig({
     provide: {
       katSha256Text: vectorText('sha256.json'),
       katTileCodecText: vectorText('tile-codec.json'),
+      katPyramidText: vectorText('pyramid.json'),
       kernelsWasmHex: kernelsWasmHex(),
     },
     forceRerunTriggers: [

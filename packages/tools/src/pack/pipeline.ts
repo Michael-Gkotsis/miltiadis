@@ -17,6 +17,7 @@ import { contours } from './steps/contours.ts';
 import { demUtm, type UtmDem } from './steps/dem-utm.ts';
 import { elevation } from './steps/elevation.ts';
 import { frame, type PackFraming } from './steps/frame.ts';
+import { grid, type BuiltGrid } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
 import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
@@ -43,6 +44,25 @@ export interface PackBuild {
   readonly manifest: PackManifest;
   /** What `verify` found that does not stop a pack. */
   readonly warnings: readonly string[];
+}
+
+/** Runs the steps that the analysis grid needs, and no other; the pack gets no manifest. */
+export async function buildGrid(
+  config: PackBuildConfig,
+  { runner, workDir, outDir, onStep }: BuildContext,
+): Promise<Result<BuiltGrid | null, PackError>> {
+  onStep?.('validate');
+  const validated = await validate(config, runner);
+  if (!validated.ok) return validated;
+  const framing = frame(config);
+  if (!framing.ok) return framing;
+  const [work, out] = [resolve(workDir), resolve(outDir)];
+  for (const folder of [work, out]) mkdirSync(folder, { recursive: true });
+  onStep?.('dem-utm');
+  const dem = await demUtm(config, validated.value, framing.value.frame, runner, work);
+  if (!dem.ok) return dem;
+  onStep?.('grid');
+  return grid(config, validated.value, framing.value.frame, dem.value, runner, work, out);
 }
 
 /** Runs the steps of one build; the first failure ends it. */
@@ -77,6 +97,10 @@ export async function buildPack(
     demUtm(config, validated.value, framing.value.frame, runner, workDir),
   );
   if (!dem.ok) return dem;
+  const analysis = await step('grid', () =>
+    grid(config, validated.value, framing.value.frame, dem.value, runner, workDir, outDir),
+  );
+  if (!analysis.ok) return analysis;
   const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
   if (!lines.ok) return lines;
   const map = await step('basemap', () =>
@@ -99,6 +123,7 @@ export async function buildPack(
     contours: lines.value,
     elevation: heights.value,
     imagery: pictures.value,
+    grid: analysis.value,
   };
   const manifest = await step('manifest', () =>
     writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),

@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "fixtures": [
     {
+      "path": "crates/kernels-check/vectors/pyramid.json",
+      "bytes": 16534,
+      "sha256": "d91afdac8395ab1a67aed61ad6a38c64824b4bc06817f6a6dc84ac7eaea9d5e2",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "crates/kernels-check/vectors/sha256.json",
       "bytes": 2051,
       "sha256": "ca952eeba20c87c1584344a60b6861323e8026c7c8b64613091e8a660167f4d1",
@@ -45,8 +53,8 @@
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/datacard.md",
-      "bytes": 1812,
-      "sha256": "22b5f6fe1d8fce84e66381056d9e7dde19114408931f3a9349ced7d84fac2484",
+      "bytes": 2035,
+      "sha256": "896ddc61cc869c16df3519521ce410c9a4fc5272ff85ac7f12563ac497d97d7d",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -55,6 +63,14 @@
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/elevation.pmtiles",
       "bytes": 608439,
       "sha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/grid/elevation.tgs",
+      "bytes": 795828,
+      "sha256": "c7ee101894e7a3c271144df5964678eca85133ece6c1f2deba9c86a53f0256be",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -77,8 +93,8 @@
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/manifest.json",
-      "bytes": 3626,
-      "sha256": "cab36f4cca3eb1f7c0c329d15ff1c4fa547c2a7d69a9112ab5b0bb1933abebde",
+      "bytes": 4819,
+      "sha256": "3e1742009f9827c6bb9fee58af05fdb7ae8c00d6031468d0e070b3927b99686a",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

@@ -47,3 +47,5 @@ export { createMemoryLedger } from '../memory/ledger.ts';
 export type { TileCells } from './ts/predictor.ts';
 export { crc32Ts } from './ts/crc32.ts';
 export { COMPRESSOR, decodeTileTs, filterTileTs, PREDICTOR } from './ts/tile-codec.ts';
+export type { ChildTile, ReducedTile } from './ts/pyramid.ts';
+export { PYRAMID_RULE, reduceTilesTs } from './ts/pyramid.ts';

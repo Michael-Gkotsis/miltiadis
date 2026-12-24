@@ -131,6 +131,9 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
         title: `Copernicus DEM GLO-30, tile ${tile.slice(22, 25)} ${tile.slice(29, 33)}, surface model of TanDEM-X data 2011-2014`,
       })),
       vector: { ...sample.vector, title, path: join(data, id, 'features.gpkg') },
+      // What the source promises for the whole earth: 4 m at 90 % (LE90), over 1.6449 for the RMSE. The
+      // sample's own two tiles state less.
+      grid: { verticalErrorMm: 2432, verticalErrorBasis: 'le90-converted' },
     },
     null,
     2,

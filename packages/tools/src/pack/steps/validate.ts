@@ -18,7 +18,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { DataError, err, ok, type Result, type UserError } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { sortedJson } from '../../pmtiles/writer.ts';
-import type { PackBuildConfig } from '../config.ts';
+import { gridRasters, type PackBuildConfig } from '../config.ts';
 import {
   MIN_GDAL,
   MIN_GDAL_IMAGERY,
@@ -31,7 +31,7 @@ import {
  * The version of the builder, which the manifest records. It changes when the same inputs would give
  * another pack.
  */
-export const BUILDER_VERSION = '1';
+export const BUILDER_VERSION = '2';
 
 /** A step fails because GDAL failed or because an input is wrong. */
 export type PackError = UserError | DataError;
@@ -45,7 +45,12 @@ export interface Validated {
   readonly imageryCellMm: number | null;
   /** Whether every layer of the vector input is WGS 84 longitude and latitude. */
   readonly isVectorLonLat: boolean;
-  /** SHA-256 of the first file of each input: elevation in order, then vector, then imagery. */
+  /** The cell of each input in the order of `fileSha256`, in millimetres; null for the vector input. */
+  readonly cellsMm: readonly (number | null)[];
+  /**
+   * SHA-256 of the first file of each input: elevation in order, then vector, then imagery, then the
+   * rasters of the analysis grid. The sources of the manifest have the same order.
+   */
   readonly fileSha256: readonly string[];
   readonly inputsHash: string;
 }
@@ -203,12 +208,23 @@ export async function validate(
     imageryCellMm = Math.max(1, Math.round(raster.value.cellM * 1000));
   }
 
+  const extra = gridRasters(config).map(({ input }) => input);
+  const extraCells: number[] = [];
+  for (const { path } of extra) {
+    const raster = await checkRaster(runner, path);
+    if (!raster.ok) return raster;
+    if (raster.value.bands !== 1) return invalid(path, 'a raster of the grid has one band');
+    files.push(raster.value.files);
+    extraCells.push(raster.value.cellM);
+  }
+
   const hashes: string[][] = [];
   for (const group of files) {
     const [first = '', ...rest] = group;
     hashes.push([await hashFile(first), ...(await Promise.all(rest.sort().map(hashFile)))]);
   }
-  const inputs = [...config.elevation, config.vector, ...(config.imagery ? [config.imagery] : [])];
+  const pictures = config.imagery ? [config.imagery] : [];
+  const inputs = [...config.elevation, config.vector, ...pictures, ...extra];
   const byPath = new Map(inputs.map((input, index) => [input.path, hashes[index]]));
   const inputsHash = createHash('sha256')
     .update(
@@ -224,9 +240,16 @@ export async function validate(
     )
     .digest('hex');
 
+  const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
   return ok({
     versions: versions.value,
-    finestCellMm: Math.max(1, Math.round(Math.min(...cells) * 1000)),
+    finestCellMm: inMm(Math.min(...cells)),
+    cellsMm: [
+      ...cells.map(inMm),
+      null,
+      ...(imageryCellMm === null ? [] : [imageryCellMm]),
+      ...extraCells.map(inMm),
+    ],
     imageryCellMm,
     isVectorLonLat: systems.every(
       (wkt) => wkt?.startsWith('GEOGCRS[') === true && /ID\["EPSG",4326\]\]\s*$/.test(wkt),

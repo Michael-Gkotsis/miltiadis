@@ -70,5 +70,9 @@
     "fromCellM": 30
   },
   "demStepInv": 64,
+  "grid": {
+    "verticalErrorMm": 1156,
+    "verticalErrorBasis": "le90-converted"
+  },
   "licence": "Elevation: Copernicus DEM GLO-30 licence. Map features: ODbL-1.0 (OpenStreetMap). See the data card."
 }

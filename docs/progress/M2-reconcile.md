@@ -19,6 +19,11 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Kernel status codes 0 to 3 | A tile needs "wrong parameters" and "damaged payload" | `badParams` 4 and `corrupt` 5 (T04) |
 | `tileCount` is that of the frame | A patch is partial | From 1 to the count of the frame times the planes (T04) |
 | A frame of up to 65,536 cells on a side | The page table has 16,384 tiles for all levels together: 50 km at 1 m or 100 km at 2 m fits | T05 and T06 refuse a larger grid with a message that names the cell size that fits |
+| `tk_pyramid_reduce(childrenPtr, …)` makes value and max together | The two planes of one level come from different children, and most callers need one | `PyramidParams` and `PyramidResult` of their own; one plane a call (T05) |
+| Section 13.3: `acquiredOn` in the `grid` block | Each elevation source of the configuration has it since M1 | Taken from there; the manifest's layer shows the oldest (T05) |
+| `fixtures:terrain --analytic \| --synth-20k` | Fixtures of packs are made by `pack synth-inputs` | `pack synth-inputs --analytic` and `pack synth-grid --seed 1 --cells 20480` (T05) |
+| A pack from 32 m data has a 1 m frame | A pack of one tile has no level for it | The finest cell of 1 m or more whose levels reach the data (T05) |
+| The committed hash of `T-synth-20k` in CI | No hosted CI | The hash is in the evidence of T05; the pack is made where it is needed |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

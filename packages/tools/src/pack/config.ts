@@ -14,7 +14,15 @@
  * The SQL of a layer is run by GDAL as written. It is the text of the person who builds the pack.
  */
 import { resolve } from 'node:path';
-import { DataError, err, ok, PackManifestV1, type Result } from '@miltiadis/domain';
+import {
+  DataError,
+  err,
+  GRID_CELL_LADDER_MM,
+  ok,
+  PackManifestV1,
+  PackManifestV2,
+  type Result,
+} from '@miltiadis/domain';
 import * as z from 'zod/mini';
 
 /** The layer of the frame outline, which the builder writes itself (M1 plan 3.4). */
@@ -42,6 +50,30 @@ const source = {
 const number = (least: number, most: number) => z.number().check(z.gte(least), z.lte(most));
 
 const positiveInt = z.number().check(z.int(), z.positive());
+
+const raster = z.nullable(z.strictObject(source));
+
+/** The classes of a land cover raster, as the manifest lists them. */
+const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape;
+
+/** The heights that analysis reads (M2 plan 3.1, 13.3). */
+const Grid = z.strictObject({
+  verticalErrorMm: positiveInt.check(
+    z.describe(
+      'Vertical error of the elevation as a root-mean-square error; the largest of several.',
+    ),
+  ),
+  verticalErrorBasis: z.enum(['rmse', 'le90-converted', 'declared-by-user']),
+  frameCellMm: z
+    ._default(z.union([z.literal('auto'), z.literal(GRID_CELL_LADDER_MM)]), 'auto')
+    .check(z.describe('Cell of level 0; auto takes 1 m, or the finest that fits.')),
+  dsm: z
+    ._default(raster, null)
+    .check(z.describe('Heights of the surface, trees and buildings included, in metres.')),
+  canopy: z._default(raster, null).check(z.describe('Heights of trees above ground, in metres.')),
+  landcover: z._default(raster, null).check(z.describe('Whole codes from 0 to 254.')),
+  classes: z._default(surfaceClasses, []).check(z.describe('The meaning of each code.')),
+});
 
 /** The configuration of one build, version 1. */
 export const PackBuildConfig = z.strictObject({
@@ -93,11 +125,24 @@ export const PackBuildConfig = z.strictObject({
       .check(z.positive(), z.describe('Cell of the smoothed raster the contours are cut from, m.')),
   }),
   demStepInv: z._default(positiveInt, 64),
+  grid: z
+    ._default(z.nullable(Grid), null)
+    .check(z.describe('The analysis grid; null makes a pack that only shows a map.')),
   licence: PackManifestV1.shape.licence,
 });
 
 /** A parsed build configuration; its paths are absolute. */
 export type PackBuildConfig = z.infer<typeof PackBuildConfig>;
+
+/** The configuration of an analysis grid. */
+export type GridConfig = z.infer<typeof Grid>;
+
+/** The rasters of the grid beside the elevation, in the order of the manifest's sources. */
+export const gridRasters = (config: PackBuildConfig) =>
+  (['dsm', 'canopy', 'landcover'] as const).flatMap((key) => {
+    const input = config.grid?.[key] ?? null;
+    return input === null ? [] : [{ key, input }];
+  });
 
 /** At most this many layers from the source: the manifest names 16, one of them the boundary. */
 const MAX_SOURCE_LAYERS = 15;
@@ -134,7 +179,14 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
   if (step > 256 || !Number.isInteger(Math.log2(step))) {
     return invalid('demStepInv', 'a power of two from 1 to 256');
   }
-  const paths = [...elevation, vector, ...(imagery === null ? [] : [imagery])];
+  if (config.grid !== null) {
+    const { classes, landcover } = config.grid;
+    if ((landcover === null) !== (classes.length === 0)) {
+      return invalid('grid.classes', 'land cover needs its classes, and classes need land cover');
+    }
+  }
+  const extra = gridRasters(config).map(({ input }) => input);
+  const paths = [...elevation, vector, ...(imagery === null ? [] : [imagery]), ...extra];
   const notices = new Set(paths.map((input) => input.attribution));
   if ([...notices].join('; ').length > 400) {
     return invalid(
@@ -176,10 +228,19 @@ export function parsePackBuildConfig(
     ...input,
     path: resolve(folder, input.path),
   });
+  const absoluteOrNull = <T extends { readonly path: string }>(input: T | null): T | null =>
+    input === null ? null : absolute(input);
+  const { grid } = config;
   return ok({
     ...config,
     elevation: config.elevation.map(absolute),
     vector: absolute(config.vector),
-    imagery: config.imagery === null ? null : absolute(config.imagery),
+    imagery: absoluteOrNull(config.imagery),
+    grid: grid && {
+      ...grid,
+      dsm: absoluteOrNull(grid.dsm),
+      canopy: absoluteOrNull(grid.canopy),
+      landcover: absoluteOrNull(grid.landcover),
+    },
   });
 }

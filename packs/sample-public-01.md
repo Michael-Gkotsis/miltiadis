@@ -11,15 +11,16 @@ The pack and its inputs are not committed. The repository holds this card, the b
 | Extent | 38.485 to 38.575 north, 23.943 to 24.057 east (WGS 84) |
 | Frame | UTM zone 34N, 756224 E 4263424 N, 10752 by 10752 m |
 | Vertical datum | EGM2008 (EPSG:3855) |
-| Built | 23 December 2026, pack builder 1, GDAL 3.13.4, PROJ 9.9.1 (`ci/gdal.lock`) |
-| Content hash | `a32700d57c3a2e31b068ac7fe374e225822d27c8cb2bc685944805738ddaea32` |
-| Inputs hash | `f768748aa4acc5a9f3a226e842ec4a515fd1882a36d2fa302ea3511e49473152` |
+| Built | 23 December 2026, pack builder 2, GDAL 3.13.4, PROJ 9.9.1 (`ci/gdal.lock`) |
+| Content hash | `ae54f156442fcd90fb1fc86a465a596692e58b98afcf9709e3c08289b0d601e3` |
+| Inputs hash | `e34619e6d972e3762b01993db71c1920b7a59988787677901460cd599d96d914` |
 
 | Layer | Zooms | Tiles | Bytes | Holds |
 |---|---|---|---|---|
 | basemap | 8 to 15 | 243 | 922776 | 2449 road parts, 249 buildings, 38 land cover areas, 108 streams and 2 river lines, 7 ponds and lakes, 17 settlements, 22 peaks |
 | contours | 11 to 15 | 216 | 449618 | 20 m contours, 40 to 1120 m; index every 100 m |
 | elevation | 8 to 11 | 6 | 341906 | display elevation, 35 to 1121 m in the frame |
+| grid | native level 4 (16 m) of 6 | 6 | 698971 | heights for analysis, 35.25 to 1121.40 m, stated error 1.16 m (root mean square, from LE90 1.9 m) |
 
 The area has no coast. Its settlements are villages and hamlets, among them Manikia, Makrychori, Tharounia, Panagia, Trachili and Vrysi.
 

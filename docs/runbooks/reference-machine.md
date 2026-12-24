@@ -37,7 +37,7 @@ mkdir -p ~/miltiadis-packs
 unzip -o ~/Downloads/sample-public-01.tpack.zip -d ~/miltiadis-packs
 grep -m 1 contentHash ~/miltiadis-packs/sample-public-01.tpack/manifest.json
 ```
-The last line begins `a32700d5`. Without the zip, build the pack as [its data card](../../packs/sample-public-01.md) says.
+The last line begins `a32700d5` for the zip, and `ae54f156` for a pack built since M2, which also holds the heights for analysis. Without the zip, build the pack as [its data card](../../packs/sample-public-01.md) says.
 
 ## 3. Prepare the laptop
 1. Plug in the mains adapter and leave it plugged in until step 8 is done.

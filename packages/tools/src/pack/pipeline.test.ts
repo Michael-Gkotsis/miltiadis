@@ -172,7 +172,7 @@ test(
       ...zooms,
     ]);
     const { manifest } = first.built;
-    expect(manifest.builder).toEqual({ version: '1', gdal: '3.13.4', proj: '9.9.1' });
+    expect(manifest.builder).toEqual({ version: '2', gdal: '3.13.4', proj: '9.9.1' });
     expect(manifest.layers.map((made) => [made.key, made.maxZoom, made.sourceCellMm])).toEqual([
       ['basemap', 8, null],
       ['contours', 8, null],
