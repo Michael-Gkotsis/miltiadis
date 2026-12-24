@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { archiveProblems, type ArchiveEntry } from './archive.ts';
 import { withNsisChecksum } from './cross-windows.ts';
+import { debVersion } from './deb.ts';
 import { fuseTable } from './fuses.ts';
 
 test(
@@ -76,3 +77,14 @@ test(
     expect(out.subarray(0, -4)).toEqual(program.subarray(0, -4));
   },
 );
+
+test('a Debian version sorts after that of an earlier commit', { tags: ['format'] }, () => {
+  const of = (appVersion: string, commitSeconds: number): string =>
+    debVersion({ appVersion, commit: '9afb164a6d661c', commitSeconds });
+  // 1,000,000,000 s after 1970 is 01:46:40 UTC on 9 September 2001.
+  expect(of('0.1.0', 1_000_000_000)).toBe('0.1.0+200109090146.9afb164');
+  // Debian compares the runs of digits as numbers, so a time of fixed length sorts by time.
+  expect(of('0.1.0', 1_000_000_060) > of('0.1.0', 1_000_000_000)).toBe(true);
+  // The application's version counts first.
+  expect(of('0.1.1', 0) > of('0.1.0', 1_000_000_000)).toBe(true);
+});

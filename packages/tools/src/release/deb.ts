@@ -168,10 +168,15 @@ export function writeDeb(request: DebRequest): void {
     // xz, not Ubuntu's default zstd, which the dpkg of older Debian systems cannot read.
     const built = spawnSync(
       'dpkg-deb',
-      ['--root-owner-group', '-Zxz', '--threads-max=4', '--build', tree, request.file],
+      ['--root-owner-group', '-Zxz', '--build', tree, request.file],
       {
         encoding: 'utf8',
-        env: { ...process.env, SOURCE_DATE_EPOCH: String(request.commitSeconds) },
+        env: {
+          ...process.env,
+          SOURCE_DATE_EPOCH: String(request.commitSeconds),
+          // As a variable: the dpkg of Ubuntu 22.04 does not know the option, and passes this over.
+          DPKG_DEB_THREADS_MAX: '4',
+        },
         timeout: 600_000,
       },
     );
