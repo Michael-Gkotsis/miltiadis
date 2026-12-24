@@ -484,8 +484,15 @@
         "M01-T25"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "pnpm check in its groups on 436dae7: static ok (21 steps), unit ok (185 tests)",
+        "Every value of docs/demos/M1-demo.md was computed with PROJ and GeographicLib and read back in the packaged application by mouse and emulated touch"
+      ],
+      "notes": [
+        "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
+        "ADR-0045 to ADR-0052 accepted as the plan decided them; ADR-0053 (coordinate systems) and ADR-0054 (GDAL) are proposed and wait for the owner"
+      ]
     },
     {
       "id": "M01-T28",
