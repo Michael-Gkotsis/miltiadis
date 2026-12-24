@@ -104,6 +104,20 @@
       "doc": "Makes one tile of a finer level from the four coarser tiles under it by the UpsampleParams at params and writes its PyramidResult. Returns a status; adds 1 to counter virtualTiles."
     },
     {
+      "name": "tk_los_batch",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Answers for each LosPair of the LosParams at params what its ends see of each other, as two LosOut. Returns a status. Adds to counters losRays, losSteps, losEarlyExits, unknownRays and cursorTileSwitches."
+    },
+    {
+      "name": "tk_los_profile",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Writes for each step of the one LosPair of the LosParams at params the height of what blocks and that of the line. Returns a status. Adds to counters losRays, losSteps and cursorTileSwitches."
+    },
+    {
       "name": "__stack_pointer",
       "kind": "global",
       "type": "i32",

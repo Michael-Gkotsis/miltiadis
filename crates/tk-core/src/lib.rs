@@ -2,7 +2,8 @@
 //! native tests.
 //!
 //! Owns: the terrain kernel algorithms: the checksum of the start-up self-test (M0 plan 4.2) and the
-//! decoding of the tiles of a grid file (`inflate`, `predictor`, `crc32`; M2 plan 4.12).
+//! decoding of the tiles of a grid file (`inflate`, `predictor`, `crc32`; M2 plan 4.12), and sight lines
+//! (`los`, on the tiles of `tile_cursor`).
 //! Does not own: memory offsets, exports or `unsafe` (`kernels-wasm`); the TypeScript reference
 //! (`terrain/src/kernels/self-test.ts`, from T12).
 //! Runs in: the kernel module (wasm32-unknown-unknown) and native tests. `#![no_std]`, no allocator,
@@ -16,8 +17,10 @@
 pub mod crc32;
 pub mod inflate;
 pub mod layout_gen;
+pub mod los;
 pub mod predictor;
 pub mod pyramid;
+pub mod tile_cursor;
 pub mod trig_gen;
 pub mod upsample;
 

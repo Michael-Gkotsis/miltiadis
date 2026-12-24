@@ -1551,9 +1551,45 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 3827983958;
+export declare const LAYOUT_HASH = 4155485814;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
+export declare const LOS_OUT: {
+    readonly BYTES: 16;
+    readonly minClearMm: 0;
+    readonly requiredMm: 4;
+    readonly critStep: 8;
+    readonly firstBlockStep: 10;
+    readonly flags: 12;
+    readonly rank: 13;
+    readonly steps: 14;
+};
+export declare const LOS_PAIR: {
+    readonly BYTES: 32;
+    readonly ax: 0;
+    readonly ay: 4;
+    readonly bx: 8;
+    readonly by: 12;
+    readonly eyeAMm: 16;
+    readonly tgtBMm: 20;
+    readonly eyeBMm: 24;
+    readonly tgtAMm: 28;
+};
+export declare const LOS_PARAMS: {
+    readonly BYTES: 48;
+    readonly pairs: 0;
+    readonly count: 4;
+    readonly out: 8;
+    readonly outBytes: 12;
+    readonly margins: 16;
+    readonly cols: 20;
+    readonly rows: 24;
+    readonly cellMm: 28;
+    readonly groundPage: 32;
+    readonly surfacePage: 36;
+    readonly canopyPage: 40;
+    readonly flags: 44;
+};
 export interface LayoutSpec {
     readonly name: string;
     readonly version: number;

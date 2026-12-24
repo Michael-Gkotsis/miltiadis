@@ -1,6 +1,6 @@
 /**
  * Sub-path `@miltiadis/terrain/testing`: test support for the kernel tests of `terrain` and `sim`:
- * the built kernel module, compiled.
+ * the built kernel module, compiled, and terrain in a shared memory (`frame.ts`).
  *
  * @remarks
  * Owns: reading the module that `vitest.config.ts` provides as hex (`kernelsWasmHex`), since engine
@@ -31,3 +31,12 @@ export async function builtKernels(): Promise<WasmModule> {
   }
   return compileKernels(bytes.value);
 }
+
+export {
+  putFrame,
+  type CellsSpec,
+  type FramePages,
+  type FrameSpec,
+  type LayerSpec,
+  type PlaneSpec,
+} from './frame.ts';

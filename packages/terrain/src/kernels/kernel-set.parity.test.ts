@@ -1,6 +1,10 @@
+import { abs, max } from '@miltiadis/domain';
 import {
   COUNTERS,
   FIXED_BYTES,
+  LOS_OUT,
+  LOS_PAIR,
+  LOS_PARAMS,
   PYRAMID_PARAMS,
   SIZES,
   TILE_CODEC_PARAMS,
@@ -11,19 +15,29 @@ import { seededInts } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import { createSmallestMemory } from '../memory/create-memory.ts';
 import { scratchOffset, u32At, u8At, writeRecord } from '../memory/views.ts';
-import { builtKernels } from '../testing/index.ts';
+import { builtKernels, putFrame } from '../testing/index.ts';
+import { sharedTables } from '../cache/page-table.ts';
 import { STATUS } from './abi.generated.ts';
 import { wasmKernelSet, type KernelName } from './kernel-set.ts';
 import { claimWorkerBlock, instantiateKernels } from './load.ts';
 import { PARAMS_BYTES } from './regions.ts';
 import { tsKernelSet } from './ts/kernel-set.ts';
 
-const NAMES = ['tileDecode', 'tileFilter', 'pyramidReduce', 'tileUpsample'] as const;
+const NAMES = [
+  'tileDecode',
+  'tileFilter',
+  'pyramidReduce',
+  'tileUpsample',
+  'losBatch',
+  'losProfile',
+] as const;
+/** The frame that the sight lines cross: four tiles without cells of their own. */
+const FRAME = { cols: 700, rows: 600 };
 /** Bytes of the pool in which all tiles of the test lie. */
 const ARENA = 16 * 1024;
 
 test(
-  'on 2,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
+  'on 3,000 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
   { tags: ['determinism', 'slow'] },
   async () => {
     const [left, right] = [createSmallestMemory(), createSmallestMemory()];
@@ -36,8 +50,65 @@ test(
     const params = scratchOffset(0);
     const slot = (n: number): number => FIXED_BYTES + n * 2048;
 
+    const pages = [left, right].map((memory) => {
+      const made = putFrame(memory, { ...FRAME, ground: { fill: 5000, spots: [] }, ranks: [1] });
+      const { base } = sharedTables(memory);
+      for (let tile = 0; tile < 4; tile += 1) base[made.groundPage + tile] = 4000 + 700 * tile;
+      return made;
+    })[0];
+
+    /** A record for one to four pairs, now and then with an end outside the frame. */
+    const losRecord = (name: 'losBatch' | 'losProfile'): void => {
+      const count = name === 'losProfile' ? 1 : 1 + ints.below(4);
+      const [margins, pairs] = [params + 512, params + 256];
+      u32At(left, margins, 16).fill(ints.below(5000));
+      let steps = 0;
+      for (let i = 0; i < count; i += 1) {
+        const [ax, ay] = [ints.below(701), ints.below(601)];
+        const [bx, by] = [ints.below(700), ints.below(600)];
+        steps = max(abs(bx - ax), abs(by - ay));
+        writeRecord(left, pairs + i * LOS_PAIR.BYTES, LOS_PAIR, {
+          ...{ ax, ay, bx, by },
+          eyeAMm: ints.below(30_000),
+          tgtBMm: ints.below(30_000),
+          eyeBMm: ints.below(30_000) - 10_000,
+          tgtAMm: ints.below(30_000),
+        });
+      }
+      const outBytes = name === 'losProfile' ? 8 * (steps + 1) : 2 * count * LOS_OUT.BYTES;
+      const out = slot(5);
+      const call = { ...pages, ...FRAME, count, pairs, margins, out, outBytes };
+      writeRecord(left, params, LOS_PARAMS, { ...call, cellMm: 5000, flags: ints.below(4) });
+    };
+
+    /** The record, every other time with one or two of its words spoiled. */
+    const spoiled = (name: KernelName): Uint32Array => {
+      const words = u32At(left, params, PARAMS_BYTES[name] / 4);
+      for (let i = ints.below(3); i > 0 && ints.below(2) === 0; i -= 1) {
+        const strange = [
+          0,
+          1,
+          3,
+          255,
+          slot(0) + 1,
+          slot(5) + 2,
+          slot(6),
+          0xffff_fff0,
+          SIZES.poolBlockBytes + 2,
+          0xffff_ffff,
+          params,
+        ];
+        words[ints.below(words.length)] = strange[ints.below(strange.length)] ?? 0;
+      }
+      return words;
+    };
+
     /** A sound record for a kernel; then every other time one or two of its words are spoiled. */
     const recordOf = (name: KernelName): Uint32Array => {
+      if (name === 'losBatch' || name === 'losProfile') {
+        losRecord(name);
+        return spoiled(name);
+      }
       const cellBytes = 1 + ints.below(2);
       const cols = 2 * (1 + ints.below(8));
       const bytes = cols * cols * cellBytes;
@@ -79,28 +150,11 @@ test(
         const to = { dst: slot(5), result: slot(6), cols, cellBytes };
         writeRecord(left, params, UPSAMPLE_PARAMS, { ...to, ...place, ...four, ...bases });
       }
-      const words = u32At(left, params, PARAMS_BYTES[name] / 4);
-      for (let i = ints.below(3); i > 0 && ints.below(2) === 0; i -= 1) {
-        const strange = [
-          0,
-          1,
-          3,
-          255,
-          slot(0) + 1,
-          slot(5) + 2,
-          slot(6),
-          0xffff_fff0,
-          SIZES.poolBlockBytes + 2,
-          0xffff_ffff,
-          params,
-        ];
-        words[ints.below(words.length)] = strange[ints.below(strange.length)] ?? 0;
-      }
-      return words;
+      return spoiled(name);
     };
 
     const seen = new Map<string, number>();
-    for (let run = 0; run < 2000; run += 1) {
+    for (let run = 0; run < 3000; run += 1) {
       const name = NAMES[run % NAMES.length] ?? 'tileDecode';
       const arena = u8At(left, FIXED_BYTES, ARENA);
       if (run % 40 === 0) for (let i = 0; i < ARENA; i += 1) arena[i] = ints.below(256);

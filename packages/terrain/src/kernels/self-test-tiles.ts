@@ -7,16 +7,22 @@
  * (the vectors in `crates/kernels-check/vectors/`).
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  *
- * Every case works on tiles of 16 by 16 cells in the worker's scratch, so that the step costs microseconds.
+ * The cases of the tile kernels work on tiles of 16 by 16 cells in the worker's scratch, those of the sight
+ * lines on two tiles without cells of their own, so that the step costs microseconds.
  */
 import { imul } from '@miltiadis/domain';
 import {
+  LOS_OUT,
+  LOS_PAIR,
+  LOS_PARAMS,
+  PARTS,
   PYRAMID_PARAMS,
   PYRAMID_RESULT,
+  SIZES,
   TILE_CODEC_PARAMS,
   UPSAMPLE_PARAMS,
 } from '@miltiadis/domain/layout';
-import { scratchOffset, u16At, u32At, u8At, writeRecord } from '../memory/views.ts';
+import { i32At, scratchOffset, u16At, u32At, u8At, writeRecord } from '../memory/views.ts';
 import { STATUS } from './abi.generated.ts';
 import type { KernelSet } from './kernel-set.ts';
 import type { WorkerBlock } from './load.ts';
@@ -30,8 +36,17 @@ const TILE_BYTES = 2 * CELLS;
 /** A DEFLATE stream with dynamic codes: the tile whose cell `i` is `i * i mod 1,000`, packed by Python's zlib after predictor 2. */
 const PACKED =
   '5d8cb111c2300c4583e1908e0274141414141414141c47414183466004366014b14146c80a6cc008acc008c85662642bcabf2fbd6f35613a9b2f57ebcd76b73f9cce9786cb7afb41988fd9691173cb65e06e902c42f2c888923ccd8926624caeec03422f23945aff0589bf4f5fa18126f2f9bf5642dc51ef2257e9fc63fd6e521ce4a6aa50cd233f40e690142baeeb60102d8290396092600e340105b7350623983a72047f5f390eb422da2a13ec5de445c2b6e36af903';
+/** The word of a page whose cells all have the value in its low bits (`cache/page-table.ts`). */
+const CONSTANT_PAGE = 0x4000_0000;
 /** CRC-32 of what each case writes, in the order of the cases. */
-const EXPECTED = ['c7dc7ffe fd59b8d', 'efbf9a8d fd59b8d', 'e9d96f21 7965276b', '7f1fb512 27b18249'];
+const EXPECTED = [
+  'c7dc7ffe fd59b8d',
+  'efbf9a8d fd59b8d',
+  'e9d96f21 7965276b',
+  '7f1fb512 27b18249',
+  'adac6e41',
+  'cc792a75',
+];
 
 /** What each case gives, as CRC-32 in hex; a status other than 0 gives its number. */
 export function tileCases(set: KernelSet, worker: WorkerBlock): string[] {
@@ -110,7 +125,82 @@ export function tileCases(set: KernelSet, worker: WorkerBlock): string[] {
     neShift: 255,
   });
   const upsampled = answer(set.tileUpsample(ctx, params), tile(6));
-  return [filtered, decoded, reduced, upsampled];
+
+  const { profile, sights } = losCases(set, worker);
+  return [filtered, decoded, reduced, upsampled, sights, profile];
+}
+
+/** Cells on a side of the frame of one tile that the sight lines cross, 10 m each. */
+const FRAME = 512;
+
+/**
+ * Two sight lines both ways over even ground with something 2 m high on it, and the profile of the second.
+ *
+ * THREAD: the tiles are two constant pages of the plane of highest cells at the finest level. No pack uses
+ * them, since the highest and the only cell are the same there, and every worker writes the same words, so
+ * it does not matter that others test at the same time.
+ */
+function losCases(set: KernelSet, worker: WorkerBlock): { sights: string; profile: string } {
+  const { memory, ctx } = worker;
+  const params = scratchOffset(worker.workerIndex);
+  const [pairs, margins, out] = [params + 256, params + 512, params + 1024];
+  const [groundPage, surfacePage] = [SIZES.tilesPerPlane, 3 * SIZES.tilesPerPlane];
+  const word = u32At(memory, PARTS.pageTable.offset, PARTS.pageTable.count);
+  const setPage = (page: number, value: number, rank: number): void => {
+    i32At(memory, PARTS.pageBase.offset, PARTS.pageBase.count)[page] = 0;
+    u8At(memory, PARTS.pageShift.offset, PARTS.pageShift.count)[page] = 0;
+    u8At(memory, PARTS.pageSourceRank.offset, PARTS.pageSourceRank.count)[page] = rank;
+    word[page] = CONSTANT_PAGE + value;
+  };
+  setPage(groundPage, 10_000, 1);
+  setPage(surfacePage, 8, 2);
+  u32At(memory, margins, 16).forEach((_, rank, words) => {
+    words[rank] = 100 * (rank + 1);
+  });
+  // From low eyes the second line is hidden, from high ones the first is free.
+  writeRecord(memory, pairs, LOS_PAIR, {
+    bx: 511,
+    by: 300,
+    eyeAMm: 9000,
+    tgtBMm: 7000,
+    eyeBMm: 1700,
+    tgtAMm: 2100,
+  });
+  writeRecord(memory, pairs + LOS_PAIR.BYTES, LOS_PAIR, {
+    ax: 100,
+    ay: 511,
+    bx: 87,
+    eyeAMm: 1700,
+    tgtBMm: 2000,
+    eyeBMm: 12_000,
+    tgtAMm: 9000,
+  });
+  const call = {
+    margins,
+    cols: FRAME,
+    rows: FRAME,
+    cellMm: 10_000,
+    groundPage,
+    surfacePage,
+    canopyPage: 0xffff_ffff,
+    flags: 1,
+  };
+  const answer = (status: number, bytes: number): string =>
+    status === STATUS.ok
+      ? crc32Ts(u8At(memory, out, bytes)).toString(16)
+      : `status ${String(status)}`;
+  const outBytes = 4 * LOS_OUT.BYTES;
+  writeRecord(memory, params, LOS_PARAMS, { ...call, pairs, count: 2, out, outBytes });
+  const sights = answer(set.losBatch(ctx, params), outBytes);
+  const profileBytes = 8 * FRAME;
+  writeRecord(memory, params, LOS_PARAMS, {
+    ...call,
+    pairs: pairs + LOS_PAIR.BYTES,
+    count: 1,
+    out,
+    outBytes: profileBytes,
+  });
+  return { sights, profile: answer(set.losProfile(ctx, params), profileBytes) };
 }
 
 /** Whether every case gives its known answer. */

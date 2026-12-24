@@ -19,6 +19,8 @@ export const KERNELS = {
   tileFilter: 'tk_tile_filter',
   pyramidReduce: 'tk_pyramid_reduce',
   tileUpsample: 'tk_tile_upsample',
+  losBatch: 'tk_los_batch',
+  losProfile: 'tk_los_profile',
 } as const;
 
 /** A kernel that takes a record of parameters. */
@@ -46,5 +48,7 @@ export function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): Ker
     tileFilter: call('tileFilter'),
     pyramidReduce: call('pyramidReduce'),
     tileUpsample: call('tileUpsample'),
+    losBatch: call('losBatch'),
+    losProfile: call('losProfile'),
   };
 }

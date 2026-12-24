@@ -13,8 +13,10 @@ import { execFileSync } from 'node:child_process';
 const KERNEL_FILES = [
   { rust: 'crc32', ts: 'crc32', vectors: 'tile-codec' },
   { rust: 'inflate', ts: 'inflate', vectors: 'tile-codec' },
+  { rust: 'los', ts: 'los', vectors: 'los' },
   { rust: 'predictor', ts: 'predictor', vectors: 'tile-codec' },
   { rust: 'pyramid', ts: 'pyramid', vectors: 'pyramid' },
+  { rust: 'tile_cursor', ts: 'tile-cursor', vectors: 'los' },
   { rust: 'upsample', ts: 'upsample', vectors: 'upsample' },
 ] as const;
 

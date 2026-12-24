@@ -33,6 +33,10 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Sections 4.17, 7.3: an export `tk_selftest` with cases inside the module | The start-up test calls the exports themselves, as jobs do, and compares with committed CRCs | `self-test-tiles.ts`; no export, no bytes in the module (T08) |
 | Section 7.2: `KernelSet` with status names of its own, `layoutHash`, `crc32` and `selfTest` | The module has its status codes since T02; nothing calls the other three | `KernelSet` has the kernels that take a record, `id` and `abiVersion`; later kernels are added with their tasks (T08) |
 | Section 3.9: payloads of kind 2, a seeded generator | The vectors are JSON files with generators since M0 | Captures hold bytes, plain or DEFLATE (T08) |
+| Section 4.5: one `LosOut` for a pair that does not look back, and a mode of blocking in the flags | The size of the output would depend on the pairs, and a mode would say twice what the pages say | Always two `LosOut`, the second zero; the mode is which layers have a page (T10) |
+| Section 4.5: nothing on tiles that are not pinned | A walk would wait or read a free slot | The call is refused as `badParams`; the caller pins first (T10) |
+| A capture has at most 64 ranges (T08) | A sight line of 30 km crosses more tiles | 1,024 ranges; the format is not released yet (T10) |
+| Section 10.1: a ridge fixture of its own for `los-known-ridge` | The vectors describe terrain as rectangles over a plane | The ridge is a case of `vectors/los.json` (T10) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

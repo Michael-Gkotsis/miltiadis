@@ -343,6 +343,8 @@ export declare const KERNELS: {
     readonly tileFilter: 'tk_tile_filter';
     readonly pyramidReduce: 'tk_pyramid_reduce';
     readonly tileUpsample: 'tk_tile_upsample';
+    readonly losBatch: 'tk_los_batch';
+    readonly losProfile: 'tk_los_profile';
 };
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
@@ -372,6 +374,8 @@ export interface KernelExports {
     tk_crc32(ctx: number, offset: number, length: number): number;
     tk_pyramid_reduce(ctx: number, params: number): number;
     tk_tile_upsample(ctx: number, params: number): number;
+    tk_los_batch(ctx: number, params: number): number;
+    tk_los_profile(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };
@@ -399,11 +403,39 @@ export type KernelSet = Readonly<Record<KernelName, (ctx: number, params: number
     readonly id: 'wasm' | 'ts';
     readonly abiVersion: number;
 };
+export declare const LOS_CALL: {
+    readonly curved: 1;
+    readonly stopsEarly: 2;
+};
+export declare const LOS_FLAG: {
+    readonly visible: 1;
+    readonly marginal: 2;
+    readonly unknown: 4;
+    readonly stopped: 8;
+    readonly errorNotStated: 16;
+};
 export interface LedgerEntry {
     readonly id: string;
     readonly usedBytes: number;
     readonly limitBytes: number;
 }
+export interface LosPair {
+    readonly ax: number;
+    readonly ay: number;
+    readonly bx: number;
+    readonly by: number;
+    readonly eyeAMm: number;
+    readonly tgtBMm: number;
+    readonly eyeBMm: number;
+    readonly tgtAMm: number;
+}
+export interface LosRules {
+    readonly cellMm: number;
+    readonly isCurved: boolean;
+    readonly stopsEarly: boolean;
+    readonly margins: ArrayLike<number>;
+}
+export declare const MAX_LOS_PAIRS = 16384;
 export declare const MEMORY_CLASSES: Readonly<Record<MemoryClass, MemorySizes>>;
 export type MemoryClass = 'small' | 'target' | 'large';
 export interface MemoryError {
@@ -422,6 +454,8 @@ export interface MemorySizes {
     readonly poolBlocks: number;
     readonly heapPages: number;
 }
+export declare const NO_HEIGHT = -2147483648;
+export declare const NO_PAGE = 4294967295;
 export declare const PREDICTOR: {
     readonly none: 0;
     readonly gradient: 1;
@@ -457,6 +491,15 @@ export interface SelfTestResult {
     readonly ok: boolean;
     readonly failedStep: 'checksum' | 'sha256' | 'tiles' | 'stack' | 'canary' | null;
     readonly ms: number;
+}
+export interface Sight {
+    readonly minClearMm: number;
+    readonly requiredMm: number;
+    readonly critStep: number;
+    readonly firstBlockStep: number;
+    readonly flags: number;
+    readonly rank: number;
+    readonly steps: number;
 }
 export interface StackStressJob {
     readonly rounds: number;
@@ -521,6 +564,7 @@ export declare function fillTestWords(words: Uint16Array): Uint16Array;
 export declare function filterTileTs(cells: TileCells, predictor: number, cols: number): Uint8Array;
 export declare const headerWord: (memory: WasmMemory, field: number) => number;
 export declare function instantiateKernels(module: WasmModule, memory: WasmMemory): Result<KernelInstance, KernelAttachError>;
+export declare function isRay(pair: LosPair, { cellMm }: LosRules): boolean;
 export declare function memoryClassFor(facts: MemoryFacts): MemoryClass;
 export declare function readCapture(bytes: Uint8Array): Result<KernelCapture, {
     readonly code: 'kernel.capture';
@@ -530,6 +574,7 @@ export declare function reduceTilesTs(children: readonly (ChildTile | null)[], c
 export declare function replayCapture(capture: KernelCapture, memory: WasmMemory, set: KernelSet, ctx: number): ReplayResult;
 export declare function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResult;
 export declare const scratchOffset: (index: number) => number;
+export declare const stepsOf: ({ ax, ay, bx, by }: LosPair) => number;
 export declare function stressStack(k: KernelInstance, job: StackStressJob): StackStressResult;
 export declare function tileCases(set: KernelSet, worker: WorkerBlock): string[];
 export declare function tsKernelSet(memory: WasmMemory): KernelSet;
@@ -539,12 +584,42 @@ export declare const u8At: (memory: WasmMemory, offset: number, count: number) =
 export declare function upsampleTileTs(sources: readonly UpsampleSource[], at: UpsamplePlace, out: TileCells): ReducedTile;
 export declare function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): KernelSet;
 export declare function writeCapture(capture: KernelCapture): Uint8Array;
+export declare function writeRecord<const L extends Readonly<Record<'BYTES', number>>>(memory: WasmMemory, offset: number, layout: L, fields: Readonly<Partial<Record<Exclude<keyof L, 'BYTES'>, number>>>): void;
 ```
 
 ## `@miltiadis/terrain/testing`
 
 ```ts
+export interface CellsSpec {
+    readonly cols: number;
+    readonly cells: readonly (number | null)[];
+}
+export interface FramePages {
+    readonly groundPage: number;
+    readonly surfacePage: number;
+    readonly canopyPage: number;
+}
+export interface FrameSpec {
+    readonly cols: number;
+    readonly rows: number;
+    readonly ground: LayerSpec;
+    readonly surface?: LayerSpec | null;
+    readonly canopy?: LayerSpec | null;
+    readonly ranks?: readonly number[];
+}
+export type LayerSpec = PlaneSpec | CellsSpec;
+export interface PlaneSpec {
+    readonly fill: number | null;
+    readonly spots: readonly (readonly [
+        number,
+        number,
+        number,
+        number,
+        number | null
+    ])[];
+}
 export declare function builtKernels(): Promise<WasmModule>;
+export declare function putFrame(memory: WasmMemory, spec: FrameSpec): FramePages;
 ```
 
 ## `@miltiadis/terrain/testing/analytic`

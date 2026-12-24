@@ -121,7 +121,7 @@ test(
       true,
     ]);
     expect([one.set.id, two.set.id]).toEqual(['ts', 'ts']);
-    expect(one.counters[COUNTERS.kernelCalls]).toBe(12);
+    expect(one.counters[COUNTERS.kernelCalls]).toBe(18);
 
     const captures = faults.flatMap((fault): KernelCapture[] =>
       fault.code === 'kernel.trap' && fault.capture !== undefined ? [fault.capture] : [],

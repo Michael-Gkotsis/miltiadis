@@ -46,7 +46,7 @@ export {
   MEMORY_CLASSES,
   memoryClassFor,
 } from '../memory/create-memory.ts';
-export { headerWord, scratchOffset, u16At, u32At, u8At } from '../memory/views.ts';
+export { headerWord, scratchOffset, u16At, u32At, u8At, writeRecord } from '../memory/views.ts';
 export type { HeapLease, WorkHeap } from '../memory/work-heap.ts';
 export { createWorkHeap } from '../memory/work-heap.ts';
 export type { LedgerEntry, MemoryLedger } from '../memory/ledger.ts';
@@ -59,3 +59,8 @@ export type { ChildTile, ReducedTile } from './ts/pyramid.ts';
 export { PYRAMID_RULE, reduceTilesTs } from './ts/pyramid.ts';
 export type { UpsamplePlace, UpsampleSource } from './ts/upsample.ts';
 export { upsampleTileTs } from './ts/upsample.ts';
+export type { LosPair, LosRules, Sight } from './ts/los.ts';
+export { isRay, LOS_FLAG, stepsOf } from './ts/los.ts';
+export { LOS_CALL, MAX_LOS_PAIRS } from './ts/los-calls.ts';
+export { NO_PAGE } from './ts/pinned-tiles.ts';
+export { NO_HEIGHT } from './ts/tile-cursor.ts';

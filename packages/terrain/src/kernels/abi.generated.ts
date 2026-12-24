@@ -36,6 +36,8 @@ export const EXPORT_NAMES = [
   'tk_crc32',
   'tk_pyramid_reduce',
   'tk_tile_upsample',
+  'tk_los_batch',
+  'tk_los_profile',
   '__stack_pointer',
   '__heap_base',
 ] as const;
@@ -62,6 +64,10 @@ export interface KernelExports {
   tk_pyramid_reduce(ctx: number, params: number): number;
   /** Makes one tile of a finer level from the four coarser tiles under it by the UpsampleParams at params and writes its PyramidResult. Returns a status; adds 1 to counter virtualTiles. */
   tk_tile_upsample(ctx: number, params: number): number;
+  /** Answers for each LosPair of the LosParams at params what its ends see of each other, as two LosOut. Returns a status. Adds to counters losRays, losSteps, losEarlyExits, unknownRays and cursorTileSwitches. */
+  tk_los_batch(ctx: number, params: number): number;
+  /** Writes for each step of the one LosPair of the LosParams at params the height of what blocks and that of the line. Returns a status. Adds to counters losRays, losSteps and cursorTileSwitches. */
+  tk_los_profile(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

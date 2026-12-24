@@ -12,11 +12,14 @@
 //! the module, and `pnpm kernels:build` fails on any other export or import.
 #![allow(unsafe_code)] // SAFETY: export attributes and calls into `mem.rs`; each has its own SAFETY line.
 
-use crate::mem::{self, Ctx, Status};
+use crate::mem::{self, Ctx, PinnedTiles, Status};
 use crate::selftest;
-use tk_core::layout_gen::{self, PyramidParams, PyramidResult, TileCodecParams, UpsampleParams};
+use tk_core::layout_gen::{
+    self, LosOut, LosPair, LosParams, PyramidParams, PyramidResult, TileCodecParams, UpsampleParams,
+};
+use tk_core::tile_cursor::{TILE_LOG2, TileCursor};
 use tk_core::upsample::{self, Source};
-use tk_core::{crc32, inflate, predictor, pyramid};
+use tk_core::{crc32, inflate, los, predictor, pyramid};
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
@@ -518,6 +521,187 @@ pub extern "C" fn tk_tile_upsample(ctx: u32, params: u32) -> u32 {
             ctx.add_counter(layout_gen::COUNTER_VIRTUAL_TILES, 1);
             ctx.finish(Status::Ok)
         }
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Most pairs of a `tk_los_batch` call: they and their answers fit the scratch of a worker.
+pub const MAX_LOS_PAIRS: u32 = 16_384;
+
+/// Widest frame of a level, in cells.
+const MAX_FRAME_CELLS: u32 = 65_536;
+
+/// The checked parameters of a sight line call.
+struct LosCall {
+    params: LosParams,
+    rules: los::Rules,
+    tiles: PinnedTiles,
+}
+
+/// Reads and checks the parameters at `offset`. The tiles are checked when a ray enters them.
+fn los_call(ctx: Ctx, offset: u32) -> Result<LosCall, Status> {
+    let params: LosParams = mem::params(offset)?;
+    let p = &params;
+    if p.count > MAX_LOS_PAIRS || p.out_bytes > layout_gen::POOL_BLOCK_BYTES {
+        return Err(Status::CountAboveLimit);
+    }
+    let is_frame = |cells: u32| (1..=MAX_FRAME_CELLS).contains(&cells);
+    let is_cell = (1..=los::MAX_CELL_MM).contains(&p.cell_mm);
+    if !is_frame(p.cols) || !is_frame(p.rows) || !is_cell || p.flags > 3 {
+        return Err(Status::BadParams);
+    }
+    let pair_bytes = p.count * size_of::<LosPair>() as u32;
+    let out = (p.out, p.out_bytes);
+    apart(&[(p.pairs, pair_bytes), out])?;
+    apart(&[(p.margins, size_of::<[u32; 16]>() as u32), out])?;
+    apart(&[(offset, size_of::<LosParams>() as u32), out])?;
+    apart(&[(ctx.offset(), mem::CTX_BYTES), out])?;
+    let tables = (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES);
+    apart(&[tables, out])?;
+    mem::words_range(p.pairs, pair_bytes)?;
+    mem::words_range(p.out, p.out_bytes)?;
+    let margins: [u32; 16] = mem::params(p.margins)?;
+    if margins.iter().any(|&mm| mm > los::MAX_MARGIN_MM) {
+        return Err(Status::BadParams);
+    }
+    let tiles_along = |cells: u32| cells.div_ceil(1 << TILE_LOG2);
+    let tiles = PinnedTiles::new(
+        p.ground_page,
+        [p.surface_page, p.canopy_page],
+        tiles_along(p.cols) * tiles_along(p.rows),
+        out,
+    )?;
+    let rules = los::Rules {
+        cell_mm: p.cell_mm,
+        is_curved: p.flags & 1 != 0,
+        stops_early: p.flags & 2 != 0,
+        margins,
+    };
+    Ok(LosCall { params, rules, tiles })
+}
+
+impl LosCall {
+    /// The checked pair `i`.
+    fn pair(&self, i: u32) -> Result<los::Pair, Status> {
+        let p: LosPair = mem::params(self.params.pairs + i * size_of::<LosPair>() as u32)?;
+        let is_inside = |x: i32, y: i32| {
+            (0..self.params.cols as i32).contains(&x) && (0..self.params.rows as i32).contains(&y)
+        };
+        let pair = los::Pair {
+            a: (p.ax, p.ay),
+            b: (p.bx, p.by),
+            eye_a: p.eye_a_mm,
+            tgt_b: p.tgt_b_mm,
+            eye_b: p.eye_b_mm,
+            tgt_a: p.tgt_a_mm,
+        };
+        if !is_inside(p.ax, p.ay) || !is_inside(p.bx, p.by) || !los::check(&pair, &self.rules) {
+            return Err(Status::BadParams);
+        }
+        Ok(pair)
+    }
+}
+
+fn los_batch(ctx: Ctx, params: u32) -> Result<(), Status> {
+    const STRIDE: u32 = 2 * size_of::<LosOut>() as u32;
+    let call = los_call(ctx, params)?;
+    let p = &call.params;
+    if p.out_bytes != p.count * STRIDE {
+        return Err(Status::BadParams);
+    }
+    let mut cursor = TileCursor::new(call.tiles, p.cols);
+    let (mut steps, mut early_exits, mut unknown_rays) = (0u32, 0, 0);
+    for i in 0..p.count {
+        let (from_a, from_b) = los::sight(&mut cursor, &call.pair(i)?, &call.rules);
+        if cursor.is_missing {
+            return Err(Status::BadParams);
+        }
+        let is_unknown = from_a.flags & los::UNKNOWN != 0;
+        let is_stopped = from_a.flags & los::STOPPED != 0;
+        // The step at a target is not sampled.
+        steps = steps.wrapping_add(u32::from(from_a.steps) - u32::from(!is_unknown && !is_stopped));
+        early_exits += u32::from(is_stopped);
+        unknown_rays += u32::from(is_unknown);
+        for (end, sight) in [(0, from_a), (1, from_b.unwrap_or_default())] {
+            let record = LosOut {
+                min_clear_mm: sight.min_clear,
+                required_mm: sight.required,
+                crit_step: sight.crit_step,
+                first_block_step: sight.first_block,
+                flags: sight.flags,
+                rank: sight.rank,
+                steps: sight.steps,
+            };
+            // SAFETY: `los_call` found that the output touches nothing that the call reads, and the tiles
+            // check it as they are found. THREAD: the caller owns the range.
+            unsafe { mem::write_record(p.out + i * STRIDE + end * (STRIDE / 2), record)? };
+        }
+    }
+    ctx.add_counter(layout_gen::COUNTER_LOS_RAYS, p.count);
+    ctx.add_counter(layout_gen::COUNTER_LOS_STEPS, steps);
+    ctx.add_counter(layout_gen::COUNTER_LOS_EARLY_EXITS, early_exits);
+    ctx.add_counter(layout_gen::COUNTER_UNKNOWN_RAYS, unknown_rays);
+    ctx.add_counter(layout_gen::COUNTER_CURSOR_TILE_SWITCHES, cursor.switches);
+    Ok(())
+}
+
+/// Answers for each `LosPair` of a batch what its ends see of each other (M2 plan 4.5, 4.6). `params` is a
+/// `LosParams`; every tile that a ray enters is pinned, or the call is refused.
+///
+/// Returns a status. Adds to the counters `losRays`, `losSteps`, `losEarlyExits`, `unknownRays` and
+/// `cursorTileSwitches`.
+// SAFETY: no other item of the module or its imports is named `tk_los_batch`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_los_batch(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match los_batch(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+fn los_profile(ctx: Ctx, params: u32) -> Result<(), Status> {
+    const STRIDE: u32 = size_of::<[i32; 2]>() as u32;
+    let call = los_call(ctx, params)?;
+    let p = &call.params;
+    if p.count != 1 {
+        return Err(Status::BadParams);
+    }
+    let pair = call.pair(0)?;
+    let len = los::profile_len(&pair);
+    if p.out_bytes != len * STRIDE {
+        return Err(Status::BadParams);
+    }
+    let mut cursor = TileCursor::new(call.tiles, p.cols);
+    let mut written = Ok(());
+    los::profile(&mut cursor, &pair, &call.rules, |k, block, line| {
+        // SAFETY: as in `los_batch`.
+        written = written.and(unsafe { mem::write_record(p.out + k * STRIDE, [block, line]) });
+    });
+    written?;
+    if cursor.is_missing {
+        return Err(Status::BadParams);
+    }
+    ctx.add_counter(layout_gen::COUNTER_LOS_RAYS, 1);
+    ctx.add_counter(layout_gen::COUNTER_LOS_STEPS, len - 2);
+    ctx.add_counter(layout_gen::COUNTER_CURSOR_TILE_SWITCHES, cursor.switches);
+    Ok(())
+}
+
+/// Writes for each step of the one `LosPair` the height of what blocks and that of the line, as two `i32`
+/// (M2 plan 4.5). `params` is a `LosParams` as for `tk_los_batch`.
+///
+/// Returns a status. Adds to the counters `losRays`, `losSteps` and `cursorTileSwitches`.
+// SAFETY: no other item of the module or its imports is named `tk_los_profile`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_los_profile(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match los_profile(ctx, params) {
+        Ok(()) => ctx.finish(Status::Ok),
         Err(s) => ctx.finish(s),
     }
 }

@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0xe42a6656;
+pub const LAYOUT_HASH: u32 = 0xf7afae76;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -391,3 +391,75 @@ pub struct UpsampleParams {
     pub reserved: u32,
 }
 const _: () = assert!(core::mem::size_of::<UpsampleParams>() == 0x58);
+
+/// Two cells between which a sight line runs; heights in millimetres above the ground.
+#[repr(C)]
+pub struct LosPair {
+    /// Column of A at the level of the call.
+    pub ax: i32,
+    /// Row of A.
+    pub ay: i32,
+    /// Column of B.
+    pub bx: i32,
+    /// Row of B.
+    pub by: i32,
+    /// Eye at A.
+    pub eye_a_mm: i32,
+    /// Top of the target at B.
+    pub tgt_b_mm: i32,
+    /// Eye at B; below 0 when B does not look back.
+    pub eye_b_mm: i32,
+    /// Top of the target at A, for the look back.
+    pub tgt_a_mm: i32,
+}
+const _: () = assert!(core::mem::size_of::<LosPair>() == 0x20);
+
+/// What one end sees of the other. All 0 but `flags` and `steps` when it is not known.
+#[repr(C)]
+pub struct LosOut {
+    /// Smallest gap between line and terrain; below 0 when hidden.
+    pub min_clear_mm: i32,
+    /// Height above the ground from which a target is seen.
+    pub required_mm: i32,
+    /// Step of the smallest gap, counted from the eye.
+    pub crit_step: u16,
+    /// First step that stands in the line; 0 for none.
+    pub first_block_step: u16,
+    /// `LOS_FLAG` bits.
+    pub flags: u8,
+    /// Largest source rank of the tiles that were read.
+    pub rank: u8,
+    /// Step at which the walk ended, counted from A.
+    pub steps: u16,
+}
+const _: () = assert!(core::mem::size_of::<LosOut>() == 0x10);
+
+/// Parameters of a batch of sight lines, and of the profile of one. The tiles are pinned.
+#[repr(C)]
+pub struct LosParams {
+    /// Offset of the `LosPair` records.
+    pub pairs: u32,
+    /// Pairs; 1 for a profile.
+    pub count: u32,
+    /// Offset of two `LosOut` for each pair, A first; of two words for each step of a profile.
+    pub out: u32,
+    /// Bytes at `out`, exactly as many as the call writes.
+    pub out_bytes: u32,
+    /// Offset of 16 words: the margin of each source rank.
+    pub margins: u32,
+    /// Cells of the frame at the level, west to east.
+    pub cols: u32,
+    /// The same, south to north.
+    pub rows: u32,
+    /// Side of a cell at the level.
+    pub cell_mm: u32,
+    /// Page of the first elevation tile of the level.
+    pub ground_page: u32,
+    /// The same for what stands on the ground; 0xffffffff for bare ground.
+    pub surface_page: u32,
+    /// The same for trees, which then do not block; 0xffffffff when they do.
+    pub canopy_page: u32,
+    /// Bit 0 curvature, bit 1 stop when hidden for certain.
+    pub flags: u32,
+}
+const _: () = assert!(core::mem::size_of::<LosParams>() == 0x30);

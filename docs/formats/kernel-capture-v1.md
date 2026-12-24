@@ -31,13 +31,13 @@ A capture holds terrain data. The application writes one only when captures of k
 | 12 | `u16` | 0 stored as it is, 1 DEFLATE (the native reader takes only 0) |
 | 14 | `u16` | 0 read by the call, 1 written by it |
 
-The first region is the record of parameters. A call that was refused has no written region.
+The first region is the record of parameters. A call for sight lines also has the parts of the page table and of its columns that it read, and every tile in the box round its ends. A call that was refused has no written region.
 
 ## Payloads and trailer
 
 The payloads follow in the order of the regions. After them come the SHA-256 of the written regions, one after the other, and the CRC-32 of all bytes before it.
 
-A reader refuses another version, ABI or layout, a length above 1 MiB, more than 64 regions, and a file whose sizes or checksums do not hold.
+A reader refuses another version, ABI or layout, a length above 1 MiB, more than 1,024 regions, and a file whose sizes or checksums do not hold.
 
 ## Commands
 

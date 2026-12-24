@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0xe42a6656`; a module or a memory with another is refused at attach |
+| Hash | `0xf7afae76`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -212,6 +212,54 @@ Parameters of the making of one tile from the coarser tiles under it.
 | 76 | i32 | `neBase` | Its base; without cells, the one height |
 | 80 | u32 | `neShift` | Its shift; 255 when it has no value at all |
 | 84 | u32 | `reserved` | Zero |
+
+### LosPair, 32 bytes
+
+Two cells between which a sight line runs; heights in millimetres above the ground.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `ax` | Column of A at the level of the call |
+| 4 | i32 | `ay` | Row of A |
+| 8 | i32 | `bx` | Column of B |
+| 12 | i32 | `by` | Row of B |
+| 16 | i32 | `eyeAMm` | Eye at A |
+| 20 | i32 | `tgtBMm` | Top of the target at B |
+| 24 | i32 | `eyeBMm` | Eye at B; below 0 when B does not look back |
+| 28 | i32 | `tgtAMm` | Top of the target at A, for the look back |
+
+### LosOut, 16 bytes
+
+What one end sees of the other. All 0 but `flags` and `steps` when it is not known.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `minClearMm` | Smallest gap between line and terrain; below 0 when hidden |
+| 4 | i32 | `requiredMm` | Height above the ground from which a target is seen |
+| 8 | u16 | `critStep` | Step of the smallest gap, counted from the eye |
+| 10 | u16 | `firstBlockStep` | First step that stands in the line; 0 for none |
+| 12 | u8 | `flags` | `LOS_FLAG` bits |
+| 13 | u8 | `rank` | Largest source rank of the tiles that were read |
+| 14 | u16 | `steps` | Step at which the walk ended, counted from A |
+
+### LosParams, 48 bytes
+
+Parameters of a batch of sight lines, and of the profile of one. The tiles are pinned.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `pairs` | Offset of the `LosPair` records |
+| 4 | u32 | `count` | Pairs; 1 for a profile |
+| 8 | u32 | `out` | Offset of two `LosOut` for each pair, A first; of two words for each step of a profile |
+| 12 | u32 | `outBytes` | Bytes at `out`, exactly as many as the call writes |
+| 16 | u32 | `margins` | Offset of 16 words: the margin of each source rank |
+| 20 | u32 | `cols` | Cells of the frame at the level, west to east |
+| 24 | u32 | `rows` | The same, south to north |
+| 28 | u32 | `cellMm` | Side of a cell at the level |
+| 32 | u32 | `groundPage` | Page of the first elevation tile of the level |
+| 36 | u32 | `surfacePage` | The same for what stands on the ground; 0xffffffff for bare ground |
+| 40 | u32 | `canopyPage` | The same for trees, which then do not block; 0xffffffff when they do |
+| 44 | u32 | `flags` | Bit 0 curvature, bit 1 stop when hidden for certain |
 
 ## Numbers
 

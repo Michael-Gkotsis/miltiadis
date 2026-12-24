@@ -8,6 +8,8 @@
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  */
 import {
+  LOS_PAIR,
+  LOS_PARAMS,
   PYRAMID_PARAMS,
   PYRAMID_RESULT,
   TILE_CODEC_PARAMS,
@@ -36,6 +38,8 @@ export const PARAMS_BYTES: Readonly<Record<KernelName, number>> = {
   tileFilter: TILE_CODEC_PARAMS.BYTES,
   pyramidReduce: PYRAMID_PARAMS.BYTES,
   tileUpsample: UPSAMPLE_PARAMS.BYTES,
+  losBatch: LOS_PARAMS.BYTES,
+  losProfile: LOS_PARAMS.BYTES,
 };
 
 const codecRegions = (read: ReadField): CallRegions => ({
@@ -62,11 +66,24 @@ const fourTiles = (
   };
 };
 
+/** Bytes of the margins, one word for each source rank. */
+const MARGIN_BYTES = 64;
+
+const losRegions = (read: ReadField): CallRegions => ({
+  inputs: [
+    { offset: read(LOS_PARAMS.pairs), bytes: read(LOS_PARAMS.count) * LOS_PAIR.BYTES },
+    { offset: read(LOS_PARAMS.margins), bytes: MARGIN_BYTES },
+  ],
+  outputs: [{ offset: read(LOS_PARAMS.out), bytes: read(LOS_PARAMS.outBytes) }],
+});
+
 const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> = {
   tileDecode: codecRegions,
   tileFilter: codecRegions,
   pyramidReduce: (read) => fourTiles(read, PYRAMID_PARAMS),
   tileUpsample: (read) => fourTiles(read, UPSAMPLE_PARAMS),
+  losBatch: losRegions,
+  losProfile: losRegions,
 };
 
 /** What the call of `kernel` with the record at `params` reads and writes; `read` reads that record. */

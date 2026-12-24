@@ -17,9 +17,12 @@
 
 use core::mem::offset_of;
 use tk_core::layout_gen::{
-    PyramidParams, PyramidResult, REGION_CONTROL, TileCodecParams, UpsampleParams, WASM_PAGE_BYTES,
-    WorkerContext,
+    LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE, POOL_BLOCK_BYTES,
+    PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES, STORED_PLANES,
+    TILES_PER_PLANE, TileCodecParams, UpsampleParams, WASM_PAGE_BYTES, WorkerContext,
 };
+use tk_core::los::RANK_NOT_STATED;
+use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, Tiles};
 
 /// The lowest offset a host range may start at: the control header. Everything below is the linker's
 /// static data and default stack; the loader checks `__heap_base` against it.
@@ -71,6 +74,14 @@ fn check(offset: u32, len: u64, align: u32) -> Result<(), Status> {
         return Err(Status::Misaligned);
     }
     Ok(())
+}
+
+/// Checks that `len` bytes at `offset` can be read as words of 32 bits; no bytes lie anywhere.
+pub fn words_range(offset: u32, len: u32) -> Result<(), Status> {
+    if len == 0 {
+        return Ok(());
+    }
+    check(offset, len.into(), 4)
 }
 
 /// Whether two byte ranges share a byte.
@@ -175,8 +186,8 @@ pub unsafe fn words_u16_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [u1
 /// Parameter records that a kernel call takes by offset.
 ///
 /// # Safety
-/// Only for `repr(C)` records whose fields are all `u32` or `i32`: every bit pattern is a value, and
-/// nothing between the fields is padding.
+/// Only for `repr(C)` records whose fields are all integers: every bit pattern is a value, and nothing
+/// between the fields is padding.
 pub unsafe trait Params: Sized {}
 // SAFETY: the generated record has ten `u32` fields and `repr(C)`.
 unsafe impl Params for TileCodecParams {}
@@ -186,6 +197,16 @@ unsafe impl Params for PyramidParams {}
 unsafe impl Params for PyramidResult {}
 // SAFETY: twenty-two `u32` and `i32` fields and `repr(C)`.
 unsafe impl Params for UpsampleParams {}
+// SAFETY: twelve `u32` fields and `repr(C)`.
+unsafe impl Params for LosParams {}
+// SAFETY: eight `i32` fields and `repr(C)`.
+unsafe impl Params for LosPair {}
+// SAFETY: two `i32`, two `u16`, two `u8` and a `u16`, 16 bytes in this order, and `repr(C)`.
+unsafe impl Params for LosOut {}
+// SAFETY: an array of integers.
+unsafe impl Params for [u32; 16] {}
+// SAFETY: an array of integers.
+unsafe impl Params for [i32; 2] {}
 
 /// Copies the parameters at `offset`, so a later change of the memory cannot change a checked value.
 pub fn params<T: Params>(offset: u32) -> Result<T, Status> {
@@ -217,4 +238,117 @@ pub unsafe fn state_mut<'a>(offset: u32) -> Result<&'a mut [u32; 8], Status> {
     // SAFETY: as in `bytes`, the offset is 4-byte aligned (checked), and the caller guarantees the
     // reference is unique.
     Ok(unsafe { &mut *ptr })
+}
+
+/// The first byte of the tile pool, which follows the regions of fixed size.
+const POOL: u32 = REGION_SIM + REGION_SIM_BYTES;
+/// Pages that have the columns of a stored tile.
+pub const STORED_PAGES: u32 = STORED_PLANES * TILES_PER_PLANE;
+/// The page of a layer that a call does not have.
+pub const NO_PAGE: u32 = u32::MAX;
+
+/// The tiles that a call reads, through the page table (M2 plan 3.5).
+///
+/// THREAD: the caller holds a pin on each of them, so neither its word nor its columns nor its cells
+/// change during the call. A page that is not pinned gives no tile.
+#[derive(Clone, Copy)]
+pub struct PinnedTiles {
+    ground_page: u32,
+    /// By `ObjectLayer`.
+    object_pages: [u32; 2],
+    /// Where the call writes: a tile there is refused, so that no reference to it exists.
+    out: (u32, u32),
+}
+
+impl PinnedTiles {
+    /// The tiles from these pages on, `count` of each layer; `out` is an offset and a length.
+    pub fn new(
+        ground_page: u32,
+        object_pages: [u32; 2],
+        count: u32,
+        out: (u32, u32),
+    ) -> Result<Self, Status> {
+        let is_stored = |page: u32| u64::from(page) + u64::from(count) <= STORED_PAGES.into();
+        let fits = |&page: &u32| page == NO_PAGE || is_stored(page);
+        if !is_stored(ground_page) || !object_pages.iter().all(fits) {
+            return Err(Status::BadParams);
+        }
+        Ok(Self {
+            ground_page,
+            object_pages,
+            out,
+        })
+    }
+
+    /// The offset of the cells of `page` in the pool, or the value of a tile of one value.
+    fn find(&self, page: u32, bytes: u32) -> Option<Result<u32, u32>> {
+        let word = read_u32(PAGE_TABLE + 4 * page);
+        let payload = word & 0x1FFF_FFFF;
+        match word >> 29 {
+            0b010 => Some(Err(payload)),
+            0b100 => {
+                let offset = u64::from(POOL) + u64::from(payload) * u64::from(POOL_BLOCK_BYTES / 2);
+                let offset = u32::try_from(offset).ok()?;
+                (!overlap(offset, bytes.into(), self.out.0, self.out.1.into())).then_some(Ok(offset))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The byte at `offset`, which lies in the tables.
+fn read_u8(offset: u32) -> u8 {
+    let ptr = core::ptr::with_exposed_provenance::<u8>(offset as usize);
+    // SAFETY: callers pass a column of the tables and a page below its end, inside every memory.
+    unsafe { ptr.read_volatile() }
+}
+
+/// The word at `offset`, which lies in the tables and is a multiple of 4.
+fn read_u32(offset: u32) -> u32 {
+    let ptr = core::ptr::with_exposed_provenance::<u32>(offset as usize);
+    // SAFETY: as in `read_u8`. THREAD: other workers change other words of the table; a pinned one stays.
+    unsafe { ptr.read_volatile() }
+}
+
+fn rank_of(page: u32) -> u8 {
+    read_u8(PAGE_SOURCE_RANK + page).min(RANK_NOT_STATED)
+}
+
+impl<'a> Tiles<'a> for PinnedTiles {
+    fn ground(&self, index: u32) -> Option<GroundTile<'a>> {
+        let page = self.ground_page + index;
+        let cells = match self.find(page, 2 * TILE_AREA as u32)? {
+            // SAFETY: the pin keeps writers away, and the call's own output lies elsewhere (`find`).
+            Ok(offset) => Cells::Each(
+                unsafe { words_u16(offset, TILE_AREA as u32) }
+                    .ok()?
+                    .try_into()
+                    .ok()?,
+            ),
+            Err(value) => Cells::All(value as u16),
+        };
+        Some(GroundTile {
+            cells,
+            base: read_u32(PAGE_BASE + 4 * page) as i32,
+            shift: read_u8(PAGE_SHIFT + page).into(),
+            rank: rank_of(page),
+        })
+    }
+
+    fn objects(&self, layer: ObjectLayer, index: u32) -> Option<ObjectTile<'a>> {
+        let page = self.object_pages[layer as usize] + index;
+        let cells = match self.find(page, TILE_AREA as u32)? {
+            // SAFETY: as in `ground`.
+            Ok(offset) => Cells::Each(unsafe { bytes(offset, TILE_AREA as u32) }.ok()?.try_into().ok()?),
+            Err(value) => Cells::All(value as u8),
+        };
+        Some(ObjectTile {
+            cells,
+            rank: rank_of(page),
+        })
+    }
+
+    fn has(&self, layer: ObjectLayer) -> bool {
+        self.object_pages[layer as usize] != NO_PAGE
+    }
 }

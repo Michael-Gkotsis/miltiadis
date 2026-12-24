@@ -4,9 +4,25 @@
   "schemaVersion": 1,
   "fixtures": [
     {
+      "path": "crates/kernels-check/vectors/captures/tk_los_batch.kcap",
+      "bytes": 552,
+      "sha256": "684e938dd1e2cc3fcbe11fb9ef478e6dc5d7ca7f657e57bbb0fecf31ef6b3f7a",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/captures/tk_los_profile.kcap",
+      "bytes": 4552,
+      "sha256": "5fd97e54642825ea2fb3769bf59a44e3b2f5b736c8ffae961eef58ecac9ecfcc",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "crates/kernels-check/vectors/captures/tk_pyramid_reduce.kcap",
       "bytes": 1276,
-      "sha256": "26b0c2ab1a4dc0de8403ffef1dd8a5feaa819f7ed43c57c14385be947c505195",
+      "sha256": "f111a0eb912dc9d62e6777814b30c8b0d55b2550ad89a02bf307af6b25e9cd64",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -14,7 +30,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_decode.kcap",
       "bytes": 883,
-      "sha256": "3e2569cc5315788b9ef00c6768b3457972a0f26d2535c80105aceaaa9c200678",
+      "sha256": "1b0bb17ebc16957c280fcb3f57ca2d9f7d02177d508e57f64f23cf7a115364ec",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -22,7 +38,7 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_filter.kcap",
       "bytes": 1212,
-      "sha256": "cc1f9f281c2c191cc85fa3d0309aab47284baa02d1fee0916940e92b67e745f2",
+      "sha256": "b6797c52f2abb09baad31c72d508ca7fe6d588fe57d0ff6368ae8eb18bc53216",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -30,7 +46,15 @@
     {
       "path": "crates/kernels-check/vectors/captures/tk_tile_upsample.kcap",
       "bytes": 1296,
-      "sha256": "d0274a3032221b6e1631e712abd582dd90a087486f112e1db82ed47bdd9107d2",
+      "sha256": "80e0ea9419a65e6d2bde601466a1947e34c3fe55d80cdc2b53d0ad5c2a080087",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
+      "path": "crates/kernels-check/vectors/los.json",
+      "bytes": 53626,
+      "sha256": "1b4ee671d193b58b438a60f2e1bfca6cf5c2eec091276d7b97382ab6a1f1b9d6",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

@@ -460,6 +460,43 @@
     },
     {
       "basis": "estimate",
+      "budget": 0.1,
+      "compare": "max",
+      "fixture": "hills-2048",
+      "gate": "ref-machine",
+      "id": "terrain.los.point-2km",
+      "metric": "ms",
+      "since": "M2",
+      "stat": "p95",
+      "unit": "ms"
+    },
+    {
+      "basis": "estimate",
+      "budget": null,
+      "compare": "max",
+      "fixture": "hills-2048",
+      "gate": "ci-ratio",
+      "id": "terrain.los.point-2km.p50",
+      "metric": "ms",
+      "since": "M2",
+      "stat": "p50",
+      "unit": "ms"
+    },
+    {
+      "basis": "arithmetic",
+      "budget": 1999,
+      "compare": "eq",
+      "fixture": "hills-2048",
+      "gate": "counter",
+      "id": "terrain.los.point-2km.steps",
+      "metric": "steps",
+      "patterns": ["PERF-MSR-03"],
+      "since": "M2",
+      "stat": "value",
+      "unit": "steps"
+    },
+    {
+      "basis": "estimate",
       "budget": null,
       "compare": "max",
       "fixture": "drag-64-blocks",

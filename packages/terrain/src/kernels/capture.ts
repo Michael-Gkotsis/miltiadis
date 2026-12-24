@@ -14,11 +14,12 @@
  * @see docs/formats/kernel-capture-v1.md
  */
 import { err, ok, sha256TsFactory, type Result } from '@miltiadis/domain';
-import { LAYOUT_HASH, PARTS } from '@miltiadis/domain/layout';
-import { u32At, u8At } from '../memory/views.ts';
+import { LAYOUT_HASH, LOS_PAIR, LOS_PARAMS, PARTS } from '@miltiadis/domain/layout';
+import { i32At, u32At, u8At } from '../memory/views.ts';
 import { ABI_VERSION, EXPORT_NAMES, STATUS } from './abi.generated.ts';
 import { KERNELS, type KernelName, type KernelSet } from './kernel-set.ts';
 import { PARAMS_BYTES, regionsOf, type Region } from './regions.ts';
+import { pinnedRegions } from './ts/pinned-tiles.ts';
 import { crc32Ts } from './ts/crc32.ts';
 import { inflateTs } from './ts/inflate.ts';
 import type { WasmMemory } from './wasm-types.ts';
@@ -31,8 +32,8 @@ const REGION_BYTES = 16;
 const TRAILER_BYTES = 36;
 /** How a payload is stored. */
 const STORED = { raw: 0, deflate: 1 } as const;
-/** Four sources, the record, the tile and its result; more than any kernel of M2 has. */
-const MAX_REGIONS = 64;
+/** A sight line of 30 km crosses fewer tiles of three layers. */
+const MAX_REGIONS = 1024;
 
 /** A range with its bytes. */
 export interface CapturedRegion extends Region {
@@ -64,6 +65,23 @@ const outputHash = (outputs: readonly Uint8Array[]): Uint8Array => {
   return hash.digest();
 };
 
+/** The parts of the tables and the tiles that a call for sight lines reads. */
+function losTiles(memory: WasmMemory, read: (field: number) => number): Region[] {
+  const pairs = i32At(
+    memory,
+    read(LOS_PARAMS.pairs),
+    read(LOS_PARAMS.count) * (LOS_PAIR.BYTES / 4),
+  );
+  const [cols, rows]: [number[], number[]] = [[], []];
+  for (let i = 0; i < pairs.length; i += LOS_PAIR.BYTES / 4) {
+    cols.push(pairs[i] ?? 0, pairs[i + 2] ?? 0);
+    rows.push(pairs[i + 1] ?? 0, pairs[i + 3] ?? 0);
+  }
+  if (cols.length === 0) return [];
+  const pages = [LOS_PARAMS.groundPage, LOS_PARAMS.surfacePage, LOS_PARAMS.canopyPage].map(read);
+  return pinnedRegions(memory, pages, read(LOS_PARAMS.cols), { cols, rows });
+}
+
 /**
  * Takes the call of `kernel` with the record at `params` out of `memory`. Call it after the call was made
  * right: the outputs are what `memory` holds now, unless `status` says that it was refused.
@@ -76,7 +94,10 @@ export function captureCall(
   moduleSha256: Uint8Array = new Uint8Array(32),
 ): KernelCapture {
   const record = u32At(memory, params, PARAMS_BYTES[kernel] / 4);
-  const { inputs, outputs } = regionsOf(kernel, params, (field) => record[field / 4] ?? 0);
+  const read = (field: number): number => record[field / 4] ?? 0;
+  const { inputs, outputs } = regionsOf(kernel, params, read);
+  const isLos = kernel === 'losBatch' || kernel === 'losProfile';
+  const tiles = isLos && status === STATUS.ok ? losTiles(memory, read) : [];
   const copy = (region: Region): CapturedRegion => ({
     ...region,
     data: u8At(memory, region.offset, region.bytes).slice(),
@@ -85,7 +106,7 @@ export function captureCall(
     kernel,
     moduleSha256,
     params,
-    inputs: inputs.map(copy),
+    inputs: [...inputs, ...tiles].map(copy),
     outputs: status === STATUS.ok ? outputs.map(copy) : [],
   };
 }

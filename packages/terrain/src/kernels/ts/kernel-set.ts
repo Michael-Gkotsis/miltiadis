@@ -29,25 +29,20 @@ import type { KernelName, KernelSet } from '../kernel-set.ts';
 import { PARAMS_BYTES, regionsOf, type ReadField, type Region } from '../regions.ts';
 import type { WasmMemory } from '../wasm-types.ts';
 import { crc32Ts } from './crc32.ts';
+import { losBatchCall, losProfileCall } from './los-calls.ts';
 import type { TileCells } from './predictor.ts';
 import { PYRAMID_RULE, reduceTilesTs, type ChildTile, type ReducedTile } from './pyramid.ts';
+import type { Run } from './run.ts';
+import { MAX_BASE, MAX_SHIFT, MIN_BASE } from './tile-cursor.ts';
 import { decodeTileTs, filterTileTs, isCodecOf, PREDICTOR } from './tile-codec.ts';
 import { upsampleTileTs, type UpsampleSource } from './upsample.ts';
 
-/** Heights that a tile's base may have, in centimetres, and the largest shift (`pyramid.rs`). */
-const MIN_BASE = -100_000;
-const MAX_BASE = 900_000;
-const MAX_SHIFT = 4;
 /** The shift that says a source has no value at all. */
 const NO_VALUE_SHIFT = 255;
 const MAX_STEPS = 8;
 
 const isHeight = (base: number, shift: number): boolean =>
   base >= MIN_BASE && base <= MAX_BASE && shift <= MAX_SHIFT;
-
-/** What a kernel did: its status, and by slot what it adds to the counters. */
-type Done = readonly [status: number, counts?: readonly (readonly [slot: number, n: number])[]];
-type Run = (read: ReadField) => Done;
 
 /** The TypeScript kernels on `memory`. */
 export function tsKernelSet(memory: WasmMemory): KernelSet {
@@ -276,5 +271,7 @@ export function tsKernelSet(memory: WasmMemory): KernelSet {
     tileFilter: call('tileFilter', (ctx, params) => codec('tileFilter', ctx, params)),
     pyramidReduce: call('pyramidReduce', reduce),
     tileUpsample: call('tileUpsample', upsample),
+    losBatch: call('losBatch', (ctx, params) => losBatchCall(memory, ctx, params)),
+    losProfile: call('losProfile', (ctx, params) => losProfileCall(memory, ctx, params)),
   };
 }

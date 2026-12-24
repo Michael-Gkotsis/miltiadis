@@ -64,8 +64,10 @@ pub fn parse(bytes: &[u8]) -> Option<Capture> {
 impl Capture {
     /// The `len` bytes at `offset` that the call read; `None` when the capture does not have them.
     pub fn input(&self, offset: u32, len: usize) -> Option<&[u8]> {
-        let region = self.inputs.iter().find(|region| region.offset == offset)?;
-        region.data.get(..len)
+        self.inputs.iter().find_map(|region| {
+            let from = offset.checked_sub(region.offset)? as usize;
+            region.data.get(from..from.checked_add(len)?)
+        })
     }
 
     /// The record of parameters as words.

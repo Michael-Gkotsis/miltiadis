@@ -63,6 +63,8 @@ export function sampleCaptures(): Map<string, Uint8Array> {
       tileFilter: taking('tileFilter'),
       pyramidReduce: taking('pyramidReduce'),
       tileUpsample: taking('tileUpsample'),
+      losBatch: taking('losBatch'),
+      losProfile: taking('losProfile'),
     },
     worker,
   );

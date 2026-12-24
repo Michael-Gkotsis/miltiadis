@@ -134,6 +134,8 @@ export function attachKernels(
     tileFilter: call('tileFilter'),
     pyramidReduce: call('pyramidReduce'),
     tileUpsample: call('tileUpsample'),
+    losBatch: call('losBatch'),
+    losProfile: call('losProfile'),
   };
   return ok({ workerIndex, ctx, counters, memory, set });
 }

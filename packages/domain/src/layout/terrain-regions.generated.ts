@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0xe42a6656;
+export const LAYOUT_HASH = 0xf7afae76;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -311,6 +311,75 @@ export const UPSAMPLE_PARAMS = {
   neShift: 0x50,
   /** u32: Zero. */
   reserved: 0x54,
+} as const;
+
+/** Two cells between which a sight line runs; heights in millimetres above the ground. Byte offsets of the fields; `BYTES` is the size. */
+export const LOS_PAIR = {
+  BYTES: 0x20,
+  /** i32: Column of A at the level of the call. */
+  ax: 0x0,
+  /** i32: Row of A. */
+  ay: 0x4,
+  /** i32: Column of B. */
+  bx: 0x8,
+  /** i32: Row of B. */
+  by: 0xc,
+  /** i32: Eye at A. */
+  eyeAMm: 0x10,
+  /** i32: Top of the target at B. */
+  tgtBMm: 0x14,
+  /** i32: Eye at B; below 0 when B does not look back. */
+  eyeBMm: 0x18,
+  /** i32: Top of the target at A, for the look back. */
+  tgtAMm: 0x1c,
+} as const;
+
+/** What one end sees of the other. All 0 but `flags` and `steps` when it is not known. Byte offsets of the fields; `BYTES` is the size. */
+export const LOS_OUT = {
+  BYTES: 0x10,
+  /** i32: Smallest gap between line and terrain; below 0 when hidden. */
+  minClearMm: 0x0,
+  /** i32: Height above the ground from which a target is seen. */
+  requiredMm: 0x4,
+  /** u16: Step of the smallest gap, counted from the eye. */
+  critStep: 0x8,
+  /** u16: First step that stands in the line; 0 for none. */
+  firstBlockStep: 0xa,
+  /** u8: `LOS_FLAG` bits. */
+  flags: 0xc,
+  /** u8: Largest source rank of the tiles that were read. */
+  rank: 0xd,
+  /** u16: Step at which the walk ended, counted from A. */
+  steps: 0xe,
+} as const;
+
+/** Parameters of a batch of sight lines, and of the profile of one. The tiles are pinned. Byte offsets of the fields; `BYTES` is the size. */
+export const LOS_PARAMS = {
+  BYTES: 0x30,
+  /** u32: Offset of the `LosPair` records. */
+  pairs: 0x0,
+  /** u32: Pairs; 1 for a profile. */
+  count: 0x4,
+  /** u32: Offset of two `LosOut` for each pair, A first; of two words for each step of a profile. */
+  out: 0x8,
+  /** u32: Bytes at `out`, exactly as many as the call writes. */
+  outBytes: 0xc,
+  /** u32: Offset of 16 words: the margin of each source rank. */
+  margins: 0x10,
+  /** u32: Cells of the frame at the level, west to east. */
+  cols: 0x14,
+  /** u32: The same, south to north. */
+  rows: 0x18,
+  /** u32: Side of a cell at the level. */
+  cellMm: 0x1c,
+  /** u32: Page of the first elevation tile of the level. */
+  groundPage: 0x20,
+  /** u32: The same for what stands on the ground; 0xffffffff for bare ground. */
+  surfacePage: 0x24,
+  /** u32: The same for trees, which then do not block; 0xffffffff when they do. */
+  canopyPage: 0x28,
+  /** u32: Bit 0 curvature, bit 1 stop when hidden for certain. */
+  flags: 0x2c,
 } as const;
 
 /** Other sizes and offsets. */

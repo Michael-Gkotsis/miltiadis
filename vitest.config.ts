@@ -169,6 +169,7 @@ export default defineConfig({
       katTileCodecText: vectorText('tile-codec.json'),
       katPyramidText: vectorText('pyramid.json'),
       katUpsampleText: vectorText('upsample.json'),
+      katLosText: vectorText('los.json'),
       kernelsWasmHex: kernelsWasmHex(),
     },
     forceRerunTriggers: [
