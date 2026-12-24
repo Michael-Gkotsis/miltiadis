@@ -40,7 +40,8 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     ];
   }
   const target = session.under(at);
-  const found = committed.find(({ id }) => id === (target?.id ?? shownId));
+  const seen = committed.filter(({ id }) => session.isShownOnMap(id));
+  const found = seen.find(({ id }) => id === (target?.id ?? shownId));
   const isOnPoint = found?.kind === 'distance' && target?.at !== undefined;
   const start = isOnPoint ? { id: found.id, at: target.at } : session.startNear(at);
   const items: ContextMenuItem[] = [];
@@ -53,7 +54,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  const chosen = committed.find(({ id }) => id === picked?.id);
+  const chosen = seen.find(({ id }) => id === picked?.id);
   const place = picked?.at;
   if (chosen !== undefined && place !== undefined && target?.at === undefined) {
     // The way to move a point without a drag: by a tap, or by key at the centre.

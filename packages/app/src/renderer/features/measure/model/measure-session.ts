@@ -67,7 +67,7 @@ export interface MeasureSession {
   readonly remove: (id: number) => void;
   /** Takes out one leg; the drawing goes with its last one. */
   readonly removeLeg: (id: number, leg: number) => void;
-  /** Removes what is lit up, a leg or a drawing, else the shown drawing. */
+  /** Removes what is lit up, a leg or a drawing, else the shown drawing while its layer is on. */
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
   /**
@@ -86,6 +86,10 @@ export interface MeasureSession {
   readonly endMove: (isKept: boolean) => void;
   /** Opens or closes the field for a label on the map; a text without words goes. */
   readonly type: (id: number | null) => void;
+  /** `extendable` among the drawings that can be seen: where the key starts a leg. */
+  readonly nextLeg: () => PointOf | undefined;
+  /** Whether the drawing exists and its layer is on. */
+  readonly isShownOnMap: (id: number) => boolean;
   /** The rings that are chosen, while they can be seen. */
   readonly chosenRings: () => Measurement | undefined;
   /** What can be seen under a place of the map: a point of a drawing, or its line. */
@@ -150,6 +154,9 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   const isSeen = ({ kind }: Measurement): boolean =>
     map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
 
+  const isShownOnMap = (id: number): boolean =>
+    store.getState().committed.some((each) => each.id === id && isSeen(each));
+
   const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
 
   // The stored radii, until the planner changes them here: from then on they are only written.
@@ -212,7 +219,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       draft: next.state,
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
-      ...(isNew ? none : {}),
+      ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
       ...(next.commit === null ? {} : keep(next.commit, onto)),
     });
   };
@@ -253,13 +260,19 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     removeLeg,
     removeShown() {
       const { shownId, picked, hinted } = store.getState();
-      const target = hinted ?? picked ?? (shownId === null ? null : { id: shownId });
+      const chosen = picked ?? (shownId === null ? null : { id: shownId });
+      const target = hinted ?? (chosen !== null && isShownOnMap(chosen.id) ? chosen : null);
       if (target?.leg !== undefined) removeLeg(target.id, target.leg);
       else if (target !== null) remove(target.id);
     },
     update(id, changes) {
       change(id, (measurement) => ({ ...measurement, ...changes }));
     },
+    nextLeg() {
+      const state = store.getState();
+      return extendable({ ...state, committed: state.committed.filter(isSeen) });
+    },
+    isShownOnMap,
     extend(from, to) {
       const start = from ?? extendable(store.getState());
       if (start === undefined || store.getState().draft.points.length > 0) return;
