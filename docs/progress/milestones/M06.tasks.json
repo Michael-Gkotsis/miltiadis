@@ -142,7 +142,7 @@
     },
     {
       "id": "M06-T12",
-      "title": "Product model, generator interface and pipeline, registry, input hashes, staleness",
+      "title": "Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness",
       "needs": [
         "M06-RS1"
       ],

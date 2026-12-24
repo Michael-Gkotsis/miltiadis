@@ -74,7 +74,7 @@
     },
     {
       "id": "M15-T07",
-      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview",
+      "title": "Georeference workspace: split view, point placement by mouse, touch and keyboard, typed references in the grid printed on the sheet, map positions in the chosen coordinate system, each named, loupe, grid question, table with residuals, models, quick methods, live preview",
       "needs": [
         "M01-T18",
         "M15-T02",

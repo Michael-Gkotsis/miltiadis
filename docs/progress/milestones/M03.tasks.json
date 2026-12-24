@@ -285,7 +285,7 @@
     },
     {
       "id": "M03-T25",
-      "title": "Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. Dragging a point still meets `measure.drag.input-latency` of M1",
+      "title": "Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. What M1's tools accept is saved whole (section 3.3): the tools stop at the limits of the schema, in words. Dragging a point still meets `measure.drag.input-latency` of M1",
       "needs": [
         "M03-T05",
         "M03-T10"

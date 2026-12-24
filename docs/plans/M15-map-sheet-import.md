@@ -26,7 +26,7 @@ One branch `milestone/m15`, one pull request, then the owner's review. The task 
 | T04 | Main: pick, sniff, `~import` token mount; sheet store, index, assembly; `~pack` allow-list; indexer rows; `sheets:*` channels with contract and security tests | M1 T12, M1 T15, M1 T30 |
 | T05 | Import window: lifecycle, sandbox, session blocking, watchdog; `PdfSheetSource`, `ImageSheetSource`, `TiffSheetSource`; preview and detail ports | T01, T04 |
 | T06 | Build pipeline: blocks, warp workers, encoders, tile streaming, commit, cancel, progress | T03, T05 |
-| T07 | Georeference workspace: split view, point placement by mouse, touch and keyboard, loupe, grid question, table with residuals, models, quick methods, live preview | M1 T18, T02, T05 |
+| T07 | Georeference workspace: split view, point placement by mouse, touch and keyboard, typed references in the grid printed on the sheet, map positions in the chosen coordinate system, each named, loupe, grid question, table with residuals, models, quick methods, live preview | M1 T18, T02, T05 |
 | T08 | Import wizard; "Map sheets" section, display, opacity, order, basemap role, settings | M1 T14, T06, T07 |
 | T09 | `pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters | T02, T03 |
 | T10 | Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs | T06, T07, T08, T09 |

@@ -446,7 +446,7 @@ export type DocBlock =
   | { t: 'pageBreak' };
 export type DocValue =                                    // typed, so formatting is chosen by type in the interface
   | { v: 'text'; s: string } | { v: 'int'; n: number; unit?: 'm' | 'cm' | 's' } | { v: 'dtg'; utcS: number }
-  | { v: 'position'; posE8: LatLonE8; system: CoordinateSystem; digits: 4 | 5 }   // M1's setting; named in print
+  | { v: 'position'; posE8: LatLonE8; system: DatumId; digits: 4 | 5 }   // M1's setting; named in print
   | { v: 'bearing'; bam32: number; ref: 'grid' | 'magnetic'; as: 'mils' | 'deg' }
   | { v: 'status'; s: 'placeholder' | 'sourced' | 'validated' };
 export interface ProductDoc {
@@ -577,7 +577,7 @@ Each generator's `collect()` returns exactly what it reads, as a canonical value
 
 ```
 groupHash(c)  = SHA-256(canonCompact(c))                   memoised per (collection, document revision)
-inputsHash    = SHA-256(canonCompact({ v: 1, kind, gen: version, lang, subject, inputs }))
+inputsHash    = SHA-256(canonCompact({ v: 1, kind, gen: version, lang, subject, inputs }))      // inputs hold the chosen coordinate system of a product that prints positions
 range-card inputs = { position, its reference points, effective pack hash, terrainModelVersion,
                       kernel ABI version, timePlan.hHourUtcS (for declination), settings.print.bearings }
 ```
@@ -985,7 +985,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T10 | Fire control screen: element tools, position panel, sector handles | T02 |
 | T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10 |
 | **RS1** | **Review stop 1 (PA-10):** the planning workflow without products. Demo: complete the steps on F-platoon-mission, undo and redo, save, reopen, see the step in the library | |
-| T12 | Product model, generator interface and pipeline, registry, input hashes, staleness | RS1 |
+| T12 | Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness | RS1 |
 | T13 | `classifyAtTargetMm` phase in M2's viewshed job; range-card batch; composition; RC tests | T12 |
 | T14 | Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD | T13 |
 | T15 | Template resolution; the order in both languages; the other template and table products; ORD-1 | T12 |
