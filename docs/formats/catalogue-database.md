@@ -8,7 +8,7 @@ The one SQLite file that indexes the person's documents and holds the few record
 | Identity | `PRAGMA application_id = 1296847940` (0x4D4C5444, ASCII "MLTD"), fixed for ever |
 | Version | `PRAGMA user_version` is the authority; the table `schema_migration` is the audit |
 | Definition | The migrations: [`0001_foundation.sql`](../../packages/app/src/main/storage/migrations/0001_foundation.sql) and [`0002_terrain.sql`](../../packages/app/src/main/storage/migrations/0002_terrain.sql), their SHA-256 in `checksums.json` beside them |
-| Plan | [M0 plan 3.7 and 4.7](../plans/M00-foundations.md), [M1 plan 3.7](../plans/M01-terrain-and-map.md) |
+| Plan | [M0 plan 3.7 and 4.7](../plans/M00-foundations.md), [M1 plan 3.7](../plans/M01-offline-map.md) |
 | Written by | The database thread in main, the only writer |
 
 This is not a Zod schema: it is a database, with migrations as code.

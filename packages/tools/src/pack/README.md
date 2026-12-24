@@ -14,6 +14,16 @@ Node 24 and 26 only, never in the application. GDAL programs are started one at 
 - The public sample pack is built from `packs/sample-public-01.json`; its data card and the procedure that fetches its inputs are `packs/sample-public-01.md`. Neither pack nor inputs are committed.
 - The fixture pack is `packages/app/e2e/fixtures/packs/fixture-tiny.tpack`, fictional terrain for the tests of the application, with `fixture-tiny.landmarks.json` beside it. `pnpm golden:update` (`golden-update.ts`) is its only writer.
 
+## Run it with the pinned GDAL
+On Linux x86_64, from the root of the repository (no container is used):
+
+```bash
+bash ci/gdal.sh install
+pnpm tools pack build --config <file> --out <name>.tpack --gdal-bin "$(bash ci/gdal.sh bin)"
+```
+
+The formats are [the configuration](../../../../docs/formats/pack-build-config-v1.md) and [the folder and its hashes](../../../../docs/formats/terrain-pack-layout-and-hashes.md).
+
 ## Depends on / must not import
 `domain` (geodesy, the manifest and its parser, the PMTiles bytes), `../pmtiles/` (writer, deflate, file source), `pmtiles` (the reader), `zod/mini`. Never `app`.
 
@@ -29,3 +39,4 @@ Node 24 and 26 only, never in the application. GDAL programs are started one at 
 
 ## Decisions
 - ADR-0006: the terrain pack builder. ADR-0044: a planner builds packs with a GDAL they install.
+- ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL.

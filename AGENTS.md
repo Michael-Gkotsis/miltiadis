@@ -34,6 +34,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Every task: `pnpm check`. Fast local check of what changed (run by the Stop hook): `pnpm check:changed`.
 - Before a merge: `pnpm check:full` (`ci/full-check.sh`), every check and build on this machine; there is no hosted CI (ADR-0043). Name parts to run them one by one, such as `pnpm check:full package journeys`; the script's header lists them.
 - Set up a new machine or agent environment, or check the pinned Node, pnpm and Rust toolchain: `bash ci/setup.sh` (`--check` installs nothing).
+- Then `pnpm install --frozen-lockfile` and `node packages/app/node_modules/electron/install.js`: the gates group of `pnpm check` starts the application, so it needs the Electron runtime, and on Linux the packages of `ci/apt-packages.txt`.
 - Design tokens: `docs/design/tokens/tokens.json` is the one source; after a change run `pnpm tools tokens` and commit `tokens.css` and `tokens.ts` (`pnpm check` runs it with `--check`).
 - Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
 - Export lists: `etc/<package>.api.md` of `domain`, `terrain`, `sim` and `symbology` is generated; after a change to what one exports run `pnpm exec tsc --build`, then `pnpm tools api-report`, and commit the report (`pnpm check` runs it with `--check`).

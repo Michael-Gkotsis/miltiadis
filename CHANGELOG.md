@@ -7,15 +7,27 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions
 
 ## [Unreleased]
 
-Milestone M0, foundations, version 0.0.0. There is no planning in the application yet: M0 builds the
-base that the later milestones stand on. How to see it: [the M0 demo](docs/demos/M0-demo.md).
+Version 0.0.0: milestone M0, foundations, and milestone M1, offline map. There is no planning with
+forces in the application yet. How to see it: [the M1 demo](docs/demos/M1-demo.md), and before it
+[the M0 demo](docs/demos/M0-demo.md).
 
 ### Added
 
-What a planner sees:
+The offline map (M1):
+
+- **Terrain packs**: a folder with the map of an area, opened from a library folder or on its own, with
+  no network. Hillshade, contours, land cover, roads, water, buildings, place names and the grid, each
+  switched on and off. Zoom, turn and tilt by mouse, keyboard and touch.
+- The reference under the pointer, **go to a position**, and copying a reference from the menu of a place.
+- **WGS 84 MGRS, ED50 MGRS or Greek Grid TM87**, with the system named beside every reference.
+- **Distance, bearing, area and range rings**. Bearings from grid, true or magnetic north, in degrees and
+  mils.
+- A terrain pack builder on the command line (GDAL), for elevation, vector data and optional imagery.
+
+What a planner saw first (M0):
 
 - A desktop application for Windows and Linux that needs no network and makes no request of any kind.
-- An empty map that moves and zooms by mouse, keyboard and touch. North stays up.
+- A map that moves and zooms by mouse, keyboard and touch.
 - A clear message when the computer cannot draw the map, and a warning when it draws the map without
   graphics acceleration.
 - **About and diagnostics** (`Ctrl+Alt+D`, or the version label): the version, the build, the kernels,
@@ -48,5 +60,9 @@ The foundations:
 
 ### Known limits
 
-- No planning functions yet, and no map data.
+- No planning with forces yet. No map data ships with the application: a planner opens a terrain pack.
+- Elevation and slope at the pointer are blank until M2. Map sheets, drawn or scanned, cannot be imported
+  before M15.
+- The points of a finished measurement cannot be dragged.
+- ED50 references have not been compared with a printed Greek sheet.
 - The benchmarks on the reference laptop are not run yet. They are due before milestone M1 closes.

@@ -65,6 +65,16 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Admit the versions that M0 pinned after ADR-0031](decisions/0042-pins-admitted-during-m0.md): ADR-0031 records the pins of the tasks up to M00-T10.
 - [Run every check and build in the agent's session, without hosted CI](decisions/0043-run-every-check-and-build-without-hosted-ci.md): M0 ran its checks and builds as GitHub Actions workflows, on Linux and Windows.
 - [Give map sheet import its own milestone, and let planners build their own packs](decisions/0044-split-map-sheet-import-from-m1.md): With the import of CorelDRAW and LibreOffice sheets, M1 was about twice the size of any other milestone and stood in front of M2, which carries the most technical risk.
+- [Make terrain pack v1 a folder of PMTiles archives, identified by a hash of its decoded content](decisions/0045-terrain-pack-v1.md): ADR-0006 decided that a command-line builder makes terrain packs and that the application only reads them.
+- [Write raster tiles and their archives with our own PMTiles writer](decisions/0046-raster-tiles-by-our-own-writer.md): GDAL's PMTiles driver writes vector tiles only (shared decisions 3.7).
+- [Read MGRS references in the point's true zone, truncated from the unrounded coordinate](decisions/0047-mgrs-true-zone-and-truncation.md): A terrain pack works in one forced UTM zone, and reference tools differ in the last metre.
+- [Port the float functions of det-math from fdlibm at M1, over restricted domains](decisions/0048-float-det-math-at-m1.md): UTM and MGRS in domain need sine, arctangent, exponentials and hyperbolics.
+- [Show geodesic distances and three kinds of bearing, with the magnetic model in domain](decisions/0049-distances-and-bearings.md): A grid distance differs from the distance on the ground (up to 0.11 % in a forced zone), and a bearing means nothing without the north it counts from.
+- [Use the display elevation for pictures only](decisions/0050-display-elevation-is-display-only.md): A pack holds elevation twice over its life: tiles for the hillshade, and from M2 grids for analysis.
+- [Draw map labels with the bundled Inter font, without glyph files](decisions/0051-map-labels-in-a-bundled-font.md): Map labels need Greek and Latin letters with no network.
+- [Measure 1,000 moving points by both paths at M1, and settle the symbol path at M3](decisions/0052-r1000-at-m1.md): The build plan asks M1 to measure 1,000 moving points both as a GeoJSON layer and as one instanced custom layer (R-1000).
+- [Convert ED50 and TM87 by three translations, and read, write and measure in the chosen system](decisions/0053-coordinate-systems-beside-wgs84.md): ADR-0044 added the coordinate reference setting: WGS 84 MGRS, ED50 MGRS or Greek Grid TM87.
+- [Build our packs with a GDAL pinned by a lock file, and accept any GDAL 3.8 or newer from a planner](decisions/0054-gdal-for-builds-and-planners.md): The plan pinned GDAL as a container image.
 
 ## Decision sources
 
@@ -78,7 +88,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17, the pack...
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
+- [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring on the map (M1 plan 4.5 to 4.7, 8): distance (also leg by leg), bearing with mils, area and range rings.
+- [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
 - [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain pack and the pmtiles:// protocol, which reads...
 - [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
@@ -158,6 +170,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Part L: M10 to M14 and whole-product completeness](reviews/2026-12-10-foundation/part-L-m10-m14-and-product.md): Reviewer slice: adjudication machinery (software only), opposing force, replay and review, batch analytics, tactics library, packaging and hardening, R7, 04-sources.md, and...
 - [Foundation review, part S: mobility, planning workflow, rehearsal, simulation core (M5 to M9)](reviews/2026-12-10-foundation/part-S-m5-m9.md): Reviewed 10 December 2026.
 - [Part U: design system, mockups and their fit to the plans](reviews/2026-12-10-foundation/part-U-design-and-ui.md): Scope: docs/design/, heading 8 of M00 to M14, docs/build-plan/01-milestones.md.
+- [M1: the unverified items of the plan, answered](reviews/2026-12-24-m1-unverified-items.md): For the milestone report (M1 plan 13.2 and exit item M01-X09).
 
 ## Security
 
@@ -183,6 +196,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Other documents
 
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
+- [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
 - [Format: budget file (version 1)](formats/budget-file.md): The list of performance budgets: what is measured, the limit, and how the gate compares a result with it.
 - [Format: build manifest (version 1)](formats/build-manifest.md): What a build is made of: application version and commit, tool versions, the digests of both lockfiles, the Wasm kernel module and the Electron fuses.
@@ -190,11 +204,14 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: diagnostics record (version 1)](formats/diagnostics-record.md): One line of the application's own log: a time, a level, the part of the application, one event from a closed list, and a few small facts about it.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
 - [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
 - [Format: spike memory layout (binary)](formats/spike-memory-layout.md): The layout of the one shared WebAssembly.Memory that the M0 spikes use: a fixed 8 MiB (128 pages of 64 KiB), with a control header, eight private worker blocks and a test region.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
+- [Format: terrain pack folder and hashes (version 1)](formats/terrain-pack-layout-and-hashes.md): What a .tpack folder holds and how its hashes are computed, so that a pack can be checked without the builder.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
+- [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.

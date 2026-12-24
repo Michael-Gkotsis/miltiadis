@@ -1,0 +1,83 @@
+# Format: terrain pack folder and hashes (version 1)
+
+What a `.tpack` folder holds and how its hashes are computed, so that a pack can be checked without the
+builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-manifest-v1.md); the code is
+`packages/tools/src/pack/`.
+
+## The folder
+
+| File | Holds |
+|---|---|
+| `manifest.json` | Kind `terrain-pack`, schema 1. Written last: a folder without it is an unfinished build |
+| `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 8 to 15, written by GDAL |
+| `contours.pmtiles` | Vector tiles, zooms 11 to 15, written by GDAL; absent when the ground gives no contour |
+| `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 8 to the source's own |
+| `imagery.pmtiles` | Optional: 256-pixel PNG, WebP or JPEG tiles |
+| `datacard.md` | Generated from the manifest: sources, licences, dates, datum |
+| `licences/<source id>.txt` | Title, licence and notice of each source (`elevation-1`, …, `vector`, `imagery`) |
+| `build-report.json` | Builder and tool versions, hashes, step times. Under no hash |
+
+A pack is a folder; a zipped pack is not read. Every archive is PMTiles version 3 in Web Mercator. The UTM
+frame in the manifest does not shape the tiles. A file of a layer is a flat name in the folder.
+
+The JSON files are UTF-8 with sorted keys, two spaces and one final newline (`stable-json.ts`).
+
+## Display elevation
+
+For a height `h` in metres, with `demStepInv` (64 unless the configuration says otherwise):
+
+```
+q = round(h * demStepInv)
+t = q * (256 / demStepInv) + 8388608
+R = t >> 16;  G = (t >> 8) & 255;  B = t & 255      // h = R * 256 + G + B / 256 - 32768
+```
+
+Cells with no data are filled from within 100 cells of their edge; what is left, and the ground outside
+the frame, is drawn at 0 m. `noDataFilled` is true when the frame had such a cell. **No number is read from
+this archive.**
+
+## Hashes
+
+All are SHA-256 in lower-case hexadecimal. "Canonical JSON" is JSON without spaces, the keys of every
+object in code-unit order.
+
+**`layers[].fileSha256`**: the bytes of the archive file.
+
+**`layers[].contentHash`**: this stream, over every tile the archive addresses, in ascending PMTiles tile
+id. A tile that several ids share is hashed once for each.
+
+| Bytes | Content |
+|---|---|
+| 4 | ASCII `TPL1` |
+| 1 + n | Length of the layer key, then the key in ASCII |
+| per tile: 8 | Tile id, `u64` little-endian |
+| per tile: 4 | Payload length, `u32` little-endian |
+| per tile: n | Payload, as below |
+
+| Layer | Payload |
+|---|---|
+| `basemap`, `contours` | The tile after gunzip |
+| `elevation` | The decoded pixels, 3 bytes each (R, G, B), row after row |
+| `imagery` | The stored bytes |
+
+Decoded payloads keep the hash independent of the deflate of a system and of the directory layout.
+
+**`contentHash`** of the pack: the canonical JSON of
+`{"frame": …, "layers": [{"contentHash", "key", "maxZoom", "minZoom"}, …], "schemaVersion": 1}`, the layers
+sorted by key. Name, description, dates and the magnetic block are outside it. The application mounts a
+pack under the first 16 digits.
+
+**`inputsHash`**: the canonical JSON of `{"config", "builder", "gdal", "proj"}`. `config` is the
+[build configuration](pack-build-config-v1.md) as read, with each input `path` replaced by the SHA-256 of
+that input's files: the named file first, then, in path order, the files GDAL read beside it (for a
+shapefile, its `.cpg`, `.dbf`, `.prj` and `.shx`).
+
+## Checking a pack
+
+`pnpm tools pack verify <pack>` parses the manifest, reads every tile with the `pmtiles` reader, compares
+bytes, hashes, zooms, tile counts, encodings and vector layer names with the archives, computes the pack's
+`contentHash` again and warns of a tile above 500,000 bytes. It cannot compute `inputsHash` without the
+inputs.
+
+The same inputs, builder, GDAL and PROJ give the same bytes in every file but `build-report.json`. A change
+of the stream above takes a new tag in place of `TPL1`.

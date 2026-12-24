@@ -38,3 +38,4 @@ Every runtime: Web Worker, Node 24 and 26, utility process, renderer and main. N
 - ADR-0029: module headers, tags and decision links.
 - ADR-0031: SHA-256 behind the `Hasher` port, the toolchain and the release-age rule.
 - ADR-0035: the export list in `etc/`. ADR-0038: schemas use `zod/mini`.
+- ADR-0047, ADR-0048, ADR-0049, ADR-0053: MGRS, the float functions, distances and bearings, the systems beside WGS 84.
