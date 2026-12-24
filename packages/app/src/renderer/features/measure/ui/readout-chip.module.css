@@ -15,6 +15,8 @@
     color: var(--ink);
     white-space: nowrap;
     box-shadow: var(--shadow-menu);
+    /* A place on the map under the text can still be pressed. */
+    pointer-events: none;
   }
 
   .chip[hidden] {
@@ -42,5 +44,6 @@
     display: flex;
     gap: var(--space-4);
     padding-top: var(--space-4);
+    pointer-events: auto;
   }
 }

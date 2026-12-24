@@ -175,6 +175,7 @@ export function createMapAdapter({
     center: [0, 0],
     zoom: START_ZOOM,
     attributionControl: false, // no control on the canvas
+    fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
   const pointer = createPointer(map);
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
