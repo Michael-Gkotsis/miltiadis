@@ -14,6 +14,10 @@
       "types": "./src/det-math/index.ts",
       "default": "./src/det-math/index.ts"
     },
+    "./layout": {
+      "types": "./src/layout/index.ts",
+      "default": "./src/layout/index.ts"
+    },
     "./pmtiles": {
       "types": "./src/pmtiles/index.ts",
       "default": "./src/pmtiles/index.ts"

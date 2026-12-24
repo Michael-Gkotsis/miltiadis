@@ -6,7 +6,7 @@
  * `node:sqlite` only in `node-sqlite-driver.ts`; `maplibre-gl` only in `shared/map-adapter`;
  * `new Worker` only in `shared/worker-client`; `window.bridge` only in `shared/api`;
  * `ipcMain.handle` (and the other ways to receive a message) only in `main/ipc/register.ts`;
- * `contextBridge` only in the preload; `proj4` not in what ships (the engines have their own ban, in the
+ * `contextBridge` only in the preload; a typed view on a kernel memory only in `terrain/src/memory/views.ts`; `proj4` not in what ships (the engines have their own ban, in the
  * determinism block); and the classic `zod` entry nowhere, because every schema is written with
  * `zod/mini`, which the bundler can tree-shake out of the renderer's entry chunk.
  * Does not own: the content of a door. One table here, instead of one core `no-restricted-*` rule
@@ -89,6 +89,15 @@ export const DOORS = [
       '`proj4` is a second opinion for the tests of `tools`; geodesy comes from `@miltiadis/domain`.',
     scope: /^packages\/(?:app|symbology)\//,
     module: /^proj4(?:\/.*)?$/,
+  },
+  {
+    id: 'memoryView',
+    message:
+      'A view on the kernel memory is made only in terrain/src/memory/views.ts, from a generated offset (PERF-MEM-01).',
+    scope: /^packages\/(?:terrain|sim|app\/src\/workers)\//,
+    allowedIn: /^packages\/terrain\/src\/memory\/views\.ts$/,
+    selector:
+      "NewExpression[callee.name=/^(?:DataView|[A-Z][A-Za-z0-9]*Array)$/] > MemberExpression.arguments:first-child[property.name='buffer']:matches([object.name=/[mM]emory$/], [object.property.name=/[mM]emory$/])",
   },
 ];
 

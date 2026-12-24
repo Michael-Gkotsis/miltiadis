@@ -15,7 +15,7 @@ import './zod-jitless.ts';
 import { sha256TsFactory } from '@miltiadis/domain';
 import { goldenHolds } from '@miltiadis/sim';
 import {
-  createSpikeMemory,
+  createSmallestMemory,
   defaultStackPointer,
   instantiateKernels,
   runSelfTest,
@@ -64,7 +64,7 @@ async function answer(request: ProbeRequest, step: Step): Promise<ProbeReply> {
       return { kind, crossOriginIsolated: self.crossOriginIsolated, sharedArrayBuffer: canShare() };
     case 'create-memory':
       // SAFETY: the terrain package types the memory by the members it uses; this is the real one.
-      return { kind, memory: createSpikeMemory() as WebAssembly.Memory };
+      return { kind, memory: createSmallestMemory() as WebAssembly.Memory };
     case 'attach': {
       if (kernels !== undefined) return failed('kernel.attach.twice');
       const { module, memory } = request;

@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
- * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`).
+ * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
  * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.

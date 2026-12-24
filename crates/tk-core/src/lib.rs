@@ -13,6 +13,7 @@
 #![no_std]
 #![deny(unsafe_code)]
 
+pub mod layout_gen;
 pub mod trig_gen;
 
 /// FNV offset basis: the checksum of no words.

@@ -1,0 +1,177 @@
+# Format: shared memory layout (version 2)
+
+The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
+
+<!-- GENERATED: by `pnpm tools layout:gen` from packages/domain/src/layout/terrain-regions.layout.ts. -->
+
+| | |
+|---|---|
+| Where | Memory only; no file holds it |
+| Hash | `0x7be06c15`; a module or a memory with another is refused at attach |
+| Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
+| Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
+
+The tile pool starts where the fixed part ends and the work heap where the pool ends. Their sizes follow the memory class and stand in the header.
+
+## Regions
+
+| Offset | Bytes | Region | Writer | Content |
+|---|---|---|---|---|
+| `0x0` | `0x100000` | `linker` | The linker | Static data of the kernel module and the stack in use until a worker sets its own. |
+| `0x100000` | `0x100000` | `control` | By part | Header, cancel epochs, job board, table of the work heap, job parameters. |
+| `0x200000` | `0x1000000` | `workerBlocks` | Worker i, block i alone | Eight blocks of 2 MiB: private stack, context, scratch. |
+| `0x1200000` | `0xa00000` | `tables` | By part | Page table, columns of the tiles, block table. |
+| `0x1c00000` | `0x400000` | `sim` | The simulation worker | Reserved for the regions of M7. |
+
+## Parts
+
+| Offset | Part | Elements | Writer | Content |
+|---|---|---|---|---|
+| `0x100000` | `header` | Header x 1 | The creator, once; `attachCount`, `poolLock` and `wakeSeq` by workers, atomically | Identity and sizes of this memory. |
+| `0x100040` | `cancelEpochs` | i32 x 32 | A submitter, atomically | One counter per stream of jobs; a job with an older epoch is cancelled. |
+| `0x101000` | `jobSlots` | JobSlot x 64 | The scheduler while filling; then workers, atomically | The job board. |
+| `0x105000` | `heapExtents` | HeapExtent x 256 | The thread of the scheduler alone | The used extents of the work heap in ascending order; the first with `pages` 0 ends the list. |
+| `0x180000` | `jobParams` | u8 x 524,288 | The scheduler while filling the slot | The parameters of job slot i, 8 KiB each. |
+| `0x1200000` | `pageTable` | i32 x 917,504 | Workers, atomically | The state of each page: stored planes first, then derived kinds, each with `tilesPerPlane` entries. |
+| `0x1580000` | `pageBase` | i32 x 131,072 | The worker that opens a pack | Column of the stored pages: base value of the tile. |
+| `0x1600000` | `pageMinQ` | u16 x 131,072 | As `pageBase` | Column: smallest stored value of a valid cell. |
+| `0x1640000` | `pageMaxQ` | u16 x 131,072 | As `pageBase` | Column: largest stored value of a valid cell. |
+| `0x1680000` | `pageCrc` | u32 x 131,072 | As `pageBase` | Column: CRC-32 of the decoded tile. |
+| `0x1700000` | `pageShift` | u8 x 131,072 | As `pageBase` | Column: shift of the quantisation. |
+| `0x1720000` | `pageFlags` | u8 x 131,072 | As `pageBase` | Column: flags of the tile, as in the file. |
+| `0x1740000` | `pageSourceRank` | u8 x 131,072 | As `pageBase` | Column: place of the source by vertical error, 0 the smallest; 15 not stated. |
+| `0x1760000` | `pageCodec` | u8 x 131,072 | As `pageBase` | Column: predictor and compressor, as in the file. |
+| `0x1780000` | `derivedStamp` | u32 x 786,432 | The worker that builds the tile | Column of the derived pages: hash of what the tile was built from. |
+| `0x1a80000` | `blockTable` | BlockEntry x 4,096 | Owners under `poolLock`; pins atomically | Who owns each block of the tile pool. |
+| `0x1a90000` | `blockReferenced` | u8 x 4,096 | Workers | Column of the blocks: used since the hand of the eviction clock last passed. |
+
+## Records
+
+### Header, 64 bytes
+
+The control header.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `magic` | "TKM0" |
+| 4 | u32 | `layoutVersion` | Version of this layout |
+| 8 | u32 | `layoutHash` | Hash of this layout |
+| 12 | u32 | `abiVersion` | Version of the export list of the module |
+| 16 | u32 | `workerCapacity` | Worker blocks |
+| 20 | u32 | `workerBlockBytes` | Bytes of one worker block |
+| 24 | u32 | `workerBlocksOffset` | Offset of block 0 |
+| 28 | u32 | `memoryPages` | Pages of 64 KiB in the whole memory |
+| 32 | u32 | `tilePoolOffset` | Offset of the tile pool |
+| 36 | u32 | `tilePoolBlocks` | Blocks of 512 KiB in the tile pool |
+| 40 | u32 | `workHeapOffset` | Offset of the work heap |
+| 44 | u32 | `workHeapPages` | Pages of 64 KiB in the work heap |
+| 48 | i32 | `attachCount` | Workers attached so far; the old value is the index |
+| 52 | i32 | `poolLock` | 0 free, 1 held; workers only |
+| 56 | i32 | `wakeSeq` | Workers wait on it; a submitter adds 1 and notifies |
+| 60 | u32 | `kernelSet` | 0 WebAssembly, 1 TypeScript |
+
+### WorkerContext, 4,096 bytes
+
+The context block of a worker, the first argument of its kernel calls.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `scratchBase` | Offset of the scratch arena |
+| 4 | u32 | `scratchBytes` | Bytes of the scratch arena |
+| 8 | u32 | `lastError` | Status of the last call |
+| 12 | u32 | `workerIndex` | Index of the worker |
+| 16 | u32 | `scratchHighWater` | Most scratch bytes in use by any call |
+| 20 | u32 x 48 | `counters` | Operation counters, by slot |
+| 212 | u32 x 971 | `reserved` | Zero |
+
+### JobSlot, 256 bytes
+
+One job of the board.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `state` | 0 free, 1 filling, 2 ready, 3 running, 4 done, 5 cancelled, 6 failed |
+| 4 | u32 | `jobId` | Number of the job |
+| 8 | u8 | `kind` | What the job computes |
+| 9 | u8 | `priority` | Class of urgency |
+| 10 | u8 | `stream` | Index of its cancel epoch |
+| 11 | u8 | `flags` | Flags of the kind |
+| 12 | i32 | `epoch` | Epoch of the stream at submission |
+| 16 | u32 | `seq` | Order of submission |
+| 20 | u32 | `paramsOffset` | Offset of the parameters |
+| 24 | u32 | `phaseCount` | Phases, 1 to 4 |
+| 28 | u32 x 4 | `chunkCount` | Chunks of each phase |
+| 44 | i32 | `phase` | The phase that runs |
+| 48 | i32 | `nextChunk` | The next chunk to claim |
+| 52 | i32 | `doneChunks` | Chunks of the phase that are done |
+| 56 | u32 | `status` | Status of the kernel that failed first |
+| 60 | i32 x 4 | `doneMask` | One bit per done chunk of the last phase |
+| 76 | u32 x 45 | `reserved` | Zero |
+
+### HeapExtent, 16 bytes
+
+A used extent of the work heap.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `page` | First page, counted from the start of the heap |
+| 4 | u32 | `pages` | Pages; 0 ends the list |
+| 8 | u32 | `owner` | Number of the consumer that holds it |
+| 12 | u32 | `reserved` | Zero |
+
+### BlockEntry, 16 bytes
+
+A block of the tile pool: one tile of 16 bits or two of 8 bits.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | i32 | `ownerA` | Page index + 1 of the tile in the first half, or 0 |
+| 4 | i32 | `ownerB` | The same for the second half |
+| 8 | i32 | `pinsA` | Pins on the first half |
+| 12 | i32 | `pinsB` | Pins on the second half |
+
+## Numbers
+
+| Name | Value | Meaning |
+|---|---|---|
+| `workerCapacity` | 8 | Worker blocks |
+| `workerBlockBytes` | 2,097,152 | Bytes of a worker block |
+| `stackBytes` | 262,144 | Private stack, at the start of the block, growing down |
+| `canaryBytes` | 4,096 | Guard at the low end of the stack |
+| `canaryByte` | 165 | What the guard is filled with |
+| `contextAt` | 262,144 | Offset of the context inside a worker block |
+| `scratchAt` | 266,240 | Offset of the scratch arena inside a worker block |
+| `scratchBytes` | 1,830,912 | Bytes of the scratch arena, to the end of the block |
+| `wasmPageBytes` | 65,536 | A page of WebAssembly memory and of the work heap |
+| `poolBlockBytes` | 524,288 | A block of the tile pool |
+| `jobParamsBytes` | 8,192 | Parameters of one job slot |
+| `tilesPerPlane` | 16,384 | Entries of one plane in the page table and the columns |
+| `storedPlanes` | 8 | Planes of stored tiles: layer kind times 2, plus 1 for max |
+| `derivedKinds` | 48 | Kinds of derived tiles, one plane each |
+
+## Counters
+
+| Slot | Name |
+|---|---|
+| 0 | `sha256Blocks` |
+| 1 | `stackProbeReads` |
+| 2 | `checksumWords` |
+| 8 | `losRays` |
+| 9 | `losSteps` |
+| 10 | `losEarlyExits` |
+| 11 | `r2Samples` |
+| 12 | `r2Cells` |
+| 13 | `r2HorizonUpdates` |
+| 14 | `r3Rays` |
+| 15 | `r3Steps` |
+| 16 | `divisions` |
+| 17 | `windowCells` |
+| 18 | `cursorTileSwitches` |
+| 19 | `tilesDecoded` |
+| 20 | `decodeBytesIn` |
+| 21 | `decodeBytesOut` |
+| 22 | `slopeCells` |
+| 23 | `unknownRays` |
+| 24 | `virtualTiles` |
+| 25 | `pyramidCells` |
+| 26 | `kernelCalls` |

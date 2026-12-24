@@ -3,16 +3,13 @@
  * checks and the generator.
  *
  * @remarks
- * Owns: the shape of `abi.json` (M0 plan 7.3, 3.8), reading it with every field checked, and the layout
- * hash: the first four bytes, read little-endian, of the SHA-256 of the layout's canonical text.
- * The canonical text is the `layout` object as JSON with keys sorted and no white space.
+ * Owns: the shape of `abi.json` (M0 plan 7.3) and reading it with every field checked.
  * Does not own: checking a module against the ABI (`check-module.ts`); the generated TypeScript
  * (`gen-abi.ts`); the Rust constants that must equal it (`crates/kernels-wasm/src/exports.rs`).
  * Runs in: Node 24 and 26 only.
  *
- * @see docs/plans/M00-foundations.md sections 3.8 and 7.3
+ * @see docs/plans/M00-foundations.md section 7.3
  */
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,9 +44,6 @@ export interface AbiMemoryImport {
   readonly maximumPages: number;
 }
 
-/** A JSON value of the layout, kept as written so its canonical text can be hashed. */
-export type LayoutValue = string | number | { readonly [key: string]: LayoutValue };
-
 /** The parsed ABI file. */
 export interface KernelAbi {
   readonly abiVersion: number;
@@ -62,8 +56,6 @@ export interface KernelAbi {
   readonly memory: AbiMemoryImport;
   readonly exports: readonly (AbiFunction | AbiGlobal)[];
   readonly status: Readonly<Record<string, number>>;
-  /** The layout object as written (hexadecimal strings stay strings). */
-  readonly layout: Readonly<Record<string, LayoutValue>>;
 }
 
 /** Thrown when `abi.json` does not have the expected shape; the message names the field. */
@@ -114,22 +106,6 @@ function readExport(e: unknown, i: number): AbiFunction | AbiGlobal {
   need(e['type'] === 'i32', `${at}.type`, 'must be "i32"');
   need(typeof e['mutable'] === 'boolean', `${at}.mutable`, 'must be a boolean');
   return e as unknown as AbiGlobal;
-}
-
-function checkLayoutValue(v: unknown, field: string): void {
-  if (typeof v === 'string' && field === 'layout.name') {
-    need(/^[a-z0-9-]+$/.test(v), field, 'must be lower case letters, digits and hyphens');
-  } else if (typeof v === 'string') {
-    need(/^0x[0-9A-F]+$/.test(v), field, 'must be an upper-case hexadecimal string such as "0x1F"');
-  } else if (isRecord(v)) {
-    for (const [k, inner] of Object.entries(v)) checkLayoutValue(inner, `${field}.${k}`);
-  } else {
-    need(
-      isU32(v),
-      field,
-      'must be a u32, a hexadecimal string or an object of them (`name` is the one text field)',
-    );
-  }
 }
 
 /**
@@ -183,47 +159,16 @@ export function parseAbi(text: string): KernelAbi {
     'status',
     'must map names to u32 codes',
   );
-  const layout = doc['layout'];
-  need(isRecord(layout), 'layout', 'must be an object');
-  checkLayoutValue(layout, 'layout');
   return {
     abiVersion: doc['abiVersion'],
     module: mod as unknown as KernelAbi['module'],
     memory: imports[0] as AbiMemoryImport,
     exports,
     status: status as Record<string, number>,
-    layout: layout as KernelAbi['layout'],
   };
 }
 
 /** Reads `abi.json` from the repository at `root`. */
 export function readAbi(root: string): KernelAbi {
   return parseAbi(readFileSync(join(root, ABI_PATH), 'utf8'));
-}
-
-/** JSON with keys sorted at every depth and no white space: the layout's canonical text. */
-export function canonicalJson(value: LayoutValue): string {
-  if (typeof value !== 'object') return JSON.stringify(value);
-  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
-}
-
-/**
- * The layout hash of plan 3.8: the first four bytes of the SHA-256 of the canonical text, read as a
- * little-endian `u32`.
- */
-export function layoutHash(abi: KernelAbi): number {
-  const digest = createHash('sha256').update(canonicalJson(abi.layout)).digest();
-  return new DataView(digest.buffer, digest.byteOffset, 4).getUint32(0, true);
-}
-
-/** Reads a layout number: a hexadecimal string or a plain number. */
-export function layoutNumber(value: LayoutValue | undefined, field: string): number {
-  if (typeof value === 'number') return value;
-  need(
-    typeof value === 'string' && value.startsWith('0x'),
-    `layout.${field}`,
-    'is missing or not a number',
-  );
-  return Number.parseInt(value.slice(2), 16);
 }

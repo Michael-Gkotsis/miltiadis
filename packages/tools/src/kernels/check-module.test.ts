@@ -100,7 +100,6 @@ const abi = parseAbi(
     imports: [{ module: 'env', name: 'memory', kind: 'memory', shared: true, maximumPages: 1 }],
     exports: [{ name: 'answer', kind: 'function', params: [], result: 'u32', doc: 'One.' }],
     status: { ok: 0 },
-    layout: { name: 'fixture', version: 1 },
   }),
 );
 

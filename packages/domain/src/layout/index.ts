@@ -1,0 +1,28 @@
+/**
+ * The layout of the shared memory that the kernels work in (sub-path `@miltiadis/domain/layout`).
+ *
+ * @remarks
+ * Owns: the list of what is exported: the generated constants, and for the generator the descriptor.
+ * Does not own: creating or viewing the memory (`@miltiadis/terrain`).
+ * Runs in: every runtime.
+ *
+ * @see docs/formats/memory-layout-v2.md
+ */
+export {
+  BLOCK_ENTRY,
+  COUNTERS,
+  FIXED_BYTES,
+  HEADER,
+  HEAP_EXTENT,
+  JOB_SLOT,
+  LAYOUT_HASH,
+  LAYOUT_MAGIC,
+  LAYOUT_VERSION,
+  PARTS,
+  REGIONS,
+  SIZES,
+  WORKER_CONTEXT,
+} from './terrain-regions.generated.ts';
+export type { LayoutSpec, PartSpec, RecordSpec, RegionSpec } from './define-layout.ts';
+export { fieldOffsets, layoutFaults, regionOffsets } from './define-layout.ts';
+export { TERRAIN_LAYOUT } from './terrain-regions.layout.ts';

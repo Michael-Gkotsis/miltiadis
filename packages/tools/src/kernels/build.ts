@@ -5,8 +5,8 @@
  * @remarks
  * Owns: the order of the build: generate (or with `--check`, compare) the TypeScript side of the ABI;
  * `cargo build --release --locked --offline --target wasm32-unknown-unknown`; the module checks of
- * `check-module.ts`; an instantiation on a shared memory that compares `abi_version()`,
- * `layout_hash()` and `__heap_base` with `abi.json`; a scan for machine paths; the copy into
+ * `check-module.ts`; an instantiation on a shared memory that compares `abi_version()`
+ * with `abi.json`, and `layout_hash()` and `__heap_base` with the memory layout; a scan for machine paths; the copy into
  * `packages/terrain/dist/kernels/` with `kernels.json` (SHA-256, size, ABI version, layout hash, the
  * system that built it), which the build manifest reads later (plan 3.4; IMP-21).
  * Does not own: the checks themselves (`check-module.ts`); the target flags (`.cargo/config.toml`).
@@ -17,7 +17,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { layoutHash, layoutNumber, readAbi, type KernelAbi } from './abi.ts';
+import { FIXED_BYTES, LAYOUT_HASH, REGIONS, SIZES } from '@miltiadis/domain/layout';
+import { readAbi, type KernelAbi } from './abi.ts';
 import { checkModule } from './check-module.ts';
 import { generateAbi } from './gen-abi.ts';
 
@@ -31,9 +32,9 @@ interface InstanceFacts {
   readonly heapBase: number;
 }
 
-/** Instantiates the module on a fresh shared memory of the ABI's size and reads its identity. */
-function readInstance(bytes: Uint8Array, abi: KernelAbi): InstanceFacts {
-  const pages = abi.memory.maximumPages;
+/** Instantiates the module on a fresh shared memory of the fixed part and reads its identity. */
+function readInstance(bytes: Uint8Array): InstanceFacts {
+  const pages = FIXED_BYTES / SIZES.wasmPageBytes;
   const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
   const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory } });
   // SAFETY: checkModule has already compared every export's kind and type with abi.json.
@@ -49,23 +50,20 @@ function readInstance(bytes: Uint8Array, abi: KernelAbi): InstanceFacts {
   };
 }
 
-/** Compares the instance with `abi.json`; returns the lines that differ. */
+/** Compares the instance with `abi.json` and the layout; returns the lines that differ. */
 function compareInstance(facts: InstanceFacts, abi: KernelAbi): string[] {
   const problems: string[] = [];
-  const hash = layoutHash(abi);
-  const linkerEnd = layoutNumber(abi.layout['linkerEnd'], 'linkerEnd');
   if (facts.abiVersion !== abi.abiVersion) {
     problems.push(
       `abi_version() is ${String(facts.abiVersion)}; abi.json says ${String(abi.abiVersion)}`,
     );
   }
-  if (facts.layoutHash !== hash) {
-    const want = `0x${hash.toString(16).toUpperCase().padStart(8, '0')}`;
+  if (facts.layoutHash !== LAYOUT_HASH) {
     problems.push(
-      `layout_hash() is 0x${facts.layoutHash.toString(16).toUpperCase().padStart(8, '0')}; abi.json gives ${want}: set LAYOUT_HASH in crates/kernels-wasm/src/exports.rs`,
+      `layout_hash() is 0x${facts.layoutHash.toString(16)}, the layout has 0x${LAYOUT_HASH.toString(16)}: run \`pnpm tools layout:gen\``,
     );
   }
-  if (facts.heapBase > linkerEnd) {
+  if (facts.heapBase > REGIONS.linker.bytes) {
     problems.push(`__heap_base is 0x${facts.heapBase.toString(16)}, above the linker region's end`);
   }
   return problems;
@@ -149,10 +147,10 @@ export function runKernelsBuild(
       `kernels:build: the module fails ${String(findings.length)} check(s) against abi.json`,
     );
   }
-  const problems = compareInstance(readInstance(bytes, abi), abi);
+  const problems = compareInstance(readInstance(bytes), abi);
   if (problems.length > 0) {
     for (const p of problems) output.push(`check-module: instance: ${p}`);
-    return fail('kernels:build: the module does not match abi.json');
+    return fail('kernels:build: the module does not match abi.json or the memory layout');
   }
   const leaked = machinePaths(root).filter((p) =>
     containsBytes(bytes, new TextEncoder().encode(p)),
@@ -172,7 +170,7 @@ export function runKernelsBuild(
     sha256,
     bytes: bytes.length,
     abiVersion: abi.abiVersion,
-    layoutHash: layoutHash(abi),
+    layoutHash: LAYOUT_HASH,
     builtOn: process.platform,
     rustc,
   };

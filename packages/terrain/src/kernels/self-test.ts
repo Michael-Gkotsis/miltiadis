@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: `runSelfTest`, which checks known answers of the attached instance on this thread's own
- * block; `stressStack`, many rounds of the stack probe with the canary read after each (WASM-13); and
+ * block; the test inputs `fillTestWords` and `fillShaPattern`; `stressStack`, many rounds of the stack probe with the canary read after each (WASM-13); and
  * `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
  * Does not own: the attach (`load.ts`); the SHA-256 padding (`createSha256` in `domain`); what the
  * caller does on a failure (log `kernel.selftest` and use the TypeScript implementations).
@@ -17,9 +17,10 @@
  * @see ADR-0027 for Rust kernels with TypeScript references
  */
 import { InvariantError, createSha256, imul, toHex, type CompressFn } from '@miltiadis/domain';
-import { LAYOUT, STATUS } from './abi.generated.ts';
+import { COUNTERS, SIZES, WORKER_CONTEXT } from '@miltiadis/domain/layout';
+import { canaryOffset, scratchOffset, stackTop, u16At, u32At, u8At } from '../memory/views.ts';
+import { STATUS } from './abi.generated.ts';
 import type { KernelInstance } from './load.ts';
-import { SHA_PATTERN, TEST_WORDS, canaryOffset, scratchOffset, stackTop } from './memory-plan.ts';
 
 /** The checksum of no words, the FNV offset basis. */
 const CHECKSUM_SEED = 0x811c9dc5;
@@ -41,6 +42,19 @@ export function checksumU16Ts(words: Uint16Array): number {
   return h >>> 0;
 }
 
+/** Fills `words` with the test words of plan 10.3: word `i` is `(i x 40,503 + 12,345) mod 65,536`. */
+export function fillTestWords(words: Uint16Array): Uint16Array {
+  // `imul` wraps modulo 2^32 and the mask keeps the low 16 bits: the same as mod 65,536.
+  for (let i = 0; i < words.length; i += 1) words[i] = (imul(i, 40_503) + 12_345) & 0xffff;
+  return words;
+}
+
+/** Fills `bytes` with the SHA-256 input of plan 10.3: byte `j` is `(j x 167 + 13) mod 256`. */
+export function fillShaPattern(bytes: Uint8Array): Uint8Array {
+  for (let j = 0; j < bytes.length; j += 1) bytes[j] = (imul(j, 167) + 13) & 0xff;
+  return bytes;
+}
+
 /** Known answers of the self-test (plan 4.4 step 5, 10.3). */
 const EXPECTED = {
   /** `checksum_u16` of the first 4,096 test words. */
@@ -48,6 +62,7 @@ const EXPECTED = {
   checksum: 0xf5095794,
   /** SHA-256 of the 65,536-byte pattern, in 1,025 compressed blocks (1,024 and one of padding). */
   patternSha256: '89ec97368e6d3fea139cf48bc9a1609aa22496526f0c54773c8bb9a402654b37',
+  patternBytes: 65_536,
   patternBlocks: 1025,
   /** `tk_stack_probe(ctx, 24, 0x5EED)` finds no changed word. */
   stackDepth: 24,
@@ -66,7 +81,7 @@ export interface SelfTestResult {
 
 /** Whether the last call of the instance left status 0 in `lastError`. */
 function lastCallOk(k: KernelInstance): boolean {
-  const lastError = new Uint32Array(k.memory.buffer, k.ctx + LAYOUT.ctx.lastError, 1)[0];
+  const lastError = u32At(k.memory, k.ctx + WORKER_CONTEXT.lastError, 1)[0];
   return lastError === STATUS.ok;
 }
 
@@ -77,8 +92,8 @@ function lastCallOk(k: KernelInstance): boolean {
  */
 function kernelCompress(k: KernelInstance): CompressFn {
   const scratch = scratchOffset(k.workerIndex);
-  const heap = new Uint8Array(k.memory.buffer);
-  const state = new Uint32Array(k.memory.buffer, scratch, 8);
+  const blocks = u8At(k.memory, scratch + 64, 1023 * 64);
+  const state = u32At(k.memory, scratch, 8);
   return (words, data, offset, nBlocks) => {
     state.set(words);
     let done = 0;
@@ -87,7 +102,7 @@ function kernelCompress(k: KernelInstance): CompressFn {
       const start = offset + done * 64;
       let at = scratch + 64;
       if (data.buffer === k.memory.buffer) at = data.byteOffset + start;
-      else heap.set(data.subarray(start, start + n * 64), at);
+      else blocks.set(data.subarray(start, start + n * 64));
       if (k.exports.sk_sha256_compress(k.ctx, scratch, at, n) >>> 0 !== STATUS.ok) {
         throw new InvariantError('kernel.selftest.status');
       }
@@ -99,12 +114,8 @@ function kernelCompress(k: KernelInstance): CompressFn {
 
 /** Whether the 4 KiB canary at the bottom of the instance's stack still holds `0xA5` everywhere. */
 export function canaryIntact(k: KernelInstance): boolean {
-  const canary = new Uint8Array(
-    k.memory.buffer,
-    canaryOffset(k.workerIndex),
-    LAYOUT.block.canaryBytes,
-  );
-  return canary.every((b) => b === LAYOUT.block.canaryByte);
+  const canary = u8At(k.memory, canaryOffset(k.workerIndex), SIZES.canaryBytes);
+  return canary.every((b) => b === SIZES.canaryByte);
 }
 
 /** Runs `step`; a trap or a thrown error counts as a failure. */
@@ -133,19 +144,21 @@ export function runSelfTest(k: KernelInstance, now?: () => number): SelfTestResu
     ms: (now?.() ?? 0) - started,
   });
   const x = k.exports;
+  // The inputs go behind the 64 KiB that `kernelCompress` uses.
+  const input = scratchOffset(k.workerIndex) + 0x1_0000;
 
-  const checksum = passes(
-    () =>
-      x.tk_checksum_u16(k.ctx, TEST_WORDS.offset, EXPECTED.checksumWords) >>> 0 ===
-        EXPECTED.checksum && lastCallOk(k),
-  );
+  const checksum = passes(() => {
+    fillTestWords(u16At(k.memory, input, EXPECTED.checksumWords));
+    const found = x.tk_checksum_u16(k.ctx, input, EXPECTED.checksumWords) >>> 0;
+    return found === EXPECTED.checksum && lastCallOk(k);
+  });
   if (!checksum) return finish('checksum');
 
   const sha = passes(() => {
-    const before = k.counters[LAYOUT.counters.sha256Blocks] ?? 0;
-    const pattern = new Uint8Array(k.memory.buffer, SHA_PATTERN.offset, SHA_PATTERN.bytes);
+    const before = k.counters[COUNTERS.sha256Blocks] ?? 0;
+    const pattern = fillShaPattern(u8At(k.memory, input, EXPECTED.patternBytes));
     const digest = toHex(createSha256(kernelCompress(k)).update(pattern).digest());
-    const blocks = ((k.counters[LAYOUT.counters.sha256Blocks] ?? 0) - before) >>> 0;
+    const blocks = ((k.counters[COUNTERS.sha256Blocks] ?? 0) - before) >>> 0;
     return digest === EXPECTED.patternSha256 && blocks === EXPECTED.patternBlocks;
   });
   if (!sha) return finish('sha256');
@@ -191,7 +204,7 @@ export interface StackStressResult {
  * call (spike S-08). The instance is back on its own stack when this returns.
  */
 export function stressStack(k: KernelInstance, job: StackStressJob): StackStressResult {
-  const lastError = new Uint32Array(k.memory.buffer, k.ctx + LAYOUT.ctx.lastError, 1);
+  const lastError = u32At(k.memory, k.ctx + WORKER_CONTEXT.lastError, 1);
   let mismatches = 0;
   let canary = true;
   let statusOk = true;

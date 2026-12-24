@@ -13,7 +13,8 @@
  */
 import { open, readFile } from 'node:fs/promises';
 import { errorFacts } from '@miltiadis/domain';
-import { compileKernels, createSpikeMemory, SPIKE_LAYOUT } from '@miltiadis/terrain/kernels';
+import { FIXED_BYTES } from '@miltiadis/domain/layout';
+import { compileKernels, createSmallestMemory, u8At } from '@miltiadis/terrain/kernels';
 import {
   probeByte,
   RANGE_BYTES,
@@ -30,7 +31,7 @@ const reply = (message: UtilityReply): void => {
 /** Runs `count` threads over one shared memory until each has ended. */
 async function runThreads(kernelsFile: string, count: number): Promise<UtilityReply> {
   const module = await compileKernels(new Uint8Array(await readFile(kernelsFile)));
-  const memory = createSpikeMemory();
+  const memory = createSmallestMemory();
   const reports: ThreadReport[] = [];
   const ends = Array.from(
     { length: count },
@@ -48,15 +49,11 @@ async function runThreads(kernelsFile: string, count: number): Promise<UtilityRe
 }
 
 /**
- * Reads seeded ranges of the probe file into the test region of a shared Wasm memory, with no buffer in
- * between. No thread attaches to this memory, so its test region is free to write.
+ * Reads seeded ranges of the probe file into the tile pool of a shared Wasm memory, with no buffer in
+ * between. No thread attaches to this memory, so its tile pool is free to write.
  */
 async function readIntoShared(file: string, bytes: number, seed: number): Promise<UtilityReply> {
-  const view = new Uint8Array(
-    createSpikeMemory().buffer,
-    SPIKE_LAYOUT.testRegionOffset,
-    RANGE_BYTES,
-  );
+  const view = u8At(createSmallestMemory(), FIXED_BYTES, RANGE_BYTES);
   const handle = await open(file, 'r');
   let right = 0;
   try {

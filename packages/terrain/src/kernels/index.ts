@@ -1,6 +1,6 @@
 /**
- * Sub-path `@miltiadis/terrain/kernels`: the kernel module loader, the spike memory plan and the
- * kernel self-test (M0 plan 7.2).
+ * Sub-path `@miltiadis/terrain/kernels`: the kernel module loader, the shared memory and the
+ * kernel self-test (M0 plan 7.2; M2 plan 3.5, 3.6).
  *
  * @remarks
  * Owns: the public surface of the sub-path.
@@ -14,21 +14,33 @@
  */
 
 export type { KernelExports } from './abi.generated.ts';
-export { ABI_VERSION, LAYOUT_HASH, STATUS } from './abi.generated.ts';
+export { ABI_VERSION, STATUS } from './abi.generated.ts';
 export type { ResponseLike, WasmMemory, WasmModule } from './wasm-types.ts';
-export {
-  SHA_PATTERN,
-  SPIKE_LAYOUT,
-  SPIKE_MEMORY_BYTES,
-  TEST_WORDS,
-  blockOffset,
-  canaryOffset,
-  createSpikeMemory,
-  ctxOffset,
-  scratchOffset,
-  stackTop,
-} from './memory-plan.ts';
 export type { KernelAttachError, KernelInstance } from './load.ts';
 export { compileKernels, defaultStackPointer, instantiateKernels } from './load.ts';
 export type { SelfTestResult, StackStressJob, StackStressResult } from './self-test.ts';
-export { canaryIntact, checksumU16Ts, runSelfTest, stressStack } from './self-test.ts';
+export {
+  canaryIntact,
+  checksumU16Ts,
+  fillShaPattern,
+  fillTestWords,
+  runSelfTest,
+  stressStack,
+} from './self-test.ts';
+export type {
+  MemoryClass,
+  MemoryError,
+  MemoryFacts,
+  MemorySizes,
+} from '../memory/create-memory.ts';
+export {
+  createSmallestMemory,
+  createTerrainMemory,
+  MEMORY_CLASSES,
+  memoryClassFor,
+} from '../memory/create-memory.ts';
+export { headerWord, scratchOffset, u16At, u32At, u8At } from '../memory/views.ts';
+export type { HeapLease, WorkHeap } from '../memory/work-heap.ts';
+export { createWorkHeap } from '../memory/work-heap.ts';
+export type { LedgerEntry, MemoryLedger } from '../memory/ledger.ts';
+export { createMemoryLedger } from '../memory/ledger.ts';

@@ -1,0 +1,242 @@
+// GENERATED: by `pnpm tools layout:gen` (packages/tools/src/layout/gen-layout.ts) from packages/domain/src/layout/terrain-regions.layout.ts.
+
+/** Version of the layout. */
+export const LAYOUT_VERSION = 2;
+/** First word of the header. */
+export const LAYOUT_MAGIC = 0x304d4b54;
+/** Hash of the layout: the module and the memory must carry the same. */
+export const LAYOUT_HASH = 0x7be06c15;
+
+/** The regions of the fixed part: byte offset and size. */
+export const REGIONS = {
+  /** Static data of the kernel module and the stack in use until a worker sets its own. */
+  linker: { offset: 0x0, bytes: 0x100000 },
+  /** Header, cancel epochs, job board, table of the work heap, job parameters. */
+  control: { offset: 0x100000, bytes: 0x100000 },
+  /** Eight blocks of 2 MiB: private stack, context, scratch. */
+  workerBlocks: { offset: 0x200000, bytes: 0x1000000 },
+  /** Page table, columns of the tiles, block table. */
+  tables: { offset: 0x1200000, bytes: 0xa00000 },
+  /** Reserved for the regions of M7. */
+  sim: { offset: 0x1c00000, bytes: 0x400000 },
+} as const;
+
+/** Bytes of the fixed part; the tile pool starts here. */
+export const FIXED_BYTES = 0x2000000;
+
+/** The arrays inside the regions: byte offset in the memory and number of elements. */
+export const PARTS = {
+  /** Header: Identity and sizes of this memory. */
+  header: { offset: 0x100000, count: 1 },
+  /** i32: One counter per stream of jobs; a job with an older epoch is cancelled. */
+  cancelEpochs: { offset: 0x100040, count: 32 },
+  /** JobSlot: The job board. */
+  jobSlots: { offset: 0x101000, count: 64 },
+  /** HeapExtent: The used extents of the work heap in ascending order; the first with `pages` 0 ends the list. */
+  heapExtents: { offset: 0x105000, count: 256 },
+  /** u8: The parameters of job slot i, 8 KiB each. */
+  jobParams: { offset: 0x180000, count: 524288 },
+  /** i32: The state of each page: stored planes first, then derived kinds, each with `tilesPerPlane` entries. */
+  pageTable: { offset: 0x1200000, count: 917504 },
+  /** i32: Column of the stored pages: base value of the tile. */
+  pageBase: { offset: 0x1580000, count: 131072 },
+  /** u16: Column: smallest stored value of a valid cell. */
+  pageMinQ: { offset: 0x1600000, count: 131072 },
+  /** u16: Column: largest stored value of a valid cell. */
+  pageMaxQ: { offset: 0x1640000, count: 131072 },
+  /** u32: Column: CRC-32 of the decoded tile. */
+  pageCrc: { offset: 0x1680000, count: 131072 },
+  /** u8: Column: shift of the quantisation. */
+  pageShift: { offset: 0x1700000, count: 131072 },
+  /** u8: Column: flags of the tile, as in the file. */
+  pageFlags: { offset: 0x1720000, count: 131072 },
+  /** u8: Column: place of the source by vertical error, 0 the smallest; 15 not stated. */
+  pageSourceRank: { offset: 0x1740000, count: 131072 },
+  /** u8: Column: predictor and compressor, as in the file. */
+  pageCodec: { offset: 0x1760000, count: 131072 },
+  /** u32: Column of the derived pages: hash of what the tile was built from. */
+  derivedStamp: { offset: 0x1780000, count: 786432 },
+  /** BlockEntry: Who owns each block of the tile pool. */
+  blockTable: { offset: 0x1a80000, count: 4096 },
+  /** u8: Column of the blocks: used since the hand of the eviction clock last passed. */
+  blockReferenced: { offset: 0x1a90000, count: 4096 },
+} as const;
+
+/** The control header. Byte offsets of the fields; `BYTES` is the size. */
+export const HEADER = {
+  BYTES: 0x40,
+  /** u32: "TKM0". */
+  magic: 0x0,
+  /** u32: Version of this layout. */
+  layoutVersion: 0x4,
+  /** u32: Hash of this layout. */
+  layoutHash: 0x8,
+  /** u32: Version of the export list of the module. */
+  abiVersion: 0xc,
+  /** u32: Worker blocks. */
+  workerCapacity: 0x10,
+  /** u32: Bytes of one worker block. */
+  workerBlockBytes: 0x14,
+  /** u32: Offset of block 0. */
+  workerBlocksOffset: 0x18,
+  /** u32: Pages of 64 KiB in the whole memory. */
+  memoryPages: 0x1c,
+  /** u32: Offset of the tile pool. */
+  tilePoolOffset: 0x20,
+  /** u32: Blocks of 512 KiB in the tile pool. */
+  tilePoolBlocks: 0x24,
+  /** u32: Offset of the work heap. */
+  workHeapOffset: 0x28,
+  /** u32: Pages of 64 KiB in the work heap. */
+  workHeapPages: 0x2c,
+  /** i32: Workers attached so far; the old value is the index. */
+  attachCount: 0x30,
+  /** i32: 0 free, 1 held; workers only. */
+  poolLock: 0x34,
+  /** i32: Workers wait on it; a submitter adds 1 and notifies. */
+  wakeSeq: 0x38,
+  /** u32: 0 WebAssembly, 1 TypeScript. */
+  kernelSet: 0x3c,
+} as const;
+
+/** The context block of a worker, the first argument of its kernel calls. Byte offsets of the fields; `BYTES` is the size. */
+export const WORKER_CONTEXT = {
+  BYTES: 0x1000,
+  /** u32: Offset of the scratch arena. */
+  scratchBase: 0x0,
+  /** u32: Bytes of the scratch arena. */
+  scratchBytes: 0x4,
+  /** u32: Status of the last call. */
+  lastError: 0x8,
+  /** u32: Index of the worker. */
+  workerIndex: 0xc,
+  /** u32: Most scratch bytes in use by any call. */
+  scratchHighWater: 0x10,
+  /** u32 x 48: Operation counters, by slot. */
+  counters: 0x14,
+  /** u32 x 971: Zero. */
+  reserved: 0xd4,
+} as const;
+
+/** One job of the board. Byte offsets of the fields; `BYTES` is the size. */
+export const JOB_SLOT = {
+  BYTES: 0x100,
+  /** i32: 0 free, 1 filling, 2 ready, 3 running, 4 done, 5 cancelled, 6 failed. */
+  state: 0x0,
+  /** u32: Number of the job. */
+  jobId: 0x4,
+  /** u8: What the job computes. */
+  kind: 0x8,
+  /** u8: Class of urgency. */
+  priority: 0x9,
+  /** u8: Index of its cancel epoch. */
+  stream: 0xa,
+  /** u8: Flags of the kind. */
+  flags: 0xb,
+  /** i32: Epoch of the stream at submission. */
+  epoch: 0xc,
+  /** u32: Order of submission. */
+  seq: 0x10,
+  /** u32: Offset of the parameters. */
+  paramsOffset: 0x14,
+  /** u32: Phases, 1 to 4. */
+  phaseCount: 0x18,
+  /** u32 x 4: Chunks of each phase. */
+  chunkCount: 0x1c,
+  /** i32: The phase that runs. */
+  phase: 0x2c,
+  /** i32: The next chunk to claim. */
+  nextChunk: 0x30,
+  /** i32: Chunks of the phase that are done. */
+  doneChunks: 0x34,
+  /** u32: Status of the kernel that failed first. */
+  status: 0x38,
+  /** i32 x 4: One bit per done chunk of the last phase. */
+  doneMask: 0x3c,
+  /** u32 x 45: Zero. */
+  reserved: 0x4c,
+} as const;
+
+/** A used extent of the work heap. Byte offsets of the fields; `BYTES` is the size. */
+export const HEAP_EXTENT = {
+  BYTES: 0x10,
+  /** u32: First page, counted from the start of the heap. */
+  page: 0x0,
+  /** u32: Pages; 0 ends the list. */
+  pages: 0x4,
+  /** u32: Number of the consumer that holds it. */
+  owner: 0x8,
+  /** u32: Zero. */
+  reserved: 0xc,
+} as const;
+
+/** A block of the tile pool: one tile of 16 bits or two of 8 bits. Byte offsets of the fields; `BYTES` is the size. */
+export const BLOCK_ENTRY = {
+  BYTES: 0x10,
+  /** i32: Page index + 1 of the tile in the first half, or 0. */
+  ownerA: 0x0,
+  /** i32: The same for the second half. */
+  ownerB: 0x4,
+  /** i32: Pins on the first half. */
+  pinsA: 0x8,
+  /** i32: Pins on the second half. */
+  pinsB: 0xc,
+} as const;
+
+/** Other sizes and offsets. */
+export const SIZES = {
+  /** Worker blocks. */
+  workerCapacity: 0x8,
+  /** Bytes of a worker block. */
+  workerBlockBytes: 0x200000,
+  /** Private stack, at the start of the block, growing down. */
+  stackBytes: 0x40000,
+  /** Guard at the low end of the stack. */
+  canaryBytes: 0x1000,
+  /** What the guard is filled with. */
+  canaryByte: 0xa5,
+  /** Offset of the context inside a worker block. */
+  contextAt: 0x40000,
+  /** Offset of the scratch arena inside a worker block. */
+  scratchAt: 0x41000,
+  /** Bytes of the scratch arena, to the end of the block. */
+  scratchBytes: 0x1bf000,
+  /** A page of WebAssembly memory and of the work heap. */
+  wasmPageBytes: 0x10000,
+  /** A block of the tile pool. */
+  poolBlockBytes: 0x80000,
+  /** Parameters of one job slot. */
+  jobParamsBytes: 0x2000,
+  /** Entries of one plane in the page table and the columns. */
+  tilesPerPlane: 0x4000,
+  /** Planes of stored tiles: layer kind times 2, plus 1 for max. */
+  storedPlanes: 0x8,
+  /** Kinds of derived tiles, one plane each. */
+  derivedKinds: 0x30,
+} as const;
+
+/** Slots of the operation counters. */
+export const COUNTERS = {
+  sha256Blocks: 0,
+  stackProbeReads: 1,
+  checksumWords: 2,
+  losRays: 8,
+  losSteps: 9,
+  losEarlyExits: 10,
+  r2Samples: 11,
+  r2Cells: 12,
+  r2HorizonUpdates: 13,
+  r3Rays: 14,
+  r3Steps: 15,
+  divisions: 16,
+  windowCells: 17,
+  cursorTileSwitches: 18,
+  tilesDecoded: 19,
+  decodeBytesIn: 20,
+  decodeBytesOut: 21,
+  slopeCells: 22,
+  unknownRays: 23,
+  virtualTiles: 24,
+  pyramidCells: 25,
+  kernelCalls: 26,
+} as const;

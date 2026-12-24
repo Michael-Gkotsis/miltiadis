@@ -1,4 +1,4 @@
-//! The module's exports: the ABI of M0 plan 7.3 (ABI version 1), listed in `../abi.json`.
+//! The module's exports: the ABI of M2 plan 7.3 (ABI version 2), listed in `../abi.json`.
 //!
 //! Owns: the export functions, their argument checks and their counters. Each export is thin: it
 //! checks offsets and counts through `mem.rs`, calls the kernel in `tk-core`, `sk-core` or
@@ -14,29 +14,17 @@
 
 use crate::mem::{self, Status};
 use crate::selftest;
+use tk_core::layout_gen;
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
-/// The layout hash of `abi.json` (M0 plan 3.8): the first four bytes, read little-endian, of the
-/// SHA-256 of the layout's canonical text. `pnpm kernels:build` computes it from `abi.json` and
-/// fails when this value differs, so a layout change cannot ship with a stale module.
-pub const LAYOUT_HASH: u32 = 0x31E6_9EF7;
-
-/// Most blocks per `sk_sha256_compress` call: 1,023 blocks and the 32-byte state fit one 64 KiB
-/// scratch arena, (65,536 - 64) / 64 (plan 4.1).
+/// Most blocks per `sk_sha256_compress` call: 1,023 blocks and the 32-byte state are 64 KiB (M0 plan 4.1).
 pub const MAX_SHA256_BLOCKS: u32 = 1023;
 
-/// Most words per `tk_checksum_u16` call: the 2 MiB of `u16` words in the test region (plan 10.3).
+/// Most words per `tk_checksum_u16` call: 2 MiB of `u16` words (M0 plan 10.3).
 pub const MAX_CHECKSUM_WORDS: u32 = 1_048_576;
-
-/// UNITS: counter slots of the context block (plan 3.8).
-const COUNTER_SHA256_BLOCKS: u32 = 0;
-/// Counter slot of the stack-probe reads.
-const COUNTER_STACK_PROBE_READS: u32 = 1;
-/// Counter slot of the checksum words.
-const COUNTER_CHECKSUM_WORDS: u32 = 2;
 
 /// Returns the ABI version of this module.
 // SAFETY: no other item of the module or its imports is named `abi_version`.
@@ -49,7 +37,7 @@ pub extern "C" fn abi_version() -> u32 {
 // SAFETY: no other item of the module or its imports is named `layout_hash`.
 #[unsafe(no_mangle)]
 pub extern "C" fn layout_hash() -> u32 {
-    LAYOUT_HASH
+    layout_gen::LAYOUT_HASH
 }
 
 /// Compresses `n_blocks` 64-byte blocks at `data` into the SHA-256 state at `state` (plan 4.1).
@@ -91,7 +79,7 @@ pub extern "C" fn sk_sha256_compress(ctx: u32, state: u32, data: u32, n_blocks: 
         // DETERMINISM: integer-only; additions wrap because SHA-256 is defined modulo 2^32.
         sk_core::sha256::compress(st, blocks);
     }
-    ctx.add_counter(COUNTER_SHA256_BLOCKS, n_blocks);
+    ctx.add_counter(layout_gen::COUNTER_SHA256_BLOCKS, n_blocks);
     ctx.finish(Status::Ok)
 }
 
@@ -108,8 +96,8 @@ pub extern "C" fn tk_checksum_u16(ctx: u32, data: u32, n_words: u32) -> u32 {
         return 0;
     }
     let sum = {
-        // SAFETY: `mem::words_u16` checks range, floor and alignment. THREAD: the test region and
-        // the worker's scratch arena are not written by another thread while a kernel reads them.
+        // SAFETY: `mem::words_u16` checks range, floor and alignment. THREAD: the caller passes a range
+        // that no other thread writes while the kernel reads it.
         let words = match unsafe { mem::words_u16(data, n_words) } {
             Ok(w) => w,
             Err(s) => {
@@ -119,7 +107,7 @@ pub extern "C" fn tk_checksum_u16(ctx: u32, data: u32, n_words: u32) -> u32 {
         };
         tk_core::checksum_u16(words)
     };
-    ctx.add_counter(COUNTER_CHECKSUM_WORDS, n_words);
+    ctx.add_counter(layout_gen::COUNTER_CHECKSUM_WORDS, n_words);
     ctx.finish(Status::Ok);
     sum
 }
@@ -136,7 +124,10 @@ pub extern "C" fn tk_stack_probe(ctx: u32, depth: u32, seed: u32) -> u32 {
         return 0;
     }
     let mismatches = selftest::stack_probe(depth, seed, ctx.worker_index());
-    ctx.add_counter(COUNTER_STACK_PROBE_READS, depth * selftest::FRAME_WORDS as u32);
+    ctx.add_counter(
+        layout_gen::COUNTER_STACK_PROBE_READS,
+        depth * selftest::FRAME_WORDS as u32,
+    );
     ctx.finish(Status::Ok);
     mismatches
 }

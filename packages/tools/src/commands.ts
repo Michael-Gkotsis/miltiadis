@@ -9,7 +9,7 @@
  * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
  * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
  * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
- * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01).
+ * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -28,6 +28,7 @@ import { runBench } from './bench/harness.ts';
 import { runGenTables } from './det-math/gen-tables.ts';
 import { runGenWmm } from './geo-data/gen-wmm.ts';
 import { runKernelsBuild } from './kernels/build.ts';
+import { runGenLayout } from './layout/gen-layout.ts';
 import { runLicences } from './licences/report.ts';
 import { runLintFixtures } from './lint/lint-fixtures.ts';
 import { runJourneys } from './offline/journeys.ts';
@@ -132,6 +133,10 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   'detmath:gen': {
     help: 'writes the sine and CORDIC tables of det-math, for TypeScript and Rust [--check]',
     run: (args) => Promise.resolve(runGenTables(root, args)),
+  },
+  'layout:gen': {
+    help: 'writes the shared memory layout for TypeScript and Rust and its format page [--check]',
+    run: (args) => Promise.resolve(runGenLayout(root, args)),
   },
   offline: {
     help: 'the release application makes no request: a control, a session under the network log that opens a terrain pack, plays the camera path and rests 60 s, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns] [--pack <folder>]; --static: the source that ships, its dependency tree and the packaging settings',

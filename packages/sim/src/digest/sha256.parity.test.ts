@@ -1,6 +1,7 @@
 import { compressTs, createSha256, toHex, type CompressFn } from '@miltiadis/domain';
+import { COUNTERS } from '@miltiadis/domain/layout';
 import { seededInts } from '@miltiadis/domain/testing';
-import { SPIKE_LAYOUT, createSpikeMemory, instantiateKernels } from '@miltiadis/terrain/kernels';
+import { createSmallestMemory, instantiateKernels } from '@miltiadis/terrain/kernels';
 import { builtKernels } from '@miltiadis/terrain/testing';
 import { expect, test } from 'vitest';
 import { createWasmHasherFactory } from './sha256-wasm.ts';
@@ -12,7 +13,7 @@ test(
     // Property layer (test-strategy Rule 4: 2 s per test; about 300 ms). Parity (WASM-24; M0 plan 10.3): the TypeScript reference and the Rust kernel compress the same
     // blocks to the same state, and the kernel's counter 0 counts exactly the blocks compressTs saw.
     // Each input is fed in one `update`, so its whole blocks cross in one kernel call.
-    const k = instantiateKernels(await builtKernels(), createSpikeMemory());
+    const k = instantiateKernels(await builtKernels(), createSmallestMemory());
     if (!k.ok) throw new Error(`attach refused: ${k.error.code}`);
     const wasm = createWasmHasherFactory(k.value).create();
     let tsBlocks = 0;
@@ -21,7 +22,7 @@ test(
       compressTs(state, data, offset, nBlocks);
     };
     const ts = createSha256(counted);
-    const counter = (): number => k.value.counters[SPIKE_LAYOUT.counters.sha256Blocks] ?? 0;
+    const counter = (): number => k.value.counters[COUNTERS.sha256Blocks] ?? 0;
 
     const ints = seededInts(0x5eed0003);
     for (let run = 0; run < 1000; run += 1) {

@@ -3,37 +3,30 @@
 //! Owns: the range, floor and alignment checks on every offset that comes from the host, and the
 //! writes into a worker's context block (`lastError` and the counters).
 //! Does not own: what an export does with the memory (`exports.rs`); the layout itself, which
-//! `abi.json` describes (M0 plan 3.8) and whose hash `exports::LAYOUT_HASH` carries.
+//! `tk_core::layout_gen` holds (docs/formats/memory-layout-v2.md).
 //! Runs in: the kernel module, one instance per worker on the shared memory.
 //!
 //! SAFETY: offsets are untrusted. A range is handed out only when it starts at or above
 //! `HOST_FLOOR` (so it never touches the linker's data or any instance's default stack, and never
 //! address 0), ends inside the memory, and is aligned for its element type. The memory never grows
-//! (initial equals maximum, plan 3.8), so a range checked here stays inside it.
+//! (initial equals maximum, M2 plan 3.5), so a range checked here stays inside it.
 //! THREAD: the shared memory is written by other workers. A worker passes only its own context
-//! block and scratch arena as writable ranges, and the test region is read-only after the creator
-//! thread fills it (plan 3.8); the references made here rely on that rule, which the loader (T12)
-//! keeps by giving each worker its own block.
+//! block, its scratch arena and the ranges that its job gave it as writable; the references made here
+//! rely on that rule, which the loader keeps by giving each worker its own block.
 #![allow(unsafe_code)] // SAFETY: the one module allowed to make references from offsets (see above).
 
-/// Bytes of one WebAssembly page.
-const PAGE_BYTES: u32 = 65_536;
+use core::mem::offset_of;
+use tk_core::layout_gen::{REGION_CONTROL, WASM_PAGE_BYTES, WorkerContext};
 
-/// The lowest offset a host range may start at: the control header (plan 3.8). Everything below is
-/// the linker's static data and default stack; the loader checks `__heap_base` against it.
-pub const HOST_FLOOR: u32 = 0x0010_0000;
+/// The lowest offset a host range may start at: the control header. Everything below is the linker's
+/// static data and default stack; the loader checks `__heap_base` against it.
+pub const HOST_FLOOR: u32 = REGION_CONTROL;
 
-/// Bytes of a worker's context block (plan 3.8).
-pub const CTX_BYTES: u32 = 256;
+/// Bytes of a worker's context block.
+pub const CTX_BYTES: u32 = size_of::<WorkerContext>() as u32;
 
-/// UNITS: byte offsets inside the context block (plan 3.8; `abi.json` `layout.ctx`).
-const CTX_LAST_ERROR: u32 = 8;
-/// UNITS: byte offset of `workerIndex`, a `u32`.
-const CTX_WORKER_INDEX: u32 = 12;
-/// UNITS: byte offset of `counters[16]`, `u32` each.
-const CTX_COUNTERS: u32 = 16;
 /// Number of counter slots.
-const COUNTER_SLOTS: u32 = 16;
+const COUNTER_SLOTS: u32 = 48;
 
 /// Status codes of the exports (M0 plan 7.3; `abi.json` `status`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,7 +52,7 @@ fn memory_bytes() -> u64 {
     let pages = core::arch::wasm32::memory_size::<0>() as u64;
     #[cfg(not(target_arch = "wasm32"))]
     let pages = 0u64;
-    pages * u64::from(PAGE_BYTES)
+    pages * u64::from(WASM_PAGE_BYTES)
 }
 
 /// Checks `offset .. offset + len` against the floor, the memory size and `align`.
@@ -108,19 +101,19 @@ impl Ctx {
 
     /// The worker's index, written by the loader at attach.
     pub fn worker_index(self) -> u32 {
-        self.read(CTX_WORKER_INDEX)
+        self.read(offset_of!(WorkerContext, worker_index) as u32)
     }
 
     /// Records `status` in `lastError` and returns it as the export's result.
     pub fn finish(self, status: Status) -> u32 {
-        self.write(CTX_LAST_ERROR, status as u32);
+        self.write(offset_of!(WorkerContext, last_error) as u32, status as u32);
         status as u32
     }
 
     /// Adds `n` to counter `slot`.
     pub fn add_counter(self, slot: u32, n: u32) {
         debug_assert!(slot < COUNTER_SLOTS, "counter slot");
-        let field = CTX_COUNTERS + 4 * (slot % COUNTER_SLOTS);
+        let field = offset_of!(WorkerContext, counters) as u32 + 4 * (slot % COUNTER_SLOTS);
         // DETERMINISM: counters wrap modulo 2^32, as the `Uint32Array` of the TypeScript reference does.
         self.write(field, self.read(field).wrapping_add(n));
     }

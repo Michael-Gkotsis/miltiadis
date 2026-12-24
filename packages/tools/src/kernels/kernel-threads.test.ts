@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compileKernels, createSpikeMemory } from '@miltiadis/terrain/kernels';
+import { compileKernels, createSmallestMemory } from '@miltiadis/terrain/kernels';
 import { expect, test } from 'vitest';
 import { runKernelThreads } from './kernel-threads.ts';
 
@@ -18,7 +18,7 @@ test(
     // on one block would overwrite each other's stack and scratch arena and record wrong bytes;
     // `Atomics.add` on the header's attach count must hand out each index once.
     const module = await compileKernels(new Uint8Array(readFileSync(MODULE_PATH)));
-    const memory = createSpikeMemory();
+    const memory = createSmallestMemory();
     const job = { selfTest: true, privateStack: true, rounds: 0, depth: 0, seed: 0 };
     const results = await runKernelThreads(module, memory, 8, job);
     const indices = results.map((r) => ('workerIndex' in r ? r.workerIndex : -1));

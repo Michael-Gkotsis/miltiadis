@@ -14,8 +14,15 @@
         "M01-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 2a80def",
+        "Division, wide products and roots exact against BigInt at their bounds and over 60,000 random cases; sine within 1.5 units of 2^-15; CORDIC angle within 2^-17 turns; drop at 1, 2, 5 and 20 km as in plan 4.3",
+        "pnpm check in its groups on the committed tree: static ok (21 steps), unit ok (5 steps); gates ok (4 steps) before a last change of comments"
+      ],
+      "notes": [
+        "Opus 5.6. The first run of both groups failed because the pinned Node was not on the path (env.sh not sourced); nothing in the code was the cause"
+      ]
     },
     {
       "id": "M02-T02",

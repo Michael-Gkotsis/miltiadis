@@ -1,33 +1,46 @@
 /**
  * The kernel loader: compiles the kernel module and attaches one instance per thread to the shared
- * spike memory (M0 plan 4.4 steps 1 to 4, 7.2; IMP-01 in miniature).
+ * memory (M0 plan 4.4 steps 1 to 4; M2 plan 3.5).
  *
  * @remarks
  * Owns: `compileKernels`, `instantiateKernels`, `defaultStackPointer`, the attach checks (heap base, header against the
  * generated ABI and the module's own answers), the slot claim with `Atomics.add`, the private stack
  * (WASM-13), the context block and the canary.
- * Does not own: the self-test (step 5, `self-test.ts`); the addresses (`memory-plan.ts`); creating
- * the memory or the threads (the host).
+ * Does not own: the self-test (step 5, `self-test.ts`); the addresses
+ * (`../memory/views.ts`); creating the memory (`../memory/create-memory.ts`) or the threads (the host).
  * Runs in: every runtime that runs kernels: Web Worker, Node worker thread, utility process. No DOM,
  * no Node imports.
  *
  * THREAD: each thread that calls kernels attaches once and uses only its own block. Its exports
- * write only that block's context and scratch arena and read the test region, which no thread writes
- * after `createSpikeMemory`. The slot comes from `Atomics.add` on the header's `attachCount`, so two
+ * write only that block's context and scratch arena, and the ranges that a job gives it. The slot comes from `Atomics.add` on the header's `attachCount`, so two
  * threads never receive the same block.
  *
- * @see docs/plans/M00-foundations.md sections 3.8, 4.4 and 7.2
+ * @see docs/formats/memory-layout-v2.md
+ * @see docs/plans/M00-foundations.md section 4.4
  * @see ADR-0027 for one Wasm module over one shared memory
  */
 import { err, ok, type Result } from '@miltiadis/domain';
 import {
-  ABI_VERSION,
-  EXPORT_NAMES,
-  LAYOUT,
+  HEADER,
   LAYOUT_HASH,
-  type KernelExports,
-} from './abi.generated.ts';
-import { canaryOffset, ctxOffset, scratchOffset, stackTop } from './memory-plan.ts';
+  LAYOUT_MAGIC,
+  LAYOUT_VERSION,
+  PARTS,
+  REGIONS,
+  SIZES,
+  WORKER_CONTEXT,
+} from '@miltiadis/domain/layout';
+import {
+  canaryOffset,
+  contextOffset,
+  headerWord,
+  i32At,
+  scratchOffset,
+  stackTop,
+  u32At,
+  u8At,
+} from '../memory/views.ts';
+import { ABI_VERSION, EXPORT_NAMES, type KernelExports } from './abi.generated.ts';
 import { webAssembly, type ResponseLike, type WasmMemory, type WasmModule } from './wasm-types.ts';
 
 /** Why an attach was refused (plan 7.2). The caller logs `kernel.selftest` and uses TypeScript. */
@@ -48,7 +61,7 @@ export interface KernelInstance {
   readonly ctx: number;
   /** The module's exports, typed from `abi.json`. Results are `u32`: read them with `>>> 0`. */
   readonly exports: KernelExports;
-  /** The 16 counter slots of the context block (a view into the shared memory). */
+  /** The 48 counter slots of the context block (a view into the shared memory). */
   readonly counters: Uint32Array;
   /**
    * The shared memory. Not in plan 7.2: adapters such as the Wasm hasher (`sim`) copy their input
@@ -70,6 +83,9 @@ export async function compileKernels(
   return wasm.compile(new Uint8Array(await (await source).arrayBuffer()));
 }
 
+/** Counter slots of a context block. */
+const COUNTER_SLOTS = (WORKER_CONTEXT.reserved - WORKER_CONTEXT.counters) / 4;
+
 /** Whether `exports` has every export of `abi.json` with the right kind. */
 function hasKernelExports(exports: Readonly<Record<string, unknown>>): boolean {
   return EXPORT_NAMES.every((name) => {
@@ -80,11 +96,8 @@ function hasKernelExports(exports: Readonly<Record<string, unknown>>): boolean {
   });
 }
 
-/** Word index of a header field in a `u32` or `i32` view that starts at the header. */
-const word = (byteOffset: number): number => byteOffset / 4;
-
 /**
- * Attaches one instance of `module` to the spike `memory` for the calling thread (plan 4.4 steps 1
+ * Attaches one instance of `module` to `memory` for the calling thread (plan 4.4 steps 1
  * to 4). Call once per thread, then `runSelfTest`.
  *
  * Steps: instantiate with `{ env: { memory } }` and check `__heap_base`; compare the header's
@@ -110,43 +123,39 @@ export function instantiateKernels(
   const exports = raw as unknown as KernelExports;
 
   // Step 1: the linker's data and default stack end below the control header.
-  if (exports.__heap_base.value >>> 0 > LAYOUT.linkerEnd) {
+  if (exports.__heap_base.value >>> 0 > REGIONS.linker.bytes) {
     return err({ code: 'kernel.attach.heap-base' });
   }
 
   // Step 2: the header was written for this layout and this ABI, and so was the module.
-  const header = new Uint32Array(memory.buffer, LAYOUT.headerOffset, LAYOUT.headerBytes / 4);
-  const h = LAYOUT.header;
-  if (header[word(h.magic)] !== LAYOUT.magic) {
-    return err({ code: 'kernel.attach.layout-mismatch', field: 'magic' });
+  const mismatch = (
+    field: Extract<KernelAttachError, { field: string }>['field'],
+  ): Result<never, KernelAttachError> => err({ code: 'kernel.attach.layout-mismatch', field });
+  if (headerWord(memory, HEADER.magic) !== LAYOUT_MAGIC) return mismatch('magic');
+  if (headerWord(memory, HEADER.layoutVersion) !== LAYOUT_VERSION) return mismatch('layoutVersion');
+  const moduleHash = exports.layout_hash() >>> 0;
+  const moduleAbi = exports.abi_version() >>> 0;
+  if (headerWord(memory, HEADER.layoutHash) !== LAYOUT_HASH || moduleHash !== LAYOUT_HASH) {
+    return mismatch('layoutHash');
   }
-  if (header[word(h.layoutVersion)] !== LAYOUT.version) {
-    return err({ code: 'kernel.attach.layout-mismatch', field: 'layoutVersion' });
-  }
-  if (header[word(h.layoutHash)] !== LAYOUT_HASH || exports.layout_hash() >>> 0 !== LAYOUT_HASH) {
-    return err({ code: 'kernel.attach.layout-mismatch', field: 'layoutHash' });
-  }
-  if (header[word(h.abiVersion)] !== ABI_VERSION || exports.abi_version() >>> 0 !== ABI_VERSION) {
-    return err({ code: 'kernel.attach.layout-mismatch', field: 'abiVersion' });
+  if (headerWord(memory, HEADER.abiVersion) !== ABI_VERSION || moduleAbi !== ABI_VERSION) {
+    return mismatch('abiVersion');
   }
 
   // Step 3: claim a block. THREAD: the old value of the atomic add is this thread's index alone.
-  const control = new Int32Array(memory.buffer, LAYOUT.headerOffset, LAYOUT.headerBytes / 4);
-  const index = Atomics.add(control, word(h.attachCount), 1);
-  if (index >= LAYOUT.workerCapacity) return err({ code: 'kernel.attach.no-slot' });
+  const attachCount = i32At(memory, PARTS.header.offset + HEADER.attachCount, 1);
+  const index = Atomics.add(attachCount, 0, 1);
+  if (index >= SIZES.workerCapacity) return err({ code: 'kernel.attach.no-slot' });
 
   // Step 4: the private stack, the context block and the canary.
   exports.__stack_pointer.value = stackTop(index);
-  const ctx = ctxOffset(index);
-  new Uint8Array(memory.buffer, ctx, LAYOUT.block.ctxBytes).fill(0);
-  const context = new Uint32Array(memory.buffer, ctx, LAYOUT.block.ctxBytes / 4);
-  context[word(LAYOUT.ctx.scratchBase)] = scratchOffset(index);
-  context[word(LAYOUT.ctx.scratchBytes)] = LAYOUT.block.scratchBytes;
-  context[word(LAYOUT.ctx.workerIndex)] = index;
-  new Uint8Array(memory.buffer, canaryOffset(index), LAYOUT.block.canaryBytes).fill(
-    LAYOUT.block.canaryByte,
-  );
-  const counters = new Uint32Array(memory.buffer, ctx + LAYOUT.ctx.counters, LAYOUT.counterSlots);
+  const ctx = contextOffset(index);
+  const context = u32At(memory, ctx, WORKER_CONTEXT.BYTES / 4).fill(0);
+  context[WORKER_CONTEXT.scratchBase / 4] = scratchOffset(index);
+  context[WORKER_CONTEXT.scratchBytes / 4] = SIZES.scratchBytes;
+  context[WORKER_CONTEXT.workerIndex / 4] = index;
+  u8At(memory, canaryOffset(index), SIZES.canaryBytes).fill(SIZES.canaryByte);
+  const counters = u32At(memory, ctx + WORKER_CONTEXT.counters, COUNTER_SLOTS);
   return ok({ workerIndex: index, ctx, exports, counters, memory });
 }
 

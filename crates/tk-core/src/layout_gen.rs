@@ -1,0 +1,259 @@
+// GENERATED: by `pnpm tools layout:gen` (packages/tools/src/layout/gen-layout.ts) from packages/domain/src/layout/terrain-regions.layout.ts.
+//! The shared memory layout of `docs/formats/memory-layout-v2.md`. Offsets and sizes are in bytes.
+
+/// Version of the layout.
+pub const LAYOUT_VERSION: u32 = 0x2;
+/// Hash of the layout: the module and the memory must carry the same.
+pub const LAYOUT_HASH: u32 = 0x7be06c15;
+/// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
+pub const REGION_LINKER: u32 = 0x0;
+/// Bytes of that region.
+pub const REGION_LINKER_BYTES: u32 = 0x100000;
+/// Offset of a region. Header, cancel epochs, job board, table of the work heap, job parameters.
+pub const REGION_CONTROL: u32 = 0x100000;
+/// Bytes of that region.
+pub const REGION_CONTROL_BYTES: u32 = 0x100000;
+/// Offset of a region. Eight blocks of 2 MiB: private stack, context, scratch.
+pub const REGION_WORKER_BLOCKS: u32 = 0x200000;
+/// Bytes of that region.
+pub const REGION_WORKER_BLOCKS_BYTES: u32 = 0x1000000;
+/// Offset of a region. Page table, columns of the tiles, block table.
+pub const REGION_TABLES: u32 = 0x1200000;
+/// Bytes of that region.
+pub const REGION_TABLES_BYTES: u32 = 0xa00000;
+/// Offset of a region. Reserved for the regions of M7.
+pub const REGION_SIM: u32 = 0x1c00000;
+/// Bytes of that region.
+pub const REGION_SIM_BYTES: u32 = 0x400000;
+/// Offset of 1 x Header. Identity and sizes of this memory.
+pub const HEADER: u32 = 0x100000;
+/// Offset of 32 x i32. One counter per stream of jobs; a job with an older epoch is cancelled.
+pub const CANCEL_EPOCHS: u32 = 0x100040;
+/// Offset of 64 x JobSlot. The job board.
+pub const JOB_SLOTS: u32 = 0x101000;
+/// Offset of 256 x HeapExtent. The used extents of the work heap in ascending order; the first with `pages` 0 ends the list.
+pub const HEAP_EXTENTS: u32 = 0x105000;
+/// Offset of 524288 x u8. The parameters of job slot i, 8 KiB each.
+pub const JOB_PARAMS: u32 = 0x180000;
+/// Offset of 917504 x i32. The state of each page: stored planes first, then derived kinds, each with `tilesPerPlane` entries.
+pub const PAGE_TABLE: u32 = 0x1200000;
+/// Offset of 131072 x i32. Column of the stored pages: base value of the tile.
+pub const PAGE_BASE: u32 = 0x1580000;
+/// Offset of 131072 x u16. Column: smallest stored value of a valid cell.
+pub const PAGE_MIN_Q: u32 = 0x1600000;
+/// Offset of 131072 x u16. Column: largest stored value of a valid cell.
+pub const PAGE_MAX_Q: u32 = 0x1640000;
+/// Offset of 131072 x u32. Column: CRC-32 of the decoded tile.
+pub const PAGE_CRC: u32 = 0x1680000;
+/// Offset of 131072 x u8. Column: shift of the quantisation.
+pub const PAGE_SHIFT: u32 = 0x1700000;
+/// Offset of 131072 x u8. Column: flags of the tile, as in the file.
+pub const PAGE_FLAGS: u32 = 0x1720000;
+/// Offset of 131072 x u8. Column: place of the source by vertical error, 0 the smallest; 15 not stated.
+pub const PAGE_SOURCE_RANK: u32 = 0x1740000;
+/// Offset of 131072 x u8. Column: predictor and compressor, as in the file.
+pub const PAGE_CODEC: u32 = 0x1760000;
+/// Offset of 786432 x u32. Column of the derived pages: hash of what the tile was built from.
+pub const DERIVED_STAMP: u32 = 0x1780000;
+/// Offset of 4096 x BlockEntry. Who owns each block of the tile pool.
+pub const BLOCK_TABLE: u32 = 0x1a80000;
+/// Offset of 4096 x u8. Column of the blocks: used since the hand of the eviction clock last passed.
+pub const BLOCK_REFERENCED: u32 = 0x1a90000;
+/// Worker blocks.
+pub const WORKER_CAPACITY: u32 = 0x8;
+/// Bytes of a worker block.
+pub const WORKER_BLOCK_BYTES: u32 = 0x200000;
+/// Private stack, at the start of the block, growing down.
+pub const STACK_BYTES: u32 = 0x40000;
+/// Guard at the low end of the stack.
+pub const CANARY_BYTES: u32 = 0x1000;
+/// What the guard is filled with.
+pub const CANARY_BYTE: u32 = 0xa5;
+/// Offset of the context inside a worker block.
+pub const CONTEXT_AT: u32 = 0x40000;
+/// Offset of the scratch arena inside a worker block.
+pub const SCRATCH_AT: u32 = 0x41000;
+/// Bytes of the scratch arena, to the end of the block.
+pub const SCRATCH_BYTES: u32 = 0x1bf000;
+/// A page of WebAssembly memory and of the work heap.
+pub const WASM_PAGE_BYTES: u32 = 0x10000;
+/// A block of the tile pool.
+pub const POOL_BLOCK_BYTES: u32 = 0x80000;
+/// Parameters of one job slot.
+pub const JOB_PARAMS_BYTES: u32 = 0x2000;
+/// Entries of one plane in the page table and the columns.
+pub const TILES_PER_PLANE: u32 = 0x4000;
+/// Planes of stored tiles: layer kind times 2, plus 1 for max.
+pub const STORED_PLANES: u32 = 0x8;
+/// Kinds of derived tiles, one plane each.
+pub const DERIVED_KINDS: u32 = 0x30;
+/// Slot of a counter.
+pub const COUNTER_SHA256_BLOCKS: u32 = 0x0;
+/// Slot of a counter.
+pub const COUNTER_STACK_PROBE_READS: u32 = 0x1;
+/// Slot of a counter.
+pub const COUNTER_CHECKSUM_WORDS: u32 = 0x2;
+/// Slot of a counter.
+pub const COUNTER_LOS_RAYS: u32 = 0x8;
+/// Slot of a counter.
+pub const COUNTER_LOS_STEPS: u32 = 0x9;
+/// Slot of a counter.
+pub const COUNTER_LOS_EARLY_EXITS: u32 = 0xa;
+/// Slot of a counter.
+pub const COUNTER_R2_SAMPLES: u32 = 0xb;
+/// Slot of a counter.
+pub const COUNTER_R2_CELLS: u32 = 0xc;
+/// Slot of a counter.
+pub const COUNTER_R2_HORIZON_UPDATES: u32 = 0xd;
+/// Slot of a counter.
+pub const COUNTER_R3_RAYS: u32 = 0xe;
+/// Slot of a counter.
+pub const COUNTER_R3_STEPS: u32 = 0xf;
+/// Slot of a counter.
+pub const COUNTER_DIVISIONS: u32 = 0x10;
+/// Slot of a counter.
+pub const COUNTER_WINDOW_CELLS: u32 = 0x11;
+/// Slot of a counter.
+pub const COUNTER_CURSOR_TILE_SWITCHES: u32 = 0x12;
+/// Slot of a counter.
+pub const COUNTER_TILES_DECODED: u32 = 0x13;
+/// Slot of a counter.
+pub const COUNTER_DECODE_BYTES_IN: u32 = 0x14;
+/// Slot of a counter.
+pub const COUNTER_DECODE_BYTES_OUT: u32 = 0x15;
+/// Slot of a counter.
+pub const COUNTER_SLOPE_CELLS: u32 = 0x16;
+/// Slot of a counter.
+pub const COUNTER_UNKNOWN_RAYS: u32 = 0x17;
+/// Slot of a counter.
+pub const COUNTER_VIRTUAL_TILES: u32 = 0x18;
+/// Slot of a counter.
+pub const COUNTER_PYRAMID_CELLS: u32 = 0x19;
+/// Slot of a counter.
+pub const COUNTER_KERNEL_CALLS: u32 = 0x1a;
+
+/// The control header.
+#[repr(C)]
+pub struct Header {
+    /// "TKM0".
+    pub magic: u32,
+    /// Version of this layout.
+    pub layout_version: u32,
+    /// Hash of this layout.
+    pub layout_hash: u32,
+    /// Version of the export list of the module.
+    pub abi_version: u32,
+    /// Worker blocks.
+    pub worker_capacity: u32,
+    /// Bytes of one worker block.
+    pub worker_block_bytes: u32,
+    /// Offset of block 0.
+    pub worker_blocks_offset: u32,
+    /// Pages of 64 KiB in the whole memory.
+    pub memory_pages: u32,
+    /// Offset of the tile pool.
+    pub tile_pool_offset: u32,
+    /// Blocks of 512 KiB in the tile pool.
+    pub tile_pool_blocks: u32,
+    /// Offset of the work heap.
+    pub work_heap_offset: u32,
+    /// Pages of 64 KiB in the work heap.
+    pub work_heap_pages: u32,
+    /// Workers attached so far; the old value is the index.
+    pub attach_count: i32,
+    /// 0 free, 1 held; workers only.
+    pub pool_lock: i32,
+    /// Workers wait on it; a submitter adds 1 and notifies.
+    pub wake_seq: i32,
+    /// 0 WebAssembly, 1 TypeScript.
+    pub kernel_set: u32,
+}
+const _: () = assert!(core::mem::size_of::<Header>() == 0x40);
+
+/// The context block of a worker, the first argument of its kernel calls.
+#[repr(C)]
+pub struct WorkerContext {
+    /// Offset of the scratch arena.
+    pub scratch_base: u32,
+    /// Bytes of the scratch arena.
+    pub scratch_bytes: u32,
+    /// Status of the last call.
+    pub last_error: u32,
+    /// Index of the worker.
+    pub worker_index: u32,
+    /// Most scratch bytes in use by any call.
+    pub scratch_high_water: u32,
+    /// Operation counters, by slot.
+    pub counters: [u32; 48],
+    /// Zero.
+    pub reserved: [u32; 971],
+}
+const _: () = assert!(core::mem::size_of::<WorkerContext>() == 0x1000);
+
+/// One job of the board.
+#[repr(C)]
+pub struct JobSlot {
+    /// 0 free, 1 filling, 2 ready, 3 running, 4 done, 5 cancelled, 6 failed.
+    pub state: i32,
+    /// Number of the job.
+    pub job_id: u32,
+    /// What the job computes.
+    pub kind: u8,
+    /// Class of urgency.
+    pub priority: u8,
+    /// Index of its cancel epoch.
+    pub stream: u8,
+    /// Flags of the kind.
+    pub flags: u8,
+    /// Epoch of the stream at submission.
+    pub epoch: i32,
+    /// Order of submission.
+    pub seq: u32,
+    /// Offset of the parameters.
+    pub params_offset: u32,
+    /// Phases, 1 to 4.
+    pub phase_count: u32,
+    /// Chunks of each phase.
+    pub chunk_count: [u32; 4],
+    /// The phase that runs.
+    pub phase: i32,
+    /// The next chunk to claim.
+    pub next_chunk: i32,
+    /// Chunks of the phase that are done.
+    pub done_chunks: i32,
+    /// Status of the kernel that failed first.
+    pub status: u32,
+    /// One bit per done chunk of the last phase.
+    pub done_mask: [i32; 4],
+    /// Zero.
+    pub reserved: [u32; 45],
+}
+const _: () = assert!(core::mem::size_of::<JobSlot>() == 0x100);
+
+/// A used extent of the work heap.
+#[repr(C)]
+pub struct HeapExtent {
+    /// First page, counted from the start of the heap.
+    pub page: u32,
+    /// Pages; 0 ends the list.
+    pub pages: u32,
+    /// Number of the consumer that holds it.
+    pub owner: u32,
+    /// Zero.
+    pub reserved: u32,
+}
+const _: () = assert!(core::mem::size_of::<HeapExtent>() == 0x10);
+
+/// A block of the tile pool: one tile of 16 bits or two of 8 bits.
+#[repr(C)]
+pub struct BlockEntry {
+    /// Page index + 1 of the tile in the first half, or 0.
+    pub owner_a: i32,
+    /// The same for the second half.
+    pub owner_b: i32,
+    /// Pins on the first half.
+    pub pins_a: i32,
+    /// Pins on the second half.
+    pub pins_b: i32,
+}
+const _: () = assert!(core::mem::size_of::<BlockEntry>() == 0x10);

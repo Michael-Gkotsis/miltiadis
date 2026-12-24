@@ -4,11 +4,12 @@
  * count them. Each case also asserts the kernel's output.
  */
 import { toHex } from '@miltiadis/domain';
+import { COUNTERS, FIXED_BYTES } from '@miltiadis/domain/layout';
 import { createWasmHasherFactory } from '@miltiadis/sim';
 import {
   checksumU16Ts,
-  SPIKE_LAYOUT,
-  TEST_WORDS,
+  fillTestWords,
+  u16At,
   type KernelInstance,
 } from '@miltiadis/terrain/kernels';
 import type { CounterCase } from '../registry.ts';
@@ -24,7 +25,7 @@ interface State {
   digest: string;
 }
 
-type Counter = keyof typeof SPIKE_LAYOUT.counters;
+type Counter = keyof typeof COUNTERS;
 
 function counterCase(
   id: string,
@@ -48,7 +49,7 @@ function counterCase(
     run: kernel,
     ...(expectedChecksum === null ? {} : { checksum: (state: State) => state.digest }),
     counters: ({ kernels }) => ({
-      [counter]: kernels.counters[SPIKE_LAYOUT.counters[counter]] ?? 0,
+      [counter]: kernels.counters[COUNTERS[counter]] ?? 0,
     }),
   };
 }
@@ -68,8 +69,8 @@ export const counterCases = [
   ),
   counterCase('kernel.checksum-u16.words', 'checksumWords', 'words', ({ kernels }) => {
     const { exports, ctx, memory } = kernels;
-    const found = exports.tk_checksum_u16(ctx, TEST_WORDS.offset, TEST_WORDS.count) >>> 0;
-    const words = new Uint16Array(memory.buffer, TEST_WORDS.offset, TEST_WORDS.count);
+    const words = fillTestWords(u16At(memory, FIXED_BYTES, 1_048_576)); // in the tile pool
+    const found = exports.tk_checksum_u16(ctx, FIXED_BYTES, words.length) >>> 0;
     if (found !== checksumU16Ts(words)) throw new Error('bench: the checksum kernel is wrong');
     return found;
   }),

@@ -1114,6 +1114,248 @@ export declare function tan(x: number): number;
 export declare const trunc: (x: number) => number;
 ```
 
+## `@miltiadis/domain/layout`
+
+```ts
+export declare const BLOCK_ENTRY: {
+    readonly BYTES: 16;
+    readonly ownerA: 0;
+    readonly ownerB: 4;
+    readonly pinsA: 8;
+    readonly pinsB: 12;
+};
+export declare const COUNTERS: {
+    readonly sha256Blocks: 0;
+    readonly stackProbeReads: 1;
+    readonly checksumWords: 2;
+    readonly losRays: 8;
+    readonly losSteps: 9;
+    readonly losEarlyExits: 10;
+    readonly r2Samples: 11;
+    readonly r2Cells: 12;
+    readonly r2HorizonUpdates: 13;
+    readonly r3Rays: 14;
+    readonly r3Steps: 15;
+    readonly divisions: 16;
+    readonly windowCells: 17;
+    readonly cursorTileSwitches: 18;
+    readonly tilesDecoded: 19;
+    readonly decodeBytesIn: 20;
+    readonly decodeBytesOut: 21;
+    readonly slopeCells: 22;
+    readonly unknownRays: 23;
+    readonly virtualTiles: 24;
+    readonly pyramidCells: 25;
+    readonly kernelCalls: 26;
+};
+export declare const FIXED_BYTES = 33554432;
+export declare const HEADER: {
+    readonly BYTES: 64;
+    readonly magic: 0;
+    readonly layoutVersion: 4;
+    readonly layoutHash: 8;
+    readonly abiVersion: 12;
+    readonly workerCapacity: 16;
+    readonly workerBlockBytes: 20;
+    readonly workerBlocksOffset: 24;
+    readonly memoryPages: 28;
+    readonly tilePoolOffset: 32;
+    readonly tilePoolBlocks: 36;
+    readonly workHeapOffset: 40;
+    readonly workHeapPages: 44;
+    readonly attachCount: 48;
+    readonly poolLock: 52;
+    readonly wakeSeq: 56;
+    readonly kernelSet: 60;
+};
+export declare const HEAP_EXTENT: {
+    readonly BYTES: 16;
+    readonly page: 0;
+    readonly pages: 4;
+    readonly owner: 8;
+    readonly reserved: 12;
+};
+export declare const JOB_SLOT: {
+    readonly BYTES: 256;
+    readonly state: 0;
+    readonly jobId: 4;
+    readonly kind: 8;
+    readonly priority: 9;
+    readonly stream: 10;
+    readonly flags: 11;
+    readonly epoch: 12;
+    readonly seq: 16;
+    readonly paramsOffset: 20;
+    readonly phaseCount: 24;
+    readonly chunkCount: 28;
+    readonly phase: 44;
+    readonly nextChunk: 48;
+    readonly doneChunks: 52;
+    readonly status: 56;
+    readonly doneMask: 60;
+    readonly reserved: 76;
+};
+export declare const LAYOUT_HASH = 2078305301;
+export declare const LAYOUT_MAGIC = 810371924;
+export declare const LAYOUT_VERSION = 2;
+export interface LayoutSpec {
+    readonly name: string;
+    readonly version: number;
+    readonly magic: number;
+    readonly regions: readonly RegionSpec[];
+    readonly parts: readonly PartSpec[];
+    readonly records: readonly RecordSpec[];
+    readonly counters: Readonly<Record<string, number>>;
+    readonly numbers: Readonly<Record<string, {
+        readonly value: number;
+        readonly doc: string;
+    }>>;
+}
+export declare const PARTS: {
+    readonly header: {
+        readonly offset: 1048576;
+        readonly count: 1;
+    };
+    readonly cancelEpochs: {
+        readonly offset: 1048640;
+        readonly count: 32;
+    };
+    readonly jobSlots: {
+        readonly offset: 1052672;
+        readonly count: 64;
+    };
+    readonly heapExtents: {
+        readonly offset: 1069056;
+        readonly count: 256;
+    };
+    readonly jobParams: {
+        readonly offset: 1572864;
+        readonly count: 524288;
+    };
+    readonly pageTable: {
+        readonly offset: 18874368;
+        readonly count: 917504;
+    };
+    readonly pageBase: {
+        readonly offset: 22544384;
+        readonly count: 131072;
+    };
+    readonly pageMinQ: {
+        readonly offset: 23068672;
+        readonly count: 131072;
+    };
+    readonly pageMaxQ: {
+        readonly offset: 23330816;
+        readonly count: 131072;
+    };
+    readonly pageCrc: {
+        readonly offset: 23592960;
+        readonly count: 131072;
+    };
+    readonly pageShift: {
+        readonly offset: 24117248;
+        readonly count: 131072;
+    };
+    readonly pageFlags: {
+        readonly offset: 24248320;
+        readonly count: 131072;
+    };
+    readonly pageSourceRank: {
+        readonly offset: 24379392;
+        readonly count: 131072;
+    };
+    readonly pageCodec: {
+        readonly offset: 24510464;
+        readonly count: 131072;
+    };
+    readonly derivedStamp: {
+        readonly offset: 24641536;
+        readonly count: 786432;
+    };
+    readonly blockTable: {
+        readonly offset: 27787264;
+        readonly count: 4096;
+    };
+    readonly blockReferenced: {
+        readonly offset: 27852800;
+        readonly count: 4096;
+    };
+};
+export interface PartSpec {
+    readonly name: string;
+    readonly region: string;
+    readonly at: number;
+    readonly of: string;
+    readonly count: number;
+    readonly writer: string;
+    readonly doc: string;
+}
+export declare const REGIONS: {
+    readonly linker: {
+        readonly offset: 0;
+        readonly bytes: 1048576;
+    };
+    readonly control: {
+        readonly offset: 1048576;
+        readonly bytes: 1048576;
+    };
+    readonly workerBlocks: {
+        readonly offset: 2097152;
+        readonly bytes: 16777216;
+    };
+    readonly tables: {
+        readonly offset: 18874368;
+        readonly bytes: 10485760;
+    };
+    readonly sim: {
+        readonly offset: 29360128;
+        readonly bytes: 4194304;
+    };
+};
+export interface RecordSpec {
+    readonly name: string;
+    readonly bytes: number;
+    readonly doc: string;
+    readonly fields: readonly FieldSpec[];
+}
+export interface RegionSpec {
+    readonly name: string;
+    readonly bytes: number;
+    readonly writer: string;
+    readonly doc: string;
+}
+export declare const SIZES: {
+    readonly workerCapacity: 8;
+    readonly workerBlockBytes: 2097152;
+    readonly stackBytes: 262144;
+    readonly canaryBytes: 4096;
+    readonly canaryByte: 165;
+    readonly contextAt: 262144;
+    readonly scratchAt: 266240;
+    readonly scratchBytes: 1830912;
+    readonly wasmPageBytes: 65536;
+    readonly poolBlockBytes: 524288;
+    readonly jobParamsBytes: 8192;
+    readonly tilesPerPlane: 16384;
+    readonly storedPlanes: 8;
+    readonly derivedKinds: 48;
+};
+export declare const TERRAIN_LAYOUT: LayoutSpec;
+export declare const WORKER_CONTEXT: {
+    readonly BYTES: 4096;
+    readonly scratchBase: 0;
+    readonly scratchBytes: 4;
+    readonly lastError: 8;
+    readonly workerIndex: 12;
+    readonly scratchHighWater: 16;
+    readonly counters: 20;
+    readonly reserved: 212;
+};
+export declare function fieldOffsets(record: RecordSpec): Readonly<Record<string, number>>;
+export declare function layoutFaults(layout: LayoutSpec): string[];
+export declare function regionOffsets(layout: LayoutSpec): Readonly<Record<string, number>>;
+```
+
 ## `@miltiadis/domain/pmtiles`
 
 ```ts

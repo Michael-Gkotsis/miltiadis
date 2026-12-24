@@ -88,3 +88,13 @@ export { proj4 };
 // @path packages/tools/src/geo-data/oracle.ts
 import proj4 from 'proj4';
 export { proj4 };
+
+// @path packages/terrain/src/jobs/los-job.ts
+// @fails local/single-door memoryView
+export const a = new Int32Array(k.memory.buffer, 64, 4);
+// @fails local/single-door memoryView
+export const b = new DataView(memory.buffer);
+export const c = new Uint8Array(tile.buffer, 0, 4);
+
+// @path packages/terrain/src/memory/views.ts
+export const a = new Int32Array(memory.buffer, 64, 4);

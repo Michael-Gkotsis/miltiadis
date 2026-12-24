@@ -19,7 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileKernels, createSpikeMemory } from '@miltiadis/terrain/kernels';
+import { compileKernels, createSmallestMemory } from '@miltiadis/terrain/kernels';
 import { runKernelThreads, type KernelThreadResult } from '../kernels/kernel-threads.ts';
 
 /** One entry of the spike report's `spikes` list (M0 plan 3.10). */
@@ -84,7 +84,7 @@ export async function runS08(root: string): Promise<SpikeRecord> {
   const module = await compileKernels(bytes);
   const job = { rounds: ROUNDS, seed: SEED };
   const own = totals(
-    await runKernelThreads(module, createSpikeMemory(), THREADS, {
+    await runKernelThreads(module, createSmallestMemory(), THREADS, {
       ...job,
       depth: DEPTH,
       privateStack: true,
@@ -92,7 +92,7 @@ export async function runS08(root: string): Promise<SpikeRecord> {
     }),
   );
   const shared = totals(
-    await runKernelThreads(module, createSpikeMemory(), THREADS, {
+    await runKernelThreads(module, createSmallestMemory(), THREADS, {
       ...job,
       depth: CONTROL_DEPTH,
       privateStack: false,
