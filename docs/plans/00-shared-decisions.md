@@ -203,6 +203,7 @@ Plans describe software only. Model content for engagement outcomes is supplied 
   - The middle button, held and dragged, moves the map in every tool.
   - What a panel lists is lit up on the map while it is pointed at, and is edited from the panel.
   - An icon button has a tooltip with its use and its key.
+  - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no letter is given twice.
   - A key is a row of `packages/app/src/renderer/shared/lib/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
 - **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
 

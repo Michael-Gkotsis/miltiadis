@@ -770,10 +770,10 @@ Tier 1, run state: shared memory, never in React. Tier 2, readouts: frame bus th
 | Order menu | Right-click a unit, or the context-menu key on the focused unit | Long-press 500 ms (M1 recognizer) |
 | Move to destination | Click the map; Escape cancels | Tap; a 44 px confirm button |
 | Switch view | Selector buttons; Alt+1 to Alt+4 | Tap |
-| Speed | Selector; `+` and `−` | Tap |
-| Next turn, run to | Button; Enter in turn mode; drag the slider thumb forward | Tap; drag forward |
+| Speed | Selector; `,` slower and `.` faster (`+` and `−` zoom the map; `docs/design/keys.md`) | Tap |
+| Next turn, run to | Button; Enter in turn mode, when nothing is being drawn; drag the slider thumb forward | Tap; drag forward |
 | Select | Click a symbol | Tap |
-| Inspector | Arrow keys, Home and End, F toggles follow | Swipe scroll; follow toggle |
+| Inspector | Arrow keys, Home and End, `W` toggles follow (`F` shows the whole map) | Swipe scroll; follow toggle |
 
 Nothing is hover-only. A drag on the map never issues an order.
 

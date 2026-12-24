@@ -1111,6 +1111,7 @@ The mil-sym-ts-web multipoint entry point, its output format, its point limits a
 - The rail holds six M1 tools (Select, Distance, Bearing, Area, Range rings, Text), not the one "Measure" of section 8.1. The hint bar stands at an edge of the map.
 - M1's Text tool and its coloured areas do nearly what the three annotation types do. T00 says in the interface which is which.
 - The course-of-action thumbnails (section 4) also hide the groups `measure` and `range-rings`.
+- Keys: "Draw graphic" is `G` (proposed; this plan named none). `Shift` and drag selects several, so the map library's box zoom on the same press is switched off here. `Ctrl` holds fixed angles while drawing (M1) and adds to the selection with Select; `Alt` suspends snapping. All keys: `docs/design/keys.md`.
 - M1's five colours include blue and red, which on a symbol mean friendly and hostile. Whatever turns a drawing into a graphic takes the side from the planner, never from the colour.
 
 ## 14. Exit checklist
