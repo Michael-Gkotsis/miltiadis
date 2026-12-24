@@ -124,6 +124,21 @@ The built-in GDAL is a program that main starts, never a library in our process:
 
 T29 compares at least: (a) neighbours drawn as background, with analysis in the open pack only; (b) packs of one zone joined into one new pack with the built-in GDAL, after which nothing else changes; (c) analysis across packs; (d) a less detailed overview map of a large region, on which the packs of the library are outlined and one is opened by choosing it. The owner expected to open all the packs of the Balkans together (24 December 2026), so each way is also judged by that case: a whole region at once, many packs, several UTM zones. (d) can be joined with any of the others. It states the cost of each in days, memory and changed formats, what happens where two packs overlap or lie in two zones, and brings a mockup.
 
+Every way must also follow "detail follows the screen" (shared decisions 2.17): packs in view and in the margin are open, distant ones are closed, and all of them share one memory limit. Today each pack brings map sources of its own and each source a cache of its own, so memory would grow with the number of packs.
+
+**Detail follows the screen (T30).** What is there and what is missing, read from the code on 24 December 2026:
+
+| Part | State |
+|---|---|
+| Coarser tiles when zoomed out, only tiles in view drawn | MapLibre does it (M1) |
+| Symbols by zoom and echelon | Planned (M3) |
+| Terrain for analysis under a byte cap, oldest given back first | Planned (section 3.6, T06); it follows the analysis, not the screen |
+| Limit on map tiles kept after they leave the screen | **Missing.** M1's plan (5.4) sets cache sizes for each source; the code sets none. MapLibre 6.21 then keeps up to five screens of tiles for each source, so memory grows with the window |
+| Tiles just outside the screen loaded ahead | **Missing, and planned nowhere.** MapLibre asks for a tile when it comes into view and shows a coarser one until it is there |
+| Memory given back while the window is hidden or a pack is left | Not stated anywhere |
+
+T30 sets the limits, loads a margin ahead (first the direction of movement; MapLibre has no setting for it, so T30 compares ways, such as reading the tiles into a small byte cache of our own before they are asked for), and gives memory back. It measures first and keeps only what helps: on a scripted path over the sample pack, frames with blank ground, the time until the ground is sharp, memory, and the frame times of M1, before and after. None may get worse. New budgets are proposed to the owner with the figures of the reference machine.
+
 ---
 
 ## 2. Architecture
@@ -1356,13 +1371,14 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T27 | **First task of the milestone:** the GDAL that ships (section 1.6): a small build for Linux and Windows, its size, licences and advisories, where its files lie and how main checks and starts them. If it cannot ship: another built-in way with a similar or better result, compared with it on the sample pack; only then a separately installed GDAL (the owner's order, 24 December 2026). Runs on Linux and on Windows | M1 |
 | **Stop A** | The owner decides on the GDAL that ships, or on what takes its place in the order of T27: GEOS (LGPL), the installer size, anything that looks wrong, and Q8. T26 does not start before | T27 |
 | T29 | Neighbouring packs as one map (owner, 24 December 2026; ADR-0057; section 1.6): design, cost and mockup of the ways to do it, a less detailed overview map of a large region among them | T03 |
+| T30 | Detail follows the screen, for one pack (owner, 24 December 2026; shared decisions 2.17; section 1.6): a limit on map tiles, a margin loaded ahead, memory given back. Proof: the figures of section 1.6 before and after, none worse; the result of an analysis is the same bytes wherever the map stands | T06 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
 
 **Critical path:** T02, T04, T06, T08, T10, T11, T15, T18, T19, T21, T23. **Internal checkpoints** (not owner stops): after T08, both kernel sets attach and pass the self-test on both systems in all three memory classes; if a class cannot be reserved the owner hears at once, because M5, M7 and M8 lease from the same memory. After T12, the R2 timing on the reference machine is read before interface work begins; a miss starts the section 5.3 sequence beside T18. **Owner review stops:** Stop A (the GDAL that ships, before T26), Stop B (neighbouring packs) and the end, with the demo of section 14.
 
-**Effort** [E]: 45 to 55 working days for one engineer: the build plan's XL plus 20 to 25 % for the second implementation of each kernel (WASM-42; C14). T26 to T29 are not in this figure; T27 and T29 state their own cost.
+**Effort** [E]: 45 to 55 working days for one engineer: the build plan's XL plus 20 to 25 % for the second implementation of each kernel (WASM-42; C14). T26 to T30 are not in this figure; T27, T29 and T30 state their own cost.
 
 ---
 
@@ -1419,7 +1435,7 @@ Where this table and an earlier section differ, this table wins.
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
 7. **Q7 Keys.** Answered on 24 December 2026 (card): line of sight takes `L`, route `R`, bookmark `B` when they arrive (shared decisions 2.16). Open is only whether `E` suits "add a leg".
 8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Proposed: the application offers to convert the file itself. Decided at Stop A.
-9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T29 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26 and T28 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
+9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 
 ---
 
@@ -1438,6 +1454,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 9. Decision records, format pages, the assumption page, README and `AGENTS.md` changes and `docs/demos/M2-demo.md` are merged; every item of section 13.2 has an answer in the milestone report.
 10. The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q9.
 11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
+12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

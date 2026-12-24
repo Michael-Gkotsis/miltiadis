@@ -333,6 +333,16 @@
       "evidence": []
     },
     {
+      "id": "M02-T30",
+      "title": "Detail follows the screen, for one pack (owner, 24 December 2026; shared decisions 2.17; section 1.6): a limit on map tiles, a margin loaded ahead, memory given back. Proof: the figures of section 1.6 before and after, none worse; the result of an analysis is the same bytes wherever the map stands",
+      "needs": [
+        "M02-T06"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -397,6 +407,7 @@
         "M02-T27",
         "M02-StopA",
         "M02-T29",
+        "M02-T30",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -471,6 +482,12 @@
     {
       "id": "M02-X11",
       "text": "A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X12",
+      "text": "The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).",
       "passes": false,
       "evidence": []
     }
