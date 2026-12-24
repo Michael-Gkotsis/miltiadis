@@ -62,7 +62,10 @@ test(
     // The GDAL that ships is known by the data in its own folder: no plugins, no formats nobody has.
     mkdirSync(join(binDir, 'data'));
     const shipped = await createProcessRunner({ binDir, env }).run('gdalinfo', []);
-    expect(JSON.parse(shipped.ok ? shipped.value.stdout : '{}')).toMatchObject({
+    const own = JSON.parse(shipped.ok ? shipped.value.stdout : '{}') as { env: object };
+    // Its PROJ has its data inside, so another install's folder is not passed on.
+    expect(own.env).not.toHaveProperty('PROJ_DATA');
+    expect(own).toMatchObject({
       env: {
         GDAL_DATA: join(binDir, 'data'),
         GDAL_DRIVER_PATH: 'disable',

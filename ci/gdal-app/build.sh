@@ -58,7 +58,8 @@ zig="$src/zig/ziglang/zig"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 export ZIG_GLOBAL_CACHE_DIR="$base/zig-cache" ZIG_LOCAL_CACHE_DIR="$base/zig-cache"
 tool() { printf '#!/bin/sh\nexec "%s" %s "$@"\n' "$zig" "$2" >"$work/$1"; chmod +x "$work/$1"; }
-# No path of the machine that builds stands in the result.
+# The names of source files in the result do not say where it was built. Three default folders of the build
+# still stand in GDAL's library; README.md says what overrides them.
 map="-ffile-prefix-map=$base/$key="
 tool cc "cc -target $target $map"; tool c++ "c++ -target $target $map"; tool ar ar; tool ranlib ranlib; tool rc rc
 cat >"$work/toolchain.cmake" <<T
@@ -203,12 +204,22 @@ L
 # Parts inside GDAL, PROJ and GEOS whose notice stands only at the head of their files.
 echo 'fast_float (in GDAL): copyright 2021 The fast_float authors, MIT licence. The text of that licence is in gdal.txt.' >"$out.part/licences/parts.txt"
 for f in gdal/frmts/gtiff/libtiff/tiff.h gdal/ogr/ogrsf_frmts/shape/shapelib/shapefil.h \
-  gdal/third_party/libdivide/libdivide.h \
+  gdal/third_party/libdivide/libdivide.h gdal/apps/argparse/argparse.hpp \
+  proj/include/proj/internal/lru_cache.hpp proj/include/proj/internal/vendor/nlohmann/json.hpp \
   geos/src/deps/ryu/ryu.h geos/include/geos/vend/json.hpp; do
   printf '\n==== %s\n' "$f"
   awk '/^#(ifndef|define|include|pragma once)/ { if (seen) exit; next } NF { seen = 1 } seen' "$src/$f" | head -60
 done >>"$out.part/licences/parts.txt"
 cp "$src/zig/ziglang/LICENSE" "$out.part/licences/zig.txt"
+# What the LGPL asks to be said, beside its text: which GEOS this is, and where its source is.
+read -r sum _ url < <(grep ' geos ' "$here/sources.lock")
+cat >"$out.part/licences/geos-notice.txt" <<N
+This software uses GEOS (https://libgeos.org), in the file $(cd "$out.part" && ls libgeos_c.*).
+GEOS is covered by the GNU Lesser General Public License, version 2.1: geos.txt.
+Its source, unchanged: $url
+SHA-256 of that file: $sum
+You may replace the file with a GEOS of your own that has the same C interface.
+N
 # The C++ runtime of the compiler, and on Windows the C start-up code, are inside the files above.
 cp "$src/zig/ziglang/lib/libcxx/LICENSE.TXT" "$out.part/licences/libcxx.txt"
 cp "$src/zig/ziglang/lib/libunwind/LICENSE.TXT" "$out.part/licences/libunwind.txt"

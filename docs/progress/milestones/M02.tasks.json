@@ -390,7 +390,7 @@
       "status": "done",
       "evidence": [
         "commits 8c5ab4a (first version) and 8d468d1 (findings of the first review fixed, Zstandard added): pnpm check in its three groups: static ok (22 steps), unit ok (5 steps), gates ok (4 steps)",
-        "clean build aaf5411eba8bc441: Linux 44 MB unpacked, 10.9 MB as xz; Windows 42 MB, 10.4 MB",
+        "clean build 9cfaafdf4262856a (third version, after the second independent review: names of text encodings as GDAL spells them, tried with 12 spellings on both systems): Linux 44 MB unpacked, 10.7 MB as xz; Windows 42 MB, 10.1 MB",
         "both sets read one file of each format that the full GDAL can write, with equal results, Greek names among them; the sample pack without its analysis grid has the content hash a32700d57c3a2e31b068ac7fe374e225822d27c8cb2bc685944805738ddaea32 from both and from the full GDAL of ci/gdal.lock",
         "sources, ages, advisories, licences: docs/security/audit-2026-12-11.md, addendum M02-T27; content, place in the application and start rules: ci/gdal-app/README.md"
       ],
@@ -405,9 +405,12 @@
         "M02-T27"
       ],
       "kind": "owner-review",
-      "status": "todo",
-      "evidence": [],
-      "approvedBy": null
+      "status": "done",
+      "evidence": [
+        "GDAL with GEOS as a separate file ships; the licence terms and the missing JPEG 2000 were explained to the owner first",
+        "Q8: the application converts an elevation file whose coordinate system or height reference does not fit (built with T22); Zstandard is added"
+      ],
+      "approvedBy": "Owner, project chat 24 December 2026 19:03 UTC (\"Lets keep gdal, no need for card\") and 19:04 UTC (\"Okay, go ahead\"); cards 19:29 UTC (Q8, Zstandard)"
     },
     {
       "id": "M02-T29",

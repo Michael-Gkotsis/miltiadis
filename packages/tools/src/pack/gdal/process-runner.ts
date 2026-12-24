@@ -104,6 +104,9 @@ function childEnvironment(options: ProcessRunnerOptions): Record<string, string>
       child['GDAL_DATA'] = shipped;
       child['GDAL_DRIVER_PATH'] = 'disable';
       child['GDAL_SKIP'] = UNUSED_FORMATS;
+      // Its PROJ has its data inside.
+      delete child['PROJ_DATA'];
+      delete child['PROJ_LIB'];
     }
   }
   if (sourceDateEpoch !== undefined) child['SOURCE_DATE_EPOCH'] = String(sourceDateEpoch);

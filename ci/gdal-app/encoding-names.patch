@@ -1,0 +1,75 @@
+On Windows GDAL knows the names of old text encodings only in one spelling each, so that a Shapefile whose
+.cpg file says windows-1253, greek or ISO 88597 shows garbled names there and right ones on Linux. ANSI 1253 and Windows 1253 are known on neither.
+--- a/port/cpl_recode_stub.cpp
++++ b/port/cpl_recode_stub.cpp
+@@ -239,18 +239,41 @@
+             else if (EQUAL(pszEncoding, "CP_ACP"))
+                 return CP_ACP;
+         }
+-        else if (STARTS_WITH(pszEncoding, "WINDOWS-"))
+-        {
+-            const int nCode = atoi(pszEncoding + strlen("WINDOWS-"));
+-            if (nCode > 0)
+-                return nCode;
+-        }
+-        else if (STARTS_WITH(pszEncoding, "ISO-8859-"))
+-        {
+-            const int nCode = atoi(pszEncoding + strlen("ISO-8859-"));
+-            if ((nCode >= 1 && nCode <= 9) || nCode == 13 || nCode == 15)
+-                return 28590 + nCode;
+-        }
++
++        // The same encoding is written in many ways ("windows-1253", "ISO 88597", "greek"), all of which
++        // iconv knows on other systems: compare letters and digits only, without regard to case.
++        std::string osName;
++        for (const char *p = pszEncoding; *p != 0; ++p)
++        {
++            if (*p >= 'a' && *p <= 'z')
++                osName += static_cast<char>(*p - 'a' + 'A');
++            else if ((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9'))
++                osName += *p;
++        }
++        for (const char *pszPrefix : {"WINDOWS", "CP", "ANSI", "MS", "IBM", ""})
++        {
++            const size_t nLen = strlen(pszPrefix);
++            if (osName.compare(0, nLen, pszPrefix) == 0 &&
++                osName.size() >= nLen + 3 && osName.size() <= nLen + 5 &&
++                osName.find_first_not_of("0123456789", nLen) ==
++                    std::string::npos &&
++                osName.compare(nLen, 4, "8859") != 0)
++            {
++                return atoi(osName.c_str() + nLen);
++            }
++        }
++        for (const char *pszPrefix : {"ISO8859", "8859"})
++        {
++            const size_t nLen = strlen(pszPrefix);
++            if (osName.compare(0, nLen, pszPrefix) == 0)
++            {
++                const int nCode = atoi(osName.c_str() + nLen);
++                if ((nCode >= 1 && nCode <= 9) || nCode == 13 || nCode == 15)
++                    return 28590 + nCode;
++            }
++        }
++        if (osName == "GREEK" || osName == "GREEK8" || osName == "ELOT928")
++            return 28597;
+ 
+         // Return a negative value, since CP_ACP = 0
+         return -1;
+--- a/ogr/ogrsf_frmts/shape/ogrshapelayer.cpp
++++ b/ogr/ogrsf_frmts/shape/ogrshapelayer.cpp
+@@ -524,8 +524,12 @@
+     }
+     else if (STARTS_WITH_CI(pszCPG, "UTF-8") || STARTS_WITH_CI(pszCPG, "UTF8"))
+         m_osEncodingFromCPG = CPL_ENC_UTF8;
+-    else if (STARTS_WITH_CI(pszCPG, "ANSI 1251"))
+-        m_osEncodingFromCPG = "CP1251";
++    else if (STARTS_WITH_CI(pszCPG, "ANSI ") && atoi(pszCPG + 5) > 0)
++        m_osEncodingFromCPG.Printf("CP%d", atoi(pszCPG + 5));
++    else if ((STARTS_WITH_CI(pszCPG, "WINDOWS ") ||
++              STARTS_WITH_CI(pszCPG, "WINDOWS-")) &&
++             atoi(pszCPG + 8) > 0)
++        m_osEncodingFromCPG.Printf("CP%d", atoi(pszCPG + 8));
+     else
+     {
+         // Try just using the CPG value directly.  Works for stuff like Big5.
