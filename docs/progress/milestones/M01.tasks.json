@@ -374,13 +374,15 @@
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
         "On 6d417b7 (measuring chip in the corner): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok",
         "On b6c9610 (panning by the middle button): pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7), offline and windows ok",
-        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok"
+        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok",
+        "On a28cb91, 24 Dec 2026: pnpm check 30 of 30; full-check parts install, package, journeys (mouse 7, touch 7), canaries, offline and second-node ok"
       ],
       "notes": [
         "Sonnet 5.6. Points of a finished measurement cannot be dragged. The ring radii card is not in the mockups",
         "Owner, 24 Dec 2026, after trying the build: \"This version is approved, it plays well. But, when i add a new leg the overlay stays on top of the area i want to select and draw ... If we fix this i am okay\". The chip moved from beside the leg to the bottom left corner of the map, buttons first; a finished measurement keeps its label on the map while its chip is open. The measure journey adds a leg where the buttons stood. By Opus 5.6",
         "Owner, 24 Dec 2026: \"with the middle wheel to also be able to move the map while drawing\". `shared/map-adapter/middle-pan.ts`, in every tool; the ground under the pointer stays under it, tried turned and tilted, and in the middle of a drag of the left button. By Opus 5.6",
-        "Owner, 24 Dec 2026: \"now the add leg is way out of my reach ... Also design shortcuts for all of this kind of actions that make sense and are easy to use\". A distance goes on with every tap until it is finished (before: two points ended it), so exit flow \"Enter twice\" of plan section 8 is now a third Enter at the last place; keys and the menu of the map are in the README of features/measure. By Opus 5.6"
+        "Owner, 24 Dec 2026: \"now the add leg is way out of my reach ... Also design shortcuts for all of this kind of actions that make sense and are easy to use\". A distance goes on with every tap until it is finished (before: two points ended it), so exit flow \"Enter twice\" of plan section 8 is now a third Enter at the last place; keys and the menu of the map are in the README of features/measure. By Opus 5.6",
+        "Owner, 24 Dec 2026, five requests from trying the build (list and map linked, legs as parts, a leg from the nearest or chosen point, rings with sliders, colours, labels and the wheel, labels and colours for polygons, a text tool, tooltips with keys): commits 48248da, c165f45, 2f2ac6a, a28cb91, by Opus 5.6. Drawings are not saved: they belong to the scenario of M3"
       ]
     },
     {
@@ -396,11 +398,13 @@
         "Right drag turns the map and opens no menu, right click opens it: tried on the merged build",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
-        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok"
+        "On 789d5c9: pnpm check 30 of 30; full-check parts package, journeys (mouse 7, touch 7) and windows ok",
+        "On a28cb91, 24 Dec 2026: pnpm check 30 of 30; full-check parts install, package, journeys (mouse 7, touch 7), canaries, offline and second-node ok"
       ],
       "notes": [
         "Sonnet 5.6. MapLibre's own handlers: a right drag also tilts when it moves up or down",
-        "Owner, 24 Dec 2026: \"Add a button to snap the screen to the full size of the active tile\". Whole map (F) in the zoom group, north up and flat, by Opus 5.6; the navigate journey gets lost and comes back by both"
+        "Owner, 24 Dec 2026: \"Add a button to snap the screen to the full size of the active tile\". Whole map (F) in the zoom group, north up and flat, by Opus 5.6; the navigate journey gets lost and comes back by both",
+        "Owner, 24 Dec 2026: \"a small help icon or something somewhere where i can see all the shortcuts\". The ? button (F1), commit e4c0e77, by Opus 5.6. Every row of shared/lib/shortcuts.ts must have words and a group there, or the types fail"
       ]
     },
     {
@@ -524,12 +528,17 @@
         "Rule 5, over the time of one test (50 ms for a unit test) and not tagged slow, on the loaded build machine: 19 to 23 tests, the longest crs 146 ms, mgrs-grid 185 ms and instanced-layer 258 ms; `pnpm tools test-budget` names them and the gate passes",
         "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured",
         "Two error messages over the map, approved by the owner on a card on 24 Dec 2026 (mockups shown first): commits 247bfea and ccff10d",
-        "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test"
+        "Third review (Fable), 24 Dec 2026, d248283..6d417b7: READY, 0 failures. Taken up: dpkg-deb of Ubuntu 22.04 refused --threads-max, and debVersion has a test",
+        "Fourth review (Fable), 24 Dec 2026, 6d417b7..48248da: NOT READY, 5 points, and one each on c165f45 and 2f2ac6a; all fixed by a28cb91",
+        "Rule 5, net new tests before the close: 100 of 110; journeys 4 of 4 (pnpm tools test-budget)",
+        "Rule 5, flakes: the measure journey by touch failed once on a machine busy with a pack build (a key overtook a tap); it now waits for the tap",
+        "full-check part mutation failed on a28cb91 for its own fault: Stryker's copy left out docs/formats, which a test of domain reads, and with CI set a missing snapshot is an error; the copy now has that folder"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
         "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet",
-        "The owner asked for a Debian package on 24 Dec 2026, which the plan has at M14: built with dpkg-deb by `pnpm package --installer` (ADR-0055), written by Opus 5.6. Tried on Ubuntu 22.04 in a container: installs with apt, starts as an ordinary user (READY 1637; READY 1782 with user namespaces refused, the sandbox on in both), updates over an older build, is removed whole. ci/full-check.sh does not start it: that is a gate change for the owner"
+        "The owner asked for a Debian package on 24 Dec 2026, which the plan has at M14: built with dpkg-deb by `pnpm package --installer` (ADR-0055), written by Opus 5.6. Tried on Ubuntu 22.04 in a container: installs with apt, starts as an ordinary user (READY 1637; READY 1782 with user namespaces refused, the sandbox on in both), updates over an older build, is removed whole. ci/full-check.sh does not start it: that is a gate change for the owner",
+        "ADR-0056 (slider and tooltip on the browser's own controls) is proposed and waits for the owner"
       ]
     },
     {
@@ -635,67 +644,122 @@
       "id": "M01-X01",
       "text": "`pnpm check` is green on Windows and Linux, including the counter gates of section 5.1, the migration checksum, the lint fixtures, the documentation checks and the licence report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: pnpm check on a28cb91, 24 Dec 2026: 'check: ok (30 of 30 steps)', with the counter gates, the migration checksum, the lint fixtures, the documentation checks and the licence report"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X02",
       "text": "The three reference sets pass (section 10.2), and the identity golden is equal on Node 24, Node 26, the Electron renderer and the utility process on both systems.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Reference sets: 5,012 / 21,674 / 2,600 rows, all equal (M01-T05), run by pnpm check on a28cb91",
+        "Digests equal on Node 24 (pnpm check), Node 26.15.1 (part second-node), and in the window, a Web Worker and the utility process (canary S-08, part canaries): all ok on a28cb91, Linux"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X03",
       "text": "The fixture pack rebuilds to the same content hash in the pinned Linux container; the Windows comparison is in the report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Two builds with GDAL 3.13.4 gave the same bytes, content hash begins 32ea6ab8 (M01-T11); pnpm check rebuilds what needs no GDAL and verifies the committed pack"
+      ],
+      "notes": [
+        "Not met to the letter: the pinned container image could not be pulled here (ghcr.io layers are blocked), so GDAL 3.13.4 came from conda-forge; and there is no Windows comparison (ADR-0043)"
+      ]
     },
     {
       "id": "M01-X04",
       "text": "The end-to-end suites pass by mouse and by touch; axe-core reports no violation.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "part journeys on a28cb91, 24 Dec 2026: mouse '7 passed (2.4m)', touch '7 passed (2.7m)'; each journey ends with axe-core and asserts no violation"
+      ],
+      "notes": [
+        "Touch is emulated through Chromium's input pipeline; a real touch screen was not tried"
+      ]
     },
     {
       "id": "M01-X05",
       "text": "The zero-request test passes on both systems with the public sample pack open and the scripted camera path playing.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Linux: the release with the sample pack open and the camera path playing, network removed: 0 findings, 0 net.blocked (M01-T24); part offline on a28cb91 (S-18 with the fixture pack): ok"
+      ],
+      "notes": [
+        "The Windows half was not run: since ADR-0043 (the owner, 23 Dec 2026) no check runs on Windows. The owner tried the Windows builds by hand on 24 Dec 2026"
+      ]
     },
     {
       "id": "M01-X06",
       "text": "On the reference machine: `map.pan-zoom.base-layers` p95 at most 16.7 ms and p99 at most 33.3 ms; `pack.open.first-full-frame` at most 2,000 ms; `measure.drag.input-latency` p95 at most 50 ms; no M0 budget regressed by more than 15 %.",
       "passes": false,
-      "evidence": []
+      "evidence": [],
+      "notes": [
+        "Postponed by the owner (in words, 24 Dec 2026, 10:29 UTC): the laptop is at hand next week, and the run waits until the owner says so"
+      ]
     },
     {
       "id": "M01-X07",
       "text": "R-1000 figures for both paths at three tick rates are in `docs/performance/r1000-M1.md`; the M1 baseline is committed.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "The figures of the build machine and the drawing counters: M01-T23"
+      ],
+      "notes": [
+        "Postponed by the owner (in words, 24 Dec 2026, 10:29 UTC): the laptop is at hand next week, and the run waits until the owner says so"
+      ]
     },
     {
       "id": "M01-X08",
       "text": "The fuse read-back and the release smoke test still pass.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "part package on a28cb91: ok (the nine fuses of the folder, the AppImage and the Debian package; smoke starts of folder and AppImage print READY)"
+      ]
     },
     {
       "id": "M01-X09",
       "text": "Decision records, format pages, README and `AGENTS.md` changes, the sample pack's data card and `docs/demos/M1-demo.md` are merged; every [U] item of section 13.2 has an answer in the milestone report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "ADR-0044 to ADR-0056; docs/formats/terrain-pack-manifest-v1.md; pnpm tools docs:check ok; the sample pack's data card (M01-T25); docs/demos/M1-demo.md",
+        "Answers to the [U] items: docs/reviews/2026-12-24-m1-unverified-items.md"
+      ],
+      "notes": [
+        "Open until the merge, the owner's word on ADR-0056, and the laptop run: of the [U] items, the pack-open time on the owner's disk is not measured (postponed with M01-X06), and MapLibre's tile cache options were not checked because none is used",
+        "The data card and the pack are committed; M01-T25 stays open only for its reference-machine gates"
+      ]
     },
     {
       "id": "M01-X10",
       "text": "The owner has seen the demo and answered, or deferred, the questions of section 13.3.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "The owner tried the build on 24 Dec 2026: \"This version is approved, it plays well\", with requests since built",
+        "Section 13.3: questions 2, 4, 5 and 6 are among the six rules accepted on a card, 24 Dec 2026 (\"Accept all six\")"
+      ],
+      "notes": [
+        "Questions 1 (sample area and sources) and 3 (a flat map with tilt, not a draped surface) were told to the owner as defaults on 23 Dec 2026 with no answer: put to the owner at the close",
+        "Questions 7 (imagery in the first real packs) and 8 (packs on removable or shared drives) are proposed for M2, with the screen that builds packs"
+      ]
     },
     {
       "id": "M01-X11",
       "text": "The readout, go-to, copy and grid lines work in WGS 84 MGRS, ED50 MGRS and Greek Grid TM87; positions agree with the committed PROJ values within 1 mm, and every reference on screen and on the clipboard names its system.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "crs-reference.v1.csv: 469 rows from PROJ within 0.01 mm (M01-T28); the positions journey reads, types and copies in all three systems (part journeys on a28cb91: ok); a copied reference names its system (521228b)"
+      ],
+      "notes": [
+        "ED50 square letters were not compared with a printed Greek sheet; the owner accepted that on a card"
+      ]
     }
   ],
   "notes": []

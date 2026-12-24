@@ -150,6 +150,8 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
     await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
     await pressAt(alpha);
+    // The key must not overtake the tap on a busy machine: it would take the point before.
+    await expect.poll(metres).toBeGreaterThan(1400);
     await page.keyboard.press('Control+KeyZ');
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(chip.getByRole('button', { name: 'Add leg' })).toBeVisible();
@@ -283,6 +285,13 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(main).toHaveText(BASELINE);
     await expect(row('Distance 7')).toBeVisible();
+    // With its layer off, a drawing has no readout to act on it.
+    const layers = page.getByRole('region', { name: 'Layers' });
+    const layer = layers.locator('label').filter({ hasText: 'Measurements' });
+    await press(layer);
+    await expect(chip).toBeHidden();
+    await press(layer);
+    await expect(main).toHaveText(BASELINE);
   });
 
   await test.step('with the keyboard alone: a tool key, arrows and Enter, twice at the end', async () => {

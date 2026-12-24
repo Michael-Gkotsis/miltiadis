@@ -111,7 +111,7 @@ function addLeg(map: MapAdapter, session: MeasureSession): void {
   const { draft, isByKeys } = session.store.getState();
   const at = isByKeys && draft.tool !== 'select' ? null : pointerOf(map);
   if (at === null) {
-    session.extend(session.nextLeg());
+    session.extend();
     return;
   }
   session.extend(session.startNear(at));

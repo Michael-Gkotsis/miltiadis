@@ -71,7 +71,7 @@ export interface MeasureSession {
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
   /**
-   * Draws a finished distance on from `from`, by default where `extendable` says; `to` is the end of
+   * Draws a finished distance on from `from`, by default where `nextLeg` says; `to` is the end of
    * the new leg, if it is known. Nothing while something is drawn.
    */
   readonly extend: (from?: PointOf, to?: Geodetic) => void;
@@ -86,7 +86,7 @@ export interface MeasureSession {
   readonly endMove: (isKept: boolean) => void;
   /** Opens or closes the field for a label on the map; a text without words goes. */
   readonly type: (id: number | null) => void;
-  /** `extendable` among the drawings that can be seen: where the key starts a leg. */
+  /** Where a leg starts when no place is given: only on a distance that can be seen. */
   readonly nextLeg: () => PointOf | undefined;
   /** Whether the drawing exists and its layer is on. */
   readonly isShownOnMap: (id: number) => boolean;
@@ -108,7 +108,7 @@ export function shownOf({ committed, shownId, moving }: MeasureState): Measureme
 }
 
 /** Where a leg would be added without a pointer to say where, if there is a finished distance. */
-export function extendable(state: MeasureState): PointOf | undefined {
+function extendable(state: MeasureState): PointOf | undefined {
   const { draft, committed, shownId, picked, end } = state;
   if (draft.points.length > 0) return undefined;
   const shown = committed.find(({ id }) => id === shownId);
@@ -156,6 +156,11 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   const isShownOnMap = (id: number): boolean =>
     store.getState().committed.some((each) => each.id === id && isSeen(each));
+
+  const nextLeg = (): PointOf | undefined => {
+    const state = store.getState();
+    return extendable({ ...state, committed: state.committed.filter(isSeen) });
+  };
 
   const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
 
@@ -268,13 +273,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     update(id, changes) {
       change(id, (measurement) => ({ ...measurement, ...changes }));
     },
-    nextLeg() {
-      const state = store.getState();
-      return extendable({ ...state, committed: state.committed.filter(isSeen) });
-    },
+    nextLeg,
     isShownOnMap,
     extend(from, to) {
-      const start = from ?? extendable(store.getState());
+      const start = from ?? nextLeg();
       if (start === undefined || store.getState().draft.points.length > 0) return;
       send({ type: 'extend', from: start.at });
       store.setState({ onto: start });
