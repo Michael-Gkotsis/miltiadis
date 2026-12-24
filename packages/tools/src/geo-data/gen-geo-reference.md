@@ -8,7 +8,7 @@ The files `packages/domain/fixtures/geo/<name>-reference.v1.csv` hold coordinate
 python3 packages/tools/src/geo-data/gen-geo-reference.py <folder of GeoConvert> packages/domain/fixtures/geo
 ```
 
-Written on 23 December 2026 with Python 3.13.18. None of the tools is a dependency of the repository; they are installed by hand where the script runs.
+Written on 23 December 2026, and with more rows on 24 December, with Python 3.13.18. None of the tools is a dependency of the repository; they are installed by hand where the script runs.
 
 | Tool | Version | From | Gives |
 |---|---|---|---|
@@ -21,11 +21,11 @@ The script stops if PROJ and GeographicLib differ by more than 0.002 mm in a coo
 
 ## Rows
 
-The plan names more rows (5,000, 20,000 and 2,600). A smooth function that agrees at two thousand points agrees at five, so the files are thinner and hold the edges instead, which random points miss.
+The numbers are the least that the M1 plan asks for (10.2), and the edges, which random points miss, come on top.
 
-- `utm-reference`, 2,412 rows: a lattice of half degrees over 34 to 42 N and 19 to 30 E, in zone 34 and in zone 35; 600 random points there; 1,200 anywhere from 80 S to 84 N, up to 6 degrees from the central meridian.
-- `mgrs-reference`, 5,674 rows: 2,500 random points over Greece and 1,500 anywhere; the edge of every zone and band, of Norway and of Svalbard, each with the points 10^-8 degrees (1.1 mm) before and after it; and points within 2 mm of the corners of 100 km squares.
-- `geodesic-reference`: 1,000 lines from 10 m to 200 km, 300 end points, 60 polygons of 3 to 12 corners up to 24 km wide.
+- `utm-reference`, 5,012 rows: a lattice of half degrees over 34 to 42 N and 19 to 30 E, in zone 34 and in zone 35; 1,800 random points there; 2,600 anywhere from 80 S to 84 N, up to 6 degrees from the central meridian.
+- `mgrs-reference`, 21,674 rows: 12,000 random points over Greece and 8,000 anywhere, first in the file; the edge of every zone and band, of Norway and of Svalbard, each with the points 10^-8 degrees (1.1 mm) before and after it; and points within 2 mm of the corners of 100 km squares.
+- `geodesic-reference`: 2,000 lines from 10 m to 200 km, 500 end points, 100 polygons of 3 to 12 corners up to 24 km wide.
 - `crs-reference`, 469 rows: ED50 and Greek Grid coordinates; see the next section.
 
 ## ED50 and the Greek Grid
@@ -42,4 +42,4 @@ GeoConvert takes the ED50 metres for WGS 84 ones to write the references. This i
 
 ## GEOTRANS and the last metre
 
-GEOTRANS names another cell in 156 rows: 3 of the 4,000 random ones and 153 of the edges. It rounds coordinates to the millimetre before it truncates them, so a point less than 0.5 mm below a metre line gets the next metre, and beside a square's edge another square. In 4 of the rows, 1.1 mm south of the equator, it takes the point for one on the equator. GeographicLib and our rule truncate the coordinate itself (M1 plan 4.3 and open question 2). `reference.golden.test.ts` checks that every difference has this reason.
+GEOTRANS names another cell in 168 rows: 19 of the 20,000 random ones (0.1 %) and 149 of the edges. It rounds coordinates to the millimetre before it truncates them, so a point less than 0.5 mm below a metre line gets the next metre, and beside a square's edge another square. In 4 of the rows, 1.1 mm south of the equator, it takes the point for one on the equator. GeographicLib and our rule truncate the coordinate itself (M1 plan 4.3 and open question 2). `reference.golden.test.ts` checks both counts and that every difference has this reason.

@@ -197,24 +197,24 @@
     },
     {
       "path": "packages/domain/fixtures/geo/geodesic-reference.v1.csv",
-      "bytes": 134401,
-      "sha256": "4f9e506319d9754c4c594d82bec3a30d36a9d71734fabb5a1b0e9cd0e02c5300",
+      "bytes": 254125,
+      "sha256": "9c96bb4e12060b66381746411e5899ba6447d09409f0ead1c275b8acf56b104c",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
     },
     {
       "path": "packages/domain/fixtures/geo/mgrs-reference.v1.csv",
-      "bytes": 238838,
-      "sha256": "3b939116d7da2b23fce7d35504e5839c96bc1f780263a3e331b6f5dc6241276e",
+      "bytes": 903178,
+      "sha256": "952a044931b26b990bd8c939bfd8711c67ff5bd9cdb525561e719f1a0a92bdf5",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
     },
     {
       "path": "packages/domain/fixtures/geo/utm-reference.v1.csv",
-      "bytes": 205429,
-      "sha256": "73a7c8d4b23969a10a01b4311ae203299352c3084daa459f680358694f4abc05",
+      "bytes": 426599,
+      "sha256": "23387fbcbbd5d2d5cc0778270680b5af2078c68546b313ac30515f5ee45ebf92",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"

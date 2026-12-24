@@ -64,7 +64,7 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
     [map],
   );
 
-  const { datum, name } = REFERENCE_SYSTEMS[system];
+  const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (at: Geodetic): Promise<void> => {
     const text = positionCopyText(system, at, digits);
@@ -73,8 +73,6 @@ export function MapContextMenu({ map, api }: MapContextMenuProps) {
     setNotice(null);
     const written = await api.clipboard.writeText(text);
     if (!written.ok) setNotice({ text: t('menu.copyFailed') });
-    // Nothing on the clipboard says WGS 84, so the notice does.
-    else if (datum === 'wgs84') setNotice({ text: t('menu.copiedWgs84', { text, system: name }) });
     else setNotice({ text: t('menu.copied', { text }) });
   };
 

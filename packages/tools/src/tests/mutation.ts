@@ -74,6 +74,7 @@ function runStryker(root: string, run: MutationRun): MutationReport {
     const cli = join(dirname(found), 'bin', 'stryker.js');
     const { status } = spawnSync(process.execPath, [cli, 'run', config], {
       cwd: root,
+      env: { ...process.env, MILTIADIS_MUTATION: 'true' }, // `vitest.config.ts` then leaves the digests out
       stdio: ['ignore', 'inherit', 'inherit'],
       timeout: TIMEOUT_MS,
     });

@@ -129,7 +129,7 @@ measurement's points cannot be dragged: remove it and measure again.
 2. Press **Range rings** (`R`). A small card shows `300, 600`. Tap A. Two rings appear, labelled `300 m`
    and `600 m`.
 3. Press **Select**. Right click on A (touch: hold a finger on it) and choose **Copy MGRS**. A notice reads
-   `Copied 34S GH 59505 70435 · WGS 84` (your figures within the tolerance above) and goes after a few
+   `Copied 34S GH 59505 70435 (WGS 84)` (your figures within the tolerance above) and goes after a few
    seconds. Paste into Notepad to see the text. The same menu has **Measure from here**, **Range rings
    here** and **Centre here**.
 

@@ -57,7 +57,7 @@ test(
   { tags: ['hot:geo'] },
   () => {
     const rows = rowsOf('utm');
-    expect(rows.length).toBe(2412);
+    expect(rows.length).toBe(5012);
     const misses = new Misses();
     const out = new Float64Array(4);
     for (const row of rows) {
@@ -83,16 +83,20 @@ test(
   { tags: ['hot:geo'] },
   () => {
     const rows = rowsOf('mgrs');
-    expect(rows.length).toBe(5674);
+    expect(rows.length).toBe(21_674);
     const wrong: string[] = [];
     const unexplained: string[] = [];
-    for (const row of rows) {
+    // The random points come first; after them come edges, where the two programs differ most.
+    const RANDOM = 20_000;
+    const differing = { random: 0, edges: 0 };
+    for (const [index, row] of rows.entries()) {
       const [lat = '', lon = '', expected = '', geotrans = ''] = row;
       const p = { latDeg: Number(lat), lonDeg: Number(lon) };
       const ref = mgrsFromGeodetic(p, 5);
       const text = ref.ok ? mgrsToText(ref.value, false) : ref.error.code;
       if (text !== expected) wrong.push(`${lat}, ${lon}: ${text}, not ${expected}`);
       if (geotrans === '') continue;
+      differing[index < RANDOM ? 'random' : 'edges'] += 1;
       // GEOTRANS rounds to the millimetre before it truncates. Our rule floors the coordinate itself
       // (M1 plan 4.3, open question 2), so the two differ only this close below a metre line. At the
       // equator GEOTRANS also takes a point 1.1 mm south of it for one on it.
@@ -107,6 +111,8 @@ test(
     }
     expect(wrong).toEqual([]);
     expect(unexplained).toEqual([]);
+    // Under 0.2 % of the random points (M1 plan 10.2).
+    expect(differing).toEqual({ random: 19, edges: 149 });
   },
 );
 
@@ -115,7 +121,7 @@ test(
   { tags: ['hot:geo'] },
   () => {
     const rows = rowsOf('geodesic');
-    expect(rows.length).toBe(1360);
+    expect(rows.length).toBe(2600);
     const misses = new Misses();
     for (const row of rows) {
       const n = row.slice(1).map(Number);

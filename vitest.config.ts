@@ -135,6 +135,12 @@ const FIXTURE_PACKS = 'packages/app/e2e/fixtures/packs';
 /** Type tests (`*.type.test.ts`) run in Vitest's type-check mode only, never at run time (STD-TEST-17). */
 const TYPE_TESTS = '**/*.type.test.ts';
 
+/**
+ * The digests over 10,000 positions. `pnpm tools mutation` leaves them out: a digest notices any change
+ * of a result, so it would hide which mutants the tests that say what is right do not notice.
+ */
+const DIGESTS = '**/geo.golden.test.ts';
+
 /** Lines of each engine package that a test must run (M0 plan 10.1; test-strategy.md change C3). */
 const LINE_FLOOR_PERCENT = 80;
 
@@ -178,7 +184,7 @@ export default defineConfig({
             wmmTestValuesCsv: readFileSync(new URL(WMM_TEST_VALUES, import.meta.url), 'utf8'),
           },
           include: ['packages/domain/src/**/*.test.ts'],
-          exclude: [TYPE_TESTS],
+          exclude: [TYPE_TESTS, ...(process.env['MILTIADIS_MUTATION'] === 'true' ? [DIGESTS] : [])],
           setupFiles: [ENGINE_SETUP],
           typecheck: {
             enabled: true,

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: M1 plan sections 4.3, 9.3 and 13.3 (question 2); build plan verification; shared decisions 3.7 (no DR or PA id)
@@ -24,4 +24,4 @@ The pack's forced zone is an internal working grid only.
 - Bad, because a system built on GEOTRANS names the next metre for a point less than 0.5 mm below it.
 
 ### Confirmation
-The reference tests of `domain` against GeographicLib 2.7: all 5,674 references are equal. The GEOTRANS-based library differs in 156 rows, each explained by its rounding. Changing the rule, or a reference file, is the owner's decision (`packages/domain/AGENTS.md`).
+The reference tests of `domain` against GeographicLib 2.7: all 21,674 references are equal. The GEOTRANS-based library differs in 168 rows, each explained by its rounding. Changing the rule, or a reference file, is the owner's decision (`packages/domain/AGENTS.md`).

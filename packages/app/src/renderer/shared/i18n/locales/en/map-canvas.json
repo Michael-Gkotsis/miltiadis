@@ -10,7 +10,6 @@
     "rings": "Range rings here",
     "centre": "Centre here",
     "copied": "Copied {text}",
-    "copiedWgs84": "Copied {text} · {system}",
     "copyFailed": "The reference could not be copied.",
     "noReference": "No MGRS reference here",
     "outsideArea": "Outside the {system} area"

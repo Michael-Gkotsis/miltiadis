@@ -53,7 +53,7 @@
     },
     "ed50": {
       "name": "ED50 MGRS",
-      "use": "Matches older Greek military sheets. About 190\u00a0m from WGS\u00a084 in Greece; accurate to about {accuracy}\u00a0m."
+      "use": "For older Greek military sheets printed in ED50. About 190\u00a0m from WGS\u00a084 in Greece; accurate to about {accuracy}\u00a0m."
     },
     "tm87": {
       "name": "Greek Grid TM87 (ΕΓΣΑ87)",

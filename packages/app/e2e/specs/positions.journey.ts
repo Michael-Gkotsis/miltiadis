@@ -88,7 +88,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
 
   await test.step('a landmark reads its reference, east of 24 E in zone 35', async () => {
     await pointAt(await pointOf(map, LANDMARKS.alpha));
-    // Alpha lies on a corner of 1 m cells, so its last digit is not asked for.
+    // Alpha lies on a corner of 1 m cells, so its last two digits are not asked for; gamma is exact.
     await expect(readout).toHaveText(/^34S GH 628\d\d 102\d\d$/);
     await pointAt(await pointOf(map, LANDMARKS.gamma));
     await expect(readout).toHaveText(WGS84_GAMMA);
@@ -125,8 +125,8 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     }
     await expectAccessible(page);
     await press(menu.getByRole('menuitem', { name: 'Copy MGRS' }));
-    await expect.poll(clipboard).toBe(WGS84_GAMMA);
-    await expect(page.getByText(`Copied ${WGS84_GAMMA} · WGS 84`)).toBeVisible();
+    await expect.poll(clipboard).toBe(`${WGS84_GAMMA} (WGS 84)`);
+    await expect(page.getByText(`Copied ${WGS84_GAMMA} (WGS 84)`)).toBeVisible();
   });
 
   await test.step('a typed reference centres the map on its cell', async () => {

@@ -55,10 +55,10 @@ def utm_rows(project, rng):
     for i in range(17):
         for j in range(23):
             points += [(34 + i / 2, 19 + j / 2, zone) for zone in (34, 35) if abs(19 + j / 2 - (zone * 6 - 183)) <= 6]
-    for _ in range(600):
+    for _ in range(1800):
         lat, lon = rng.uniform(34, 42), rng.uniform(19, 30)
         points.append((lat, lon, zone_of(lat, lon)))
-    for _ in range(1200):
+    for _ in range(2600):
         zone = rng.randint(1, 60)
         lon = zone * 6 - 183 + rng.uniform(-6, 6)
         points.append((rng.uniform(-80, 84), (lon + 180) % 360 - 180, zone))
@@ -82,10 +82,11 @@ def utm_rows(project, rng):
 
 
 def mgrs_points(rng):
+    # The random points come first: the test counts the differences of GEOTRANS among these 20,000 apart.
     points = []
-    for _ in range(2500):
+    for _ in range(12000):
         points.append((rng.uniform(34, 42), rng.uniform(19, 30)))
-    for _ in range(1500):
+    for _ in range(8000):
         points.append((rng.uniform(-80, 84), rng.uniform(-180, 180)))
     step = 1e-8
     # Both sides of every zone and band edge, and of the edges of Norway and Svalbard.
@@ -126,19 +127,19 @@ def mgrs_rows(convert, rng):
 def geodesic_rows(rng):
     wgs84 = Geodesic.WGS84
     rows = []
-    for i in range(1000):
+    for i in range(2000):
         lat, lon = (rng.uniform(34, 42), rng.uniform(19, 30)) if i % 2 else (rng.uniform(-85, 85), rng.uniform(-180, 180))
         # Lengths from 10 m to 200 km, evenly over their logarithm.
         end = wgs84.Direct(lat, lon, rng.uniform(0, 360), 10 ** rng.uniform(1, 5.3))
         a, b = (e8(lat), e8(lon)), (e8(end['lat2']), e8(end['lon2']))
         line = wgs84.Inverse(*map(float, (*a, *b)))
         rows.append(f'inverse,{",".join(a)},{",".join(b)},{line["s12"]:.6f},{line["azi1"] % 360:.9f},{line["azi2"] % 360:.9f}')
-    for _ in range(300):
+    for _ in range(500):
         lat, lon = e8(rng.uniform(-85, 85)), e8(rng.uniform(-180, 180))
         units, metres = rng.getrandbits(32), round(10 ** rng.uniform(1, 5.3), 3)
         end = wgs84.Direct(float(lat), float(lon), units * 360 / 2**32, metres)
         rows.append(f'direct,{lat},{lon},{units},{metres},{end["lat2"]:.11f},{(end["lon2"] + 180) % 360 - 180:.11f}')
-    for i in range(60):
+    for i in range(100):
         # Corners in order around a centre, 100 m to 12 km away from it.
         lat, lon, corners = rng.uniform(34, 42), rng.uniform(19, 30), rng.randint(3, 12)
         reach = 10 ** rng.uniform(2.5, 4.08)
