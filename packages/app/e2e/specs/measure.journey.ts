@@ -209,6 +209,14 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(row('Route north')).not.toContainText('088° grid');
     await shell.drag({ x: bravo.x, y: bravo.y - 60 }, bravo);
     await expect(row('Route north')).toContainText('088° grid');
+    // The same without a drag: the point is chosen in the menu, and sent to a place by the menu.
+    await openMenu(bravo);
+    await press(page.getByRole('menuitem', { name: 'Edit' }));
+    await openMenu({ x: bravo.x, y: bravo.y - 60 });
+    await press(page.getByRole('menuitem', { name: 'Move the chosen point here' }));
+    await expect(row('Route north')).not.toContainText('088° grid');
+    await shell.drag({ x: bravo.x, y: bravo.y - 60 }, bravo);
+    await expect(row('Route north')).toContainText('088° grid');
   });
 
   await test.step('rings are resized by slider and wheel, added, and coloured', async () => {

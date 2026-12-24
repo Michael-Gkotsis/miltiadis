@@ -1,0 +1,90 @@
+import { SettingDefaults, type Geodetic, type Settings } from '@miltiadis/domain';
+import { expect, test } from 'vitest';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { measureSessionOf } from './measure-session.ts';
+
+const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
+const [A, B, C] = [at(24), at(24.01), at(24.02)];
+
+/** A map of 10,000 pixels to the degree, with the drawings' layers on or off. */
+function setUp(shown: { isOn: boolean }) {
+  const map = {
+    camera: {
+      project: (lonDeg: number, latDeg: number, out: Float64Array) => {
+        out.set([lonDeg * 10_000, -latDeg * 10_000]);
+      },
+    },
+    pointer: { setMode: () => undefined },
+    createGeoJsonOverlay: () => ({ setData: () => undefined, remove: () => undefined }),
+    isGroupVisible: () => shown.isOn,
+  };
+  const settings: Settings = {
+    get: (key) => Promise.resolve({ ok: true, value: SettingDefaults[key] }),
+    set: () => Promise.resolve({ ok: true, value: undefined }),
+    subscribe: () => () => undefined,
+  } as Settings;
+  // SAFETY: the session uses only these parts of the map.
+  return measureSessionOf(map as unknown as MapAdapter, settings);
+}
+
+test(
+  'what is removed is what is lit up, hidden drawings take no press, and no empty text is left',
+  { tags: ['hot:view'] },
+  () => {
+    const shown = { isOn: true };
+    const session = setUp(shown);
+    const ids = () => session.store.getState().committed.map(({ id }) => id);
+    const draw = (...points: Geodetic[]): void => {
+      session.send({ type: 'choose', tool: 'distance' });
+      for (const point of points) session.send({ type: 'tap', at: point });
+      session.send({ type: 'finish' });
+    };
+    draw(A, B, C);
+    draw(at(24, 39), at(24.01, 39));
+    session.send({ type: 'choose', tool: 'select' });
+
+    // A press finds a point, then a line; with the layer off, neither.
+    expect.soft(session.under(at(24.0101))).toEqual({ id: 1, at: B });
+    expect.soft(session.under(at(24.005, 38.0005))).toEqual({ id: 1 });
+    shown.isOn = false;
+    expect.soft(session.under(B)).toBeNull();
+    expect.soft(session.startNear(B)).toBeUndefined();
+    shown.isOn = true;
+
+    // A leg from the middle belongs to the same distance, and cancelling one changes nothing.
+    session.extend({ id: 1, at: B }, at(24.01, 38.01));
+    session.send({ type: 'finish' });
+    session.extend({ id: 1, at: A }, at(23.99));
+    session.send({ type: 'cancel' });
+    expect.soft(ids()).toEqual([1, 2]);
+    expect.soft(session.store.getState().committed[0]?.branches).toEqual([[B, at(24.01, 38.01)]]);
+
+    // A move that is taken away leaves the point; one that is kept takes the branch along.
+    session.pick({ id: 1, at: B });
+    session.move(B, at(24.011));
+    session.endMove(false);
+    expect.soft(session.store.getState().committed[0]?.points).toEqual([A, B, C]);
+    session.move(B, at(24.011));
+    session.endMove(true);
+    expect.soft(session.store.getState().committed[0]?.branches[0]?.[0]).toEqual(at(24.011));
+
+    // Lit up in the list, the second goes, though the first is chosen; then a chosen leg.
+    session.hint({ id: 2 });
+    session.removeShown();
+    expect.soft(ids()).toEqual([1]);
+    session.pick({ id: 1, leg: 2 });
+    session.removeShown();
+    expect.soft(session.store.getState().committed[0]?.branches).toEqual([]);
+
+    // A text that is left without words goes, by a second one as by closing its field.
+    session.send({ type: 'choose', tool: 'text' });
+    session.send({ type: 'tap', at: A });
+    session.send({ type: 'doubleTap', at: A });
+    session.send({ type: 'tap', at: C });
+    expect.soft(ids()).toEqual([1, 4]);
+    session.update(4, { label: 'Hill' });
+    session.send({ type: 'tap', at: B });
+    session.type(null);
+    expect.soft(ids()).toEqual([1, 4]);
+  },
+);

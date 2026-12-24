@@ -141,6 +141,8 @@ function begin(state: ToolState, event: Beginning): Transition {
       return add(state, event.at);
     case 'doubleTap':
       // The first tap of the two has placed the point: the second ends a shape of many points.
+      // A second text in the same place would only lie on the first, which is being typed.
+      if (state.tool === 'text') return to(state);
       return state.tool === 'area' || state.tool === 'distance'
         ? finish(state)
         : add(state, event.at);

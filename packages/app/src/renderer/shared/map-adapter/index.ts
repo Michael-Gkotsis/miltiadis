@@ -115,6 +115,7 @@ export interface MapAdapter {
   setBasePack(pack: BasePack | null): Promise<void>;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
    * on the map. The data and the group's visibility last through every later style.
@@ -304,6 +305,7 @@ export function createMapAdapter({
         map.triggerRepaint(); // so that `idle` comes when the style did not change
       });
     },
+    isGroupVisible: (group) => !hidden.has(group),
     setGroupVisible(group, visible) {
       if (visible) hidden.delete(group);
       else hidden.add(group);

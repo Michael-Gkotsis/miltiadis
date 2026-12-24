@@ -67,7 +67,7 @@ export interface MeasureSession {
   readonly remove: (id: number) => void;
   /** Takes out one leg; the drawing goes with its last one. */
   readonly removeLeg: (id: number, leg: number) => void;
-  /** Removes the chosen leg, else the shown drawing. */
+  /** Removes what is lit up, a leg or a drawing, else the shown drawing. */
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
   /**
@@ -81,12 +81,14 @@ export interface MeasureSession {
   /** Chooses a drawing or a part of it. */
   readonly pick: (target: Target) => void;
   readonly hint: (target: Target | null) => void;
-  /** Moves a point of the shown drawing with the pointer; `null` ends it where it is. */
+  /** Holds the point at `from` of the shown drawing at `to`, until `endMove` keeps or reverts it. */
   readonly move: (from: Geodetic, to: Geodetic) => void;
   readonly endMove: (isKept: boolean) => void;
   /** Opens or closes the field for a label on the map; a text without words goes. */
   readonly type: (id: number | null) => void;
-  /** What lies under a place of the map: a point of a drawing, or its line. */
+  /** The rings that are chosen, while they can be seen. */
+  readonly chosenRings: () => Measurement | undefined;
+  /** What can be seen under a place of the map: a point of a drawing, or its line. */
   readonly under: (at: Geodetic) => Target | null;
   /** The point of a distance that a new leg near `at` starts from: the chosen one, else the nearest. */
   readonly startNear: (at: Geodetic) => PointOf | undefined;
@@ -144,6 +146,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   }));
   let lastId = 0;
   let saving: number | undefined;
+  /** A drawing whose layer is switched off takes nothing from the pointer. */
+  const isSeen = ({ kind }: Measurement): boolean =>
+    map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
+
   const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
 
   // The stored radii, until the planner changes them here: from then on they are only written.
@@ -160,9 +166,18 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     });
   };
 
+  /** The list without texts that were never written, but that of `id`. */
+  const written = (id: number | null = null): readonly Measurement[] =>
+    store
+      .getState()
+      .committed.filter(
+        (each) => each.kind !== 'text' || each.label.trim() !== '' || each.id === id,
+      );
+
   /** The list with what `commit` finished: a new entry, or the distance that it went on with. */
   const keep = ({ kind, points }: Commit, onto: PointOf | null): Partial<MeasureState> => {
-    const { committed, nextRings } = store.getState();
+    const { nextRings } = store.getState();
+    const committed = written();
     const at = points.at(-1);
     const base = committed.find(({ id }) => id === onto?.id);
     if (base !== undefined && at !== undefined) {
@@ -237,10 +252,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     remove,
     removeLeg,
     removeShown() {
-      const { shownId, picked } = store.getState();
-      if (shownId === null) return;
-      if (picked?.leg === undefined) remove(shownId);
-      else removeLeg(shownId, picked.leg);
+      const { shownId, picked, hinted } = store.getState();
+      const target = hinted ?? picked ?? (shownId === null ? null : { id: shownId });
+      if (target?.leg !== undefined) removeLeg(target.id, target.leg);
+      else if (target !== null) remove(target.id);
     },
     update(id, changes) {
       change(id, (measurement) => ({ ...measurement, ...changes }));
@@ -264,18 +279,26 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       }, SAVE_AFTER_MS);
     },
     pick(target) {
-      store.setState({ shownId: target.id, picked: target, moving: null });
+      store.setState({
+        committed: written(target.id),
+        shownId: target.id,
+        picked: target,
+        moving: null,
+      });
     },
     hint(target) {
       store.setState({ hinted: target });
     },
     move(from, to) {
-      store.setState({ moving: { from, to } });
+      if (store.getState().shownId !== null) store.setState({ moving: { from, to } });
     },
     endMove(isKept) {
       const { moving, picked, end } = store.getState();
       const shown = shownOf(store.getState());
-      if (moving === null || shown === undefined) return;
+      if (moving === null || shown === undefined) {
+        store.setState({ moving: null });
+        return;
+      }
       if (isKept) change(shown.id, () => shown);
       store.setState({
         moving: null,
@@ -284,16 +307,22 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       });
     },
     type(id) {
-      const { typingId, committed } = store.getState();
-      const typed = committed.find((measurement) => measurement.id === typingId);
-      store.setState({ typingId: id });
-      if (typed?.kind === 'text' && typed.label.trim() === '' && typed.id !== id) remove(typed.id);
+      const committed = written(id);
+      const { shownId } = store.getState();
+      const isGone = !committed.some((measurement) => measurement.id === shownId);
+      store.setState({ typingId: id, committed, ...(isGone ? none : {}) });
+    },
+    chosenRings() {
+      const { committed, picked } = store.getState();
+      return committed.find((each) => {
+        return each.kind === 'rings' && each.id === picked?.id && isSeen(each);
+      });
     },
     under(at) {
       const { committed, shownId } = store.getState();
       // The shown one first, so that of two in the same place it is the one that is meant.
-      const ordered = committed.toReversed().sort((a, b) => {
-        return Number(b.id === shownId) - Number(a.id === shownId);
+      const ordered = committed.filter(isSeen).sort((a, b) => {
+        return Number(b.id === shownId) - Number(a.id === shownId) || b.id - a.id;
       });
       return (
         pointUnder(map.camera, ordered, at) ?? pickOf(drawingUnder(map.camera, ordered, at)) ?? null
@@ -301,7 +330,9 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     },
     startNear(at) {
       const { committed, shownId, picked } = store.getState();
-      const distances = committed.filter(({ kind }) => kind === 'distance').toReversed();
+      const distances = committed
+        .filter((each) => each.kind === 'distance' && isSeen(each))
+        .toReversed();
       const chosen = distances.find(({ id }) => id === picked?.id);
       if (chosen !== undefined && picked?.at !== undefined) {
         return { id: chosen.id, at: picked.at };
@@ -311,7 +342,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       return nearestPoint([...shown, ...distances], at);
     },
     dismiss() {
-      store.setState(none);
+      store.setState({ ...none, committed: written() });
     },
   };
 }

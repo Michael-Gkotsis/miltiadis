@@ -49,7 +49,7 @@ class Model {
     if (action.name === 'tap') this.tap(action.at);
     if (action.name === 'doubleTap') {
       if (this.tool === 'area' || this.tool === 'distance') this.finish();
-      else this.tap(action.at);
+      else if (this.tool !== 'text') this.tap(action.at);
     }
     if (action.name === 'finish') this.finish();
     if (action.name === 'back') this.points.pop();

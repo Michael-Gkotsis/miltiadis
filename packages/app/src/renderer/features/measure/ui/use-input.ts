@@ -38,7 +38,7 @@ function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): voi
   const { type } = gesture;
   if (type === 'tap') choose(session, gesture.at);
   else if (type === 'dragStart') {
-    held.from = heldPoint(session, gesture.from);
+    held.from = held.claimed;
     if (held.from !== undefined) session.move(held.from, gesture.at);
   } else if (held.from !== undefined && type === 'dragMove') session.move(held.from, gesture.at);
   else if (held.from !== undefined && type === 'dragEnd') {
@@ -50,13 +50,18 @@ function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): voi
 
 /** The point that a drag has hold of, where it was before the drag. */
 interface Held {
+  /** What the press was on: asked once, since a claimed drag must not move the map as well. */
+  claimed: Geodetic | undefined;
   from: Geodetic | undefined;
 }
 
 /** Feeds the tools from the gestures of the map. */
 function followGestures(map: MapAdapter, session: MeasureSession): () => void {
-  const held: Held = { from: undefined };
-  map.pointer.setClaim((at) => heldPoint(session, at) !== undefined);
+  const held: Held = { claimed: undefined, from: undefined };
+  map.pointer.setClaim((at) => {
+    held.claimed = heldPoint(session, at);
+    return held.claimed !== undefined;
+  });
   return map.pointer.onGesture((gesture) => {
     if (gesture.type === 'cancel') {
       held.from = undefined;
@@ -82,8 +87,7 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
 function followWheel(map: MapAdapter, session: MeasureSession): () => void {
   let rest = 0;
   return map.pointer.onWheel((at, notches) => {
-    const { committed, picked } = session.store.getState();
-    const chosen = committed.find(({ id, kind }) => kind === 'rings' && id === picked?.id);
+    const chosen = session.chosenRings();
     const centre = chosen?.points[0];
     if (chosen === undefined || centre === undefined) return false;
     const ring = ringAround(chosen.rings, centre, at);
@@ -166,7 +170,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         map.focus();
         return;
       case 'remove':
-        if (isDrawing || shownId === null) return;
+        // Held down it would go on from the leg to the whole distance.
+        if (isDrawing || event.repeat) return;
         event.preventDefault();
         session.removeShown();
         return;

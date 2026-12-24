@@ -134,8 +134,20 @@ function ringOfAll(
   ];
 }
 
-/** What a drawing looks like as lines of places: what lies under the pointer, and what is lit up. */
+const outlines = new WeakMap<Measurement, readonly (readonly Geodetic[])[]>();
+
+/** `outlineOf`, worked out once for each drawing: it is asked for with every frame. */
 export function outlinesOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
+  let found = outlines.get(measurement);
+  if (found === undefined) {
+    found = outlineOf(measurement);
+    outlines.set(measurement, found);
+  }
+  return found;
+}
+
+/** What a drawing looks like as lines of places: what lies under the pointer, and what is lit up. */
+function outlineOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
   const { kind, points, rings } = measurement;
   if (kind === 'area') return [[...points, ...points.slice(0, 1)]];
   if (kind !== 'rings') return pathsOf(measurement);

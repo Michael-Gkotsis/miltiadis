@@ -31,11 +31,24 @@ export function Tooltip({ children, text, shortcut, hint }: TooltipProps) {
   const tip = useRef<HTMLSpanElement>(null);
   const opening = useRef<number | undefined>(undefined);
 
+  const dismiss = useRef<AbortController | undefined>(undefined);
+
+  const close = (): void => {
+    window.clearTimeout(opening.current);
+    dismiss.current?.abort();
+    if (tip.current?.matches(':popover-open') !== true) return;
+    tip.current.hidePopover();
+    closedAt = performance.now();
+  };
   const open = (): void => {
     const button = root.current?.firstElementChild;
     const box = tip.current;
     if (!button || !box?.isConnected) return;
     box.showPopover();
+    // Any key puts it away, also while the focus is elsewhere (WCAG 2.2, 1.4.13).
+    dismiss.current?.abort();
+    dismiss.current = new AbortController();
+    document.addEventListener('keydown', close, { signal: dismiss.current.signal });
     const at = button.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = box;
     const isRoom = at.right + GAP_PX + width <= window.innerWidth;
@@ -44,15 +57,10 @@ export function Tooltip({ children, text, shortcut, hint }: TooltipProps) {
     box.style.left = `${String(Math.round(Math.max(0, left)))}px`;
     box.style.top = `${String(Math.round(Math.max(0, top)))}px`;
   };
-  const close = (): void => {
-    window.clearTimeout(opening.current);
-    if (tip.current?.matches(':popover-open') !== true) return;
-    tip.current.hidePopover();
-    closedAt = performance.now();
-  };
   useEffect(
     () => () => {
       window.clearTimeout(opening.current);
+      dismiss.current?.abort();
     },
     [],
   );
@@ -73,7 +81,6 @@ export function Tooltip({ children, text, shortcut, hint }: TooltipProps) {
         if (target.matches(':focus-visible')) open();
       }}
       onBlur={close}
-      onKeyDown={close}
     >
       {children(hint === undefined ? undefined : hintId)}
       <span ref={tip} popover="manual" role="tooltip" className={styles['tooltip']}>

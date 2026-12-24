@@ -12,9 +12,12 @@ import { canFinish } from '../model/tool-machine.ts';
  */
 export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): ContextMenuItem[] {
   const { t } = useTranslation('measure');
-  const state = useSyncExternalStore(session.store.subscribe, session.store.getState);
-  if (at === null) return [];
-  const { draft, shownId, committed } = state;
+  // Closed, it takes no part in what changes with every movement of the pointer.
+  const state = useSyncExternalStore(session.store.subscribe, () =>
+    at === null ? null : session.store.getState(),
+  );
+  if (at === null || state === null) return [];
+  const { draft, shownId, committed, picked } = state;
   if (draft.points.length > 0) {
     const send = (type: 'finish' | 'back' | 'cancel') => (): void => {
       session.send({ type });
@@ -50,6 +53,19 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
+  const chosen = committed.find(({ id }) => id === picked?.id);
+  const place = picked?.at;
+  if (chosen !== undefined && place !== undefined && target?.at === undefined) {
+    // The way to move a point without a drag: by a tap, or by key at the centre.
+    items.push({
+      id: 'move',
+      label: t('menu.move'),
+      onAction: () => {
+        session.move(place, at);
+        session.endMove(true);
+      },
+    });
+  }
   if (found === undefined) return items;
   const { id } = found;
   items.push(
@@ -57,7 +73,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       id: 'edit',
       label: t('menu.edit'),
       onAction: () => {
-        session.pick({ id });
+        session.pick(target ?? { id });
       },
     },
     {

@@ -45,6 +45,7 @@
     "addLeg": "Add leg to here",
     "remove": "Remove {name}",
     "startLeg": "Start a leg here",
+    "move": "Move the chosen point here",
     "edit": "Edit",
     "label": "Label",
     "text": "Change the text"

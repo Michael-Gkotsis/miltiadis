@@ -76,6 +76,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Convert ED50 and TM87 by three translations, and read, write and measure in the chosen system](decisions/0053-coordinate-systems-beside-wgs84.md): ADR-0044 added the coordinate reference setting: WGS 84 MGRS, ED50 MGRS or Greek Grid TM87.
 - [Build our packs with a GDAL pinned by a lock file, and accept any GDAL 3.8 or newer from a planner](decisions/0054-gdal-for-builds-and-planners.md): The plan pinned GDAL as a container image.
 - [Give Linux a Debian package beside the AppImage, built with dpkg-deb](decisions/0055-debian-package.md): The owner asked for a .deb for Linux too.
+- [Build the slider and the tooltip on the browser's own controls, not on React Aria Components](decisions/0056-browser-slider-and-tooltip.md): Every base component is built on React Aria Components.
 
 ## Decision sources
 
