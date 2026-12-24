@@ -56,6 +56,18 @@ test(
       PROJ_NETWORK: 'OFF',
       GDAL_HTTP_PROXY: 'http://127.0.0.1:0',
       GDAL_HTTPS_PROXY: 'http://127.0.0.1:0',
+      GDAL_CONFIG_FILE: '',
+      GDAL_VRT_ENABLE_PYTHON: 'NO',
+    });
+    // The GDAL that ships is known by the data in its own folder: no plugins, no formats nobody has.
+    mkdirSync(join(binDir, 'data'));
+    const shipped = await createProcessRunner({ binDir, env }).run('gdalinfo', []);
+    expect(JSON.parse(shipped.ok ? shipped.value.stdout : '{}')).toMatchObject({
+      env: {
+        GDAL_DATA: join(binDir, 'data'),
+        GDAL_DRIVER_PATH: 'disable',
+        GDAL_SKIP: expect.stringContaining('GenBin') as string,
+      },
     });
 
     const failed = await runner.run('ogr2ogr', []);

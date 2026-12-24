@@ -1,0 +1,13 @@
+GDAL reads settings from a file under the folder it was installed to, which is a folder of the build machine
+that on Windows any user can make. The library that ships has no such place.
+--- a/port/CMakeLists.txt
++++ b/port/CMakeLists.txt
+@@ -136,7 +136,7 @@
+ file(TO_CMAKE_PATH "${CMAKE_INSTALL_PREFIX}/${GDAL_RESOURCE_PATH}" INST_DATA_PATH)
+ target_compile_definitions(cpl PRIVATE INST_DATA="${INST_DATA_PATH}")
+ 
+-if(CMAKE_INSTALL_FULL_SYSCONFDIR)
++if(FALSE)
+     target_compile_definitions(cpl PRIVATE SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")
+ endif()
+ 

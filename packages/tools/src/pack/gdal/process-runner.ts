@@ -43,7 +43,17 @@ const FIXED = {
   PROJ_NETWORK: 'OFF',
   GDAL_HTTP_PROXY: 'http://127.0.0.1:0',
   GDAL_HTTPS_PROXY: 'http://127.0.0.1:0',
+  // No settings file of the machine, and no Python named by an input.
+  GDAL_CONFIG_FILE: '',
+  GDAL_VRT_ENABLE_PYTHON: 'NO',
 };
+
+/**
+ * Formats of the GDAL that ships (`ci/gdal-app/`) that come with its raw reader and that no planner has: old
+ * products of single missions, and grids of datum shifts. A file that claims to be one is not read.
+ */
+const UNUSED_FORMATS =
+  'DOQ1,DOQ2,MFF,MFF2,GSC,FAST,LAN,CPG,NDF,EIR,LCP,GTX,LOSLAS,NTv2,ACE2,SNODAS,KRO,ROI_PAC,RRASTER,BYN,NOAA_B,NSIDCbin,CPHD,PAux,GenBin,ISCE,ISG';
 
 /** A warp or a tiling of a large area takes minutes; one that takes an hour is stuck. */
 const DEFAULT_TIMEOUT_MS = 3_600_000;
@@ -87,6 +97,13 @@ function childEnvironment(options: ProcessRunnerOptions): Record<string, string>
     ] as const) {
       const data = resolve(binDir, '..', 'share', folder);
       if (existsSync(data)) child[name] = data;
+    }
+    // The GDAL that ships has its data in its own folder, and no plugins.
+    const shipped = resolve(binDir, 'data');
+    if (existsSync(shipped)) {
+      child['GDAL_DATA'] = shipped;
+      child['GDAL_DRIVER_PATH'] = 'disable';
+      child['GDAL_SKIP'] = UNUSED_FORMATS;
     }
   }
   if (sourceDateEpoch !== undefined) child['SOURCE_DATE_EPOCH'] = String(sourceDateEpoch);

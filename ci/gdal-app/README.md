@@ -14,29 +14,46 @@ A finished set is kept under a key of the files in this folder, so a second call
 | File | Holds |
 |---|---|
 | `gdalinfo`, `ogrinfo`, `gdalwarp`, `gdal_contour`, `ogr2ogr`, `gdal` | The programs that the pack builder starts |
-| `libgdal` | GDAL 3.13.4 with PROJ, SQLite, Expat, WebP, zlib, libpng, libjpeg-turbo, LERC, json-c and the C++ runtime inside, and all data files embedded |
+| `libgdal` | GDAL 3.13.4 with PROJ, SQLite, Expat, WebP, zlib, libpng, libjpeg-turbo, LERC, Zstandard, json-c and the C++ runtime inside, and all data files embedded |
 | `libgeos_c` | GEOS, alone in its file, so that a user can replace it (LGPL-2.1); it shows only its C functions |
-| `licences/` | The licence texts of everything above |
+| `licences/` | The licence texts of everything above; `parts.txt` has the notices of the smaller parts inside GDAL and GEOS |
+| `data/` | The one file that GDAL looks for on the disk |
 
-Only the drivers that the builder uses are built. There is no network code: neither library asks the system for a socket. Linux needs glibc 2.35 or later (Ubuntu 22.04), Windows needs nothing but the system.
+The formats are those in which a planner's own files come, and the few that the builder writes:
+
+| | Read |
+|---|---|
+| Elevation and pictures | GeoTIFF (also BigTIFF; Deflate, LZW, PackBits, JPEG, WebP, LERC, Zstandard), DTED, SRTM `.hgt`, Arc/Info ASCII and binary grids, ERDAS `.img`, XYZ, ERS, NITF, SAGA, Surfer, USGS DEM, BMP, PNG, JPEG, WebP, MBTiles, GeoPackage, KMZ overlays, VRT |
+| Roads, borders and other lines | Shapefile, GeoPackage, SQLite, GeoJSON, FlatGeobuf, GML, GPX, KML, MapInfo TAB and MIF, DXF, DGN, Esri file geodatabase, Arc/Info coverages, CSV, OpenStreetMap, PMTiles, MVT |
+
+Names in the old Greek encodings (ISO 8859-7, Windows-1253) are read on both systems. The runner switches off (`UNUSED_FORMATS` in `process-runner.ts`) some raw formats that come with these and that nobody needs. There is no network code: neither library asks the system for a socket. SQLite cannot load an extension, and GDAL reads no settings file. Linux needs glibc 2.35 or later (Ubuntu 22.04), Windows needs nothing but the system.
 
 | | Linux | Windows |
 |---|---|---|
-| Unpacked | 40 MB | 38 MB |
-| As a part of an installer (xz) | 9.6 MB | 9.2 MB |
+| Unpacked | 44 MB | 42 MB |
+| As a part of an installer (xz) | 10.9 MB | 10.4 MB |
 
-**Not in it:** JPEG 2000 (`.jp2`, the format of Sentinel-2 pictures), because OpenJPEG has open security findings; ECW and MrSID, which are not free; HDF, NetCDF and PDF.
+**Not in it**, so the application must say which format a file has and that it cannot read it:
+
+- JPEG 2000 (`.jp2`, the format of Sentinel-2 pictures), because OpenJPEG has open security findings; NITF files with such pictures inside.
+- ECW and MrSID, which are not free.
+- GeoTIFF compressed with LZMA or JPEG XL, which is rare; GIF, HDF, NetCDF, PDF, XLSX and DWG.
+- A `.kmz` with roads or places: it is a zip, and the `.kml` inside is read once it is unpacked. Of a `.kml`, the names and descriptions are read, not the extra fields.
+- The functions of SpatiaLite in SQL, `ST_Subdivide` among them (`build-area.ts` uses it; it works with our development GDAL alone).
+
+**Differences from the full GDAL of `ci/gdal.lock`:** a pack with pictures in PNG gets another content hash, because the two compress with different versions of zlib; a warp may differ in the last digit of a floating-point value. Both are right; a pack that must have the same hash is built with the same set. The development GDAL does not have our patch of libgeotiff. The patch makes GDAL pass over a damaged tag rather than refuse the file.
 
 ## How it is checked
 
-The sample pack (`packs/sample-public-01.json`, without its analysis grid) has the same content hash from the full GDAL, from the Linux set and from the Windows set: `a32700d57c3a2e31b068ac7fe374e225822d27c8cb2bc685944805738ddaea32`. The Windows set ran under Wine with a Greek folder name; it has not run on a real Windows yet.
+The sample pack (`packs/sample-public-01.json`, without its analysis grid) has the same content hash from the full GDAL, from the Linux set and from the Windows set: `a32700d57c3a2e31b068ac7fe374e225822d27c8cb2bc685944805738ddaea32`. Both sets also read one small file of each format that our full GDAL can write (Greek names, checksums of the cells), with equal results. The Windows set ran under Wine with a Greek folder name; it has not run on a real Windows yet: the owner tries it there.
 
 ## Where it goes and how it is started (built with M02-T26)
 
 - `extraResources` puts the folder beside the ASAR archive as `gdal/`, because the system cannot start a program from inside the archive.
-- The packaging writes the SHA-256 of every file into the build manifest, which lies inside the archive and so under its integrity check. Main compares the files with it before the first start in a session and starts nothing when one differs or an extra file is there.
-- Main starts a program by its full path, with no shell, an environment of our own and a time limit, as `packages/tools/src/pack/gdal/process-runner.ts` does. For this set the environment also has `GDAL_DATA` set to its `data/`, `GDAL_DRIVER_PATH=disable` and `GDAL_VRT_ENABLE_PYTHON=NO`, so that GDAL loads neither a plugin nor a Python of the machine.
-- The builder's steps import nothing of `tools` but the runner and the kernels. `app` may not import `tools`, so T26 moves them to a package of their own that both import.
+- The packaging writes the SHA-256 of every file into the build manifest, which lies inside the archive and so under its integrity check. Main compares the files with it before the first start in a session and starts nothing when one differs or an extra file is there. `libgeos_c` is the exception: a user may put their own in its place (LGPL-2.1 section 6), so another one is accepted and named in the diagnostics.
+- The application ships the licence texts, and the exact source of GEOS (`geos` in `sources.lock`) lies beside each download.
+- Main starts a program by its full path, with no shell, an environment of our own and a time limit, as `packages/tools/src/pack/gdal/process-runner.ts` does. It knows this set by its `data/` folder and sets `GDAL_DATA`, `GDAL_DRIVER_PATH=disable` and `GDAL_SKIP`; every GDAL gets `GDAL_VRT_ENABLE_PYTHON=NO` and no settings file, so that it loads neither a plugin nor a Python of the machine. These settings also override the build folder's `lib/gdalplugins`, `share/gdal` and `share/proj`, whose names stand in the library as its defaults.
+- The builder's steps import nothing of `tools` but the runner, the kernels, `pmtiles/` and `hash/sha256-node.ts`, and the packages `pmtiles` and `zod`. `app` may not import `tools`, so T26 moves them to a package of their own that both import.
 
 ## Changing it
 

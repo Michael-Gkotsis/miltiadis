@@ -47,7 +47,9 @@ while read -r sum name url; do
   rm -rf "$src/$name.part"; mkdir "$src/$name.part"
   if [ "$name" = zig ]; then python3 -I -m zipfile -e "$file" "$src/$name.part"; chmod +x "$src/$name.part/ziglang/zig"
   else tar -xf "$file" -C "$src/$name.part" --strip-components=1 --exclude='*/autotest/*' --exclude='*/tests/data/*'; fi
-  [ "$name" != gdal ] || patch --quiet --strip=1 --directory "$src/$name.part" <"$here/libgeotiff.patch"
+  if [ "$name" = gdal ]; then
+    for p in "$here"/*.patch; do patch --quiet --strip=1 --directory "$src/$name.part" <"$p"; done
+  fi
   mv "$src/$name.part" "$src/$name"
 done <"$here/sources.lock"
 
@@ -56,7 +58,9 @@ zig="$src/zig/ziglang/zig"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 export ZIG_GLOBAL_CACHE_DIR="$base/zig-cache" ZIG_LOCAL_CACHE_DIR="$base/zig-cache"
 tool() { printf '#!/bin/sh\nexec "%s" %s "$@"\n' "$zig" "$2" >"$work/$1"; chmod +x "$work/$1"; }
-tool cc "cc -target $target"; tool c++ "c++ -target $target"; tool ar ar; tool ranlib ranlib; tool rc rc
+# No path of the machine that builds stands in the result.
+map="-ffile-prefix-map=$base/$key="
+tool cc "cc -target $target $map"; tool c++ "c++ -target $target $map"; tool ar ar; tool ranlib ranlib; tool rc rc
 cat >"$work/toolchain.cmake" <<T
 set(CMAKE_SYSTEM_NAME $cmake_system)
 set(CMAKE_SYSTEM_PROCESSOR x64)
@@ -89,8 +93,8 @@ build() {
 
 # SQLite: the amalgamation and a shell for the host are made once, then the library without the full
 # text index (CVE-2026-154739 is in it). SQLITE_OMIT_LOAD_EXTENSION must not be set: GDAL takes SQLite's
-# functions from the table for extensions, which that option leaves empty. Loading one stays off,
-# because GDAL is built without OGR_SQLITE_ALLOW_LOAD_EXTENSIONS.
+# functions from the table for extensions, which that option leaves empty. GDAL is built without
+# OGR_SQLITE_ALLOW_LOAD_EXTENSIONS instead, so nothing can make it load one.
 if [ ! -x "$src/sqlite/host/sqlite3" ]; then
   say "sqlite amalgamation"
   mkdir -p "$src/sqlite/host"
@@ -115,6 +119,7 @@ build jpeg -DENABLE_SHARED=OFF -DWITH_TURBOJPEG=OFF -DWITH_SIMD=OFF -DWITH_TOOLS
 build lerc -DBUILD_SHARED_LIBS=OFF
 # Its header asks who links the static library to say so; without that Windows looks for a DLL.
 grep -q '^#define LERC_STATIC' "$prefix/include/Lerc_c_api.h" || sed -i '1i #define LERC_STATIC' "$prefix/include/Lerc_c_api.h"
+sub=/build/cmake build zstd -DZSTD_BUILD_SHARED=OFF -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_LEGACY_SUPPORT=OFF -DZSTD_MULTITHREAD_SUPPORT=OFF
 build jsonc -DBUILD_SHARED_LIBS=OFF -DBUILD_APPS=OFF -DDISABLE_WERROR=ON
 sub=/expat build expat -DEXPAT_SHARED_LIBS=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_DOCS=OFF
 build webp -DBUILD_SHARED_LIBS=OFF -DWEBP_BUILD_{ANIM_UTILS,CWEBP,DWEBP,GIF2WEBP,IMG2WEBP,VWEBP,WEBPINFO,WEBPMUX,EXTRAS}=OFF
@@ -143,8 +148,13 @@ fi
 build proj -DBUILD_SHARED_LIBS=OFF -DBUILD_APPS=OFF -DENABLE_TIFF=OFF -DENABLE_CURL=OFF \
   -DEMBED_RESOURCE_FILES=ON -DUSE_ONLY_EMBEDDED_RESOURCE_FILES=ON -DEXE_SQLITE3="$src/sqlite/host/sqlite3" \
   -DSQLite3_INCLUDE_DIR="$prefix/include" -DSQLite3_LIBRARY="$prefix/lib/libsqlite3.a"
-drivers=(); for d in AAIGRID RAW SRTMHGT JPEG PNG WEBP USGSDEM; do drivers+=("-DGDAL_ENABLE_DRIVER_$d=ON"); done
-for d in SQLITE GPKG MVT PMTILES OSM CSV KML; do drivers+=("-DOGR_ENABLE_DRIVER_$d=ON"); done
+# What a planner's own files may be, beside what GDAL always has (GeoTIFF, VRT, Shapefile, GeoJSON), and the
+# writers that the builder needs. RAW stands for some thirty old formats; the runner leaves out those that
+# nobody needs (README.md).
+drivers=(); for d in AAIGRID AIGRID BMP DTED ERS GSG HFA JPEG KMLSUPEROVERLAY MBTILES NITF PNG RAW SAGA SRTMHGT USGSDEM WEBP XYZ; do drivers+=("-DGDAL_ENABLE_DRIVER_$d=ON"); done
+for d in AVC CSV DGN DXF FLATGEOBUF GML GPKG GPX KML MVT OPENFILEGDB OSM PMTILES SQLITE TAB; do drivers+=("-DOGR_ENABLE_DRIVER_$d=ON"); done
+# Names in old Greek encodings: glibc converts them on Linux, the system on Windows.
+iconv=(); [ "$system" = windows ] || iconv=(-DGDAL_USE_ICONV=ON -DIconv_IS_BUILT_IN=ON -DIconv_LIBRARY=c)
 programs="gdalinfo ogrinfo gdalwarp gdal_contour ogr2ogr"
 # GDAL links WebP but not the library that WebP itself needs, so that one goes to the end of the link line.
 # The variable replaces CMake's own list, which for Windows names libraries of the system.
@@ -158,11 +168,11 @@ if [ "$system" = windows ]; then
   "$work/cc" -c "$work/hide.c" -o "$work/hide.o"
   only_shared=(-DCMAKE_SHARED_LINKER_FLAGS="-s $work/hide.o")
 fi
-goals="GDAL $programs gdal_app" build gdal "${only_shared[@]}" -DCMAKE_C_STANDARD_LIBRARIES="$extra" -DCMAKE_CXX_STANDARD_LIBRARIES="$extra" -DBUILD_SHARED_LIBS=ON -DBUILD_PYTHON_BINDINGS=OFF -DBUILD_JAVA_BINDINGS=OFF -DBUILD_CSHARP_BINDINGS=OFF \
+goals="GDAL $programs gdal_app" build gdal "${only_shared[@]}" "${iconv[@]}" -DOGR_SQLITE_ALLOW_LOAD_EXTENSIONS=OFF -DCMAKE_C_STANDARD_LIBRARIES="$extra" -DCMAKE_CXX_STANDARD_LIBRARIES="$extra" -DBUILD_SHARED_LIBS=ON -DBUILD_PYTHON_BINDINGS=OFF -DBUILD_JAVA_BINDINGS=OFF -DBUILD_CSHARP_BINDINGS=OFF \
   -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF -DOGR_BUILD_OPTIONAL_DRIVERS=OFF -DGDAL_USE_EXTERNAL_LIBS=OFF -DGDAL_USE_INTERNAL_LIBS=ON \
   -DGDAL_USE_{GIF,OPENCAD,JPEG12}_INTERNAL=OFF -DGDAL_USE_{ZLIB,PNG,JPEG,LERC,JSONC}=ON -DGDAL_USE_{ZLIB,PNG,JPEG,LERC,JSONC}_INTERNAL=OFF "${z[@]}" \
-  -DGDAL_ENABLE_PLUGINS=OFF -DGDAL_ENABLE_DRIVER_HFA=OFF "${drivers[@]}" \
-  -DGDAL_USE_GEOS=ON -DGDAL_USE_SQLITE3=ON -DGDAL_USE_EXPAT=ON -DGDAL_USE_WEBP=ON -DGDAL_USE_CURL=OFF \
+  -DGDAL_ENABLE_PLUGINS=OFF "${drivers[@]}" \
+  -DGDAL_USE_GEOS=ON -DGDAL_USE_SQLITE3=ON -DGDAL_USE_EXPAT=ON -DGDAL_USE_WEBP=ON -DGDAL_USE_ZSTD=ON -DGDAL_USE_CURL=OFF \
   -DEMBED_RESOURCE_FILES=ON -DUSE_ONLY_EMBEDDED_RESOURCE_FILES=ON
 
 # The result: programs and libraries in one folder, where each finds the others, and the licences.
@@ -174,7 +184,7 @@ if [ "$system" = linux ]; then
 else
   cp "$work/gdal"/*gdal*.dll "$prefix/bin/libgeos_c.dll" "$out.part/"
 fi
-while read -r name file; do cp "$src/$name/$file" "$out.part/licences/$name.txt"; done <<'L'
+while read -r name file; do cat "$src/$name/$file" >>"$out.part/licences/$name.txt"; done <<'L'
 gdal LICENSE.TXT
 proj COPYING
 geos COPYING
@@ -184,9 +194,21 @@ sqlite LICENSE.md
 zlib LICENSE
 png LICENSE
 jpeg LICENSE.md
+jpeg README.ijg
 lerc LICENSE
+lerc NOTICE
+zstd LICENSE
 jsonc COPYING
 L
+# Parts inside GDAL, PROJ and GEOS whose notice stands only at the head of their files.
+echo 'fast_float (in GDAL): copyright 2021 The fast_float authors, MIT licence. The text of that licence is in gdal.txt.' >"$out.part/licences/parts.txt"
+for f in gdal/frmts/gtiff/libtiff/tiff.h gdal/ogr/ogrsf_frmts/shape/shapelib/shapefil.h \
+  gdal/third_party/libdivide/libdivide.h \
+  geos/src/deps/ryu/ryu.h geos/include/geos/vend/json.hpp; do
+  printf '\n==== %s\n' "$f"
+  awk '/^#(ifndef|define|include|pragma once)/ { if (seen) exit; next } NF { seen = 1 } seen' "$src/$f" | head -60
+done >>"$out.part/licences/parts.txt"
+cp "$src/zig/ziglang/LICENSE" "$out.part/licences/zig.txt"
 # The C++ runtime of the compiler, and on Windows the C start-up code, are inside the files above.
 cp "$src/zig/ziglang/lib/libcxx/LICENSE.TXT" "$out.part/licences/libcxx.txt"
 cp "$src/zig/ziglang/lib/libunwind/LICENSE.TXT" "$out.part/licences/libunwind.txt"
