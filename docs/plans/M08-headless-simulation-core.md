@@ -513,7 +513,7 @@ M7's `posX`, `posY`, `heading`, `blockedMs`, `flags` are `state`; `nextX`, `next
 
 ### 3.9 Capability tables and assumption document v2
 
-M8 adds five capability tables to the built-in templates and fixtures (M3 format; every shipped row `placeholder`, the template flagged fictional): `sensor` (`<type>`: `max_range` m, `arc` deg, `class` count), `posture-height` (`<type>.<posture>`: `eye_height`, `target_height` m), `command-delay` (`<echelon>`: `delay` s), `perception-ageing` (`default`: `fresh_max`, `stale_max`, `drop_after` s), `detection-placeholder` (`r0500`, `r1000`, `r2000`, `r9999`: `rate` 1/min). Binding converts once to engine units (section 4.6).
+M8 adds six capability tables to the built-in templates and fixtures (M3 format; every shipped row `placeholder`, the template flagged fictional): `sensor` (`<type>`: `max_range` m, `arc` deg, `class` count), `posture-height` (`<type>.<posture>`: `eye_height`, `target_height` m), `command-delay` (`<echelon>`: `delay` s), `perception-ageing` (`default`: `fresh_max`, `stale_max`, `drop_after` s), `detection-placeholder` (`r0500`, `r1000`, `r2000`, `r9999`: `rate` 1/min), `sensor-weather` (`<sensorClass>`: `limit_factor`; a missing row or table means 0, not limited by visibility, and is listed in the run's report). Binding converts once to engine units (section 4.6).
 
 ```ts
 interface AssumptionDocV2 {
@@ -721,9 +721,9 @@ This is SIM-MOD-01 with one change: output goes to a caller-owned object, so a m
 
 **Path compile** (when an order becomes effective): the path's millimetre vertices are clipped to the run area; cumulative lengths by `isqrt53` floor; segment headings by `atan2Bam32`. A path is a flyweight shared by every entity of the unit (M7's path table, assumed).
 
-**Guide pace walk** (`guide.pace`, one per moving unit). Budget `B = tickMs × 10` tu. Starting at the guide's along-distance, traverse cells along the path: for each cell piece of length `L` mm, `pace = max(paletteTu[cost(cell)] × dirFactorQ10[g] / 1024, minPaceTu)` where `g` indexes the along-track grade `400 + round(400 × rise / run)`, clamped to 0 to 800, from bilinear bare-earth heights at the piece's ends (M2 sampler over pinned tiles), and `minPaceTu = ceil(10^7 / slowestMemberMaxSpeedMmPerS)`. Piece time `ceil(pace × L / 1000)` tu; products stay below 2^50 [A: pace < 2^20, L < 2^16, factor < 2^14]. The walk ends inside the piece that exhausts `B`, at `floor((remaining × 1000) / pace)` mm. An impassable cell (palette 255) stops the guide at its edge and raises `move/blocked`. Cost: O(cells crossed), about 1 to 15 per tick.
+**Guide pace walk** (`guide.pace`, one per moving unit). Budget `B = tickMs × 10` tu. Starting at the guide's along-distance, traverse cells along the path: for each cell piece of length `L` mm, `pace = max(paletteTu[cost(cell)] × dirFactorQ10[g] / 1024, minPaceTu)` where `g` indexes the along-track grade `400 + round(400 × rise / run)`, clamped to 0 to 800, from bilinear bare-earth heights at the piece's ends (M2 sampler over pinned tiles), and `minPaceTu = ceil(10^7 / slowestMemberMaxSpeedMmPerS)`. Piece time `ceil(pace × L / 1000)` tu; products stay below 2^50 [A: pace < 2^20, L < 2^16, factor < 2^14]. The walk ends inside the piece that exhausts `B`, at `floor((remaining × 1000) / pace)` mm. An impassable cell (palette 255) stops the guide at its edge and raises `move/blocked`. The guide's own cell is tested first: when a new weather period has made it impassable, the guide stays where it is and no pace is computed (`weather-and-conditions.md` section 4.3). Cost: O(cells crossed), about 1 to 15 per tick.
 
-**Members** (`move.intent`, M7 code reused): target = path point at `guideAlong + slotAlong`, offset laterally by `slotLat`; the step is capped by the type's `stepCapMm`; M7's `chordIsClear` stops it at the first impassable cell. An entity that leaves the run area stops with `move/left-area`. An aggregate unit (F-company, DR-13) is one row with the aggregate flag and its own type rows; it moves as a unit of one.
+**Members** (`move.intent`, M7 code reused): target = path point at `guideAlong + slotAlong`, offset laterally by `slotLat`; the step is capped by the type's `stepCapMm`; M7's `chordIsClear` stops it at the first impassable cell, with the masks of the ground state in force. An entity that leaves the run area stops with `move/left-area`. An aggregate unit (F-company, DR-13) is one row with the aggregate flag and its own type rows; it moves as a unit of one.
 
 **Closed-form check** [A]: flat, uniform surface, Tobler flat pace 7,148 tu per metre (M5), 1,000 m on 1 m cells: arrival at 714.8 s plus at most 1,000 tu of piece rounding, so within [714.8, 714.9] s at every tick length.
 
@@ -822,6 +822,7 @@ Walk cost basis: 1.0 to 1.2 µs per bidirectional 250 to 500-cell ray with early
 | Worker heap: wheel 1.9 MB, record arena 1 MiB, three track builders 1.8 MB each at 1,000 entities, log segment buffer up to 8 MiB, snapshot buffers 0.6 MB, perception 0.2 MB, `seen` 2 MiB, chunk pool 16 × 256 KiB | about 22 MB [E] |
 | CLI memory: fixed part 60 MiB, tile pool from `terrainBudgetMiB` (default 256), work heap 64 MiB | about 380 MiB |
 | Pinned window, 5 × 5 km at 1 m: 100 tile positions × (DTM 512 KiB + DSM 256 KiB + land cover 256 KiB + cost 256 KiB + cc 256 KiB) | 150 MiB |
+| Each further ground state in the run's weather, for each movement class: cost tiles and masks of that window | 25 MiB, and at most 4 MiB of masks |
 | Disk, F-1000-typical 9,000 ticks: truth track 64 MB, side tracks about 60 MB, snapshots 21 MB, log 10 to 40 MB, before gzip [E] | about 160 to 190 MB, about 50 MB stored [E: 3 to 4 times] |
 
 `VIS-LEVEL-V1` keeps the pinned window inside the budget: 10 × 10 km runs at level 1 (2 m), 20 × 20 km at level 2.
@@ -904,7 +905,8 @@ export interface VisKernels {
 // @miltiadis/sim/testing: visEveryPair, referenceSim, runContractKit, brokenModules, fixtures
 // @miltiadis/terrain
 export function prepareRunTerrain(t: TerrainService, req: { pack: PackHandle; areaMm: RectMm; budgetMiB: number;
-  blockMode: BlockMode; moveClasses: readonly number[] }): Promise<Result<PinnedTerrain, TerrainError>>;
+  blockMode: BlockMode; moveClasses: readonly number[];
+  groundStates: readonly GroundState[] }): Promise<Result<PinnedTerrain, TerrainError>>;
 ```
 
 ### 7.2 Wasm exports (ABI version 4; imports exactly `env.memory`)
@@ -1113,9 +1115,9 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 | 1 | Layout v5: tags, appended columns, `sim.types`, vis regions, `simBase`-relative offsets; generator, both languages; attach refusal test | M7 |
 | 2 | Formats in `domain`: spec (with the weather version, binding overrides, `batchRef`), manifest (with the resolved weather, `lineage`), command script v1, `RUNID-V1`, log types and encoder, chain, `TRK1`, `SNP1` with its section registry, summary (with key-event, lineage and index fields), `GZM-V1` codec and writer, scenario object, object store; dump tool; frozen fixtures | 1 |
 | 3 | Threefry in TypeScript and Rust, KATs re-read from Random123, purposes, run seed, address guard, `rng:kat` | 1 |
-| 4 | Kernel: `schedule.sim.ts`, command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore | 2, 3 |
+| 4 | Kernel: `schedule.sim.ts` (with rows 4 and 5a and the `COND-*` names from the start; until tasks 18 and 19 they pass one constant period on, so the golden of task 7 does not change), command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore | 2, 3 |
 | 5 | Model API, registry and `models:hash`, binding, contract kit subset, placeholder module and tables | 3 |
-| 6 | Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain` | 4 |
+| 6 | Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain`, which takes the distinct ground states of the run | 4 |
 | 7 | Runner core, CLI `sim:run`, `sim:verify`, `sim:diff`, sink with back-pressure; tick observers, `buildResetImage`, `resetForReplication`; F-platoon golden without visibility | 4, 6 |
 | **Stop A** | **Owner review (PA-10): formats final, deterministic headless runs, movement, delays, digest on Node 24 and 26** | 1 to 7 |
 | 8 | Visibility in TypeScript (`vis-ts`) and the every-pair reference; equality under `VIS-SCHED-EVERY` | 7 |
@@ -1123,7 +1125,7 @@ M8 adds no network use and no renderer surface beyond one IPC channel (`diagnost
 | 10 | Walk helpers, purity rebuild (`sk_vis_rebuild`), caches-off test | 9 |
 | 11 | Detection opportunity, rate conversion, draws, `det/draw` | 5, 8, 19 |
 | 12 | Perception bridge, side pictures, ageing, side streams, lint rule, the four perception tests | 11 |
-| 18 | Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles for each ground state, movement by period, the stop on ground that turns no-go, restore after a change | 6, 7 |
+| 18 | Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles and masks for each ground state, movement by period, the stop on ground that turns no-go, restore after a change | 6, 7 |
 | 19 | Sight limit and fog areas (`weather-and-conditions.md` sections 4.1 to 4.3): contrast, visibility along the line, `cond.sight`, the table `sensor-weather`; cost measured on both F-1000 fixtures | 8, 18 |
 | 13 | `0006_runs` and the run indexer | 2 |
 | 14 | Electron worker `run-headless`, utility process runner, Engine check, `sim:digest-matrix` | 7, 12 |

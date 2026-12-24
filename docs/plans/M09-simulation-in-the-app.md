@@ -756,7 +756,7 @@ export const runStore: StoreApi<RunSession>;   // Zustand vanilla: state, spec, 
 | Bottom bar | Play or pause, Next turn, speed (1, 2, 5, 10, 30, 60, Max), "60× requested · 41× achieved", clock, time slider in live-run mode | `widgets/time-slider`, `features/control-time` |
 | Runs list | Earlier runs of this scenario from `catalogue:runs` | `pages/simulate/ui/RunsDrawer` |
 
-"Move to…" asks for a destination tap, plans the path with `MobilityService.planLeg` from the unit's displayed guide position (fastest variant), shows it, and sends it on confirm. Units of another side are not offered orders in a side view; in ground truth any unit can be ordered for its own side.
+"Move to…" asks for a destination tap, plans the path with `MobilityService.planLeg` from the unit's displayed guide position (fastest variant, with the run's weather and light at the current tick), shows it, and sends it on confirm. Units of another side are not offered orders in a side view; in ground truth any unit can be ordered for its own side.
 
 ### 8.2 State
 

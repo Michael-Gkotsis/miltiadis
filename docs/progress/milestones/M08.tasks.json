@@ -39,7 +39,7 @@
     },
     {
       "id": "M08-T04",
-      "title": "Kernel: `schedule.sim.ts`, command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore",
+      "title": "Kernel: `schedule.sim.ts` (with rows 4 and 5a and the `COND-*` names from the start; until tasks 18 and 19 they pass one constant period on, so the golden of task 7 does not change), command accept and delays, effects wheel, record arena, `record.emit`, snapshots and restore",
       "needs": [
         "M08-T02",
         "M08-T03"
@@ -60,7 +60,7 @@
     },
     {
       "id": "M08-T06",
-      "title": "Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain`",
+      "title": "Movement: path compile, pace walk, cell walk, member intents, `MOVE-JOIN-V1`, closed-form tests; `prepareRunTerrain`, which takes the distinct ground states of the run",
       "needs": [
         "M08-T04"
       ],
@@ -150,7 +150,7 @@
     },
     {
       "id": "M08-T18",
-      "title": "Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles for each ground state, movement by period, the stop on ground that turns no-go, restore after a change",
+      "title": "Weather in the run (`weather-and-conditions.md` section 4.3): `cond.update`, `cond/changed`, one set of cost tiles and masks for each ground state, movement by period, the stop on ground that turns no-go, restore after a change",
       "needs": [
         "M08-T06",
         "M08-T07"

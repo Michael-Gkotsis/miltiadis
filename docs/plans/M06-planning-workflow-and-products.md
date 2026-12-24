@@ -221,11 +221,12 @@ The sim worker is not started on planning screens (R2 section 0), which frees a 
 
 ### 3.1 Scenario bundle v4
 
-Version 4 adds ten content files to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
+Version 4 adds ten content files and one capability table to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
 
 | Path | Content |
 |---|---|
 | `planning/workflow.json` | Workflow state (null until a doctrine pack is chosen) |
+| `capability/weather-effects.csv` and its history file | Limits of the weather effects chart (`weather-and-conditions.md` sections 2.3, 6), placeholder defaults added by `v3-to-v4` |
 | `conditions/fog-areas.json` | Local fog areas (`weather-and-conditions.md` section 2.2) |
 | `planning/time-plan.json` | Receipt time, H-hour, zone offsets, milestone overrides, light point |
 | `planning/mission.json` | Mission statement and analysis items with map links |
@@ -974,7 +975,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | Task | Content | Needs |
 |---|---|---|
 | T00 | Check the interfaces of section 1.4 against merged code; record differences in `docs/demos/m6.md` notes | M5 merged |
-| T01 | Scenario v4 schemas (`conditions/fog-areas.json` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden | T00 |
+| T01 | Scenario v4 schemas (`conditions/fog-areas.json` and the table `weather-effects` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden | T00 |
 | T02 | The commands of 7.4 with recipes, coalescing and journal entries | T01 |
 | T03 | Doctrine pack schemas, loader, cross-file checks, `doctrine:validate`, `doctrine:pack`; sample fictional pack in English and Greek | T01 |
 | T04 | Migration `0005_doctrine`, pack indexer, `doctrine:*` IPC, repository adapters | T03 |

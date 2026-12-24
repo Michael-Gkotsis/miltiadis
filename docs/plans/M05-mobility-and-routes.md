@@ -249,7 +249,8 @@ export interface CompiledMoveClass {
 export interface CompiledMobility {
   readonly tableRev: number;               // bumps on any change to rows, conditions or pack
   readonly contentHash: Sha256Hex;         // over the canonical bytes of every array
-  readonly tileHash: Sha256Hex;            // as contentHash without paletteTu; the key of cost tiles
+  readonly tileHash: Sha256Hex;            // as contentHash without paletteTu
+  readonly tileRev: number;                // bumps only when tileHash changes; stamps cost tiles and masks
   readonly classes: readonly CompiledMoveClass[];
   readonly report: CompileReport;          // fallbacks, placeholder count, clamps
 }
@@ -415,7 +416,7 @@ No migration (DB-58). Catalogue work:
 
 | Cache | Key | Where | Bound |
 |---|---|---|---|
-| Cost and cover/concealment tiles | Page index plus M2 `stamp` (input CRCs, `tableRev`, `obstacleRev`) | Tile pool (M2) | Pool clock eviction |
+| Cost and cover/concealment tiles | Page index plus M2 `stamp` (input CRCs, `tileRev` for cost tiles, `tableRev` for the others, `obstacleRev`) | Tile pool (M2) | Pool clock eviction |
 | Coarse tier (IMP-15) | (level, move class, `tableRev`, `obstacleRev` of the summary region) | Work-heap lease | 6.25 MB per class at level 4 over 20 km [A: 1,250² × 4 bytes] |
 | Exposure raster | SHA-256 over `TEX1`, the observers' viewshed layer keys in set order, target height, margin table, `mobilityModelVersion` | M2 layer cache | Shared with viewsheds |
 | Route legs (IMP-14) | 64-bit fast hash (cache key only, shared decision 3.2) of start and goal cells, move class, `CompiledMobility.contentHash`, footprint hash of obstacles in the leg's search box, exposure layer key or 0, weight, variant, schedule, kernel version | `route-cache.ts`, renderer heap | 32 MiB, least recently used out |

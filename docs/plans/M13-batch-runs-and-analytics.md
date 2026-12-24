@@ -87,7 +87,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 |---|---|---|
 | `domain` | `BatchSpecV1`, `BatchManifestV1`, `BatchSummaryV1`, `MeasureDefV1`; results file `BRS1`, heatmap file `HMG1`, aggregates document; record layout and its hash; design-point canonical form | Changed |
 | `sim` | `batch/` (coordinator, worker loop, reset, stop rule, reduction, heatmap blocks), `measures/` (collectors), `design/` (OAT, Morris, LHS, nested generators), `stats/` (exact moments, intervals, bootstrap, paired, decomposition, sensitivity indices); `Simulation` extensions | Changed (most of M13) |
-| `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility` hash) | Changed (one module) |
+| `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility.tileHash`) | Changed (one module) |
 | `crates/*` | No change. `sk_threefry4x32_fill` is not needed: bootstrap draws stay TypeScript (section 4.7) | Unchanged |
 | `tools` | `batch:*` and `stats:*` commands; `src/batch/host/` (Node adapters: `worker_threads`, files, journal) exported as `@miltiadis/tools/batch-host` | Changed |
 | `app` | Main: batch service, IPC, `app://bundle/~batch/` route, batch indexer, `0008_batch`; utility process `batch-runner.ts`; renderer stats worker; FSD slices below | Changed |
@@ -388,7 +388,7 @@ export const BatchManifestV1 = z.strictObject({
 });
 ```
 
-`MeasureDefCanon` drops `label` (display text must not change a digest). **`AggregatesV1`** (canonical): for each (measure, point) and for each measure pooled over points (`point: -1`, only over points that share one assumption hash and one weather version; one pooled row for each version): `n`, `nCensored`, `nFailed`, `sum`, `sumSq`, `min`, `max` (integers; values beyond 2^53 written as decimal strings, a rule of the type), and `bins: { lo, width, counts[] }` with underflow and overflow counts. Flags get `n` and `sum` only (the share is `sum / n`).
+`MeasureDefCanon` drops `label` (display text must not change a digest). **`AggregatesV1`** (canonical): for each (measure, point) and for each measure pooled over points (only over points that share one assumption hash and one weather version; the row of the version at place v of `weatherVersionIds` has `point: -1 - v`): `n`, `nCensored`, `nFailed`, `sum`, `sumSq`, `min`, `max` (integers; values beyond 2^53 written as decimal strings, a rule of the type), and `bins: { lo, width, counts[] }` with underflow and overflow counts. Flags get `n` and `sum` only (the share is `sum / n`).
 
 ```ts
 export const BatchSummaryV1 = z.strictObject({
@@ -498,7 +498,7 @@ CREATE TABLE batch_point_override (item_pk INTEGER NOT NULL, point_index INTEGER
   FOREIGN KEY (item_pk, point_index) REFERENCES batch_point(item_pk, point_index) ON DELETE CASCADE) STRICT, WITHOUT ROWID;
 CREATE INDEX batch_override_param ON batch_point_override(table_key, row_key, col_key, item_pk);
 CREATE TABLE batch_aggregate (item_pk INTEGER NOT NULL REFERENCES batch(item_pk) ON DELETE CASCADE,
-  measure_index INTEGER NOT NULL, point_index INTEGER NOT NULL CHECK (point_index >= -1),
+  measure_index INTEGER NOT NULL, point_index INTEGER NOT NULL CHECK (point_index >= -4),   -- -1 - v: pooled over the points of weather version v
   n INTEGER NOT NULL CHECK (n >= 0), n_censored INTEGER NOT NULL DEFAULT 0,
   sum INTEGER NOT NULL, sum_sq TEXT NOT NULL CHECK (sum_sq NOT GLOB '*[^0-9]*'),
   min INTEGER, max INTEGER, PRIMARY KEY (item_pk, measure_index, point_index)) STRICT, WITHOUT ROWID;

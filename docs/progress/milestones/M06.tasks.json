@@ -18,7 +18,7 @@
     },
     {
       "id": "M06-T01",
-      "title": "Scenario v4 schemas (`conditions/fog-areas.json` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden",
+      "title": "Scenario v4 schemas (`conditions/fog-areas.json` and the table `weather-effects` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden",
       "needs": [
         "M06-T00"
       ],

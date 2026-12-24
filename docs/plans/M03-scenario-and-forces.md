@@ -1284,7 +1284,7 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T00 | Reconcile the assumptions of section 13.2 with the merged M0 to M2 code; record differences | | |
 | T01 | Spikes M3-S1 to M3-S4 as tests; spike report | T00 | |
 | T02 | `domain/canon` (JSON, CSV), `bytes/crc32` | | C-1, C-2, P-8 |
-| T03 | Units and decimal codec | T02 | D-1, U-1 |
+| T03 | Units (`degC` and `lx` among them) and decimal codec | T02 | D-1, U-1 |
 | T04 | Schemas (drawings included), `validate.ts`, builders and arbitraries | T03 | V-1 |
 | T05 | Bundle reader and writer (with the notes file, outside the content hash), summary, hashes, assumption document; `scenario validate`, `canon`, `hash` | T04 | H-1, H-2, P-5 |
 | T06 | Frozen v0 fixture and `migrateV0ToV1` (it adds the starting `conditions.json`); `scenario migrate` | T05, T26 | M-1, M-2 |
@@ -1306,7 +1306,7 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |
 | T23 | READMEs, AGENTS files, format documents, the ten decision records of section 9 (working numbers 0030 to 0039, final numbers in merge order), the demo script | all | Documentation checks |
 | T25 | Drawings in the scenario (before T21): `features/measure` keeps its drawings in the scenario store through a port when a scenario is open, and in the session when none is; opening or creating a scenario with drawings on the map asks whether to take them along. What M1's tools accept is saved whole (section 3.3), with shape, bends, ways and label style: the tools stop at the limits of the schema, in words. Dragging a point still meets `measure.drag.input-latency` of M1 | T05, T10 | P-1, P-5, E-2 |
-| T26 | Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo; the units `degC` and `lx` (`weather-and-conditions.md` sections 2, 3) | T04, T05, T07 | V-1, P-1, P-5 |
+| T26 | Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo (`weather-and-conditions.md` sections 2, 3) | T04, T05, T07 | V-1, P-1, P-5 |
 | T27 | Weather, screen (before T20): the conditions panel with periods, versions and ready-made starting points, by mouse, touch and keyboard, as the mockup shows it; starts only when `docs/design/README.md` marks that mockup approved by the owner (`weather-and-conditions.md` section 8) | T10, T26 | E-2 |
 | T24 | Owner review with the demo script | all | |
 

@@ -190,7 +190,7 @@ packages/tools/src/e2e/red-cell-handover.spec.ts, heap-canary.ts
 
 **Run start.** `compileRun` (M8) calls `compileRules`: the `domain` front end validates and interns rule sets, drill assignments and DP triggers into a `RuleIR`; `sim/rules/compile.ts` resolves ids to unit indices, legs and routes to paths, slot ids to slot indices, and builds the scope index. A setup error refuses the run before tick 0, naming the rule. A `rule/set` record logs the program hash.
 
-**Tick t.** `rules.evaluate` (intent) picks the units to evaluate (wake index), builds facts from `SideView` only (pictures and own-unit tables committed in t − 1), runs the programs and selects one rule per unit. `drill.advance` (intent) checks running drill steps. `rules.commit` (commit) applies rule, drill and flag state and puts every resulting order on the wheel at its effective tick, with its records. `sideview.own` (commit) refreshes the own-unit tables for t + 1. No rule sees its own output in the tick it fired.
+**Tick t.** `rules.evaluate` (intent) picks the units to evaluate (wake index), builds facts from `SideView` (pictures and own-unit tables committed in t − 1) and the weather in force, which both sides know,, runs the programs and selects one rule per unit. `drill.advance` (intent) checks running drill steps. `rules.commit` (commit) applies rule, drill and flag state and puts every resulting order on the wheel at its effective tick, with its records. `sideview.own` (commit) refreshes the own-unit tables for t + 1. No rule sees its own output in the tick it fired.
 
 **Red-cell turn.** Main blanks the window by killing its renderer, reloads a fresh one on the handover page, and on confirmation opens the side session, which receives only the side projection (`side:open`) and side frames from the utility process over a port that main tagged with the side. "End turn" merges the projection back (`side:commit`); after the last side, main runs the turn while the handover page shows "Running turn n".
 
@@ -446,7 +446,7 @@ M3 command conventions (results, not intentions; explicit ids; one command per g
 | `atomFact`, `atomOp`, `atomK`, `atomMask` | `u16`, `u8`, `i32`, `u32` | Interned atoms: slot, comparison, constant in engine units, or enum bit mask |
 | `prog`, `progStart` | `i32`, `u32` | Bytecode of every rule, concatenated (section 4.2) |
 | `ruleSide`, `rulePrio`, `ruleId`, `ruleFlags`, `ruleDelayTicks`, `ruleCooldownTicks` | `u8`, `u16`, `u32`, `u8`, `u16`, `u32` | Per compiled rule; flags: once, enabled, kind (0 rule, 1 drill trigger, 2 DP) |
-| `ruleDeps` | `u8` | OR of the groups its atoms read: OWN 1, PIC 2, SIDE 4, RULE 8, TEMPORAL 16 |
+| `ruleDeps` | `u8` | OR of the groups its atoms read: OWN 1, PIC 2, SIDE 4, RULE 8, TEMPORAL 16, COND 32 |
 | `actStart`, `actWords` | `u16`, `i32` | Actions as fixed 6-word records `[kind, a0..a4]` |
 | `unitRulesStart`, `unitRules` | `u32`, `u16` | Scope index: each unit's applicable rules sorted (priority desc, id asc) |
 | `unitFacts` | `u16` | Each unit's fact slots, deduplicated |
@@ -718,7 +718,7 @@ Schedule rows (M8 table, extended; M10's rows assumed as its plan states):
 
 | Row | Phase | Position | Reads (state at t) | Writes |
 |---|---|---|---|---|
-| `rules.evaluate` | intent | after `detect.evaluate`, before `adj.request` (M10) and `guide.pace` | `SideView` of each side, rule state, compiled rules | Fire intents, scratch facts, `wakeTick` intents |
+| `rules.evaluate` | intent | after `detect.evaluate`, before `adj.request` (M10) and `guide.pace` | `SideView` of each side, conditions (common to all sides), rule state, compiled rules | Fire intents, scratch facts, `wakeTick` intents |
 | `drill.advance` | intent | after `rules.evaluate` | Drill state, own-unit table, completed orders at t | Step intents |
 | `rules.commit` | commit | after `perception.commit` and M10's `adj.apply` | Fire and step intents; `order.resolve` winners of kind `order/start-drill` | Rule and drill state, side flags, wheel items, `rule/*`, `drill/*`, `side/*` records |
 | `sideview.own` | commit | after `rules.commit`, before `record.emit` | Committed units, guides, M10 columns | Own-unit tables (cache) |

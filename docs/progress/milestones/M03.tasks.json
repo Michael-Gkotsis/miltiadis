@@ -35,7 +35,7 @@
     },
     {
       "id": "M03-T03",
-      "title": "Units and decimal codec",
+      "title": "Units (`degC` and `lx` among them) and decimal codec",
       "needs": [
         "M03-T02"
       ],
@@ -300,7 +300,7 @@
     },
     {
       "id": "M03-T26",
-      "title": "Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo; the units `degC` and `lx` (`weather-and-conditions.md` sections 2, 3)",
+      "title": "Weather, data (before T06, which freezes the first files): `conditions.json` with its schema, checks, resolver and commands with undo (`weather-and-conditions.md` sections 2, 3)",
       "needs": [
         "M03-T04",
         "M03-T05",
