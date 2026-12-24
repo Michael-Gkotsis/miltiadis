@@ -84,8 +84,16 @@
         "M02-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 0f1e82a",
+        "every one of the 4 million cells of fixture-analytic equals its formula in all four layers; fixture-tiny was renewed (owner's card, 24 Dec 2026 18:31 UTC, \"Renew it\"), its map archives are unchanged",
+        "T-synth-20k (`pnpm tools pack synth-grid --seed 1 --cells 20480`): elevation 431248567 bytes, content hash 69de803e7d6409479bfd42780f5121dddd7e5a2e18f5f25adbad6c003841993b; surface 33562638 bytes, content hash 4b4821b63f46b48da7b6a57c541ca251aa04bc70c99db55d0c2c867e000e5ede; canopy 14316180 bytes, content hash 85a28efaf38ea527391c8a4beba5de3e8421b08631b9a54758e173b416d11073",
+        "pnpm check in its groups: static ok (21 steps), unit ok (222 tests, golden 67.7 of 100 s), gates ok (4)"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T06",
@@ -95,8 +103,18 @@
         "M02-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 6fecdf3",
+        "three Node threads want the same 12 tiles at once and each is loaded once; a million random pins on 64 blocks, with more than 4,000 loads, never see a slot that holds another tile, and no pin is left; the same test fails when the second look of the pin is taken out",
+        "6,000 steps against a model: no half block is given twice, none that is pinned is taken, a tile is refused only when every block has a pin",
+        "tk_tile_upsample equals exact fractions in 11 cases natively, in Wasm and in TypeScript, and its twin on 100 random places",
+        "terrain.cache.thrash-64: 1.16 ms for 4,000 pins on the build machine (recorded, no limit yet)",
+        "pnpm check in its groups: static ok (21 steps), unit ok (228 tests), gates ok (4)"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T07",
@@ -337,8 +355,15 @@
         "M01-Close"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit 8c5ab4a",
+        "Linux 40 MB (9.6 MB as xz), Windows 38 MB (9.2 MB as xz); the sample pack without its analysis grid has the content hash a32700d57c3a2e31b068ac7fe374e225822d27c8cb2bc685944805738ddaea32 from both sets and from the full GDAL of ci/gdal.lock",
+        "sources, ages, advisories, licences: docs/security/audit-2026-12-11.md, addendum M02-T27; content, place in the application and start rules: ci/gdal-app/README.md"
+      ],
+      "notes": [
+        "claude-opus-5-6. The Windows set ran under Wine only; a real Windows is the owner's try-out. Main's check and start are built with T26"
+      ]
     },
     {
       "id": "M02-StopA",
