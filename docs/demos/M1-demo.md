@@ -105,7 +105,8 @@ to hide it.
 
 1. With **Go to a position**, go to `35S KC 38671 69961`, halfway between A and B. Zoom until the scale
    bar says 500 m: both summits are on the screen.
-2. Press **Distance** (`D`). Press on A, drag to B without waiting and let go. The card must read about
+2. Press **Distance** (`D`). Press on A, drag to B without waiting and let go. The card at the bottom left of
+   the map must read about
    **`4342 m · 102° grid`** and `1819 mils · 4344 m on the grid`.
 3. Press **Close** on the card. Tap (or click) A, then tap B. The same numbers.
 4. In the status bar press **Bearings: grid** and choose in turn:

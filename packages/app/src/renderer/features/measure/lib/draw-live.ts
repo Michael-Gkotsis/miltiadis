@@ -2,8 +2,7 @@
  * What is being drawn, painted on the live canvas of the map (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the rubber band, the preview of range rings, the mark at the centre for work by key and the
- * point that the readout chip stands beside.
+ * Owns: the rubber band, the preview of range rings and the mark at the centre for work by key.
  * Does not own: the canvas (`shared/map-adapter`) or finished measurements (`overlay-layers.ts`).
  * Runs in: Electron renderer.
  */
@@ -22,17 +21,6 @@ export function pixelOf(camera: MapCamera, at: Geodetic): Pixel {
   const out = new Float64Array(2);
   camera.project(...positionOf(at), out);
   return [out[0] ?? 0, out[1] ?? 0];
-}
-
-/** The middle of the last leg, or the one point there is; `null` for none. */
-export function anchorOf(camera: MapCamera, points: readonly Geodetic[]): Pixel | null {
-  const last = points.at(-1);
-  if (last === undefined) return null;
-  const [x, y] = pixelOf(camera, last);
-  const before = points.at(-2);
-  if (before === undefined) return [x, y];
-  const [bx, by] = pixelOf(camera, before);
-  return [(x + bx) / 2, (y + by) / 2];
 }
 
 function trace(context: CanvasRenderingContext2D, pixels: readonly Pixel[]): void {

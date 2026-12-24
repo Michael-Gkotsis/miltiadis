@@ -21,7 +21,7 @@ The offline map (M1):
 - The reference under the pointer, **go to a position**, and copying a reference from the menu of a place.
 - **WGS 84 MGRS, ED50 MGRS or Greek Grid TM87**, with the system named beside every reference.
 - **Distance, bearing, area and range rings**. Bearings from grid, true or magnetic north, in degrees and
-  mils.
+  mils. The figures and buttons stand in the corner of the map, clear of what is being drawn.
 - A terrain pack builder on the command line (GDAL), for elevation, vector data and optional imagery.
 - A message over the map when the files of the open terrain pack stop answering, and one when something
   in the background stops working, with a way to restart or to open the diagnostics.

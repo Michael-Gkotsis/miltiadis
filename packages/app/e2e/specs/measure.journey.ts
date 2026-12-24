@@ -14,10 +14,7 @@ import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
 import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 import { view } from '../fixtures/view.ts';
 
-/**
- * A square of 300 m with alpha as its south-western corner, in an order in which no corner lies under
- * the readout chip, which stands above and to the right of the last leg.
- */
+/** A square of 300 m with alpha as its south-western corner. */
 const SQUARE = [
   { latDeg: 38.00435507, lonDeg: 23.99349318 },
   { latDeg: 38.00435502, lonDeg: 23.99690885 },
@@ -135,6 +132,17 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(main).toHaveText(/^(599|600|601) m · /);
   });
 
+  await test.step('a leg is added right beside the last one: the readout covers no ground there', async () => {
+    const { x, y } = await pointOf(map, ON_RING);
+    await press(chip.getByRole('button', { name: 'Add leg' }));
+    // Where the buttons stood when the chip was beside the leg: up and to the right of its middle.
+    await pressAt({ x: x + 60, y: (alpha.y + y) / 2 - 42 });
+    await press(chip.getByRole('button', { name: 'Done' }));
+    await expect(chip.getByRole('button', { name: 'Add leg' })).toBeVisible();
+    const metres = Number.parseInt((await main.textContent()) ?? '', 10);
+    expect(metres).toBeGreaterThan(650);
+  });
+
   await test.step('with the keyboard alone: a tool key, arrows and Enter twice', async () => {
     // The map's own canvas; the one over it takes no keys.
     const canvas = map.getByRole('region', { name: 'Map' });
@@ -148,7 +156,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await expect.poll(async () => (await view(map)).lonE7).toBeGreaterThan(lonE7);
     }
     await page.keyboard.press('Enter');
-    await expect(row('Distance 6')).toContainText(/[1-9]\d* m · \d{3}° grid/);
+    await expect(row('Distance 7')).toContainText(/[1-9]\d* m · \d{3}° grid/);
     // The menu of the place at the centre, by its key.
     await page.keyboard.press('Shift+F10');
     await expect(page.getByRole('menu')).toBeVisible();

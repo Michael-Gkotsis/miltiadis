@@ -1,11 +1,15 @@
 /**
- * The readout beside what is measured, and the buttons that finish or drop it (M1 plan 8).
+ * The readout of what is measured, and the buttons that finish or drop it (M1 plan 8).
  *
  * @remarks
  * Owns: the chip, its place on the screen, what is painted on the live canvas and what is said of
  * it to assistive technology.
  * Does not own: the figures (`../lib/readout.ts`) or the painting itself (`../lib/draw-live.ts`).
  * Runs in: Electron renderer.
+ *
+ * The chip stands in the bottom left corner of the map and never beside the drawing: there it covered
+ * the ground on which the next point goes. The buttons come first and "Cancel" before "Done", so that
+ * neither moves when the figures grow or "Done" appears.
  *
  * The figures and the place change with every movement of a drag, so they are written into the
  * elements and never pass through React state (PERF-UI-01). What is said aloud follows at most twice
@@ -17,14 +21,14 @@ import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
-import { anchorOf, paintCross, paintDrawing, pixelOf } from '../lib/draw-live.ts';
+import { paintCross, paintDrawing, pixelOf } from '../lib/draw-live.ts';
 import { metresText, readoutOf, type Readout, type Wording } from '../lib/readout.ts';
 import type { MeasureSession, MeasureState } from '../model/measure-session.ts';
 import { canFinish, type MeasureKind } from '../model/tool-machine.ts';
 import styles from './readout-chip.module.css';
 
-/** How far the chip stands from its point, and from the edge of the window. */
-const GAP_PX = 14;
+/** How far the chip stands from the edges of the map. */
+const GAP_PX = 12;
 const SAY_EVERY_MS = 500;
 
 /** What the chip is about, which decides its buttons. */
@@ -44,10 +48,9 @@ function nextPlace(map: MapAdapter, isByKeys: boolean): Geodetic | null {
   return map.pointer.latest(at) ? { lonDeg: at[0] ?? 0, latDeg: at[1] ?? 0 } : null;
 }
 
+/** What the chip says; `readout` is null while there is one point only. */
 interface Shown {
   readonly readout: Readout | null;
-  /** The points the chip stands beside: those placed, not the one that follows the pointer. */
-  readonly beside: readonly Geodetic[];
 }
 
 /** Paints what is being drawn and answers what the chip says of it, if it has anything to say. */
@@ -67,7 +70,7 @@ function paintState(
   if (tool === 'select' || points.length === 0) {
     const found = committed.find(({ id }) => id === shownId);
     if (found === undefined) return null;
-    return { readout: readoutOf(words, found.kind, found.points), beside: found.points };
+    return { readout: readoutOf(words, found.kind, found.points) };
   }
   const next = drag === null && tool !== 'rings' ? nextPlace(map, isByKeys) : null;
   const last = points.at(-1);
@@ -79,7 +82,7 @@ function paintState(
     kind === 'rings'
       ? { main: radiiM.map((radiusM) => metresText(words, radiusM)).join(' · '), detail: '' }
       : readoutOf(words, kind, drawn);
-  return { readout, beside: points };
+  return { readout };
 }
 
 interface ChipProps {
@@ -122,24 +125,19 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       const shown = paintState(context, map, state, written, settings.store.getState().radiiM);
       const element = chip.current;
       if (element === null || main.current === null || detail.current === null) return;
-      const anchor = shown === null ? null : anchorOf(map.camera, shown.beside);
-      element.hidden = anchor === null;
-      if (anchor === null) {
+      element.hidden = shown === null;
+      if (shown === null) {
         say('');
         return;
       }
-      const first = shown?.readout?.main ?? measureT('chip.next');
-      const second = shown?.readout?.detail ?? '';
+      const first = shown.readout?.main ?? measureT('chip.next');
+      const second = shown.readout?.detail ?? '';
       main.current.textContent = first;
       detail.current.textContent = second;
       say(`${first} ${second}`.trim());
       const box = context.canvas.getBoundingClientRect();
-      const { offsetWidth: width, offsetHeight: height } = element;
-      const [x, y] = anchor;
-      // Above and to the right of its point, and inside the window.
-      const left = Math.min(box.left + x + GAP_PX, window.innerWidth - width - GAP_PX);
-      const above = box.top + y - height - GAP_PX;
-      const top = above < box.top + GAP_PX ? box.top + y + GAP_PX : above;
+      const left = box.left + GAP_PX;
+      const top = box.bottom - element.offsetHeight - GAP_PX;
       element.style.transform = `translate(${String(Math.round(left))}px, ${String(Math.round(top))}px)`;
     };
     const repaint = (): void => {
@@ -172,20 +170,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
   return (
     <>
       <div ref={chip} className={styles['chip']} role="group" aria-label={t('chip.label')} hidden>
-        <span ref={main} className={styles['main']} data-measure="main" />
-        <span ref={detail} className={styles['detail']} data-measure="detail" />
         {subject !== '' && (
           <span className={styles['actions']}>
-            {subjectKind === 'drawing-done' && (
-              <Button
-                variant="primary"
-                onPress={() => {
-                  session.send({ type: 'finish' });
-                }}
-              >
-                {t('chip.done')}
-              </Button>
-            )}
             {subjectKind.startsWith('drawing') ? (
               <Button
                 onPress={() => {
@@ -210,8 +196,22 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                 </Button>
               </>
             )}
+            {subjectKind === 'drawing-done' && (
+              <Button
+                variant="primary"
+                onPress={() => {
+                  session.send({ type: 'finish' });
+                }}
+              >
+                {t('chip.done')}
+              </Button>
+            )}
           </span>
         )}
+        <span className={styles['figures']}>
+          <span ref={main} className={styles['main']} data-measure="main" />
+          <span ref={detail} className={styles['detail']} data-measure="detail" />
+        </span>
       </div>
       <VisuallyHidden>
         <span ref={said} aria-live="polite" />

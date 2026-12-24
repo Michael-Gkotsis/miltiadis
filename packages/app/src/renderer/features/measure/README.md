@@ -10,7 +10,8 @@ and range rings.
   from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
   that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
   so a bearing from grid north agrees with the grid lines on the map.
-- `ui/`: the tool rail, the readout chip, the radii card and the list.
+- `ui/`: the tool rail, the readout chip (in the bottom left corner of the map, off the ground being
+  drawn on), the radii card and the list.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a

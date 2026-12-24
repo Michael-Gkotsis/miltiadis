@@ -52,14 +52,10 @@ const collection = (features: readonly OverlayFeature[]): OverlayData => ({
   features,
 });
 
-/**
- * The lines and areas of `committed`, each with the text that `textOf` gives it. The one of
- * `openId`, whose readout chip stands open beside it, has no label: it would show from under the chip.
- */
+/** The lines and areas of `committed`, each with the text that `textOf` gives it. */
 export function measureFeatures(
   committed: readonly Measurement[],
   textOf: (measurement: Measurement) => string,
-  openId: number | null = null,
 ): OverlayData {
   return collection(
     committed
@@ -75,11 +71,10 @@ export function measureFeatures(
             })
           : feature('shape', { type: 'LineString', coordinates: corners });
         const end = corners.at(-1) ?? [0, 0];
-        const drawn = [shape, ...corners.map((corner) => feature('vertex', point(corner)))];
-        if (measurement.id === openId) return drawn;
         const role = isArea ? 'area-label' : 'label';
         return [
-          ...drawn,
+          shape,
+          ...corners.map((corner) => feature('vertex', point(corner))),
           feature(role, point(isArea ? middleOf(points) : end), textOf(measurement)),
         ];
       }),
