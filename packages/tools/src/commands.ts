@@ -11,7 +11,7 @@
  * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
  * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02,
  * `kernel:captures`, `kernel:replay` and `kernel:triplets` by M02-T08,
- * `kernel:agreement` by M02-T12).
+ * `kernel:agreement` by M02-T12, `terrain:los`, `terrain:profile` and `terrain:viewshed` by M02-T15).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.
@@ -51,6 +51,12 @@ import { runFixturesCheck } from './tests/fixtures-lock.ts';
 import { runMutation } from './tests/mutation.ts';
 import { runCoverage } from './tests/coverage.ts';
 import { runTestBudget } from './tests/test-budget.ts';
+import {
+  runTerrainLos,
+  runTerrainProfile,
+  runTerrainViewshed,
+  TERRAIN_HELP,
+} from './terrain/commands.ts';
 import { runTokens } from './tokens/generate.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -142,6 +148,18 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   'layout:gen': {
     help: 'writes the shared memory layout for TypeScript and Rust and its format page [--check]',
     run: (args) => Promise.resolve(runGenLayout(root, args)),
+  },
+  'terrain:los': {
+    help: `a sight line both ways --a e,n --b e,n ${TERRAIN_HELP}`,
+    run: runTerrainLos,
+  },
+  'terrain:profile': {
+    help: `the heights along a line --a e,n --b e,n ${TERRAIN_HELP}`,
+    run: runTerrainProfile,
+  },
+  'terrain:viewshed': {
+    help: `what can be seen from a place --at e,n [--radius 800] [--exact] ${TERRAIN_HELP}`,
+    run: runTerrainViewshed,
   },
   'kernel:agreement': {
     help: 'compares what can be seen by rays with sight lines to every cell, on the grid folder that pack synth-grid wrote <folder>',

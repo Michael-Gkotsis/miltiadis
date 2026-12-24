@@ -55,6 +55,13 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 4.13: `profile.rs`, and a record for each of the two calls | A station of a profile is a point sample | `sample.rs`, and one `SampleParams` for both (T14) |
 | Section 4.13: nothing on points outside the outermost centres | There is no cell beyond to interpolate with | The outermost height goes on level to the edge of the frame (T14) |
 | Captures in tests are read by the module and the twin | The native build replays them too | `tk-core` is an ordinary dependency of `kernels-check`, whose reader unpacks DEFLATE with it (T13) |
+| Section 7.1: `applyPatches`, `importPatch`, `losBatch` and `derived` in the service | Patches come with T22, batches with M8, derived tiles of other kinds with M5 | The service has what the tools of M2 ask: sight line, profile, heights, viewshed, slope tiles (T15) |
+| Section 7.1: `ViewshedLayer` with all bands, `onProgress` | The bands of a long viewshed do not fit the small memory together | Each part is handed over as it is finished and given back when it is drawn; progress is read, not sent (T15) |
+| Section 4.14: a phase pins the bounding window of a job | A long sight line crosses far fewer tiles than its box | Every request lists its tiles; for a line those within a cell of it (`tile-list.ts`, T15) |
+| Sections 4.5, 4.13: nothing on the level of a long line | A line of 100 km would pin more tiles than there are | The finest level at which it takes at most a quarter of the pool, and for a profile at most 2,048 cells; the answer says which (`TER-LEVEL-V1`, T15) |
+| Section 3.8: the key has page, checksum and rank of each tile | The checksum covers the payload, not the base and shift of the heights | These are in the key too (T15) |
+| Section 4.15: recomputing single sectors after a patch | Only patches change terrain | With T22; until then a changed tile gives a new key and a full run (T15) |
+| Section 7.1: an `AbortSignal` for each request | Streams and `cancel` do the same without an event listener on the shared path | Stream numbers, `cancel` on a viewshed, and the error `terrain.cancelled` (T15) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

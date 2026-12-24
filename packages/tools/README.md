@@ -18,6 +18,7 @@ Node 24 and 26 only. Never shipped with the application.
 - `src/pack/`: the terrain pack builder (`pack build|verify|info|synth-inputs`; `golden:update` for the committed fixture pack). `gdal/` is the one door to GDAL (3.8 or newer, 3.11 with imagery or holes), found in a named bin folder or on `PATH`. Its `README.md` lists the steps.
 - `src/geo-data/`: the recorded procedures that wrote the reference files of `domain`; `gen-det-math-vectors.md` (M01-T01) and `gen-geo-reference.md` (M01-T05), each with its Python script. `proj4-oracle.test.ts` compares the projection with `proj4`, a development dependency of this package only. `geo:gen-wmm <WMM.COF>` (`gen-wmm.ts`, M01-T06) writes the coefficient table of the World Magnetic Model; its header names the source file and its hash. No check runs the generators.
 - `src/tokens/`: the design-token generator, from `docs/design/tokens/tokens.json` to the application's `tokens.css` and `tokens.ts`.
+- `src/terrain/`: the terrain service on worker threads (`openTerrain`) and its headless commands `terrain:los`, `terrain:profile` and `terrain:viewshed`, which print a digest of the answer.
 - `src/kernels/`: the kernel build (`build.ts`), the module checks of R4 WASM-22 (`check-module.ts`) and the ABI generator (`gen-abi.ts`).
 - `eslint-plugin-local/`: the local lint rules, their data files (`tags.json`, `guard-tags.json`) and `fixtures/`.
 

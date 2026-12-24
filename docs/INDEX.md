@@ -112,7 +112,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/symbology](../packages/symbology/README.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [API report: @miltiadis/symbology](../packages/symbology/etc/symbology.api.md): Every name that @miltiadis/symbology exports, with its declaration (STD-CMT-18).
 - [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
-- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
+- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the service that answers, the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
 - [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
 - [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.

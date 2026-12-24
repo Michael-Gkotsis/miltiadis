@@ -1,0 +1,755 @@
+/**
+ * The terrain service: one object that the application, the simulation and the tools ask for every answer
+ * about terrain (M2 plan 2.5, 7.1).
+ *
+ * @remarks
+ * Owns: `createTerrainService`: which level answers, which tiles are pinned, the parameters of the jobs,
+ * the order of preview and bands, and reading the results.
+ * Does not own: running chunks (`../jobs/terrain-jobs.ts`); the threads (`TerrainPool`, a port); drawing.
+ * Runs in: the main thread of the renderer, Node. No DOM, no Node imports.
+ *
+ * THREAD: one thread owns the service. It never blocks: it posts jobs and sleeps on their state word.
+ *
+ * ASSUMPTION(TER-LEVEL-V1): an answer comes from the finest level that the whole pack has. A line that would
+ * need more tiles than a quarter of the pool, or a profile of more stations than a chart holds, is answered
+ * from a coarser one, and the answer says which.
+ *
+ * Pattern: Facade.
+ */
+import {
+  cellsAtLevel,
+  ceil,
+  err,
+  floor,
+  GRID_TILE_CELLS,
+  InvariantError,
+  max,
+  min,
+  ok,
+  type GridBearing,
+  type Result,
+} from '@miltiadis/domain';
+import { bam16, cosQ15, isqrt53, sinQ15 } from '@miltiadis/domain/det-math';
+import {
+  CLASSIFY_PARAMS,
+  CLASSIFY_RESULT,
+  LOS_OUT,
+  LOS_PAIR,
+  LOS_PARAMS,
+  SAMPLE_OUT,
+  SAMPLE_PARAMS,
+  SIZES,
+  VIEWSHED_PARAMS,
+} from '@miltiadis/domain/layout';
+import { cellBytesOf, DERIVED_KIND, PageMap, sharedTables } from '../cache/page-table.ts';
+import type { TileAddress } from '../cache/page-table.ts';
+import type { OpenGrid } from '../cache/tile-cache.ts';
+import { poolUse } from '../cache/tile-pool.ts';
+import { LAYER_KINDS, PLANE } from '../gridstore/format.ts';
+import { JobBoard, NO_STREAM, type JobSpec } from '../jobs/job-board.ts';
+import { Scheduler, type JobHandle } from '../jobs/scheduler.ts';
+import {
+  errorOfStatus,
+  JOB_AT,
+  LIST_ENTRY_BYTES,
+  TERRAIN_JOB,
+  TILES_PER_CHUNK,
+} from '../jobs/terrain-jobs.ts';
+import { previewBands, viewBands, type ViewBand } from '../jobs/view-bands.ts';
+import { CLEARANCE_CLASS, classOfSight } from '../kernels/ts/classify.ts';
+import { isRay, LOS_FLAG, stepsOf, type LosPair } from '../kernels/ts/los.ts';
+import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
+import { SAMPLE_FLAG } from '../kernels/ts/sample.ts';
+import { MAX_POINTS, MAX_STATIONS } from '../kernels/ts/surface-calls.ts';
+import { VIEW_CALL } from '../kernels/ts/viewshed-calls.ts';
+import type { WasmMemory } from '../kernels/wasm-types.ts';
+import { layerKey } from '../layer-cache/key.ts';
+import { HEAP_OWNER, LayerCache } from '../layer-cache/memory-tier.ts';
+import { createMemoryLedger, type LedgerEntry } from '../memory/ledger.ts';
+import { i32At, u32At, u8At, writeRecord } from '../memory/views.ts';
+import { createWorkHeap, type HeapLease } from '../memory/work-heap.ts';
+import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
+import type { TerrainPool } from '../ports/terrain-pool.ts';
+import { marginsOf, openGrid, type PackDescriptor } from './pack.ts';
+import type {
+  BlockMode,
+  ClassCounts,
+  GridPoint,
+  HeightSamples,
+  LosRequest,
+  LosResult,
+  ProfileRequest,
+  ProfileResult,
+  RequestOptions,
+  SightAnswer,
+  SightClass,
+  SlopeTileRef,
+  ViewshedLayer,
+  ViewshedRequest,
+  ViewshedRun,
+} from './requests.ts';
+import { packTile, tilesDigest, tilesOf, tilesOfBox, tilesOfLine } from './tile-list.ts';
+import type { LayerPlane } from './tile-list.ts';
+
+/** Answers about the terrain of one open pack. */
+export interface TerrainService {
+  readonly memory: WasmMemory;
+  /** Opens a pack in place of the one before; whatever runs is cancelled first. */
+  openPack(pack: PackDescriptor): Promise<Result<void, TerrainError>>;
+  /** The numbering of the open pack's tiles, or undefined before the first. */
+  readonly map: PageMap | undefined;
+  lineOfSight(
+    request: LosRequest,
+    options?: RequestOptions,
+  ): Promise<Result<LosResult, TerrainError>>;
+  profile(
+    request: ProfileRequest,
+    options?: RequestOptions,
+  ): Promise<Result<ProfileResult, TerrainError>>;
+  /** Heights at up to 1,000 places. */
+  heightsAt(
+    points: readonly GridPoint[],
+    options?: RequestOptions,
+  ): Promise<Result<HeightSamples, TerrainError>>;
+  /** Hands each part to `onLayer` as it is finished: the preview first, then the bands from near to far. */
+  viewshed(
+    request: ViewshedRequest,
+    onLayer: (layer: ViewshedLayer) => void,
+    options?: RequestOptions,
+  ): ViewshedRun;
+  /** Copies of the slope tiles, 512 by 512 bytes each: the band of a cell, or 255 where it is not known. */
+  slopeTiles(
+    tiles: readonly SlopeTileRef[],
+    options?: RequestOptions,
+  ): Promise<Result<Uint8Array[], TerrainError>>;
+  /** Cancels what runs in a stream. */
+  cancelStream(stream: number): void;
+  /** How many workers take work from now on. */
+  setConcurrency(workers: number): void;
+  /** Who holds how much memory. */
+  ledger(): readonly LedgerEntry[];
+  /** Cancels everything and ends the workers. */
+  dispose(): Promise<void>;
+}
+
+/** What the service is made of. */
+export interface TerrainDeps {
+  readonly memory: WasmMemory;
+  readonly pool: TerrainPool;
+  /** Reads the heads of the files for this thread; the workers have byte sources of their own. */
+  readonly bytes: ByteSource;
+}
+
+interface Pack {
+  readonly grid: OpenGrid;
+  readonly map: PageMap;
+  readonly margins: readonly number[];
+}
+
+const [ELEVATION, SURFACE, CANOPY] = [0, 1, 2];
+const TILE_BYTES = GRID_TILE_CELLS * GRID_TILE_CELLS;
+const MAX_RADIUS_MM = 30_000_000;
+const MAX_EYE_MM = 1_000_000;
+/** Rows of a window that one chunk copies. */
+const WINDOW_ROWS = 64;
+const MAX_LAST_CHUNKS = 128;
+const TEXELS_PER_CHUNK = 1 << 18;
+/** Points that fit behind the other parameters of a job. */
+const POINTS_PER_JOB = 990;
+const CANCELLED: Result<never, TerrainError> = err({ code: 'terrain.cancelled' });
+
+const CLASS_NAMES: Readonly<Record<number, SightClass>> = {
+  [CLEARANCE_CLASS.seen]: 'visible',
+  [CLEARANCE_CLASS.marginalSeen]: 'marginal-visible',
+  [CLEARANCE_CLASS.marginalHidden]: 'marginal-hidden',
+  [CLEARANCE_CLASS.hidden]: 'hidden',
+};
+
+/** The distance between two places, rounded down. */
+const distanceMm = (dx: number, dy: number): number => isqrt53(dx * dx + dy * dy);
+
+/** The service on `memory`, whose workers `pool` runs. */
+export function createTerrainService({ memory, pool, bytes }: TerrainDeps): TerrainService {
+  const scheduler = new Scheduler(new JobBoard(memory));
+  const heap = createWorkHeap(memory);
+  const layers = new LayerCache(heap);
+  const tables = sharedTables(memory);
+  const poolBytes = tables.poolBlocks * SIZES.poolBlockBytes;
+  const ledger = createMemoryLedger();
+  ledger.register('terrain.tiles', () => ({
+    usedBytes: poolUse(tables).usedBytes,
+    limitBytes: poolBytes,
+  }));
+  ledger.register('terrain.heap', () => {
+    const { usedBytes, totalBytes } = heap.usage();
+    return { usedBytes, limitBytes: totalBytes };
+  });
+  ledger.register('terrain.layers', () => ({
+    usedBytes: layers.usage().bytes,
+    limitBytes: heap.usage().totalBytes,
+  }));
+  /** The newest viewshed of each stream: an older one posts nothing more. */
+  const newest = new Map<number, object>();
+  let open: Pack | undefined;
+  scheduler.setConcurrency(pool.workers);
+
+  const hasLayer = ({ grid }: Pack, kind: number): boolean =>
+    grid.files.some(({ header }) => header.layer === LAYER_KINDS[kind]?.key);
+  const isInside = ({ map: { frame } }: Pack, { xMm, yMm }: GridPoint): boolean =>
+    xMm >= 0 && yMm >= 0 && xMm <= frame.cols * frame.cellMm && yMm <= frame.rows * frame.cellMm;
+  /** A level: its cells, and the cell of a place. */
+  const levelOf = ({ map: { frame } }: Pack, level: number) => {
+    const cols = cellsAtLevel(frame.cols, level);
+    const rows = cellsAtLevel(frame.rows, level);
+    const cellMm = frame.cellMm * (1 << level);
+    const cellAt = ({ xMm, yMm }: GridPoint): [col: number, row: number] => [
+      min(cols - 1, floor(xMm / cellMm)),
+      min(rows - 1, floor(yMm / cellMm)),
+    ];
+    return { cols, rows, cellMm, cellAt };
+  };
+  /** The planes that a mode reads, and the pages of the record for them. */
+  const planesOf = (pack: Pack, mode: BlockMode, level: number, plane: number) => {
+    const page = (kind: number, of: number): number => pack.map.tile(kind, of, level, 0, 0).page;
+    const hasSurface = mode !== 'bare' && hasLayer(pack, SURFACE);
+    const hasCanopy = hasSurface && mode === 'structures' && hasLayer(pack, CANOPY);
+    const planes: LayerPlane[] = [[ELEVATION, plane]];
+    if (plane !== PLANE.value) planes.push([ELEVATION, PLANE.value]);
+    if (hasSurface) planes.push([SURFACE, plane]);
+    if (hasCanopy) planes.push([CANOPY, plane]);
+    return {
+      planes,
+      pages: {
+        groundPage: page(ELEVATION, plane),
+        surfacePage: hasSurface ? page(SURFACE, plane) : NO_PAGE,
+        canopyPage: hasCanopy ? page(CANOPY, plane) : NO_PAGE,
+      },
+      meanPage: page(ELEVATION, PLANE.value),
+    };
+  };
+  const tileBytes = (tiles: readonly TileAddress[]): number =>
+    tiles.reduce((sum, { kind }) => sum + TILE_BYTES * cellBytesOf(kind), 0);
+
+  /** Writes a list of tiles with no pin yet. */
+  const writeList = (offset: number, tiles: readonly TileAddress[]): void => {
+    const words = u32At(memory, offset, (tiles.length * LIST_ENTRY_BYTES) / 4);
+    tiles.forEach((tile, i) => {
+      words[2 * i] = packTile(tile);
+      words[2 * i + 1] = 0;
+    });
+  };
+  const listBytes = (tiles: readonly TileAddress[]): number =>
+    // The kernels want words; 64 keeps what follows on a cache line of its own.
+    ceil((tiles.length * LIST_ENTRY_BYTES) / 64) * 64;
+  const setWords = (offset: number, fields: Partial<Record<keyof typeof JOB_AT, number>>): void => {
+    for (const [name, value] of Object.entries(fields)) {
+      u32At(memory, offset + JOB_AT[name as keyof typeof JOB_AT], 1)[0] = value;
+    }
+  };
+  const pinChunks = (tiles: readonly TileAddress[]): number => ceil(tiles.length / TILES_PER_CHUNK);
+
+  const submit = (
+    options: RequestOptions,
+    spec: Pick<JobSpec, 'kind' | 'chunks' | 'writeParams' | 'flags'>,
+  ): JobHandle =>
+    scheduler.submit({
+      class: options.class ?? 'interactive',
+      stream: options.stream ?? NO_STREAM,
+      ...spec,
+    });
+  const ended = async (job: JobHandle): Promise<Result<void, TerrainError>> => {
+    const { state, status } = await job.outcome;
+    if (state === 'done') return ok(undefined);
+    return state === 'cancelled' ? CANCELLED : err(errorOfStatus(status));
+  };
+
+  /** Runs `use` with bytes of the heap that are given back at its end. */
+  const withLease = async <T>(
+    size: number,
+    use: (lease: HeapLease) => Promise<Result<T, TerrainError>>,
+  ): Promise<Result<T, TerrainError>> => {
+    const lease = layers.allocate(size, HEAP_OWNER.work);
+    if (lease === undefined) return err({ code: 'terrain.heap-full' });
+    try {
+      return await use(lease);
+    } finally {
+      layers.free(lease);
+    }
+  };
+
+  /** The finest level on which the line takes no more than its share of the pool. */
+  const lineLevel = (
+    pack: Pack,
+    { a, b }: ProfileRequest,
+    mode: BlockMode,
+    fits: (steps: number) => boolean,
+  ) => {
+    const last = pack.map.frame.levelCount - 1;
+    for (let level = pack.map.nativeLevel(ELEVATION); ; level += 1) {
+      const grid = levelOf(pack, level);
+      const [from, to] = [grid.cellAt(a), grid.cellAt(b)];
+      const layer = planesOf(pack, mode, level, PLANE.value);
+      const places = tilesOfLine(from, to, [grid.cols, grid.rows]);
+      const tiles = tilesOf(pack.map, level, layer.planes, places);
+      const steps = max(to[0] - from[0], from[0] - to[0], to[1] - from[1], from[1] - to[1]);
+      if (level >= last || (fits(steps) && 4 * tileBytes(tiles) <= poolBytes)) {
+        return { level, ...grid, from, to, tiles, pages: layer.pages };
+      }
+    }
+  };
+
+  const lineOfSight: TerrainService['lineOfSight'] = async (request, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    if (!isInside(pack, request.a) || !isInside(pack, request.b)) {
+      return err({ code: 'terrain.outside' });
+    }
+    const line = lineLevel(pack, request, request.blockMode, (steps) => steps <= 0xffff);
+    const { level, cellMm, from, to, tiles } = line;
+    const pair: LosPair = {
+      ...{ ax: from[0], ay: from[1], bx: to[0], by: to[1] },
+      eyeAMm: request.observerHeightMm,
+      tgtBMm: request.targetHeightMm,
+      eyeBMm: request.isBothWays === true ? request.observerHeightMm : -1,
+      tgtAMm: request.targetHeightMm,
+    };
+    if (!isRay(pair, { cellMm, isCurved: true, stopsEarly: false, margins: [] })) {
+      return err({ code: 'terrain.request' });
+    }
+    const samples = stepsOf(pair) + 1;
+    const hasProfile = request.hasProfile === true;
+    const outBytes = 2 * LOS_OUT.BYTES;
+    const list = listBytes(tiles);
+    return withLease(list + outBytes + (hasProfile ? 8 * samples : 0), async ({ offset }) => {
+      const out = offset + list;
+      writeList(offset, tiles);
+      const job = submit(options, {
+        kind: TERRAIN_JOB.sight,
+        flags: hasProfile ? 1 : 0,
+        chunks: [pinChunks(tiles), 1],
+        writeParams(at) {
+          const [margins, pairs] = [at + JOB_AT.margins, at + JOB_AT.input];
+          u32At(memory, margins, 16).set(pack.margins);
+          writeRecord(memory, pairs, LOS_PAIR, { ...pair });
+          writeRecord(memory, at, LOS_PARAMS, {
+            ...{ pairs, count: 1, out, outBytes, margins, cellMm },
+            ...{ cols: line.cols, rows: line.rows, ...line.pages },
+            flags: request.isCurved ? 1 : 0,
+          });
+          setWords(at, { list: offset, tiles: tiles.length, count: samples });
+        },
+      });
+      const result = await ended(job);
+      if (!result.ok) return result;
+      const [dx, dy] = [(pair.bx - pair.ax) * cellMm, (pair.by - pair.ay) * cellMm];
+      const lengthMm = distanceMm(dx, dy);
+      const answer = (at: number): SightAnswer => {
+        const [min_ = 0, required = 0, steps = 0, facts = 0] = i32At(memory, at, 4);
+        const [crit, block] = [steps & 0xffff, steps >>> 16];
+        const [flags, rank] = [facts & 0xff, (facts >>> 8) & 0xff];
+        const along = (step: number): number => floor((lengthMm * step) / (samples - 1));
+        return {
+          class: CLASS_NAMES[classOfSight(flags)] ?? 'unknown',
+          minClearMm: min_,
+          requiredMm: required,
+          critDistMm: along(crit),
+          firstBlockDistMm: block === 0 ? null : along(block),
+          marginMm: (flags & LOS_FLAG.errorNotStated) !== 0 ? null : (pack.margins[rank] ?? 0),
+        };
+      };
+      const centre = ([col, row]: readonly [number, number]): GridPoint => ({
+        xMm: col * cellMm + floor(cellMm / 2),
+        yMm: row * cellMm + floor(cellMm / 2),
+      });
+      const words = hasProfile ? i32At(memory, out + outBytes, 2 * samples) : undefined;
+      return ok({
+        ...{ level, cellMm, lengthMm, from: centre(from), to: centre(to) },
+        fromA: answer(out),
+        fromB: request.isBothWays === true ? answer(out + LOS_OUT.BYTES) : null,
+        profile:
+          words === undefined
+            ? null
+            : {
+                blockMm: words.filter((_, i) => i % 2 === 0).slice(),
+                lineMm: words.filter((_, i) => i % 2 === 1).slice(),
+              },
+      });
+    });
+  };
+
+  /** Runs one of the two kernels that read heights at places, and gives what it wrote. */
+  const sampled = (
+    kind: number,
+    pack: Pack,
+    points: readonly GridPoint[],
+    count: number,
+    grid: Omit<ReturnType<typeof lineLevel>, 'from' | 'to' | 'cellAt'>,
+    options: RequestOptions,
+  ): Promise<Result<HeightSamples, TerrainError>> => {
+    const { tiles, level, cellMm, cols, rows, pages } = grid;
+    const list = listBytes(tiles);
+    return withLease(list + count * SAMPLE_OUT.BYTES, async ({ offset }) => {
+      const out = offset + list;
+      writeList(offset, tiles);
+      const job = submit(options, {
+        kind,
+        chunks: [pinChunks(tiles), 1],
+        writeParams(at) {
+          i32At(memory, at + JOB_AT.input, 2 * points.length).set(
+            points.flatMap(({ xMm, yMm }) => [xMm, yMm]),
+          );
+          writeRecord(memory, at, SAMPLE_PARAMS, {
+            ...{ points: at + JOB_AT.input, count, out, cols, rows, cellMm, ...pages },
+          });
+          setWords(at, { list: offset, tiles: tiles.length });
+        },
+      });
+      const result = await ended(job);
+      if (!result.ok) return result;
+      const stride = SAMPLE_OUT.BYTES / 4;
+      const words = i32At(memory, out, count * stride);
+      const read = (field: number, unknown: number): (number | null)[] =>
+        Array.from({ length: count }, (_, i) => {
+          const isUnknown = ((words[i * stride + SAMPLE_OUT.flags / 4] ?? 0) & unknown) !== 0;
+          return isUnknown ? null : (words[i * stride + field / 4] ?? 0);
+        });
+      return ok({
+        ...{ level, cellMm },
+        groundMm: read(SAMPLE_OUT.groundMm, SAMPLE_FLAG.noGround),
+        objectMm: read(SAMPLE_OUT.objectMm, SAMPLE_FLAG.noObject),
+      });
+    });
+  };
+
+  const profile: TerrainService['profile'] = async ({ a, b }, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    if (!isInside(pack, a) || !isInside(pack, b)) return err({ code: 'terrain.outside' });
+    const lengthMm = distanceMm(b.xMm - a.xMm, b.yMm - a.yMm);
+    const line = lineLevel(pack, { a, b }, 'structures', (steps) => steps < MAX_STATIONS);
+    const count = min(max(ceil(lengthMm / line.cellMm), 2), MAX_STATIONS);
+    const found = await sampled(TERRAIN_JOB.profile, pack, [a, b], count, line, options);
+    return found.ok ? ok({ ...found.value, lengthMm }) : found;
+  };
+
+  const heightsAt: TerrainService['heightsAt'] = async (points, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    if (points.length > min(POINTS_PER_JOB, MAX_POINTS)) return err({ code: 'terrain.request' });
+    if (points.some((point) => !isInside(pack, point))) return err({ code: 'terrain.outside' });
+    const level = pack.map.nativeLevel(ELEVATION);
+    const grid = levelOf(pack, level);
+    if (points.length === 0) {
+      return ok({ level, cellMm: grid.cellMm, groundMm: [], objectMm: [] });
+    }
+    const { planes, pages } = planesOf(pack, 'structures', level, PLANE.value);
+    const places = points.flatMap((point) => {
+      const cell = grid.cellAt(point);
+      return tilesOfLine(cell, cell, [grid.cols, grid.rows]);
+    });
+    const tiles = tilesOf(pack.map, level, planes, places);
+    const at = { level, ...grid, tiles, pages };
+    return sampled(TERRAIN_JOB.points, pack, points, points.length, at, options);
+  };
+
+  /** Counts the cells of each class in a finished layer. */
+  const countClasses = async (
+    pack: Pack,
+    texels: number,
+    cells: number,
+    targetMm: number,
+    options: RequestOptions,
+  ): Promise<Result<ClassCounts, TerrainError>> => {
+    const step = max(TEXELS_PER_CHUNK, ceil(cells / MAX_LAST_CHUNKS));
+    const chunks = ceil(cells / step);
+    const words = CLASSIFY_RESULT.BYTES / 4;
+    return withLease(chunks * CLASSIFY_RESULT.BYTES + cells, async ({ offset }) => {
+      const out = offset + chunks * CLASSIFY_RESULT.BYTES;
+      const job = submit(options, {
+        kind: TERRAIN_JOB.classes,
+        chunks: [chunks],
+        writeParams(at) {
+          const margins = at + JOB_AT.margins;
+          u32At(memory, margins, 16).set(pack.margins);
+          writeRecord(memory, at, CLASSIFY_PARAMS, { texels, out, targetMm, margins });
+          setWords(at, { step, count: cells, out: offset });
+        },
+      });
+      const result = await ended(job);
+      if (!result.ok) return result;
+      const parts = u32At(memory, offset, chunks * words);
+      const sum = (field: number): number => {
+        let total = 0;
+        for (let i = field / 4; i < parts.length; i += words) total += parts[i] ?? 0;
+        return total;
+      };
+      return ok({
+        seen: sum(CLASSIFY_RESULT.seen),
+        marginal: sum(CLASSIFY_RESULT.marginal),
+        hidden: sum(CLASSIFY_RESULT.hidden),
+        unknown: sum(CLASSIFY_RESULT.unknown),
+      });
+    });
+  };
+
+  const limitsOf = (limits: ViewshedRequest['limits']) => {
+    if (limits === undefined) return {};
+    const vector = (bearing: GridBearing): [east: number, north: number] => {
+      const angle = bam16(bearing >>> 16);
+      return [sinQ15(angle), cosQ15(angle)];
+    };
+    const [[limLx, limLy], [limRx, limRy]] = [vector(limits.left), vector(limits.right)];
+    return { limLx, limLy, limRx, limRy };
+  };
+
+  /** What one band of a viewshed needs: its record without the places in memory, its tiles and its key. */
+  const planBand = (pack: Pack, request: ViewshedRequest, band: ViewBand) => {
+    const { level, radiusCells, innerRadiusCells, isHighest } = band;
+    const { cols, rows, cellMm, cellAt } = levelOf(pack, level);
+    const [obsCol, obsRow] = cellAt(request.observer);
+    const [winCol, winRow] = [max(0, obsCol - radiusCells), max(0, obsRow - radiusCells)];
+    const winCols = min(cols, obsCol + radiusCells + 1) - winCol;
+    const winRows = min(rows, obsRow + radiusCells + 1) - winRow;
+    const isExact = request.method === 'exact';
+    const layer = planesOf(pack, request.blockMode, level, isHighest ? PLANE.max : PLANE.value);
+    const box = { col: winCol, row: winRow, cols: winCols, rows: winRows };
+    const tiles = tilesOf(pack.map, level, layer.planes, tilesOfBox(box));
+    const flags =
+      (request.isCurved ? VIEW_CALL.curved : 0) +
+      (request.limits === undefined ? 0 : VIEW_CALL.limited) +
+      (isHighest ? VIEW_CALL.highest : 0);
+    const fields = {
+      ...{ ...layer.pages, meanPage: layer.meanPage, cols, rows, cellMm, flags, obsCol, obsRow },
+      ...{ eyeMm: request.observerHeightMm, radiusCells, innerRadiusCells },
+      ...{ limLx: 0, limLy: 0, limRx: 0, limRy: 0, ...limitsOf(request.limits) },
+      ...{ winCol, winRow, winCols, winRows },
+    };
+    // The exact answers hold the class of each cell, so the target and the margins count too.
+    const more = isExact ? [request.targetHeightMm, ...pack.margins] : [];
+    const key = layerKey(
+      isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
+      [level, ...Object.values(fields), ...more],
+      tilesDigest(pack.grid.files, pack.map, tiles),
+    );
+    return { fields, tiles, key, cells: winCols * winRows, isExact, isHighest };
+  };
+
+  /** Makes a layer, whose bytes the caller then holds under its key. */
+  const makeBand = async (
+    pack: Pack,
+    request: ViewshedRequest,
+    plan: ReturnType<typeof planBand>,
+    options: RequestOptions,
+    follow: (job: JobHandle) => void,
+  ): Promise<Result<HeapLease, TerrainError>> => {
+    const { fields, tiles, cells, isExact, isHighest } = plan;
+    const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
+    if (texels === undefined) return err({ code: 'terrain.heap-full' });
+    const list = listBytes(tiles);
+    const under = (isHighest ? 4 : 1) * cells;
+    const made = await withLease(
+      list + 4 * cells + under + tiles.length,
+      async ({ offset }): Promise<Result<void, TerrainError>> => {
+        const blk = offset + list;
+        const obj = blk + 4 * cells;
+        writeList(offset, tiles);
+        const { winRows, radiusCells } = fields;
+        const sectorsPerOctant = min(max(ceil(radiusCells / 128), 1), MAX_LAST_CHUNKS / 8);
+        const count = isExact ? winRows : 8 * sectorsPerOctant;
+        const step = isExact ? ceil(winRows / MAX_LAST_CHUNKS) : 1;
+        const job = submit(options, {
+          kind: isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
+          chunks: [pinChunks(tiles), ceil(winRows / WINDOW_ROWS), ceil(count / step)],
+          writeParams(at) {
+            const margins = at + JOB_AT.margins;
+            u32At(memory, margins, 16).set(pack.margins);
+            writeRecord(memory, at, VIEWSHED_PARAMS, {
+              ...{ ...fields, blk, obj, ranks: obj + under, out: texels.offset },
+              ...{ sectorsPerOctant, margins, targetMm: request.targetHeightMm },
+            });
+            setWords(at, { list: offset, tiles: tiles.length, step, count });
+            setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
+          },
+        });
+        follow(job);
+        return ended(job);
+      },
+    );
+    if (made.ok) return ok(texels);
+    layers.free(texels);
+    return made;
+  };
+
+  const viewshed: TerrainService['viewshed'] = (request, onLayer, options = {}) => {
+    const run = {};
+    const stream = options.stream ?? NO_STREAM;
+    if (stream !== NO_STREAM) {
+      newest.set(stream, run);
+      scheduler.cancelStream(stream);
+    }
+    let job: JobHandle | undefined;
+    let isCancelled = false;
+    const isOver = (): boolean =>
+      isCancelled || (stream !== NO_STREAM && newest.get(stream) !== run);
+    const follow = (next: JobHandle): void => {
+      job = next;
+    };
+
+    const band = async (
+      pack: Pack,
+      place: ViewBand,
+      number: number,
+      isPreview: boolean,
+    ): Promise<Result<void, TerrainError>> => {
+      if (isOver() || open !== pack) return CANCELLED;
+      const plan = planBand(pack, request, place);
+      const { key, cells, fields } = plan;
+      let lease = layers.hold(key);
+      const isCached = lease !== undefined;
+      if (lease === undefined) {
+        const made = await makeBand(pack, request, plan, options, follow);
+        if (!made.ok) return made;
+        lease = made.value;
+        // Another run may have made the same layer meanwhile; one copy is enough.
+        const other = layers.hold(key);
+        if (other === undefined) layers.add(key, lease);
+        else {
+          layers.free(lease);
+          lease = other;
+        }
+      }
+      const { offset } = lease;
+      const counts = isOver()
+        ? CANCELLED
+        : await countClasses(pack, offset, cells, request.targetHeightMm, options);
+      if (!counts.ok || isOver() || open !== pack) {
+        layers.release(key);
+        return counts.ok ? CANCELLED : counts;
+      }
+      let isHeld = true;
+      onLayer({
+        ...{ key, isPreview, band: number, level: place.level, cellMm: fields.cellMm, offset },
+        ...{ originCol: fields.winCol, originRow: fields.winRow },
+        ...{ cols: fields.winCols, rows: fields.winRows, counts: counts.value, isCached },
+        release() {
+          if (!isHeld) throw new InvariantError('layers.hold');
+          isHeld = false;
+          layers.release(key);
+        },
+      });
+      return ok(undefined);
+    };
+
+    const all = async (): Promise<Result<void, TerrainError>> => {
+      const pack = open;
+      if (pack === undefined) return err({ code: 'terrain.no-grid' });
+      if (!isInside(pack, request.observer)) return err({ code: 'terrain.outside' });
+      const { observerHeightMm, targetHeightMm, radiusMm } = request;
+      const isHeight = (mm: number): boolean => mm >= 0 && mm <= MAX_EYE_MM;
+      if (
+        !isHeight(observerHeightMm) ||
+        !isHeight(targetHeightMm) ||
+        radiusMm < 1 ||
+        radiusMm > MAX_RADIUS_MM
+      ) {
+        return err({ code: 'terrain.request' });
+      }
+      const level = pack.map.nativeLevel(ELEVATION);
+      const last = pack.map.frame.levelCount - 1;
+      const radius = ceil(radiusMm / levelOf(pack, level).cellMm);
+      const previews = request.method === 'exact' ? [] : previewBands(level, radius, last);
+      const bands = request.isPreviewOnly === true ? [] : viewBands(level, radius, last);
+      for (const [places, isPreview] of [
+        [previews, true],
+        [bands, false],
+      ] as const) {
+        for (const [number, place] of places.entries()) {
+          const result = await band(pack, place, number, isPreview);
+          if (!result.ok) return result;
+        }
+      }
+      return ok(undefined);
+    };
+
+    return {
+      done: all(),
+      progress() {
+        const now = job?.progress();
+        return now === undefined ? undefined : { done: now.done, count: now.count };
+      },
+      cancel() {
+        isCancelled = true;
+        job?.cancel();
+      },
+    };
+  };
+
+  const slopeTiles: TerrainService['slopeTiles'] = async (tiles, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    const { map } = pack;
+    const isTile = ({ level, col, row }: SlopeTileRef): boolean => {
+      if (level < 0 || level >= map.frame.levelCount) return false;
+      const { cols, rows } = levelOf(pack, level);
+      const isOn = (at: number, cells: number): boolean => at >= 0 && at * GRID_TILE_CELLS < cells;
+      return isOn(col, cols) && isOn(row, rows);
+    };
+    if (!tiles.every(isTile)) return err({ code: 'terrain.outside' });
+    if (tiles.length > MAX_LAST_CHUNKS) return err({ code: 'terrain.request' });
+    if (tiles.length === 0) return ok([]);
+    const asked = tiles.map(({ level, col, row }) =>
+      map.derivedTile(DERIVED_KIND.slope, level, col, row),
+    );
+    const list = listBytes(asked);
+    return withLease(list + asked.length * TILE_BYTES, async ({ offset }) => {
+      const out = offset + list;
+      writeList(offset, asked);
+      const job = submit(options, {
+        kind: TERRAIN_JOB.slope,
+        chunks: [asked.length],
+        writeParams(at) {
+          setWords(at, { list: offset, tiles: asked.length, out });
+        },
+      });
+      const result = await ended(job);
+      if (!result.ok) return result;
+      return ok(asked.map((_, i) => u8At(memory, out + i * TILE_BYTES, TILE_BYTES).slice()));
+    });
+  };
+
+  return {
+    memory,
+    get map() {
+      return open?.map;
+    },
+    async openPack(pack) {
+      open = undefined;
+      await scheduler.cancelAll();
+      layers.clear();
+      const grid = await openGrid(pack, bytes);
+      if (!grid.ok) return grid;
+      const opened = await pool.open(pack);
+      if (!opened.ok) return opened;
+      open = {
+        grid: grid.value,
+        map: new PageMap(pack.frame, grid.value.nativeLevels),
+        margins: marginsOf(pack.errorsMm),
+      };
+      return ok(undefined);
+    },
+    ...{ lineOfSight, profile, heightsAt, viewshed, slopeTiles },
+    cancelStream(stream) {
+      newest.delete(stream);
+      scheduler.cancelStream(stream);
+    },
+    setConcurrency(workers) {
+      scheduler.setConcurrency(min(workers, pool.workers));
+    },
+    ledger: () => ledger.report(),
+    async dispose() {
+      open = undefined;
+      await scheduler.close();
+      await pool.close();
+    },
+  };
+}

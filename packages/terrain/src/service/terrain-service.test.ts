@@ -1,0 +1,263 @@
+import {
+  createSha256,
+  gridFrameOf,
+  GRID_TILE_CELLS,
+  ok,
+  tilesAtLevel,
+  type GridFrame,
+} from '@miltiadis/domain';
+import { expect, test } from 'vitest';
+import { TILE_FLAG, tileKey } from '../gridstore/format.ts';
+import { createGridWriter } from '../gridstore/writer.ts';
+import { attachKernels } from '../kernels/fallback.ts';
+import { COUNTERS } from '@miltiadis/domain/layout';
+import { createTerrainMemory } from '../memory/create-memory.ts';
+import { u32At } from '../memory/views.ts';
+import type { ByteSource } from '../ports/byte-source.ts';
+import { analyticGround, type GroundCm } from '../testing/analytic.ts';
+import { builtKernels } from '../testing/index.ts';
+import { createInlinePool } from './inline-pool.ts';
+import type { PackDescriptor } from './pack.ts';
+import type { ViewshedLayer, ViewshedRequest } from './requests.ts';
+import { createTerrainService } from './terrain-service.ts';
+
+const COLS = GRID_TILE_CELLS;
+/** 1,000 m on a side with cells of 1 m: four tiles, then one. */
+const FRAME: GridFrame = gridFrameOf(
+  {
+    ...{ utmZone: 34, hemisphere: 'N', originEastingM: 740_000, originNorthingM: 4_260_000 },
+    ...{ widthM: 1000, heightM: 1000 },
+  } as Parameters<typeof gridFrameOf>[0],
+  1000,
+);
+
+/** A grid file of the ground, whose coarse level takes every second cell. */
+function groundFile(ground: GroundCm): Uint8Array {
+  const tiles = [0, 1].flatMap((level) => {
+    const side = tilesAtLevel(FRAME.cols, level);
+    return Array.from({ length: side * side }, (_, tile) => ({ level, tile, side }));
+  });
+  const spec = { layer: 'elevation', frame: FRAME, planes: ['value'] } as const;
+  const writer = createGridWriter({ ...spec, tileCount: tiles.length }, createSha256());
+  const payloads = tiles.map(({ level, tile, side }) => {
+    const cells = Uint16Array.from({ length: COLS * COLS }, (_, i) => {
+      const col = ((i % COLS) + COLS * (tile % side)) << level;
+      const row = ((i >> 9) + COLS * ((tile / side) | 0)) << level;
+      return col >= FRAME.cols || row >= FRAME.rows ? 0xffff : (ground(col, row) ?? 0xffff);
+    });
+    const flags = TILE_FLAG.hasNoData;
+    const facts = { key: tileKey(0, level, tile), base: 0, shift: 0, sourceIx: 0, flags };
+    return writer.add({ ...facts, cells }, null);
+  });
+  const { head, fileBytes } = writer.finish();
+  const bytes = new Uint8Array(fileBytes);
+  bytes.set(head);
+  let at = head.length;
+  for (const payload of payloads) {
+    bytes.set(payload, at);
+    at += payload.length;
+  }
+  return bytes;
+}
+
+const FILES: Readonly<Record<string, Uint8Array>> = {
+  ridge: groundFile(analyticGround.ridge),
+  hole: groundFile(analyticGround.hole),
+};
+const packOf = (file: string, errorMm: number | null = 100): PackDescriptor => ({
+  frame: FRAME,
+  files: [{ file, bytes: FILES[file]?.length ?? 0, nativeLevel: 0 }],
+  errorsMm: [errorMm],
+});
+
+/** A service with two loops on this thread and a pack open. */
+async function serviceOf(file = 'ridge', errorMm: number | null = 100, heapPages = 160) {
+  const memory = createTerrainMemory({ poolBlocks: 32, heapPages });
+  if (!memory.ok) throw new Error(memory.error.code);
+  const module = await builtKernels();
+  const kernels = [0, 1].map(() => {
+    const attached = attachKernels(memory.value, { module });
+    if (!attached.ok) throw new Error(attached.error.code);
+    return attached.value;
+  });
+  const bytes: ByteSource = {
+    read(name, offset, dst) {
+      dst.set(FILES[name]?.subarray(offset, offset + dst.length) ?? []);
+      return Promise.resolve(ok(undefined));
+    },
+  };
+  const pool = createInlinePool(kernels, bytes);
+  const service = createTerrainService({ memory: memory.value, pool, bytes });
+  expect(await service.openPack(packOf(file, errorMm))).toEqual(ok(undefined));
+  const calls = (): number =>
+    kernels.reduce((sum, { counters }) => sum + (counters[COUNTERS.kernelCalls] ?? 0), 0);
+  return { service, calls };
+}
+
+/** The centre of a cell. */
+const at = (col: number, row: number) => ({ xMm: 1000 * col + 500, yMm: 1000 * row + 500 });
+const VIEW: ViewshedRequest = {
+  ...{ observer: at(420, 500), observerHeightMm: 2000, targetHeightMm: 1500, radiusMm: 200_000 },
+  ...{ blockMode: 'surface', isCurved: false },
+};
+
+test(
+  'a line over the ridge is hidden by its crest, both ways, and the heights along it are those of the ground',
+  { tags: ['hot:los', 'slow'] },
+  async () => {
+    const { service } = await serviceOf();
+    const heights = { observerHeightMm: 2000, targetHeightMm: 1500 };
+    const found = await service.lineOfSight({
+      ...{ a: at(420, 300), b: at(620, 300), ...heights, blockMode: 'surface', isCurved: false },
+      ...{ isBothWays: true, hasProfile: true },
+    });
+    if (!found.ok) throw new Error(found.error.code);
+    const { fromA, fromB, profile, ...line } = found.value;
+    expect(line).toMatchObject({ level: 0, cellMm: 1000, lengthMm: 200_000, from: at(420, 300) });
+    // The crest, 20 m high, 80 m from A: the line stands 1.8 m above the ground there.
+    expect(fromA).toMatchObject({ class: 'hidden', critDistMm: 80_000, marginMm: 200 });
+    expect(fromA.minClearMm).toBe(1800 - 20_000);
+    // 18 m up over 80 m, 200 m away: 2 + 45 m.
+    expect(fromA.requiredMm).toBe(47_000);
+    expect(fromB).toMatchObject({ class: 'hidden', critDistMm: 120_000 });
+    expect(profile?.blockMm).toHaveLength(201);
+    expect([profile?.blockMm[80], profile?.lineMm[0]]).toEqual([120_000, 102_000]);
+
+    const along = await service.profile({ a: at(420, 300), b: at(620, 300) });
+    expect(along.ok && along.value.lengthMm).toBe(200_000);
+    const top = along.ok ? along.value.groundMm.reduce((a, b) => ((a ?? 0) > (b ?? 0) ? a : b)) : 0;
+    expect(top).toBeGreaterThan(119_500);
+    const points = await service.heightsAt([at(500, 9), at(475, 700)]);
+    expect(points).toMatchObject({ value: { groundMm: [120_000, 110_000], objectMm: [0, 0] } });
+
+    // On even ground the gap is a metre and a half, which is certain unless the data is worse than that.
+    const near = { a: at(100, 100), b: at(140, 130), ...heights, isCurved: false } as const;
+    const sure = await service.lineOfSight({ ...near, blockMode: 'bare' });
+    expect(sure).toMatchObject({ value: { fromA: { class: 'visible' }, lengthMm: 50_000 } });
+    await service.openPack(packOf('ridge', 900));
+    const vague = await service.lineOfSight({ ...near, blockMode: 'bare' });
+    expect(vague).toMatchObject({
+      value: { fromA: { class: 'marginal-visible', marginMm: 1800 } },
+    });
+    await service.openPack(packOf('ridge', null));
+    const unstated = await service.lineOfSight({ ...near, blockMode: 'bare' });
+    expect(unstated).toMatchObject({ value: { fromA: { class: 'visible', marginMm: null } } });
+    await service.dispose();
+  },
+);
+
+test(
+  'a viewshed comes as a preview, then exactly; the same request again runs no ray, and its bytes stay while they are held',
+  { tags: ['hot:view', 'slow'] },
+  async () => {
+    const { service, calls } = await serviceOf();
+    const layers: ViewshedLayer[] = [];
+    const ask = async (request: ViewshedRequest): Promise<ViewshedLayer[]> => {
+      const got: ViewshedLayer[] = [];
+      const run = service.viewshed(request, (layer) => got.push(layer), { stream: 2 });
+      expect(await run.done).toEqual(ok(undefined));
+      layers.push(...got);
+      return got;
+    };
+    const [preview, full] = await ask(VIEW);
+    expect([preview?.isPreview, preview?.level, full?.isPreview, full?.level]).toEqual([
+      true,
+      1,
+      false,
+      0,
+    ]);
+    const { cols = 0, rows = 0, counts, offset = 0 } = full ?? {};
+    expect([cols, rows, full?.originCol, full?.originRow]).toEqual([401, 401, 220, 300]);
+    const texels = u32At(service.memory, offset, cols * rows);
+    /** What a target must have above the ground to be seen, in centimetres. */
+    const required = (col: number, row: number): number =>
+      ((texels[(row - 300) * 401 + col - 220] ?? 0) << 16) >> 16;
+    // Behind the crest as in the test above, 80 m of the way and 120 m past it.
+    expect([required(499, 500) <= 0, required(619, 500)]).toEqual([true, 4678]);
+    expect(counts?.seen).toBeGreaterThan(60_000);
+    expect(counts?.hidden).toBeGreaterThan(20_000);
+    expect(counts?.unknown).toBe(0);
+
+    const before = calls();
+    const again = await ask({ ...VIEW, targetHeightMm: 60_000 });
+    expect(again.map(({ isCached }) => isCached)).toEqual([true, true]);
+    expect(again[1]?.counts.hidden).toBe(0);
+    // The counts alone are taken again.
+    expect(calls() - before).toBe(2);
+
+    // A sight line to every cell agrees on nearly all of them.
+    const [exact] = await ask({ ...VIEW, radiusMm: 100_000, method: 'exact' });
+    const [, byRays] = await ask({ ...VIEW, radiusMm: 100_000 });
+    const seen = [exact, byRays].map((layer) => layer?.counts.seen ?? 0);
+    expect((seen[0] ?? 0) - (seen[1] ?? 0)).toBeLessThan(200);
+    expect((seen[1] ?? 0) - (seen[0] ?? 0)).toBeLessThan(200);
+
+    for (const layer of layers) layer.release();
+    expect(() => {
+      layers[0]?.release();
+    }).toThrow('layers.hold');
+    await service.openPack(packOf('hole'));
+    expect(service.ledger().find(({ id }) => id === 'terrain.layers')?.usedBytes).toBe(0);
+    const [, holed] = await ask({ ...VIEW, observer: at(150, 205), radiusMm: 100_000 });
+    expect(holed?.counts.unknown).toBeGreaterThan(100);
+    await service.dispose();
+  },
+);
+
+test(
+  'a newer viewshed replaces the one that runs, and every request that cannot be answered says why',
+  { tags: ['hot:view', 'slow'] },
+  async () => {
+    const { service } = await serviceOf('ridge', 100, 40);
+    const shown: string[] = [];
+    const show = (name: string) => (layer: ViewshedLayer) => {
+      shown.push(`${name}${layer.isPreview ? ' preview' : ''}`);
+      layer.release();
+    };
+    const small = { ...VIEW, radiusMm: 60_000 };
+    const old = service.viewshed(small, show('old'), { stream: 2 });
+    const other = service.viewshed({ ...small, observer: at(300, 300) }, show('other'), {
+      stream: 2,
+    });
+    const last = service.viewshed({ ...small, observer: at(320, 300) }, show('last'), {
+      stream: 2,
+    });
+    expect([await old.done, await other.done]).toEqual(
+      [1, 2].map(() => ({ ok: false, error: { code: 'terrain.cancelled' } })),
+    );
+    expect(await last.done).toEqual(ok(undefined));
+    expect(shown).toEqual(['last preview', 'last']);
+
+    const code = async (request: Partial<ViewshedRequest>): Promise<string> => {
+      const result = await service.viewshed({ ...small, ...request }, show('x')).done;
+      return result.ok ? 'ok' : result.error.code;
+    };
+    expect(await code({ observer: at(1000, 5) })).toBe('terrain.outside');
+    expect(await code({ radiusMm: 40_000_000 })).toBe('terrain.request');
+    // 2.5 MB of heap hold no window of 801 cells a side.
+    expect(await code({ radiusMm: 400_000 })).toBe('terrain.heap-full');
+    expect(await code({})).toBe('ok');
+
+    const slopes = await service.slopeTiles([
+      { level: 0, col: 0, row: 0 },
+      { level: 0, col: 1, row: 1 },
+    ]);
+    // The flanks rise 2 in 5, which is above 36.4 % and below 44.5 %.
+    expect(slopes.ok && slopes.value.map((tile) => [tile[470], tile[100]])).toEqual([
+      [8, 0],
+      [0, 0],
+    ]);
+    expect(await service.slopeTiles([{ level: 0, col: 2, row: 0 }])).toMatchObject({
+      error: { code: 'terrain.outside' },
+    });
+    const point = { a: at(5, 5), b: at(5, 5), observerHeightMm: 0, targetHeightMm: 0 };
+    expect(
+      await service.lineOfSight({ ...point, blockMode: 'bare', isCurved: false }),
+    ).toMatchObject({ error: { code: 'terrain.request' } });
+    // A file of another frame is not of this pack.
+    const wrong = { ...packOf('ridge'), frame: { ...FRAME, originEastingMm: 0 } };
+    expect(await service.openPack(wrong)).toMatchObject({ error: { code: 'terrain.grid' } });
+    expect(await code({})).toBe('terrain.no-grid');
+    await service.dispose();
+  },
+);

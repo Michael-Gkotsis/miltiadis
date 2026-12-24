@@ -8,6 +8,7 @@ Every name that `@miltiadis/terrain` exports, with its declaration (STD-CMT-18).
 
 ```ts
 export declare const ABOVE_GROUND_MAX = 254;
+export type BlockMode = 'bare' | 'surface' | 'structures';
 export interface ByteSource {
     read(file: string, offset: number, dst: Uint8Array): Promise<Result<void, TerrainError>>;
 }
@@ -24,6 +25,12 @@ export interface Chunk {
     readonly isLastPhase: boolean;
     readonly isBackground: boolean;
 }
+export interface ClassCounts {
+    readonly seen: number;
+    readonly marginal: number;
+    readonly hidden: number;
+    readonly unknown: number;
+}
 export declare const DERIVED_KIND: {
     readonly slope: number;
 };
@@ -35,6 +42,11 @@ export declare class GridContentHash {
     constructor(hasher: Hasher, header: Uint8Array);
     add(tile: HashedTile, content: Uint8Array | number): void;
     digest(): string;
+}
+export interface GridFileRef {
+    readonly file: string;
+    readonly bytes: number;
+    readonly nativeLevel: number;
 }
 export interface GridFileSpec {
     readonly layer: GridLayer['key'];
@@ -67,6 +79,10 @@ export interface GridIndex {
     readonly maxQs: Uint16Array;
     readonly crcs: Uint32Array;
 }
+export interface GridPoint {
+    readonly xMm: number;
+    readonly yMm: number;
+}
 export interface GridTile {
     readonly key: number;
     readonly flags: number;
@@ -92,6 +108,12 @@ export interface HashedTile {
     readonly shift: number;
     readonly sourceIx: number;
     readonly base: number;
+}
+export interface HeightSamples {
+    readonly level: number;
+    readonly cellMm: number;
+    readonly groundMm: readonly (number | null)[];
+    readonly objectMm: readonly (number | null)[];
 }
 export declare const JOB_CLASS: {
     readonly interactive: 0;
@@ -169,6 +191,26 @@ export declare const LAYER_KINDS: readonly {
     readonly valueUnitUm: number;
     readonly noData: number;
 }[];
+export interface LosRequest {
+    readonly a: GridPoint;
+    readonly b: GridPoint;
+    readonly observerHeightMm: number;
+    readonly targetHeightMm: number;
+    readonly blockMode: BlockMode;
+    readonly isCurved: boolean;
+    readonly isBothWays?: boolean;
+    readonly hasProfile?: boolean;
+}
+export interface LosResult {
+    readonly level: number;
+    readonly cellMm: number;
+    readonly from: GridPoint;
+    readonly to: GridPoint;
+    readonly lengthMm: number;
+    readonly fromA: SightAnswer;
+    readonly fromB: SightAnswer | null;
+    readonly profile: SightProfile | null;
+}
 export declare const NO_ABOVE_GROUND = 255;
 export declare const NO_HEIGHT_CM = -2147483648;
 export declare const NO_STREAM = 0;
@@ -195,6 +237,11 @@ export declare const PLANE: {
     readonly value: 0;
     readonly max: 1;
 };
+export interface PackDescriptor {
+    readonly frame: GridFrame;
+    readonly files: readonly GridFileRef[];
+    readonly errorsMm: readonly (number | null)[];
+}
 export interface PackedCells {
     readonly predictor: number;
     readonly deflated: Uint8Array;
@@ -207,6 +254,17 @@ export declare class PageMap {
     derivedTile(kind: number, level: number, col: number, row: number): TileAddress;
     tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress;
 }
+export interface ProfileRequest {
+    readonly a: GridPoint;
+    readonly b: GridPoint;
+}
+export interface ProfileResult extends HeightSamples {
+    readonly lengthMm: number;
+}
+export interface RequestOptions {
+    readonly class?: keyof typeof JOB_CLASS;
+    readonly stream?: number;
+}
 export declare const STATUS_NO_HANDLER = 2147483646;
 export declare const STATUS_THREW = 2147483647;
 export declare class Scheduler {
@@ -215,6 +273,7 @@ export declare class Scheduler {
     submit(spec: JobSpec): JobHandle;
     cancelStream(stream: number): void;
     setConcurrency(workers: number): void;
+    cancelAll(): Promise<void>;
     close(): Promise<void>;
 }
 export interface SharedTables {
@@ -235,14 +294,60 @@ export interface SharedTables {
     readonly poolOffset: number;
     readonly poolBlocks: number;
 }
+export interface SightAnswer {
+    readonly class: SightClass;
+    readonly minClearMm: number;
+    readonly requiredMm: number;
+    readonly critDistMm: number;
+    readonly firstBlockDistMm: number | null;
+    readonly marginMm: number | null;
+}
+export type SightClass = 'visible' | 'marginal-visible' | 'marginal-hidden' | 'hidden' | 'unknown';
+export interface SightProfile {
+    readonly blockMm: Int32Array;
+    readonly lineMm: Int32Array;
+}
+export interface SlopeTileRef {
+    readonly level: number;
+    readonly col: number;
+    readonly row: number;
+}
 export declare const TILE_FLAG: {
     readonly constant: 1;
     readonly hasNoData: 2;
     readonly mixedSources: 4;
     readonly filledFromBase: 8;
 };
+export interface TerrainDeps {
+    readonly memory: WasmMemory;
+    readonly pool: TerrainPool;
+    readonly bytes: ByteSource;
+}
 export interface TerrainError {
-    readonly code: 'terrain.read' | 'terrain.corrupt' | 'terrain.tile-missing' | 'terrain.pool-full';
+    readonly code: 'terrain.read' | 'terrain.corrupt' | 'terrain.tile-missing' | 'terrain.pool-full' | 'terrain.grid' | 'terrain.no-grid' | 'terrain.heap-full' | 'terrain.outside' | 'terrain.request' | 'terrain.kernel' | 'terrain.cancelled';
+}
+export interface TerrainPool {
+    readonly workers: number;
+    open(pack: PackDescriptor): Promise<Result<void, TerrainError>>;
+    close(): Promise<void>;
+}
+export interface TerrainService {
+    readonly memory: WasmMemory;
+    openPack(pack: PackDescriptor): Promise<Result<void, TerrainError>>;
+    readonly map: PageMap | undefined;
+    lineOfSight(request: LosRequest, options?: RequestOptions): Promise<Result<LosResult, TerrainError>>;
+    profile(request: ProfileRequest, options?: RequestOptions): Promise<Result<ProfileResult, TerrainError>>;
+    heightsAt(points: readonly GridPoint[], options?: RequestOptions): Promise<Result<HeightSamples, TerrainError>>;
+    viewshed(request: ViewshedRequest, onLayer: (layer: ViewshedLayer) => void, options?: RequestOptions): ViewshedRun;
+    slopeTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
+    cancelStream(stream: number): void;
+    setConcurrency(workers: number): void;
+    ledger(): readonly LedgerEntry[];
+    dispose(): Promise<void>;
+}
+export interface TerrainWorker {
+    open(pack: PackDescriptor, isFirst: boolean): Promise<Result<void, TerrainError>>;
+    run(options?: Pick<WorkerOptions, 'onError' | 'pause'>): Promise<void>;
 }
 export interface TileAddress {
     readonly kind: number;
@@ -293,6 +398,43 @@ export interface ViewBand {
     readonly innerRadiusCells: number;
     readonly isHighest: boolean;
 }
+export interface ViewshedLayer {
+    readonly key: string;
+    readonly isPreview: boolean;
+    readonly band: number;
+    readonly level: number;
+    readonly cellMm: number;
+    readonly originCol: number;
+    readonly originRow: number;
+    readonly cols: number;
+    readonly rows: number;
+    readonly offset: number;
+    readonly counts: ClassCounts;
+    readonly isCached: boolean;
+    readonly release: () => void;
+}
+export interface ViewshedRequest {
+    readonly observer: GridPoint;
+    readonly observerHeightMm: number;
+    readonly radiusMm: number;
+    readonly blockMode: BlockMode;
+    readonly isCurved: boolean;
+    readonly targetHeightMm: number;
+    readonly limits?: {
+        readonly left: GridBearing;
+        readonly right: GridBearing;
+    };
+    readonly method?: 'rays' | 'exact';
+    readonly isPreviewOnly?: boolean;
+}
+export interface ViewshedRun {
+    readonly done: Promise<Result<void, TerrainError>>;
+    progress(): {
+        readonly done: number;
+        readonly count: number;
+    } | undefined;
+    cancel(): void;
+}
 export interface WorkerOptions {
     readonly worker: number;
     readonly handlers: ReadonlyMap<number, JobHandler>;
@@ -302,10 +444,15 @@ export interface WorkerOptions {
 export declare const aboveGroundOf: (metres: number) => number;
 export declare function cellFacts(cells: TileCells, noData: number): CellFacts;
 export declare function createGridWriter(spec: GridFileSpec, hasher: Hasher): GridWriter;
+export declare function createInlinePool(kernels: readonly WorkerKernels[], bytes: ByteSource): TerrainPool;
+export declare function createTerrainService({ memory, pool, bytes }: TerrainDeps): TerrainService;
+export declare function createTerrainWorker(kernels: WorkerKernels, bytes: ByteSource, worker: number): TerrainWorker;
 export declare const halfOffset: (tables: SharedTables, half: number) => number;
 export declare const heightCmOf: (metres: number) => number;
 export declare function heightTile(heights: Int32Array): ChildTile;
+export declare function marginsOf(errorsMm: PackDescriptor['errorsMm']): number[];
 export declare function openTileCache(kernels: WorkerKernels, grid: OpenGrid, bytes: ByteSource): TileCache;
+export declare function packDescriptorOf({ analysisGrid, sources, }: Pick<PackManifest, 'analysisGrid' | 'sources'>): PackDescriptor | undefined;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
 export declare const payloadOf: (word: number) => number;

@@ -274,8 +274,16 @@
         "M02-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check in its three groups: static ok, unit ok, gates ok",
+        "terrain-service.test.ts: sight line, profile, points, viewshed, slopes, cache, cancelling and every refusal on terrain known by formula, with figures worked out by hand",
+        "pnpm tools terrain:viewshed on fixture-tiny: the same digest de0d8046 with 1 and 4 threads and with both kernel sets",
+        "A viewshed of 1.6 km there, with its preview and counts: 174 ms on one thread, 45 ms on four (build machine); a sight line 0.2 ms"
+      ],
+      "notes": [
+        "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
+      ]
     },
     {
       "id": "M02-T16",

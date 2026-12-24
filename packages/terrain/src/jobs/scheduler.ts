@@ -124,13 +124,18 @@ export class Scheduler {
     this.#board.setWorkers(workers);
   }
 
-  /** Cancels what this scheduler handed in, waits for its end and stops the workers. */
-  async close(): Promise<void> {
-    this.#isClosed = true;
+  /** Cancels what this scheduler handed in and waits for its end. */
+  async cancelAll(): Promise<void> {
     this.#dropWaiting(() => true);
     for (const ref of this.#running.keys()) this.#board.close(ref);
     this.#board.wakeAll();
     await Promise.all(this.#running.values());
+  }
+
+  /** Cancels what this scheduler handed in, waits for its end and stops the workers. */
+  async close(): Promise<void> {
+    this.#isClosed = true;
+    await this.cancelAll();
     this.#board.stop();
   }
 
