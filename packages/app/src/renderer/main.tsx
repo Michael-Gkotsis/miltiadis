@@ -41,9 +41,9 @@ const faults = createBackgroundFaults(api.diagnostics);
 const diagnostics = createDiagnostics();
 // The open terrain pack: the dialog writes it, and the map draws from it.
 const packs = createPackStore();
-onShortcut(window, 'KeyD', diagnostics.open);
+onShortcut(window, 'diagnostics', diagnostics.open);
 const overlay = createOverlaySetting(api.settings);
-onShortcut(window, 'KeyP', overlay.toggle);
+onShortcut(window, 'overlay', overlay.toggle);
 const stats = createPerfStats();
 const kernels = createKernelCheck({ onError: report.error, onFault: report.fault });
 const gpu = createGpuCheck({

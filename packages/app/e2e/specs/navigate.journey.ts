@@ -1,6 +1,7 @@
 /**
  * The navigate journey (M1 plan 8 and 10.5): the map of a terrain pack is panned, zoomed, turned and
- * tilted by mouse or by two fingers, and by its own buttons. Its keys are in `map-input`.
+ * tilted by mouse or by two fingers, and by its own buttons, and the help lists the shortcuts. Its
+ * keys are in `map-input`.
  *
  * @remarks
  * The view's centre and zoom are read from the map region, the turn from the compass needle and the
@@ -122,6 +123,22 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     }
     await expect(tilt).toHaveAccessibleName(/^Tilt [1-9]\d*°$/);
     await expectAccessible(page);
+  });
+
+  await test.step('the help lists the shortcuts, by its button and by F1, and keeps the keys to itself', async () => {
+    const help = page.getByRole('dialog', { name: 'Shortcuts' });
+    await press(page.getByRole('button', { name: 'Shortcuts (F1)' }));
+    await expect(help.getByText('Whole map')).toBeVisible();
+    await expectAccessible(page);
+    const { zoomMilli } = await view(map);
+    await page.keyboard.press('KeyF');
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
+    expect(await zoom()).toBe(zoomMilli);
+    await page.keyboard.press('F1');
+    await expect(help).toBeVisible();
+    await press(help.getByRole('button', { name: 'Close' }));
+    await expect(help).toBeHidden();
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

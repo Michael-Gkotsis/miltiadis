@@ -1,0 +1,63 @@
+/**
+ * The keyboard shortcuts of the application, in one place (M1 plan 8).
+ *
+ * @remarks
+ * Owns: which key press is which shortcut, and where a key belongs to a field, a dialog or a menu.
+ * Does not own: what a shortcut does (the slice that listens) or its words (the help,
+ * `widgets/map-canvas/ui/shortcuts-help.tsx`).
+ * Runs in: Electron renderer.
+ *
+ * A listener asks `shortcutOf` and never looks at the event's key itself. So a new shortcut needs a
+ * row here, and the help does not compile until it has words for it.
+ *
+ * MapLibre's own keys (arrows, `+`, `-`) are not here; the help lists them by hand.
+ */
+
+/** A letter by its place (`code`), so that a Greek layout has it too; a named key by its name. */
+type Press = { readonly ctrl?: true; readonly anyShift?: true } & (
+  { readonly code: string } | { readonly key: string }
+);
+
+const SHORTCUTS = {
+  select: [{ code: 'KeyV' }],
+  distance: [{ code: 'KeyD' }],
+  bearing: [{ code: 'KeyB' }],
+  area: [{ code: 'KeyA' }],
+  rings: [{ code: 'KeyR' }],
+  finish: [{ key: 'Enter', anyShift: true }],
+  undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
+  cancel: [{ key: 'Escape' }],
+  addLeg: [{ code: 'KeyL' }],
+  remove: [{ key: 'Delete' }],
+  wholeMap: [{ code: 'KeyF' }],
+  help: [{ key: 'F1' }, { key: '?', anyShift: true }],
+} as const satisfies Readonly<Record<string, readonly Press[]>>;
+
+/** The shortcuts of the whole window: Ctrl+Alt with a letter, in a field too (`app/input-rules.ts`). */
+export const WINDOW_SHORTCUTS = {
+  diagnostics: 'KeyD',
+  overlay: 'KeyP',
+} as const;
+
+export type Shortcut = keyof typeof SHORTCUTS;
+export type WindowShortcut = keyof typeof WINDOW_SHORTCUTS;
+
+/** What has the keyboard to itself while it has focus. */
+const TAKEN = 'input, textarea, [contenteditable], [role="dialog"], [role="menu"]';
+
+const isPress = (event: KeyboardEvent, press: Press): boolean =>
+  event.ctrlKey === (press.ctrl ?? false) &&
+  (press.anyShift === true || !event.shiftKey) &&
+  ('code' in press ? event.code === press.code : event.key === press.key);
+
+/** The shortcut that `event` is, or null: also when something else took it or has the keyboard. */
+export function shortcutOf(event: KeyboardEvent): Shortcut | null {
+  const { target } = event;
+  if (event.defaultPrevented || event.metaKey || event.altKey) return null;
+  if (!(target instanceof Element) || target.closest(TAKEN) !== null) return null;
+  for (const [name, presses] of Object.entries(SHORTCUTS)) {
+    // SAFETY: the entries of the table have the names of the table.
+    if (presses.some((press) => isPress(event, press))) return name as Shortcut;
+  }
+  return null;
+}

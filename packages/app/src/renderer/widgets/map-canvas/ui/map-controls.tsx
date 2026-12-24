@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure, isKeyTaken, watchGestures } from '@/shared/lib/index.ts';
+import { formatMeasure, shortcutOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg } from '../lib/map-readings.ts';
 import styles from './map-controls.module.css';
 import type { MapPartProps } from './part-props.ts';
+import { ShortcutsHelp } from './shortcuts-help.tsx';
 
 /** Degrees of turn for each pixel that the compass is dragged, as for a right drag on the map. */
 const DEG_PER_PX = 0.8;
@@ -21,7 +22,7 @@ const MINUS = glyph('M5 12h14');
 const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-/** Zoom, the whole map, north and tilt (M1 plan 8), at the top right of the map. */
+/** Zoom, the whole map, north and tilt, and the help (M1 plan 8), at the top right of the map. */
 export const MapControls: FC<MapPartProps> = ({ map }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const [pitchDeg, setPitchDeg] = useState(0);
@@ -43,12 +44,11 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
     };
   }, [map]);
 
-  // `F` brings the whole map back from anywhere, by its place so that a Greek layout has it too.
+  // The key brings the whole map back from anywhere, as the button does.
   useEffect(() => {
     if (map === null) return undefined;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.code !== 'KeyF' || event.defaultPrevented || isKeyTaken(event.target)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (shortcutOf(event) !== 'wholeMap') return;
       event.preventDefault();
       map.camera.fitFrame();
     };
@@ -135,6 +135,7 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
           onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
         />
       </Toolbar>
+      <ShortcutsHelp />
     </div>
   );
 };

@@ -1,22 +1,12 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
-import { isKeyTaken } from '@/shared/lib/index.ts';
+import { shortcutOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import { extendable, type MeasureSession } from '../model/measure-session.ts';
-import type { Tool } from '../model/tool-machine.ts';
 
 /** A finger takes a point from this far off: half of the minimum target. */
 const GRAB_PX = 22;
-
-/** By `KeyboardEvent.code`, so that the keys stand where they are on a Greek layout too. */
-const TOOL_KEYS: Readonly<Record<string, Tool>> = {
-  KeyV: 'select',
-  KeyD: 'distance',
-  KeyB: 'bearing',
-  KeyA: 'area',
-  KeyR: 'rings',
-};
 
 /** The point of the drawing that `at` is on, if it is on one. */
 function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): number | null {
@@ -59,49 +49,61 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
  * second `Enter` at the same place or with `Shift`+`Enter`.
  */
 function followKeys(map: MapAdapter, session: MeasureSession): () => void {
-  const onKey = (event: KeyboardEvent): void => {
-    const { target, code, key } = event;
-    if (event.defaultPrevented || event.metaKey || event.altKey) return;
-    if (isKeyTaken(target)) return;
-    const { draft, shownId, isByKeys } = session.store.getState();
-    const isDrawing = draft.points.length > 0;
-    if (event.ctrlKey) {
-      if (code !== 'KeyZ' || event.shiftKey || !isDrawing) return;
-      event.preventDefault();
-      session.send({ type: 'back' });
-      return;
-    }
-    const tool = TOOL_KEYS[code];
-    if (tool !== undefined) {
-      event.preventDefault();
-      session.send({ type: 'choose', tool }, true);
-      map.focus();
-      return;
-    }
+  const onEnter = (event: KeyboardEvent): void => {
+    const { draft, isByKeys } = session.store.getState();
+    const { target } = event;
     // `Enter` on a button is the button's.
     const isOnMap = target === document.body || target instanceof HTMLCanvasElement;
-    if (key === 'Enter' && isOnMap && draft.tool !== 'select') {
-      event.preventDefault();
-      const at = centreOf(map);
-      const last = draft.points.at(-1);
-      const isAtLast = last?.latDeg === at.latDeg && last.lonDeg === at.lonDeg;
-      if (event.shiftKey || (isDrawing && (!isByKeys || isAtLast)))
-        session.send({ type: 'finish' });
-      else session.send({ type: 'tap', at }, true);
-    } else if (key === 'Backspace' && isDrawing) {
-      event.preventDefault();
-      session.send({ type: 'back' });
-    } else if (code === 'KeyL' && extendable(session.store.getState()) !== undefined) {
-      event.preventDefault();
-      session.extend();
-      map.focus();
-    } else if (key === 'Delete' && !isDrawing && shownId !== null) {
-      event.preventDefault();
-      session.remove(shownId);
-    } else if (key === 'Escape') {
-      if (isDrawing) session.send({ type: 'cancel' });
-      else if (shownId !== null) session.dismiss();
-      else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
+    if (!isOnMap || draft.tool === 'select') return;
+    event.preventDefault();
+    const at = centreOf(map);
+    const last = draft.points.at(-1);
+    const isAtLast = last?.latDeg === at.latDeg && last.lonDeg === at.lonDeg;
+    const isEnd = event.shiftKey || (last !== undefined && (!isByKeys || isAtLast));
+    if (isEnd) session.send({ type: 'finish' });
+    else session.send({ type: 'tap', at }, true);
+  };
+  const onKey = (event: KeyboardEvent): void => {
+    const shortcut = shortcutOf(event);
+    const { draft, shownId } = session.store.getState();
+    const isDrawing = draft.points.length > 0;
+    switch (shortcut) {
+      case 'select':
+      case 'distance':
+      case 'bearing':
+      case 'area':
+      case 'rings':
+        event.preventDefault();
+        session.send({ type: 'choose', tool: shortcut }, true);
+        map.focus();
+        return;
+      case 'finish':
+        onEnter(event);
+        return;
+      case 'undoPoint':
+        if (!isDrawing) return;
+        event.preventDefault();
+        session.send({ type: 'back' });
+        return;
+      case 'addLeg':
+        if (extendable(session.store.getState()) === undefined) return;
+        event.preventDefault();
+        session.extend();
+        map.focus();
+        return;
+      case 'remove':
+        if (isDrawing || shownId === null) return;
+        event.preventDefault();
+        session.remove(shownId);
+        return;
+      case 'cancel':
+        if (isDrawing) session.send({ type: 'cancel' });
+        else if (shownId !== null) session.dismiss();
+        else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
+        return;
+      case 'wholeMap':
+      case 'help':
+      case null:
     }
   };
   window.addEventListener('keydown', onKey);

@@ -19,6 +19,7 @@ The offline map (M1):
   no network. Hillshade, contours, land cover, roads, water, buildings, place names and the grid, each
   switched on and off. Zoom, turn and tilt by mouse, keyboard and touch. The wheel held down moves the
   map, also while drawing. **Whole map** (`F`) brings the open pack back into view from anywhere.
+- **Shortcuts** (the question mark on the map, `F1` or `?`): a list of every shortcut.
 - The reference under the pointer, **go to a position**, and copying a reference from the menu of a place.
 - **WGS 84 MGRS, ED50 MGRS or Greek Grid TM87**, with the system named beside every reference.
 - **Distance, bearing, area and range rings**. Bearings from grid, true or magnetic north, in degrees and

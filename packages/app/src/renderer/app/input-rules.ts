@@ -8,6 +8,8 @@
  * (`styles/base.css`) or pinch zoom of the page, which Electron leaves off.
  */
 
+import { WINDOW_SHORTCUTS, type WindowShortcut } from '@/shared/lib/index.ts';
+
 const TEXT_FIELD = 'input, textarea, [contenteditable]:not([contenteditable="false"])';
 
 /** Prevents the context menu of `target` everywhere but in a text field. */
@@ -19,10 +21,11 @@ export function refuseContextMenu(target: EventTarget): void {
 }
 
 /**
- * Calls `run` for Ctrl+Alt with the key at `code` (`KeyboardEvent.code`, so the keyboard layout does
- * not move it). AltGr, which some layouts report as Ctrl+Alt, types a character and is left alone.
+ * Calls `run` for Ctrl+Alt with the key of `shortcut` (a `KeyboardEvent.code`, so the keyboard layout
+ * does not move it). AltGr, which some layouts report as Ctrl+Alt, types a character and is left alone.
  */
-export function onShortcut(target: Window, code: string, run: () => void): void {
+export function onShortcut(target: Window, shortcut: WindowShortcut, run: () => void): void {
+  const code = WINDOW_SHORTCUTS[shortcut];
   target.addEventListener('keydown', (event) => {
     if (event.code !== code || !event.ctrlKey || !event.altKey) return;
     if (event.shiftKey || event.metaKey || event.repeat || event.getModifierState('AltGraph'))
