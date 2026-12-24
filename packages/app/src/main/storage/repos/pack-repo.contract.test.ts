@@ -9,7 +9,8 @@ import {
 import { checkPackCatalogueContract, createMemoryPackCatalogue } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import { foldText } from '../../../common/text-fold.ts';
-import { packShelf } from '../../packs/pack-folder.testing.ts';
+import { listedFiles } from '../../packs/listed-files.ts';
+import { addGrid, packShelf } from '../../packs/pack-folder.testing.ts';
 import { NOW_MS, openLibrary } from '../library.testing.ts';
 import { temporaryCatalogue } from '../temp-folder.ts';
 import { createSqlPackCatalogue } from './pack-repo.ts';
@@ -62,7 +63,7 @@ test(
     const catalogue = temporaryCatalogue();
     try {
       const held = PACKS.map(([folder, name, east, seconds], index): PackDetail => {
-        const written = shelf.pack(`maps/${folder}`, {
+        const plain = shelf.pack(`maps/${folder}`, {
           manifest: {
             id: `pack-${folder}`,
             name,
@@ -70,6 +71,8 @@ test(
             extentE7: box(east),
           },
         });
+        // The first pack has heights for analysis too.
+        const written = index === 0 ? addGrid(plain) : plain;
         utimesSync(join(written.folder, 'manifest.json'), seconds, seconds);
         const { manifest } = written;
         return {
@@ -81,14 +84,14 @@ test(
           finestCellMm: manifest.resolution.finestCellMm,
           verticalDatum: manifest.verticalDatum,
           licence: manifest.licence,
-          bytes: manifest.layers.reduce((sum, layer) => sum + layer.bytes, 0),
+          bytes: listedFiles(manifest).reduce((sum, layer) => sum + layer.bytes, 0),
           extent: manifest.extentE7,
           status: 'ok',
           modifiedAtMs: seconds * 1000,
-          layers: manifest.layers.map((layer) => ({
+          layers: listedFiles(manifest).map((layer) => ({
             key: layer.key,
-            format: 'pmtiles',
-            cellMm: layer.sourceCellMm,
+            format: layer.format,
+            cellMm: layer.cellMm,
             path: layer.path,
             bytes: layer.bytes,
             contentHash: layer.contentHash,
@@ -99,6 +102,11 @@ test(
       const library = openLibrary(catalogue.folder);
       await library.call('library.add', { path: join(shelf.root, 'maps'), nowMs: NOW_MS });
       await library.idle();
+
+      const facts = 'SELECT vertical_error_mm, acquired_on FROM terrain_layer WHERE layer_key = ?';
+      expect(library.driver.prepare<[string], unknown>(facts).all('grid.elevation')).toEqual([
+        { vertical_error_mm: 500, acquired_on: '2020-05-01' },
+      ]);
 
       const sql = createSqlPackCatalogue(library.driver, { validateRows: true });
       expect(await checkPackCatalogueContract(sql, held, foldText)).toEqual([]);

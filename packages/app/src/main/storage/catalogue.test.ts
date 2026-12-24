@@ -75,20 +75,20 @@ test(
       createHash('sha256')
         .update(readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url)))
         .digest('hex');
-    const names = ['0001_foundation', '0002_terrain'];
+    const names = ['0001_foundation', '0002_terrain', '0003_cache'];
     const digests = Object.fromEntries(names.map((name) => [name, digestOf(name)]));
     const checksums = readFileSync(new URL('./migrations/checksums.json', import.meta.url), 'utf8');
     expect(JSON.parse(checksums)).toEqual(digests);
 
     const first = opened(options);
     const { driver } = first;
-    expect(first).toMatchObject({ state: 'created', version: 2 });
-    expect(first.events).toEqual([{ event: 'storage.migrated', from: 0, to: 2 }]);
+    expect(first).toMatchObject({ state: 'created', version: 3 });
+    expect(first.events).toEqual([{ event: 'storage.migrated', from: 0, to: 3 }]);
     expect(applicationId(driver)).toEqual(OURS);
-    expect(version(driver)).toEqual({ user_version: 2 });
+    expect(version(driver)).toEqual({ user_version: 3 });
     expect(driver.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(driver.prepare('PRAGMA quick_check').all()).toEqual([{ quick_check: 'ok' }]);
-    expect(schemaFingerprint(driver)).toBe(SCHEMA_FINGERPRINTS[2]);
+    expect(schemaFingerprint(driver)).toBe(SCHEMA_FINGERPRINTS[3]);
     const audit = driver.prepare<[], Record<string, unknown>>('SELECT * FROM schema_migration');
     const rows = audit.all();
     expect(rows).toMatchObject(names.map((name, i) => ({ version: i + 1, name })));
@@ -113,7 +113,7 @@ test(
 
     const second = opened({ ...options, nowMs: 2_000, freshInstallId: 'another' });
     expect(second).toMatchObject({ state: 'existing', events: [] });
-    expect(second.driver.prepare('SELECT version FROM schema_migration').all()).toHaveLength(2);
+    expect(second.driver.prepare('SELECT version FROM schema_migration').all()).toHaveLength(3);
     const after = second.driver.prepare('SELECT * FROM meta ORDER BY key').all();
     expect(after).toEqual(before);
     closeCatalogue(second.driver);
@@ -172,7 +172,7 @@ test(
     expect(applicationId(old)).toEqual({ application_id: 42 });
     old.close();
 
-    second.driver.prepare('PRAGMA user_version = 3').run();
+    second.driver.prepare('PRAGMA user_version = 4').run();
     closeCatalogue(second.driver);
     const newer = readFileSync(file);
     expect(openCatalogue(options)).toEqual({ ok: false, code: 'storage.newer', events: [] });
@@ -201,7 +201,7 @@ test(
     ]);
     expect(setting(rebuilt.driver, 'ui.locale')).toBe('"el"');
     expect(setting(rebuilt.driver, 'window.bounds')).toBeUndefined();
-    expect(schemaFingerprint(rebuilt.driver)).toBe(SCHEMA_FINGERPRINTS[2]);
+    expect(schemaFingerprint(rebuilt.driver)).toBe(SCHEMA_FINGERPRINTS[3]);
     expect(existsSync(join(options.folder, 'catalogue.broken-1.db'))).toBe(true);
     closeCatalogue(rebuilt.driver);
 
@@ -235,13 +235,13 @@ test(
     copyFileSync(fixture, join(options.folder, 'catalogue.db'));
 
     const migrated = opened(options);
-    expect(migrated).toMatchObject({ state: 'migrated', version: 2 });
-    expect(migrated.events).toEqual([{ event: 'storage.migrated', from: 1, to: 2 }]);
-    expect(schemaFingerprint(migrated.driver)).toBe(SCHEMA_FINGERPRINTS[2]);
+    expect(migrated).toMatchObject({ state: 'migrated', version: 3 });
+    expect(migrated.events).toEqual([{ event: 'storage.migrated', from: 1, to: 3 }]);
+    expect(schemaFingerprint(migrated.driver)).toBe(SCHEMA_FINGERPRINTS[3]);
     expect(setting(migrated.driver, 'ui.locale')).toBe('"el"');
     closeCatalogue(migrated.driver);
 
-    const before = openNodeSqliteDriver(join(options.folder, 'catalogue.before-v2.db'));
+    const before = openNodeSqliteDriver(join(options.folder, 'catalogue.before-v3.db'));
     expect(version(before)).toEqual({ user_version: 1 });
     expect(setting(before, 'ui.locale')).toBe('"el"');
     before.close();

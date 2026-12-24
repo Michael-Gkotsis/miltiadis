@@ -14,6 +14,7 @@ import type { PackErrorCode } from '../../ipc-contract/errors.ts';
 import { createPackMounts } from './mounts.ts';
 import { openPack } from './open-pack.ts';
 import {
+  addGrid,
   anArchive,
   packShelf,
   recordingOpen,
@@ -31,7 +32,7 @@ afterAll(() => {
 
 /** Moves a file of the pack out of its folder and leaves a symbolic link to it in its place. */
 function linkOut(folder: string, file: string): void {
-  const outside = `${folder}.${file}.outside`;
+  const outside = `${folder}.${file.replace('/', '.')}.outside`;
   renameSync(join(folder, file), outside);
   symlinkSync(outside, join(folder, file), 'file');
 }
@@ -157,10 +158,27 @@ const HOSTILE: readonly Hostile[] = [
       });
     },
   ],
+  [
+    'a grid file that is another',
+    'pack.invalid',
+    (pack) => {
+      const file = join(addGrid(pack).folder, 'grid', 'elevation.tgs');
+      const bytes = readFileSync(file);
+      bytes[100] = (bytes[100] ?? 0) ^ 1;
+      writeFileSync(file, bytes);
+    },
+  ],
+  [
+    'a grid file linked out',
+    'pack.invalid',
+    (pack) => {
+      linkOut(addGrid(pack).folder, 'grid/elevation.tgs');
+    },
+  ],
 ];
 
 // `slow` (test-strategy Rule 4): about 90 ms against the 50 ms cap of a unit test; it writes and
-// opens sixteen pack folders.
+// opens eighteen pack folders.
 test(
   'a pack that is hostile or broken gives its data code, mounts nothing and leaves no handle open',
   { tags: ['security', 'slow'] },

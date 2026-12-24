@@ -1,9 +1,9 @@
 /**
- * The indexer of one terrain pack folder, version 1 (M1 plan 3.7; DB-18, DB-19).
+ * The indexer of one terrain pack folder, version 2 (M1 plan 3.7, M2 plan 3.10; DB-18, DB-19).
  *
  * @remarks
  * Owns: what a look at one `.tpack` folder writes: its `item`, `terrain_pack`, `terrain_layer` and
- * search rows, or its `index_problem`; and the check of the archives' digests afterwards.
+ * search rows, or its `index_problem`; and the check of the files' digests afterwards.
  * Does not own: which folders are looked at, or when (`library-scan.ts`), reading and checking the
  * manifest (`../../packs/`) or the statements (`../queries/`).
  * Runs in: the database thread.
@@ -26,6 +26,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { catalogueSources, type PackManifest, type PackStatus } from '@miltiadis/domain';
 import { foldText } from '../../../common/text-fold.ts';
+import { isAsListed, listedFiles, type ListedFile } from '../../packs/listed-files.ts';
 import { openFile, openPackFile, type OpenFile } from '../../packs/pack-file.ts';
 import { readPackManifest } from '../../packs/read-manifest.ts';
 import type { SqlDriver } from '../driver.ts';
@@ -43,7 +44,7 @@ import {
 } from '../queries/packs.ts';
 
 /** What this indexer writes into `item.indexer_version`; a higher one re-reads the packs (DB-41). */
-export const INDEXER_VERSION = 1;
+export const INDEXER_VERSION = 2;
 
 /** The size of one read of a digest. */
 const HASH_PIECE = 1024 * 1024;
@@ -60,7 +61,7 @@ export interface PackSpot {
 /** What is wrong with a pack: the code of `index_problem` and a fixed word for its message. */
 interface Fault {
   readonly code: 'parse' | 'schema' | 'newer_schema' | 'hash_mismatch' | 'io';
-  /** `size`, `hash`, `file`, or why the manifest was refused. */
+  /** `size`, `hash`, `grid`, `file`, or why the manifest was refused. */
   readonly message: string;
 }
 
@@ -70,7 +71,7 @@ export interface VerifyJob {
   readonly spot: PackSpot;
   readonly realDir: string;
   readonly fingerprint: Fingerprint;
-  readonly layers: PackManifest['layers'];
+  readonly layers: readonly ListedFile[];
 }
 
 /** What a digest check found and whether the rows the window shows changed. */
@@ -135,6 +136,13 @@ async function fingerprintOf(folder: string): Promise<Fingerprint | null> {
   }
 }
 
+const bytesOf = (files: readonly ListedFile[]): number =>
+  files.reduce((sum, { bytes }) => sum + bytes, 0);
+
+/** The earliest of the dates that are known; ISO dates sort as text. */
+const oldestOf = (dates: readonly (string | null)[]): string | null =>
+  dates.filter((date) => date !== null).sort()[0] ?? null;
+
 /** The indexer over `driver`. */
 export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
   const { validateRows, stopped, pending } = deps;
@@ -168,11 +176,19 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
 
   /** The first archive that is not there, or not of the listed size. */
   const archiveFault = async (realDir: string, manifest: PackManifest): Promise<Fault | null> => {
-    for (const layer of manifest.layers) {
+    for (const layer of listedFiles(manifest)) {
       const file = await openPackFile(realDir, layer.path, openPath);
       if (!file.ok) return { code: 'io', message: 'file' };
-      await file.value.handle.close();
-      if (file.value.bytes !== layer.bytes) return { code: 'hash_mismatch', message: 'size' };
+      const { handle, bytes } = file.value;
+      try {
+        if (bytes !== layer.bytes) return { code: 'hash_mismatch', message: 'size' };
+        // An archive has a digest of the whole file, checked later; a grid file states its content.
+        if (layer.fileSha256 === null && !(await isAsListed(layer, file.value))) {
+          return { code: 'hash_mismatch', message: 'grid' };
+        }
+      } finally {
+        await handle.close();
+      }
     }
     return null;
   };
@@ -194,6 +210,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     const name = manifest?.name ?? basename(spot.folder).replace(/\.tpack$/i, '');
     const description = manifest?.description ?? '';
     const extent = manifest?.extentE7;
+    const files = manifest === null ? [] : listedFiles(manifest);
     const row = upsert.get(
       spot.rootId,
       spot.relPath,
@@ -204,7 +221,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
       name,
       foldText(name),
       description,
-      manifest?.layers.reduce((sum, layer) => sum + layer.bytes, 0) ?? 0,
+      bytesOf(files),
       fingerprint.size,
       fingerprint.mtimeMs,
       fingerprint.mtimeMs,
@@ -229,15 +246,18 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
       manifest.resolution.finestCellMm,
       manifest.verticalDatum,
       manifest.licence,
-      manifest.layers.length,
+      oldestOf(manifest.sources.map((source) => source.acquiredOn)),
+      files.length,
       JSON.stringify(catalogueSources(manifest.sources)),
     );
-    for (const layer of manifest.layers) {
+    for (const layer of files) {
       addLayer.run(
         item,
         layer.key,
-        'pmtiles',
-        layer.sourceCellMm,
+        layer.format,
+        layer.cellMm,
+        layer.verticalErrorMm,
+        layer.acquiredOn,
         layer.path,
         layer.bytes,
         Buffer.from(layer.contentHash, 'hex'),
@@ -315,6 +335,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     }
 
     const manifest = read.value;
+    const files = listedFiles(manifest);
     const fault = await archiveFault(realDir, manifest);
     if (same && held.status === 'invalid' && fault !== null && problem?.message === fault.message) {
       return { kind: 'unchanged' };
@@ -340,10 +361,10 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     return {
       kind: 'written',
       status,
-      layers: manifest.layers.length,
-      bytes: manifest.layers.reduce((sum, layer) => sum + layer.bytes, 0),
+      layers: files.length,
+      bytes: bytesOf(files),
       fault: fault?.message ?? null,
-      verify: fault === null ? { item, spot, realDir, fingerprint, layers: manifest.layers } : null,
+      verify: fault === null ? { item, spot, realDir, fingerprint, layers: files } : null,
     };
   };
 
@@ -354,6 +375,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
   ): Promise<Fault | null | 'stopped'> => {
     const piece = Buffer.alloc(HASH_PIECE);
     for (const layer of job.layers) {
+      if (layer.fileSha256 === null) continue;
       const file = await openPackFile(job.realDir, layer.path, openPath);
       if (!file.ok) return { code: 'io', message: 'file' };
       const { handle } = file.value;

@@ -22,6 +22,7 @@ const TABLE: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
   '.bin': 'application/octet-stream',
   '.pmtiles': 'application/octet-stream',
+  '.tgs': 'application/octet-stream',
 };
 
 /** The content type for a file name, or `undefined` when its extension is not in the table. */

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { createPackMounts } from '../packs/mounts.ts';
 import { openPack } from '../packs/open-pack.ts';
-import { anArchive, packShelf } from '../packs/pack-folder.testing.ts';
+import { addGrid, anArchive, packShelf } from '../packs/pack-folder.testing.ts';
 import { nodeFilePort } from './files.ts';
 import { createAppHandler, type Rejection } from './handler.ts';
 import { createPackRange, PACK_RANGE_MAX_BYTES, PackCounter } from './pack-range.ts';
@@ -21,7 +21,7 @@ test(
   { tags: ['security', 'slow'] },
   async () => {
     const large = PACK_RANGE_MAX_BYTES + 4096;
-    const { folder, manifest } = shelf.pack('served', { basemapBytes: large });
+    const { folder, manifest } = addGrid(shelf.pack('served', { basemapBytes: large }));
     writeFileSync(join(folder, 'other.pmtiles'), anArchive(3));
     const mounts = createPackMounts();
     expect((await openPack(folder, mounts)).ok).toBe(true);
@@ -75,6 +75,10 @@ test(
     }
     expect.soft(new Uint8Array(await part.arrayBuffer())).toEqual(anArchive(2).subarray(0, 127));
 
+    const grid = await get(`${id}/grid/elevation.tgs`, 'bytes=0-3');
+    expect.soft(grid.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect.soft(await grid.text()).toBe('TGS1');
+
     const tail = await get(elevation, 'bytes=4000-999999');
     expect.soft(tail.headers.get('Content-Range')).toBe('bytes 4000-4095/4096');
     expect.soft(new Uint8Array(await tail.arrayBuffer())).toEqual(anArchive(2).subarray(4000));
@@ -106,21 +110,24 @@ test(
       expect.soft(rejected.at(-1), range).toEqual({ status: 416, reason: 'range' });
     }
 
-    expect.soft(Array.from(packs.counters)).toEqual([3, 127 + 96 + PACK_RANGE_MAX_BYTES]);
-    expect.soft(packs.counters[PackCounter.Requests]).toBe(3);
+    expect.soft(Array.from(packs.counters)).toEqual([4, 127 + 4 + 96 + PACK_RANGE_MAX_BYTES]);
+    expect.soft(packs.counters[PackCounter.Requests]).toBe(4);
 
     const refused: readonly [path: string, reason: string][] = [
       [`${id}/manifest.json`, 'not-found'],
       [`${id}/other.pmtiles`, 'not-found'],
       [`${id}/Elevation.pmtiles`, 'not-found'],
       [`${id}/sub/elevation.pmtiles`, 'not-found'],
+      [`${id}/elevation.tgs`, 'not-found'],
+      [`${id}/grid/surface.tgs`, 'not-found'],
+      [`${id}/grid/`, 'empty-segment'],
       ['elevation.pmtiles', 'not-found'],
       ['0000000000000000/elevation.pmtiles', 'unknown-mount'],
       [`${id}/..%2fsecret.bin`, 'dot-segment'],
     ];
     for (const [path, reason] of refused) {
       const response = await get(path, 'bytes=0-9');
-      expect.soft(response.status, path).toBe(reason === 'dot-segment' ? 400 : 404);
+      expect.soft(response.status, path).toBe(reason.endsWith('-segment') ? 400 : 404);
       expect.soft(rejected.at(-1)?.reason, path).toBe(reason);
     }
 

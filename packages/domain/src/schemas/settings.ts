@@ -35,6 +35,9 @@ export const LAYER_GROUP_IDS = [
 /** A layer group of the map: what a person shows or hides as one. */
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 
+/** A height above the ground, 0 to 500 m. */
+const HeightMm = z.number().check(z.int(), z.gte(0), z.lte(500_000));
+
 /** The schema of each setting, by key. */
 export const SettingSchemas = {
   'ui.locale': z.enum(['en', 'el']).check(z.describe('Interface language: English or Greek.')),
@@ -75,6 +78,36 @@ export const SettingSchemas = {
   'map.rings.radiiM': z
     .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
     .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
+  'terrain.kernelSet': z
+    .enum(['auto', 'wasm', 'ts'])
+    .check(
+      z.describe('Which version of the terrain calculations runs; both give the same answers.'),
+    ),
+  'terrain.memoryClass': z
+    .enum(['auto', 'small', 'target', 'large'])
+    .check(
+      z.describe('How much memory the terrain calculations take; `auto` follows the machine.'),
+    ),
+  'analysis.heights': z
+    .strictObject({ observerMm: HeightMm, targetMm: HeightMm })
+    .check(z.describe('Heights above the ground of the observer and the target, in millimetres.')),
+  'analysis.viewshed': z
+    .strictObject({
+      radiusM: z
+        .number()
+        .check(z.int(), z.gte(50), z.lte(10_000), z.describe('How far to look, in metres.')),
+      showDeadGround: z.boolean().check(z.describe('Whether ground out of sight is tinted.')),
+      blockMode: z
+        .enum(['bare', 'surface', 'structures'])
+        .check(z.describe('What blocks the view besides the ground.')),
+    })
+    .check(z.describe('What a new view from a position starts with.')),
+  'analysis.curvature': z
+    .boolean()
+    .check(z.describe('Whether sight lines take in the curvature of the earth and refraction.')),
+  'diagnostics.captureKernelFaults': z
+    .boolean()
+    .check(z.describe('Whether a failed terrain calculation is kept in a file for a report.')),
 } as const;
 
 /** The key of a setting. */
@@ -94,4 +127,11 @@ export const SettingDefaults = {
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
+  'terrain.kernelSet': 'auto',
+  'terrain.memoryClass': 'auto',
+  // Placeholders of the mock-up, not values of a unit: a person sets their own.
+  'analysis.heights': { observerMm: 2000, targetMm: 1000 },
+  'analysis.viewshed': { radiusM: 800, showDeadGround: true, blockMode: 'surface' },
+  'analysis.curvature': true,
+  'diagnostics.captureKernelFaults': false,
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

@@ -63,12 +63,12 @@ export interface PackSummary {
 
 /** One layer of a pack as the catalogue holds it. */
 export interface PackDetailLayer {
-  /** `basemap`, `contours`, `elevation` or `imagery` at M1. */
+  /** `basemap`, `contours`, `elevation` or `imagery`; `grid.<layer>` for a file of the analysis grid. */
   readonly key: string;
   readonly format: 'pmtiles' | 'gridstore';
   /** The finest source cell behind a raster layer, in millimetres. */
   readonly cellMm: number | null;
-  /** The archive's name inside the pack folder. */
+  /** The file's path inside the pack folder, with `/`. */
   readonly path: string;
   readonly bytes: number;
   /** 64 hexadecimal digits. */

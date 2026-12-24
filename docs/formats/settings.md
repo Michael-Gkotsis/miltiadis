@@ -23,6 +23,12 @@ The application settings: one key each, with a typed value. They are stored in t
 | `map.mgrs.digits` | `3`, `4` or `5`: digits of each half of an MGRS reference under the pointer, in "Copy MGRS" and in the centre reading, and how coarse TM87 coordinates are rounded; `5` is one metre (M1) | `5` |
 | `map.bearing.reference` | `grid`, `true` or `magnetic`: the north that bearings are counted from (M1) | `grid` |
 | `map.rings.radiiM` | up to 8 whole numbers from 1 to 100000: the radii in metres of the range rings that are put on the map (M1) | `[300, 600]` |
+| `terrain.kernelSet` | `auto`, `wasm` or `ts`: which version of the terrain calculations runs; both give the same answers (M2) | `auto` |
+| `terrain.memoryClass` | `auto`, `small`, `target` or `large`: how much memory the terrain calculations take; `auto` follows the machine (M2) | `auto` |
+| `analysis.heights` | `{ observerMm, targetMm }`, whole numbers from 0 to 500000: heights above the ground in millimetres (M2). The defaults are placeholders, not values of a unit | `{ observerMm: 2000, targetMm: 1000 }` |
+| `analysis.viewshed` | `{ radiusM, showDeadGround, blockMode }`: 50 to 10000 metres, a boolean, and `bare`, `surface` or `structures` (M2) | `{ radiusM: 800, showDeadGround: true, blockMode: 'surface' }` |
+| `analysis.curvature` | boolean: whether sight lines take in the curvature of the earth and refraction (M2) | `true` |
+| `diagnostics.captureKernelFaults` | boolean: whether a failed terrain calculation is kept in a file for a report (M2) | `false` |
 
 ## Rules
 

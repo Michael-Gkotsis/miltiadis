@@ -37,6 +37,12 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'map.mgrs.digits'
     | 'map.bearing.reference'
     | 'map.rings.radiiM'
+    | 'terrain.kernelSet'
+    | 'terrain.memoryClass'
+    | 'analysis.heights'
+    | 'analysis.viewshed'
+    | 'analysis.curvature'
+    | 'diagnostics.captureKernelFaults'
   >();
 
   expectTypeOf<Settings['get']>().toBeCallableWith('ui.locale');

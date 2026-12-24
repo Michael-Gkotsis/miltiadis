@@ -66,3 +66,6 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 ## Tasks after 24 December 2026 (ADR-0057)
 
 T26, T28, T29, T30 and Stop B came after the plan's estimates. Their test and journey allowance is question Q9, which goes to the owner with Stop A.
+| Section 3.10: a row per grid layer, key not named | `elevation` is already the key of the map's archive | `grid.<layer>`, such as `grid.elevation` (T16) |
+| Section 3.10: rows of patches; section 10: `patches/` in the allow-list | There are no patches yet | With T22 (T16) |
+| Section 3.10: `finest_cell_mm` is the finest native cell | The manifest already states it as `resolution.finestCellMm` | That number; patches with T22 (T16) |

@@ -11,14 +11,13 @@
  *
  * SECURITY: a pack comes from another person's machine. It is mounted only when every file the
  * manifest lists lies in the pack folder by its real path, has exactly the listed size and begins as
- * PMTiles version 3. The digests of the manifest are not checked here: hashing gigabytes would hold
+ * its kind does: PMTiles version 3, or the grid file whose content the manifest states. The digests of the manifest are not checked here: hashing gigabytes would hold
  * up the map (M1 plan 3.7 leaves them to the library's indexer).
  */
 import { realpath, stat } from 'node:fs/promises';
 import { err, ok, type PackManifest, type Result } from '@miltiadis/domain';
-import { PM_HEADER_BYTES } from '@miltiadis/domain/pmtiles';
 import type { PackErrorCode } from '../../ipc-contract/errors.ts';
-import { readAt } from '../protocol/pack-range.ts';
+import { isAsListed, listedFiles } from './listed-files.ts';
 import { closeArchives, type PackMounts } from './mounts.ts';
 import { isAbsent, openFile, openPackFile, type OpenFile, type PackFile } from './pack-file.ts';
 import { readPackManifest } from './read-manifest.ts';
@@ -29,9 +28,6 @@ export interface OpenedPack {
   readonly mountId: string;
   readonly manifest: PackManifest;
 }
-
-/** The first 8 bytes of a PMTiles version 3 archive: `PMTiles` and the version. */
-const PMTILES_V3 = [0x50, 0x4d, 0x54, 0x69, 0x6c, 0x65, 0x73, 3];
 
 /** The folder with its links resolved, or `null` when there is no folder. */
 async function realFolder(folder: string): Promise<string | null> {
@@ -44,15 +40,8 @@ async function realFolder(folder: string): Promise<string | null> {
   }
 }
 
-async function isPmtiles({ handle, bytes }: PackFile): Promise<boolean> {
-  if (bytes < PM_HEADER_BYTES) return false;
-  const start = new Uint8Array(PMTILES_V3.length);
-  await readAt(handle, start, 0);
-  return PMTILES_V3.every((byte, i) => start[i] === byte);
-}
-
 /**
- * Opens one handle for each file the layers list, into `archives`, and answers the first fault. The
+ * Opens one handle for each file the manifest lists, into `archives`, and answers the first fault. The
  * caller closes what `archives` holds, whatever the answer.
  */
 async function openArchives(
@@ -61,7 +50,7 @@ async function openArchives(
   openPath: OpenFile,
   archives: Map<string, PackFile>,
 ): Promise<PackErrorCode | null> {
-  for (const layer of manifest.layers) {
+  for (const layer of listedFiles(manifest)) {
     let archive = archives.get(layer.path);
     if (archive === undefined) {
       const file = await openPackFile(realDir, layer.path, openPath);
@@ -70,7 +59,9 @@ async function openArchives(
       archives.set(layer.path, archive);
     }
     if (archive.bytes !== layer.bytes) return 'pack.size-mismatch';
-    if (!(await isPmtiles(archive))) return 'pack.not-pmtiles';
+    if (!(await isAsListed(layer, archive))) {
+      return layer.format === 'pmtiles' ? 'pack.not-pmtiles' : 'pack.invalid';
+    }
   }
   return null;
 }

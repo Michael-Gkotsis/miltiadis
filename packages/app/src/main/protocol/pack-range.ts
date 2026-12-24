@@ -1,5 +1,5 @@
 /**
- * The range service of `~pack/<mountId>/<file>`: one byte range of an archive of a mounted pack,
+ * The range service of `~pack/<mountId>/<file>`: one byte range of a file of a mounted pack,
  * read from the handle that opening the pack made (M1 plan 4.10).
  *
  * @remarks
@@ -67,7 +67,7 @@ export const PackCounter = { Requests: 0, Bytes: 1 } as const;
 
 /** The range service. */
 export interface PackRange {
-  /** Answers for the segments below `~pack` (`<mountId>`, `<file>`) and the `Range` header. */
+  /** Answers for the segments below `~pack` (`<mountId>`, then the path of a file) and the `Range` header. */
   answer(
     segments: readonly string[],
     range: string | null,
@@ -105,9 +105,10 @@ export function createPackRange(archives: PackArchives): PackRange {
   return {
     counters,
     async answer(segments, range, head) {
-      const [mountId = '', file = '', ...rest] = segments;
-      // A path that is too short or too long names no file of a mount.
-      if (segments.length < 2 || rest.length > 0) return { kind: 'refused', reason: 'not-found' };
+      const [mountId = '', ...below] = segments;
+      // The path as a whole is looked up among the files that the pack's manifest lists.
+      const file = below.join('/');
+      if (file === '') return { kind: 'refused', reason: 'not-found' };
       const mounted = archives.find(mountId);
       if (mounted === undefined) return { kind: 'refused', reason: 'unknown-mount' };
       const archive = mounted.get(file);

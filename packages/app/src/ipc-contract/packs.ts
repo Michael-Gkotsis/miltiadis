@@ -55,7 +55,7 @@ const Detail = z.strictObject({
       key: z.string(),
       format: z.enum(['pmtiles', 'gridstore']),
       cellMm: z.nullable(Int),
-      path: z.string().check(z.regex(/^[^/\\]*$/)),
+      path: z.string().check(z.regex(/^(grid\/)?[^/\\]*$/)),
       bytes: Count,
       contentHash: Sha256Hex,
     }),

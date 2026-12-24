@@ -1134,6 +1134,19 @@ export declare const SettingDefaults: {
         300,
         600
     ];
+    readonly 'terrain.kernelSet': 'auto';
+    readonly 'terrain.memoryClass': 'auto';
+    readonly 'analysis.heights': {
+        readonly observerMm: 2000;
+        readonly targetMm: 1000;
+    };
+    readonly 'analysis.viewshed': {
+        readonly radiusM: 800;
+        readonly showDeadGround: true;
+        readonly blockMode: 'surface';
+    };
+    readonly 'analysis.curvature': true;
+    readonly 'diagnostics.captureKernelFaults': false;
 };
 export type SettingKey = keyof typeof SettingSchemas;
 export declare const SettingSchemas: {
@@ -1182,6 +1195,32 @@ export declare const SettingSchemas: {
         true: "true";
     }>;
     readonly 'map.rings.radiiM': z.ZodMiniArray<z.ZodMiniNumber<number>>;
+    readonly 'terrain.kernelSet': z.ZodMiniEnum<{
+        auto: "auto";
+        ts: "ts";
+        wasm: "wasm";
+    }>;
+    readonly 'terrain.memoryClass': z.ZodMiniEnum<{
+        auto: "auto";
+        large: "large";
+        small: "small";
+        target: "target";
+    }>;
+    readonly 'analysis.heights': z.ZodMiniObject<{
+        observerMm: z.ZodMiniNumber<number>;
+        targetMm: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    readonly 'analysis.viewshed': z.ZodMiniObject<{
+        radiusM: z.ZodMiniNumber<number>;
+        showDeadGround: z.ZodMiniBoolean<boolean>;
+        blockMode: z.ZodMiniEnum<{
+            bare: "bare";
+            structures: "structures";
+            surface: "surface";
+        }>;
+    }, z.core.$strict>;
+    readonly 'analysis.curvature': z.ZodMiniBoolean<boolean>;
+    readonly 'diagnostics.captureKernelFaults': z.ZodMiniBoolean<boolean>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;
 export interface Settings {

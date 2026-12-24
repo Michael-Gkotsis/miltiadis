@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { SqlDriver } from './driver.ts';
-import { FOUNDATION, TERRAIN } from './migrations/index.ts';
+import { CACHE, FOUNDATION, TERRAIN } from './migrations/index.ts';
 import { insertMigration } from './queries/catalogue.ts';
 import { bindQuery } from './queries/define-query.ts';
 
@@ -40,6 +40,13 @@ export const MIGRATIONS: readonly Migration[] = [
     apply: (driver) => {
       driver.exec(TERRAIN.sql);
       driver.exec('PRAGMA user_version = 2');
+    },
+  },
+  {
+    ...CACHE,
+    apply: (driver) => {
+      driver.exec(CACHE.sql);
+      driver.exec('PRAGMA user_version = 3');
     },
   },
 ];

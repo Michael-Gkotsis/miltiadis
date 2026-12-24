@@ -292,8 +292,12 @@
         "M02-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Migration 0003_cache as plan 3.10 states it; the schema fingerprint was computed separately with Python's sqlite3, which also gives the known values of versions 1 and 2.",
+        "Pack indexer version 2 writes a row for each grid file, stated errors and dates; the range service answers for the files the manifest lists and no other; six setting keys.",
+        "`pnpm exec vitest run packages/app/src/main packages/domain/src/testing packages/app/src/ipc-contract`: 42 of 42 passed; `node ci/check.mjs --group static` ok; `--group unit` ok; `--group gates` ok (24 Dec 2026, 22:52 UTC). Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T17",

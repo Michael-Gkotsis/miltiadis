@@ -22,7 +22,7 @@ import {
 import { open, type FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { PackManifest } from '@miltiadis/domain';
+import { frameHashOf, gridFrameOf, packFrameOf, type PackManifest } from '@miltiadis/domain';
 import { aPackLayer, aPackManifest } from '@miltiadis/domain/testing';
 import type { OpenFile } from './pack-file.ts';
 
@@ -90,6 +90,51 @@ export function packShelf(): {
       rmSync(root, { recursive: true, force: true });
     },
   };
+}
+
+/** Adds a made-up grid file to a pack of `packShelf`: `grid/elevation.tgs`, and the manifest that lists it. */
+export function addGrid({ folder, manifest }: PackFolder): PackFolder {
+  const cellMm = 32_000;
+  const frame = gridFrameOf(packFrameOf(manifest), cellMm);
+  // The magic and the content hash where the header states it; a terrain worker would refuse the rest.
+  const contentHash = 'c'.repeat(64);
+  const fileBytes = 4096;
+  const file = anArchive(4, fileBytes);
+  file.set([0x54, 0x47, 0x53, 0x31]);
+  file.fill(0xcc, 80, 112);
+  mkdirSync(join(folder, 'grid'));
+  writeFileSync(join(folder, 'grid', 'elevation.tgs'), file);
+  const withGrid: PackManifest = {
+    ...manifest,
+    sources: manifest.sources.map((source) => ({
+      ...source,
+      acquiredOn: '2020-05-01',
+      verticalErrorMm: 500,
+      verticalErrorBasis: 'rmse',
+    })),
+    analysisGrid: {
+      frame: { ...frame, cellMm, frameHash: frameHashOf(frame) },
+      layers: [
+        {
+          key: 'elevation',
+          format: 'gridstore',
+          file: 'elevation.tgs',
+          bytes: fileBytes,
+          contentHash,
+          nativeLevel: 0,
+          planes: ['value'],
+          sourceIxs: [0],
+          verticalErrorMm: 500,
+          acquiredOn: '2020-05-01',
+          saturatedCells: 0,
+        },
+      ],
+      surfaceClasses: [],
+      quantisation: 'floor(m*100+0.5)',
+    },
+  };
+  writeManifest(folder, withGrid);
+  return { folder, manifest: withGrid };
 }
 
 /** An `OpenFile` that records its handles. */

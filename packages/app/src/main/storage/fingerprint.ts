@@ -24,6 +24,7 @@ import { bindQuery } from './queries/define-query.ts';
 export const SCHEMA_FINGERPRINTS: Readonly<Record<number, string>> = {
   1: 'd4ed176c955742b03746b333722605a0caa6ad40a924104c72b61c6e417e4fcc',
   2: 'c1a0de84202f44b15148110c6890f41d83051892b2377ab634ebab12bc9c8ed1',
+  3: '49c709ebb921f57b8bbcadeef9919768644c1c4693b7ff880ea3802a5f29758f',
 };
 
 /** The fingerprint of the schema in the open database, as lower-case hex. */

@@ -206,16 +206,26 @@ export const deletePackRows = defineQuery({
 /** The pack row of an item. */
 export const insertPackRow = defineQuery({
   sql: `INSERT INTO terrain_pack (item_pk, utm_zone, finest_cell_mm, vertical_datum, licence,
-          n_layers, sources_json) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  params: z.tuple([Int, Int, Int, Text, Text, Int, Text]),
+          acquired_on, n_layers, sources_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  params: z.tuple([Int, Int, Int, Text, Text, NullableText, Int, Text]),
   row: z.strictObject({}),
 });
 
 /** One layer row of a pack. */
 export const insertLayerRow = defineQuery({
-  sql: `INSERT INTO terrain_layer (item_pk, layer_key, format, cell_mm, rel_path, bytes, content_hash)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  params: z.tuple([Int, Text, z.enum(['pmtiles', 'gridstore']), NullableInt, Text, Int, Blob]),
+  sql: `INSERT INTO terrain_layer (item_pk, layer_key, format, cell_mm, vertical_error_mm,
+          acquired_on, rel_path, bytes, content_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  params: z.tuple([
+    Int,
+    Text,
+    z.enum(['pmtiles', 'gridstore']),
+    NullableInt,
+    NullableInt,
+    NullableText,
+    Text,
+    Int,
+    Blob,
+  ]),
   row: z.strictObject({}),
 });
 
