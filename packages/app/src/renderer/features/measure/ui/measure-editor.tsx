@@ -40,7 +40,10 @@ function ShapeEditor({ measurement, session }: Omit<MeasureEditorProps, 'words'>
           value,
           label: names[value],
           ...(value === 'roads'
-            ? { description: session.hasNoRoads() ? t('shape.noRoads') : t('shape.roadsHelp') }
+            ? {
+                description: session.hasNoRoads() ? t('shape.noRoads') : t('shape.roadsHelp'),
+                isDisabled: session.hasNoRoads(),
+              }
             : {}),
         }))}
       />

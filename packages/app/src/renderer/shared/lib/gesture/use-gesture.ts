@@ -30,13 +30,13 @@ const kindOf = (type: string): PointerKind => (type === 'touch' || type === 'pen
  *
  * @param surface - Where a pointer must go down.
  * @param onGesture - Hears of each gesture.
- * @param isCtrlOurs - Whether `Ctrl` with the left button is a gesture now; else it is the camera's.
+ * @param isCtrlOurs - Whether this press of the left button with `Ctrl` is a gesture; else it is the camera's.
  * @returns Stops listening; a gesture under way ends without a `cancel`.
  */
 export function watchGestures(
   surface: HTMLElement,
   onGesture: (gesture: Gesture) => void,
-  isCtrlOurs: () => boolean = () => false,
+  isCtrlOurs: (press: PointerEvent) => boolean = () => false,
 ): () => void {
   let state = IDLE;
   let timer: number | undefined;
@@ -68,7 +68,7 @@ export function watchGestures(
       // The left button, a finger or a pen tip is 0; the right button or a pen's barrel button is 2.
       if (event.button !== 0 && event.button !== 2) return;
       // `Ctrl` with the left button mostly is the camera's: it tilts and turns the map.
-      if (event.button === 0 && event.ctrlKey && !isCtrlOurs()) return;
+      if (event.button === 0 && event.ctrlKey && !isCtrlOurs(event)) return;
       const { timeStamp: t, pointerId: id, clientX: x, clientY: y } = event;
       const pointer = kindOf(event.pointerType);
       feed({ type: 'down', t, id, pointer, secondary: event.button === 2, x, y });

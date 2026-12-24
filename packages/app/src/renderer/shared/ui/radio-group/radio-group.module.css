@@ -24,6 +24,11 @@
     cursor: pointer;
   }
 
+  .row[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
   .name {
     display: block;
   }

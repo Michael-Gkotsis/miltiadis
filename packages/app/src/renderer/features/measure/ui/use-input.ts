@@ -121,8 +121,12 @@ function followHeldKeys({ store }: MeasureSession): () => void {
   };
   const follow = (event: KeyboardEvent | PointerEvent): void => {
     hold(event.ctrlKey, event.altKey);
-    // Let go alone, `Alt` would give the keyboard to the window's menu.
-    if (event.type === 'keyup' && 'key' in event && event.key === 'Alt') event.preventDefault();
+    // Let go alone, `Alt` would give the keyboard to the window's menu in the middle of a drawing.
+    const { draft, moving } = store.getState();
+    const isBusy = draft.points.length > 0 || moving !== null;
+    if (isBusy && event.type === 'keyup' && 'key' in event && event.key === 'Alt') {
+      event.preventDefault();
+    }
   };
   for (const type of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) {
     window.addEventListener(type, follow, options);

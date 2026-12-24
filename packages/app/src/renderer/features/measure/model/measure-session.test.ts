@@ -19,6 +19,7 @@ function setUp(shown: { isOn: boolean }) {
     createGeoJsonOverlay: () => ({ setData: () => undefined, remove: () => undefined }),
     isGroupVisible: () => shown.isOn,
     basemapTiles: () => null,
+    onBasePack: () => () => undefined,
   };
   const settings: Settings = {
     get: (key) => Promise.resolve({ ok: true, value: SettingDefaults[key] }),
@@ -170,9 +171,11 @@ test(
     expect.soft(bearing(session.join(rough))).toBe(60);
     session.store.setState({ isCtrlHeld: false, isAngleFixed: true });
     session.place(rough, false);
-    session.store.setState({ isAngleFixed: false });
     session.toggleShape('curved');
+    // This map has no roads to follow, so the shape stays.
+    session.toggleShape('roads');
     session.send({ type: 'finish' });
+    expect.soft(session.store.getState().isAngleFixed).toBe(false);
     expect.soft(bearing(drawing(1)?.points[1])).toBe(60);
     // The shape was that of one drawing.
     expect.soft(drawing(1)?.shape).toBe('curved');
@@ -186,8 +189,10 @@ test(
     expect.soft(session.join(beside)).toEqual(end);
     session.store.setState({ isCtrlHeld: false, isAltHeld: true });
     expect.soft(session.join(beside)).toBe(beside);
-    session.store.setState({ isAltHeld: false });
+    session.store.setState({ isAltHeld: false, isJoinOff: true });
+    expect.soft(session.join(beside)).toBe(beside);
     session.send({ type: 'cancel' });
+    expect.soft(session.store.getState().isJoinOff).toBe(false);
 
     // A leg is pulled out, and back at its middle it is straight again.
     session.setBending(true);

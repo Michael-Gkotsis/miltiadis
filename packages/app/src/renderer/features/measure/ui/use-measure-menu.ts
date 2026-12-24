@@ -19,6 +19,14 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   );
   if (at === null || state === null) return [];
   const { draft, shownId, committed, picked } = state;
+  const roadsItem = (shape: LineShape): ContextMenuItem => ({
+    id: 'roads',
+    label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
+    shortcut: t('keys.roads'),
+    onAction: () => {
+      session.toggleShape('roads');
+    },
+  });
   /** The shapes that a distance does not have; that of `shape` is what it goes back from. */
   const shapeItems = (shape: LineShape): ContextMenuItem[] => [
     {
@@ -29,14 +37,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         session.toggleShape('curved');
       },
     },
-    {
-      id: 'roads',
-      label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
-      shortcut: t('keys.roads'),
-      onAction: () => {
-        session.toggleShape('roads');
-      },
-    },
+    ...(shape !== 'roads' && session.hasNoRoads() ? [] : [roadsItem(shape)]),
   ];
   if (draft.points.length > 0) {
     const send = (type: 'finish' | 'back' | 'cancel') => (): void => {

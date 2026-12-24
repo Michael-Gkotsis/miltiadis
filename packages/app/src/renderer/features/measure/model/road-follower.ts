@@ -6,12 +6,13 @@
  * Does not own: finding the way (`../lib/roads`, which is loaded when it is first needed) or drawing it.
  * Runs in: Electron renderer.
  *
- * INVARIANT: a way is written only to the points that it was found for. Until then a line keeps the
- * ways of the legs that did not change, and the others are straight.
+ * INVARIANT: a way is written only to the points and the pack that it was found for. Until then a leg
+ * has no way, so it is straight and is not said to run along a road. Once asked, every leg has one: a
+ * pack without roads, or a tile that cannot be read, gives ways that are no roads.
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { StoreApi } from 'zustand/vanilla';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import type { MeasureState } from './measure-session.ts';
 import type { Measurement, Way } from './measurement.ts';
@@ -30,40 +31,62 @@ function reachAt(map: MapAdapter, at: Geodetic): number {
   return Math.min(REACH_MOST_M, Math.max(REACH_LEAST_M, metres));
 }
 
-type Paths = Pick<Measurement, 'points' | 'branches'>;
+type Paths = readonly (readonly Geodetic[])[];
+
+/** Ways that say of every leg that it has no road. */
+const withoutRoads = (paths: Paths): readonly Way[] =>
+  paths.flatMap((path) =>
+    path.slice(1).map((b, i): Way => {
+      const a = path[i] ?? b;
+      return { a, b, points: [a, b], isRoad: false };
+    }),
+  );
+
+interface Asked extends Pick<Measurement, 'points' | 'branches'> {
+  readonly reachM: number;
+  readonly tiles: BasemapTiles | null;
+}
 
 export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState>) {
   /** What was last looked up for each drawing, and the reach it was drawn with. */
-  const asked = new Map<number, Paths & { readonly reachM: number }>();
+  const asked = new Map<number, Asked>();
   let askedDraft: readonly Geodetic[] = [];
 
-  const find = async (paths: Paths, reachM: number): Promise<readonly Way[] | null> => {
+  const find = async (
+    paths: Paths,
+    reachM: number,
+    known: readonly Way[],
+    isOver: () => boolean,
+  ): Promise<readonly Way[] | null> => {
     const tiles = map.basemapTiles();
-    if (tiles === null) return null;
+    if (tiles === null) return withoutRoads(paths);
     try {
       const { followRoads } = await import('../lib/roads/follow.ts');
-      return await followRoads(tiles, [paths.points, ...paths.branches], reachM);
+      return await followRoads(tiles, paths, { reachM, known, isOver });
     } catch {
-      // The adapter has told of the files that stopped answering; the line stays straight.
-      return null;
+      // The adapter has told of the files that stopped answering.
+      return withoutRoads(paths);
     }
   };
 
   const followDrawing = async (drawing: Measurement): Promise<void> => {
-    const { id, points, branches } = drawing;
+    const { id, points, branches, ways: before } = drawing;
     const [first] = points;
     if (first === undefined) return;
-    const reachM = asked.get(id)?.reachM ?? reachAt(map, first);
-    asked.set(id, { points, branches, reachM });
-    const ways = await find(drawing, reachM);
-    if (ways === null) return;
-    const { committed } = store.getState();
+    const last = asked.get(id);
+    const tiles = map.basemapTiles();
+    const reachM = last?.reachM ?? reachAt(map, first);
+    const now: Asked = { points, branches, reachM, tiles };
+    asked.set(id, now);
+    // A newer question, another shape or the end of the drawing takes this one's place.
+    const isOver = (): boolean => asked.get(id) !== now;
+    const isSamePack = last === undefined || last.tiles === tiles;
+    const ways = await find([points, ...branches], reachM, isSamePack ? before : [], isOver);
+    if (ways === null || isOver()) return;
     store.setState({
-      committed: committed.map((each) =>
-        each.id === id && each.points === points && each.branches === branches
-          ? { ...each, ways }
-          : each,
-      ),
+      committed: store
+        .getState()
+        .committed.map((each) => (each.id === id ? { ...each, ways } : each)),
     });
   };
 
@@ -71,26 +94,38 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
     askedDraft = points;
     const [first] = points;
     if (first === undefined) return;
-    const ways = await find({ points, branches: [] }, reachAt(map, first));
-    if (ways !== null && store.getState().draft.points === points) {
-      store.setState({ draftWays: ways });
-    }
+    const isOver = (): boolean => askedDraft !== points;
+    const ways = await find([points], reachAt(map, first), store.getState().draftWays, isOver);
+    if (ways !== null && !isOver()) store.setState({ draftWays: ways });
   };
 
-  store.subscribe(({ committed, draft, nextShape }) => {
-    for (const drawing of committed) {
+  const followAll = ({ committed, draft, nextShape }: MeasureState): void => {
+    const tiles = map.basemapTiles();
+    const roads = committed.filter(({ shape }) => shape === 'roads');
+    // Followed again later, a line is with the reach of that time.
+    for (const id of asked.keys()) if (!roads.some((each) => each.id === id)) asked.delete(id);
+    for (const drawing of roads) {
       const last = asked.get(drawing.id);
-      if (drawing.shape !== 'roads') {
-        // Followed again later, it is with the reach of that time.
-        if (last !== undefined) asked.delete(drawing.id);
-      } else if (last?.points !== drawing.points || last.branches !== drawing.branches) {
+      const { points, branches } = drawing;
+      if (last?.points !== points || last.branches !== branches || last.tiles !== tiles) {
         void followDrawing(drawing);
       }
     }
-    if (nextShape !== 'roads' || draft.tool !== 'distance') askedDraft = [];
-    else if (draft.points.length > 1 && draft.drag === null && draft.points !== askedDraft) {
+    if (nextShape !== 'roads' || draft.tool !== 'distance' || draft.points.length === 0) {
+      askedDraft = [];
+    } else if (draft.points.length > 1 && draft.drag === null && draft.points !== askedDraft) {
       void followDraft(draft.points);
     }
+  };
+  store.subscribe(followAll);
+  map.onBasePack(() => {
+    // The ways are those of the pack before, and so is what a draft was told.
+    store.setState(({ committed }) => ({
+      draftWays: [],
+      committed: committed.map((each) => (each.ways.length === 0 ? each : { ...each, ways: [] })),
+    }));
+    askedDraft = [];
+    followAll(store.getState());
   });
 
   return {

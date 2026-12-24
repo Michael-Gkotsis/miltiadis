@@ -132,19 +132,17 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
       const { type, x, y, pointer } = gesture;
       for (const listener of gestureListeners) listener({ type, x, y, pointer, at, from });
     },
-    () => mode === 'draw',
+    // Pressed on a point that can be moved, `Ctrl` holds it to fixed angles as well.
+    ({ clientX, clientY }) => mode === 'draw' || claims(groundAt(clientX, clientY)),
   );
 
   // MapLibre pans by the left button and by one finger. While drawing, it is not told of either, and
   // still hears of two fingers, the right button and the wheel; `Ctrl` + drag turns it only while
-  // nothing is drawn, since `Ctrl` then holds a leg to fixed angles. The middle button pans in
+  // nothing is drawn or moved, since `Ctrl` then holds a leg to fixed angles. The middle button pans in
   // both modes (`middle-pan.ts`).
   const keepFromMap = (event: MouseEvent | TouchEvent): void => {
     const [touch] = 'touches' in event ? event.touches : [event];
-    const isOthers =
-      'touches' in event
-        ? event.touches.length !== 1
-        : event.button !== 0 || (event.ctrlKey && mode === 'navigate');
+    const isOthers = 'touches' in event ? event.touches.length !== 1 : event.button !== 0;
     if (event.type !== 'touchmove') {
       isClaimed =
         mode === 'navigate' &&

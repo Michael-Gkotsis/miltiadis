@@ -22,7 +22,7 @@ export interface Node {
 const SAME = 3;
 /** The side of a square of the index of nodes, and of that of the ends of lines. */
 const CELL = 8;
-const END_CELL = 256;
+const END_CELL = 64;
 /** More columns than the world has squares, so that every square has its own number. */
 const COLUMNS = 2 ** 25;
 
@@ -43,13 +43,16 @@ class Squares<T> {
   }
 
   /** What may lie in the box from `from` to `to`. */
-  *within([x0, y0]: Unit, [x1, y1]: Unit): Generator<T> {
+  within([x0, y0]: Unit, [x1, y1]: Unit): readonly T[] {
     const side = this.#side;
+    const found: T[] = [];
     for (let x = Math.floor(x0 / side); x <= Math.floor(x1 / side); x += 1) {
       for (let y = Math.floor(y0 / side); y <= Math.floor(y1 / side); y += 1) {
-        yield* this.#squares.get(x * COLUMNS + y) ?? [];
+        const square = this.#squares.get(x * COLUMNS + y);
+        if (square !== undefined) for (const thing of square) found.push(thing);
       }
     }
+    return found;
   }
 }
 
@@ -132,6 +135,7 @@ export function networkOf(lines: readonly (readonly Unit[])[]): readonly Node[] 
         const low: Unit = [Math.min(a[0], b[0]) - SAME, Math.min(a[1], b[1]) - SAME];
         const high: Unit = [Math.max(a[0], b[0]) + SAME, Math.max(a[1], b[1]) + SAME];
         for (const end of ends.within(low, high)) {
+          if (end[0] < low[0] || end[0] > high[0] || end[1] < low[1] || end[1] > high[1]) continue;
           const share = shareOf(end, a, b);
           if (share > 0 && share < 1 && apart(nearestOn(end, a, b), end) <= SAME) {
             on.push([share, end]);

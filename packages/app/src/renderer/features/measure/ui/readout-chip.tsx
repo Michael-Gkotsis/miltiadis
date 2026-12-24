@@ -248,10 +248,9 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
   }, [map, session, settings, measureT, locale, reference, system, decimalYear, subject]);
 
   const [subjectKind = '', more = ''] = subject.split(' ');
-  const isAngleFixed = useSyncExternalStore(
-    session.store.subscribe,
-    () => session.store.getState().isAngleFixed,
-  );
+  const { subscribe, getState } = session.store;
+  const isAngleFixed = useSyncExternalStore(subscribe, () => getState().isAngleFixed);
+  const isJoinOff = useSyncExternalStore(subscribe, () => getState().isJoinOff);
   const key = (name: string) => <kbd className={styles['key']}>{name}</kbd>;
   return (
     <>
@@ -259,14 +258,24 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
         {subject !== '' && (
           <span className={styles['actions']}>
             {more === 'angles' && (
-              <Button
-                isPressed={isAngleFixed}
-                onPress={() => {
-                  session.store.setState({ isAngleFixed: !isAngleFixed });
-                }}
-              >
-                {t('chip.angles')} {key(t('keys.angles'))}
-              </Button>
+              <>
+                <Button
+                  isPressed={isAngleFixed}
+                  onPress={() => {
+                    session.store.setState({ isAngleFixed: !isAngleFixed });
+                  }}
+                >
+                  {t('chip.angles')} {key(t('keys.angles'))}
+                </Button>
+                <Button
+                  isPressed={isJoinOff}
+                  onPress={() => {
+                    session.store.setState({ isJoinOff: !isJoinOff });
+                  }}
+                >
+                  {t('chip.noJoining')} {key(t('keys.noJoining'))}
+                </Button>
+              </>
             )}
             {subjectKind === 'bending' && (
               <Button

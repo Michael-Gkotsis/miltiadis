@@ -17,6 +17,7 @@
   "onNamedGrid": "{distance} on the {system} grid",
   "noGrid": "no {system} grid here",
   "alongRoads": "along the map's roads",
+  "findingRoads": "finding the roads",
   "alongCurve": "along the curve",
   "endToEnd": "start to end {bearing}",
   "roadless": "{count, plural, one {# leg without a road} other {# legs without a road}}",
@@ -43,7 +44,8 @@
     "text": "T",
     "curved": "U",
     "roads": "H",
-    "angles": "Ctrl"
+    "angles": "Ctrl",
+    "noJoining": "Alt"
   },
   "menu": {
     "finish": "Finish",
@@ -69,7 +71,8 @@
     "addLeg": "Add leg",
     "close": "Close",
     "bend": "Pull a leg of a distance to bend it",
-    "angles": "Fixed angles"
+    "angles": "Fixed angles",
+    "noJoining": "No joining"
   },
   "radii": {
     "label": "Ring radii in metres",
@@ -96,7 +99,7 @@
   },
   "hints": {
     "select": "Choose a drawing, or drag one of its points",
-    "distance": "How far: a route, leg by leg",
+    "distance": "How far: a line, leg by leg",
     "bearing": "Which direction: from one point to another",
     "area": "How large: a shape of three corners or more",
     "rings": "Circles round a point, each with its colour",
