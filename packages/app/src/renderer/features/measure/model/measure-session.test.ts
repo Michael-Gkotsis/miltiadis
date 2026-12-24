@@ -49,7 +49,8 @@ test(
     shown.isOn = false;
     expect.soft(session.under(B)).toBeNull();
     expect.soft(session.startNear(B)).toBeUndefined();
-    expect.soft(session.nextLeg()).toBeUndefined();
+    session.extend();
+    expect.soft(session.store.getState().draft.points).toEqual([]);
     session.pick({ id: 1, at: B });
     session.removeShown();
     expect.soft(ids()).toEqual([1, 2]);

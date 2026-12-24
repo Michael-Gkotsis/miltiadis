@@ -283,6 +283,13 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect(main).toHaveText(BASELINE);
     await expect(row('Distance 7')).toBeVisible();
+    // With its layer off, a drawing has no readout to act on it.
+    const layers = page.getByRole('region', { name: 'Layers' });
+    const layer = layers.locator('label').filter({ hasText: 'Measurements' });
+    await press(layer);
+    await expect(chip).toBeHidden();
+    await press(layer);
+    await expect(main).toHaveText(BASELINE);
   });
 
   await test.step('with the keyboard alone: a tool key, arrows and Enter, twice at the end', async () => {

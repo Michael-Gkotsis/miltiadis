@@ -59,10 +59,15 @@ const movedOf = ({ moving, shownId }: MeasureState): Target | null =>
   moving === null || shownId === null ? null : { id: shownId };
 
 /** Lights up what is pointed at in the list, else what is chosen or moved. */
-function paintLit(context: CanvasRenderingContext2D, map: MapAdapter, state: MeasureState): void {
+function paintLit(
+  context: CanvasRenderingContext2D,
+  map: MapAdapter,
+  state: MeasureState,
+  isSeen: (id: number) => boolean,
+): void {
   const { hinted, picked, moving, committed } = state;
   const target = hinted ?? picked ?? movedOf(state);
-  if (target === null) return;
+  if (target === null || (hinted === null && !isSeen(target.id))) return;
   const shown = shownOf(state);
   const found = target.id === shown?.id ? shown : committed.find(({ id }) => id === target.id);
   if (found === undefined) return;
@@ -90,11 +95,12 @@ function paintState(
   map: MapAdapter,
   state: MeasureState,
   words: Wording,
+  isSeen: (id: number) => boolean,
 ): Shown | null {
   const { draft, onto, committed, isByKeys, nextRings } = state;
   const { tool, points, drag } = draft;
   const radiiM = nextRings.map(({ radiusM }) => radiusM);
-  paintLit(context, map, state);
+  paintLit(context, map, state, isSeen);
   if (tool !== 'select' && isByKeys) {
     paintCross(context, pixelOf(map.camera, centreOf(map)));
   }
@@ -105,7 +111,9 @@ function paintState(
   }
   if (tool === 'select' || points.length === 0) {
     const found = shownOf(state);
-    const readout = found === undefined ? null : summaryOf(words, found, state.picked?.leg);
+    // With its layer off there is nothing on the map that the readout would belong to.
+    const readout =
+      found === undefined || !isSeen(found.id) ? null : summaryOf(words, found, state.picked?.leg);
     return readout === null ? null : { readout };
   }
   const next =
@@ -159,7 +167,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
     const paint: Parameters<LiveOverlay['draw']>[0] = (context) => {
       const state = session.store.getState();
-      const shown = paintState(context, map, state, written);
+      const shown = paintState(context, map, state, written, session.isShownOnMap);
       const element = chip.current;
       if (element === null || main.current === null || detail.current === null) return;
       element.hidden = shown === null;

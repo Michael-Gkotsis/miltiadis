@@ -2,7 +2,7 @@
   "kind": "spike-report",
   "schemaVersion": 1,
   "system": "linux",
-  "commit": "48248dab4359b93ed9cb92e437e5081516fb3384",
+  "commit": "3fdc0b7f696e075eb111561ccd62bfb79fafb06d",
   "runtime": {
     "electron": "45.8.2",
     "chromium": "156.0.8078.159",
@@ -363,11 +363,10 @@
     },
     {
       "id": "S-18",
-      "title": "Offline observation: the network log of a session with a terrain pack and the camera path, then 60 s at rest, and a start without a network (Linux) or a firewall audit (Windows)",
+      "title": "Offline observation: the network log of a 60 s session, and a start without a network (Linux) or a firewall audit (Windows)",
       "outcome": "pass",
       "measured": {
         "sessionSeconds": 60,
-        "cameraPathFrames": 397,
         "netLogEvents": 12,
         "netLogFindings": 0,
         "blockedRecords": 0,
@@ -375,7 +374,7 @@
         "controlLetOut": 0,
         "namespaceReady": true
       },
-      "note": "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is ci/offline-build.sh. No advisory database is vendored: cargo deny reads it from the network in ci/full-check.sh."
+      "note": "No resolution, socket or request outside the app; planted ones are recorded and stopped. The offline build is CI's job of that name. No advisory database is vendored: cargo deny reads it in the networked weekly job (the plan's fallback)."
     },
     {
       "id": "S-19",
