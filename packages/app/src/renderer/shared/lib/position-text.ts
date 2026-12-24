@@ -26,7 +26,7 @@ export function positionText(
 
 /**
  * A position as "Copy" puts it on the clipboard. Away from the screen nothing stands beside it, so the
- * reference carries the name of its system, in a form that go-to reads back whatever system is chosen.
+ * reference carries the name of its system, in a form that go-to reads back, or refuses while another system is chosen.
  * `null` where the system has no reference for the place.
  */
 export function positionCopyText(

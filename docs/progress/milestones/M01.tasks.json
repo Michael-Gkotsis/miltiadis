@@ -38,6 +38,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 16b044d",
         "Eastings and northings within 0.01 mm of PROJ on the committed rows",
         "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
@@ -55,7 +56,8 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "5,674 MGRS references equal GeographicLib 2.7",
+        "commit 6c50fb5",
+        "MGRS references equal GeographicLib 2.7: 5,674 at first, 21,674 since 521228b",
         "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
       ],
@@ -72,6 +74,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 7ccd2d3",
         "Geodesics within 0.01 mm of GeographicLib",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
       ],
@@ -90,10 +93,12 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 769d302",
         "Reference files in packages/domain/fixtures/geo; proj4 2.23.0 vetted in docs/security/audit-2026-12-11.md",
         "ci/second-node.sh on d0e3927: 11 tests passed on Node 26.15.1",
         "Mutation score of geo 89.8 %",
-        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
+        "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)",
+        "Review of M1: the sets now hold the counts of plan 10.2 (5,012 / 21,674 / 2,600 rows), all equal; GEOTRANS differs in 19 of 20,000 random rows (0.1 %) and 149 edges; commit 521228b"
       ],
       "notes": [
         "Opus 5.6"
@@ -108,6 +113,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 8d0841d",
         "All 100 published rows of WMM2025 match; WMM.COF SHA-256 begins dfa85978",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
       ],
@@ -125,6 +131,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 4055aba",
         "8 by 5 km grid at 100 m: 133 lines, 1,064 vertices, 1.3 to 1.5 ms",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
       ],
@@ -176,6 +183,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 6570ea8",
         "GDAL 3.13.4 pinned by ci/gdal.lock (61 packages by SHA-256), vetted in docs/security/audit-2026-12-11.md",
         "A build with real GDAL gave identical bytes twice (in the task's worktree)",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
@@ -194,6 +202,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit a06b3de",
         "Fixture pack packages/app/e2e/fixtures/packs/fixture-tiny.tpack, content hash begins 32ea6ab8; two builds with GDAL 3.13.4 gave the same bytes",
         "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
       ],
@@ -229,6 +238,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit f83f040",
         "Header reads: 3 on the fixture pack, one of 16,384 bytes per archive",
         "Mouse journeys 4 passed, touch 4 passed, 0 findings in the network logs (in the task's worktree)",
         "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
@@ -246,6 +256,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 29791af",
         "Entry chunk 404,955 of 450,000 bytes",
         "Screens in light and Greek labels checked by eye",
         "pnpm check in its groups on 9f45154: static ok (21 steps), unit ok (166 tests), gates ok (4 steps)"
@@ -263,6 +274,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit fab37eb, with d0e3927",
         "Mouse journeys 3 passed and spike S-12 passed (in the task's worktree)",
         "pnpm check in its groups on d0e3927: static ok (21 steps), unit ok (148 tests), gates ok (4 steps)"
       ],
@@ -280,6 +292,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 59d469f",
         "Mouse journeys 3 passed, touch 3 passed, bench journeys 2 passed (in the task's worktree)",
         "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
       ],
@@ -316,6 +329,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 23cd008",
         "Go-to, Copy MGRS and long press tried in the packaged application",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
@@ -334,6 +348,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit f74a21f",
         "Zone border at 24 E checked by eye on the fixture and the sample pack",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
@@ -353,6 +368,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 57eaebf",
         "Alpha to bravo reads 1000 m, 088 degrees grid, by mouse and by taps",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
@@ -370,6 +386,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit f55a7a3 (camera) and a6dc831 (controls)",
         "Right drag turns the map and opens no menu, right click opens it: tried on the merged build",
         "pnpm check in its groups on a6dc831: static ok (21 steps), unit ok (172 tests), gates ok (4 steps)",
         "pnpm test:e2e on a6dc831: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
@@ -388,6 +405,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 9045ea1",
         "Counters: 3 header reads, 0 idle frames, 115 fixture tiles, 598 grid vertices",
         "geo figures in the cloud: 448, 705 and 559 ns, grid 0.95 ms, all under their budgets",
         "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
@@ -407,6 +425,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 5b7ca64",
         "Path B: 1 draw a frame, 24,000 bytes a tick; both paths agree within 0.4 pixel at zoom 12 to 16",
         "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
         "pnpm test:e2e on 62501f8: mouse 7 passed, touch 7 passed, 0 findings in the network logs"
@@ -429,6 +448,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 7020f34, with 62501f8",
         "30 of 30 repeated runs passed",
         "Offline test of the release with the sample pack open and the camera path playing, network removed: 0 findings, 0 net.blocked",
         "pnpm check in its groups on 62501f8: static ok (21 steps), unit ok (185 tests), gates ok (4 steps)",
@@ -487,11 +507,18 @@
       "status": "doing",
       "evidence": [
         "pnpm check in its groups on 436dae7: static ok (21 steps), unit ok (185 tests)",
-        "Every value of docs/demos/M1-demo.md was computed with PROJ and GeographicLib and read back in the packaged application by mouse and emulated touch"
+        "Every value of docs/demos/M1-demo.md was computed with PROJ and GeographicLib and read back in the packaged application by mouse and emulated touch",
+        "Rule 5, mutation (pnpm tools mutation, 24 Dec 2026, 814 s): hot:detmath 92.4 % (gated at 70 %, target 80 %); geo 88.3 % of 2,918 mutants (not gated: adding it to hotPaths is the owner's decision); the digests over 10,000 positions are left out, so they hide nothing",
+        "Rule 5, redundancy: no two tests reach the same mutants. 11 tests reach no mutated file: 8 on file formats and defaults (schemas are not mutated), the constants of the ellipsoids, the exact members under the guard and seededInts on every runtime; the reviewer judges them",
+        "Rule 5, slowest tests: fixture pack built twice 21.4 s, committed pack verified 4.4 s, real GDAL vector 3.4 s and imagery 3.0 s, probe loops 2.1 s, geo digest 2.1 s, kernel threads 1.7 s, pipeline command lines 1.6 s, measure machine 1.3 s, SHA-256 parity 1.2 s, kernel load 0.7 s, PMTiles writer 0.6 s, diagnostics log 0.6 s, coordinate systems digest 0.5 s, checksum parity 0.5 s, det-math digest 0.4 s, GDAL runner 0.4 s, kernel self-test 0.4 s, MGRS reference 0.3 s, library scan 0.3 s",
+        "Rule 5, flakes: none kept on retries. The timed bench journey needed more room and the tap a stable target on a loaded machine, both fixed in 436dae7",
+        "Rule 5, net count per layer on 7c513d6: unit 153 (+74), property 6 (+4), contract 17 (+6), golden 9 (+9), lint 11 (0) = 196 (+93); journeys 7 (+4); no layer is over its ceiling",
+        "Rule 5, over the time of one test (50 ms for a unit test) and not tagged slow, on the loaded build machine: 19 to 23 tests, the longest crs 146 ms, mgrs-grid 185 ms and instanced-layer 258 ms; `pnpm tools test-budget` names them and the gate passes",
+        "Rule 5, judgement of the independent reviewer (24 Dec 2026): all 11 tests that reach no mutated file stay, none is a duplicate; 8 hold file formats and defaults that are not mutated, the ellipsoid constants are computed at load, exact.ts only re-exports, seededInts feeds every property test. Decide at M3 how the strength of format tests is measured"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
-        "ADR-0045 to ADR-0052 accepted as the plan decided them; ADR-0053 (coordinate systems) and ADR-0054 (GDAL) are proposed and wait for the owner"
+        "ADR-0045, 0046, 0048 and 0052 accepted, 0047 and 0049 to 0051 proposed until the owner answers; ADR-0053 (coordinate systems) and ADR-0054 (GDAL) are proposed and wait for the owner"
       ]
     },
     {
@@ -505,6 +532,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 032ff1d",
         "crs-reference.v1.csv: 469 rows from PROJ agree within 0.01 mm",
         "ci/second-node.sh on 59d469f: 12 tests passed on Node 26.15.1",
         "pnpm check in its groups on 59d469f: static ok (21 steps), unit ok (163 tests), gates ok (4 steps)"
@@ -522,7 +550,8 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "commit a7f76bc, written together with T09: domain/pmtiles, DeflatePort"
+        "commit a7f76bc, written together with T09: domain/pmtiles, DeflatePort",
+        "pnpm check on a7f76bc: ok (30 of 30 steps), 103 tests passed"
       ],
       "notes": [
         "The sheet content hash of the old row belongs to M15"
@@ -539,10 +568,12 @@
       "kind": "task",
       "status": "done",
       "evidence": [
+        "commit 2abd2db",
         "ED50 lies 182 to 194 m from WGS 84 at seven Greek places",
         "ci/second-node.sh on 9045ea1: 12 tests passed on Node 26.15.1",
         "pnpm check in its groups on 9045ea1: static ok (21 steps), unit ok (180 tests), gates ok (4 steps)",
-        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs"
+        "pnpm test:e2e on 9045ea1: mouse 4 passed, touch 4 passed, 0 findings in the network logs",
+        "Review of M1: a copied WGS 84 reference now names its system too; commit 521228b"
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). The grid bearing and the grid length follow the chosen system and name it. Degrees typed in go-to are WGS 84 whatever system is chosen. The popover is not in the mockups: shown to the owner in the demo"

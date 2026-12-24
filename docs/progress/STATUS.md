@@ -8,9 +8,9 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - M1 tasks done: T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T28, T30, T39. M0 is merged: PR 13, 98f1388
 - M1 start is done: reconcile in `docs/progress/M1-reconcile.md`; map sheet import is now its own milestone after M2 (ADR-0044, `docs/plans/M15-map-sheet-import.md`)
 - Next: pnpm check:full in its parts, the independent review, the laptop run (script outside the repository), then the pull request
-- Tests at the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
+- Tests now, before the close: 93 of the 110 new ones used, 4 of 4 journeys (`pnpm tools test-budget`). At the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
-- Waiting for the owner: nothing now. **No status check may be required on `main`**: no job reports one any more
+- Waiting for the owner: the laptop run; the card on two error messages (built on `wt/errors`); ADR-0047, 0049 to 0051, 0053 and 0054, all proposed. **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
