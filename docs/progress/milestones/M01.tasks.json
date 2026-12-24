@@ -519,7 +519,8 @@
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
-        "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet"
+        "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet",
+        "The owner asked for a Debian package on 24 Dec 2026, which the plan has at M14: built with dpkg-deb by `pnpm package --installer` (ADR-0055), written by Opus 5.6. Tried on Ubuntu 22.04 in a container: installs with apt, starts as an ordinary user (READY 1637; READY 1782 with user namespaces refused, the sandbox on in both), updates over an older build, is removed whole. ci/full-check.sh does not start it: that is a gate change for the owner"
       ]
     },
     {

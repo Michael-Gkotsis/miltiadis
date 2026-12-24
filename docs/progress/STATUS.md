@@ -10,13 +10,13 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - Next: pnpm check:full in its parts, the independent review, the laptop run (script outside the repository), then the pull request
 - Tests now, before the close: 97 of the 110 new ones used, 4 of 4 journeys (`pnpm tools test-budget`). At the start of M1 (Rule 5): unit 79, property 2, contract 11, lint 11 = 103; journeys 3 of 3; platform canaries 8 of 8
 - **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day
+- Linux also gets a Debian package since 24 Dec 2026 (the owner's request; ADR-0055)
 - Waiting for the owner: the laptop run; the trial of the M1 builds with `docs/demos/M1-demo.md`; ADR-0047, 0049 to 0051, 0053 and 0054 were accepted on 24 Dec 2026 (card). **No status check may be required on `main`**: no job reports one any more
 - Due before M1 closes: the benchmark run on the laptop (M00-T29 note; exit item M00-X09), after a fix of the cold-start case there
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used.
 
 ## Gate 0: ready to start M0
-- [x] Private GitHub repository `miltiadis` created and added to the project (10 Dec 2026)
-- [x] Repository made public for free CI and rulesets (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
+- [x] GitHub repository `miltiadis` created, added to the project and made public (Michael, 10 Dec 2026); no real data ever enters it (foundation review P1)
 - [x] `main` protected by a ruleset: pull request required, force push and deletion blocked (Michael, 10 Dec 2026); no required status checks (ADR-0043)
 - [x] CI service: GitHub Actions until 23 Dec 2026, then none (ADR-0043): checks and builds run in the agent's session
 - [x] Application name and identity: Miltiadis, npm scope `@miltiadis`, app id `gr.miltiadis.app`, database id "MLTD" (shared decisions 2.10); icon still open

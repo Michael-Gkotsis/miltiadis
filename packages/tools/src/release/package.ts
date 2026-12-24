@@ -12,8 +12,8 @@
  * (`cross-windows.ts`); unsigned; publishes nothing.
  *
  * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or
- * `win-unpacked/`, and with `installer` what people get: the AppImage, or the NSIS installer and the
- * portable zip. The first use of an installer target downloads its tools from electron-builder's release
+ * `win-unpacked/`, and with `installer` what people get: the AppImage and the Debian package
+ * (`deb.ts`), or the NSIS installer and the portable zip. The first use of an installer target downloads its tools from electron-builder's release
  * page, each held to a SHA-256 value inside the locked `app-builder-lib` package.
  *
  * The runtime is the one that `packages/app/node_modules/electron/install.js` downloaded and checked,
@@ -42,9 +42,15 @@ import { runKernelsBuild } from '../kernels/build.ts';
 import { NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
 import { bundleProblems } from '../licences/report.ts';
 import { shippedPackages } from '../licences/shipped.ts';
-import { manifestText, packageVersion, readBuildFacts } from './build-manifest.ts';
+import {
+  manifestText,
+  packageVersion,
+  readBuildFacts,
+  readCommitSeconds,
+} from './build-manifest.ts';
 import { checkArtefact } from './check-fuses.ts';
 import { readUninstallerWithoutWine, windowsRuntime } from './cross-windows.ts';
+import { debProblems, writeDeb, type DebRequest } from './deb.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
 import { stageApp } from './stage.ts';
 
@@ -53,7 +59,10 @@ export type PackageSystem = 'linux' | 'win32';
 
 /** The electron-builder name of the folder it unpacks into, per system. */
 const UNPACKED = { linux: 'linux-unpacked', win32: 'win-unpacked' } as const;
-/** What people get, per system. An AppImage is one file that needs no installing. */
+/**
+ * What electron-builder makes of what people get, per system. An AppImage is one file that needs no
+ * installing. The Debian package is made by `deb.ts`.
+ */
 const DELIVERED = { linux: ['AppImage'], win32: ['nsis', 'zip'] } as const;
 
 /** The system this runs on; throws where no package can be made. */
@@ -271,6 +280,19 @@ export interface PackageRequest {
   readonly system?: PackageSystem;
 }
 
+/** Makes the Debian package of a release folder and reads it back; throws when it is wrong. */
+async function packageDeb(
+  folder: string,
+  file: string,
+  build: Omit<DebRequest, 'folder' | 'file'>,
+): Promise<void> {
+  writeDeb({ folder, file, ...build });
+  const problems = [...debProblems(file), ...(await checkArtefact(file, 'release'))];
+  if (problems.length > 0) {
+    throw new Error(`package: the Debian package is wrong:\n${problems.join('\n')}`);
+  }
+}
+
 /** Builds once and packages each flavour; throws when a result fails its check. */
 export async function packageApplication(root: string, request: PackageRequest): Promise<void> {
   const appDir = join(root, 'packages', 'app');
@@ -308,6 +330,13 @@ export async function packageApplication(root: string, request: PackageRequest):
         throw new Error(`package: the ${flavour} package is wrong:\n${problems.join('\n')}`);
       }
       console.log(`package: ${flavour}, commit ${facts.commit}: ${folder}`);
+      if (installer && system === 'linux') {
+        await packageDeb(folder, join(out, `miltiadis-amd64-${facts.appVersion}.deb`), {
+          appVersion: facts.appVersion,
+          commit: facts.commit,
+          commitSeconds: readCommitSeconds(root),
+        });
+      }
       if (installer) console.log(`package: installer and portable form in ${out}`);
     } finally {
       rmSync(temporary, { recursive: true, force: true });

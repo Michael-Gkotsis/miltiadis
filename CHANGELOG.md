@@ -40,7 +40,7 @@ What a planner saw first (M0):
   scenario content.
 - An English interface, with the texts kept apart so that other languages can be added.
 - For Windows a setup file and a portable zip, for Linux an AppImage, which is one file that needs no
-  installing. They are not signed, and there is
+  installing, and since M1 a `.deb` package. They are not signed, and there is
   no updater.
 
 The foundations:

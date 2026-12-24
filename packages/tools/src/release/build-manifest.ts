@@ -45,6 +45,10 @@ export function readCommit(root: string): string {
   return git(root, ['status', '--porcelain']) === '' ? head : `${head}-dirty`;
 }
 
+/** When the commit of the checkout was made, in seconds since 1970. */
+export const readCommitSeconds = (root: string): number =>
+  Number(git(root, ['log', '-1', '--format=%ct']));
+
 /** The kernel build record that `pnpm kernels:build` writes beside the module. */
 interface KernelRecord {
   readonly file: string;

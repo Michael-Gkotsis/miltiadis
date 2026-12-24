@@ -222,7 +222,8 @@ export async function startOnce(
 /**
  * Runs the command.
  *
- * @param args - `<release artefact>`: an unpacked folder or an AppImage.
+ * @param args - `<release artefact>`: an unpacked folder, an AppImage or a Debian package, which is
+ *   started from a temporary folder and not installed.
  * @returns Lines to print and the exit status.
  */
 export async function runSmoke(

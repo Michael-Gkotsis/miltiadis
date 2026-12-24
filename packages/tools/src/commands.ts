@@ -188,7 +188,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   package: {
-    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
+    help: 'builds the application and packages it into packages/app/out/package/<flavour>/ [--flavour release|e2e|both, default release] [--installer: also what people get of the release flavour, the AppImage and the Debian package, or the NSIS installer and the portable zip] [--system windows: on Linux, a Windows package, into <flavour>-win32/]',
     run: async (args) => {
       const { values } = parseArgs({
         args: [...args],
@@ -218,7 +218,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'release:check-fuses': {
-    help: 'reads a release artefact (unpacked folder or AppImage) back: fuses, archive content, manifest <artefact> [--e2e <end-to-end artefact>: it differs in one fuse only]',
+    help: 'reads a release artefact (unpacked folder, AppImage or Debian package) back: fuses, archive content, manifest <artefact> [--e2e <end-to-end artefact>: it differs in one fuse only]',
     run: async (args) => {
       const { output, status } = await runCheckFuses(args);
       for (const line of output) console.log(line);
@@ -226,7 +226,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'release:smoke': {
-    help: 'starts a release artefact (unpacked folder or AppImage) without automation, waits for READY and quits it <artefact>',
+    help: 'starts a release artefact (unpacked folder, AppImage or Debian package) without automation, waits for READY and quits it <artefact>',
     run: async (args) => {
       const { output, status } = await runSmoke(args);
       for (const line of output) console.log(line);
