@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: task M01-T10; ADR-0044 decided that GDAL is not bundled (no DR or PA id)
@@ -15,7 +15,7 @@ The plan pinned GDAL as a container image. The builder must also run outside it,
 - Whatever GDAL the machine has.
 
 ## Decision Outcome
-Proposed, as built:
+Accepted by the owner on 24 December 2026 (card "Accept the six map rules as built?"):
 
 - Our builds, and the tests that run GDAL, use the set of `ci/gdal.lock` (GDAL 3.13.4, PROJ 9.9.1; Linux x86_64), installed by `bash ci/gdal.sh install`.
 - The builder accepts any GDAL 3.8 or newer, taken from `--gdal-bin`, `MILTIADIS_GDAL_BIN` or `PATH`; imagery and the filling of holes need 3.11.

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: M1 plan sections 3.5, 9.3 and 13.3 (question 6) (no DR or PA id)

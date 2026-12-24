@@ -519,7 +519,7 @@
       ],
       "notes": [
         "Written by Sonnet 5.6 (claude-sonnet-5-6). Open: the committed baseline, which waits for the laptop",
-        "ADR-0045, 0046, 0048 and 0052 accepted, 0047 and 0049 to 0051 proposed until the owner answers; ADR-0053 (coordinate systems) and ADR-0054 (GDAL) are proposed and wait for the owner"
+        "ADR-0045 to ADR-0054 are accepted; the owner accepted 0047, 0049 to 0051, 0053 and 0054 on a card on 24 Dec 2026, knowing that ED50 letters were never compared with a printed sheet"
       ]
     },
     {

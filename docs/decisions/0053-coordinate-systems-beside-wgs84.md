@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: tasks M01-T28 and M01-T39; ADR-0044 decided the setting itself (no DR or PA id)
@@ -7,7 +7,7 @@ source: tasks M01-T28 and M01-T39; ADR-0044 decided the setting itself (no DR or
 # Convert ED50 and TM87 by three translations, and read, write and measure in the chosen system
 
 ## Context and Problem Statement
-ADR-0044 added the coordinate reference setting: WGS 84 MGRS, ED50 MGRS or Greek Grid TM87. Its building left rules that the owner has not seen decided.
+ADR-0044 added the coordinate reference setting: WGS 84 MGRS, ED50 MGRS or Greek Grid TM87. Its building left rules that the owner had not seen decided.
 
 ## Considered Options
 - Datum: three geocentric translations from the EPSG registry; a grid-based or seven-parameter transformation. For ED50 in Greece: EPSG:1133 or EPSG:1140.
@@ -15,7 +15,7 @@ ADR-0044 added the coordinate reference setting: WGS 84 MGRS, ED50 MGRS or Greek
 - Grid bearing and grid distance: of the chosen system; always of UTM on WGS 84.
 
 ## Decision Outcome
-Proposed, as built:
+Accepted by the owner on 24 December 2026 (card "Accept the six map rules as built?"):
 
 - ED50 by EPSG:1133 (-87, -98, -121 m; stated accuracy 10 m) and GGRS87 by EPSG:1272 (-199.87, 74.79, 246.62 m; 1 m), without a height. EPSG:1140, for Greece alone, rests on 2 stations and states 44 m, so it is not used.
 - ED50 is used from 34 to 72 N and 10 W to 32 E, TM87 from 34 to 42 N and 19 to 29.9 E; outside, the application says so.
@@ -32,4 +32,4 @@ Proposed, as built:
 469 committed rows computed with PROJ, matched within 0.01 mm (`packages/domain/src/geo/`); the `positions` journey.
 
 ## More Information
-`packages/domain/src/geo/README.md`. To accept: compare a point of an ED50 sheet with the application.
+`packages/domain/src/geo/README.md`. Still open: nobody has compared a point of a printed ED50 sheet with the application. The owner accepted the decision knowing this.

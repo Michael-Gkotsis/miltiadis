@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: Michael Gkotsis (owner)
 source: M1 plan sections 1.5 (changes 5 and 8), 4.5 to 4.7 and 9.3; SIM-GEO-01 to -03 (no DR or PA id)
