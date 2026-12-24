@@ -19,8 +19,9 @@ with mils, area, range rings and text; what was drawn is changed on the map and 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
-`L` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes the
-chosen leg or the shown drawing. Who draws
+`L` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes
+what is lit up, else the chosen leg or the shown drawing. A drawing whose layer is off takes none of
+these. Who draws
 by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same
 place, or with `Shift`+`Enter`. Every tap adds a leg to a distance; one drag is a whole one. The menu of
 the map (right click, long press) has the same actions first, from `useMeasureMenu`.

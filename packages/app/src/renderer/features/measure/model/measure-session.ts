@@ -67,11 +67,11 @@ export interface MeasureSession {
   readonly remove: (id: number) => void;
   /** Takes out one leg; the drawing goes with its last one. */
   readonly removeLeg: (id: number, leg: number) => void;
-  /** Removes what is lit up, a leg or a drawing, else the shown drawing. */
+  /** Removes what is lit up, a leg or a drawing, else the shown drawing while its layer is on. */
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
   /**
-   * Draws a finished distance on from `from`, by default where `extendable` says; `to` is the end of
+   * Draws a finished distance on from `from`, by default where `nextLeg` says; `to` is the end of
    * the new leg, if it is known. Nothing while something is drawn.
    */
   readonly extend: (from?: PointOf, to?: Geodetic) => void;
@@ -86,6 +86,10 @@ export interface MeasureSession {
   readonly endMove: (isKept: boolean) => void;
   /** Opens or closes the field for a label on the map; a text without words goes. */
   readonly type: (id: number | null) => void;
+  /** Where a leg starts when no place is given: only on a distance that can be seen. */
+  readonly nextLeg: () => PointOf | undefined;
+  /** Whether the drawing exists and its layer is on. */
+  readonly isShownOnMap: (id: number) => boolean;
   /** The rings that are chosen, while they can be seen. */
   readonly chosenRings: () => Measurement | undefined;
   /** What can be seen under a place of the map: a point of a drawing, or its line. */
@@ -104,7 +108,7 @@ export function shownOf({ committed, shownId, moving }: MeasureState): Measureme
 }
 
 /** Where a leg would be added without a pointer to say where, if there is a finished distance. */
-export function extendable(state: MeasureState): PointOf | undefined {
+function extendable(state: MeasureState): PointOf | undefined {
   const { draft, committed, shownId, picked, end } = state;
   if (draft.points.length > 0) return undefined;
   const shown = committed.find(({ id }) => id === shownId);
@@ -149,6 +153,14 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   /** A drawing whose layer is switched off takes nothing from the pointer. */
   const isSeen = ({ kind }: Measurement): boolean =>
     map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
+
+  const isShownOnMap = (id: number): boolean =>
+    store.getState().committed.some((each) => each.id === id && isSeen(each));
+
+  const nextLeg = (): PointOf | undefined => {
+    const state = store.getState();
+    return extendable({ ...state, committed: state.committed.filter(isSeen) });
+  };
 
   const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
 
@@ -212,7 +224,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       draft: next.state,
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
-      ...(isNew ? none : {}),
+      ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
       ...(next.commit === null ? {} : keep(next.commit, onto)),
     });
   };
@@ -253,15 +265,18 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     removeLeg,
     removeShown() {
       const { shownId, picked, hinted } = store.getState();
-      const target = hinted ?? picked ?? (shownId === null ? null : { id: shownId });
+      const chosen = picked ?? (shownId === null ? null : { id: shownId });
+      const target = hinted ?? (chosen !== null && isShownOnMap(chosen.id) ? chosen : null);
       if (target?.leg !== undefined) removeLeg(target.id, target.leg);
       else if (target !== null) remove(target.id);
     },
     update(id, changes) {
       change(id, (measurement) => ({ ...measurement, ...changes }));
     },
+    nextLeg,
+    isShownOnMap,
     extend(from, to) {
-      const start = from ?? extendable(store.getState());
+      const start = from ?? nextLeg();
       if (start === undefined || store.getState().draft.points.length > 0) return;
       send({ type: 'extend', from: start.at });
       store.setState({ onto: start });

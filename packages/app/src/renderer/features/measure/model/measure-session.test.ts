@@ -49,6 +49,11 @@ test(
     shown.isOn = false;
     expect.soft(session.under(B)).toBeNull();
     expect.soft(session.startNear(B)).toBeUndefined();
+    session.extend();
+    expect.soft(session.store.getState().draft.points).toEqual([]);
+    session.pick({ id: 1, at: B });
+    session.removeShown();
+    expect.soft(ids()).toEqual([1, 2]);
     shown.isOn = true;
 
     // A leg from the middle belongs to the same distance, and cancelling one changes nothing.
@@ -86,5 +91,9 @@ test(
     session.send({ type: 'tap', at: B });
     session.type(null);
     expect.soft(ids()).toEqual([1, 4]);
+    // Or by emptying it in the list and taking up another tool.
+    session.update(4, { label: '' });
+    session.send({ type: 'choose', tool: 'area' });
+    expect.soft(ids()).toEqual([1]);
   },
 );
