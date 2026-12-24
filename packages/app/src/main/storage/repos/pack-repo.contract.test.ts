@@ -1,6 +1,11 @@
 import { utimesSync } from 'node:fs';
 import { join } from 'node:path';
-import { utmFromGeodetic, type ExtentE7, type PackDetail } from '@miltiadis/domain';
+import {
+  catalogueSources,
+  utmFromGeodetic,
+  type ExtentE7,
+  type PackDetail,
+} from '@miltiadis/domain';
 import { checkPackCatalogueContract, createMemoryPackCatalogue } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import { foldText } from '../../../common/text-fold.ts';
@@ -88,7 +93,7 @@ test(
             bytes: layer.bytes,
             contentHash: layer.contentHash,
           })),
-          sources: manifest.sources,
+          sources: catalogueSources(manifest.sources),
         };
       });
       const library = openLibrary(catalogue.folder);

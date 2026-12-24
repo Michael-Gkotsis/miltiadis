@@ -10,6 +10,7 @@ What a terrain pack holds: its identity, the frame in its working zone, the magn
 | `kind`, `schemaVersion` | `terrain-pack`, `1` |
 | Schema | [`PackManifestV1` and `PackLayerV1`](../../packages/domain/src/schemas/pack-manifest.ts) |
 | Parser | [`parsePackManifest`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Current version | [Version 2](terrain-pack-manifest-v2.md); a version 1 file is read as version 2 and is never rewritten |
 | Plan | [M1 plan 3.1 to 3.3 and 3.11](../plans/M01-offline-map.md) |
 
 ## Rules
@@ -18,7 +19,7 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 
 - The file is UTF-8 JSON of at most 1048576 bytes.
 - Every object is strict: an unknown field is refused.
-- A `terrain-pack` with a `schemaVersion` above 1 is refused as `pack.newer-schema`; every other refusal is `pack.invalid`.
+- A `terrain-pack` with a `schemaVersion` above 2 is refused as `pack.newer-schema`; every other refusal is `pack.invalid`.
 - `layers[].path` is a flat file name, so it has no folder separator and no `..`.
 - Each layer key occurs once; `basemap` and `elevation` are present.
 - `minZoom` is not above `maxZoom`.

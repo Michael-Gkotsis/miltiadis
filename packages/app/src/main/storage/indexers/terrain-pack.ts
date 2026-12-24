@@ -24,7 +24,7 @@
 import { createHash } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import type { PackManifest, PackStatus } from '@miltiadis/domain';
+import { catalogueSources, type PackManifest, type PackStatus } from '@miltiadis/domain';
 import { foldText } from '../../../common/text-fold.ts';
 import { openFile, openPackFile, type OpenFile } from '../../packs/pack-file.ts';
 import { readPackManifest } from '../../packs/read-manifest.ts';
@@ -230,7 +230,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
       manifest.verticalDatum,
       manifest.licence,
       manifest.layers.length,
-      JSON.stringify(manifest.sources),
+      JSON.stringify(catalogueSources(manifest.sources)),
     );
     for (const layer of manifest.layers) {
       addLayer.run(

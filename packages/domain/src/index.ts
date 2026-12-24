@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parser of the terrain pack manifest, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parsers of the terrain pack and terrain patch manifests, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -53,6 +53,7 @@ export type {
   PackStatus,
   PackSummary,
 } from './ports/pack-catalogue.ts';
+export { catalogueSources } from './ports/pack-catalogue.ts';
 export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
@@ -63,7 +64,20 @@ export { DiagnosticData, DiagnosticEvent, DiagnosticRecord } from './schemas/dia
 export type { LogDiagnostic } from './schemas/diagnostics.ts';
 export { SpikeReport } from './schemas/spike-report.ts';
 export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
-export type { PackLayer, PackManifest } from './schemas/pack-manifest.ts';
+export type { PackManifestAsV1 } from './schemas/pack-manifest.ts';
+export {
+  GRID_CELL_LADDER_MM,
+  GRID_MAX_CELLS,
+  GridFrameV1,
+  GridLayerV2,
+  PackLayerV2,
+  PackManifestV2,
+  TerrainSourceV2,
+} from './schemas/pack-manifest-v2.ts';
+export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v2.ts';
+export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
+export type { TerrainPatch } from './schemas/terrain-patch.ts';
+export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
 export type { Ellipsoid } from './geo/ellipsoid.ts';
 export type { TmGrid } from './geo/transverse-mercator.ts';
@@ -115,6 +129,17 @@ export {
   gridMmFromGeodetic,
   packFrameOf,
 } from './geo/pack-frame.ts';
+export type { GridFrame } from './geo/grid-frame.ts';
+export {
+  cellsAtLevel,
+  frameHashOf,
+  GRID_TILE_CELLS,
+  gridFrameOf,
+  levelCountOf,
+  tileCountOf,
+  tilesAtLevel,
+  zoneWord,
+} from './geo/grid-frame.ts';
 export type {
   GridView,
   MgrsGridBuffers,

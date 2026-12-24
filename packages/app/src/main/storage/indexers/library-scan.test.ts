@@ -32,7 +32,7 @@ function aLibrary() {
 
   const good = pack('good');
   const newer = pack('newer');
-  writeManifest(newer.folder, { ...newer.manifest, schemaVersion: 2, added: true });
+  writeManifest(newer.folder, { ...newer.manifest, schemaVersion: 3, added: true });
   const short = pack('short');
   truncateSync(join(short.folder, 'elevation.pmtiles'), 4095);
   // The listed size and another content: only the digest shows it.

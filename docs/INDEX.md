@@ -164,6 +164,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [Delivery status](progress/STATUS.md): Read at the start of every session (the SessionStart hook prints it).
 
 ## Reviews
@@ -220,6 +221,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
 - [Format: terrain pack folder and hashes (version 1)](formats/terrain-pack-layout-and-hashes.md): What a .tpack folder holds and how its hashes are computed, so that a pack can be checked without the builder.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
+- [Format: terrain pack manifest (version 2)](formats/terrain-pack-manifest-v2.md): Version 1 with the analysis grid, which holds the heights that sight lines and slopes are computed from, and with the stated error of every source.
+- [Format: terrain patch manifest (version 1)](formats/terrain-patch-v1.md): Better heights for a part of a terrain pack, which the planner added.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).

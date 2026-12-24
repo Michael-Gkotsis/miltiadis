@@ -98,7 +98,7 @@ const HOSTILE: readonly Hostile[] = [
     'a newer manifest',
     'pack.newer-schema',
     ({ folder, manifest }) => {
-      writeManifest(folder, { ...manifest, schemaVersion: 2 });
+      writeManifest(folder, { ...manifest, schemaVersion: 3 });
     },
   ],
   [

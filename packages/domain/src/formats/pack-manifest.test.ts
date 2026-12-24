@@ -1,8 +1,22 @@
 import { expect, test } from 'vitest';
-import * as z from 'zod/mini';
+import type { DataError } from '../core/errors.ts';
+import type { Result } from '../core/result.ts';
+import { frameHashOf, gridFrameOf } from '../geo/grid-frame.ts';
+import { packFrameOf } from '../geo/pack-frame.ts';
+import {
+  GRID_MAX_CELLS,
+  PackManifestV2,
+  type GridLayer,
+  type PackManifest,
+} from '../schemas/pack-manifest-v2.ts';
 import { PackManifestV1 } from '../schemas/pack-manifest.ts';
+import { TerrainPatchV1 } from '../schemas/terrain-patch.ts';
 import { aPackLayer, aPackManifest } from '../testing/builders.ts';
+import { fieldTable } from './format-page.testing.ts';
+import frozenAsV2 from './migrations/terrain-pack-manifest-v1-as-v2.json?raw';
+import frozenV1 from './migrations/terrain-pack-manifest-v1.json?raw';
 import { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './pack-manifest.ts';
+import { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './terrain-patch.ts';
 
 /** `TextEncoder` is in every runtime, but not in the language library that `domain` compiles with. */
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -12,8 +26,11 @@ const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 const file = (value: unknown): Uint8Array => utf8(JSON.stringify(value));
 
 /** What the parser said of `bytes`: `ok`, or the code, the reason and the field. */
-function outcome(bytes: Uint8Array): string {
-  const read = parsePackManifest(bytes);
+function outcome(
+  bytes: Uint8Array,
+  parse: (bytes: Uint8Array) => Result<unknown, DataError> = parsePackManifest,
+): string {
+  const read = parse(bytes);
   if (read.ok) return 'ok';
   const { code, data, field } = read.error;
   return [code, data['reason'], field].filter((part) => part !== undefined).join(' ');
@@ -35,8 +52,9 @@ test(
     const brokenBytes = file(manifest);
     brokenBytes[brokenBytes.indexOf(0x45)] = 0xff; // the `E` of the name: never a byte of UTF-8
     const cases: readonly (readonly [string, Uint8Array, string])[] = [
-      ['version 2', file({ ...manifest, schemaVersion: 2 }), newer],
-      ['version 3, other shape', file({ kind: 'terrain-pack', schemaVersion: 3 }), newer],
+      ['version 3', file({ ...manifest, schemaVersion: 3 }), newer],
+      ['version 4, other shape', file({ kind: 'terrain-pack', schemaVersion: 4 }), newer],
+      ['version 2 that says 1', file({ ...manifest, schemaVersion: 1 }), `${broken} sources.0`],
       ['version 0', file({ ...manifest, schemaVersion: 0 }), `${broken} schemaVersion`],
       ['version as text', file({ ...manifest, schemaVersion: '2' }), `${broken} schemaVersion`],
       ['version 1.5', file({ ...manifest, schemaVersion: 1.5 }), `${broken} schemaVersion`],
@@ -206,60 +224,201 @@ test(
   },
 );
 
-/** A node of an exported JSON Schema. */
-type Node = Readonly<Record<string, unknown>>;
+test(
+  'version 1 reads as version 2 without an analysis grid, and the step to it never changes',
+  { tags: ['format'] },
+  () => {
+    const read = parsePackManifest(utf8(frozenV1));
+    expect(read).toEqual({ ok: true, value: JSON.parse(frozenAsV2) as unknown });
+  },
+);
 
-/** The limits a node sets, in words; the safe-integer bounds of `z.int()` are left out. */
-function limits(node: Node): string {
-  const count = (key: string): number | undefined => node[key] as number | undefined;
-  const range = (low: number | undefined, high: number | undefined, of: string): string[] => {
-    const least = low === undefined || low === Number.MIN_SAFE_INTEGER ? undefined : String(low);
-    const most = high === undefined || high === Number.MAX_SAFE_INTEGER ? undefined : String(high);
-    if (least !== undefined && most !== undefined) return [`${least} to ${most}${of}`];
-    if (least !== undefined) return [`at least ${least}${of}`];
-    return most === undefined ? [] : [`at most ${most}${of}`];
-  };
-  const found = [
-    ...range(count('minimum'), count('maximum'), ''),
-    ...range(count('minLength'), count('maxLength'), ' characters'),
-    ...range(count('minItems'), count('maxItems'), ' entries'),
-    ...(node['exclusiveMinimum'] === 0 ? ['above 0'] : []),
-    ...(node['multipleOf'] === undefined ? [] : [`a multiple of ${String(count('multipleOf'))}`]),
-    ...(typeof node['pattern'] === 'string' ? [`matching \`${node['pattern']}\``] : []),
-  ];
-  return found.map((limit) => `, ${limit}`).join('');
-}
+const source: PackManifest['sources'][number] = {
+  id: 'heights',
+  title: 'Generated heights',
+  role: 'elevation',
+  licence: 'CC0-1.0',
+  attribution: 'Synthetic data.',
+  acquiredOn: '2025-06-01',
+  fileSha256: manifest.contentHash,
+  verticalErrorMm: 1500,
+  verticalErrorBasis: 'declared-by-user',
+  nativeCellMm: 1000,
+};
 
-/** The type of the value a node accepts, in words. */
-function valueOf(node: Node): string {
-  if (node['const'] !== undefined)
-    return `\`${JSON.stringify(node['const']).replaceAll('"', '')}\``;
-  if (Array.isArray(node['enum']))
-    return node['enum'].map((entry) => `\`${String(entry)}\``).join(' or ');
-  if (Array.isArray(node['anyOf'])) return (node['anyOf'] as Node[]).map(valueOf).join(' or ');
-  const type = String(node['type']);
-  if (type === 'array') return `list of ${valueOf(node['items'] as Node)}${limits(node)}`;
-  const word = { string: 'text', boolean: 'true or false' }[type] ?? type;
-  return `${word}${limits(node)}`;
-}
+const gridLayer: GridLayer = {
+  key: 'elevation',
+  format: 'gridstore',
+  file: 'elevation.tgs',
+  bytes: 4096,
+  contentHash: manifest.contentHash,
+  nativeLevel: 0,
+  planes: ['value', 'max'],
+  sourceIxs: [0],
+  verticalErrorMm: 1500,
+  acquiredOn: '2025-06-01',
+  saturatedCells: 0,
+};
 
-/** One table row for each property below `node`, the nested ones under dotted names. */
-function rows(node: Node, prefix: string): string[] {
-  const properties = (node['properties'] ?? {}) as Readonly<Record<string, Node>>;
-  return Object.entries(properties).flatMap(([name, child]) => {
-    const path = `${prefix}${name}`;
-    const items = child['items'] as Node | undefined;
-    return [
-      `| \`${path}\` | ${valueOf(child)} | ${String(child['description'])} |`,
-      ...rows(child, `${path}.`),
-      ...(items === undefined ? [] : rows(items, `${path}[].`)),
+test(
+  'an analysis grid that is not on the frame of the pack, or hides an error, is refused',
+  { tags: ['format'] },
+  () => {
+    const onPack = gridFrameOf(packFrameOf(manifest), 1000);
+    const frame = { ...onPack, frameHash: frameHashOf(onPack) };
+    const classes = [
+      { code: 0, key: 'open', label: 'Open ground' },
+      { code: 7, key: 'water', label: 'Water' },
     ];
-  });
-}
+    const landcover = { ...gridLayer, key: 'landcover', file: 'landcover.tgs', planes: ['value'] };
+    const grid = {
+      frame,
+      layers: [gridLayer, landcover],
+      surfaceClasses: classes,
+      quantisation: 'floor(m*100+0.5)',
+    };
+    const good = { ...manifest, sources: [source], analysisGrid: grid };
+    const coarse = { ...gridFrameOf(packFrameOf(manifest), 2000) };
+    const withLayer = (change: object): object => ({
+      ...good,
+      analysisGrid: { ...grid, layers: [{ ...gridLayer, ...change }, landcover] },
+    });
+    const withGrid = (change: object): object => ({
+      ...good,
+      analysisGrid: { ...grid, ...change },
+    });
+    const at = 'analysisGrid';
+    const cases: readonly (readonly [string, object, string])[] = [
+      ['a good one', good, 'ok'],
+      [
+        'another cell size, all else in step',
+        withGrid({ frame: { ...coarse, frameHash: frameHashOf(coarse) } }),
+        'ok',
+      ],
+      [
+        'one row short',
+        withGrid({ frame: { ...frame, rows: frame.rows - 1 } }),
+        `pack.invalid grid-frame ${at}.frame.rows`,
+      ],
+      [
+        'the hash of another frame',
+        withGrid({ frame: { ...frame, frameHash: frameHashOf(coarse) } }),
+        `pack.invalid grid-frame ${at}.frame.frameHash`,
+      ],
+      [
+        'a cell off the ladder',
+        withGrid({ frame: { ...frame, cellMm: 3000 } }),
+        `pack.invalid schema ${at}.frame.cellMm`,
+      ],
+      [
+        'the file of another layer',
+        withLayer({ file: 'canopy.tgs' }),
+        `pack.invalid grid-layer ${at}.layers.0.file`,
+      ],
+      [
+        'a file outside the folder',
+        withLayer({ file: '../elevation.tgs' }),
+        `pack.invalid schema ${at}.layers.0.file`,
+      ],
+      [
+        'a level above the last',
+        withLayer({ nativeLevel: frame.levelCount }),
+        `pack.invalid grid-layer ${at}.layers.0.nativeLevel`,
+      ],
+      [
+        'a source that is not there',
+        withLayer({ sourceIxs: [0, 1] }),
+        `pack.invalid grid-source ${at}.layers.0.sourceIxs`,
+      ],
+      [
+        'an error smaller than that of its source',
+        withLayer({ verticalErrorMm: 1499 }),
+        `pack.invalid grid-source ${at}.layers.0.verticalErrorMm`,
+      ],
+      [
+        'heights without a stated error',
+        { ...good, sources: [{ ...source, verticalErrorMm: null, verticalErrorBasis: null }] },
+        'pack.invalid grid-source sources.0.verticalErrorMm',
+      ],
+      [
+        'an error that rests on nothing',
+        { ...good, sources: [{ ...source, verticalErrorBasis: null }] },
+        'pack.invalid error-basis sources.0.verticalErrorBasis',
+      ],
+      ['no heights', withGrid({ layers: [landcover] }), `pack.invalid missing-layer ${at}.layers`],
+      [
+        'land cover without classes',
+        withGrid({ surfaceClasses: [] }),
+        `pack.invalid grid-classes ${at}.surfaceClasses`,
+      ],
+      [
+        'one code for two classes',
+        withGrid({ surfaceClasses: [classes[0], { ...classes[1], code: 0 }] }),
+        `pack.invalid grid-classes ${at}.surfaceClasses`,
+      ],
+    ];
+    for (const [name, change, expected] of cases) {
+      expect.soft(outcome(file(change)), name).toBe(expected);
+    }
+  },
+);
 
-/** The format page, from the schema and the limit of the parser. */
-function formatPage(): string {
-  return `<!-- GENERATED: by \`pnpm exec vitest run packages/domain/src/formats/pack-manifest.test.ts -u\` from packages/domain/src/schemas/pack-manifest.ts and the test itself. Do not edit. -->
+test(
+  'the manifest of a patch is read, and refused when its parts contradict each other',
+  { tags: ['format'] },
+  () => {
+    const patch = {
+      kind: 'terrain-patch',
+      schemaVersion: 1,
+      patchId: 'p0001',
+      packId: manifest.id,
+      frameHash: manifest.contentHash,
+      name: 'Λόφος',
+      source,
+      verticalDatum: 'EGM2008',
+      footprint: { col0: 512, row0: 0, cols: 1000, rows: 700 },
+      layers: [gridLayer],
+      contentHash: gridLayer.contentHash,
+      seam: {
+        samples: 340,
+        meanOffsetMm: -120,
+        rmsOffsetMm: 300,
+        p95AbsOffsetMm: 610,
+        maxAbsOffsetMm: 900,
+      },
+      noDataCells: 0,
+      terrainModelVersion: 1,
+    };
+    expect(parseTerrainPatch(file(patch))).toEqual({ ok: true, value: patch });
+    const said = (change: object): string =>
+      outcome(file({ ...patch, ...change }), parseTerrainPatch);
+    expect.soft(said({ schemaVersion: 2 })).toBe('patch.newer-schema schemaVersion');
+    expect.soft(said({ extra: 1 })).toMatch(/^patch\.invalid schema/);
+    expect.soft(said({ patchId: '../p1' })).toBe('patch.invalid schema patchId');
+    const cases: readonly (readonly [object, string])[] = [
+      [
+        { source: { ...source, verticalErrorMm: null, verticalErrorBasis: null } },
+        'error-basis source.verticalErrorMm',
+      ],
+      [{ footprint: { ...patch.footprint, col0: 65_000 } }, 'footprint footprint.cols'],
+      [{ layers: [{ ...gridLayer, key: 'canopy' }] }, 'grid-layer layers.0.key'],
+      [{ layers: [{ ...gridLayer, sourceIxs: [1] }] }, 'grid-layer layers.0.sourceIxs'],
+      [{ layers: [{ ...gridLayer, verticalErrorMm: 1 }] }, 'grid-layer layers.0.verticalErrorMm'],
+      [{ contentHash: '0'.repeat(64) }, 'content-hash contentHash'],
+    ];
+    for (const [change, expected] of cases) {
+      expect.soft(said(change), expected).toBe(`patch.invalid ${expected}`);
+    }
+  },
+);
+
+/** The head of a generated page. */
+const generatedFrom = (schema: string): string =>
+  `<!-- GENERATED: by \`pnpm exec vitest run packages/domain/src/formats/pack-manifest.test.ts -u\` from packages/domain/src/schemas/${schema} and the test itself. Do not edit. -->`;
+
+/** The format page of version 1, which old packs have. */
+function pageOfV1(): string {
+  return `${generatedFrom('pack-manifest.ts')}
 
 # Format: terrain pack manifest (version 1)
 
@@ -271,6 +430,7 @@ What a terrain pack holds: its identity, the frame in its working zone, the magn
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`1\` |
 | Schema | [\`PackManifestV1\` and \`PackLayerV1\`](../../packages/domain/src/schemas/pack-manifest.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Current version | [Version 2](terrain-pack-manifest-v2.md); a version 1 file is read as version 2 and is never rewritten |
 | Plan | [M1 plan 3.1 to 3.3 and 3.11](../plans/M01-offline-map.md) |
 
 ## Rules
@@ -279,7 +439,7 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 
 - The file is UTF-8 JSON of at most ${String(PACK_MANIFEST_MAX_BYTES)} bytes.
 - Every object is strict: an unknown field is refused.
-- A \`terrain-pack\` with a \`schemaVersion\` above 1 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
+- A \`terrain-pack\` with a \`schemaVersion\` above 2 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
 - \`layers[].path\` is a flat file name, so it has no folder separator and no \`..\`.
 - Each layer key occurs once; \`basemap\` and \`elevation\` are present.
 - \`minZoom\` is not above \`maxZoom\`.
@@ -291,18 +451,82 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 
 Every field is required.
 
-| Field | Value | Meaning |
-|---|---|---|
-${rows(z.toJSONSchema(PackManifestV1), '').join('\n')}
+${fieldTable(PackManifestV1)}
 `;
 }
 
-test(
-  'the format page of the manifest says what the schema says',
-  { tags: ['format'] },
-  async () => {
-    await expect(formatPage()).toMatchFileSnapshot(
-      '../../../../docs/formats/terrain-pack-manifest-v1.md',
-    );
-  },
-);
+/** The format page of version 2. */
+function pageOfV2(): string {
+  return `${generatedFrom('pack-manifest-v2.ts')}
+
+# Format: terrain pack manifest (version 2)
+
+Version 1 with the analysis grid, which holds the heights that sight lines and slopes are computed from, and with the stated error of every source.
+
+| | |
+|---|---|
+| File | \`manifest.json\` in the pack folder \`<name>.tpack/\`; the files of the analysis grid lie in its folder \`grid/\` |
+| \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`2\` |
+| Schema | [\`PackManifestV2\`](../../packages/domain/src/schemas/pack-manifest-v2.ts) |
+| Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Step from version 1 | [\`packManifestV1ToV2\`](../../packages/domain/src/formats/migrations/pack-manifest-v1-to-v2.ts): \`analysisGrid\` and the new fields of sources and layers are null |
+| Plan | [M2 plan 3.1 to 3.3](../plans/M02-terrain-analysis.md) |
+
+## Rules
+
+The rules of [version 1](terrain-pack-manifest-v1.md) hold, and these:
+
+- \`verticalErrorMm\` and \`verticalErrorBasis\` of a source are both null or both stated.
+- The frame of the analysis grid is the rectangle of \`frame\` in cells of \`cellMm\`: zone, hemisphere, origin, columns, rows, level count and \`frameHash\` all follow from those two and are refused when they do not.
+- Each key of a grid layer occurs once, its file is \`<key>.tgs\`, and \`elevation\` is present. Every layer holds the plane \`value\`.
+- \`nativeLevel\` is below \`levelCount\`.
+- Every source behind the grid layer \`elevation\` states its error, and the error of the layer is the largest of them.
+- \`surfaceClasses\` has entries exactly when there is a \`landcover\` layer. Codes and keys occur once, and no key is \`default\`.
+
+## Fields
+
+Every field is required.
+
+${fieldTable(PackManifestV2)}
+`;
+}
+
+/** The format page of a patch. */
+function pageOfPatch(): string {
+  return `${generatedFrom('terrain-patch.ts')}
+
+# Format: terrain patch manifest (version 1)
+
+Better heights for a part of a terrain pack, which the planner added. The pack itself is not changed.
+
+| | |
+|---|---|
+| File | \`patch.json\` in \`patches/<patchId>/\` of the pack folder, beside \`elevation.tgs\`; for a pack that cannot be written, the same tree in the application's own folder |
+| \`kind\`, \`schemaVersion\` | \`terrain-patch\`, \`1\` |
+| Schema | [\`TerrainPatchV1\`](../../packages/domain/src/schemas/terrain-patch.ts) |
+| Parser | [\`parseTerrainPatch\`](../../packages/domain/src/formats/terrain-patch.ts) |
+| Plan | [M2 plan 3.3](../plans/M02-terrain-analysis.md) |
+
+## Rules
+
+- The file is UTF-8 JSON of at most ${String(TERRAIN_PATCH_MAX_BYTES)} bytes, and every object is strict.
+- A \`terrain-patch\` with a \`schemaVersion\` above 1 is refused as \`patch.newer-schema\`; every other refusal is \`patch.invalid\`.
+- The source states its vertical error, and the error of the layer is the same.
+- The footprint ends within ${String(GRID_MAX_CELLS)} cells of the origin on both sides.
+- There is one layer, \`elevation\`, whose only source is the \`source\` of the patch, and \`contentHash\` is that of the layer.
+- Whoever opens the patch compares \`packId\`, \`frameHash\` and \`verticalDatum\` with those of the pack.
+
+## Fields
+
+Every field is required.
+
+${fieldTable(TerrainPatchV1)}
+`;
+}
+
+test('the format pages say what the schemas say', { tags: ['format'] }, async () => {
+  const folder = '../../../../docs/formats/';
+  await expect(pageOfV1()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v1.md`);
+  await expect(pageOfV2()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v2.md`);
+  await expect(pageOfPatch()).toMatchFileSnapshot(`${folder}terrain-patch-v1.md`);
+});

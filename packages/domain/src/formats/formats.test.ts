@@ -5,7 +5,7 @@ import { BenchResult, BudgetFile, PerfBudget } from '../schemas/bench.ts';
 import { BuildManifest } from '../schemas/build-manifest.ts';
 import { DiagnosticRecord } from '../schemas/diagnostics.ts';
 import { HardwareProfile } from '../schemas/hardware-profile.ts';
-import { PackManifestV1 } from '../schemas/pack-manifest.ts';
+import { PackManifestV2 } from '../schemas/pack-manifest-v2.ts';
 import { SpikeReport } from '../schemas/spike-report.ts';
 
 /** A copy of `value` without the named keys, to leave out the fields that have defaults. */
@@ -70,7 +70,7 @@ const versioned = [
   ['bench-result', BenchResult, aBenchResult()],
   ['build-manifest', BuildManifest, buildManifest],
   ['spike-report', SpikeReport, spikeReport],
-  ['terrain-pack', PackManifestV1, aPackManifest()],
+  ['terrain-pack', PackManifestV2, aPackManifest()],
 ] as const;
 
 test('every persisted format survives JSON text unchanged', { tags: ['format'] }, () => {
@@ -95,7 +95,8 @@ test(
     for (const [kind, schema, sample] of versioned) {
       const refused = (change: object): boolean =>
         !schema.safeParse({ ...sample, ...change }).success;
-      expect(refused({ schemaVersion: 2 }), `${kind}: version 2`).toBe(true);
+      const next = sample.schemaVersion + 1;
+      expect(refused({ schemaVersion: next }), `${kind}: a newer version`).toBe(true);
       expect(refused({ schemaVersion: '1' }), `${kind}: version as text`).toBe(true);
       expect(refused({ kind: 'other' }), `${kind}: kind`).toBe(true);
       expect(refused({ extra: 1 }), `${kind}: unknown field`).toBe(true);

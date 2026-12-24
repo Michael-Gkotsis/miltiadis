@@ -5,7 +5,7 @@ import {
   createMemoryPackCatalogue,
   createMemorySettings,
 } from '@miltiadis/domain/testing';
-import type { PackDetail, SettingKey } from '@miltiadis/domain';
+import { catalogueSources, type PackDetail, type SettingKey } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { packsGet, packsList } from '../../../ipc-contract/packs.ts';
 import { createBridge, type IpcRendererPort } from '../../../preload/bridge.ts';
@@ -87,7 +87,7 @@ const aPackDetail = (item: number, name: string, east: number): PackDetail => {
     layers: [
       { key: 'basemap', format: 'pmtiles', cellMm: null, path: 'b.pmtiles', bytes: 1, contentHash },
     ],
-    sources,
+    sources: catalogueSources(sources),
   };
 };
 

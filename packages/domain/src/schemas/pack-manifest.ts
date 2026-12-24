@@ -220,8 +220,5 @@ export const PackManifestV1 = z.strictObject({
     ),
 });
 
-/** A layer of a parsed pack manifest. */
-export type PackLayer = z.infer<typeof PackLayerV1>;
-
-/** A parsed terrain pack manifest, version 1. */
-export type PackManifest = z.infer<typeof PackManifestV1>;
+/** A manifest as a file of version 1 holds it; a reader gets `PackManifest`, the current version. */
+export type PackManifestAsV1 = z.infer<typeof PackManifestV1>;

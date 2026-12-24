@@ -10,7 +10,7 @@
  * SECURITY: titles, licences and notices are text of the person who builds the pack. Line breaks, pipes
  * and angle brackets are taken out of them, so they cannot add headings, cells or markup.
  */
-import type { PackManifest } from '@miltiadis/domain';
+import type { PackManifestAsV1 } from '@miltiadis/domain';
 
 /** Text of the configuration as one plain line. */
 const plain = (value: string): string =>
@@ -27,7 +27,7 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]): s
   [head, head.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`);
 
 /** The data card of `manifest`. */
-export function datacard(manifest: PackManifest): string {
+export function datacard(manifest: Omit<PackManifestAsV1, 'schemaVersion'>): string {
   const { frame, extentE7, magnetic, builder, layers, sources, grid } = manifest;
   const fictional = manifest.fictional
     ? ['**Fictional terrain.** Every height, road, building and name in this pack is made up.', '']

@@ -1,0 +1,138 @@
+{
+  "kind": "terrain-pack",
+  "schemaVersion": 2,
+  "id": "fixture-tiny",
+  "name": "Fixture tiny (fictional)",
+  "description": "Synthetic terrain for tests: a plane, two hills, a lake, roads and places that do not exist.",
+  "fictional": true,
+  "contentHash": "32ea6ab84b89efc6e325d00d373a11c7749f46027f62c22bda4c0a083f36692a",
+  "inputsHash": "cdbae70a0319cd976aac2862ab7b848c25251acd00baa29252343e17bcc0de4b",
+  "builtOn": "2026-12-23",
+  "builder": {
+    "version": "1",
+    "gdal": "3.13.4",
+    "proj": "9.9.1"
+  },
+  "frame": {
+    "utmZone": 34,
+    "hemisphere": "N",
+    "originEastingM": 761344,
+    "originNorthingM": 4208128,
+    "widthM": 4096,
+    "heightM": 4096
+  },
+  "extentE7": {
+    "minLonE7": 239756668,
+    "minLatE7": 379819955,
+    "maxLonE7": 240237595,
+    "maxLatE7": 380200512
+  },
+  "grid": {
+    "maxScaleErrorPpm": 468,
+    "convergence": {
+      "c0": 1832342,
+      "cE": 7003,
+      "cN": 598,
+      "maxFitError": 12
+    }
+  },
+  "magnetic": {
+    "model": "WMM2025",
+    "validUntil": "2029-12-31",
+    "evaluatedOn": "2026-12-23",
+    "declinationMicroDeg": 5192458,
+    "annualChangeMicroDeg": 54588
+  },
+  "resolution": {
+    "finestCellMm": 2000
+  },
+  "verticalDatum": "EPSG:3855",
+  "sources": [
+    {
+      "id": "elevation-1",
+      "title": "Synthetic surface",
+      "role": "elevation",
+      "licence": "CC0-1.0",
+      "attribution": "Fictional data made by Miltiadis.",
+      "acquiredOn": null,
+      "fileSha256": "e1f8d3a0997edb3257a621c7700e6c06a15c9e73b28762a71fe7c69b04048fbd",
+      "verticalErrorMm": null,
+      "verticalErrorBasis": null,
+      "nativeCellMm": null
+    },
+    {
+      "id": "vector",
+      "title": "Synthetic features",
+      "role": "vector",
+      "licence": "CC0-1.0",
+      "attribution": "Fictional data made by Miltiadis.",
+      "acquiredOn": null,
+      "fileSha256": "52bfa3106bff38db9f9b78e1a4ad30578a545e823d1a871bad514514ff09f9bd",
+      "verticalErrorMm": null,
+      "verticalErrorBasis": null,
+      "nativeCellMm": null
+    }
+  ],
+  "licence": "CC0-1.0",
+  "attribution": "Fictional data made by Miltiadis.",
+  "layers": [
+    {
+      "key": "basemap",
+      "format": "pmtiles",
+      "encoding": "mvt",
+      "path": "basemap.pmtiles",
+      "bytes": 21915,
+      "fileSha256": "fa59e44781f75300d3a9dc42fcd4abd3824da51129592a594211bf8ef8f5609a",
+      "contentHash": "7af8eda4ecd5f57f255e0dea5832533e9092b1dedadf52b214fa06a76dfa3405",
+      "minZoom": 8,
+      "maxZoom": 15,
+      "tileSizePx": null,
+      "tileCount": 48,
+      "sourceCellMm": null,
+      "vectorLayers": ["boundary", "building", "landcover", "place", "road", "water", "waterway"],
+      "demStepInv": null,
+      "noDataFilled": false,
+      "verticalErrorMm": null,
+      "acquiredOn": null
+    },
+    {
+      "key": "contours",
+      "format": "pmtiles",
+      "encoding": "mvt",
+      "path": "contours.pmtiles",
+      "bytes": 106929,
+      "fileSha256": "e5a51fa3d9a8db59825f1384ae6fce27e1bb1514092713c86fc5380a5933c088",
+      "contentHash": "951033555a09719c0eb36170266ce55abf77e8d5d93f797f3c6e4bdbc78f717a",
+      "minZoom": 11,
+      "maxZoom": 15,
+      "tileSizePx": null,
+      "tileCount": 44,
+      "sourceCellMm": null,
+      "vectorLayers": ["contour_100", "contour_25", "contour_5"],
+      "demStepInv": null,
+      "noDataFilled": false,
+      "verticalErrorMm": null,
+      "acquiredOn": null
+    },
+    {
+      "key": "elevation",
+      "format": "pmtiles",
+      "encoding": "terrarium-png",
+      "path": "elevation.pmtiles",
+      "bytes": 608439,
+      "fileSha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "contentHash": "3dd3bf6307d79465c9310f1d62ee9dfcf4ba0922c542b1f9d0979e2966055bb0",
+      "minZoom": 8,
+      "maxZoom": 14,
+      "tileSizePx": 512,
+      "tileCount": 23,
+      "sourceCellMm": 2000,
+      "vectorLayers": [],
+      "demStepInv": 64,
+      "noDataFilled": false,
+      "verticalErrorMm": null,
+      "acquiredOn": null
+    }
+  ],
+  "analysisGrid": null
+}

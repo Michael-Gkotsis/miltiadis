@@ -31,8 +31,15 @@
         "M00-Close"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "commit b468bcf",
+        "The generated TypeScript, Rust and format page equal what the generator writes; overlap, misalignment and an unknown region are refused; each memory class has its planned size (736, 1,472, 2,496 MiB) and takes a worker; work heap against a model over 6,000 random steps",
+        "pnpm check in its groups on the committed tree: static ok (21 steps), unit ok (5 steps); gates ok (4 steps) before a last change of one test and of Rust formatting"
+      ],
+      "notes": [
+        "Opus 5.6. The page table and its columns are fixed for 16,384 tiles of all levels, which fits 50 km at 1 m or 100 km at 2 m; a larger pack must be refused when it is opened (T06). The records of kernel calls join the layout with their kernels (T10, T11). Generated files are named .generated.ts, as in the rest of the repository, not .gen.ts. The rule on typed views is one more door of local/single-door, with a failing fixture, as plan 9.1 asks"
+      ]
     },
     {
       "id": "M02-T03",

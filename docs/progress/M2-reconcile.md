@@ -1,0 +1,21 @@
+# M2 reconcile: the plan against the code after M1
+
+Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/plans/M02-terrain-analysis.md` already compares the plan with the M1 plan, and wins over earlier sections. This page holds what differs from the code as M1 left it, and what M2 builds instead. A task adds its row when it finds one.
+
+## The plan against the code
+
+| Plan | Code or decision | What M2 does |
+|---|---|---|
+| "CI", "on both systems" | No hosted CI (ADR-0043) | Reads as `pnpm check` and `pnpm check:full` on Linux; Windows is the owner's try-out of the build |
+| Generated files end in `.gen.ts`; a command `layout:check` | The repository names them `.generated.ts`; `detmath:gen` has `--check` | `terrain-regions.generated.ts`; `pnpm tools layout:gen --check`, and a unit test compares (T02) |
+| Section 3.3: the new block of the manifest is called `grid` | `grid` is taken since version 1: convergence and scale error of the frame | The block is called `analysisGrid` (T03) |
+| Section 13.3: the schemas of version 2 go into the file of version 1 | A released version does not change any more | Version 2 has its own file, `schemas/pack-manifest-v2.ts`, which extends version 1 (T03) |
+| `levelCount` of 1 to 10 | A frame has at most 65,536 cells on a side, which is 8 levels | 1 to 8, and `nativeLevel` 0 to 7 (T03) |
+| `nativeCellMm` of a source is always stated | Version 1 does not say it, and a vector source has none | Null when it is not known (T03) |
+| `file: PackRelPath` of a grid layer | Every file a manifest names is a flat name; the folder of a patch is another one | One of four fixed names, `<key>.tgs`, in `grid/` or in the folder of the patch (T03) |
+| The catalogue shows the sources of a pack | It keeps them as text in the shape of version 1 | It keeps that shape until T16, which writes version 2 of the indexer (T03) |
+| A frame of up to 65,536 cells on a side | The page table has 16,384 tiles for all levels together: 50 km at 1 m or 100 km at 2 m fits | T05 and T06 refuse a larger grid with a message that names the cell size that fits |
+
+## Tasks after 24 December 2026 (ADR-0057)
+
+T26, T28, T29, T30 and Stop B came after the plan's estimates. Their test and journey allowance is question Q9, which goes to the owner with Stop A.

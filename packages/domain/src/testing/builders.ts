@@ -15,7 +15,7 @@
  */
 import type { BenchResult } from '../schemas/bench.ts';
 import type { HardwareProfile } from '../schemas/hardware-profile.ts';
-import type { PackLayer, PackManifest } from '../schemas/pack-manifest.ts';
+import type { PackLayer, PackManifest } from '../schemas/pack-manifest-v2.ts';
 
 /** One gibibyte, in bytes. */
 const GIB = 1_073_741_824;
@@ -133,18 +133,20 @@ export function aPackLayer(key: PackLayer['key'], overrides: Partial<PackLayer> 
     vectorLayers: isVector ? ['road', 'water'] : [],
     demStepInv: isElevation ? 64 : null,
     noDataFilled: false,
+    verticalErrorMm: null,
+    acquiredOn: null,
     ...overrides,
   };
 }
 
 /**
  * A valid manifest of an invented 5,120 m square of synthetic terrain, with a basemap and an
- * elevation layer; `overrides` replace top-level fields.
+ * elevation layer and no analysis grid; `overrides` replace top-level fields.
  */
 export function aPackManifest(overrides: Partial<PackManifest> = {}): PackManifest {
   return {
     kind: 'terrain-pack',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'example-pack',
     name: 'Example pack',
     description: 'Synthetic terrain for tests.',
@@ -189,11 +191,15 @@ export function aPackManifest(overrides: Partial<PackManifest> = {}): PackManife
         attribution: 'Synthetic data.',
         acquiredOn: null,
         fileSha256: EXAMPLE_DIGEST,
+        verticalErrorMm: null,
+        verticalErrorBasis: null,
+        nativeCellMm: 1000,
       },
     ],
     licence: 'CC0-1.0',
     attribution: 'Synthetic data.',
     layers: [aPackLayer('basemap'), aPackLayer('elevation')],
+    analysisGrid: null,
     ...overrides,
   };
 }

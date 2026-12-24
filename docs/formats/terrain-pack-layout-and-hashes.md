@@ -1,7 +1,7 @@
 # Format: terrain pack folder and hashes (version 1)
 
 What a `.tpack` folder holds and how its hashes are computed, so that a pack can be checked without the
-builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-manifest-v1.md); the code is
+builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-manifest-v1.md) ([version 2](terrain-pack-manifest-v2.md) adds the analysis grid); the code is
 `packages/tools/src/pack/`.
 
 ## The folder

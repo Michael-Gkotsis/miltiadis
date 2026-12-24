@@ -13,7 +13,7 @@
  * `packs:openFolder` shows main's own dialog, and the only path in a row is the name of an archive
  * inside its pack.
  */
-import { PackManifestV1, Sha256Hex } from '@miltiadis/domain';
+import { PackManifestV1, PackManifestV2, Sha256Hex } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
@@ -100,7 +100,7 @@ export const packsRecent = defineChannel({
 export const packsOpen = defineChannel({
   name: CHANNEL_NAMES.packsOpen,
   request: z.strictObject({ item: ItemId }),
-  response: z.strictObject({ mountId: MountId, manifest: PackManifestV1 }),
+  response: z.strictObject({ mountId: MountId, manifest: PackManifestV2 }),
 });
 
 /**
@@ -110,7 +110,7 @@ export const packsOpen = defineChannel({
 export const packsOpenFolder = defineChannel({
   name: CHANNEL_NAMES.packsOpenFolder,
   request: z.strictObject({}),
-  response: z.strictObject({ item: ItemId, mountId: MountId, manifest: PackManifestV1 }),
+  response: z.strictObject({ item: ItemId, mountId: MountId, manifest: PackManifestV2 }),
 });
 
 /** `packs:close`. A mount that is not open is not an error. */

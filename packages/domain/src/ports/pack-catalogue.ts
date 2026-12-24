@@ -17,7 +17,8 @@
  */
 import type { DataError } from '../core/errors.ts';
 import type { Result } from '../core/result.ts';
-import type { PackManifest } from '../schemas/pack-manifest.ts';
+import type { PackManifest } from '../schemas/pack-manifest-v2.ts';
+import type { PackManifestAsV1 } from '../schemas/pack-manifest.ts';
 
 /** A catalogue item: a positive whole number that says nothing else. */
 export type ItemId = number;
@@ -77,7 +78,7 @@ export interface PackDetailLayer {
 /** A row with the layers, in order of their key, and the sources of the manifest. */
 export interface PackDetail extends PackSummary {
   readonly layers: readonly PackDetailLayer[];
-  readonly sources: PackManifest['sources'];
+  readonly sources: PackManifestAsV1['sources'];
 }
 
 /** `recent`: the latest written first. `name`: by folded name. Ties end in the item id. */
@@ -109,3 +110,18 @@ export interface PackCatalogue {
   /** Every pack whose box meets `extent`, edges included, in the order of `name`. */
   intersecting(extent: ExtentE7): Promise<Result<readonly PackSummary[], CatalogueError>>;
 }
+
+/**
+ * The sources of a manifest as the catalogue keeps them, which `get` reads back: what version 1 of the
+ * manifest says of a source. The errors and cells of version 2 stay in the manifest.
+ */
+export const catalogueSources = (sources: PackManifest['sources']): PackDetail['sources'] =>
+  sources.map(({ id, title, role, licence, attribution, acquiredOn, fileSha256 }) => ({
+    id,
+    title,
+    role,
+    licence,
+    attribution,
+    acquiredOn,
+    fileSha256,
+  }));

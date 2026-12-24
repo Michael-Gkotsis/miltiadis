@@ -20,8 +20,8 @@ import {
   ok,
   parsePackManifest,
   type DataError,
-  type PackLayer,
   type PackManifest,
+  type PackManifestAsV1,
   type Result,
 } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
@@ -50,13 +50,16 @@ export interface StepTime {
   readonly ms: number;
 }
 
+/** A layer as the builder writes it. */
+type BuiltLayer = PackManifestAsV1['layers'][number];
+
 /** What the archive itself does not say about a layer. */
 type Known = Pick<
-  PackLayer,
+  BuiltLayer,
   'key' | 'encoding' | 'tileSizePx' | 'sourceCellMm' | 'demStepInv' | 'noDataFilled'
 >;
 
-async function layerOf(path: string, known: Known): Promise<PackLayer> {
+async function layerOf(path: string, known: Known): Promise<BuiltLayer> {
   const facts = await readArchive(path, known.key);
   return {
     ...known,
@@ -77,8 +80,8 @@ async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
   archives: Archives,
-): Promise<PackLayer[]> {
-  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<PackLayer> =>
+): Promise<BuiltLayer[]> {
+  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<BuiltLayer> =>
     layerOf(archive.path, {
       key,
       encoding: 'mvt',
@@ -115,7 +118,7 @@ async function layersOf(
 }
 
 /** The sources of the manifest, in the order of the hashes of `validate`. */
-function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifest['sources'] {
+function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifestAsV1['sources'] {
   const inputs = [
     ...config.elevation.map((input, i) => ({
       ...input,
@@ -154,7 +157,7 @@ export async function writeManifest(
 ): Promise<Result<PackManifest, DataError>> {
   const layers = await layersOf(config, validated, archives);
   const sources = sourcesOf(config, validated);
-  const manifest: PackManifest = {
+  const manifest: PackManifestAsV1 = {
     kind: 'terrain-pack',
     schemaVersion: 1,
     id: config.id,
