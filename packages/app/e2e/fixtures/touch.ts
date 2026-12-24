@@ -2,7 +2,8 @@
  * A touch screen for a window, through a DevTools protocol session (M0 plan 10.5; ADR-0034).
  *
  * @remarks
- * Owns: making the page touch-capable and the gestures: tap, drag, pinch, hold and long press.
+ * Owns: making the page touch-capable and the gestures: tap, drag, two fingers (pinch, twist and a
+ * drag of both), hold and long press.
  * Does not own: what a journey expects of them.
  * Runs in: Node 24 (Playwright's runner).
  *
@@ -11,7 +12,7 @@
  * event handlers. It lasts as long as the session.
  *
  * Touches are `Input.dispatchTouchEvent`, which goes through Chromium's input pipeline: taps, drags
- * and pinches behave as from a screen. It makes no long press (ADR-0034), so `longPress` holds the
+ * and two-finger gestures behave as from a screen. It makes no long press (ADR-0034), so `longPress` holds the
  * mouse button under `Emulation.setEmitTouchEventsForMouse`: Chromium's own touch emulation, whose
  * gesture recogniser turns that into touch events, a long press and its `contextmenu`.
  */
@@ -33,6 +34,8 @@ export interface Touch {
   drag(from: Point, to: Point, pace?: { steps: number; stepMs: number }): Promise<void>;
   /** Two fingers on a level line through `centre`, from `fromGap` pixels apart to `toGap` apart. */
   pinch(centre: Point, fromGap: number, toGap: number): Promise<void>;
+  /** Two fingers that go where `at` puts them as its share of the gesture runs from 0 to 1. */
+  twoFingers(at: (share: number) => readonly [Point, Point]): Promise<void>;
   /** A finger that stays for `ms` and lifts, as raw touch events. */
   hold(at: Point, ms: number): Promise<void>;
   /** A press of `ms` that Chromium recognises as a long press. */
@@ -103,7 +106,15 @@ export async function createTouch(page: Page): Promise<Touch> {
   const along = (from: number, to: number, step: number, steps = STEPS): number =>
     from + ((to - from) * step) / steps;
 
+  const twoFingers: Touch['twoFingers'] = async (at) => {
+    await send('touchStart', at(0));
+    for (let step = 1; step <= STEPS; step += 1) await send('touchMove', at(step / STEPS));
+    await lasting(REST_MS);
+    await send('touchEnd', []);
+  };
+
   return {
+    twoFingers,
     async tap(at) {
       await send('touchStart', [at]);
       await send('touchEnd', []);
@@ -119,18 +130,14 @@ export async function createTouch(page: Page): Promise<Touch> {
       await lasting(REST_MS);
       await send('touchEnd', []);
     },
-    async pinch(centre, fromGap, toGap) {
-      const fingers = (gap: number): Point[] => [
-        { x: centre.x - gap / 2, y: centre.y },
-        { x: centre.x + gap / 2, y: centre.y },
-      ];
-      await send('touchStart', fingers(fromGap));
-      for (let step = 1; step <= STEPS; step += 1) {
-        await send('touchMove', fingers(along(fromGap, toGap, step)));
-      }
-      await lasting(REST_MS);
-      await send('touchEnd', []);
-    },
+    pinch: (centre, fromGap, toGap) =>
+      twoFingers((share) => {
+        const gap = fromGap + (toGap - fromGap) * share;
+        return [
+          { x: centre.x - gap / 2, y: centre.y },
+          { x: centre.x + gap / 2, y: centre.y },
+        ];
+      }),
     async hold(at, ms) {
       await send('touchStart', [at]);
       await lasting(ms);

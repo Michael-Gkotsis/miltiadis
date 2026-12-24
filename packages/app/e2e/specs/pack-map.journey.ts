@@ -1,92 +1,121 @@
 /**
- * The pack-map journey (M1 plan 10): a planner opens a terrain pack, the map draws it from the
- * pack's own files, and a layer that is switched off stays off at the next start.
+ * The pack-map journey (M1 plan 10.5): a planner opens a terrain pack, the map draws it from the
+ * pack's own files, every layer of the terrain can be switched off and on, a damaged pack leaves the
+ * open one on the map, and a layer that is switched off stays off at the next start.
  *
  * @remarks
  * The folder dialog is main's, so the journey answers it in main. What a canvas shows cannot be
- * read, so the journey compares pictures of the map region.
+ * read, so the journey compares pictures of the map region. That no request leaves the machine is
+ * also held by the network log of every start, which `pnpm test:e2e` scans.
  */
-import { fileURLToPath } from 'node:url';
-import type { Locator } from '@playwright/test';
+import { cpSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { answerFolder, drawn, openPack, PACK, PACK_NAME } from '../fixtures/pack.ts';
 
-const PACK = fileURLToPath(new URL('../fixtures/packs/fixture-tiny.tpack', import.meta.url));
+/** The rows of "Base terrain" for this pack, which has no imagery. */
+const LAYERS = [
+  'Hillshade',
+  'Contours',
+  'Land cover',
+  'Roads and tracks',
+  'Water',
+  'Buildings',
+  'Place names',
+  'MGRS grid',
+];
 
-/** A picture of the map once two pictures in a row are the same: every tile is in. */
-async function drawn(map: Locator): Promise<Buffer> {
-  let last = await map.screenshot();
-  await expect
-    .poll(
-      async () => {
-        const next = await map.screenshot();
-        const isSame = next.equals(last);
-        last = next;
-        return isSame;
-      },
-      { intervals: [500] },
-    )
-    .toBe(true);
-  return last;
-}
+const NOTHING = { violations: [], blocked: [], errors: [] };
 
-test('pack-map: a terrain pack is drawn offline and a hidden layer stays hidden @journey @touch', async ({
+test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged one is refused @journey @touch', async ({
   launch,
 }) => {
   const shell = await launch();
   const { page, press } = shell;
-  await shell.app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] });
-  }, PACK);
   const headerReads: string[] = [];
+  const requested: string[] = [];
   page.on('request', (request) => {
+    requested.push(request.url());
     // The first 16 KiB of an archive: its header and root directory.
     if (request.headers()['range'] === 'bytes=0-16383') headerReads.push(request.url());
   });
+  const terrain = page.getByRole('region', { name: 'Terrain pack' });
   const map = page.getByRole('application', { name: 'Map' });
-  const contours = page.getByRole('switch', { name: 'Contours' });
+  const picture = (): Promise<Buffer> => map.screenshot();
 
-  await test.step('the planner opens the pack folder', async () => {
-    await press(page.getByRole('button', { name: 'Open terrain pack…' }));
-    await press(page.getByRole('button', { name: 'Open folder…' }));
-    await expect(page.getByRole('region', { name: 'Terrain pack' })).toContainText(
-      'Fixture tiny (fictional)',
-    );
+  await test.step('the planner opens the pack folder from the dialog', async () => {
+    await openPack(shell, async () => {
+      await expect(page.getByRole('dialog', { name: 'Open terrain pack' })).toBeVisible();
+      await expectAccessible(page);
+    });
   });
 
-  await test.step('the map shows it, read by one header of each archive', async () => {
-    // The view comes to the pack, from the empty map's zoom.
-    await expect
-      .poll(async () => Number(await map.getAttribute('data-zoom-milli')))
-      .toBeGreaterThan(12_000);
-    await drawn(map);
+  await test.step('the map shows it offline, read by one header of each archive', async () => {
     expect(headerReads.map((url) => url.slice(url.lastIndexOf('/') + 1)).sort()).toEqual([
       'basemap.pmtiles',
       'contours.pmtiles',
       'elevation.pmtiles',
     ]);
+    // Every address is one of the application's own.
+    expect(requested.filter((url) => !/^(app|blob|data):/.test(url))).toEqual([]);
+    await expect(page.getByText('Offline · no network')).toBeVisible();
+    await expect(page.getByText('Fictional terrain')).toBeVisible();
+    // The pack's line in the status bar.
+    await expect(page.getByTitle('Fictional data made by Miltiadis.')).toBeVisible();
     await expectAccessible(page);
   });
 
-  await test.step('contours are switched off', async () => {
-    const before = await drawn(map);
-    // The row is the target; the switch itself is not to be seen.
-    await press(page.getByText('Contours', { exact: true }));
-    await expect(contours).not.toBeChecked();
-    await expect.poll(async () => (await map.screenshot()).equals(before)).toBe(false);
+  await test.step('each layer of the terrain is switched off and on', async () => {
+    const before = await drawn(picture);
+    for (const layer of LAYERS) {
+      const toggle = page.getByRole('switch', { name: layer });
+      // The row is the target; the switch itself is not to be seen.
+      const row = page.getByText(layer, { exact: true });
+      await press(row);
+      await expect(toggle, layer).not.toBeChecked();
+      await expect
+        .poll(async () => (await picture()).equals(before), { message: layer, intervals: [100] })
+        .toBe(false);
+      await press(row);
+      await expect(toggle, layer).toBeChecked();
+      await expect
+        .poll(async () => (await picture()).equals(before), { message: layer, intervals: [100] })
+        .toBe(true);
+    }
+    await expectAccessible(page);
   });
 
-  expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });
+  await test.step('a pack with a missing archive is refused and the open one stays', async () => {
+    const before = await drawn(picture);
+    const damaged = join(shell.userData, '..', 'damaged.tpack');
+    cpSync(PACK, damaged, { recursive: true });
+    rmSync(join(damaged, 'contours.pmtiles'));
+    await answerFolder(shell, damaged);
+    await press(page.getByRole('button', { name: 'Open terrain pack…' }));
+    await press(page.getByRole('button', { name: 'Open folder…' }));
+    await expect(page.getByRole('alert')).toContainText('A file that it lists is missing.');
+    await expectAccessible(page);
+    await press(page.getByRole('button', { name: 'Close' }));
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(terrain).toContainText(PACK_NAME);
+    await expect.poll(async () => (await picture()).equals(before)).toBe(true);
+  });
+
+  await test.step('contours are switched off', async () => {
+    await press(page.getByText('Contours', { exact: true }));
+    await expect(page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
+  });
+
+  expect(await shell.problems()).toEqual(NOTHING);
   await shell.quit();
 
   await test.step('the next start opens the same pack, with contours still off', async () => {
     const next = await launch({ reopensPack: true });
-    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(
-      'Fixture tiny (fictional)',
-    );
+    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
     await expect(next.page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
     await expect(next.page.getByRole('switch', { name: 'Hillshade' })).toBeChecked();
-    expect(await next.problems()).toEqual({ violations: [], blocked: [], errors: [] });
+    expect(await next.problems()).toEqual(NOTHING);
     await next.quit();
   });
 });

@@ -13,6 +13,7 @@
     { "path": "../../domain" },
     { "path": "../src/ipc-contract" },
     { "path": "../src/preload" },
+    { "path": "../src/main" },
     { "path": "../src/renderer" }
   ]
 }

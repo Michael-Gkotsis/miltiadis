@@ -129,7 +129,7 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   offline: {
-    help: 'the release application makes no request: a control, a 60 s session under the network log, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns]; --static: the source that ships, its dependency tree and the packaging settings',
+    help: 'the release application makes no request: a control, a session under the network log that opens a terrain pack, plays the camera path and rests 60 s, and the start without a network (--netns, Linux, as root) or under a firewall audit (Windows) <release artefact> [--netns] [--pack <folder>]; --static: the source that ships, its dependency tree and the packaging settings',
     run: async (args) => {
       if (args[0] === '--static') {
         if (args.length > 1) throw new Error('offline --static takes no arguments');

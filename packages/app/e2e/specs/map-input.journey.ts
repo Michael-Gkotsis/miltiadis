@@ -1,9 +1,10 @@
 /**
- * The map-input journey (M0 plan 10.5): the empty map pans and zooms by mouse, keys and touch.
+ * The map-input journey (M0 plan 10.5): the empty map pans and zooms by mouse, keys and touch, and
+ * turns and tilts by keys (M1 plan 8).
  *
  * @remarks
  * The map is one colour, so the view is read from the attributes that the map region publishes when a
- * movement ends.
+ * movement ends, the turn from the compass needle and the tilt from the name of the tilt button.
  */
 import { expect, test } from '../fixtures/app.ts';
 import { view } from '../fixtures/view.ts';
@@ -26,14 +27,7 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
   const start = await view(map);
 
   await test.step(`a ${input} drag to the right moves the centre west`, async () => {
-    if (input === 'touch') {
-      await shell.touch().drag(from, to);
-    } else {
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      await page.mouse.move(to.x, to.y, { steps: 10 });
-      await page.mouse.up();
-    }
+    await shell.drag(from, to);
     await expect.poll(async () => (await view(map)).lonE7).toBeLessThan(start.lonE7);
   });
 
@@ -52,6 +46,20 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
       before = await view(map);
       await canvas.press('ArrowUp');
       await expect.poll(async () => (await view(map)).latE7).toBeGreaterThan(before.latE7);
+    });
+
+    await test.step('plus and minus zoom; Shift and an arrow turn or tilt', async () => {
+      const canvas = map.locator('canvas');
+      const { zoomMilli } = await view(map);
+      await canvas.press('Equal');
+      await expect.poll(async () => (await view(map)).zoomMilli).toBeGreaterThan(zoomMilli);
+      await canvas.press('Minus');
+      await expect.poll(async () => (await view(map)).zoomMilli).toBeLessThanOrEqual(zoomMilli);
+      const needle = page.getByRole('button', { name: 'Reset north' }).locator('path');
+      await canvas.press('Shift+ArrowRight');
+      await expect(needle).toHaveAttribute('transform', /^rotate\(-?[1-9]/);
+      await canvas.press('Shift+ArrowUp');
+      await expect(page.getByRole('button', { name: /^Tilt [1-9]\d*°$/ })).toBeVisible();
     });
   }
 

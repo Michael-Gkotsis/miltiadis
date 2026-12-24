@@ -8,6 +8,8 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-menu);
+    /* The box takes focus on opening; it is not a control, so it draws no ring. */
+    outline: none;
   }
 
   .content {
@@ -18,7 +20,5 @@
     min-height: 0;
     padding: var(--space-12);
     overflow: auto;
-    /* The box takes focus on opening; it is not a control, so it draws no ring. */
-    outline: none;
   }
 }

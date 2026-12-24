@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Dialog, DialogTrigger } from 'react-aria-components/Dialog';
+import { useId, type ReactNode } from 'react';
+import { DialogTrigger } from 'react-aria-components/Dialog';
 import { Popover as AriaPopover } from 'react-aria-components/Popover';
 import styles from './popover.module.css';
 
@@ -24,13 +24,23 @@ export function Popover({
   placement = 'bottom',
   ...state
 }: PopoverProps) {
+  const nameId = useId();
   return (
     <DialogTrigger {...state}>
       {trigger}
-      <AriaPopover placement={placement} className={styles['popover'] ?? ''}>
-        <Dialog aria-label={label} className={styles['content'] ?? ''}>
-          {children}
-        </Dialog>
+      {/*
+       * The box is the dialog itself. With a dialog nested in it, React Aria puts its hidden
+       * "Dismiss" buttons outside every landmark. It is named by `label`, not by its trigger.
+       */}
+      <AriaPopover
+        placement={placement}
+        aria-labelledby={nameId}
+        className={styles['popover'] ?? ''}
+      >
+        <span id={nameId} hidden>
+          {label}
+        </span>
+        <div className={styles['content'] ?? ''}>{children}</div>
       </AriaPopover>
     </DialogTrigger>
   );

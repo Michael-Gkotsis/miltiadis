@@ -5,7 +5,7 @@
  * Owns: the launch of the packaged application, or for a counter of the unpackaged build of
  * `pnpm build`, with a throw-away user-data folder, the software-GL
  * switch of a machine without graphics, one whole page load under observation, what was refused or
- * went wrong in it, the press by the project's input, the clean quit, the removal of what the
+ * went wrong in it, the press and the drag by the project's input, the clean quit, the removal of what the
  * launch wrote, Chromium's network log of each start where `MILTIADIS_NETLOG_DIR` names a folder, and
  * closing the terrain pack dialog of a start, so that a journey begins at the map (a start that
  * opens the last pack again shows none).
@@ -39,7 +39,7 @@ import {
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { launchLoaded } from './attach.ts';
 import { e2eExecutable } from './artefact.ts';
-import { createTouch, type Touch } from './touch.ts';
+import { createTouch, type Point, type Touch } from './touch.ts';
 
 /** The main entry of the build of `pnpm build`, which Electron starts as it starts a package's. */
 const BUILT_MAIN = join(import.meta.dirname, '../../out/main/index.js');
@@ -87,6 +87,10 @@ export interface Shell {
   readonly touch: () => Touch;
   /** A click in a launch by mouse, a tap in one by touch. */
   readonly press: (target: Locator) => Promise<void>;
+  /** The same press at a point of the window, such as a place on the map. */
+  readonly pressAt: (at: Point) => Promise<void>;
+  /** A drag from one point of the window to another: the left button, or one finger. */
+  readonly drag: (from: Point, to: Point) => Promise<void>;
   /** The user-data folder of this launch, which every launch of one test shares. */
   readonly userData: string;
   /** What main has printed since Playwright attached. */
@@ -230,10 +234,16 @@ async function start(
   await settled(page);
   if (!options.reopensPack) await closePackDialog(page);
 
+  const pressAt = async (at: Point): Promise<void> => {
+    if (touch === undefined) await page.mouse.click(at.x, at.y);
+    else await touch.tap(at);
+  };
+
   return {
     app,
     page,
     userData,
+    pressAt,
     async press(target) {
       if (touch === undefined) {
         await target.click();
@@ -242,7 +252,17 @@ async function start(
       await expect(target).toBeEnabled();
       const box = await target.boundingBox();
       if (box === null) throw new Error('e2e: nothing to tap');
-      await touch.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await pressAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
+    async drag(from, to) {
+      if (touch !== undefined) {
+        await touch.drag(from, to);
+        return;
+      }
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 10 });
+      await page.mouse.up();
     },
     touch() {
       if (touch === undefined) throw new Error('e2e: this launch has no touch screen');
