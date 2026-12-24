@@ -21,9 +21,18 @@ import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
-import { paintCross, paintDrawing, pixelOf } from '../lib/draw-live.ts';
-import { metresText, readoutOf, type Readout, type Wording } from '../lib/readout.ts';
-import type { MeasureSession, MeasureState } from '../model/measure-session.ts';
+import { paintCross, paintDrawing, paintHighlight, pixelOf } from '../lib/draw-live.ts';
+import { outlinesOf } from '../lib/features.ts';
+import { centreOf, pointerOf } from '../lib/places.ts';
+import { metresText, readoutOf, summaryOf, type Readout, type Wording } from '../lib/readout.ts';
+import { isSamePlace, legsOf, pathsOf, type PointOf } from '../lib/shape.ts';
+import type { Measurement } from '../model/measurement.ts';
+import {
+  shownOf,
+  type MeasureSession,
+  type MeasureState,
+  type Target,
+} from '../model/measure-session.ts';
 import { canFinish, type MeasureKind } from '../model/tool-machine.ts';
 import styles from './readout-chip.module.css';
 
@@ -35,17 +44,9 @@ const SAY_EVERY_MS = 500;
 function subjectOf({ draft, committed, shownId }: MeasureState): string {
   if (draft.points.length > 0) return canFinish(draft) ? 'drawing-done' : 'drawing';
   const found = committed.find(({ id }) => id === shownId);
-  return found === undefined ? '' : `${found.kind} ${String(found.id)}`;
-}
-
-/** The place the pointer, or the mark at the centre, would put the next point. */
-function nextPlace(map: MapAdapter, isByKeys: boolean): Geodetic | null {
-  if (isByKeys) {
-    const { latE7, lonE7 } = map.getCenterE7();
-    return { latDeg: latE7 / 1e7, lonDeg: lonE7 / 1e7 };
-  }
-  const at = new Float64Array(2);
-  return map.pointer.latest(at) ? { lonDeg: at[0] ?? 0, latDeg: at[1] ?? 0 } : null;
+  // Rings and a text say all they have on the map.
+  if (found === undefined || found.kind === 'rings' || found.kind === 'text') return '';
+  return `${found.kind} ${String(found.id)}`;
 }
 
 /** What the chip says; `readout` is null while there is one point only. */
@@ -53,26 +54,62 @@ interface Shown {
   readonly readout: Readout | null;
 }
 
+/** The shown drawing while one of its points is moved. */
+const movedOf = ({ moving, shownId }: MeasureState): Target | null =>
+  moving === null || shownId === null ? null : { id: shownId };
+
+/** Lights up what is pointed at in the list, else what is chosen or moved. */
+function paintLit(context: CanvasRenderingContext2D, map: MapAdapter, state: MeasureState): void {
+  const { hinted, picked, moving, committed } = state;
+  const target = hinted ?? picked ?? movedOf(state);
+  if (target === null) return;
+  const shown = shownOf(state);
+  const found = target.id === shown?.id ? shown : committed.find(({ id }) => id === target.id);
+  if (found === undefined) return;
+  const leg = target.leg !== undefined ? legsOf(found)[target.leg] : undefined;
+  const points = leg === undefined ? pathsOf(found).flat() : [leg.a, leg.b];
+  paintHighlight(context, map.camera, {
+    outlines: leg === undefined ? outlinesOf(found) : [points],
+    points,
+    chosen: moving?.to ?? target.at ?? null,
+    isStrong: hinted !== null,
+  });
+}
+
+/** The points before the one that a leg goes on from, where it makes a line longer. */
+function pathTo(committed: readonly Measurement[], onto: PointOf | null): readonly Geodetic[] {
+  const base = committed.find(({ id }) => id === onto?.id);
+  if (base === undefined || onto === null) return [];
+  const path = pathsOf(base).find((each) => isSamePlace(each.at(-1), onto.at));
+  return path?.slice(0, -1) ?? [];
+}
+
 /** Paints what is being drawn and answers what the chip says of it, if it has anything to say. */
 function paintState(
   context: CanvasRenderingContext2D,
   map: MapAdapter,
-  { draft, committed, shownId, isByKeys }: MeasureState,
+  state: MeasureState,
   words: Wording,
-  radiiM: readonly number[],
 ): Shown | null {
+  const { draft, onto, committed, isByKeys, nextRings } = state;
   const { tool, points, drag } = draft;
+  const radiiM = nextRings.map(({ radiusM }) => radiusM);
+  paintLit(context, map, state);
   if (tool !== 'select' && isByKeys) {
-    const { latE7, lonE7 } = map.getCenterE7();
-    const centre = { latDeg: latE7 / 1e7, lonDeg: lonE7 / 1e7 };
-    paintCross(context, pixelOf(map.camera, centre));
+    paintCross(context, pixelOf(map.camera, centreOf(map)));
+  }
+  if (tool === 'rings' && points.length === 0 && state.shownId === null) {
+    // What a press would put down: at the pointer, or in the middle while a slider is moved.
+    const centre = pointerOf(map) ?? centreOf(map);
+    paintDrawing(context, map.camera, { kind: tool, points: [centre], radiiM });
   }
   if (tool === 'select' || points.length === 0) {
-    const found = committed.find(({ id }) => id === shownId);
-    if (found === undefined) return null;
-    return { readout: readoutOf(words, found.kind, found.points) };
+    const found = shownOf(state);
+    const readout = found === undefined ? null : summaryOf(words, found, state.picked?.leg);
+    return readout === null ? null : { readout };
   }
-  const next = drag === null && tool !== 'rings' ? nextPlace(map, isByKeys) : null;
+  const next =
+    drag === null && tool !== 'rings' ? (isByKeys ? centreOf(map) : pointerOf(map)) : null;
   const last = points.at(-1);
   const isNew = next !== null && (next.latDeg !== last?.latDeg || next.lonDeg !== last.lonDeg);
   const drawn = isNew ? [...points, next] : points;
@@ -81,7 +118,7 @@ function paintState(
   const readout =
     kind === 'rings'
       ? { main: radiiM.map((radiusM) => metresText(words, radiusM)).join(' · '), detail: '' }
-      : readoutOf(words, kind, drawn);
+      : readoutOf(words, kind, [...pathTo(committed, onto), ...drawn]);
   return { readout };
 }
 
@@ -122,7 +159,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
     };
     const paint: Parameters<LiveOverlay['draw']>[0] = (context) => {
       const state = session.store.getState();
-      const shown = paintState(context, map, state, written, settings.store.getState().radiiM);
+      const shown = paintState(context, map, state, written);
       const element = chip.current;
       if (element === null || main.current === null || detail.current === null) return;
       element.hidden = shown === null;
@@ -141,8 +178,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       element.style.transform = `translate(${String(Math.round(left))}px, ${String(Math.round(top))}px)`;
     };
     const repaint = (): void => {
-      const { draft, shownId } = session.store.getState();
-      if (draft.tool !== 'select' || shownId !== null) {
+      const { draft, shownId, hinted } = session.store.getState();
+      if (draft.tool !== 'select' || shownId !== null || hinted !== null) {
         map.live.draw(paint);
         return;
       }

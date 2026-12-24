@@ -19,12 +19,12 @@
     "view": "North and tilt",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "wholeMap": "Whole map (F)",
+    "wholeMap": "Whole map",
     "resetNorth": "Reset north",
     "tilt": "Tilt {degrees}°"
   },
   "shortcuts": {
-    "button": "Shortcuts (F1)",
+    "button": "Shortcuts",
     "group": "Help",
     "title": "Shortcuts",
     "close": "Close",
@@ -41,10 +41,10 @@
     "addPoint": "Add a point or a leg",
     "finish": "Finish",
     "undoPoint": "Undo the last point",
-    "cancel": "Cancel, then close the card, then put the tool away",
-    "addLeg": "Add a leg to the finished distance",
-    "remove": "Remove the measurement just finished",
-    "place": "Menu of a place: copy, add a leg, finish",
+    "cancel": "Cancel, or let go of what is chosen",
+    "addLeg": "Start a leg from the point nearest the pointer",
+    "remove": "Remove the chosen leg or drawing",
+    "place": "Menu of a place: start a leg, edit, label, copy",
     "wholeMap": "Whole map",
     "pan": "Move, also while drawing",
     "zoom": "Zoom",
@@ -52,7 +52,12 @@
     "tiltMap": "Tilt",
     "help": "This list",
     "diagnostics": "About and diagnostics",
-    "overlay": "Performance overlay"
+    "overlay": "Performance overlay",
+    "text": "Text",
+    "choose": "Choose a drawing or a point (Select)",
+    "movePoint": "Move a point of the chosen drawing",
+    "ring": "Resize a ring of the chosen rings",
+    "editing": "Change a drawing"
   },
   "press": {
     "enter": "Enter",
@@ -81,7 +86,10 @@
     "letterA": "A",
     "letterR": "R",
     "letterL": "L",
-    "letterF": "F"
+    "letterF": "F",
+    "letterT": "T",
+    "drag": "Drag it",
+    "wheelOver": "Wheel over it"
   },
   "scale": {
     "name": "Scale bar:",

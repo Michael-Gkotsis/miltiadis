@@ -10,7 +10,7 @@ import {
   type ToolState,
 } from './tool-machine.ts';
 
-const TOOLS: readonly Tool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
+const TOOLS: readonly Tool[] = ['select', 'distance', 'bearing', 'area', 'rings', 'text'];
 // Few places, so that sequences often come back to the same one.
 const PLACES: readonly Geodetic[] = [0, 1, 2, 3].map((i) => ({ latDeg: 38 + i, lonDeg: 24 - i }));
 
@@ -19,7 +19,7 @@ type Action =
   | { readonly name: 'choose'; readonly tool: Tool }
   | { readonly name: 'tap' | 'doubleTap'; readonly at: Geodetic }
   | { readonly name: 'back' | 'cancel' | 'finish' }
-  | { readonly name: 'extend'; readonly points: readonly Geodetic[] }
+  | { readonly name: 'extend'; readonly from: Geodetic }
   | {
       readonly name: 'drag';
       readonly from: Geodetic;
@@ -35,11 +35,15 @@ class Model {
   points: Geodetic[] = [];
   readonly commits: Commit[] = [];
 
+  private get isOnePoint(): boolean {
+    return this.tool === 'rings' || this.tool === 'text';
+  }
+
   apply(action: Action): void {
     if (action.name === 'choose') this.tool = action.tool;
     if (action.name === 'choose' || action.name === 'cancel') this.clear();
     if (action.name === 'extend') {
-      [this.tool, this.points] = ['distance', [...action.points]];
+      [this.tool, this.points] = ['distance', [action.from]];
     }
     if (this.tool === 'select') return;
     if (action.name === 'tap') this.tap(action.at);
@@ -62,14 +66,14 @@ class Model {
   }
 
   private tap(at: Geodetic): void {
-    if (this.tool !== 'rings' && this.points.at(-1) === at) return;
+    if (!this.isOnePoint && this.points.at(-1) === at) return;
     this.points.push(at);
     this.settle();
   }
 
   private settle(isOneDrag = false): void {
     const isWhole = this.tool === 'bearing' || (this.tool === 'distance' && isOneDrag);
-    if (this.tool === 'rings' || (isWhole && this.points.length === 2)) this.commit();
+    if (this.isOnePoint || (isWhole && this.points.length === 2)) this.commit();
   }
 
   private finish(): void {
@@ -79,7 +83,7 @@ class Model {
 
   private drag({ from, to, grab }: Extract<Action, { name: 'drag' }>): void {
     const isOneDrag = this.points.length === 0;
-    if (this.tool === 'rings') {
+    if (this.isOnePoint) {
       this.points = [to];
     } else if (grab !== null && grab < this.points.length) {
       this.points[grab] = to;
@@ -97,7 +101,7 @@ function eventsOf(action: Action): ToolEvent[] {
     case 'choose':
       return [{ type: 'choose', tool: action.tool }];
     case 'extend':
-      return [{ type: 'extend', points: action.points }];
+      return [{ type: 'extend', from: action.from }];
     case 'tap':
     case 'doubleTap':
       return [{ type: action.name, at: action.at }];
@@ -118,7 +122,7 @@ function eventsOf(action: Action): ToolEvent[] {
 function randomAction(random: SeededInts): Action {
   const place = (): Geodetic => PLACES[random.below(PLACES.length)] ?? { latDeg: 0, lonDeg: 0 };
   const kind = random.below(13);
-  if (kind === 12) return { name: 'extend', points: PLACES.slice(0, 2) };
+  if (kind === 12) return { name: 'extend', from: place() };
   if (kind === 0) return { name: 'choose', tool: TOOLS[random.below(TOOLS.length)] ?? 'area' };
   if (kind === 1) return { name: 'back' };
   if (kind === 2) return { name: random.below(3) === 0 ? 'cancel' : 'finish' };
@@ -164,7 +168,14 @@ test(
     }
     // The sequences reach a commit of each kind, a path and an area included.
     expect([...seen].sort()).toEqual(
-      expect.arrayContaining(['area 3', 'bearing 2', 'distance 2', 'distance 3', 'rings 1']),
+      expect.arrayContaining([
+        'area 3',
+        'bearing 2',
+        'distance 2',
+        'distance 3',
+        'rings 1',
+        'text 1',
+      ]),
     );
   },
 );

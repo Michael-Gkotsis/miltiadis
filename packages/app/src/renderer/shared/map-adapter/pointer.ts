@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: `MapPointer`, the latest position, the frame that follows it, and what a one-pointer drag
- * does: pan the map (`navigate`) or belong to the caller (`draw`).
+ * does: pan the map (`navigate`) or belong to the caller (`draw`, or where the caller claims it).
  * Does not own: telling gestures apart (`shared/lib/gesture`), what a gesture means (the tools) or
  * the text of a position.
  * Runs in: Electron renderer.
@@ -47,7 +47,21 @@ export interface MapPointer {
   /** Calls `listener` at the next frame after the position or the view changed; returns the stop. */
   onChange(listener: () => void): () => void;
   setMode(mode: PointerMode): void;
+  /**
+   * While `navigate`, a one-pointer drag that starts where `claims` says yes is the caller's, such as
+   * one that moves a point.
+   */
+  setClaim(claims: (at: Geodetic) => boolean): void;
+  /**
+   * Offers each turn of the wheel to `listener`, in notches of a mouse, positive for away from the
+   * hand; a trackpad sends parts of one. Where it says yes the map does not zoom. Returns the stop.
+   */
+  onWheel(listener: (at: Geodetic, notches: number) => boolean): () => void;
 }
+
+/** The pixels of a notch, and of a line where the system counts in lines. */
+const NOTCH_PX = 100;
+const LINE_PX = 33;
 
 type Position =
   | { readonly kind: 'screen'; readonly x: number; readonly y: number }
@@ -63,6 +77,9 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   let position: Position = null;
   let mode: PointerMode = 'navigate';
   let frame: number | null = null;
+  let claims: (at: Geodetic) => boolean = () => false;
+  let isClaimed = false;
+  const wheelListeners = new Set<Parameters<MapPointer['onWheel']>[0]>();
 
   const changed = (): void => {
     if (frame !== null || changeListeners.size === 0) return;
@@ -107,7 +124,7 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
     const at = groundAt(gesture.x, gesture.y);
     const from = gesture.type === 'dragStart' ? groundAt(gesture.fromX, gesture.fromY) : at;
     if (gesture.pointer === 'touch') {
-      const isPan = mode === 'navigate' && gesture.type.startsWith('drag');
+      const isPan = mode === 'navigate' && !isClaimed && gesture.type.startsWith('drag');
       stand(isPan ? null : { kind: 'ground', at });
     }
     const { type, x, y, pointer } = gesture;
@@ -118,14 +135,35 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   // still hears of two fingers, the right button, `Ctrl` + drag and the wheel. The middle button pans in
   // both modes (`middle-pan.ts`).
   const keepFromMap = (event: MouseEvent | TouchEvent): void => {
-    if (mode !== 'draw') return;
+    const [touch] = 'touches' in event ? event.touches : [event];
     const isOthers =
       'touches' in event ? event.touches.length !== 1 : event.button !== 0 || event.ctrlKey;
-    if (!isOthers) event.stopPropagation();
+    if (event.type !== 'touchmove') {
+      isClaimed =
+        mode === 'navigate' &&
+        !isOthers &&
+        touch !== undefined &&
+        claims(groundAt(touch.clientX, touch.clientY));
+    }
+    if (!isOthers && (mode === 'draw' || isClaimed)) event.stopPropagation();
   };
   for (const type of ['mousedown', 'touchstart', 'touchmove'] as const) {
     surface.addEventListener(type, keepFromMap, { capture: true, passive: true, signal });
   }
+  surface.addEventListener(
+    'wheel',
+    (event) => {
+      // `Ctrl` is a pinch on a trackpad, which is always the map's.
+      if (event.ctrlKey || wheelListeners.size === 0) return;
+      const px = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : LINE_PX;
+      const at = groundAt(event.clientX, event.clientY);
+      const notches = (-event.deltaY * px) / NOTCH_PX;
+      if (![...wheelListeners].some((listener) => listener(at, notches))) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true, passive: false, signal },
+  );
   panByMiddleButton(map, signal);
   map.on('move', changed);
 
@@ -157,6 +195,13 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
       // A double click or a double tap ends a shape, so it does not zoom while drawing.
       if (next === 'draw') map.doubleClickZoom.disable();
       else map.doubleClickZoom.enable();
+    },
+    setClaim(next) {
+      claims = next;
+    },
+    onWheel(listener) {
+      wheelListeners.add(listener);
+      return () => wheelListeners.delete(listener);
     },
     destroy() {
       listening.abort();

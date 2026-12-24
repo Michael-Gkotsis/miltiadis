@@ -129,23 +129,28 @@ finger on the map):
 
 | Key | What it does |
 |---|---|
-| `D`, `B`, `A`, `R`, `V` | distance, bearing, area, range rings, select |
+| `D`, `B`, `A`, `R`, `T`, `V` | distance, bearing, area, range rings, text, select |
 | `Enter`, or a double click | finish |
 | `Backspace` or `Ctrl+Z` | take the last point back |
 | `Esc` | cancel the drawing; again: close the card; again: put the tool away |
-| `L` | add a leg to the finished distance |
-| `Delete` | remove the finished measurement |
+| `L` | start a leg at the point of a distance nearest to the pointer, or at the chosen point |
+| `Delete` | remove the chosen leg or drawing |
 | wheel held down and dragged | move the map without leaving the drawing |
 
-Every measurement stays in the list in the **Layers** panel; **Remove** takes it away. A finished
-measurement's points cannot be dragged: remove it and measure again.
+Every drawing stays in the list in the **Layers** panel; **Remove** takes it away. Point at one in the
+list: it is lit up on the map in blue. Press it (or, with **Select**, press the drawing on the map): the
+list then opens its label, its colour and, for a distance of several legs, each leg. With **Select**, drag
+one of its points to move it.
 
 ## Step 6: area, range rings, copy
 
 1. Press **Area** (`A`). Tap A, then B, then the middle of the village name **Manikia**, then **Done** on
    the card. About **`1.45 km²`**, perimeter `8952 m` (within about 0.1 km² and 100 m).
-2. Press **Range rings** (`R`). A small card shows `300, 600`. Tap A. Two rings appear, labelled `300 m`
-   and `600 m`.
+2. Press **Range rings** (`R`). A card shows `300, 600` with a slider for each ring, and the rings follow
+   the pointer. Tap A. Two rings appear, labelled `300 m` and `600 m`, and the list opens them: move a
+   slider, press **Add ring**, give a ring a label and a colour. With a mouse, turn the wheel over a
+   ring: that ring grows or shrinks, and the map does not zoom. `Esc` lets go of them. Press **Text**
+   (`T`), tap the map, type a word and press `Enter`.
 3. Press **Select**. Right click on A (touch: hold a finger on it) and choose **Copy MGRS**. A notice reads
    `Copied 34S GH 59505 70435 (WGS 84)` (your figures within the tolerance above) and goes after a few
    seconds. Paste into Notepad to see the text. The same menu has **Measure from here**, **Range rings

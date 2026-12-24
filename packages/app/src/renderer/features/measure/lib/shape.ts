@@ -1,0 +1,106 @@
+/**
+ * The shape of a finished drawing: its lines, legs and points, and how each change leaves it.
+ *
+ * @remarks
+ * Owns: adding legs at any point, taking one out, moving a point and finding the nearest one.
+ * Does not own: keeping the drawings (`../model/measure-session.ts`) or what lies under the pointer in
+ * pixels (`under-pointer.ts`).
+ * Runs in: Electron renderer, without the DOM.
+ *
+ * A point is named by its place: where a line branches off, both lines have the same place, so a
+ * move takes both along.
+ */
+import type { Geodetic } from '@miltiadis/domain';
+import type { Measurement } from '../model/measurement.ts';
+
+export const isSamePlace = (a: Geodetic | undefined, b: Geodetic | undefined): boolean =>
+  a !== undefined && a.latDeg === b?.latDeg && a.lonDeg === b.lonDeg;
+
+/** A point of a drawing. */
+export interface PointOf {
+  readonly id: number;
+  readonly at: Geodetic;
+}
+
+export interface Leg {
+  readonly a: Geodetic;
+  readonly b: Geodetic;
+}
+
+export const pathsOf = ({
+  points,
+  branches,
+}: Measurement): readonly [readonly Geodetic[], ...(readonly Geodetic[])[]] => [
+  points,
+  ...branches,
+];
+
+/** The legs of a distance, line after line; no other kind has any. */
+export function legsOf(measurement: Measurement): readonly Leg[] {
+  if (measurement.kind !== 'distance') return [];
+  return pathsOf(measurement).flatMap((path) =>
+    path.slice(1).flatMap((b, i) => {
+      const a = path[i];
+      return a === undefined ? [] : [{ a, b }];
+    }),
+  );
+}
+
+/** `measurement` with `line`, which begins at one of its points: longer at an end, else a branch. */
+export function grown(measurement: Measurement, line: readonly Geodetic[]): Measurement {
+  const ending = pathsOf(measurement).findIndex((path) => isSamePlace(path.at(-1), line[0]));
+  if (ending === -1) return { ...measurement, branches: [...measurement.branches, line] };
+  const [points, ...branches] = pathsOf(measurement);
+  const more = line.slice(1);
+  if (ending === 0) return { ...measurement, points: [...points, ...more] };
+  return {
+    ...measurement,
+    branches: branches.map((path, i) => (i === ending - 1 ? [...path, ...more] : path)),
+  };
+}
+
+/** `measurement` without its leg number `leg`, which may part a line in two; `null` if none is left. */
+export function withoutLeg(measurement: Measurement, leg: number): Measurement | null {
+  let first = 0;
+  const left = pathsOf(measurement).flatMap((path) => {
+    const at = leg - first;
+    first += path.length - 1;
+    if (at < 0 || at >= path.length - 1) return [path];
+    return [path.slice(0, at + 1), path.slice(at + 1)].filter((part) => part.length >= 2);
+  });
+  const [points, ...branches] = left;
+  return points === undefined ? null : { ...measurement, points, branches };
+}
+
+/** `measurement` with the point at `from` moved to `to`; unchanged where it already has a point. */
+export function withMoved(measurement: Measurement, from: Geodetic, to: Geodetic): Measurement {
+  const paths = pathsOf(measurement);
+  if (paths.some((path) => path.some((point) => isSamePlace(point, to)))) return measurement;
+  const move = (path: readonly Geodetic[]) =>
+    path.map((point) => (isSamePlace(point, from) ? to : point));
+  return {
+    ...measurement,
+    points: move(measurement.points),
+    branches: measurement.branches.map(move),
+  };
+}
+
+/** The point of `measurements` nearest to `at`; of two as near, that of the earlier in the list. */
+export function nearestPoint(
+  measurements: readonly Measurement[],
+  at: Geodetic,
+): PointOf | undefined {
+  // Flat ground does to tell near from far, and holds for a tilted map too.
+  const east = Math.cos((at.latDeg * Math.PI) / 180);
+  let found: PointOf | undefined;
+  let least = Infinity;
+  for (const measurement of measurements) {
+    for (const point of pathsOf(measurement).flat()) {
+      const away = Math.hypot((point.lonDeg - at.lonDeg) * east, point.latDeg - at.latDeg);
+      if (away >= least) continue;
+      least = away;
+      found = { id: measurement.id, at: point };
+    }
+  }
+  return found;
+}

@@ -1,7 +1,7 @@
 # features/measure
 
-Measuring on the map (M1 plan 4.5 to 4.7, 8): distance (also leg by leg), bearing with mils, area
-and range rings.
+Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing
+with mils, area, range rings and text; what was drawn is changed on the map and in the list.
 
 - `model/tool-machine.ts`: a pure transition function over taps, drags and keys.
 - `model/measure-session.ts`: one store for each map, kept in memory; finished measurements are
@@ -10,13 +10,17 @@ and range rings.
   from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
   that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
   so a bearing from grid north agrees with the grid lines on the map.
+- `lib/shape.ts`: legs added at any point or taken out, and a point moved; `lib/under-pointer.ts`: what
+  lies under a place of the screen; `lib/radii.ts`: the steps of a slider and of the wheel.
 - `ui/`: the tool rail, the readout chip (in the bottom left corner of the map, off the ground being
-  drawn on), the radii card and the list.
+  drawn on), the card of the next rings, the
+  list with the editor of the chosen drawing, and the field of a label on the map.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R` choose a
+(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `B`, `A`, `R`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
-`L` goes on with the last distance and `Delete` removes the measurement whose readout is open. Who draws
+`L` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes the
+chosen leg or the shown drawing. Who draws
 by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same
 place, or with `Shift`+`Enter`. Every tap adds a leg to a distance; one drag is a whole one. The menu of
 the map (right click, long press) has the same actions first, from `useMeasureMenu`.

@@ -1,20 +1,24 @@
 /**
- * Every finished measurement and ring as text, each with a way to remove it (M1 plan 8).
+ * Every finished drawing as text, with its legs, the fields that change it and a way to remove it
+ * (M1 plan 8).
  *
  * @remarks
- * Owns: the rows. What is drawn on the map is in them as words, for those who do not see the map.
- * Does not own: the measurements (`../model`) or their figures (`../lib`).
+ * Owns: the rows. What is drawn on the map is in them as words, for those who do not see the map; the
+ * row that the pointer or the keyboard is on is lit up on the map.
+ * Does not own: the drawings (`../model`) or their figures (`../lib`).
  * Runs in: Electron renderer.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, List, ListRow } from '@/shared/ui/index.ts';
-import { metresText, readoutOf } from '../lib/readout.ts';
+import { figuresOf, nameOf, summaryOf, textOf, type Wording } from '../lib/readout.ts';
+import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
-import { measureSessionOf } from '../model/measure-session.ts';
+import { measureSessionOf, type MeasureSession, type Target } from '../model/measure-session.ts';
+import { MeasureEditor } from './measure-editor.tsx';
 import { useWording } from './use-wording.ts';
 import styles from './measure-list.module.css';
 
@@ -23,43 +27,52 @@ export interface MeasureListProps {
   readonly api: Pick<Api, 'settings'>;
 }
 
-export function MeasureList({ map, api }: MeasureListProps) {
+interface RowProps {
+  readonly measurement: Measurement;
+  readonly session: MeasureSession;
+  readonly words: Wording;
+  /** Shown on the map: its legs are listed. */
+  readonly isShown: boolean;
+  /** What of it is chosen: it can then be changed here. */
+  readonly picked: Target | null;
+}
+
+/** What the row and its button do with `target`. */
+function rowActions({ session, picked }: RowProps, target: Target) {
+  const isPicked = picked !== null && picked.leg === target.leg && picked.at === undefined;
+  return {
+    isSelected: isPicked,
+    onPress: () => {
+      if (isPicked) session.dismiss();
+      else session.pick(target);
+    },
+    onHint: (isOn: boolean) => {
+      session.hint(isOn ? target : null);
+    },
+  };
+}
+
+function Legs(props: RowProps) {
+  const { measurement, session, words } = props;
   const { t } = useTranslation('measure');
-  const [session] = useState(() => measureSessionOf(map, api.settings));
-  const words = useWording(mapSettingsOf(api.settings));
-  const committed = useSyncExternalStore(
-    session.store.subscribe,
-    () => session.store.getState().committed,
-  );
-
-  const nameOf = ({ kind, id }: Measurement): string => {
-    const number = String(id);
-    const names = {
-      distance: t('list.distance', { number }),
-      bearing: t('list.bearing', { number }),
-      area: t('list.area', { number }),
-      rings: t('list.rings', { number }),
-    };
-    return names[kind];
-  };
-  const figuresOf = ({ kind, points, radiiM }: Measurement): string => {
-    if (kind === 'rings') return radiiM.map((radiusM) => metresText(words, radiusM)).join(' · ');
-    const readout = readoutOf(words, kind, points);
-    return readout === null ? '' : `${readout.main} · ${readout.detail}`;
-  };
-
-  if (committed.length === 0) return <p className={styles['empty']}>{t('list.empty')}</p>;
+  const { id } = measurement;
+  const name = nameOf(words, measurement);
   return (
-    <List label={t('list.label')}>
-      {committed.map((measurement) => {
-        const name = nameOf(measurement);
+    <List label={t('list.legs', { name })}>
+      {legsOf(measurement).map((_, leg) => {
+        const legName = t('list.leg', { number: String(leg + 1) });
         return (
-          <ListRow key={measurement.id} label={name} detail={figuresOf(measurement)}>
+          <ListRow
+            key={leg}
+            label={legName}
+            detail={textOf(summaryOf(words, measurement, leg))}
+            {...rowActions(props, { id, leg })}
+          >
             <Button
               variant="ghost"
-              label={t('list.removeLabel', { name })}
+              label={t('list.removeLeg', { leg: legName, name })}
               onPress={() => {
-                session.remove(measurement.id);
+                session.removeLeg(id, leg);
               }}
             >
               {t('list.remove')}
@@ -67,6 +80,76 @@ export function MeasureList({ map, api }: MeasureListProps) {
           </ListRow>
         );
       })}
+    </List>
+  );
+}
+
+function Row(props: RowProps) {
+  const { measurement, session, words, isShown, picked } = props;
+  const { t } = useTranslation('measure');
+  const { id } = measurement;
+  const name = nameOf(words, measurement);
+  const below = useRef<HTMLDivElement>(null);
+  const isPicked = picked !== null;
+  // Chosen on the map, it may stand far down in the list.
+  useEffect(() => {
+    if (isPicked) below.current?.parentElement?.scrollIntoView({ block: 'nearest' });
+  }, [isPicked]);
+  return (
+    <ListRow
+      label={name}
+      detail={figuresOf(words, measurement)}
+      {...rowActions(props, { id })}
+      below={
+        <div ref={below}>
+          {isPicked && (
+            <MeasureEditor
+              measurement={measurement}
+              words={words}
+              onChange={(change) => {
+                session.update(id, change);
+              }}
+            />
+          )}
+          {isShown && legsOf(measurement).length > 1 && <Legs {...props} />}
+        </div>
+      }
+    >
+      <Button
+        variant="ghost"
+        label={t('list.removeLabel', { name })}
+        onPress={() => {
+          session.remove(id);
+        }}
+      >
+        {t('list.remove')}
+      </Button>
+    </ListRow>
+  );
+}
+
+export function MeasureList({ map, api }: MeasureListProps) {
+  const { t } = useTranslation('measure');
+  const [session] = useState(() => measureSessionOf(map, api.settings));
+  const words = useWording(mapSettingsOf(api.settings));
+  const { subscribe, getState } = session.store;
+  const committed = useSyncExternalStore(subscribe, () => getState().committed);
+  const shownId = useSyncExternalStore(subscribe, () => getState().shownId);
+  const picked = useSyncExternalStore(subscribe, () => getState().picked);
+
+  if (committed.length === 0) return <p className={styles['empty']}>{t('list.empty')}</p>;
+  return (
+    <List label={t('list.label')}>
+      {committed.map((measurement) => (
+        <Row
+          key={measurement.id}
+          measurement={measurement}
+          session={session}
+          words={words}
+          isShown={measurement.id === shownId}
+          picked={measurement.id === picked?.id ? picked : null}
+        />
+      ))}
     </List>
   );
 }

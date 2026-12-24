@@ -10,14 +10,15 @@
  *
  * INVARIANT: `drag` is null or names a point of `points`; with no drag under way no two points in a
  * row are the same place. A committed distance has two points or more, an area three or more, a
- * bearing two and a ring one.
+ * bearing two, a ring and a text one.
  *
  * A distance goes on leg by leg with every tap until it is finished, so that nothing has to be pressed
  * between two legs. One drag from bare ground is a whole distance and finishes by itself.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import { isSamePlace } from '../lib/shape.ts';
 
-export type Tool = 'select' | 'distance' | 'bearing' | 'area' | 'rings';
+export type Tool = 'select' | 'distance' | 'bearing' | 'area' | 'rings' | 'text';
 export type MeasureKind = Exclude<Tool, 'select'>;
 
 export interface ToolState {
@@ -48,10 +49,10 @@ export type ToolEvent =
   | { readonly type: 'finish' }
   /** `Backspace` or `Ctrl`+`Z`: the last point goes. */
   | { readonly type: 'back' }
-  /** "Add leg": a finished distance is drawn on. */
-  | { readonly type: 'extend'; readonly points: readonly Geodetic[] };
+  /** "Add leg": a new line of a finished distance is drawn from one of its points. */
+  | { readonly type: 'extend'; readonly from: Geodetic };
 
-/** A finished measurement; a ring has one point, its centre. */
+/** A finished measurement; a ring or a text has one point. */
 export interface Commit {
   readonly kind: MeasureKind;
   readonly points: readonly Geodetic[];
@@ -69,8 +70,8 @@ const cleared = (tool: Tool): ToolState => ({ tool, points: [], drag: null });
 
 export const INITIAL_STATE: ToolState = cleared('select');
 
-const isSame = (a: Geodetic | undefined, b: Geodetic): boolean =>
-  a?.latDeg === b.latDeg && a.lonDeg === b.lonDeg;
+/** Rings and a text are put down whole, at one place. */
+const isOnePoint = (tool: Tool): tool is 'rings' | 'text' => tool === 'rings' || tool === 'text';
 
 /** True when "Done" would finish what is drawn. */
 export function canFinish({ tool, points, drag }: ToolState): boolean {
@@ -93,8 +94,8 @@ function settled(state: ToolState, points: readonly Geodetic[], isOneDrag = fals
 }
 
 function add(state: ToolState, at: Geodetic): Transition {
-  if (state.tool === 'rings') return finished('rings', [at]);
-  if (isSame(state.points.at(-1), at) || state.points.length >= MAX_POINTS) return to(state);
+  if (isOnePoint(state.tool)) return finished(state.tool, [at]);
+  if (isSamePlace(state.points.at(-1), at) || state.points.length >= MAX_POINTS) return to(state);
   return settled(state, [...state.points, at]);
 }
 
@@ -109,9 +110,9 @@ function startDrag(state: ToolState, event: Extract<ToolEvent, { type: 'dragStar
   if (grab !== null && grab < before.length) {
     return to({ ...state, points: before.with(grab, at), drag: { index: grab, before } });
   }
-  // From bare ground the drag draws a new leg; a ring is only its centre.
+  // From bare ground the drag draws a new leg; a ring or a text is only its place.
   let base = before;
-  if (state.tool === 'rings') base = [];
+  if (isOnePoint(state.tool)) base = [];
   else if (before.length === 0) base = [from];
   if (base.length >= MAX_POINTS) return to(state);
   return to({ ...state, points: [...base, at], drag: { index: base.length, before } });
@@ -120,10 +121,10 @@ function startDrag(state: ToolState, event: Extract<ToolEvent, { type: 'dragStar
 function endDrag(state: ToolState, at: Geodetic): Transition {
   if (state.drag === null) return to(state);
   const { index, before } = state.drag;
-  if (state.tool === 'rings') return finished('rings', [at]);
+  if (isOnePoint(state.tool)) return finished(state.tool, [at]);
   const moved = state.points.with(index, at);
   // A point that was let go on its neighbour is one point.
-  const isDoubled = isSame(moved[index - 1], at) || isSame(moved[index + 1], at);
+  const isDoubled = isSamePlace(moved[index - 1], at) || isSamePlace(moved[index + 1], at);
   const points = isDoubled ? moved.toSpliced(index, 1) : moved;
   return settled(state, points, before.length === 0);
 }
@@ -157,7 +158,7 @@ export function transition(state: ToolState, event: ToolEvent): Transition {
     case 'choose':
       return to(cleared(event.tool));
     case 'extend':
-      return to({ tool: 'distance', points: event.points, drag: null });
+      return to({ tool: 'distance', points: [event.from], drag: null });
     case 'cancel':
       return to(cleared(state.tool));
     case 'abort':

@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components/Button';
 import { ToggleButton } from 'react-aria-components/ToggleButton';
+import { Tooltip } from '../tooltip/tooltip.tsx';
 import styles from './icon-button.module.css';
 
 export interface IconButtonProps {
   /** The accessible name, and the text shown beside the glyph on a device with touch. */
   readonly label: string;
+  /** The key that does the same: in the tooltip and, in brackets, in the accessible name. */
+  readonly shortcut?: string;
+  /** What it is for, in the tooltip, where the name alone does not say. */
+  readonly hint?: string;
   /** A 24-unit stroke glyph with `aria-hidden`. */
   readonly icon: ReactNode;
   /** Makes the button a toggle with `aria-pressed`, such as a tool that stays chosen. */
@@ -18,17 +23,28 @@ export interface IconButtonProps {
   readonly slot?: 'close';
 }
 
-export function IconButton({ label, icon, isSelected, ...props }: IconButtonProps) {
+/** A button with a glyph; its name stands beside it in a tooltip. */
+export function IconButton(all: IconButtonProps) {
+  const { label, shortcut, hint, icon, isSelected, ...props } = all;
   const Element = isSelected === undefined ? Button : ToggleButton;
   return (
-    <Element
-      {...props}
-      {...(isSelected === undefined ? {} : { isSelected })}
-      aria-label={label}
-      className={styles['button'] ?? ''}
+    <Tooltip
+      text={label}
+      {...(shortcut === undefined ? {} : { shortcut })}
+      {...(hint === undefined ? {} : { hint })}
     >
-      <span className={styles['icon']}>{icon}</span>
-      <span className={styles['label']}>{label}</span>
-    </Element>
+      {(describedBy) => (
+        <Element
+          {...props}
+          {...(isSelected === undefined ? {} : { isSelected })}
+          {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
+          aria-label={shortcut === undefined ? label : `${label} (${shortcut})`}
+          className={styles['button'] ?? ''}
+        >
+          <span className={styles['icon']}>{icon}</span>
+          <span className={styles['label']}>{label}</span>
+        </Element>
+      )}
+    </Tooltip>
   );
 }

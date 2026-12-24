@@ -24,6 +24,7 @@ const SHORTCUTS = {
   bearing: [{ code: 'KeyB' }],
   area: [{ code: 'KeyA' }],
   rings: [{ code: 'KeyR' }],
+  text: [{ code: 'KeyT' }],
   finish: [{ key: 'Enter', anyShift: true }],
   undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
   cancel: [{ key: 'Escape' }],

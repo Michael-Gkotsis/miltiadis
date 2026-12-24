@@ -22,63 +22,54 @@ const HELP = (
   </svg>
 );
 
+type GroupId = 'tools' | 'drawing' | 'editing' | 'map' | 'application';
+
 /** Everything that a key, the mouse or a finger does on the map, in the order it is learnt. */
 function useGroups(): readonly Group[] {
   const { t } = useTranslation('map-canvas');
-  // A shortcut without words here is a type error, so that none is left out of the help.
-  const keyed: Readonly<Record<Shortcut | WindowShortcut, Row>> = {
-    select: { label: t('shortcuts.select'), ways: [t('press.letterV')] },
-    distance: { label: t('shortcuts.distance'), ways: [t('press.letterD')] },
-    bearing: { label: t('shortcuts.bearing'), ways: [t('press.letterB')] },
-    area: { label: t('shortcuts.area'), ways: [t('press.letterA')] },
-    rings: { label: t('shortcuts.rings'), ways: [t('press.letterR')] },
-    finish: { label: t('shortcuts.finish'), ways: [t('press.enter'), t('press.doubleClick')] },
-    undoPoint: { label: t('shortcuts.undoPoint'), ways: [t('press.backspace'), t('press.undo')] },
-    cancel: { label: t('shortcuts.cancel'), ways: [t('press.escape')] },
-    addLeg: { label: t('shortcuts.addLeg'), ways: [t('press.letterL')] },
-    remove: { label: t('shortcuts.remove'), ways: [t('press.delete')] },
-    wholeMap: { label: t('shortcuts.wholeMap'), ways: [t('press.letterF')] },
-    help: { label: t('shortcuts.help'), ways: [t('press.f1'), t('press.question')] },
-    diagnostics: { label: t('shortcuts.diagnostics'), ways: [t('press.ctrlAltD')] },
-    overlay: { label: t('shortcuts.overlay'), ways: [t('press.ctrlAltP')] },
+  const row = (group: GroupId, label: string, ...ways: string[]) => ({ group, label, ways });
+  // A shortcut without words and a group here is a type error, so that none is left out of the help.
+  const keyed: Readonly<Record<Shortcut | WindowShortcut, Row & { readonly group: GroupId }>> = {
+    select: row('tools', t('shortcuts.select'), t('press.letterV')),
+    distance: row('tools', t('shortcuts.distance'), t('press.letterD')),
+    bearing: row('tools', t('shortcuts.bearing'), t('press.letterB')),
+    area: row('tools', t('shortcuts.area'), t('press.letterA')),
+    rings: row('tools', t('shortcuts.rings'), t('press.letterR')),
+    text: row('tools', t('shortcuts.text'), t('press.letterT')),
+    finish: row('drawing', t('shortcuts.finish'), t('press.enter'), t('press.doubleClick')),
+    undoPoint: row('drawing', t('shortcuts.undoPoint'), t('press.backspace'), t('press.undo')),
+    cancel: row('drawing', t('shortcuts.cancel'), t('press.escape')),
+    addLeg: row('drawing', t('shortcuts.addLeg'), t('press.letterL')),
+    remove: row('editing', t('shortcuts.remove'), t('press.delete')),
+    wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),
+    help: row('application', t('shortcuts.help'), t('press.f1'), t('press.question')),
+    diagnostics: row('application', t('shortcuts.diagnostics'), t('press.ctrlAltD')),
+    overlay: row('application', t('shortcuts.overlay'), t('press.ctrlAltP')),
   };
-  const {
-    select,
-    distance,
-    bearing,
-    area,
-    rings,
-    wholeMap,
-    help,
-    diagnostics,
-    overlay,
-    ...drawing
-  } = keyed;
-  return [
-    { title: t('shortcuts.tools'), rows: [select, distance, bearing, area, rings] },
-    {
-      title: t('shortcuts.drawing'),
-      rows: [
-        { label: t('shortcuts.addPoint'), ways: [t('press.click')] },
-        ...Object.values(drawing),
-        { label: t('shortcuts.place'), ways: [t('press.rightClick'), t('press.hold')] },
-      ],
-    },
-    {
-      title: t('shortcuts.map'),
-      rows: [
-        wholeMap,
-        { label: t('shortcuts.pan'), ways: [t('press.wheelHeld'), t('press.arrows')] },
-        { label: t('shortcuts.zoom'), ways: [t('press.wheel'), t('press.plusMinus')] },
-        { label: t('shortcuts.rotate'), ways: [t('press.rightDrag'), t('press.shiftSideways')] },
-        { label: t('shortcuts.tiltMap'), ways: [t('press.rightDrag'), t('press.shiftUpDown')] },
-      ],
-    },
-    {
-      title: t('shortcuts.application'),
-      rows: [help, diagnostics, overlay],
-    },
+  // What no key does, and the map library's own keys.
+  const others: readonly (Row & { readonly group: GroupId })[] = [
+    row('drawing', t('shortcuts.addPoint'), t('press.click')),
+    row('drawing', t('shortcuts.place'), t('press.rightClick'), t('press.hold')),
+    row('editing', t('shortcuts.choose'), t('press.click')),
+    row('editing', t('shortcuts.movePoint'), t('press.drag')),
+    row('editing', t('shortcuts.ring'), t('press.wheelOver')),
+    row('map', t('shortcuts.pan'), t('press.wheelHeld'), t('press.arrows')),
+    row('map', t('shortcuts.zoom'), t('press.wheel'), t('press.plusMinus')),
+    row('map', t('shortcuts.rotate'), t('press.rightDrag'), t('press.shiftSideways')),
+    row('map', t('shortcuts.tiltMap'), t('press.rightDrag'), t('press.shiftUpDown')),
   ];
+  const titles: Readonly<Record<GroupId, string>> = {
+    tools: t('shortcuts.tools'),
+    drawing: t('shortcuts.drawing'),
+    editing: t('shortcuts.editing'),
+    map: t('shortcuts.map'),
+    application: t('shortcuts.application'),
+  };
+  const rows = [...Object.values(keyed), ...others];
+  return Object.entries(titles).map(([id, title]) => ({
+    title,
+    rows: rows.filter(({ group }) => group === id),
+  }));
 }
 
 /** The button with the question mark and the list of every shortcut that it opens. */
@@ -104,6 +95,7 @@ export function ShortcutsHelp() {
       <Toolbar label={t('shortcuts.group')} orientation="vertical">
         <IconButton
           label={t('shortcuts.button')}
+          shortcut={t('press.f1')}
           icon={HELP}
           onPress={() => {
             setIsOpen(true);

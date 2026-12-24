@@ -104,6 +104,7 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
         />
         <IconButton
           label={t('controls.wholeMap')}
+          shortcut={t('press.letterF')}
           icon={WHOLE}
           isDisabled={isDisabled}
           onPress={() => map?.camera.fitFrame()}

@@ -30,19 +30,24 @@ export interface Distance {
   readonly gridM: number | null;
 }
 
-/** The length of the legs from each point to the next; `system` says whose grid. */
-export function distanceOf(points: readonly Geodetic[], system: ReferenceSystemId): Distance {
+/** The length of all legs of `paths`, from each point to the next; `system` says whose grid. */
+export function distanceOf(
+  paths: readonly (readonly Geodetic[])[],
+  system: ReferenceSystemId,
+): Distance {
   let geodesicM = 0;
   let gridM: number | null = 0;
-  let a: Geodetic | undefined;
-  for (const b of points) {
-    if (a !== undefined) {
-      const line = geodesicInverse(a, b);
-      if (line.ok) geodesicM += line.value.distanceM;
-      const leg = referenceGridLeg(system, a, b);
-      gridM = gridM === null || !leg.ok ? null : gridM + leg.value.distanceM;
+  for (const path of paths) {
+    let a: Geodetic | undefined;
+    for (const b of path) {
+      if (a !== undefined) {
+        const line = geodesicInverse(a, b);
+        if (line.ok) geodesicM += line.value.distanceM;
+        const leg = referenceGridLeg(system, a, b);
+        gridM = gridM === null || !leg.ok ? null : gridM + leg.value.distanceM;
+      }
+      a = b;
     }
-    a = b;
   }
   const isSaid = gridM !== null && Math.abs(gridM - geodesicM) >= GRID_DIFFERENCE_M;
   return { geodesicM, gridM: isSaid ? gridM : null };

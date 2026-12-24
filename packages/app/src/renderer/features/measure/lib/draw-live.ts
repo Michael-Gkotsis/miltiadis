@@ -31,9 +31,9 @@ function trace(context: CanvasRenderingContext2D, pixels: readonly Pixel[]): voi
   }
 }
 
-function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string): void {
+function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string, radius = 5): void {
   context.beginPath();
-  context.arc(x, y, 5, 0, 2 * Math.PI);
+  context.arc(x, y, radius, 0, 2 * Math.PI);
   context.fillStyle = fill;
   context.fill();
   context.lineWidth = 1.5;
@@ -106,5 +106,42 @@ export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): vo
   context.lineWidth = 2;
   context.strokeStyle = color['paper-ink'];
   context.stroke();
+  context.restore();
+}
+
+/** What is lit up: the lines of a drawing or of one leg, and the points that can be taken hold of. */
+export interface Highlight {
+  readonly outlines: readonly (readonly Geodetic[])[];
+  readonly points: readonly Geodetic[];
+  /** The one point that was chosen, if one was. */
+  readonly chosen: Geodetic | null;
+  /** Only pointed at in the list: as clear as can be. Chosen for editing: the ground stays in sight. */
+  readonly isStrong: boolean;
+}
+
+/** Lights up a drawing: a solid line in a white border, which no other line on the map has. */
+export function paintHighlight(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  { outlines, points, chosen, isStrong }: Highlight,
+): void {
+  const [border, line, radius] = isStrong ? [12, 6, 8] : [7, 3, 6];
+  context.save();
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+  const pixels = outlines.map((outline) => outline.map((at) => pixelOf(camera, at)));
+  for (const [width, ink] of [
+    [border, color['map-halo']],
+    [line, color.info],
+  ] as const) {
+    context.lineWidth = width;
+    context.strokeStyle = ink;
+    for (const outline of pixels) {
+      trace(context, outline);
+      context.stroke();
+    }
+  }
+  for (const at of points) dot(context, pixelOf(camera, at), color.accent, radius);
+  if (chosen !== null) dot(context, pixelOf(camera, chosen), color.info, 10);
   context.restore();
 }

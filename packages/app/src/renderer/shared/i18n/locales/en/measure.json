@@ -1,11 +1,12 @@
 {
   "tools": {
     "label": "Measure",
-    "select": "Select (V)",
-    "distance": "Distance (D)",
-    "bearing": "Bearing (B)",
-    "area": "Area (A)",
-    "rings": "Range rings (R)"
+    "select": "Select",
+    "distance": "Distance",
+    "bearing": "Bearing",
+    "area": "Area",
+    "rings": "Range rings",
+    "text": "Text"
   },
   "metres": "{value} m",
   "squareMetres": "{value} m²",
@@ -29,14 +30,24 @@
     "escape": "Esc",
     "backspace": "Backspace",
     "delete": "Delete",
-    "addLeg": "L"
+    "addLeg": "L",
+    "select": "V",
+    "distance": "D",
+    "bearing": "B",
+    "area": "A",
+    "rings": "R",
+    "text": "T"
   },
   "menu": {
     "finish": "Finish",
     "back": "Undo last point",
     "cancel": "Cancel drawing",
     "addLeg": "Add leg to here",
-    "remove": "Remove measurement"
+    "remove": "Remove {name}",
+    "startLeg": "Start a leg here",
+    "edit": "Edit",
+    "label": "Label",
+    "text": "Change the text"
   },
   "chip": {
     "label": "Measurement",
@@ -49,7 +60,11 @@
   "radii": {
     "label": "Ring radii in metres",
     "set": "Set",
-    "error": "Up to 8 whole distances from 1 to 100000 m, such as 300, 600."
+    "error": "Up to 8 whole distances from 1 to 100000 m, such as 300, 600.",
+    "all": "All radii in metres",
+    "ring": "Ring {number}",
+    "radius": "Radius",
+    "add": "Add ring"
   },
   "list": {
     "label": "Measurements",
@@ -59,6 +74,35 @@
     "area": "Area {number}",
     "rings": "Range rings {number}",
     "remove": "Remove",
-    "removeLabel": "Remove {name}"
+    "removeLabel": "Remove {name}",
+    "text": "Text {number}",
+    "legs": "Legs of {name}",
+    "leg": "Leg {number}",
+    "removeLeg": "Remove {leg} of {name}"
+  },
+  "hints": {
+    "select": "Choose a drawing, or drag one of its points",
+    "distance": "How far: a route, leg by leg",
+    "bearing": "Which direction: from one point to another",
+    "area": "How large: a shape of three corners or more",
+    "rings": "Circles round a point, each with its colour",
+    "text": "Write on the map"
+  },
+  "legs": "{count, plural, one {# leg} other {# legs}}",
+  "editor": {
+    "label": "Label",
+    "text": "Text",
+    "help": "Drag its points on the map to move them.",
+    "ringsHelp": "Turn the mouse wheel over a ring to resize it. Drag the centre to move them all."
+  },
+  "paint": {
+    "button": "Colour: {name}",
+    "of": "Colour of {of}",
+    "none": "none",
+    "blue": "blue",
+    "red": "red",
+    "green": "green",
+    "orange": "orange",
+    "violet": "violet"
   }
 }

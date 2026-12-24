@@ -19,7 +19,9 @@ import type { TFunction } from 'i18next';
 import type { BearingReference } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
+import type { Measurement } from '../model/measurement.ts';
 import { bearingOf, distanceOf, type Bearing } from './compute.ts';
+import { legsOf, pathsOf } from './shape.ts';
 
 export interface Wording {
   readonly t: TFunction<'measure'>;
@@ -98,8 +100,8 @@ export function readoutOf(
 ): Readout | null {
   const { t, reference, system, decimalYear } = words;
   const [a, b] = points.slice(-2);
-  if (kind === 'rings' || a === undefined || b === undefined) return null;
-  const { geodesicM, gridM } = distanceOf(points, system);
+  if (kind === 'rings' || kind === 'text' || a === undefined || b === undefined) return null;
+  const { geodesicM, gridM } = distanceOf([points], system);
   if (kind === 'area' && points.length >= 3) {
     const area = polygonArea(points);
     if (!area.ok) return null;
@@ -122,3 +124,49 @@ export function readoutOf(
     ? { main: degrees ?? length, detail: line([mils, degrees === null ? null : length, ...more]) }
     : { main: line([length, degrees]), detail: line([mils, ...more]) };
 }
+
+/**
+ * The readout of a finished measurement, or of its leg number `leg`. A distance of several legs has no
+ * one bearing: it says how many legs it has, and each leg says its own.
+ */
+export function summaryOf(
+  words: Wording,
+  measurement: Measurement,
+  leg: number | null = null,
+): Readout | null {
+  const legs = legsOf(measurement);
+  const one = leg === null ? undefined : legs[leg];
+  if (one !== undefined) return readoutOf(words, 'distance', [one.a, one.b]);
+  if (legs.length <= 1) return readoutOf(words, measurement.kind, measurement.points);
+  const { geodesicM, gridM } = distanceOf(pathsOf(measurement), words.system);
+  return {
+    main: line([metresText(words, geodesicM), words.t('legs', { count: legs.length })]),
+    detail: line(notes(words, gridM, geodesicM, null)),
+  };
+}
+
+/** What a drawing is called in the list: its label, or its kind and number. */
+export function nameOf({ t }: Pick<Wording, 't'>, { kind, id, label }: Measurement): string {
+  if (label !== '') return label;
+  const number = String(id);
+  const names: Readonly<Record<MeasureKind, string>> = {
+    distance: t('list.distance', { number }),
+    bearing: t('list.bearing', { number }),
+    area: t('list.area', { number }),
+    rings: t('list.rings', { number }),
+    text: t('list.text', { number }),
+  };
+  return names[kind];
+}
+
+/** The figures of a drawing on one line, for its row in the list; a text has none. */
+export function figuresOf(words: Wording, measurement: Measurement): string {
+  if (measurement.kind === 'rings') {
+    return line(measurement.rings.map(({ radiusM }) => metresText(words, radiusM)));
+  }
+  return textOf(summaryOf(words, measurement));
+}
+
+/** Both lines of a readout as one. */
+export const textOf = (readout: Readout | null): string =>
+  readout === null ? '' : line([readout.main, readout.detail].filter((part) => part !== ''));

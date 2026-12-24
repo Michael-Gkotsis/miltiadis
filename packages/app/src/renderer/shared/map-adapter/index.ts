@@ -95,6 +95,8 @@ export interface MapAdapter {
   readonly live: LiveOverlay;
   /** Gives the canvas the keyboard. */
   focus(): void;
+  /** Where the map stands in the window, in CSS pixels. */
+  getBox(): DOMRect;
   /** The accessible name of the canvas and what it says of its keys, in the language of the interface. */
   setLabel(label: string, description?: string): void;
   /** Moves the view by pixels, eased over the library's time, or over `durationMs`: 0 jumps. */
@@ -240,6 +242,7 @@ export function createMapAdapter({
     camera,
     pointer,
     live,
+    getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
     },

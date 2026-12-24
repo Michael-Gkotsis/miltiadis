@@ -12,8 +12,11 @@ test(
     const distance = (id: number): Measurement => ({
       id,
       kind: 'distance',
+      label: '',
+      paint: null,
       points: [ALPHA, BRAVO],
-      radiiM: [],
+      branches: [],
+      rings: [],
     });
     const drawn = measureFeatures(
       [distance(1), distance(2)],

@@ -1,44 +1,33 @@
-import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MapSettingsStore } from '@/shared/config/index.ts';
-import { Button, TextField } from '@/shared/ui/index.ts';
-import { radiiOf } from '../lib/radii.ts';
+import type { Wording } from '../lib/readout.ts';
+import type { MeasureSession } from '../model/measure-session.ts';
 import styles from './measure-tools.module.css';
+import { RingsEditor } from './rings-editor.tsx';
 
-/** The radii that the next rings are put with, beside the tool while it is in use. */
-export function RingsCard({ settings }: { readonly settings: MapSettingsStore }) {
+interface RingsCardProps {
+  readonly session: MeasureSession;
+  readonly words: Wording;
+}
+
+/** The rings that are put down next, beside the tool while it is in use and none are chosen. */
+export function RingsCard({ session, words }: RingsCardProps) {
   const { t } = useTranslation('measure');
-  const { radiiM } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
-  // `null` while the field follows the setting.
-  const [typed, setTyped] = useState<string | null>(null);
-  const [isWrong, setIsWrong] = useState(false);
-  const set = (): void => {
-    if (typed === null) return;
-    const radii = radiiOf(typed);
-    setIsWrong(radii === null);
-    if (radii === null) return;
-    settings.setRadii(radii);
-    setTyped(null);
-  };
+  const { nextRings, picked } = useSyncExternalStore(
+    session.store.subscribe,
+    session.store.getState,
+  );
+  // Those just put down are changed in the list, so that no two cards show rings at once.
+  if (picked !== null) return null;
   return (
-    <form
-      className={styles['card']}
-      onSubmit={(event: SubmitEvent) => {
-        event.preventDefault();
-        set();
-      }}
-    >
-      <TextField
+    <div className={styles['card']}>
+      <RingsEditor
         label={t('radii.label')}
-        value={typed ?? radiiM.join(', ')}
-        onChange={(next) => {
-          setTyped(next);
-          setIsWrong(false);
-        }}
-        {...(isWrong ? { error: t('radii.error') } : {})}
-        isMono
+        rings={nextRings}
+        onChange={session.setNextRings}
+        words={words}
+        isCompact
       />
-      <Button onPress={set}>{t('radii.set')}</Button>
-    </form>
+    </div>
   );
 }

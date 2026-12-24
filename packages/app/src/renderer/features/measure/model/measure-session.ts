@@ -2,20 +2,22 @@
  * The measuring of one map: the tool in use, what is drawn and what is kept (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the one store of a map's measurements, their overlays on the map and whether a one-pointer
- * drag draws or pans.
- * Does not own: what each event does to what is drawn (`tool-machine.ts`) or anything on screen
- * (`../ui`).
+ * Owns: the one store of a map's drawings, which of them is chosen or pointed at, their overlays on
+ * the map and whether a one-pointer drag draws or pans.
+ * Does not own: what each event does to what is drawn (`tool-machine.ts`), how a change leaves a shape
+ * (`../lib/shape.ts`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
  *
- * The measurements last as long as the map: they are not saved.
+ * The drawings last as long as the map: they are not saved.
  */
 import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
-import type { Measurement } from './measurement.ts';
+import { grown, nearestPoint, withMoved, withoutLeg, type PointOf } from '../lib/shape.ts';
+import { drawingUnder, pointUnder } from '../lib/under-pointer.ts';
+import type { Measurement, Ring } from './measurement.ts';
 import {
   INITIAL_STATE,
   transition,
@@ -24,14 +26,37 @@ import {
   type ToolState,
 } from './tool-machine.ts';
 
+/** A drawing, or one leg or point of it. */
+export interface Target {
+  readonly id: number;
+  readonly leg?: number;
+  readonly at?: Geodetic;
+}
+
 export interface MeasureState {
   readonly draft: ToolState;
+  /** The point of a finished distance that the draft goes on from; `null` for a new drawing. */
+  readonly onto: PointOf | null;
   readonly committed: readonly Measurement[];
-  /** The measurement whose readout stays on screen, the one just finished. */
+  /** The drawing whose readout stays on screen: the one just finished, or the chosen one. */
   readonly shownId: number | null;
+  /** What was chosen, on the map or in the list, to be changed; always of the shown drawing. */
+  readonly picked: Target | null;
+  /** What the pointer or the keyboard is on in the list. */
+  readonly hinted: Target | null;
+  /** A point of the shown drawing that a drag is moving. */
+  readonly moving: { readonly from: Geodetic; readonly to: Geodetic } | null;
+  /** Where the last distance was finished, which is where "Add leg" goes on. */
+  readonly end: PointOf | null;
+  /** The drawing whose label is being typed on the map. */
+  readonly typingId: number | null;
+  /** The rings that are put down next. */
+  readonly nextRings: readonly Ring[];
   /** True while the tools are worked by key: the centre of the view is then marked. */
   readonly isByKeys: boolean;
 }
+
+export type Change = Partial<Pick<Measurement, 'label' | 'paint' | 'rings'>>;
 
 export interface MeasureSession {
   readonly store: StoreApi<MeasureState>;
@@ -40,59 +65,167 @@ export interface MeasureSession {
   /** `isByKeys` stays as it is when it is left out by a key or button that places no point. */
   readonly send: (event: ToolEvent, isByKeys?: boolean) => void;
   readonly remove: (id: number) => void;
+  /** Takes out one leg; the drawing goes with its last one. */
+  readonly removeLeg: (id: number, leg: number) => void;
+  /** Removes the chosen leg, else the shown drawing. */
+  readonly removeShown: () => void;
+  readonly update: (id: number, change: Change) => void;
   /**
-   * Takes a finished distance back, to draw it on leg by leg: that of the open readout, else the
-   * last one; `at` is the end of the new leg, if it is known. Nothing while something is drawn.
+   * Draws a finished distance on from `from`, by default where `extendable` says; `to` is the end of
+   * the new leg, if it is known. Nothing while something is drawn.
    */
-  readonly extend: (at?: Geodetic) => void;
+  readonly extend: (from?: PointOf, to?: Geodetic) => void;
   /** Puts range rings round a place, whatever the tool in use. */
   readonly ringsAt: (at: Geodetic) => void;
-  /** Takes the readout of a finished measurement off the screen. */
+  readonly setNextRings: (rings: readonly Ring[]) => void;
+  /** Chooses a drawing or a part of it. */
+  readonly pick: (target: Target) => void;
+  readonly hint: (target: Target | null) => void;
+  /** Moves a point of the shown drawing with the pointer; `null` ends it where it is. */
+  readonly move: (from: Geodetic, to: Geodetic) => void;
+  readonly endMove: (isKept: boolean) => void;
+  /** Opens or closes the field for a label on the map; a text without words goes. */
+  readonly type: (id: number | null) => void;
+  /** What lies under a place of the map: a point of a drawing, or its line. */
+  readonly under: (at: Geodetic) => Target | null;
+  /** The point of a distance that a new leg near `at` starts from: the chosen one, else the nearest. */
+  readonly startNear: (at: Geodetic) => PointOf | undefined;
+  /** Takes the readout of a finished measurement off the screen, and lets go of what was chosen. */
   readonly dismiss: () => void;
 }
 
-/** The finished distance that a leg would be added to, if there is one. */
-export function extendable({ draft, committed, shownId }: MeasureState): Measurement | undefined {
+/** The shown drawing as it is now, with the point that is being moved where it is. */
+export function shownOf({ committed, shownId, moving }: MeasureState): Measurement | undefined {
+  const found = committed.find(({ id }) => id === shownId);
+  if (found === undefined || moving === null) return found;
+  return withMoved(found, moving.from, moving.to);
+}
+
+/** Where a leg would be added without a pointer to say where, if there is a finished distance. */
+export function extendable(state: MeasureState): PointOf | undefined {
+  const { draft, committed, shownId, picked, end } = state;
   if (draft.points.length > 0) return undefined;
   const shown = committed.find(({ id }) => id === shownId);
-  return shown?.kind === 'distance' ? shown : committed.findLast(({ kind }) => kind === 'distance');
+  const found =
+    shown?.kind === 'distance' ? shown : committed.findLast(({ kind }) => kind === 'distance');
+  if (found === undefined) return undefined;
+  if (picked?.id === found.id && picked.at !== undefined) return { id: found.id, at: picked.at };
+  if (end?.id === found.id) return end;
+  const at = found.points.at(-1);
+  return at === undefined ? undefined : { id: found.id, at };
 }
+
+/** The radius that a ring is added with beyond the others, and the look of a new one. */
+const ringOf = (radiusM: number): Ring => ({ radiusM, paint: null, label: '' });
+
+/** The rings of `radiiM`, each with the look that the ring in its place has in `rings`. */
+export const withRadii = (rings: readonly Ring[], radiiM: readonly number[]): Ring[] =>
+  radiiM.map((radiusM, i) => ({ ...(rings[i] ?? ringOf(radiusM)), radiusM }));
+
+/** How long the rings rest before their radii are written to the settings. */
+const SAVE_AFTER_MS = 500;
 
 const sessions = new WeakMap<MapAdapter, MeasureSession>();
 
 function create(map: MapAdapter, settings: Settings): MeasureSession {
+  const mapSettings = mapSettingsOf(settings);
   const store = createStore<MeasureState>()(() => ({
     draft: INITIAL_STATE,
+    onto: null,
     committed: [],
     shownId: null,
+    picked: null,
+    hinted: null,
+    moving: null,
+    end: null,
+    typingId: null,
+    nextRings: withRadii([], mapSettings.store.getState().radiiM),
     isByKeys: false,
   }));
-  const mapSettings = mapSettingsOf(settings);
   let lastId = 0;
+  let saving: number | undefined;
+  const none = { shownId: null, picked: null, hinted: null, moving: null } as const;
 
-  /** The list with what `commit` finished at its end. */
-  const keep = ({ kind, points }: Commit): Pick<MeasureState, 'committed' | 'shownId'> => {
-    const radiiM = kind === 'rings' ? mapSettings.store.getState().radiiM : [];
+  // The stored radii, until the planner changes them here: from then on they are only written.
+  const stopReading = mapSettings.store.subscribe(({ radiiM }) => {
+    store.setState({ nextRings: withRadii(store.getState().nextRings, radiiM) });
+  });
+
+  const change = (id: number, to: (measurement: Measurement) => Measurement): void => {
+    const { committed } = store.getState();
+    store.setState({
+      committed: committed.map((measurement) =>
+        measurement.id === id ? to(measurement) : measurement,
+      ),
+    });
+  };
+
+  /** The list with what `commit` finished: a new entry, or the distance that it went on with. */
+  const keep = ({ kind, points }: Commit, onto: PointOf | null): Partial<MeasureState> => {
+    const { committed, nextRings } = store.getState();
+    const at = points.at(-1);
+    const base = committed.find(({ id }) => id === onto?.id);
+    if (base !== undefined && at !== undefined) {
+      return {
+        committed: committed.map((each) => (each === base ? grown(base, points) : each)),
+        shownId: base.id,
+        end: { id: base.id, at },
+      };
+    }
     lastId += 1;
+    const id = lastId;
+    const rings = kind === 'rings' ? nextRings : [];
     return {
-      committed: [...store.getState().committed, { id: lastId, kind, points, radiiM }],
-      // Rings say their radii on the map.
-      shownId: kind === 'rings' ? null : lastId,
+      committed: [...committed, { id, kind, label: '', paint: null, points, branches: [], rings }],
+      shownId: id,
+      // Rings are there to be sized at once, and a text to be typed.
+      picked: kind === 'rings' ? { id } : null,
+      typingId: kind === 'text' ? id : null,
     };
   };
 
   const send = (event: ToolEvent, isByKeys = store.getState().isByKeys): void => {
-    const { draft } = store.getState();
+    const { draft, onto } = store.getState();
     const next = transition(draft, event);
     if (next.state.tool !== draft.tool) {
       map.pointer.setMode(next.state.tool === 'select' ? 'navigate' : 'draw');
     }
-    const isNew = event.type === 'choose' || next.state.points.length > draft.points.length;
+    // With the last tool put away, what it made stays shown, so that its points can be moved.
+    const isOther = event.type === 'choose' && event.tool !== 'select';
+    const isNew = isOther || next.state.points.length > draft.points.length;
     store.setState({
       draft: next.state,
+      onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
-      ...(isNew ? { shownId: null } : {}),
-      ...(next.commit === null ? {} : keep(next.commit)),
+      ...(isNew ? none : {}),
+      ...(next.commit === null ? {} : keep(next.commit, onto)),
+    });
+  };
+
+  const remove = (id: number): void => {
+    const { committed, shownId, onto } = store.getState();
+    store.setState({
+      committed: committed.filter((measurement) => measurement.id !== id),
+      hinted: null,
+      ...(shownId === id ? none : {}),
+      ...(onto?.id === id ? { onto: null } : {}),
+    });
+  };
+
+  const removeLeg = (id: number, leg: number): void => {
+    const found = store.getState().committed.find((measurement) => measurement.id === id);
+    if (found === undefined) return;
+    const left = withoutLeg(found, leg);
+    if (left === null) {
+      remove(id);
+      return;
+    }
+    change(id, () => left);
+    const { picked, end } = store.getState();
+    store.setState({
+      hinted: null,
+      ...(picked?.id === id ? { picked: { id } } : {}),
+      ...(end?.id === id ? { end: null } : {}),
     });
   };
 
@@ -101,28 +234,90 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS),
     rings: map.createGeoJsonOverlay('range-rings', 'range-rings', RING_LAYERS),
     send,
-    remove(id) {
-      const { committed, shownId } = store.getState();
-      store.setState({
-        committed: committed.filter((measurement) => measurement.id !== id),
-        shownId: shownId === id ? null : shownId,
-      });
+    remove,
+    removeLeg,
+    removeShown() {
+      const { shownId, picked } = store.getState();
+      if (shownId === null) return;
+      if (picked?.leg === undefined) remove(shownId);
+      else removeLeg(shownId, picked.leg);
     },
-    extend(at) {
-      const found = extendable(store.getState());
-      if (found === undefined) return;
-      this.remove(found.id);
-      send({ type: 'extend', points: found.points });
-      if (at !== undefined) send({ type: 'tap', at }, false);
+    update(id, changes) {
+      change(id, (measurement) => ({ ...measurement, ...changes }));
+    },
+    extend(from, to) {
+      const start = from ?? extendable(store.getState());
+      if (start === undefined || store.getState().draft.points.length > 0) return;
+      send({ type: 'extend', from: start.at });
+      store.setState({ onto: start });
+      if (to !== undefined) send({ type: 'tap', at: to }, false);
     },
     ringsAt(at) {
-      store.setState(keep({ kind: 'rings', points: [at] }));
+      store.setState(keep({ kind: 'rings', points: [at] }, null));
+    },
+    setNextRings(rings) {
+      stopReading();
+      store.setState({ nextRings: rings });
+      window.clearTimeout(saving);
+      saving = window.setTimeout(() => {
+        mapSettings.setRadii(rings.map(({ radiusM }) => radiusM));
+      }, SAVE_AFTER_MS);
+    },
+    pick(target) {
+      store.setState({ shownId: target.id, picked: target, moving: null });
+    },
+    hint(target) {
+      store.setState({ hinted: target });
+    },
+    move(from, to) {
+      store.setState({ moving: { from, to } });
+    },
+    endMove(isKept) {
+      const { moving, picked, end } = store.getState();
+      const shown = shownOf(store.getState());
+      if (moving === null || shown === undefined) return;
+      if (isKept) change(shown.id, () => shown);
+      store.setState({
+        moving: null,
+        ...(isKept && picked?.at !== undefined ? { picked: { id: shown.id } } : {}),
+        ...(isKept && end?.id === shown.id ? { end: null } : {}),
+      });
+    },
+    type(id) {
+      const { typingId, committed } = store.getState();
+      const typed = committed.find((measurement) => measurement.id === typingId);
+      store.setState({ typingId: id });
+      if (typed?.kind === 'text' && typed.label.trim() === '' && typed.id !== id) remove(typed.id);
+    },
+    under(at) {
+      const { committed, shownId } = store.getState();
+      // The shown one first, so that of two in the same place it is the one that is meant.
+      const ordered = committed.toReversed().sort((a, b) => {
+        return Number(b.id === shownId) - Number(a.id === shownId);
+      });
+      return (
+        pointUnder(map.camera, ordered, at) ?? pickOf(drawingUnder(map.camera, ordered, at)) ?? null
+      );
+    },
+    startNear(at) {
+      const { committed, shownId, picked } = store.getState();
+      const distances = committed.filter(({ kind }) => kind === 'distance').toReversed();
+      const chosen = distances.find(({ id }) => id === picked?.id);
+      if (chosen !== undefined && picked?.at !== undefined) {
+        return { id: chosen.id, at: picked.at };
+      }
+      if (chosen !== undefined) return nearestPoint([chosen], at);
+      const shown = distances.filter(({ id }) => id === shownId);
+      return nearestPoint([...shown, ...distances], at);
     },
     dismiss() {
-      store.setState({ shownId: null });
+      store.setState(none);
     },
   };
 }
+
+const pickOf = (found: Measurement | undefined): Target | undefined =>
+  found === undefined ? undefined : { id: found.id };
 
 /** The one session of `map`, made at the first call. */
 export function measureSessionOf(map: MapAdapter, settings: Settings): MeasureSession {

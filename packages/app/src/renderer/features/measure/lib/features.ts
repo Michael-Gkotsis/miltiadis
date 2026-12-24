@@ -8,7 +8,10 @@
  */
 import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';
 import type { OverlayData, OverlayFeature } from '@/shared/map-adapter/index.ts';
-import type { Measurement } from '../model/measurement.ts';
+import { COLORS } from '@/shared/ui/index.ts';
+import type { Measurement, Paint, Ring } from '../model/measurement.ts';
+import { PAINT_COLORS } from './paints.ts';
+import { pathsOf } from './shape.ts';
 
 /** Enough corners that a ring of the largest radius still reads as a circle. */
 const RING_CORNERS = 96;
@@ -29,10 +32,14 @@ export function ringOf(centre: Geodetic, radiusM: number): readonly Position[] {
 }
 
 const feature = (
-  role: 'shape' | 'vertex' | 'label' | 'area-label',
+  role: 'shape' | 'fill' | 'vertex' | 'label' | 'area-label' | 'text',
+  color: string,
   geometry: OverlayFeature['geometry'],
   text = '',
-): OverlayFeature => ({ type: 'Feature', properties: { role, text }, geometry });
+): OverlayFeature => ({ type: 'Feature', properties: { role, color, text }, geometry });
+
+const colorOf = (paint: Paint | null, otherwise: string): string =>
+  paint === null ? otherwise : PAINT_COLORS[paint];
 
 const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates });
 
@@ -52,7 +59,7 @@ const collection = (features: readonly OverlayFeature[]): OverlayData => ({
   features,
 });
 
-/** The lines and areas of `committed`, each with the text that `textOf` gives it. */
+/** The drawings of `committed` but its rings, each with the text that `textOf` gives it. */
 export function measureFeatures(
   committed: readonly Measurement[],
   textOf: (measurement: Measurement) => string,
@@ -61,45 +68,81 @@ export function measureFeatures(
     committed
       .filter(({ kind }) => kind !== 'rings')
       .flatMap((measurement) => {
-        const { kind, points } = measurement;
-        const corners = points.map(positionOf);
+        const { kind, points, paint } = measurement;
+        const text = textOf(measurement);
+        const place = points.at(-1);
+        if (place === undefined) return [];
+        if (kind === 'text') {
+          const ink = colorOf(paint, COLORS.dark['paper-ink']);
+          return [feature('text', ink, point(positionOf(place)), text)];
+        }
+        const color = colorOf(paint, COLORS.dark.accent);
         const isArea = kind === 'area';
-        const shape = isArea
-          ? feature('shape', {
-              type: 'Polygon',
-              coordinates: [[...corners, ...corners.slice(0, 1)]],
-            })
-          : feature('shape', { type: 'LineString', coordinates: corners });
-        const end = corners.at(-1) ?? [0, 0];
-        const role = isArea ? 'area-label' : 'label';
+        const corners = pathsOf(measurement).map((path) => path.map(positionOf));
+        const shapes = corners.map((path) =>
+          isArea
+            ? feature('shape', color, {
+                type: 'Polygon',
+                coordinates: [[...path, ...path.slice(0, 1)]],
+              })
+            : feature('shape', color, { type: 'LineString', coordinates: path }),
+        );
         return [
-          shape,
-          ...corners.map((corner) => feature('vertex', point(corner))),
-          feature(role, point(isArea ? middleOf(points) : end), textOf(measurement)),
+          ...shapes,
+          ...corners.flat().map((corner) => feature('vertex', color, point(corner))),
+          isArea
+            ? feature('area-label', color, point(middleOf(points)), text)
+            : feature('label', color, point(positionOf(place)), text),
         ];
       }),
   );
 }
 
-/** The rings of `committed`, each circle with the text that `textOf` gives its radius. */
+/** The rings of `committed`, each circle with the text that `textOf` gives it. */
 export function ringFeatures(
   committed: readonly Measurement[],
-  textOf: (radiusM: number) => string,
+  textOf: (ring: Ring) => string,
 ): OverlayData {
   return collection(
     committed
       .filter(({ kind }) => kind === 'rings')
-      .flatMap(({ points, radiiM }) =>
+      .flatMap(({ points, rings }) =>
         points.flatMap((centre) => [
-          feature('vertex', point(positionOf(centre))),
-          ...radiiM.flatMap((radiusM) => {
-            const corners = ringOf(centre, radiusM);
-            return [
-              feature('shape', { type: 'LineString', coordinates: corners }),
-              feature('label', point(corners[0] ?? positionOf(centre)), textOf(radiusM)),
-            ];
-          }),
+          ...rings.flatMap((ring) => ringOfAll(centre, ring, rings, textOf(ring))),
+          feature('vertex', COLORS.dark['map-key-terrain'], point(positionOf(centre))),
         ]),
       ),
   );
+}
+
+/** One of `rings`: its circle, its text and, if it has a paint, its area down to the next smaller. */
+function ringOfAll(
+  centre: Geodetic,
+  { radiusM, paint }: Ring,
+  rings: readonly Ring[],
+  text: string,
+): readonly OverlayFeature[] {
+  const color = colorOf(paint, COLORS.dark['map-key-terrain']);
+  const corners = ringOf(centre, radiusM);
+  const inner = Math.max(0, ...rings.map((ring) => ring.radiusM).filter((r) => r < radiusM));
+  const hole = inner === 0 ? [] : [ringOf(centre, inner).toReversed()];
+  const area = { type: 'Polygon' as const, coordinates: [corners, ...hole] };
+  return [
+    ...(paint === null ? [] : [feature('fill', color, area)]),
+    feature('shape', color, { type: 'LineString', coordinates: corners }),
+    feature('label', color, point(corners[0] ?? positionOf(centre)), text),
+  ];
+}
+
+/** What a drawing looks like as lines of places: what lies under the pointer, and what is lit up. */
+export function outlinesOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
+  const { kind, points, rings } = measurement;
+  if (kind === 'area') return [[...points, ...points.slice(0, 1)]];
+  if (kind !== 'rings') return pathsOf(measurement);
+  return points.flatMap((centre) => [
+    [centre],
+    ...rings.map(({ radiusM }) =>
+      ringOf(centre, radiusM).map(([lonDeg, latDeg]) => ({ lonDeg, latDeg })),
+    ),
+  ]);
 }

@@ -2,8 +2,8 @@
  * The tool rail of the map and what the chosen tool needs on screen (M1 plan 8).
  *
  * @remarks
- * Owns: the five tools as buttons, and putting together the input of the map, the overlays, the
- * readout chip and the radii of rings.
+ * Owns: the tools as buttons, and putting together the input of the map, the overlays, the
+ * readout chip, the field of a label and the next rings.
  * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
@@ -15,6 +15,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
 import type { Tool } from '../model/tool-machine.ts';
+import { LabelBox } from './label-box.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { useInput } from './use-input.ts';
@@ -39,6 +40,7 @@ const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
     </>
   ),
   area: <path d="M4 7l7-4 9 5-3 11-11 1z" />,
+  text: <path d="M5 7V4h14v3M12 4v16M9 20h6" />,
   rings: (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -48,7 +50,7 @@ const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
   ),
 };
 
-const TOOLS: readonly Tool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
+const TOOLS: readonly Tool[] = ['select', 'distance', 'bearing', 'area', 'rings', 'text'];
 
 export interface MeasureToolsProps {
   readonly map: MapAdapter;
@@ -73,6 +75,23 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('tools.bearing'),
     area: t('tools.area'),
     rings: t('tools.rings'),
+    text: t('tools.text'),
+  };
+  const shortcuts: Readonly<Record<Tool, string>> = {
+    select: t('keys.select'),
+    distance: t('keys.distance'),
+    bearing: t('keys.bearing'),
+    area: t('keys.area'),
+    rings: t('keys.rings'),
+    text: t('keys.text'),
+  };
+  const hints: Readonly<Record<Tool, string>> = {
+    select: t('hints.select'),
+    distance: t('hints.distance'),
+    bearing: t('hints.bearing'),
+    area: t('hints.area'),
+    rings: t('hints.rings'),
+    text: t('hints.text'),
   };
   return (
     <div className={styles['tools']}>
@@ -81,6 +100,8 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
           <IconButton
             key={each}
             label={names[each]}
+            shortcut={shortcuts[each]}
+            hint={hints[each]}
             icon={
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 {GLYPHS[each]}
@@ -95,8 +116,9 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
           />
         ))}
       </Toolbar>
-      {tool === 'rings' && <RingsCard settings={settings} />}
+      {tool === 'rings' && <RingsCard session={session} words={words} />}
       <ReadoutChip map={map} session={session} settings={settings} words={words} />
+      <LabelBox map={map} session={session} />
     </div>
   );
 }
