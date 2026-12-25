@@ -14,7 +14,6 @@ import { useKindWord } from '@/entities/ground/index.ts';
 import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
 import { Button, COLORS, Slider } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
-import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { titleOf } from '../lib/names.ts';
 import { seenFeaturesOf, seenLayers } from '../lib/seen-overlay.ts';
 import { SEEN_CLASSES, seenLengthsOf } from '../lib/seen-runs.ts';
