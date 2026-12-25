@@ -17,7 +17,7 @@ import type { i18n as I18n } from 'i18next';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import { pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
+import { MAX_PAGE_LENGTH, pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
 import {
@@ -43,8 +43,8 @@ export interface PrintJob {
   readonly pages: number;
 }
 
-/** Why the last job did not come about: the map could not be drawn, or main refused. */
-export type PrintFailure = 'picture' | IpcError['code'];
+/** Why the last job did not come about: the map could not be drawn, a page has too much on it, or main refused. */
+export type PrintFailure = 'picture' | 'page-too-full' | IpcError['code'];
 
 export interface PrintState {
   /** Null while the window is closed. */
@@ -205,7 +205,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     settings: PrintSettings,
     plan: PrintPlan,
     signal: AbortSignal,
-  ): Promise<IpcError['code'] | null> {
+  ): Promise<PrintFailure | null> {
     const { paper, turn } = settings;
     const title = settings.title === '' ? from.pack.manifest.name : settings.title;
     const language = from.locale === 'el' ? 'el' : 'en';
@@ -226,6 +226,8 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
         if (made.dpi < PRINT_DPI[0]) store.setState({ coarseDpi: made.dpi });
         const pictures = await Promise.all(made.pictures.map((blob) => blob.bytes()));
         signal.throwIfAborted();
+        // Each point of a line is written out, so a recorded track of days can be more than main takes.
+        if (made.svg.length > MAX_PAGE_LENGTH) return 'page-too-full';
         const added = await print.addPage({ job, page, svg: made.svg, pictures });
         if (!added.ok) return added.error.code;
       }

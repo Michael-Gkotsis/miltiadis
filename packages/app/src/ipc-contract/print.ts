@@ -22,7 +22,7 @@ export const MAX_PRINT_PAGES = MOST_SHEETS * MOST_SHEETS + 1;
 /** The most pictures of a page: the pieces of its map, and the paper behind each note and the patterns. */
 export const MAX_PAGE_PICTURES = 1024;
 /** UNITS: UTF-16 code units. */
-const MAX_PAGE_LENGTH = 16 * 1024 * 1024;
+export const MAX_PAGE_LENGTH = 16 * 1024 * 1024;
 /** UNITS: bytes, all pictures of a page together. An A3 sheet with 300 dots per inch has about five million. */
 const MAX_PAGE_PICTURE_BYTES = 32 * 1024 * 1024;
 

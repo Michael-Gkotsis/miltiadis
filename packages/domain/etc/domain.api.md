@@ -1801,6 +1801,7 @@ export type SavedStep = SavedVideo['steps'][number];
 export type SavedVideo = ProjectStudio['videos'][number];
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
+    readonly 'ui.look': 'dark';
     readonly 'dev.overlay.visible': false;
     readonly 'window.bounds': {
         readonly x: 0;
@@ -1856,6 +1857,11 @@ export declare const SettingSchemas: {
     readonly 'ui.locale': z.ZodMiniEnum<{
         el: "el";
         en: "en";
+    }>;
+    readonly 'ui.look': z.ZodMiniEnum<{
+        dark: "dark";
+        day: "day";
+        night: "night";
     }>;
     readonly 'dev.overlay.visible': z.ZodMiniBoolean<boolean>;
     readonly 'window.bounds': z.ZodMiniObject<{

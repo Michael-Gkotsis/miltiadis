@@ -17,6 +17,7 @@ import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
+import { DisplayMenu } from './display-menu.tsx';
 import styles from './top-bar.module.css';
 
 export interface TopBarProps {
@@ -192,6 +193,7 @@ export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBa
       />
       <SaveMark project={windows.project} />
       <ExportMenu items={[printItem, ...exports]} />
+      <DisplayMenu settings={api.settings} />
       <GuideButton />
       <ProjectWindow windows={windows} />
       <PrintWindow session={print} settings={settings} />

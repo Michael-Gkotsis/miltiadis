@@ -12,7 +12,7 @@ import type { i18n as I18n, TFunction } from 'i18next';
 import { strengthsOf } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import { colorsOf } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { ALPHAS, SEEN_SWATCHES, SLOPE_CLASSES, VIEW_SWATCHES, type Swatch } from '../lib/looks.ts';
 import { SEEN_CLASSES, type SeenClass } from '../lib/seen-runs.ts';
@@ -117,6 +117,13 @@ export const slopeRowsOf = (t: Words): readonly Omit<ClassRow, 'count'>[] =>
         : t('slope.between', { from: fromDeg, to: toDeg }),
   }));
 
+/** A colour as it is, since paper does not follow the look. */
+export interface PaperSwatch {
+  readonly color: string;
+  readonly pattern: Swatch['pattern'];
+  readonly opacity: number;
+}
+
 /** The colours of one answer on the map, explained on white paper. */
 export interface ExplainedAnalysis {
   readonly title: string;
@@ -124,7 +131,7 @@ export interface ExplainedAnalysis {
   readonly note: string | null;
   /** It colours a drawn line, not the ground. */
   readonly isOfLine: boolean;
-  readonly rows: readonly { readonly look: Swatch; readonly label: string }[];
+  readonly rows: readonly { readonly look: PaperSwatch; readonly label: string }[];
 }
 
 /** Of the map, the terrain service and the settings of a window. */
@@ -139,10 +146,12 @@ export interface AnalysisOnMap {
 
 /** The strength, in percent, at which a colour is as strong as it was designed. */
 const DESIGNED = 60;
+/** Paper has the usual colours, whatever the look of the window (ADR-0084). */
+const usual = colorsOf('dark');
 /** On paper the ground that is not seen has the colour of the map, which a card has to lighten. */
-const onPaper = (id: string, look: Swatch, opacity: number): Swatch => ({
-  ...look,
-  ...(id === 'hidden' ? { color: COLORS.dark['map-dead-ground'] } : {}),
+const onPaper = (id: string, look: Swatch, opacity: number): PaperSwatch => ({
+  pattern: look.pattern,
+  color: usual[id === 'hidden' ? 'map-dead-ground' : look.color],
   opacity: Math.min(1, opacity),
 });
 /** Of a class of what is seen, as the map draws it. */

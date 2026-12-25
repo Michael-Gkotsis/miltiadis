@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { marksOf } from '../lib/marks.ts';
 import { DASHES } from '../lib/drawn-look.ts';
-import { colorOf, edgeOf, PALETTE } from '../lib/paints.ts';
+import { colorOf, edgeOf, PAGE } from '../lib/paints.ts';
 import type { Fill, Look } from '../model/look.ts';
 import type { Paint } from '../model/measurement.ts';
 import styles from './look.module.css';
@@ -39,8 +39,8 @@ export function LinePicture({ look, paint }: LinePictureProps) {
     { fill: 'none', strengthPct: 0, hasPoints: false, ...look, widthPx },
     look.line === 'arrows' ? 0.6 : 0.8,
   );
-  const color = colorOf(paint, PALETTE);
-  const edge = edgeOf(paint, PALETTE);
+  const color = colorOf(paint, PAGE);
+  const edge = edgeOf(paint, PAGE);
   const dash = DASHES[look.line]?.map((part) => part * widthPx).join(' ');
   const isDouble = look.line === 'double';
   const lines: ReactNode = isDouble ? (
@@ -91,7 +91,7 @@ export function FillPicture({
   readonly fill: Fill;
   readonly paint: Paint | null;
 }) {
-  const color = colorOf(paint, PALETTE);
+  const color = colorOf(paint, PAGE);
   const xs = Array.from({ length: 12 }, (_, i) => (i - 3) * 7);
   return (
     <svg className={styles['picture']} viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}>

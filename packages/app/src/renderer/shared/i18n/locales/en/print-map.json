@@ -97,6 +97,7 @@
   "refused": {
     "title": "The map was not printed",
     "picture": "The map could not be drawn. Try again, or choose smaller paper.",
+    "pageTooFull": "The drawings have too many points for one page, mostly from a very long track. Hide that track, or switch off Drawings and sight lines, and try again.",
     "noPrinter": "No printer was found. Save a PDF and print it from another program.",
     "notWritten": "Check that the drive is connected and that you may write there, and try again.",
     "other": "Try again. If it fails again, save a report from the diagnostics."

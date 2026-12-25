@@ -14,7 +14,7 @@ import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { drawingAt, ringsAt } from './at-moment.ts';
 import { drawingFeatures } from './features.ts';
-import { PALETTE } from './paints.ts';
+import { FILES } from './paints.ts';
 import { ringFeatures } from './ring-features.ts';
 
 const VIEW: SavedMapView = {
@@ -34,7 +34,7 @@ const [A, B, C]: readonly [Geodetic, Geodetic, Geodetic] = [
 ];
 const SCENE = {
   metresPerPx: 2,
-  palette: PALETTE,
+  palette: FILES,
   textOf: ({ label }: Measurement) => label,
   lengthOf: (places: readonly Geodetic[]) => `${String(places.length)} places`,
 };
@@ -103,13 +103,13 @@ test(
     ];
     const at = (ms: number) => momentOf({ view: VIEW, steps }, ms);
     const lineAt = (ms: number) => drawingAt(line, at(ms), SCENE, 0);
-    const ringsOn = (ms: number) => ringsAt(rings, at(ms), ({ label }) => label, PALETTE);
+    const ringsOn = (ms: number) => ringsAt(rings, at(ms), ({ label }) => label, FILES);
 
     expect([...lineAt(0), ...only(ringsOn(0), 'shape')]).toEqual([]);
     expect(lineAt(2000)).toEqual(
-      drawingFeatures(line, { metresPerPx: 2, palette: PALETTE, text: 'Way' }),
+      drawingFeatures(line, { metresPerPx: 2, palette: FILES, text: 'Way' }),
     );
-    expect(ringsOn(2000)).toEqual(ringFeatures([rings], ({ label }) => label, PALETTE).features);
+    expect(ringsOn(2000)).toEqual(ringFeatures([rings], ({ label }) => label, FILES).features);
 
     // Halfway: the corner that the line has not come to is not marked, and a ring has half its radius.
     expect(only(lineAt(1400), 'vertex')).toHaveLength(1);
@@ -155,10 +155,10 @@ test(
         ?.properties ?? {};
     const channels = (color: unknown): readonly number[] =>
       [1, 3, 5].map((i) => Number.parseInt(String(color).slice(i, i + 2), 16));
-    const [from, to] = [channels(PALETTE.paints.blue), channels(PALETTE.paints.red)];
+    const [from, to] = [channels(FILES.paints.blue), channels(FILES.paints.red)];
 
-    expect(shapeAt(0)['color']).toBe(PALETTE.paints.blue);
-    expect(shapeAt(3000)).toMatchObject({ color: PALETTE.paints.red, px: 13 });
+    expect(shapeAt(0)['color']).toBe(FILES.paints.blue);
+    expect(shapeAt(3000)).toMatchObject({ color: FILES.paints.red, px: 13 });
     channels(shapeAt(1500)['color']).forEach((value, i) => {
       expect(Math.abs(value - ((from[i] ?? 0) + (to[i] ?? 0)) / 2)).toBeLessThanOrEqual(1);
     });

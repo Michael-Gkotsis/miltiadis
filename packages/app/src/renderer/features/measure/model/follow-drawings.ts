@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the overlays of the drawings and of the range rings, and when they are written again: after a
- * change of the drawings, of their heights, of the words, of the scale or of the moment of a video.
+ * change of the drawings, of their heights, of the words, of the scale, of the colours of the map or of the
+ * moment of a video.
  * Does not own: the features (`../lib/features.ts`), the layers (`../lib/overlay-layers.ts`) or what is
  * under way, which is painted by the readout (`../ui/readout-chip.tsx`).
  * Runs in: Electron renderer. It needs no part of the page but the map.
@@ -16,8 +17,8 @@ import { isSameOnMap, type Moment, type MomentOnMap } from '@/entities/moment/in
 import { drawingAt, ringsAt } from '../lib/at-moment.ts';
 import { collection, measureFeatures } from '../lib/features.ts';
 import { ringFeatures } from '../lib/ring-features.ts';
-import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
-import { PALETTE } from '../lib/paints.ts';
+import { measureLayers, ringLayers } from '../lib/overlay-layers.ts';
+import { FILES, paletteOf, type Palette } from '../lib/paints.ts';
 import { distanceOf } from '../lib/compute.ts';
 import { drawingPicture } from '../lib/pictures.ts';
 import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
@@ -59,16 +60,17 @@ const RINGS = 'range-rings';
 /** What the overlay of the drawings holds; all of them whole where there is no moment. */
 function linesOn(
   words: Wording,
+  palette: Palette,
   state: Shown,
   moment: Moment | null,
   metresPerPx: number,
 ): OverlayData {
   const shown = drawn(state);
   const text = (drawing: Measurement): string => textOf(words, state, drawing);
-  if (moment === null) return measureFeatures(shown, text, { metresPerPx, palette: PALETTE });
+  if (moment === null) return measureFeatures(shown, text, { metresPerPx, palette });
   const lengthOf = (places: readonly Geodetic[]): string =>
     metresText(words, distanceOf([places], words.system).geodesicM);
-  const scene = { metresPerPx, palette: PALETTE, textOf: text, lengthOf };
+  const scene = { metresPerPx, palette, textOf: text, lengthOf };
   return collection(
     shown
       .filter(({ kind }) => kind !== 'rings')
@@ -76,14 +78,19 @@ function linesOn(
   );
 }
 
-function ringsOn(words: Wording, state: Shown, moment: Moment | null): OverlayData {
+function ringsOn(
+  words: Wording,
+  palette: Palette,
+  state: Shown,
+  moment: Moment | null,
+): OverlayData {
   const shown = drawn(state);
   const text = ({ label, radiusM }: Ring): string => linesOf(label, metresText(words, radiusM));
-  if (moment === null) return ringFeatures(shown, text, PALETTE);
+  if (moment === null) return ringFeatures(shown, text, palette);
   return collection(
     shown
       .filter(({ kind }) => kind === 'rings')
-      .flatMap((each) => ringsAt(each, moment, text, PALETTE)),
+      .flatMap((each) => ringsAt(each, moment, text, palette)),
   );
 }
 
@@ -93,7 +100,7 @@ const wordsNow = (settings: MapSettingsStore, i18n: I18n): Wording =>
 
 /**
  * The overlays of the drawings at a scale of its own, by their ids: at a moment for a frame of a video, or as
- * they are for a printed map.
+ * they are for a printed map. They have the usual colours, whatever the look (ADR-0084).
  */
 export function drawingsAt(
   { store }: Pick<MeasureSession, 'store'>,
@@ -105,8 +112,8 @@ export function drawingsAt(
   const words = wordsNow(settings, i18n);
   const state = store.getState();
   return new Map([
-    [LINES, linesOn(words, state, moment, metresPerPx)],
-    [RINGS, ringsOn(words, state, moment)],
+    [LINES, linesOn(words, FILES, state, moment, metresPerPx)],
+    [RINGS, ringsOn(words, FILES, state, moment)],
   ]);
 }
 
@@ -121,16 +128,17 @@ export function followDrawings(
   i18n: I18n,
   at: MomentOnMap,
 ): () => void {
-  const lines = map.createGeoJsonOverlay(LINES, 'measure', MEASURE_LAYERS, drawingPicture);
-  const rings = map.createGeoJsonOverlay(RINGS, 'range-rings', RING_LAYERS);
+  const lines = map.createGeoJsonOverlay(LINES, 'measure', measureLayers, drawingPicture);
+  const rings = map.createGeoJsonOverlay(RINGS, 'range-rings', ringLayers);
   let words = wordsNow(settings, i18n);
   let { metresPerPixel: metresPerPx } = map.camera.view();
 
+  const palette = (): Palette => paletteOf(map.palette());
   const writeLines = (): void => {
-    lines.setData(linesOn(words, store.getState(), at.getState().moment, metresPerPx));
+    lines.setData(linesOn(words, palette(), store.getState(), at.getState().moment, metresPerPx));
   };
   const writeRings = (): void => {
-    rings.setData(ringsOn(words, store.getState(), at.getState().moment));
+    rings.setData(ringsOn(words, palette(), store.getState(), at.getState().moment));
   };
   const writeAll = (): void => {
     words = wordsNow(settings, i18n);
@@ -146,6 +154,7 @@ export function followDrawings(
       writeLines();
       writeRings();
     }),
+    map.onLook(writeAll),
     // An arrow head keeps its size on the screen, so it is another shape on the ground at another scale.
     map.onMoveEnd(({ metresPerPixel }) => {
       if (Math.abs(Math.log2(metresPerPixel / metresPerPx)) < LEAST_ZOOM) return;

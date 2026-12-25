@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the rubber band, the preview of range rings the mark at the centre for work by key and
  * the one round a point that is joined.
- * Does not own: the canvas (`shared/map-adapter`) or finished measurements (`overlay-layers.ts`).
+ * Does not own: the canvas and the colours in use (`shared/map-adapter`) or finished measurements (`overlay-layers.ts`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
@@ -12,9 +12,15 @@ import type { MapCamera } from '@/shared/map-adapter/index.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { lookOf } from './drawn-look.ts';
-import { PALETTE } from './paints.ts';
+import type { Palette } from './paints.ts';
 import { positionOf } from './features.ts';
 import { ringOf } from './ring-features.ts';
+
+/** The map that is painted over: where places are, and its colours. */
+export interface LiveScene {
+  readonly camera: MapCamera;
+  readonly palette: Palette;
+}
 
 /** A place in CSS pixels of the map. */
 export type Pixel = readonly [number, number];
@@ -40,13 +46,17 @@ function trace(
   }
 }
 
-function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string, radius = 5): void {
+function dot(
+  context: CanvasRenderingContext2D,
+  [x, y]: Pixel,
+  { fill, edge, radius = 5 }: { fill: string; edge: string; radius?: number },
+): void {
   context.beginPath();
   context.arc(x, y, radius, 0, 2 * Math.PI);
   context.fillStyle = fill;
   context.fill();
   context.lineWidth = 1.5;
-  context.strokeStyle = PALETTE.ink;
+  context.strokeStyle = edge;
   context.stroke();
 }
 
@@ -60,9 +70,10 @@ export interface LiveDrawing {
 
 export function paintDrawing(
   context: CanvasRenderingContext2D,
-  camera: MapCamera,
+  { camera, palette }: LiveScene,
   { kind, points, course = points, radiiM }: LiveDrawing,
 ): void {
+  const { lightsEdge: edge } = palette;
   const pixels = points.map((at) => pixelOf(camera, at));
   context.save();
   context.lineJoin = 'round';
@@ -71,32 +82,32 @@ export function paintDrawing(
   if (kind === 'rings' && centre !== undefined) {
     context.setLineDash([8, 6]);
     context.lineWidth = 2;
-    context.strokeStyle = PALETTE.ring;
+    context.strokeStyle = palette.ring;
     for (const radiusM of radiiM) {
       const ring = ringOf(centre, radiusM).map(([lonDeg, latDeg]) => ({ lonDeg, latDeg }));
       trace(context, camera, ring);
       context.stroke();
     }
     context.setLineDash([]);
-    for (const pixel of pixels) dot(context, pixel, PALETTE.ring);
+    for (const pixel of pixels) dot(context, pixel, { fill: palette.ring, edge });
   } else {
     const isArea = kind === 'area' && points.length >= 3;
     trace(context, camera, isArea ? [...points, ...points.slice(0, 1)] : course);
     if (isArea) {
       context.globalAlpha = 0.18;
-      context.fillStyle = PALETTE.plain;
+      context.fillStyle = palette.plain;
       context.fill();
       context.globalAlpha = 1;
     }
     context.lineWidth = 4.5;
-    context.strokeStyle = PALETTE.ink;
+    context.strokeStyle = edge;
     context.stroke();
     context.setLineDash([6, 4]);
     context.lineWidth = 2;
-    context.strokeStyle = PALETTE.plain;
+    context.strokeStyle = palette.plain;
     context.stroke();
     context.setLineDash([]);
-    for (const pixel of pixels) dot(context, pixel, PALETTE.plain);
+    for (const pixel of pixels) dot(context, pixel, { fill: palette.plain, edge });
   }
   context.restore();
 }
@@ -104,11 +115,11 @@ export function paintDrawing(
 /** A drawing with a look of its own while it is drawn: its line and its fill as they will be. */
 export function paintPreview(
   context: CanvasRenderingContext2D,
-  camera: MapCamera,
+  { camera, palette }: LiveScene,
   drawing: Pick<Measurement, 'look' | 'paint' | 'labelStyle'>,
   { edges, lines, points }: PreviewShape,
 ): void {
-  const { stroke, fill } = lookOf(drawing, PALETTE);
+  const { stroke, fill } = lookOf(drawing, palette);
   const { look } = drawing;
   const { widthPx } = look;
   context.save();
@@ -136,7 +147,8 @@ export function paintPreview(
     context.lineCap = 'round';
   }
   context.setLineDash([]);
-  for (const at of points) dot(context, pixelOf(camera, at), PALETTE.chosen);
+  for (const at of points)
+    dot(context, pixelOf(camera, at), { fill: palette.chosen, edge: palette.lightsEdge });
   context.restore();
 }
 
@@ -149,7 +161,11 @@ export interface PreviewShape {
 }
 
 /** The cross at the centre of the map, where `Enter` puts a point. */
-export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): void {
+export function paintCross(
+  context: CanvasRenderingContext2D,
+  { palette }: LiveScene,
+  [x, y]: Pixel,
+): void {
   context.save();
   context.beginPath();
   context.moveTo(x - 12, y);
@@ -157,24 +173,28 @@ export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): vo
   context.moveTo(x, y - 12);
   context.lineTo(x, y + 12);
   context.lineWidth = 4;
-  context.strokeStyle = PALETTE.light;
+  context.strokeStyle = palette.halo;
   context.stroke();
   context.lineWidth = 2;
-  context.strokeStyle = PALETTE.ink;
+  context.strokeStyle = palette.ink;
   context.stroke();
   context.restore();
 }
 
 /** A ring round the point that the next one joins, before it is let go. */
-export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): void {
+export function paintJoin(
+  context: CanvasRenderingContext2D,
+  { palette }: LiveScene,
+  [x, y]: Pixel,
+): void {
   context.save();
   context.beginPath();
   context.arc(x, y, 12, 0, 2 * Math.PI);
   context.lineWidth = 7;
-  context.strokeStyle = PALETTE.light;
+  context.strokeStyle = palette.halo;
   context.stroke();
   context.lineWidth = 3;
-  context.strokeStyle = PALETTE.chosen;
+  context.strokeStyle = palette.chosen;
   context.stroke();
   context.restore();
 }
@@ -182,7 +202,7 @@ export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): voi
 /** The handles of bent legs: light with a blue edge, so that none is taken for a point. */
 export function paintHandles(
   context: CanvasRenderingContext2D,
-  camera: MapCamera,
+  { camera, palette }: LiveScene,
   places: readonly Geodetic[],
 ): void {
   context.save();
@@ -190,10 +210,10 @@ export function paintHandles(
     const [x, y] = pixelOf(camera, at);
     context.beginPath();
     context.arc(x, y, 8, 0, 2 * Math.PI);
-    context.fillStyle = PALETTE.light;
+    context.fillStyle = palette.halo;
     context.fill();
     context.lineWidth = 3;
-    context.strokeStyle = PALETTE.chosen;
+    context.strokeStyle = palette.chosen;
     context.stroke();
   }
   context.restore();
@@ -209,19 +229,20 @@ export interface Highlight {
   readonly isStrong: boolean;
 }
 
-/** Lights up a drawing: a solid line in a white border, which no other line on the map has. */
+/** Lights up a drawing: a solid line in a border, which no other line on the map has. */
 export function paintHighlight(
   context: CanvasRenderingContext2D,
-  camera: MapCamera,
+  { camera, palette }: LiveScene,
   { outlines, points, chosen, isStrong }: Highlight,
 ): void {
+  const { lightsEdge: edge } = palette;
   const [border, line, radius] = isStrong ? [12, 6, 8] : [7, 3, 6];
   context.save();
   context.lineJoin = 'round';
   context.lineCap = 'round';
   for (const [width, ink] of [
-    [border, PALETTE.light],
-    [line, PALETTE.chosen],
+    [border, palette.halo],
+    [line, palette.chosen],
   ] as const) {
     context.lineWidth = width;
     context.strokeStyle = ink;
@@ -230,19 +251,20 @@ export function paintHighlight(
       context.stroke();
     }
   }
-  for (const at of points) dot(context, pixelOf(camera, at), PALETTE.plain, radius);
-  if (chosen !== null) dot(context, pixelOf(camera, chosen), PALETTE.chosen, 10);
+  for (const at of points) dot(context, pixelOf(camera, at), { fill: palette.plain, edge, radius });
+  if (chosen !== null)
+    dot(context, pixelOf(camera, chosen), { fill: palette.chosen, edge, radius: 10 });
   context.restore();
 }
 
 /** A leg that is typed as numbers, before it is added, with its bearing and length beside its middle. */
 export function paintTyped(
   context: CanvasRenderingContext2D,
-  camera: MapCamera,
+  { camera, palette }: LiveScene,
   { a, b }: { readonly a: Geodetic; readonly b: Geodetic },
   text: string,
 ): void {
-  paintDrawing(context, camera, { kind: 'distance', points: [a, b], radiiM: [] });
+  paintDrawing(context, { camera, palette }, { kind: 'distance', points: [a, b], radiiM: [] });
   const [[ax, ay], [bx, by]] = [pixelOf(camera, a), pixelOf(camera, b)];
   const [x, y] = [(ax + bx) / 2, (ay + by) / 2];
   // Beside the line on its lower right, or on its lower left where it falls to the right.
@@ -253,8 +275,8 @@ export function paintTyped(
   context.textBaseline = 'top';
   context.lineJoin = 'round';
   context.lineWidth = 4;
-  context.strokeStyle = PALETTE.light;
-  context.fillStyle = PALETTE.ink;
+  context.strokeStyle = palette.halo;
+  context.fillStyle = palette.ink;
   const at = [x + (isFalling ? -10 : 10), y + 8] as const;
   context.strokeText(text, ...at);
   context.fillText(text, ...at);

@@ -12,7 +12,7 @@
 import type { Settings } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
 import type { Heights } from '@/entities/height-origin/index.ts';
-import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
+import { Button, CLOSE_GLYPH, cssColor, IconButton } from '@/shared/ui/index.ts';
 import { SectionChart } from './section-chart.tsx';
 import { SectionTable } from './section-table.tsx';
 import styles from './terrain-tools.module.css';
@@ -41,6 +41,7 @@ export function SectionView({ view, words, heights, settings, label }: SectionVi
         <SectionTable view={view} shown={shown} heights={heights} settings={settings} />
       ) : (
         <SectionChart
+          settings={settings}
           section={shown.section}
           marks={words.marks}
           label={label}
@@ -57,7 +58,8 @@ export function SectionView({ view, words, heights, settings, label }: SectionVi
           {words.legend.map(({ id, color, width, text }) => (
             <li key={id}>
               <svg className={styles['swatch']} viewBox="0 0 16 12" aria-hidden="true">
-                <path d="M0 6h16" stroke={color} strokeWidth={width} />
+                <path d="M0 6h16" stroke={cssColor('map-edge')} strokeWidth={width + 2} />
+                <path d="M0 6h16" stroke={cssColor(color)} strokeWidth={width} />
               </svg>
               {text}
             </li>

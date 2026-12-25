@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { ProjectDocument } from '@/entities/map-project/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import type { PagePrint } from '@/shared/api/index.ts';
+import { MAX_PAGE_LENGTH, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -21,6 +21,8 @@ function started() {
     pack: packNamed('North'),
     patches: [],
   }));
+  /** What stands on the map as shapes; null for a map that is never done. */
+  let shapes: string | null = null;
   let areSlopesDone: () => void = () => undefined;
   let openOther: () => void = () => undefined;
   const map = {
@@ -32,12 +34,17 @@ function started() {
     createPictureMap: () => ({
       drawShapes: (_view: object, _prefix: string, signal: AbortSignal) => {
         did.push('draw');
+        if (shapes !== null) {
+          const ground = { convertToBlob: () => Promise.resolve(new Blob()) };
+          return Promise.resolve({ ground, nodes: [shapes], width: 1, height: 1 });
+        }
         return new Promise((_, reject) => {
           signal.addEventListener('abort', () => {
             reject(new Error('given up'));
           });
         });
       },
+      contourStepM: () => null,
       destroy: () => did.push('destroy'),
     }),
   };
@@ -77,14 +84,17 @@ function started() {
     openOther: () => {
       openOther();
     },
+    drawShapes: (length: number) => {
+      shapes = 'M'.repeat(length);
+    },
   };
 }
 
 test(
-  'a job waits for the slopes of its ground, and another project or pack ends it and closes the window without a trace',
+  'a job waits for its slopes, says when a page is too full, and ends without a trace when another project or pack comes',
   { tags: ['format'] },
   async () => {
-    const { session, did, i18n, packs, finishSlopes, openOther } = started();
+    const { session, did, i18n, packs, finishSlopes, openOther, drawShapes } = started();
     session.open();
     did.length = 0;
 
@@ -114,5 +124,13 @@ test(
     packs.setState({ pack: packNamed('South') });
     expect(session.store.getState().settings).toBeNull();
     expect(session.givesBack()).toBe('relief');
+
+    // A track of very many points: said as such, since trying again would not help.
+    session.open();
+    drawShapes(MAX_PAGE_LENGTH);
+    const full = session.run('pdf', i18n);
+    finishSlopes();
+    await full;
+    expect(session.store.getState().failure).toBe('page-too-full');
   },
 );

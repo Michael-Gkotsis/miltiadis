@@ -24,31 +24,33 @@ import {
   type Settings,
 } from '@miltiadis/domain';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import type { MapAdapter, OverlayLayerSpec, ViewState } from '@/shared/map-adapter/index.ts';
-import { COLORS, TYPE } from '@/shared/ui/index.ts';
+import type {
+  MapAdapter,
+  MapPalette,
+  OverlayLayerSpec,
+  ViewState,
+} from '@/shared/map-adapter/index.ts';
+import { TYPE } from '@/shared/ui/index.ts';
 import { labelFeatures, lineFeatures } from '../lib/grid-features.ts';
 
 /** The ids of its overlays. */
 export const GRID_LINES = 'mgrs-grid-lines';
 export const GRID_LABELS = 'mgrs-grid-labels';
 
-/** The colours of the map are the same in every theme. */
-const { 'map-grid': INK, 'map-halo': HALO } = COLORS.dark;
-
 /** Thin and faint, so that the ground and its names read through; every tenth line heavier. */
-const LINES: readonly OverlayLayerSpec[] = [
+const lineLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'mgrs-grid-line',
     type: 'line',
     paint: {
-      'line-color': INK,
+      'line-color': color['map-grid'],
       'line-width': ['case', ['get', 'major'], 1.5, 0.8],
       'line-opacity': ['case', ['get', 'major'], 0.65, 0.35],
     },
   },
 ];
 
-const LABELS: readonly OverlayLayerSpec[] = [
+const labelLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'mgrs-grid-label',
     type: 'symbol',
@@ -61,7 +63,11 @@ const LABELS: readonly OverlayLayerSpec[] = [
       'text-allow-overlap': true,
       'text-ignore-placement': true,
     },
-    paint: { 'text-color': INK, 'text-halo-color': HALO, 'text-halo-width': 2 },
+    paint: {
+      'text-color': color['map-grid'],
+      'text-halo-color': color['map-halo'],
+      'text-halo-width': 2,
+    },
   },
 ];
 
@@ -106,8 +112,8 @@ export function followGrid(
   first: ReferenceSystemId = 'wgs84-mgrs',
 ): GridController {
   let system = first;
-  const lines = map.createGeoJsonOverlay(GRID_LINES, 'mgrs-grid', LINES);
-  const labels = map.createGeoJsonOverlay(GRID_LABELS, 'mgrs-grid', LABELS);
+  const lines = map.createGeoJsonOverlay(GRID_LINES, 'mgrs-grid', lineLayers);
+  const labels = map.createGeoJsonOverlay(GRID_LABELS, 'mgrs-grid', labelLayers);
   const grid: MgrsGridBuffers = {
     coords: new Float64Array(0),
     lineStart: new Uint32Array(0),

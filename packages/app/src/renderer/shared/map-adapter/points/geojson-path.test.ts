@@ -50,7 +50,11 @@ test(
     const { map, given, takes } = aMap();
     let isStyleLoaded = false;
     const palette = new Proxy({}, { get: () => '#000000' }) as MapPalette;
-    const paths = createPointPaths(map, palette, () => isStyleLoaded);
+    const paths = createPointPaths(
+      map,
+      () => palette,
+      () => isStyleLoaded,
+    );
     const live = paths.add('geojson', { origin: ORIGIN, capacity: 1 });
     // Before the style takes a source, a tick is only kept, and the source starts with it.
     await live.publish(aTick(0));

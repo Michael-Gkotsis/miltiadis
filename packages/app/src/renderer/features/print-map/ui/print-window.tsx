@@ -67,6 +67,7 @@ function Failure({ failure }: { readonly failure: PrintFailure }) {
   const { t } = useTranslation('print-map');
   const reasons: Readonly<Partial<Record<PrintFailure, string>>> = {
     picture: t('refused.picture'),
+    'page-too-full': t('refused.pageTooFull'),
     'print.no-printer': t('refused.noPrinter'),
     'print.failed': t('refused.notWritten'),
   };

@@ -63,6 +63,7 @@ import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { forPaper } from './style/for-paper.ts';
 import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
+import type { InColors, MapPalette } from './style/look.ts';
 import {
   createOverlays,
   givePictures,
@@ -70,7 +71,7 @@ import {
   isUpright,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
-  type OverlayPicture,
+  type OverlayPictures,
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
@@ -101,13 +102,14 @@ export type {
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
-export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
+export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
   GeoJsonOverlay,
   OverlayData,
   OverlayFeature,
   OverlayLayerSpec,
   OverlayPicture,
+  OverlayPictures,
 } from './style/overlay.ts';
 export { metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
@@ -187,19 +189,28 @@ export interface MapAdapter {
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /** The colours that the map is drawn in now. */
+  palette(): MapPalette;
+  /**
+   * Draws the map and its overlays in another look; the view, the data and the choices stay. A point path
+   * keeps the colours it was added with.
+   */
+  setLook(look: MapLook): void;
+  /** Calls `listener` after each change of the look; returns the stop. */
+  onLook(listener: () => void): () => void;
   /** How much of the imagery covers the ground below it, from 0 to 1. */
   setImageryStrength(share: number): void;
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
    * on the map. The data and the group's visibility last through every later style. `pictures` makes
-   * the pictures that the layers name, each when it is first drawn.
+   * the pictures that the layers name, each when it is first drawn and again in other colours.
    */
   createGeoJsonOverlay(
     id: string,
     group: LayerGroupId,
-    layers: readonly OverlayLayerSpec[],
-    pictures?: (name: string) => OverlayPicture | null,
+    layers: InColors<readonly OverlayLayerSpec[]>,
+    pictures?: OverlayPictures,
   ): GeoJsonOverlay;
   /**
    * Makes a second map, hidden and of a fixed size, with what is on this one now: the pack, the groups
@@ -240,10 +251,13 @@ export function mapWorkerUrl(): URL {
 /** Creates the map in an element of its own, which `mount` then places. */
 export function createMapAdapter({
   workerUrl,
-  look,
+  look: firstLook,
+  pictureLook = firstLook,
 }: {
   workerUrl: URL;
   look: MapLook;
+  /** Of prints and pictures, whatever the look of the window (ADR-0084); that of `look` when left out. */
+  pictureLook?: MapLook;
 }): MapAdapter {
   setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
@@ -256,12 +270,15 @@ export function createMapAdapter({
     'pmtiles',
     (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
   );
+  let look = firstLook;
+  const palette = (): MapPalette => look.palette;
+  const lookListeners = new Set<() => void>();
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = (pack = shown) =>
+  const style = (pack = shown, inLook = look) =>
     buildStyle(pack, {
-      ...{ look, hidden, imageryOpacity },
+      ...{ look: inLook, hidden, imageryOpacity },
       ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
       ...relief.style(),
     });
@@ -320,9 +337,11 @@ export function createMapAdapter({
   );
   const overlays = createOverlays(
     (id) => map.getSource(id),
+    palette,
     restyle,
-    ({ group, layers }) => {
-      for (const { id } of layers) if (map.getLayer(id) !== undefined) show(id, !hidden.has(group));
+    ({ group, layersIn }) => {
+      for (const { id } of layersIn(look.palette))
+        if (map.getLayer(id) !== undefined) show(id, !hidden.has(group));
     },
   );
   const host = document.createElement('div');
@@ -345,7 +364,7 @@ export function createMapAdapter({
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
-  const points = createPointPaths(map, look.palette, () => isStyleLoaded);
+  const points = createPointPaths(map, palette, () => isStyleLoaded);
 
   // Under the contours, roads and names, which stay readable.
   const overAnalysis = (on: MapLibreMap) => (): string | undefined => {
@@ -354,11 +373,11 @@ export function createMapAdapter({
     const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
     return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
   };
-  const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded);
+  const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded, palette);
 
   const air = createAirLayer(
     map,
-    look.palette,
+    palette,
     () => (hidden.has('analysis') ? null : relief.get()),
     // Under the places of the tools and their names, over all that lies on the ground.
     () =>
@@ -383,7 +402,7 @@ export function createMapAdapter({
   /** Shows or hides a layer; one that sleeps on raised ground stays asleep. */
   const show = (id: string, visible: boolean): void => {
     const sleeps = [...overlays.all].some((overlay) =>
-      overlay.layers.some((layer) => layer.id === id && isAsleep(overlay, layer)),
+      overlay.layersIn(look.palette).some((layer) => layer.id === id && isAsleep(overlay, layer)),
     );
     const isShown = visible && !(sleeps && relief.get() !== null);
     map.setLayoutProperty(id, 'visibility', isShown ? 'visible' : 'none');
@@ -539,6 +558,19 @@ export function createMapAdapter({
       if (group === 'analysis') air.restore();
       if (group === 'imagery' && isChange) paintRoads();
     },
+    palette,
+    setLook(next) {
+      if (next === look) return;
+      look = next;
+      // Whole, not by its differences: the pictures of the overlays are made again only for a new style.
+      isStyleLoaded = false;
+      restyle(false);
+      for (const listener of lookListeners) listener();
+    },
+    onLook(listener) {
+      lookListeners.add(listener);
+      return () => lookListeners.delete(listener);
+    },
     setImageryStrength(share) {
       imageryOpacity = share;
       if (map.getLayer(IMAGERY_LAYER) !== undefined) {
@@ -549,7 +581,7 @@ export function createMapAdapter({
     createPictureMap(options) {
       const { hasGround = true, without = [], withoutGroups = [], grow = 1, paper } = options;
       const { data = {} } = options;
-      const { layers, ...rest } = style(hasGround ? shown : null);
+      const { layers, ...rest } = style(hasGround ? shown : null, pictureLook);
       const left = layers.filter(
         (layer) =>
           !without.includes(layer.id) &&
@@ -561,11 +593,17 @@ export function createMapAdapter({
         style: { ...rest, layers: grow === 1 ? looked : grown(looked, grow) },
         overlays: new Map([...overlays.all].map((own) => [own.id, data[own.id] ?? own.data])),
         pictureOf(name) {
-          const picture = overlays.picture(name);
+          const picture = overlays.picture(name, pictureLook.palette);
           return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
         },
         addRasters(on) {
-          const copy = createAnalysisLayer(on, overAnalysis(on), () => true, Infinity);
+          const copy = createAnalysisLayer(
+            on,
+            overAnalysis(on),
+            () => true,
+            () => pictureLook.palette,
+            Infinity,
+          );
           if (hasGround) analysis.copyTo(copy);
           return () => copy.isSent();
         },
@@ -583,6 +621,7 @@ export function createMapAdapter({
       frameListeners.clear();
       moveEndListeners.clear();
       readFailureListeners.clear();
+      lookListeners.clear();
       memory.destroy();
       pointer.destroy();
       live.destroy();

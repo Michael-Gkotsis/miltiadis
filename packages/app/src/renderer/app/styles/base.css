@@ -38,11 +38,16 @@
 
 @layer base {
   html {
+    /* Of what the browser draws itself, such as a scroll bar. */
     color-scheme: dark;
     /* Inherited by every scroll container: a quiet thumb on the ground it scrolls over. */
     scrollbar-color: var(--line-control) transparent;
     /* One finger scrolls; no pinch or double-tap zoom of the page (shared decisions 6.3). */
     touch-action: pan-x pan-y;
+  }
+
+  html[data-theme='day'] {
+    color-scheme: light;
   }
 
   body {

@@ -5,5 +5,23 @@
   "undo": "Undo",
   "redo": "Redo",
   "ctrlZ": "Ctrl+Z",
-  "ctrlY": "Ctrl+Y"
+  "ctrlY": "Ctrl+Y",
+  "display": {
+    "button": "Display",
+    "look": "Look",
+    "looks": {
+      "day": {
+        "name": "Day",
+        "use": "Light panels, for bright surroundings"
+      },
+      "dark": {
+        "name": "Dark",
+        "use": "Dark panels and a light map"
+      },
+      "night": {
+        "name": "Night",
+        "use": "Dimmed panels and a dimmed map"
+      }
+    }
+  }
 }

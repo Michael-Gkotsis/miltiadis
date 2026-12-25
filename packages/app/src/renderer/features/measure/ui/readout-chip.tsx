@@ -33,9 +33,11 @@ import {
   paintPreview,
   paintTyped,
   pixelOf,
+  type LiveScene,
 } from '../lib/draw-live.ts';
 import { outlinesOf } from '../lib/outlines.ts';
 import { edgesOf, gripsOf } from '../lib/figures.ts';
+import { paletteOf } from '../lib/paints.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import {
   metresText,
@@ -91,6 +93,11 @@ interface Shown {
 const movedOf = ({ moving, shownId }: MeasureState): Target | null =>
   moving === null || shownId === null ? null : { id: shownId };
 
+const sceneOf = (map: MapAdapter): LiveScene => ({
+  camera: map.camera,
+  palette: paletteOf(map.palette()),
+});
+
 /** Lights up what is pointed at in the list, else what is chosen or moved. */
 function paintLit(
   context: CanvasRenderingContext2D,
@@ -106,7 +113,7 @@ function paintLit(
   if (found === undefined) return;
   const leg = target.leg !== undefined ? legsOf(found)[target.leg] : undefined;
   const points = leg === undefined ? gripsOf(found) : [leg.a, leg.b];
-  paintHighlight(context, map.camera, {
+  paintHighlight(context, sceneOf(map), {
     outlines:
       target.leg === undefined ? outlinesOf(found) : [legCourse(found, target.leg) ?? points],
     points,
@@ -116,7 +123,7 @@ function paintLit(
   if (hinted === null)
     paintHandles(
       context,
-      map.camera,
+      sceneOf(map),
       found.bends.map(({ via }) => via),
     );
 }
@@ -134,7 +141,7 @@ function paintChosen(
     if (!ids.includes(each.id) || !isShownOnMap(each.id)) continue;
     const isTaken = carrying !== null && !isLocked(each.id);
     const found = isTaken ? carried(each, carrying.from, carrying.to) : each;
-    paintHighlight(context, map.camera, {
+    paintHighlight(context, sceneOf(map), {
       outlines: outlinesOf(found),
       points: gripsOf(found),
       chosen: null,
@@ -166,24 +173,25 @@ function paintState(
   paintLit(context, map, state, isSeen);
   paintChosen(context, map, state, session);
   if (tool !== 'select' && isByKeys) {
-    paintCross(context, pixelOf(map.camera, centreOf(map)));
+    paintCross(context, sceneOf(map), pixelOf(map.camera, centreOf(map)));
   }
   const pointed = isByKeys ? centreOf(map) : pointerOf(map);
   const next =
     tool === 'select' || drag !== null || pointed === null ? null : session.join(pointed);
   // Before the point is let go: which one it will join.
   const placed = moving?.to ?? (drag === null ? next : points[drag.index]);
-  if (placed != null && session.isJoined(placed)) paintJoin(context, pixelOf(map.camera, placed));
+  if (placed != null && session.isJoined(placed))
+    paintJoin(context, sceneOf(map), pixelOf(map.camera, placed));
   if (tool === 'rings' && points.length === 0 && state.shownId === null) {
     // What a press would put down: at the pointer, or in the middle while a slider is moved.
     const centre = next ?? session.join(centreOf(map));
-    paintDrawing(context, map.camera, { kind: tool, points: [centre], radiiM });
+    paintDrawing(context, sceneOf(map), { kind: tool, points: [centre], radiiM });
   }
   if (state.typedLeg !== null) {
     const { a, b } = state.typedLeg;
     paintTyped(
       context,
-      map.camera,
+      sceneOf(map),
       state.typedLeg,
       readoutOf(words, 'distance', [a, b])?.main ?? '',
     );
@@ -204,7 +212,7 @@ function paintState(
   }
   const line = { ...draftLineOf(state), points: drawn };
   const [course = drawn] = kind === 'distance' ? coursePaths(line) : [drawn];
-  paintDrawing(context, map.camera, { kind, points: drawn, course, radiiM });
+  paintDrawing(context, sceneOf(map), { kind, points: drawn, course, radiiM });
   if (kind === 'distance' && isShaped(line)) {
     return { readout: shapedReadoutOf(words, line, null, isNew || drag !== null) };
   }
@@ -225,7 +233,7 @@ function paintNew(
 ): Shown {
   const { draft } = state;
   if (drawn.length < 2 && !isOfOne(kind)) {
-    paintPreview(context, map.camera, NOTHING_YET, { edges: [], lines: [], points: drawn });
+    paintPreview(context, sceneOf(map), NOTHING_YET, { edges: [], lines: [], points: drawn });
     return { readout: null };
   }
   const isPen = draft.drag?.isStroke === true;
@@ -240,7 +248,7 @@ function paintNew(
   const isLine = made === null || edges.length === 0 || kind === 'corridor';
   const lines = isLine ? (made === null || isNote ? [drawn] : coursePaths(made)) : edges;
   const points = isPen ? [] : draft.points;
-  paintPreview(context, map.camera, look, { edges, lines, points });
+  paintPreview(context, sceneOf(map), look, { edges, lines, points });
   return { readout: made === null ? null : summaryOf(words, made) };
 }
 
@@ -326,6 +334,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       session.store.subscribe(repaint),
       settings.store.subscribe(repaint),
       map.pointer.onChange(repaint),
+      map.onLook(repaint),
     ];
     return () => {
       for (const stop of stops) stop();
