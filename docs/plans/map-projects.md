@@ -20,7 +20,7 @@ Written 25 December 2026. Binding on M2 to M14, as `weather-and-conditions.md` i
 
 The milestone of a map feature is the one its plan names, until the owner moves it.
 
-**In the code.** The tactical part may import the map part; the map part never imports the tactical part. A lint rule names the slices, folders and packages of the tactical part and has a failing fixture. The tactical part joins in one module of `app/`, which registers its pages, tools, layers and file entries, and which is loaded only when the switch is on. The full check builds the application without that module and opens a map project in it. The rule comes with M2 (T127), the module and the switch with M3.
+**In the code.** The tactical part may import the map part; the map part never imports the tactical part. The lint rule `local/map-part` names the slices, folders and packages of the tactical part and has a failing fixture; what it does not name is map, so a new tactical slice is added to its list. The tactical part joins in one module, `app/tactical/`, which registers its pages, tools, layers and file entries, and which is loaded only when the switch is on. The full check builds the application without that module and opens a map project in it. The rule comes with M2 (T127), the module and the switch with M3.
 
 **The switch** (M3): at the right end of the top bar, off at the first start, remembered as a setting.
 - Off hides the tactical pages, panels, layers and keys and deletes nothing. A line says that the project also holds a tactical plan.
@@ -35,8 +35,8 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 
 | Entry | Class | Content |
 |---|---|---|
-| `manifest.json` | | Kind, version, uid, name, marking, the pack, the list of the other entries with class, size and SHA-256, a summary |
-| `map.json` | map | Description; the view (centre, zoom, bearing, pitch, 2D or 3D, heights times 1 to 3, height of the centre); a list of named views, empty until something makes them |
+| `manifest.json` | | Kind, version, uid, name, marking, the pack, the list of the other entries with class, size, SHA-256 and how many things each lists |
+| `map.json` | map | Description; the view (centre, zoom, bearing, pitch, 2D or 3D, heights times 1 to 3, height of the centre); a list of named views, empty until something makes them (T141) |
 | `drawings.json` | map | Drawings in list order with their look, and the planner's own types with their meanings |
 | `terrain.json` | map | Kept sight lines, profiles, views, sets of observers and answers along a line (`map-finish.md` section 2): places, heights, range, names, hidden or not; and the last answer with the pack it came from |
 | `studio.json` | map | Written by the studio (`schemas/studio.ts`); absent until there is a video |
@@ -49,7 +49,7 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 - **An entry of a later version than the application knows** stops the opening with "made with a newer version". Nothing is written over it.
 - **Entries of class `map` are outside the content hash.** No computation reads them, so a drawing or a video never invalidates a run.
 - **Integers:** places in 10^-8 degree, lengths in millimetres, times in milliseconds, zoom in thousandths, angles in thousandths of a degree.
-- **Ids** of drawings and of kept items count up in their own entry and are never used again, also after an undo.
+- **Ids** of drawings and of kept items count up in their own entry and are never used again. An undo gives everything back but the counter, so an id that a video or a file names never means another drawing. The ids of tactical content follow M3 plan 3.3, whose counter an undo rolls back.
 - "Save a copy without the tactical part" (M3) leaves out every entry of class content and history.
 
 SECURITY: a project comes from another person's machine. The zip is read by the guarded reader (`main/storage/zip.ts`); every known entry goes through a strict schema with a byte limit; a path in the manifest is ASCII, relative and has no `..`; sizes and digests must agree.
@@ -59,9 +59,10 @@ SECURITY: a project comes from another person's machine. The zip is read by the 
 - The manifest names the pack by id, name and content hash. Many projects may name one pack.
 - Every place is on WGS 84, so a project opens on any pack that covers it.
 - With another pack than the one named, or the same one with other heights, the application says so. Kept sight lines and views are worked out again; those whose answer differs from the saved one are listed. The new pack is recorded with the next change, not by looking.
-- A line along roads keeps its saved course, says that the course is of another pack, and offers to look again.
+- A line along roads keeps its points and follows the roads of the pack that is on the map; the message says so. On the first pack it runs as before.
 - Drawings outside the pack stay in the project and are named in the list as outside the map.
 - With the pack missing the project opens without a map and asks for one.
+- An answer counts as changed when it reads otherwise: another word, a metre of height, one per cent of a view.
 
 ## 4. No work is lost
 
@@ -92,5 +93,5 @@ A project lives in the application's folder from its first change, named or not:
 
 - Domain (`hot:formats`): same project, same bytes; read after write gives the same project; each entry refuses a broken field; an unknown entry survives; a later version is refused.
 - Main (`format`, `security`): a cut after each step of a save leaves the old or the new state; a damaged head falls back; the rules on which versions stay; a hostile zip.
-- Undo: a random series of changes followed by its undos restores the bytes, and the redos restore the end.
+- Undo: a random series of changes followed by its undos restores the first state but for the counters of ids, and the redos restore the end.
 - One journey, by mouse and by touch: draw, keep a sight line, end the process, start, find it, name a version, change, go back, save a file, open it with another pack.

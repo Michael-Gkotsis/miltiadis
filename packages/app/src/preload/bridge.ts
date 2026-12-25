@@ -90,8 +90,25 @@ export interface Bridge {
     readonly onChanged: (listener: (kinds: unknown) => void) => () => void;
   };
   readonly clipboard: { readonly writeText: (text: string) => Promise<unknown> };
+  readonly drawings: {
+    readonly openFile: () => Promise<unknown>;
+  };
   readonly export: {
     readonly saveFile: (kind: string, name: string, bytes: Uint8Array) => Promise<unknown>;
+  };
+  readonly projects: {
+    readonly list: () => Promise<unknown>;
+    readonly create: (head: unknown, entries: unknown) => Promise<unknown>;
+    readonly open: (uid: string) => Promise<unknown>;
+    readonly openFile: () => Promise<unknown>;
+    readonly autosave: (change: unknown) => Promise<unknown>;
+    readonly saveFile: (isElsewhere: boolean, mayReplace: boolean) => Promise<unknown>;
+    readonly remove: (uid: string) => Promise<unknown>;
+    readonly versions: () => Promise<unknown>;
+    readonly keepVersion: (name: string | null) => Promise<unknown>;
+    readonly changeVersion: (n: number, change: unknown) => Promise<unknown>;
+    readonly goBack: (n: number) => Promise<unknown>;
+    readonly openVersion: (n: number, name: string) => Promise<unknown>;
   };
   readonly print: {
     readonly begin: (setup: unknown) => Promise<unknown>;
@@ -213,9 +230,30 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
     clipboard: Object.freeze({
       writeText: (text: string) => ipc.invoke(CHANNEL_NAMES.clipboardWriteText, { text }),
     }),
+    drawings: Object.freeze({
+      openFile: () => ipc.invoke(CHANNEL_NAMES.drawingsOpenFile, {}),
+    }),
     export: Object.freeze({
       saveFile: (kind: string, name: string, bytes: Uint8Array) =>
         ipc.invoke(CHANNEL_NAMES.exportSaveFile, { kind, name, bytes }),
+    }),
+    projects: Object.freeze({
+      list: () => ipc.invoke(CHANNEL_NAMES.projectsList, {}),
+      create: (head: unknown, entries: unknown) =>
+        ipc.invoke(CHANNEL_NAMES.projectsCreate, { head, entries }),
+      open: (uid: string) => ipc.invoke(CHANNEL_NAMES.projectsOpen, { uid }),
+      openFile: () => ipc.invoke(CHANNEL_NAMES.projectsOpenFile, {}),
+      autosave: (change: unknown) => ipc.invoke(CHANNEL_NAMES.projectsAutosave, change),
+      saveFile: (isElsewhere: boolean, mayReplace: boolean) =>
+        ipc.invoke(CHANNEL_NAMES.projectsSaveFile, { isElsewhere, mayReplace }),
+      remove: (uid: string) => ipc.invoke(CHANNEL_NAMES.projectsRemove, { uid }),
+      versions: () => ipc.invoke(CHANNEL_NAMES.projectsVersions, {}),
+      keepVersion: (name: string | null) => ipc.invoke(CHANNEL_NAMES.projectsKeepVersion, { name }),
+      changeVersion: (n: number, change: unknown) =>
+        ipc.invoke(CHANNEL_NAMES.projectsChangeVersion, { n, change }),
+      goBack: (n: number) => ipc.invoke(CHANNEL_NAMES.projectsGoBack, { n }),
+      openVersion: (n: number, name: string) =>
+        ipc.invoke(CHANNEL_NAMES.projectsOpenVersion, { n, name }),
     }),
     print: Object.freeze({
       begin: (setup: unknown) => ipc.invoke(CHANNEL_NAMES.printBegin, setup),

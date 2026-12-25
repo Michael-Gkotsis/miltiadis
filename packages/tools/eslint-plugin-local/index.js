@@ -14,6 +14,7 @@
 import { rule as commentTags } from './rules/comment-tags.js';
 import { rule as exactMathOnlyInDetMath } from './rules/exact-math-only-in-det-math.js';
 import { rule as guardTag } from './rules/guard-tag.js';
+import { rule as mapPart } from './rules/map-part.js';
 import { rule as moduleHeader } from './rules/module-header.js';
 import { rule as noUnsafeApis } from './rules/no-unsafe-apis.js';
 import { rule as packageBoundaries } from './rules/package-boundaries.js';
@@ -29,6 +30,7 @@ export default {
     'comment-tags': commentTags,
     'exact-math-only-in-det-math': exactMathOnlyInDetMath,
     'guard-tag': guardTag,
+    'map-part': mapPart,
     'module-header': moduleHeader,
     'no-unsafe-apis': noUnsafeApis,
     'package-boundaries': packageBoundaries,

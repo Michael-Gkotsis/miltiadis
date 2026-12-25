@@ -716,14 +716,71 @@
       ]
     },
     {
+      "id": "M02-T80",
+      "title": "The drawing standard (owner, 25 December 2026, 12:02 UTC, by card \"Build all of it\", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T81",
+      "title": "The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T82",
+      "title": "What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock",
+      "needs": [
+        "M02-T81"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T83",
+      "title": "Types of the planner's own, with a look and a meaning, and the card \"What it means\". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file",
+      "needs": [
+        "M02-T82"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T84",
+      "title": "What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch",
+      "needs": [
+        "M02-T83"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T120",
       "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
       "needs": [
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check: static ok; Vitest 311 of 312, the one failure the format page of this task, written again and then 4 of 4 in project.test.ts; pnpm check --group gates: ok",
+        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 21 refusals by name, format page docs/formats/project-v1.md",
+        "Commit da7849c."
+      ],
+      "notes": [
+        "claude-opus-5-6. Text is not normalised to NFC in domain, because the engine rules refuse it (SIM-DET-02): the interface does it when text is typed. The manifest counts the things of each entry instead of holding a summary"
+      ]
     },
     {
       "id": "M02-T121",
@@ -732,8 +789,12 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "packages/app/src/main/projects/project-store.test.ts (4) and projects.test.ts (3): a cut after every step of a save, a damaged state, which versions stay, a file changed elsewhere",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commits 439e80b, 31a11c2."
+      ]
     },
     {
       "id": "M02-T122",
@@ -742,8 +803,11 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The saved form of the drawings stands (schemas/drawings.ts), and kept sight lines, profiles and views are saved, undone and read back (terrain.json, keep-in-project.ts, terrain-tools.test.ts). Left: joining the drawings of the interface, once T80 to T84 are in milestone/m2, and the fields of T62 to T64."
+      ]
     },
     {
       "id": "M02-T123",
@@ -753,8 +817,15 @@
         "M02-T122"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "entities/map-project/model/map-project.test.ts (3): 40 random series of changes undone and redone, saving within a second and again after a full disk, opening another project after the last change",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit e095e9f."
+      ],
+      "notes": [
+        "Undo, redo and saving stand. The drawings and kept items join with T122."
+      ]
     },
     {
       "id": "M02-T124",
@@ -763,8 +834,12 @@
         "M02-T121"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "12 channels in ipc-contract/projects.ts, all in the contract test; the project file is read by the guarded zip reader",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit f8c1fa8."
+      ]
     },
     {
       "id": "M02-T125",
@@ -774,8 +849,15 @@
         "M02-T124"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Tried in the running application on 9fec30e's code with a script (fixture pack, software graphics, mouse and keys): name, version, undo and redo by key, go back, version as a new project, new project, search, duplicate, delete, save to a file, the file changed elsewhere, quitting right after a change, and the last project open again at the next start",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit 9ed2616."
+      ],
+      "notes": [
+        "Left: touch, the journey (T127), and the view of the map, which follows once 3D has brought its reader of the view."
+      ]
     },
     {
       "id": "M02-T126",
@@ -796,8 +878,11 @@
         "M02-T126"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The lint rule stands (local/map-part, with fixtures/boundaries/map-part.fixture.ts). Left: the journey, the READMEs and the demo steps, after T126."
+      ]
     },
     {
       "id": "M02-T62",
@@ -864,8 +949,11 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The readers and writers stand (domain/exchange), and `drawings:openFile` gives the file that was chosen, a KMZ through the guarded zip reader. The owner approved the windows and this one channel on a card, 25 December 2026, 13:41 UTC (\"Build both as drawn\"). Left: the worker, the window with its preview, the Export menu and the shapes of rings, sectors and arrows, after the drawings are in milestone/m2."
+      ]
     },
     {
       "id": "M02-T129",
@@ -1125,6 +1213,11 @@
         "M02-T38",
         "M02-T60",
         "M02-T61",
+        "M02-T80",
+        "M02-T81",
+        "M02-T82",
+        "M02-T83",
+        "M02-T84",
         "M02-T120",
         "M02-T121",
         "M02-T122",

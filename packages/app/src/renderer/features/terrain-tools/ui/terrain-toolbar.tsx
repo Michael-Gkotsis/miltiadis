@@ -16,6 +16,7 @@ import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { isOffMap } from '../model/kept.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf } from '../model/drawn-lines.ts';
@@ -81,7 +82,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       const { places, loose, line, kept, openLine, openView } = tools.store.getState();
       const areSeveral = overview.store.getState().open?.kind === 'several';
       const drawn = kept
-        .filter(({ id, isHidden }) => !isHidden && id !== openLine && id !== openView)
+        .filter((each) => !isOffMap(each) && each.id !== openLine && each.id !== openView)
         .map((each): Drawn => {
           const isView = each.kind === 'view';
           // The card of several names its places by their titles, so the map must too.

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { MeasureList } from '@/features/measure/index.ts';
 import {
   AddedHeights,
@@ -20,6 +20,7 @@ import {
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
 import {
+  DrawnFigures,
   KeptList,
   SlopeSwitch,
   useHasKept,
@@ -60,12 +61,19 @@ const BASE: readonly SwitchedGroup[] = [
 const OVERLAYS: readonly SwitchedGroup[] = ['measure', 'range-rings'];
 
 /** What was drawn and kept on the map, as one list. */
-function Drawn(props: TerrainToolsProps) {
+function Drawn({ packs, ...props }: TerrainToolsProps & Pick<LayersPanelProps, 'packs'>) {
+  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const hasKept = useHasKept(props);
   return (
     <>
       <KeptList {...props} />
-      <MeasureList map={props.map} api={props.api} isAmongOthers={hasKept} />
+      <MeasureList
+        map={props.map}
+        api={props.api}
+        isAmongOthers={hasKept}
+        isOnMap={(at) => pack === null || isOnPack(pack.manifest, at)}
+        tells={(ground) => <DrawnFigures {...props} drawing={ground} />}
+      />
     </>
   );
 }
@@ -141,7 +149,7 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
             <LayerSwitch layers={layers} group={group} system={system} />
           </div>
         ))}
-        {map !== null && <Drawn map={map} terrain={terrain} api={api} />}
+        {map !== null && <Drawn packs={packs} map={map} terrain={terrain} api={api} />}
       </div>
       <div className={styles['pack']}>
         <NewPack

@@ -11,30 +11,32 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapCamera } from '@/shared/map-adapter/index.ts';
+import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import type { ToolState } from '../model/tool-machine.ts';
 import { pixelOf } from './draw-live.ts';
-import { isSamePlace, pathsOf, withMoved } from './shape.ts';
+import { gripsOf, movedAt } from './figures.ts';
+import { isSamePlace } from './shape.ts';
 
 /** Within this a mouse joins a point; a finger covers more of the map (`GRAB_PX`). */
 export const JOIN_PX = 14;
 
 /** The points of finished drawings; the place of a text marks nothing. */
 const pointsOf = (drawings: readonly Measurement[]): readonly Geodetic[] =>
-  drawings.filter(({ kind }) => kind !== 'text').flatMap((each) => pathsOf(each).flat());
+  drawings.filter(({ kind }) => !isWords(kind)).flatMap(gripsOf);
 
 /** The points that the next point of `draft`, or the one that is dragged, can join. */
 export function joinsOfDraft(
   { tool, points, drag }: ToolState,
   drawings: readonly Measurement[],
 ): readonly Geodetic[] {
-  if (tool === 'select' || tool === 'text') return [];
+  if (tool === 'select' || isWords(tool)) return [];
   const index = drag?.index ?? points.length;
   const beside = [points[index - 1], points[index + 1]];
   // The corners of an area stay apart; of a route, only the two ends of a leg.
-  const apart = tool === 'area' ? points.filter((_, i) => i !== index) : beside;
+  const apart = isEdge(tool) ? points.filter((_, i) => i !== index) : beside;
   const others = pointsOf(drawings).filter((at) => !apart.some((point) => isSamePlace(point, at)));
-  if (tool === 'distance') {
+  if (isPath(tool)) {
     // A route may come back to its own points, but no leg may end where it starts.
     const own = points.filter(
       (at, i) => i !== index && !beside.some((point) => isSamePlace(point, at)),
@@ -43,7 +45,7 @@ export function joinsOfDraft(
   }
   // An area is closed at its first corner.
   const [first] = points;
-  const isClosing = tool === 'area' && drag === null && points.length >= 3;
+  const isClosing = isEdge(tool) && drag === null && points.length >= 3;
   return isClosing && first !== undefined ? [first, ...others] : others;
 }
 
@@ -53,9 +55,9 @@ export function joinsOfMove(
   from: Geodetic,
   drawings: readonly Measurement[],
 ): readonly Geodetic[] {
-  if (moved.kind === 'text') return [];
+  if (isWords(moved.kind)) return [];
   return pointsOf(drawings).filter(
-    (at) => !isSamePlace(at, from) && withMoved(moved, from, at) !== moved,
+    (at) => !isSamePlace(at, from) && movedAt(moved, from, at) !== moved,
   );
 }
 

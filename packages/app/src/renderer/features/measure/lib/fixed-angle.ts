@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the step and the place on the nearest of the angles.
- * Does not own: when it applies (`../model/measure-session.ts`) or the keys (`../ui/use-input.ts`).
+ * Does not own: when it applies (`../model/joining.ts`) or the keys (`../ui/use-input.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
  * The angles count from the north that the planner reads bearings from, so the readout shows whole

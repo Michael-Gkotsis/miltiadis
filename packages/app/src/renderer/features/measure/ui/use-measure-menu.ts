@@ -2,22 +2,36 @@ import type { Geodetic } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
+import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { LineShape } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
+import { partedAt } from '../lib/changes.ts';
 import { nameOf } from '../lib/readout.ts';
 import { canFinish } from '../model/tool-machine.ts';
+
+export interface MeasureMenu {
+  /** First in the menu: what concerns a drawing. */
+  readonly ofDrawing: readonly ContextMenuItem[];
+  /** After all else: where no drawing is meant, the signs of the map itself are explained. */
+  readonly ofMap: readonly ContextMenuItem[];
+}
 
 /**
  * What can be done to the drawing under way, or to what was measured last, for the menu that opens
  * at `at`: beside the pointer, so that no hand has to go to the readout in the corner.
  */
-export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): ContextMenuItem[] {
+export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): MeasureMenu {
   const { t } = useTranslation('measure');
+  const { t: drawingT } = useTranslation('drawing');
   // Closed, it takes no part in what changes with every movement of the pointer.
   const state = useSyncExternalStore(session.store.subscribe, () =>
     at === null ? null : session.store.getState(),
   );
-  if (at === null || state === null) return [];
+  if (at === null || state === null) return { ofDrawing: [], ofMap: [] };
+  const ofDrawing = (items: readonly ContextMenuItem[]): MeasureMenu => ({
+    ofDrawing: items,
+    ofMap: [],
+  });
   const { draft, shownId, committed, picked } = state;
   const roadsItem = (shape: LineShape): ContextMenuItem => ({
     id: 'roads',
@@ -28,7 +42,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     },
   });
   /** The shapes that a distance does not have; that of `shape` is what it goes back from. */
-  const shapeItems = (shape: LineShape): ContextMenuItem[] => [
+  const shapeItems = (shape: LineShape, isClosed: boolean): ContextMenuItem[] => [
     {
       id: 'curved',
       label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
@@ -37,16 +51,18 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         session.toggleShape('curved');
       },
     },
-    ...(shape !== 'roads' && session.hasNoRoads() ? [] : [roadsItem(shape)]),
+    ...(isClosed || (shape !== 'roads' && session.hasNoRoads()) ? [] : [roadsItem(shape)]),
   ];
   if (draft.points.length > 0) {
     const send = (type: 'finish' | 'back' | 'cancel') => (): void => {
       session.send({ type });
     };
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
-    return [
+    return ofDrawing([
       ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
-      ...(draft.tool === 'distance' ? shapeItems(state.nextShape) : []),
+      ...(isPath(draft.tool) || isEdge(draft.tool)
+        ? shapeItems(state.nextShape, isEdge(draft.tool))
+        : []),
       {
         id: 'back',
         label: t('menu.back'),
@@ -59,12 +75,73 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         shortcut: t('keys.escape'),
         onAction: send('cancel'),
       },
-    ];
+    ]);
   }
   const target = session.under(at);
+  const chosenIds = session.chosenIds().filter(session.isShownOnMap);
+  const history: ContextMenuItem[] = [
+    ...(state.canUndo
+      ? [
+          {
+            id: 'undo',
+            label: drawingT('history.undo'),
+            shortcut: t('keys.undo'),
+            onAction: session.undo,
+          },
+        ]
+      : []),
+    ...(state.canRedo
+      ? [
+          {
+            id: 'redo',
+            label: drawingT('history.redo'),
+            shortcut: t('keys.redo'),
+            onAction: session.redo,
+          },
+        ]
+      : []),
+  ];
+  const isOfMap = target === null && !committed.some((each) => each.id === shownId);
+  const meaning: ContextMenuItem = {
+    id: 'meaning',
+    label: isOfMap ? drawingT('meaning.signs') : drawingT('meaning.open'),
+    onAction: () => {
+      if (target !== null) session.pick(target);
+      session.store.setState({ meaningOf: isOfMap ? 'map' : 'chosen' });
+    },
+  };
+  const moveHere: ContextMenuItem = {
+    id: 'move-here',
+    label: chosenIds.length > 1 ? drawingT('change.moveAllHere') : drawingT('change.moveHere'),
+    onAction: () => {
+      session.arrange.moveTo(chosenIds, at);
+    },
+  };
+  if (state.several.length > 0) {
+    return ofDrawing([
+      moveHere,
+      {
+        id: 'duplicate',
+        label: drawingT('change.duplicate'),
+        shortcut: t('keys.duplicate'),
+        onAction: () => {
+          session.arrange.duplicate(chosenIds);
+        },
+      },
+      {
+        id: 'remove',
+        label: drawingT('change.remove'),
+        shortcut: t('keys.delete'),
+        onAction: () => {
+          session.arrange.remove(chosenIds);
+        },
+      },
+      ...history,
+    ]);
+  }
   const seen = committed.filter(({ id }) => session.isShownOnMap(id));
   const found = seen.find(({ id }) => id === (target?.id ?? shownId));
-  const isOnPoint = found?.kind === 'distance' && target?.at !== undefined;
+  const isOnPoint = found !== undefined && isPath(found.kind) && target?.at !== undefined;
   const start = isOnPoint ? { id: found.id, at: target.at } : session.startNear(at);
   const items: ContextMenuItem[] = [];
   if (start !== undefined) {
@@ -76,7 +153,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  if (found?.kind === 'distance' && target !== null && target.at === undefined) {
+  if (found !== undefined && isPath(found.kind) && target !== null && target.at === undefined) {
     items.push({
       id: 'add-point',
       label: t('menu.addPoint'),
@@ -109,9 +186,35 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  if (found === undefined) return items;
+  if (found === undefined) return { ofDrawing: [...items, ...history], ofMap: [meaning] };
   const { id } = found;
-  if (found.kind === 'distance' && id === shownId) items.push(...shapeItems(found.shape));
+  if (found.isLocked) {
+    return ofDrawing([
+      {
+        id: 'unlock',
+        label: drawingT('change.unlock'),
+        onAction: () => {
+          session.arrange.lock([id], false);
+        },
+      },
+      ...history,
+      meaning,
+    ]);
+  }
+  if (isOnPoint && partedAt(found, target.at) !== null) {
+    const place = target.at;
+    items.push({
+      id: 'split',
+      label: drawingT('change.split'),
+      onAction: () => {
+        session.arrange.split(id, place);
+      },
+    });
+  }
+  // The way to move a whole drawing without a drag.
+  if (chosen !== undefined && target === null) items.push(moveHere);
+  if ((isPath(found.kind) || isEdge(found.kind)) && id === shownId)
+    items.push(...shapeItems(found.shape, isEdge(found.kind)));
   items.push(
     {
       id: 'edit',
@@ -122,7 +225,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     },
     {
       id: 'label',
-      label: found.kind === 'text' ? t('menu.text') : t('menu.label'),
+      label: isWords(found.kind) ? t('menu.text') : t('menu.label'),
       onAction: () => {
         session.type(id);
       },
@@ -135,6 +238,8 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         session.remove(id);
       },
     },
+    ...history,
+    meaning,
   );
-  return items;
+  return ofDrawing(items);
 }

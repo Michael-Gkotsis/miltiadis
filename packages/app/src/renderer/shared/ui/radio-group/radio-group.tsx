@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Label } from 'react-aria-components/Label';
 import {
   RadioButton,
@@ -12,6 +12,8 @@ export interface RadioOption<T extends string> {
   readonly label: string;
   /** A line under the label: what the choice is for. */
   readonly description?: string;
+  /** What the choice looks like, before its label; the label says it in words. */
+  readonly picture?: ReactNode;
   /** Shown, but not to be chosen now; the description says why. */
   readonly isDisabled?: boolean;
 }
@@ -31,6 +33,7 @@ function Choice<T extends string>({
   value,
   label,
   description,
+  picture,
   isDisabled = false,
 }: RadioOption<T>) {
   const labelId = useId();
@@ -44,6 +47,7 @@ function Choice<T extends string>({
     >
       <RadioButton className={styles['row'] ?? ''}>
         <span className={styles['dot']} aria-hidden="true" />
+        {picture !== undefined && <span aria-hidden="true">{picture}</span>}
         <span>
           <span id={labelId} className={styles['name']}>
             {label}
