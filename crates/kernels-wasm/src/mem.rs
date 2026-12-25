@@ -17,10 +17,10 @@
 
 use core::mem::offset_of;
 use tk_core::layout_gen::{
-    ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK,
-    PAGE_TABLE, POOL_BLOCK_BYTES, PyramidParams, PyramidResult, REGION_CONTROL, REGION_SIM, REGION_SIM_BYTES,
-    STORED_PLANES, SampleOut, SampleParams, SlopeParams, SlopeResult, TILES_PER_PLANE, TileCodecParams,
-    UpsampleParams, ViewshedParams, WASM_PAGE_BYTES, WorkerContext,
+    ClassifyParams, ClassifyResult, ExposureParams, ExposureView, LosOut, LosPair, LosParams, PAGE_BASE,
+    PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE, POOL_BLOCK_BYTES, PyramidParams, PyramidResult, REGION_CONTROL,
+    REGION_SIM, REGION_SIM_BYTES, STORED_PLANES, SampleOut, SampleParams, SlopeParams, SlopeResult,
+    TILES_PER_PLANE, TileCodecParams, UpsampleParams, ViewshedParams, WASM_PAGE_BYTES, WorkerContext,
 };
 use tk_core::los::RANK_NOT_STATED;
 use tk_core::tile_cursor::{Cells, GroundTile, ObjectLayer, ObjectTile, TILE_AREA, Tiles};
@@ -215,6 +215,17 @@ pub unsafe fn words_u32<'a>(offset: u32, n_words: u32) -> Result<&'a [u32], Stat
 ///
 /// # Safety
 /// As for [`bytes_mut`].
+pub unsafe fn words_u32_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [u32], Status> {
+    check(offset, 4 * u64::from(n_words), 4)?;
+    let ptr = core::ptr::with_exposed_provenance_mut::<u32>(offset as usize);
+    // SAFETY: as in `words_u16_mut`, with 4-byte alignment.
+    Ok(unsafe { core::slice::from_raw_parts_mut(ptr, n_words as usize) })
+}
+
+/// Borrows `n_words` words of 32 bits at `offset`, writable.
+///
+/// # Safety
+/// As for [`bytes_mut`].
 pub unsafe fn words_i32_mut<'a>(offset: u32, n_words: u32) -> Result<&'a mut [i32], Status> {
     check(offset, 4 * u64::from(n_words), 4)?;
     let ptr = core::ptr::with_exposed_provenance_mut::<i32>(offset as usize);
@@ -272,6 +283,10 @@ unsafe impl Params for ViewshedParams {}
 unsafe impl Params for ClassifyParams {}
 // SAFETY: five `u32` words and `repr(C)`.
 unsafe impl Params for ClassifyResult {}
+// SAFETY: five `u32` and `i32` fields and `repr(C)`.
+unsafe impl Params for ExposureView {}
+// SAFETY: nine `u32` fields and `repr(C)`.
+unsafe impl Params for ExposureParams {}
 // SAFETY: eight `u32` fields and `repr(C)`.
 unsafe impl Params for SlopeParams {}
 // SAFETY: three `u32` fields and `repr(C)`.

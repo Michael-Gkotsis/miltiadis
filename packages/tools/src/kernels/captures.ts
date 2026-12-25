@@ -73,6 +73,7 @@ export function sampleCaptures(): Map<string, Uint8Array> {
       slope: taking('slope'),
       profile: taking('profile'),
       samplePoints: taking('samplePoints'),
+      exposure: taking('exposure'),
     },
     worker,
   );

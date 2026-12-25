@@ -2,10 +2,10 @@ import type { Swatch as Look } from '../lib/looks.ts';
 import styles from './terrain-tools.module.css';
 
 /** The colour and the pattern of a class, as the map fills it. */
-export function Swatch({ look: { color, pattern } }: { readonly look: Look }) {
+export function Swatch({ look: { color, pattern, opacity = 0.6 } }: { readonly look: Look }) {
   return (
     <svg className={styles['swatch']} viewBox="0 0 16 12" aria-hidden="true">
-      <rect width="16" height="12" fill={color} opacity={pattern === 'solid' ? 0.6 : 0.2} />
+      <rect width="16" height="12" fill={color} opacity={pattern === 'solid' ? opacity : 0.2} />
       {pattern === 'stripes' && (
         <path d="M-2 6L4-2M0 12L10-2M6 14L17 0M12 14l6-8" stroke={color} strokeWidth="2" />
       )}

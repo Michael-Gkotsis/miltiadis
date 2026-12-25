@@ -1,8 +1,8 @@
 {
-  "$comment": "The kernel module's ABI (M2 plan 7.3, ABI version 2). The one source of the export list: `pnpm kernels:build` checks the built module against it (packages/tools/src/kernels/check-module.ts, R4 WASM-22) and generates packages/terrain/src/kernels/abi.generated.ts from it (gen-abi.ts). The Rust side is written by hand (crates/kernels-wasm/src/exports.rs). Changing an export changes abiVersion. The memory layout has its own source, packages/domain/src/layout/terrain-regions.layout.ts.",
+  "$comment": "The kernel module's ABI (M2 plan 7.3, ABI version 3). The one source of the export list: `pnpm kernels:build` checks the built module against it (packages/tools/src/kernels/check-module.ts, R4 WASM-22) and generates packages/terrain/src/kernels/abi.generated.ts from it (gen-abi.ts). The Rust side is written by hand (crates/kernels-wasm/src/exports.rs). Changing an export changes abiVersion. The memory layout has its own source, packages/domain/src/layout/terrain-regions.layout.ts.",
   "kind": "kernel-abi",
   "schemaVersion": 1,
-  "abiVersion": 2,
+  "abiVersion": 3,
   "module": {
     "file": "kernels.wasm",
     "maxBytes": 262144,
@@ -34,7 +34,7 @@
       "kind": "function",
       "params": [],
       "result": "u32",
-      "doc": "The ABI version of the export list (2)."
+      "doc": "The ABI version of the export list (3)."
     },
     {
       "name": "layout_hash",
@@ -165,6 +165,13 @@
       "params": ["ctx", "params"],
       "result": "u32",
       "doc": "Writes a SampleOut for each point of the SampleParams at params. Returns a status."
+    },
+    {
+      "name": "tk_exposure_accumulate",
+      "kind": "function",
+      "params": ["ctx", "params"],
+      "result": "u32",
+      "doc": "Counts for each cell of the rows first to end of the area of the ExposureParams at params how many of its viewsheds see it. Returns a status; adds the texels it read to counter exposureCells."
     },
     {
       "name": "__stack_pointer",

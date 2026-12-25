@@ -65,4 +65,38 @@
     outline: var(--size-focus-ring) solid var(--accent);
     outline-offset: var(--size-focus-offset);
   }
+
+  .bar {
+    display: flex;
+    overflow: hidden;
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-md);
+  }
+
+  .bar > * {
+    flex: 1;
+  }
+
+  .bar .row {
+    justify-content: center;
+    padding: 0 var(--space-8);
+    background: var(--control);
+    text-align: center;
+  }
+
+  .bar .row[data-selected] {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: var(--type-title-font-weight);
+  }
+
+  /* The bar itself shows the choice. */
+  .bar .dot {
+    display: none;
+  }
+
+  .bar .row[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--ink-strong);
+    outline-offset: calc(-1 * var(--size-focus-offset));
+  }
 }

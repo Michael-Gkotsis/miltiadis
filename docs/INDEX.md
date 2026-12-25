@@ -95,6 +95,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
 - [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
+- [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 - [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
@@ -210,6 +211,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Part U: design system, mockups and their fit to the plans](reviews/2026-12-10-foundation/part-U-design-and-ui.md): Scope: docs/design/, heading 8 of M00 to M14, docs/build-plan/01-milestones.md.
 - [What M1 as it was built means for the later milestones](reviews/2026-12-24-m1-effects-on-later-plans.md): Checked on 24 December 2026, at the owner's request, on milestone/m1 at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2...
 - [M1: the unverified items of the plan, answered](reviews/2026-12-24-m1-unverified-items.md): For the milestone report (M1 plan 13.2 and exit item M01-X09).
+- [What a pack keeps of a planner's files, and which files it takes](reviews/2026-12-25-pack-quality-and-formats.md): The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible.
 
 ## Security
 

@@ -292,4 +292,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+
+  .status {
+    min-height: var(--type-caption-line-height);
+  }
 }

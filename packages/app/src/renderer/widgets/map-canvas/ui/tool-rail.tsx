@@ -1,6 +1,10 @@
 import { useEffect, useState, type FC } from 'react';
 import { measureSessionOf, MeasureTools } from '@/features/measure/index.ts';
-import { TerrainToolbar, terrainToolsOf } from '@/features/terrain-tools/index.ts';
+import {
+  TerrainToolbar,
+  terrainToolsOf,
+  type TerrainTools,
+} from '@/features/terrain-tools/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapContextMenu } from './map-context-menu.tsx';
 import type { MapPartProps } from './part-props.ts';
@@ -9,6 +13,10 @@ import { useBorrowing } from './use-borrowing.ts';
 import { useDrawnHeights } from './use-drawn-heights.ts';
 
 type Props = MapPartProps & { readonly map: MapAdapter };
+
+/** Whether the terrain tools have the pointer: one is in use, or a place is asked for. */
+const isBusy = ({ tool, isPicking }: ReturnType<TerrainTools['store']['getState']>): boolean =>
+  tool !== null || isPicking;
 
 /**
  * One tool of the map is in use at a time: to take one up in either set puts the other's down. What
@@ -19,13 +27,13 @@ function useTools({ map, terrain, api }: Props): void {
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   useEffect(() => {
     const stops = [
-      tools.store.subscribe(({ tool }, before) => {
-        if ((tool === null) === (before.tool === null)) return;
-        if (tool !== null) measure.suspend();
+      tools.store.subscribe((state, before) => {
+        if (isBusy(state) === isBusy(before)) return;
+        if (isBusy(state)) measure.suspend();
         else if (measure.store.getState().isSuspended) measure.resume();
       }),
       measure.store.subscribe(({ isSuspended }, before) => {
-        if (before.isSuspended && !isSuspended && tools.store.getState().tool !== null) {
+        if (before.isSuspended && !isSuspended && isBusy(tools.store.getState())) {
           tools.leave();
         }
       }),

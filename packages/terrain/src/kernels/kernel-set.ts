@@ -28,6 +28,7 @@ export const KERNELS = {
   slope: 'tk_slope_band_tile',
   profile: 'tk_profile',
   samplePoints: 'tk_sample_points',
+  exposure: 'tk_exposure_accumulate',
 } as const;
 
 /** A kernel that takes a record of parameters. */
@@ -64,5 +65,6 @@ export function wasmKernelSet({ exports }: Pick<KernelInstance, 'exports'>): Ker
     slope: call('slope'),
     profile: call('profile'),
     samplePoints: call('samplePoints'),
+    exposure: call('exposure'),
   };
 }

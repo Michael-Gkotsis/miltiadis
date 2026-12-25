@@ -20,6 +20,8 @@
   },
   "menu": {
     "profile": "Elevation profile of this line",
+    "seenFrom": "Seen from…",
+    "seenAlong": "Seen along this line",
     "sight": "Line of sight from here",
     "view": "Viewshed from here",
     "origin": "Count heights from here"
@@ -127,7 +129,8 @@
     },
     "showHidden": "Show dead ground",
     "close": "Clear the viewshed",
-    "brief": "{seen} visible"
+    "brief": "{seen} visible",
+    "several": "With other places…"
   },
   "slope": {
     "label": "Slope",
@@ -150,6 +153,7 @@
     "keep": "Keep on map",
     "list": "Kept lines and views",
     "more": "More for {name}",
+    "moreWords": "More",
     "openLine": "Open its graph",
     "openView": "Open its card",
     "rename": "Rename…",
@@ -177,7 +181,11 @@
   },
   "fold": {
     "close": "Fold {name}",
-    "open": "Unfold {name}"
+    "open": "Unfold {name}",
+    "closeWords": "Fold",
+    "openWords": "Unfold",
+    "away": "Close",
+    "clear": "Clear"
   },
   "origin": {
     "label": "Heights count from",
@@ -283,5 +291,66 @@
     "tableHint": "Every height along the line, as CSV for a spreadsheet",
     "saved": "Saved.",
     "failed": "Could not be saved."
+  },
+  "several": {
+    "title": "Seen by several",
+    "places": "Places",
+    "add": "Add a place",
+    "tap": "Click the new place on the map, or a kept one.",
+    "cancel": "Cancel",
+    "chip": "{name} · {share}",
+    "more": "Seen by 3 or more",
+    "two": "Seen by 2",
+    "one": "Seen by 1",
+    "uncertain": "Perhaps seen, by none for certain",
+    "hidden": "Seen by none",
+    "unknown": "No heights",
+    "own": "Each place keeps its own eye height and range.",
+    "close": "Close what several places see",
+    "menu": "See with the other places",
+    "brief": "{share} seen by at least one"
+  },
+  "along": {
+    "title": "Seen along {name}",
+    "choice": "What is shown",
+    "one": "At one place",
+    "whole": "The whole line",
+    "slider": "Place on the line",
+    "at": "{at} of {length}",
+    "half": "From half of the line or more",
+    "quarter": "From a quarter to a half",
+    "tenth": "From a tenth to a quarter",
+    "some": "From less than a tenth",
+    "uncertain": "Perhaps seen, from nowhere for certain",
+    "hidden": "From nowhere",
+    "unknown": "No heights",
+    "places": "Worked out at {count} places, {metres} apart. What lies between them was not looked at.",
+    "brief": "{share} seen from some of it",
+    "close": "Close what is seen along the line"
+  },
+  "overview": {
+    "working": "Working out what can be seen.",
+    "cells": "Counted in cells of {metres}."
+  },
+  "seenFrom": {
+    "title": "{line}, seen from {place}",
+    "untitled": "{line}, seen from…",
+    "place": "the chosen place",
+    "eye": "Eye",
+    "tap": "Click the place on the map, or a kept one.",
+    "cancel": "Cancel",
+    "choose": "Choose another place",
+    "seen": "Seen",
+    "uncertain": "Uncertain",
+    "hidden": "Not seen",
+    "unknown": "No heights",
+    "heights": "Eye {eye}, someone {target} tall on the line. Tap the graph to go there.",
+    "slider": "Place on the line",
+    "read": "{at}: {class}",
+    "legend": "Length of each part",
+    "of": "{class}: {length}",
+    "close": "Close what is seen of the line",
+    "brief": "{seen} of {length} seen",
+    "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen"
   }
 }

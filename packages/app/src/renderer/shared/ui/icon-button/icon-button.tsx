@@ -7,6 +7,8 @@ import styles from './icon-button.module.css';
 export interface IconButtonProps {
   /** The accessible name, and the text shown beside the glyph on a device with touch. */
   readonly label: string;
+  /** The start of `label`, shown beside the glyph instead of all of it where there is little room. */
+  readonly words?: string;
   /**
    * The key that does the same: in the tooltip, in brackets in the accessible name and, if it is a
    * single one, in the corner of the button.
@@ -28,7 +30,7 @@ export interface IconButtonProps {
 
 /** A button with a glyph; its name stands beside it in a tooltip. */
 export function IconButton(all: IconButtonProps) {
-  const { label, shortcut, hint, icon, isSelected, ...props } = all;
+  const { label, words = label, shortcut, hint, icon, isSelected, ...props } = all;
   const Element = isSelected === undefined ? Button : ToggleButton;
   return (
     <Tooltip
@@ -46,7 +48,7 @@ export function IconButton(all: IconButtonProps) {
           {...(shortcut?.length === 1 ? { 'data-key': shortcut } : {})}
         >
           <span className={styles['icon']}>{icon}</span>
-          <span className={styles['label']}>{label}</span>
+          <span className={styles['label']}>{words}</span>
         </Element>
       )}
     </Tooltip>

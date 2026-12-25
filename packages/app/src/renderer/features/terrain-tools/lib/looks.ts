@@ -2,7 +2,8 @@
  * The colours of slopes and of what can be seen (mock-up "Terrain analysis and routes").
  *
  * @remarks
- * Owns: the four classes of slope that are drawn, the classes of a view, and their colours and patterns.
+ * Owns: the four classes of slope that are drawn, the classes of a view and of several together, and their
+ * colours and patterns.
  * Does not own: drawing them (`shared/map-adapter`) or their words (`../ui`).
  * Runs in: Electron renderer.
  */
@@ -21,6 +22,8 @@ const NOTHING: ClassLook = { color: [0, 0, 0, 0], pattern: 'solid' };
 export interface Swatch {
   readonly color: string;
   readonly pattern: ClassPattern;
+  /** Of a solid one in a legend, where shades of one colour must be told apart; the usual one when left out. */
+  readonly opacity?: number;
 }
 
 /** The drawn classes of slope: from which of the 16 bands on, and the angle there. Flatter is left clear. */
@@ -57,4 +60,22 @@ export const viewLooks = (hasDeadGround: boolean): readonly ClassLook[] => [
   look(VIEW_SWATCHES.marginal.color, 0.85, 'dots'),
   hasDeadGround ? look(color['map-dead-ground'], 0.6, 'stripes') : NOTHING,
   look(VIEW_SWATCHES.unknown.color, 0.3),
+];
+
+/** How much of several places sees a cell, from the fewest to the most. */
+export const SEEN_SWATCHES = {
+  few: { color: color['map-seen-few'], pattern: 'solid', opacity: 1 },
+  some: { color: color['map-seen-some'], pattern: 'solid', opacity: 1 },
+  many: { color: color['map-seen-many'], pattern: 'solid', opacity: 1 },
+  most: { color: color['map-seen-most'], pattern: 'solid', opacity: 1 },
+} as const satisfies Readonly<Record<string, Swatch>>;
+export type SeenShade = keyof typeof SEEN_SWATCHES;
+
+/** By class of an exposure: the shade of each step, then uncertain, hidden from all, not known. */
+export const exposureLooks = (
+  shades: readonly SeenShade[],
+  hasDeadGround: boolean,
+): readonly ClassLook[] => [
+  ...shades.map((shade) => look(SEEN_SWATCHES[shade].color, 0.7)),
+  ...viewLooks(hasDeadGround).slice(1),
 ];
