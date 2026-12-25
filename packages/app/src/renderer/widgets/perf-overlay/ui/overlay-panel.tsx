@@ -2,7 +2,13 @@ import { type ReactNode, type Ref, useEffect, useRef, useState, useSyncExternalS
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { filtersAlongGround, readGraphicsFacts } from '@/shared/graphics/index.ts';
-import { everyFrameAt, FRAME_BUDGET_MS, onPackOpened } from '@/shared/perf/index.ts';
+import {
+  everyFrameAt,
+  FRAME_BUDGET_MS,
+  type LongFrame,
+  onPackOpened,
+  watchLongFrames,
+} from '@/shared/perf/index.ts';
 import { formatCount, formatMeasure } from '@/shared/lib/index.ts';
 import { CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { adapterName, webgpuName } from '../lib/adapter-name.ts';
@@ -12,8 +18,8 @@ import type { PerfOverlayProps } from './perf-overlay.tsx';
 
 /** Four updates a second (M0 plan 5.7). */
 const UPDATE_MS = 250;
-/** The memory is asked for once a second: the question goes to a worker. */
-const MEMORY_MS = 1000;
+/** The memory, a question to a worker, and the longest stall are read once a second. */
+const SLOW_UPDATE_MS = 1000;
 const MB = 1e6;
 const GRAPHICS_TONE = { hardware: 'good', software: 'warn', none: 'bad' } as const;
 /** The probe's reasons as ICU selectors, which hold no hyphen. */
@@ -88,7 +94,7 @@ function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
             });
     };
     void update();
-    return everyFrameAt(MEMORY_MS, () => void update());
+    return everyFrameAt(SLOW_UPDATE_MS, () => void update());
   }, [isReady, terrain, t, locale]);
   return (
     <>
@@ -105,6 +111,33 @@ function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
         </>
       )}
     </>
+  );
+}
+
+/** What the longest frame of the last while was spent on. */
+function StallRow() {
+  const { t, i18n } = useTranslation('perf-overlay');
+  const [longest, setLongest] = useState<LongFrame | null>(null);
+  useEffect(() => {
+    const frames = watchLongFrames();
+    const stopUpdates = everyFrameAt(SLOW_UPDATE_MS, () => {
+      setLongest(frames.longest());
+    });
+    return () => {
+      stopUpdates();
+      frames.stop();
+    };
+  }, []);
+  if (longest === null) return <Row name={t('stall')}>{t('noStall')}</Row>;
+  const milliseconds = (value: number): string => formatCount(i18n.language, Math.round(value));
+  return (
+    <Row
+      name={t('stall')}
+      detail={t('stallDetail', { drawing: milliseconds(longest.drawingMs) })}
+      tone="warn"
+    >
+      {t('stallValue', { ms: milliseconds(longest.ms) })}
+    </Row>
   );
 }
 
@@ -203,6 +236,7 @@ export function OverlayPanel({ setting, stats, kernels, gpu, terrain }: PerfOver
         <p className={styles['caption']}>{t('caption')}</p>
         <Row name={t('percentiles')} valueRef={percentiles} />
         <Row name={t('over')} valueRef={over} />
+        <StallRow />
         <Row name={t('isolated')} tone={crossOriginIsolated ? 'good' : 'bad'}>
           {t('isolatedValue', { isolated: String(crossOriginIsolated) })}
         </Row>

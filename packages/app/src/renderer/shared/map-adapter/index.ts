@@ -63,6 +63,7 @@ import {
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
 import { createSharpGround } from './relief/sharp-ground.ts';
+import { keepSpareGround } from './relief/spare-ground.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -369,6 +370,7 @@ export function createMapAdapter({
     isStyleLoaded = true;
     overlays.restore();
     sharpGround.apply(relief.get() !== null);
+    keepSpareGround(map);
     if (map.getLayer(IMAGERY_LAYER) !== undefined) {
       map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', imageryOpacity);
     }
