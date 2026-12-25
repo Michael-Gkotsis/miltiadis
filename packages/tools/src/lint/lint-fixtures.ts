@@ -12,13 +12,13 @@
  * Runs in: Node 24 and 26 only.
  *
  * A fixture file starts with `// @path <repository path>` (where the linter believes the file is); a further
- * `// @path` line starts another virtual file in the same fixture. A line `// @fails <rule> [message id or
- * fragment]` (inside a doc comment ` * // @fails ...`) says that the next code line is reported by that rule:
- * for a `local/` rule the second word is the message id; for a core rule it is a fragment of the message (it
- * may be empty). Every code line without a marker must pass: that is how a fixture holds its passing cases. A
- * marker that is not reported, or a report without a marker, fails the check. The check also fails when a rule
- * of the local blocks, one of its message ids or one of the restrictions of `no-restricted-*` has no failing
- * fixture, so a new rule cannot join without one.
+ * `// @path` line starts another virtual file in the same fixture. A line
+ * `// @fails <rule> [message id or fragment]` (inside a doc comment ` * // @fails ...`) says that the next
+ * code line is reported by that rule: for a `local/` rule the second word is the message id; for a core rule
+ * it is a fragment of the message (it may be empty). Every code line without a marker must pass: that is how
+ * a fixture holds its passing cases. A marker that is not reported, or a report without a marker, fails the
+ * check. The check also fails when a rule of the local blocks, one of its message ids or one of the
+ * restrictions of `no-restricted-*` has no failing fixture, so a new rule cannot join without one.
  *
  * @see docs/plans/M00-foundations.md section 9.1
  *
