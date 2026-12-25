@@ -26,6 +26,7 @@ import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useNames } from './use-names.ts';
+import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
 
@@ -73,6 +74,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const isReady = unready === null;
   const words = useNames();
   useToolsInput(map, tools);
+  useSlopeCommand(map, terrain);
 
   useEffect(() => {
     const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);

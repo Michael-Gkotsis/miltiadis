@@ -87,6 +87,7 @@ function DrawingsList(props: DrawingsListProps) {
   const groups = useSyncExternalStore(subscribe, () => getState().groups);
   const isOnly = useSyncExternalStore(subscribe, () => getState().onlyIds !== null);
   const nextGroupId = useSyncExternalStore(subscribe, () => getState().nextGroupId);
+  const isAsked = useSyncExternalStore(subscribe, () => getState().askedField !== null);
   const isChoosing = useSyncExternalStore(subscribe, () => getState().isChoosingSeveral);
 
   const [find, setFind] = useState('');
@@ -379,6 +380,7 @@ function DrawingsList(props: DrawingsListProps) {
           picture={oneRow.picture}
           isLocked={oneRow.isLocked}
           isLockedByGroup={itsGroup?.isLocked === true}
+          isAsked={isAsked}
           onLock={() => {
             session.arrange.lock([oneRow.id], !oneRow.isLocked);
           }}
@@ -412,6 +414,7 @@ function DrawingsList(props: DrawingsListProps) {
             actions.remove(chosen);
           }}
           onDone={stopChoosing}
+          isAsked={isAsked}
           look={<SeveralLook map={map} api={api} />}
         />
       )}

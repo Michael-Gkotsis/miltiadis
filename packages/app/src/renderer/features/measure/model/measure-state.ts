@@ -81,6 +81,8 @@ export interface MeasureState extends DrawingsState {
   readonly typeInHand: 'new' | 'of-chosen' | number | null;
   /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
   readonly meaningOf: 'chosen' | 'map' | null;
+  /** The field of the chosen drawing that a key asked for: it opens and takes the keyboard. */
+  readonly askedField: 'type' | 'turn' | 'size' | 'along' | null;
   /** What "Copy look" took. */
   readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
   /** The shape of the distance that is being drawn, or is drawn next. */
@@ -138,6 +140,7 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   onlyIds: null,
   typeInHand: null,
   meaningOf: null,
+  askedField: null,
   copiedLook: null,
   isCtrlHeld: false,
   isAngleFixed: false,

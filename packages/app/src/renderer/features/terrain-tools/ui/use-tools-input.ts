@@ -1,6 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
-import { shortcutOf } from '@/shared/lib/index.ts';
+import { shortcutOf, useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { centreOf, isNear, pointerOf } from '../lib/places.ts';
 import { keptUnder } from '../lib/under.ts';
@@ -104,7 +104,7 @@ function followGestures(
 }
 
 /**
- * The keys: `W`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
+ * The keys of the tool in use: `Enter` puts a place at the centre of the map; `Esc` lets go
  * of an end that was picked up, then of what the tool has made, then of the tool. A place that is asked for is
  * given and called off by the same two.
  */
@@ -120,11 +120,7 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
     const shortcut = shortcutOf(event);
     const { tool, isPicking, kept } = tools.store.getState();
     const isInUse = tool !== null || isPicking;
-    if (shortcut === 'sight' || shortcut === 'profile' || shortcut === 'view') {
-      event.preventDefault();
-      tools.choose(shortcut);
-      map.focus();
-    } else if (shortcut === 'cancel') {
+    if (shortcut === 'cancel') {
       if (isPicking) tools.putPicked(null);
       else if (isInUse) cancel();
     } else if (shortcut === 'finish' && isInUse) {
@@ -144,6 +140,11 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
 }
 
 export function useToolsInput(map: MapAdapter, tools: TerrainTools): void {
+  const choose = (tool: 'sight' | 'profile' | 'view') => (): undefined => {
+    tools.choose(tool);
+    map.focus();
+  };
+  useCommands({ sight: choose('sight'), profile: choose('profile'), view: choose('view') });
   // First, while the pointer is still taken: a tap that answers `pick` gives it back, and opens nothing.
   useEffect(() => followWithoutTool(map, tools), [map, tools]);
   useEffect(() => followGestures(map, tools), [map, tools]);

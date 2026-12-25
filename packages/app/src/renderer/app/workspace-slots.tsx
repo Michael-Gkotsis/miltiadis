@@ -31,6 +31,7 @@ const TerrainResults = lazy(() => chrome().then((loaded) => ({ default: loaded.T
 const WorkspaceMessages = lazy(() =>
   chrome().then((loaded) => ({ default: loaded.WorkspaceMessages })),
 );
+const MapOverlays = lazy(() => chrome().then((loaded) => ({ default: loaded.MapOverlays })));
 const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRail })));
 
 /**
@@ -88,6 +89,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     panel: slot(<Panel {...props} project={project} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<MapControls {...props} />),
+    over: slot(<MapOverlays {...props} />),
     results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),

@@ -138,7 +138,9 @@
     "cells": "Measured over cells of {metres} m",
     "legend": "Classes of slope",
     "between": "{from}–{to}°",
-    "over": "Over {from}°"
+    "over": "Over {from}°",
+    "on": "Slopes: on",
+    "off": "Slopes: off"
   },
   "strength": {
     "slopes": "Strength",

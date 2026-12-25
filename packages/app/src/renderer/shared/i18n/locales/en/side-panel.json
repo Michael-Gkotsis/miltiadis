@@ -78,5 +78,10 @@
     "done": "Done",
     "lockAll": "Lock",
     "unlockAll": "Unlock"
+  },
+  "said": {
+    "chooseFirst": "Choose a drawing first",
+    "hidden": "{count, plural, one {1 hidden} other {{count} hidden}}",
+    "allShown": "Everything is shown"
   }
 }

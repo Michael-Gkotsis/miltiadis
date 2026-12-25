@@ -6,11 +6,11 @@
  * Does not own: the keys themselves (`shared/lib/keys`) or what is done (`../model`).
  * Runs in: Electron renderer.
  */
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
-import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
+import { useCommands, type Shortcut } from '@/shared/lib/index.ts';
 import type { ListActions } from '../model/list-actions.ts';
 import { keysInHand, type ListStore } from '../model/list-state.ts';
 import type { PanelId, PanelStore } from '../model/panel-store.ts';
@@ -23,41 +23,22 @@ export const PANEL_KEYS = {
   views: 'viewsPanel',
 } as const satisfies Readonly<Record<PanelId, Shortcut>>;
 
-/** Calls `act` for each shortcut that is pressed once; it tells whether the key was for it. */
-function useShortcuts(act: (shortcut: Shortcut) => boolean): void {
-  const onKey = useEffectEvent((event: KeyboardEvent): void => {
-    const shortcut = shortcutOf(event);
-    // Held down, a key would open and close a panel over and over.
-    if (shortcut === null || event.repeat) return;
-    if (act(shortcut)) event.preventDefault();
-  });
-  useEffect(() => {
-    const listen = (event: KeyboardEvent): void => {
-      onKey(event);
-    };
-    window.addEventListener('keydown', listen);
-    return () => {
-      window.removeEventListener('keydown', listen);
-    };
-  }, []);
-}
-
 /** Opens and closes the panels; `onClosing` is told before one goes. */
 export function usePanelKeys(panels: PanelStore, onClosing: () => void): void {
-  useShortcuts((shortcut) => {
-    const { state } = panels.store.getState();
-    if (shortcut === 'sidePanel') {
-      if (state?.isOpen === true) onClosing();
-      panels.toggle();
-      return true;
-    }
-    const panel = (['drawings', 'layers', 'pack', 'views'] as const).find(
-      (id) => PANEL_KEYS[id] === shortcut,
-    );
-    if (panel === undefined) return false;
-    if (state?.isOpen === true) onClosing();
+  const press = (panel: PanelId) => (): undefined => {
+    if (panels.store.getState().state?.isOpen === true) onClosing();
     panels.press(panel);
-    return true;
+  };
+  useCommands({
+    [PANEL_KEYS.drawings]: press('drawings'),
+    [PANEL_KEYS.layers]: press('layers'),
+    [PANEL_KEYS.pack]: press('pack'),
+    [PANEL_KEYS.views]: press('views'),
+    sidePanel() {
+      if (panels.store.getState().state?.isOpen === true) onClosing();
+      panels.toggle();
+      return undefined;
+    },
   });
 }
 
@@ -72,33 +53,45 @@ interface ListKeysProps {
 /** Finds, groups and hides what is chosen, on the map or in the list. */
 export function useListKeys({ panels, list, actions, session, tools }: ListKeysProps): void {
   const { t } = useTranslation('side-panel');
-  /** Each acts on what is in hand, and does nothing while that is nothing. */
-  const acts: Partial<Record<Shortcut, (keys: readonly string[]) => void>> = {
-    findDrawing: () => {
+  /** Acts on what is in hand, and says so while that is nothing. */
+  const on = (act: (keys: readonly string[]) => string | undefined) => (): string | undefined => {
+    const keys = keysInHand(list, session, tools);
+    return keys.length === 0 ? t('said.chooseFirst') : act(keys);
+  };
+  useCommands({
+    findDrawing() {
       list.setState({ isFindAsked: true });
       panels.show('drawings');
+      return undefined;
     },
-    group: (keys) => {
-      if (keys.length === 0) return;
+    group: on((keys) => {
       const id = actions.makeGroup(keys, (number) => t('list.groupName', { number }));
       session.store.setState({ isChoosingSeveral: false });
       list.setState({ renaming: String(id), ticked: [] });
       panels.show('drawings');
-    },
-    hide: (keys) => {
-      if (keys.length === 0) return;
+      return undefined;
+    }),
+    hide: on((keys) => {
       // Hiding acts on what is hidden by itself, so what was shown alone comes first.
       if (session.store.getState().onlyIds !== null) actions.showOnly(null);
       actions.hide(keys, true);
+      return t('said.hidden', { count: keys.length });
+    }),
+    showOnly: on((keys) => {
+      actions.showOnly(keys);
+      return undefined;
+    }),
+    showAll() {
+      actions.showAll();
+      return t('said.allShown');
     },
-    showOnly: (keys) => {
-      if (keys.length > 0) actions.showOnly(keys);
-    },
-    showAll: actions.showAll,
-  };
-  useShortcuts((shortcut) => {
-    const act = acts[shortcut];
-    act?.(keysInHand(list, session, tools));
-    return act !== undefined;
   });
+  // The field that a key asks for stands in the card of what is chosen.
+  useEffect(
+    () =>
+      session.store.subscribe(({ askedField }, before) => {
+        if (askedField !== null && before.askedField === null) panels.show('drawings');
+      }),
+    [session, panels],
+  );
 }

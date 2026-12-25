@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
+import { formatMeasure, useCommands, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg, RAISED_TILT_DEG } from '../lib/map-readings.ts';
@@ -52,31 +52,46 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   }, [map]);
 
   // Raised hills are seen from the side only, and the flat map is read from above.
-  const toggleRelief = useCallback((): void => {
+  const toggleRelief = (): void => {
     if (map?.relief.canRaise() !== true) return;
     const isUp = map.relief.get() !== null;
     map.relief.set(isUp ? null : settings.store.getState().reliefTimes);
     map.camera.setPitch(isUp ? 0 : Math.max(RAISED_TILT_DEG, map.camera.view().pitchDeg));
-  }, [map, settings]);
+  };
 
-  // The keys work from anywhere, as the buttons do.
-  useEffect(() => {
-    if (map === null) return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      const shortcut = shortcutOf(event);
-      if (shortcut === 'wholeMap') map.camera.fitFrame();
-      else if (shortcut === 'northUp') map.camera.resetNorth();
-      else if (shortcut === 'tilt' && !event.repeat) {
-        map.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, map.relief.get() !== null));
-      } else if (shortcut === 'relief' && !event.repeat) toggleRelief();
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [map, toggleRelief]);
+  /** ×1, ×2, ×3 and again; the words are for the key, whose button may be out of sight. */
+  const nextTimes = (): string => {
+    const now = map?.relief.get() ?? null;
+    if (map === null || now === null) return canRaise ? t('said.flatFirst') : t('said.noHeights');
+    const next = now === 1 ? 2 : now === 2 ? 3 : 1;
+    // The map may stand at a view that was kept with other heights than those of the setting.
+    map.relief.set(next);
+    settings.setReliefTimes(next);
+    return t('said.times', { times: next });
+  };
+  useCommands(
+    map === null
+      ? {}
+      : {
+          wholeMap() {
+            map.camera.fitFrame();
+            return undefined;
+          },
+          northUp() {
+            map.camera.resetNorth();
+            return undefined;
+          },
+          tilt() {
+            map.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, map.relief.get() !== null));
+            return undefined;
+          },
+          relief() {
+            toggleRelief();
+            return canRaise ? undefined : t('said.noHeights');
+          },
+          heights: nextTimes,
+        },
+  );
 
   useEffect(() => {
     if (map !== null && map.relief.get() !== null) map.relief.set(reliefTimes);
@@ -174,15 +189,11 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           {times !== null && (
             <IconButton
               label={t('controls.times', { times })}
+              shortcut={keyOf('heights')}
               hint={t('controls.timesHint')}
               icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
               isSelected={times !== 1}
-              onPress={() => {
-                const next = times === 1 ? 2 : times === 2 ? 3 : 1;
-                // The map may stand at a view that was kept with other heights than those of the setting.
-                map?.relief.set(next);
-                settings.setReliefTimes(next);
-              }}
+              onPress={nextTimes}
             />
           )}
           <IconButton

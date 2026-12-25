@@ -78,5 +78,10 @@
     "done": "Τέλος",
     "lockAll": "Κλείδωμα",
     "unlockAll": "Ξεκλείδωμα"
+  },
+  "said": {
+    "chooseFirst": "Επιλέξτε πρώτα ένα σχέδιο",
+    "hidden": "{count, plural, one {1 κρύφτηκε} other {{count} κρύφτηκαν}}",
+    "allShown": "Εμφανίζονται όλα"
   }
 }

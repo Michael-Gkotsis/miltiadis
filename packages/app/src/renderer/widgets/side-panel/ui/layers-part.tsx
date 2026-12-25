@@ -8,6 +8,7 @@ import {
   ImageryStrength,
   LAYER_SECTIONS,
   LayerSwitch,
+  useLayerCommands,
 } from '@/features/toggle-layers/index.ts';
 import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
@@ -46,6 +47,7 @@ export function LayersPart(props: LayersPartProps) {
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
+  useLayerCommands({ layers, system, hasImagery });
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
   useEffect(
     () => (map === null ? undefined : followStrengths(map, api.settings)),

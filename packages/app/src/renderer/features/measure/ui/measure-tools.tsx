@@ -23,6 +23,7 @@ import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { TypeDialog } from './type-dialog.tsx';
+import { useDrawingCommands } from './use-drawing-commands.ts';
 import { useInput } from './use-input.ts';
 import { useWording } from './use-wording.ts';
 import styles from './measure-tools.module.css';
@@ -52,6 +53,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
   );
   const words = useWording(settings);
   useInput(map, session);
+  useDrawingCommands(map, session);
   // A key is written out where it is used.
   const names: Readonly<Record<RailTool, string>> = {
     select: t('tools.select'),

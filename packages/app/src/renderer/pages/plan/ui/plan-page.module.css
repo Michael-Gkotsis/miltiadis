@@ -113,6 +113,14 @@
     bottom: var(--space-20);
   }
 
+  /* Only what stands in it takes the pointer; it comes over the cards beside it. */
+  .over {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+  }
+
   .notice {
     position: relative;
     display: flex;

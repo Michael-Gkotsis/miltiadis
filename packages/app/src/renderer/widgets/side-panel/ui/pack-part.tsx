@@ -10,6 +10,7 @@ import {
   type NewPackDeps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import styles from './side-panel.module.css';
@@ -53,6 +54,16 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
   useEffect(() => {
     if (isAtWork || isAddingOn) onWork();
   }, [isAtWork, isAddingOn, onWork]);
+  useCommands({
+    openPack() {
+      openPackOf(api, packs).show();
+      return undefined;
+    },
+    newPack() {
+      newPack.show();
+      return undefined;
+    },
+  });
   const [leaveNewPack] = useState(() => () => {
     // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
     if (newPack.store.getState().isOpen) newPack.hide();

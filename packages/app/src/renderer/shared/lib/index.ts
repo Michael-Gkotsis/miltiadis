@@ -11,12 +11,22 @@
 export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from './bearing.ts';
 export { gridPointOf, placeOf, type GridPlace } from './grid-place.ts';
 export { foldText } from '../../../common/text-fold.ts';
+export { textFit } from './text-fit.ts';
 export { formatCount, formatMeasure, isLong } from './format-number.ts';
 export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { denominatorOf } from './scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
+export {
+  offerCommands,
+  offeredCommands,
+  runCommand,
+  said,
+  say,
+  useCommands,
+  type Commands,
+} from './keys/commands.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {
   defaultKeyOf,

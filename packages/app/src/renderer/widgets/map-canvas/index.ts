@@ -9,6 +9,7 @@
  */
 export { MapCanvas } from './ui/map-canvas.tsx';
 export { MapControls } from './ui/map-controls.tsx';
+export { MapOverlays } from './ui/map-overlays.tsx';
 export type { MapPartProps } from './ui/part-props.ts';
 export { ScaleBar } from './ui/scale-bar.tsx';
 export { TerrainResults } from './ui/terrain-results.tsx';

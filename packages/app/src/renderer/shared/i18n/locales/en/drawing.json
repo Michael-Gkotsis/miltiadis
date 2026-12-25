@@ -218,5 +218,30 @@
     "seen": "Can be seen",
     "seenHelp": "From the place that “What can be seen” was asked for",
     "slopes": "The colours of the slopes are explained beside their switch, under Layers."
+  },
+  "said": {
+    "chooseFirst": "Choose a drawing first",
+    "finishFirst": "Finish the drawing first, or press Esc",
+    "locked": "Locked: unlock it first",
+    "nothing": "Nothing is drawn yet",
+    "chosen": "{count, plural, one {1 drawing chosen} other {{count} drawings chosen}}",
+    "copied": "{count, plural, one {1 drawing copied} other {{count} drawings copied}}",
+    "cut": "{count, plural, one {1 drawing cut} other {{count} drawings cut}}",
+    "nothingCopied": "Copy a drawing first",
+    "lookCopied": "Look copied",
+    "noLook": "Copy the look of a drawing first",
+    "isLocked": "{count, plural, one {Locked} other {{count} drawings locked}}",
+    "isUnlocked": "{count, plural, one {Unlocked} other {{count} drawings unlocked}}",
+    "twoLines": "Choose two lines without legs to join them",
+    "cannotBe": "This drawing cannot become that",
+    "splitAt": "Choose a point between the ends of a line to split it there",
+    "onlyLines": "Only a line without legs has a direction",
+    "notSimpler": "It has no points to spare",
+    "oneLine": "Choose one line without legs",
+    "one": "Choose one drawing",
+    "noRoads": "This pack has no roads to follow",
+    "noLeg": "Point at a line to add a point to it",
+    "toFront": "Brought to the front",
+    "toBack": "Sent to the back"
   }
 }
