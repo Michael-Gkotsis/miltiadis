@@ -21,6 +21,7 @@ Option (a). There is no new dependency, and every tool, layer and drawing stays 
 - **In the air:** a layer of our own draws a sight line with the depth of the ground. What a hill hides is drawn faint, not left out.
 - **The curve of the earth:** the ground in 3D has none, the calculation has. The line sags by the same amount, so the gap that is seen is the gap that was calculated.
 - **Raised heights:** 1, 2 or 3 times, for the eye only. The scale bar says so while it is not 1. No calculation reads it.
+- **Added heights** shape the ground too: the application makes those tiles from the archive and the terrain service's own heights, so the ground that is seen is the ground that is calculated with. Contours and hillshade stay those of the pack (ADR-0068).
 - **At every start the map is flat**, so that a machine that is slow in 3D is never stuck in it.
 
 ### Consequences
@@ -31,4 +32,4 @@ Option (a). There is no new dependency, and every tool, layer and drawing stays 
 - Textured models of buildings, as a drone survey can give, are not in this decision. They would need more than MapLibre's terrain, and are the owner's to decide.
 
 ### Confirmation
-The 3D journey, `air.test.ts` (seen part, meeting place, gap), `build-style.test.ts` (a flat map has no terrain source), `app.frame.pan-zoom` in `budgets.json`.
+The 3D journey, `air.test.ts` (seen part, meeting place, gap), `build-style.test.ts` (a flat map has no source of the ground), `ground-tiles.test.ts` and `show-heights.test.ts` (added heights), `app.frame.pan-zoom` in `budgets.json`.

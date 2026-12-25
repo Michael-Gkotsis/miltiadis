@@ -22,6 +22,7 @@ function drawnWith(ridge: number | null): Drawn {
         ...{ requiredMm: 25_000, firstBlockDistMm: block, marginMm: 0 },
       },
       blockedAt: null,
+      placeAt: () => null,
     },
     ...{ observer: null, held: null, lineLabel: '', viewLabel: '' },
     names: { a: 'A', b: 'B', observer: '' },

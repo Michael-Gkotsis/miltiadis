@@ -83,6 +83,13 @@ test(
     const raised = buildStyle(pack, { ...OPTIONS, relief: 2 });
     expect.soft(raised.terrain).toEqual({ source: 'terrain', exaggeration: 2 });
     expect.soft(raised.sources['terrain']).toEqual(raised.sources['elevation']);
+    // Added heights bring a source of their own; the hillshade keeps that of the pack.
+    const ground = { id: 'ground-1', tileUrl: 'ground://1/{z}/{x}/{y}', maxZoom: 17 };
+    const better = buildStyle(pack, { ...OPTIONS, relief: 1, ground });
+    expect.soft(better.terrain?.source).toBe('ground-1');
+    expect
+      .soft(better.sources['ground-1'])
+      .toMatchObject({ tiles: ['ground://1/{z}/{x}/{y}'], minzoom: 8, maxzoom: 17 });
     // What lies on the ground comes before all that stands on it, or every tile would be painted many times.
     const kinds = raised.layers.map(({ type }) => type === 'symbol' || type === 'circle');
     expect.soft(kinds.indexOf(true)).toBe(kinds.lastIndexOf(false) + 1);

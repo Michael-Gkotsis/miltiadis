@@ -179,7 +179,7 @@
     },
     {
       "id": "M16-X04",
-      "text": "No feature is drawn twice and no gap shows where two packs overlap or touch.",
+      "text": "No feature is drawn twice and no gap shows where two packs overlap or touch, flat and in 3D.",
       "passes": false,
       "evidence": []
     },

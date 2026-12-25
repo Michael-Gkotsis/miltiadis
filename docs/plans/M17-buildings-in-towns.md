@@ -15,6 +15,7 @@ Out of scope: trees (a canopy height layer exists in the format; its public sour
 - **What exists.** The format has a surface layer (steps of 0.25 m above the ground), and `TER-BLOCK-V1` lets it block a ray. Laser packs fill it today. This milestone fills it from building outlines; the kernels stay as they are.
 - **Cells.** A street is narrower than a 16 m cell, so outlines on such cells close whole streets. The measurement used 4 m cells. T01 finds the coarsest cell that still gives the result, with its cost in pack size, memory and time. How ground heights of 16 m and buildings of 4 m meet in one calculation is the main design question of T02.
 - **Heights of buildings**, in this order: the height the source gives; its number of floors; an estimate for the area. The manifest says how many buildings came from each.
+- **3D** (ADR-0073). Buildings stand on the ground as blocks of the height that the calculation uses, so a sight line is seen to pass over a roof or to end at a wall. An estimated height looks different from a known one; the mockup of T02 shows how.
 - **Certainty.** An estimated height makes the edge of what is seen uncertain. T02 proposes how the margin takes this in; it is a model assumption and needs the owner's yes.
 - **Both stand on the ground.** The observer and the target stand in streets and open places. A place inside an outline is said to be one.
 - **Owner's yes when built**: any change of the pack format or manifest, a new model assumption, a new data source with its licence, and mockups of what the cards say.
@@ -30,7 +31,7 @@ One branch `milestone/m17`, one pull request, then the owner's review.
 | T03 | Outlines to the surface layer in the pack builder, with known answers on the synthetic town | T02 |
 | T04 | `packs/make.sh` and "New pack from files" take building outlines with their heights; the description says where the heights came from | T03 |
 | T05 | Sight line, viewshed and profile on such a pack: buildings in the section, the margin, a place inside a building | T02, T03 |
-| T06 | The cards: what the pack knows of buildings, instead of the general warning | T05 |
+| T06 | Buildings as blocks in 3D, and the cards: what the pack knows of buildings, instead of the general warning | T05 |
 | T07 | The measurement of T01 again with the finished application; journeys, budgets, READMEs, demo script | T04, T06 |
 
 ## 13. Risks, open questions and fallbacks
@@ -47,7 +48,8 @@ One branch `milestone/m17`, one pull request, then the owner's review.
 3. The manifest and the cards say how many buildings have a height from the source, from floors and from an estimate.
 4. A viewshed in a town pack stays within its time and memory budget.
 5. In open country the results do not change by one byte.
-6. The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.
+6. In 3D a sight line that a building blocks ends at its block, and the height of the block is that of the calculation.
+7. The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.
 
 **Demo script** (`docs/demos/M17-demo.md`).
 
