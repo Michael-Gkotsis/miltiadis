@@ -29,6 +29,7 @@ import { createIpcExport, type FileExport } from './export.ts';
 import { createIpcLibrary, type Library } from './library.ts';
 import { createIpcNewPack, type NewPack } from './new-pack.ts';
 import { createIpcPacks, type Packs } from './packs.ts';
+import { createIpcPrint, type PagePrint } from './print.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
 
@@ -36,6 +37,7 @@ export type { LibraryRoot } from '../../../ipc-contract/library.ts';
 export type { Clipboard } from './clipboard.ts';
 export type { FileExport } from './export.ts';
 export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
+export type { PagePrint } from './print.ts';
 export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
 export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
@@ -63,6 +65,7 @@ export interface Api {
   readonly library: Library;
   readonly clipboard: Clipboard;
   readonly export: FileExport;
+  readonly print: PagePrint;
   readonly app: {
     readonly getBuildInfo: () => Promise<IpcReply<typeof getBuildInfo>>;
     /** Quits the application and starts it again. */
@@ -100,6 +103,7 @@ export function createApi(bridge: Bridge = window.bridge): Api {
     library: createIpcLibrary(bridge),
     clipboard: createIpcClipboard(bridge),
     export: createIpcExport(bridge),
+    print: createIpcPrint(bridge),
     app: {
       getBuildInfo: () => receive(getBuildInfo, () => bridge.app.getBuildInfo()),
       restart: () => receive(appRestart, () => bridge.app.restart()),

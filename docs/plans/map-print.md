@@ -39,7 +39,7 @@ The picture is drawn in one piece, with the canvas limit of MapLibre raised, bec
 ## 5. From the window to the PDF
 
 1. The map at a fixed size comes from the studio (T103), the shapes of drawings from its SVG writer (T104).
-2. The renderer composes each sheet as one SVG.
+2. The renderer composes each sheet as one SVG. It sets the look by SVG attributes: the content policy of the hidden window allows no `style`. Its map pictures are JPEG, which the PDF takes over unchanged.
 3. Main lays the sheets out in a hidden window and calls `printToPDF`, or the printer of the system (ADR-0083).
 4. Main shows the save dialog and writes the file. The renderer never sees a path.
 
@@ -47,7 +47,7 @@ SECURITY: titles and labels are the planner's or come from a project of another 
 
 ## 6. Tests
 
-Twelve and one journey, asked of the owner with those of the other parts of M2: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the handlers. One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file.
+At most twelve, and one journey: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the job from its first page to the file (three tests, `print.test.ts`). One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file.
 
 ## 7. Tasks
 
@@ -60,7 +60,7 @@ Twelve and one journey, asked of the owner with those of the other parts of M2: 
 | T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
 | T145 | The journey; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 
-**Open, for the owner:** pdf.js as a development dependency, to read scale, text and marking back from the finished PDF, as M6 planned it. The channels are approved by the card, up to five.
+The tests and the journey are allowed (owner's card, 25 December 2026, 13:12 UTC). **Open, for the owner:** pdf.js as a development dependency, to read scale, text and marking back from the finished PDF, as M6 planned it. The channels are approved by the card, up to five.
 
 ## 8. What M6 changes
 

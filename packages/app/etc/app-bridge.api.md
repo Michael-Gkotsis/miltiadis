@@ -43,3 +43,8 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.library.onChanged`: listen to `catalogue:changed`
 - `bridge.clipboard.writeText`: invoke `clipboard:writeText` with `{ text }`
 - `bridge.export.saveFile`: invoke `export:saveFile` with `{ kind, name, bytes }`
+- `bridge.print.begin`: invoke `print:begin` with `{ 0 }`
+- `bridge.print.page`: invoke `print:page` with `{ 0 }`
+- `bridge.print.savePdf`: invoke `print:savePdf` with `{ job, name }`
+- `bridge.print.send`: invoke `print:send` with `{ job }`
+- `bridge.print.cancel`: invoke `print:cancel` with `{ job }`
