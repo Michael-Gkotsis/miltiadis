@@ -718,8 +718,12 @@
         "M02-T38"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/domain/src/studio/timeline.ts`, integers only: frame count and times, the share of a step, what the steps of one thing say at a moment; `timeline.test.ts` (3 tests).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
     },
     {
       "id": "M02-T101",
@@ -728,8 +732,13 @@
         "M02-T100"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`renderer/shared/video/`: writers for WebM and MP4 and the encoder; `video-files.test.ts` reads both files back (2 tests).",
+        "Tried with the real encoders in Electron 45.8.2 on Linux, read by ffprobe: WebM and MP4 at 1920x1080 and 3840x2160 with 30 frames a second, WebM at 1440x1080 with 25, MP4 at 1080x1080 with 60: frame counts, lengths and color marks right, a test color back within 2 of 255. 121 full HD frames in 1.9 to 2.9 s, without drawing the map. Not tried yet: Windows (T108).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
     },
     {
       "id": "M02-T102",
@@ -738,8 +747,14 @@
         "M02-T101"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`export:video` and `main/export/video-file.ts`: written to `<name>.part`, renamed at the end, removed after a stop, an error or the end of the application; `video-file.test.ts` (2 tests) and good and wrong messages in `ipc-contract.test.ts`.",
+        "The save dialog has not been used by hand yet: no screen calls it before T106.",
+        "Owner's card, 25 Dec 2026, 12:43 UTC: \"Everything in M2\"; the card names the new channel.",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
     },
     {
       "id": "M02-T103",
