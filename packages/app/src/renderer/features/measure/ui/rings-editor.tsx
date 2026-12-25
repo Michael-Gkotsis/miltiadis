@@ -4,7 +4,7 @@ import { Button, Slider, TextField } from '@/shared/ui/index.ts';
 import { MAX_RINGS, RADIUS_STEPS_M, radiiOf, stepOf, turned } from '../lib/radii.ts';
 import { metresText, type Wording } from '../lib/readout.ts';
 import type { Ring } from '../model/measurement.ts';
-import { withRadii } from '../model/measure-session.ts';
+import { withRadii } from '../model/new-drawing.ts';
 import styles from './measure-editor.module.css';
 import { PaintChoice } from './paint-choice.tsx';
 

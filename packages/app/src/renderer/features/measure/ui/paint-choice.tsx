@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Popover, RadioGroup } from '@/shared/ui/index.ts';
-import { PAINT_COLORS } from '../lib/paints.ts';
+import { PALETTE } from '../lib/paints.ts';
 import { PAINTS, type Paint } from '../model/measurement.ts';
 import styles from './measure-editor.module.css';
+import { useLookNames } from './use-look-names.ts';
 
 const CHOICES = ['none', ...PAINTS] as const;
 
@@ -16,14 +17,7 @@ interface PaintChoiceProps {
 /** The colour of a drawing or of one ring, chosen from the few that read well on the map. */
 export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
   const { t } = useTranslation('measure');
-  const names: Readonly<Record<Paint | 'none', string>> = {
-    none: t('paint.none'),
-    blue: t('paint.blue'),
-    red: t('paint.red'),
-    green: t('paint.green'),
-    orange: t('paint.orange'),
-    violet: t('paint.violet'),
-  };
+  const { paints: names } = useLookNames();
   const text = t('paint.button', { name: names[value ?? 'none'] });
   return (
     <Popover
@@ -34,7 +28,7 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
           icon={
             <span
               className={styles['swatch']}
-              style={value === null ? {} : { background: PAINT_COLORS[value] }}
+              style={value === null ? {} : { background: PALETTE.paints[value] }}
               aria-hidden="true"
             />
           }
@@ -52,6 +46,16 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
         options={CHOICES.map((paint) => ({
           value: paint,
           label: names[paint],
+          ...(paint === 'none'
+            ? {}
+            : {
+                picture: (
+                  <span
+                    className={styles['swatch']}
+                    style={{ background: PALETTE.paints[paint] }}
+                  />
+                ),
+              }),
         }))}
       />
     </Popover>

@@ -1,6 +1,4 @@
 {
-  "label": "Map",
-  "keys": "Arrow keys pan the map. Plus and minus zoom. Shift with the left or right arrow rotates it; Shift with the up or down arrow tilts it.",
   "menu": {
     "label": "This place",
     "copy": "Copy MGRS",
@@ -19,6 +17,7 @@
   "controls": {
     "zoom": "Zoom",
     "view": "North and tilt",
+    "views": "Views",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "wholeMap": "Whole map",
@@ -56,6 +55,10 @@
     "zoom": "Zoom",
     "rotate": "Turn",
     "tiltMap": "Tilt",
+    "undo": "Undo the last change",
+    "redo": "Redo it",
+    "saveFile": "Save the project to a file",
+    "projects": "Projects",
     "help": "This list",
     "diagnostics": "About and diagnostics",
     "overlay": "Performance overlay",
@@ -69,14 +72,24 @@
     "roads": "Along roads, on and off",
     "bend": "Bend legs: pull one",
     "angles": "Keep to fixed angles, 15° apart",
-    "noJoin": "Do not join points"
+    "noJoin": "Do not join points",
+    "draw": "Drawing tools",
+    "freehand": "Freehand",
+    "marker": "Marker",
+    "duplicate": "Duplicate what is chosen",
+    "chooseSeveral": "Choose several drawings",
+    "moveWhole": "Move a chosen drawing by its line"
   },
   "press": {
     "enter": "Enter",
     "backspace": "Backspace",
     "escape": "Esc",
     "delete": "Delete",
-    "undo": "Ctrl + Z",
+    "ctrlZ": "Ctrl + Z",
+    "ctrlY": "Ctrl + Y",
+    "ctrlShiftZ": "Ctrl + Shift + Z",
+    "ctrlS": "Ctrl + S",
+    "ctrlO": "Ctrl + O",
     "click": "Click",
     "doubleClick": "Double click",
     "rightClick": "Right click",
@@ -111,7 +124,12 @@
     "ctrlHeld": "Hold Ctrl",
     "altHeld": "Hold Alt",
     "drag": "Drag it",
-    "wheelOver": "Wheel over it"
+    "wheelOver": "Wheel over it",
+    "letterX": "X",
+    "letterQ": "Q",
+    "letterM": "M",
+    "ctrlD": "Ctrl + D",
+    "ctrlClick": "Ctrl + click"
   },
   "scale": {
     "name": "Scale bar:",

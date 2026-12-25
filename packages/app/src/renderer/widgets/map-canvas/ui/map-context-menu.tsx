@@ -113,7 +113,7 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
       ? []
       : [
           ...looking.ofLine,
-          ...measuring,
+          ...measuring.ofDrawing,
           copyItem(place.at),
           {
             id: 'copy-degrees',
@@ -144,6 +144,7 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
               map.camera.flyTo(place.at);
             },
           },
+          ...measuring.ofMap,
         ];
 
   return (

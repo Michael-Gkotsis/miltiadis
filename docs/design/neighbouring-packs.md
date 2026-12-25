@@ -52,6 +52,31 @@ It answers the common case of (c): a place near a border.
 
 Heights, borders of water, main roads and town names from the same public sources as the packs, made by `packs/make.sh`. It is chosen like a pack and never used for a calculation. Without it, (a) shows outlines on a blank ground.
 
+## How a large area is split
+
+Asked for by the owner on 25 December 2026, after the choice below. 100 km stays the limit of one pack, because the terrain memory, the height grid and the accuracy of one zone are built and tested for it.
+
+1. **One pack when it fits.** An area with sides of up to 100 km is one pack in the zone of its centre, as today, even if it reaches over a zone border.
+2. **By zone first.** A larger area is cut along the borders of the UTM zones, with the exceptions of Norway and Svalbard. Each part is worked out in its own zone.
+3. **Then by the grid.** Within a zone the cuts run along whole multiples of 512 m of that zone's grid, in columns and rows of nearly equal size. The largest side is 99,840 m (195 times 512 m). Neighbours share an edge exactly and their cells lie on the same lines, so joining two of them later copies heights bit for bit when their cells are of one size.
+4. **Smaller where the data is finer.** The height grid holds 1 m cells in a pack of about 50 km and 2 m cells in one of 100 km. Where the files are finer than a pack of 100 km can hold, the packs are made smaller instead of averaging the heights, down to the size that keeps the file's own cells. The planner sees the number of packs and may choose fewer, coarser ones.
+5. **Empty parts are left out.** A part without heights is not built, and shows as blank before building.
+
+### Where the area crosses a zone border
+
+In Greece the border between zones 34 and 35 is the meridian of 24° east. A frame is a rectangle of its zone's grid, and the meridian runs at an angle to that grid, about 2° at this latitude. So the packs along the border reach over it by a few kilometres and overlap those of the other zone. Nothing is left blank, and the map draws the overlap once, by the rule of (a).
+
+- The map looks whole, and the coordinate under the pointer is given in its own zone.
+- The two sides have no common grid, so a calculation stops at the edge of the working pack.
+- To work across the border, join the packs around the place into one of up to 100 km. It gets the zone of its centre. Heights from the other zone are resampled once, and the stated error says so.
+- Areas across the meridian of 180° and beyond the ends of UTM (80° south, 84° north) are refused, as today.
+
+### Building
+
+The files are read once, then the packs are built one after another into a folder of their own, which the library shows. Each is a whole pack: it can be opened, copied or removed alone, and no field of the manifest says that it belongs to others. A build that is stopped keeps the finished packs and goes on later. Heights are taken from the files beyond the cut, and contours from a strip beyond it, so that both meet at the edge. The overview (d) is made from the same files.
+
+Work: 4 tasks, more than a small addition, because of stopping, going on and the screen.
+
 ## Proposal
 
 (a), (b) and (d) together, about 12 tasks, after M2 is approved and before M3 fixes that a scenario names one pack. (c) is not built. Order: (a), then (d), then (b); each is of use alone.

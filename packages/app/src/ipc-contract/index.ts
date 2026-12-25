@@ -14,6 +14,7 @@
 import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
+import { drawingsOpenFile } from './drawings.ts';
 import { exportSaveFile } from './export.ts';
 import {
   libraryAddRoot,
@@ -46,15 +47,38 @@ import {
 import { perfMark } from './perf.ts';
 import { printBegin, printCancel, printPage, printSavePdf, printSend } from './print.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
+import {
+  projectsAutosave,
+  projectsChangeVersion,
+  projectsCreate,
+  projectsGoBack,
+  projectsKeepVersion,
+  projectsList,
+  projectsOpen,
+  projectsOpenFile,
+  projectsOpenVersion,
+  projectsRemove,
+  projectsSaveFile,
+  projectsVersions,
+} from './projects.ts';
 import { settingsGet, settingsSet } from './settings.ts';
 
 export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
 export { defineChannel } from './define-channel.ts';
 export type { IpcError, IpcReply, PackErrorCode, ZipErrorCode } from './errors.ts';
 export { replySchema } from './errors.ts';
+export type { DrawingFileFault } from './drawings.ts';
 export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
+export type {
+  OpenedProject,
+  ProjectChange,
+  ProjectErrorCode,
+  ProjectFileFacts,
+  ProjectRow,
+  ProjectVersionRow,
+} from './projects.ts';
 export { catalogueChanged, packUnpacking } from './packs.ts';
 export { newPackProgress } from './new-pack.ts';
 export { diagnosticsFault, type FaultSource } from './diagnostics.ts';
@@ -65,6 +89,7 @@ export {
   clipboardWriteText,
   diagnosticsExport,
   diagnosticsLog,
+  drawingsOpenFile,
   exportSaveFile,
   getBuildInfo,
   libraryAddRoot,
@@ -100,6 +125,18 @@ export {
   probeSample,
   settingsGet,
   settingsSet,
+  projectsList,
+  projectsCreate,
+  projectsOpen,
+  projectsOpenFile,
+  projectsAutosave,
+  projectsSaveFile,
+  projectsRemove,
+  projectsVersions,
+  projectsKeepVersion,
+  projectsChangeVersion,
+  projectsGoBack,
+  projectsOpenVersion,
 };
 
 /** Every request channel, in the order of `CHANNEL_NAMES`. */
@@ -137,7 +174,20 @@ export const ALL_CHANNELS = [
   libraryRescan,
   libraryListProblems,
   clipboardWriteText,
+  drawingsOpenFile,
   exportSaveFile,
+  projectsList,
+  projectsCreate,
+  projectsOpen,
+  projectsOpenFile,
+  projectsAutosave,
+  projectsSaveFile,
+  projectsRemove,
+  projectsVersions,
+  projectsKeepVersion,
+  projectsChangeVersion,
+  projectsGoBack,
+  projectsOpenVersion,
   printBegin,
   printPage,
   printSavePdf,

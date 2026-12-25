@@ -1,8 +1,9 @@
 /**
- * The two value schemas that several file formats share: a SHA-256 digest and a wall-clock time.
+ * The value schemas that several file formats share: a digest, a time, a bounded whole number, text that a
+ * planner typed, and places on the globe.
  *
  * @remarks
- * Owns: `Sha256Hex` and `EpochMs` (M0 plan 3.1 to 3.5).
+ * Owns: `Sha256Hex` and `EpochMs` (M0 plan 3.1 to 3.5), and `whole`, `text` and `Places` of the project file.
  * Does not own: the formats that use them, or the hashing itself (`../hash/sha256.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
@@ -28,4 +29,30 @@ export const EpochMs = z
     z.int(),
     z.gte(0),
     z.describe('Wall-clock time in whole milliseconds since the Unix epoch.'),
+  );
+
+/** A whole number from `low` to `high`. */
+export const whole = (low: number, high: number): z.ZodMiniNumber =>
+  z.number().check(z.int(), z.gte(low), z.lte(high));
+
+/** Text that a planner typed. The limit is above that of every field in the interface. */
+export const text = (most: number): z.ZodMiniString =>
+  z.string().check(
+    z.maxLength(most),
+    z.refine((value) => value.isWellFormed()),
+  );
+
+/** The most places of one line of a project. */
+export const MAX_PLACES = 500_000;
+
+/** From `least` to `most` places in 10^-8 degree, as one list: latitude, longitude, latitude and so on. */
+export const Places = (least: number, most: number): z.ZodMiniArray<z.ZodMiniNumber> =>
+  z.array(whole(-18_000_000_000, 18_000_000_000)).check(
+    z.minLength(2 * least),
+    z.maxLength(2 * most),
+    z.refine(
+      (list) =>
+        list.length % 2 === 0 &&
+        list.every((e8, i) => i % 2 === 1 || (e8 >= -9_000_000_000 && e8 <= 9_000_000_000)),
+    ),
   );

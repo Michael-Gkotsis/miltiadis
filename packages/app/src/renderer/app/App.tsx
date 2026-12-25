@@ -1,5 +1,6 @@
 import type { i18n as I18n } from 'i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import type { WindowProject } from './project/start-project.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { OverlaySetting } from '@/shared/config/index.ts';
 import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
@@ -30,13 +31,14 @@ interface AppProps {
   readonly gpu: GpuCheck;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
+  readonly project: Promise<WindowProject>;
   readonly faults: BackgroundFaults;
   readonly onExportDiagnostics: () => void;
 }
 
 export function App(props: AppProps) {
   const { host, i18n, api, report, diagnostics, overlay, stats, kernels, gpu } = props;
-  const { packs, terrain, faults, onExportDiagnostics } = props;
+  const { packs, terrain, project, faults, onExportDiagnostics } = props;
   return (
     <LocaleProvider i18n={i18n}>
       {/* Its own boundary, so a failure of the dialog leaves the map; first, so it is seen. */}
@@ -78,7 +80,7 @@ export function App(props: AppProps) {
               onOpenDiagnostics={diagnostics.open}
             />
           }
-          workspace={(map) => workspaceSlots({ map, packs, terrain, api })}
+          workspace={(map) => workspaceSlots({ map, packs, terrain, api }, project)}
         />
       </ErrorBoundary>
     </LocaleProvider>
