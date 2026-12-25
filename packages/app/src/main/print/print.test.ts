@@ -128,7 +128,7 @@ test(
     expect(chooseTarget).toHaveBeenLastCalledWith('a b.pdf');
     expect(readFileSync(target, 'utf8')).toBe('%PDF');
     expect(readdirSync(folder), 'nothing is left beside it').toEqual(['map.pdf']);
-    const picture = get(shown[0]?.replace('pages.html', '1-1.jpg') ?? '');
+    const picture = get(shown[0]?.replace('pages.html', '1-1') ?? '');
     expect(new Uint8Array(await picture.arrayBuffer())).toEqual(JPEG);
 
     expect(await service.send(job)).toEqual({ ok: true, value: true });

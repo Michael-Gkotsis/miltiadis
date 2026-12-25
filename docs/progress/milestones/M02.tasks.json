@@ -796,6 +796,140 @@
       ]
     },
     {
+      "id": "M02-T100",
+      "title": "The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.11): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`packages/domain/src/studio/timeline.ts`, integers only: frame count and times, the share of a step, what the steps of one thing say at a moment; `timeline.test.ts` (3 tests).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T101",
+      "title": "A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors",
+      "needs": [
+        "M02-T100"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`renderer/shared/video/`: writers for WebM and MP4 and the encoder; `video-files.test.ts` reads both files back (2 tests).",
+        "Tried with the real encoders in Electron 45.8.2 on Linux, read by ffprobe: WebM and MP4 at 1920x1080 and 3840x2160 with 30 frames a second, WebM at 1440x1080 with 25, MP4 at 1080x1080 with 60: frame counts, lengths and color marks right, a test color back within 2 of 255. 121 full HD frames in 1.9 to 2.9 s, without drawing the map. Not tried yet: Windows (T108).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T102",
+      "title": "A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application",
+      "needs": [
+        "M02-T101"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`export:video` and `main/export/video-file.ts`: written to `<name>.part`, renamed at the end, removed after a stop, an error or the end of the application; `video-file.test.ts` (2 tests) and good and wrong messages in `ipc-contract.test.ts`.",
+        "The save dialog has not been used by hand yet: no screen calls it before T106.",
+        "Owner's card, 25 Dec 2026, 12:43 UTC: \"Everything in M2\"; the card names the new channel.",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T103",
+      "title": "The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it",
+      "needs": [
+        "M02-T102"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`shared/map-adapter/picture-map.ts` and `style/grown.ts`: the map at a size of its own; `picture-map.test.ts` (2 tests). Open: the 3D map in a picture, credits, and saving as PNG from the window, which wait for the parts before this one (`M2-branches.md`).",
+        "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143.",
+        "The credits, the scale and north stand on every picture; a picture of a view in 3D has the raised ground and its tilt (compared by eye with the window on one tilted view). `studio.journey.ts` counts the dots of a line in two saved pictures. Windows: T108.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T104",
+      "title": "SVG in 2D: drawings, labels and grid as shapes with their names, over the map as a picture. The printed map uses it",
+      "needs": [
+        "M02-T103"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`shared/map-adapter/shapes/` and `drawShapes` of a picture map: overlays as SVG nodes over the ground as a picture; `shape-nodes.test.ts` (2 tests). Saved from the window: `features/studio`, the entry `Map as a picture…` of the Export menu.",
+        "Compared by eye with the map on one 2D view of a real pack, Linux without a graphics card, 1600x1000: lines, dashes, ticks, fills, circles, grid, labels, texts along a line and round double edges look the same. Known difference: the paper behind a note is about 3 px narrower on each side. Not compared: range rings, kept sight lines, other programs that open SVG. `pnpm check` static group ok, unit group 375 passed.",
+        "Tried in the application on Linux without a graphics card with a real pack: PNG, clear PNG and SVG at 1920x1080 in 5, 2 and 9 s, PNG at 3840x2160 in 8 s (8.5 MB). Places, grid values, scale and north checked against PROJ on two views (`M2-accuracy.md`). The limit of `export:saveFile` is 64 MB instead of 16 MB for the 4K pictures. Open: the 3D map, Windows, SVG in other programs.",
+        "Measured again with `check_picture.py` after the grid was made from the view instead of the window: 14 points, 51 grid lines and 44 values on two views, none wrong (`M2-accuracy.md`). SVG is for a view from straight above. Windows and other programs that open SVG: T108.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T105",
+      "title": "The studio's entry in the project file: its schema, looks and views and how two of them blend, \"Make from all drawings\", steps whose thing is gone",
+      "needs": [
+        "M02-T104"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "`studio.json` is an entry of the project: its schema (`packages/domain/src/schemas/studio.ts`), its page in `docs/formats/project-v1.md`, and its part in the application, so undo, saving by itself and versions hold videos too. `entities/moment` says what a video shows at one moment, from the time alone; `features/studio/model/videos.ts` changes videos, brings what the entry would refuse to its limits, and makes a video from all drawings.",
+        "The drawings and range rings are painted at any moment (`features/measure/lib/at-moment.ts`): a line runs on, a shape or a ring grows, letters come one by one, and a look runs to another. Four tests: a video saved, read back and undone; a view that turns the shorter way and zooms about one place; a drawing whose steps are done is the same as without a video; and two changes together do not jump.",
+        "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106).",
+        "Steps whose thing is gone say so in the time line and stay. Still open: kept sight lines, profiles and views and the layers of the map at a moment (second pull request).",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T106",
+      "title": "The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, \"Take this view\", following a line, the save window; one journey by mouse and by touch that makes a short video",
+      "needs": [
+        "M02-T105"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "The studio as in the owner's pictures (`features/studio`, `pages/studio`): list, time line with bars that are dragged, step card, playing from any moment, taking a view, following a line, words, undo, and the save window for a video (WebM, MP4), a picture of the moment and one picture per step in a ZIP file. Its keys are those of `docs/design/keys.md`, listed on `F1`; `F5` opens it and goes back.",
+        "`studio.journey.ts`, one journey: draws a line, makes a video, counts the dots of the line in the pictures of two moments (half of it, all of it), takes a step back, saves a WebM file and goes back to the map. 25.3 s by mouse and 25.9 s by touch on Linux without a graphics card, limit 30 s.",
+        "Used by hand on Linux with a real pack: colour change, dragging, words, a drawing that is not in the video stays hidden, MP4 and WebM read back by ffprobe. Without a graphics card a frame of 1280x720 takes 0.4 to 1.5 s. Open for T108: Windows, the laptop, Greek texts.",
+        "Owner's card, 25 Dec 2026, 12:43 UTC: screens, journey and MP4 approved; keys by card, 14:20 UTC.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T107",
+      "title": "Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts",
+      "needs": [
+        "M02-T106"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "Pictures and videos of a view in 3D have raised ground, its tilt and grid lines (`picture-map.ts`): an MP4 of 16 frames of a tilted view, looked at. Open: the height of the centre frozen, 2D to 3D as a step, lines in the air, the time said before a long video.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T108",
+      "title": "The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists",
+      "needs": [
+        "M02-T107"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T80",
       "title": "The drawing standard (owner, 25 December 2026, 12:02 UTC, by card \"Build all of it\", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D",
       "needs": [
@@ -1105,8 +1239,16 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb3, 23650071, 1f54044d, 677cc3e7. `sheet-picture.test.ts`: every place of a sheet within 0.5 mm in all three systems.",
+        "Read from the finished PDF against PROJ, six sheets, 14 places each (`docs/progress/M2-accuracy.md`): at most 0.13 mm off; grid lines and scale bar 0.01 % short.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
+        "On 74d003d7, joined with the studio (fc4d432e), the side panel, the keys, and night and day (16365fa8): static ok, `pnpm check --group unit` 429 passed, `--group gates` ok (entry script 447,649 of 450,000 bytes); all 16 journeys by mouse passed on its end-to-end package, 0 findings in the network logs. A sheet of A4 saved in 5.5 to 6.9 s, as before the joins (5.7 s), and in the usual colours with the Night look on."
+      ],
+      "notes": [
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T142",
@@ -1115,8 +1257,17 @@
         "M02-T141"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb3, e9174542, 677cc3e7. `sheet-page.test.ts` (the marking on every sheet and the overview, whatever the language; no text becomes markup) and `lifted-pictures.test.ts`.",
+        "Looked at: A4 and A3, wide and tall, four joined sheets with their overview, with slopes and a viewshed.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
+        "On 74d003d7, joined with the studio (fc4d432e), the side panel, the keys, and night and day (16365fa8): static ok, `pnpm check --group unit` 429 passed, `--group gates` ok (entry script 447,649 of 450,000 bytes); all 16 journeys by mouse passed on its end-to-end package, 0 findings in the network logs. A sheet of A4 saved in 5.5 to 6.9 s, as before the joins (5.7 s), and in the usual colours with the Night look on."
+      ],
+      "notes": [
+        "The key to the colours of a calculation is an addition to the picture that the owner approved; it is shown to him with the pull request.",
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T143",
@@ -1131,7 +1282,7 @@
         "Three tests (`print.test.ts`) and the rows of `ipc-contract.test.ts`. On e35d1ed: checks as for T140; the ten journeys on the end-to-end package of e35d1ed, by mouse and by touch: 10 passed each, 13 network logs each, 0 findings."
       ],
       "notes": [
-        "Open: the print dialog on Windows, which the owner tries with the next test version. Nothing in the window calls the channels before T144."
+        "Open: the print dialog on Windows, which the owner tries with the next test version."
       ]
     },
     {
@@ -1143,8 +1294,18 @@
         "M02-T143"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb3 to eb3eccdb. The journey covers the window by mouse and by touch, the settings kept in the project and the PDF. `print-session.test.ts`: a job waits for the slopes of its ground; another project or pack ends the job and closes the window without a trace.",
+        "Tried by hand in the end-to-end package with scripts that are not kept, the screens looked at: arrow keys and dragging with four sheets; a pack dropped on the window while a job ran; cancelling a job; with the map in 3D the sheet is flat and the view comes back as it was.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
+        "Independent review (2026-12-25): merge after fixes, nothing wrong with scale, escaping, policy or channels; its findings are mended in eb3eccdb, but for the 16 million letters that a page may have, which very long tracks can still pass. A second review of the mended code found one more gap (better heights that arrive during a job), mended in ea41e657. The joins after that had no third review.",
+        "On 74d003d7, joined with the studio (fc4d432e), the side panel, the keys, and night and day (16365fa8): static ok, `pnpm check --group unit` 429 passed, `--group gates` ok (entry script 447,649 of 450,000 bytes); all 16 journeys by mouse passed on its end-to-end package, 0 findings in the network logs. A sheet of A4 saved in 5.5 to 6.9 s, as before the joins (5.7 s), and in the usual colours with the Night look on.",
+        "A page that is too large to print now says so (33d44dcc). `Ctrl`+`P` is an offer of the top bar (`useCommands`) and says when no pack is open (205dcf29)."
+      ],
+      "notes": [
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T145",
@@ -1153,8 +1314,16 @@
         "M02-T144"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Commit 958dfada: `print.journey.ts` by mouse and by touch, 26 s each. The overview and 25 sheets of A3: 286 s without a graphics card, at most 2.2 GB in all processes; before 677cc3e7 memory grew by about 60 MB a sheet.",
+        "Demo step 11 in `docs/demos/M2-demo.md`; how a PDF is checked: `packages/tools/src/accuracy/check_print.py`.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
+        "On 74d003d7, joined with the studio (fc4d432e), the side panel, the keys, and night and day (16365fa8): static ok, `pnpm check --group unit` 429 passed, `--group gates` ok (entry script 447,649 of 450,000 bytes); all 16 journeys by mouse passed on its end-to-end package, 0 findings in the network logs. A sheet of A4 saved in 5.5 to 6.9 s, as before the joins (5.7 s), and in the usual colours with the Night look on."
+      ],
+      "notes": [
+        "Open: a print of the owner checked with a ruler, and the part of the guide on printing (T162). claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T150",
@@ -1285,9 +1454,9 @@
       "id": "M02-T173",
       "title": "The keys of the studio, together with its screen",
       "needs": [
+        "M02-T106",
         "M02-T171"
       ],
-      "needsNote": "T106, T171",
       "kind": "task",
       "status": "todo",
       "evidence": []
@@ -1565,6 +1734,15 @@
         "M02-T44",
         "M02-T60",
         "M02-T61",
+        "M02-T100",
+        "M02-T101",
+        "M02-T102",
+        "M02-T103",
+        "M02-T104",
+        "M02-T105",
+        "M02-T106",
+        "M02-T107",
+        "M02-T108",
         "M02-T80",
         "M02-T81",
         "M02-T82",

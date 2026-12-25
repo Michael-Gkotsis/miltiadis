@@ -17,7 +17,7 @@ import { LocaleProvider } from './locale-provider.tsx';
 import type { BackgroundFaults } from './notices/background-faults.ts';
 import { MapNotices } from './notices/map-notices.tsx';
 import type { Report } from './report.ts';
-import { workspaceSlots } from './workspace-slots.tsx';
+import { Pages, workspaceSlots } from './workspace-slots.tsx';
 
 interface AppProps {
   readonly host: Host;
@@ -81,6 +81,11 @@ export function App(props: AppProps) {
             />
           }
           workspace={(map) => workspaceSlots({ map, packs, terrain, api }, project)}
+          pages={(map, plan) => (
+            <Pages map={map} settings={api.settings} project={project}>
+              {plan}
+            </Pages>
+          )}
         />
       </ErrorBoundary>
     </LocaleProvider>

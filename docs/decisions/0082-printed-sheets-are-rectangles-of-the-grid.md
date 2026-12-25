@@ -15,7 +15,7 @@ A printed map must be true to its scale, so that a ruler and a protractor work o
 - (c) Draw the map anew in the projection of the grid.
 
 ## Decision Outcome
-Option (b). The sheet, its grid and its drawings are placed by calculation in the grid. Only the picture under them is fitted, and what is left of its error is about 0.3 mm on an A3 at 1:50 000. At smaller scales it is fitted in strips.
+Option (b). The sheet, its grid and its drawings are placed by calculation in the grid. Only the picture under them is fitted, and what is left of its error is about 0.3 mm on an A3 at 1:50 000. At smaller scales it is fitted in pieces.
 
 ### Consequences
 - Good, because grid lines are straight, parallel to the edge and a whole number of millimetres apart, and sheets of one map join.

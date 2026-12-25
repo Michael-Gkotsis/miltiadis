@@ -5,7 +5,7 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Switch } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { SLOPE_CLASSES } from '../lib/looks.ts';
+import { slopeRowsOf } from '../model/analysis-words.ts';
 import { slopeLayerOf } from '../model/slope-layer.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { StrengthSlider } from './strength-slider.tsx';
@@ -48,12 +48,10 @@ export function SlopeSwitch({ map, terrain, api }: SlopeSwitchProps) {
       {isOn && isReady && <StrengthSlider settings={api.settings} of="slopes" />}
       {isOn && isReady && (
         <ul className={styles['slopes']} aria-label={t('slope.legend')}>
-          {SLOPE_CLASSES.map(({ id, fromDeg, toDeg, color }) => (
+          {slopeRowsOf(t).map(({ id, look, label }) => (
             <li key={id}>
-              <Swatch look={{ color, pattern: 'solid' }} />
-              {toDeg === null
-                ? t('slope.over', { from: fromDeg })
-                : t('slope.between', { from: fromDeg, to: toDeg })}
+              <Swatch look={look} />
+              {label}
             </li>
           ))}
         </ul>

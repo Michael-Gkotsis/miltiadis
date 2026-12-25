@@ -1,0 +1,39 @@
+@layer components {
+  /* The bar, the map between the list and the card, and the time line under all. */
+  .page {
+    display: grid;
+    grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Read, not seen; out of the grid's flow. */
+  .title {
+    position: absolute;
+    width: var(--size-border);
+    height: var(--size-border);
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .top,
+  .foot {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .list,
+  .stage,
+  .card {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* A third of the window, so that the map stays the largest part; its rows roll. */
+  .timeLine {
+    height: 32vh;
+  }
+}

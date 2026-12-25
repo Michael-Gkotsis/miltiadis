@@ -47,6 +47,7 @@ import { createInstanceWriter, type InstanceWriter } from './points/instance-buf
 import { createMercatorGrid, type GridRect } from './points/mercator-grid.ts';
 import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
+import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
@@ -59,15 +60,19 @@ import {
 } from './style/build-style.ts';
 import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
+import { forPaper } from './style/for-paper.ts';
 import { groupOf } from './style/group.ts';
+import { grown } from './style/grown.ts';
 import type { InColors, MapPalette } from './style/look.ts';
 import {
   createOverlays,
+  givePictures,
   isAsleep,
   isUpright,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPictures,
+  type StyleOverlay,
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
@@ -85,6 +90,8 @@ export type {
   RasterKind,
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
+export { GraphicsLimitError, ratioFor } from './picture-map.ts';
+export type { PictureMap, PictureOptions, PictureShapes, PictureSize } from './picture-map.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
 export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
@@ -105,6 +112,7 @@ export type {
   OverlayPicture,
   OverlayPictures,
 } from './style/overlay.ts';
+export { flatCamera } from './flat-camera.ts';
 export { metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
@@ -125,7 +133,7 @@ export interface BasemapTiles {
 /** What the application does with the map. */
 export interface MapAdapter {
   /** Moves the one canvas into `container`; never creates a second map. */
-  mount(container: HTMLElement): void;
+  mount(container: HTMLElement): () => void;
   /** Calls `listener` once, at the first complete frame, at once if it is past; returns the stop. */
   onFirstFrame(listener: () => void): () => void;
   /**
@@ -206,6 +214,11 @@ export interface MapAdapter {
     layers: InColors<readonly OverlayLayerSpec[]>,
     pictures?: OverlayPictures,
   ): GeoJsonOverlay;
+  /**
+   * Makes a second map, hidden and of a fixed size, with what is on this one now: the pack, the groups
+   * shown, the overlays with their data and the rasters. Destroy it as soon as the last picture is taken.
+   */
+  createPictureMap(options: PictureOptions): PictureMap;
   /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
   addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
   /** Writes ticks for a point path from places within `rect` of the grid of a pack's frame. */
@@ -237,13 +250,24 @@ export function mapWorkerUrl(): URL {
   return new URL(bundledWorkerUrl, location.href);
 }
 
+/** What a style is made for; left out, it is what the window shows. */
+interface StyleChoice {
+  readonly inLook?: MapLook;
+  /** How many times the ground is raised; null for flat. */
+  readonly times?: number | null;
+  readonly over?: ReadonlySet<StyleOverlay>;
+}
+
 /** Creates the map in an element of its own, which `mount` then places. */
 export function createMapAdapter({
   workerUrl,
   look: firstLook,
+  pictureLook = firstLook,
 }: {
   workerUrl: URL;
   look: MapLook;
+  /** Of prints and pictures, whatever the look of the window (ADR-0084); that of `look` when left out. */
+  pictureLook?: MapLook;
 }): MapAdapter {
   setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
@@ -262,11 +286,15 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = () =>
-    buildStyle(shown, {
-      ...{ look, hidden, imageryOpacity },
-      ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+  const style = (
+    pack = shown,
+    { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
+  ) =>
+    buildStyle(pack, {
+      ...{ look: inLook, hidden, imageryOpacity },
+      ...{ tileUrl: protocol.tileUrl, overlays: over },
       ...relief.style(),
+      relief: times,
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
@@ -325,8 +353,9 @@ export function createMapAdapter({
     (id) => map.getSource(id),
     palette,
     restyle,
-    ({ group, layers }) => {
-      for (const { id } of layers) if (map.getLayer(id) !== undefined) show(id, !hidden.has(group));
+    ({ group, layersIn }) => {
+      for (const { id } of layersIn(look.palette))
+        if (map.getLayer(id) !== undefined) show(id, !hidden.has(group));
     },
   );
   const host = document.createElement('div');
@@ -351,18 +380,14 @@ export function createMapAdapter({
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
-  const analysis = createAnalysisLayer(
-    map,
-    // Under the contours, roads and names, which stay readable.
-    () => {
-      const order = map.getLayersOrder();
-      // Over a photo as well, which has the buildings under it.
-      const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
-      return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {})));
-    },
-    () => isStyleLoaded,
-    palette,
-  );
+  // Under the contours, roads and names, which stay readable, and over a photo, which has the buildings
+  // under it.
+  const overAnalysis = (on: MapLibreMap) => (): string | undefined => {
+    const order = on.getLayersOrder();
+    const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
+    return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
+  };
+  const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded, palette);
 
   const air = createAirLayer(
     map,
@@ -391,7 +416,7 @@ export function createMapAdapter({
   /** Shows or hides a layer; one that sleeps on raised ground stays asleep. */
   const show = (id: string, visible: boolean): void => {
     const sleeps = [...overlays.all].some((overlay) =>
-      overlay.layers.some((layer) => layer.id === id && isAsleep(overlay, layer)),
+      overlay.layersIn(look.palette).some((layer) => layer.id === id && isAsleep(overlay, layer)),
     );
     const isShown = visible && !(sleeps && relief.get() !== null);
     map.setLayoutProperty(id, 'visibility', isShown ? 'visible' : 'none');
@@ -427,19 +452,7 @@ export function createMapAdapter({
     air.restore();
   });
   // A new style has none of the pictures of the one before, and asks again.
-  map.setMissingStyleImageResolver((id) => {
-    const picture = overlays.picture(id);
-    if (picture === null || map.hasImage(id)) return;
-    const { width, height, data, pixelRatio, stretch } = picture;
-    const stretched =
-      stretch === undefined
-        ? {}
-        : {
-            stretchX: [[...stretch.x]] as [number, number][],
-            stretchY: [[...stretch.y]] as [number, number][],
-          };
-    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
-  });
+  givePictures(map, overlays.picture);
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {
     isStyleLoaded = false;
@@ -475,9 +488,16 @@ export function createMapAdapter({
       map.getCanvas().focus({ preventScroll: true });
     },
     mount(container) {
-      if (host.parentElement === container) return;
-      container.append(host);
-      map.resize();
+      const before = host.parentElement;
+      const moveTo = (parent: HTMLElement): void => {
+        if (host.parentElement === parent) return;
+        parent.append(host);
+        map.resize();
+      };
+      moveTo(container);
+      return () => {
+        if (before !== null) moveTo(before);
+      };
     },
     onFirstFrame(listener) {
       if (hasLoaded) listener();
@@ -572,6 +592,44 @@ export function createMapAdapter({
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
+    createPictureMap(options) {
+      const { hasGround = true, isRaised, without = [], withoutGroups = [], grow = 1 } = options;
+      const { paper, data = {} } = options;
+      const now = relief.get();
+      const times = (isRaised ?? now !== null) ? (now ?? 1) : null;
+      // What is empty now may have something to draw at a later moment of a video.
+      const over = new Set([...overlays.all].map((overlay) => ({ ...overlay, isUsed: true })));
+      const { layers, ...rest } = style(hasGround ? shown : null, {
+        ...{ inLook: pictureLook, times, over },
+      });
+      const left = layers.filter(
+        (layer) =>
+          !without.includes(layer.id) &&
+          !withoutGroups.some((group) => group === groupOf(layer)) &&
+          (hasGround || layer.id !== 'background'),
+      );
+      const looked = paper === undefined ? left : forPaper(left, paper);
+      return createPictureMap(options, {
+        style: { ...rest, layers: grow === 1 ? looked : grown(looked, grow) },
+        maxPitch: rest.terrain === undefined ? FLAT_MAX_PITCH : RAISED_MAX_PITCH,
+        overlays: new Map([...overlays.all].map((own) => [own.id, data[own.id] ?? own.data])),
+        pictureOf(name) {
+          const picture = overlays.picture(name, pictureLook.palette);
+          return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
+        },
+        addRasters(on) {
+          const copy = createAnalysisLayer(
+            on,
+            overAnalysis(on),
+            () => true,
+            () => pictureLook.palette,
+            Infinity,
+          );
+          if (hasGround) analysis.copyTo(copy);
+          return () => copy.isSent();
+        },
+      });
+    },
     addPointPath: points.add,
     instanceWriter: (frame, rect) =>
       createInstanceWriter(createMercatorGrid(packFrameOf({ frame }), rect)),

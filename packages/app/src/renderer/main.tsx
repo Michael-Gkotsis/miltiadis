@@ -20,7 +20,6 @@ import { followLook } from './app/follow-look.ts';
 import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
-import { showHeights } from './app/map-host/show-heights.ts';
 import { showPack } from './app/map-host/show-pack.ts';
 import { loadProject } from './app/workspace-slots.tsx';
 import { openTerrain, terrainSettings } from './app/open-terrain.ts';
@@ -79,7 +78,10 @@ const host = createMapHost({
   loadMap: async () => {
     const map = await loadMap(api.perf, look, stats, gpu.ensureWhenIdle);
     showPack(map, packs, i18n, report);
-    showHeights(map, terrain);
+    // Its geodesy is not needed for the first frame.
+    void import('./app/map-host/show-heights.ts').then(({ showHeights }) => {
+      showHeights(map, terrain);
+    });
     return map;
   },
   reportFailure: (error) => {
@@ -87,7 +89,7 @@ const host = createMapHost({
   },
 });
 
-const project = loadProject({ api, packs, terrain, host });
+const project = loadProject({ api, packs, terrain, host, i18n });
 
 // A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
 const exportDiagnostics = (): void => {

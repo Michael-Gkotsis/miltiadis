@@ -43,6 +43,7 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 | 16 | Memory ledger and overlay rows for terrain | PERF-BLD-05; IMP-18 |
 | 17 | "New pack from files" with the GDAL that ships in the application; opening a zipped pack | Shared decisions 2.13, 2.14; ADR-0057; section 1.6 |
 | 18 | Neighbouring packs as one map: design and cost only, for the owner's decision | Shared decisions 2.14; section 1.6 |
+| 19 | The studio: videos and pictures of what is on the map | Owner, 25 December 2026; ADR-0080; section 1.11 |
 
 ### 1.3 Out of scope
 
@@ -168,6 +169,30 @@ The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the qu
 ### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
 
 By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
+
+### 1.11 The studio (added 25 December 2026; ADR-0080)
+
+The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by card to have all of it in M2 (12:43 UTC). The card also approved the screens, the channel `export:video`, one journey beyond the 40, and MP4 beside WebM.
+
+**What it does.** A video has steps on a time line. A step says of one thing that it appears, changes or leaves, when it starts and how long it takes. A thing is a drawing or a part of it (its line, a label, one ring), a kept sight line, profile or viewshed, a layer of the map, the view, or words that belong to the video alone.
+
+| Thing | Appears | Changes |
+|---|---|---|
+| Lines, routes, arrows, corridors | Filled along the direction, from any part to any part; faded in; at once | Color, width, line type, label |
+| Rings, circles, ellipses, sectors | Growing from the centre, ring by ring; a sector sweeps round | Radius, color, fill, labels |
+| Areas, rectangles, wide arrows | The edge, then the fill | Color, fill, edge, label |
+| Labels, texts, notes, markers | Faded in; when a line reaches them; letter by letter | Words, size, color, place |
+| Sight lines, viewsheds, profiles | From the eye to the target; spreading; drawn beside the map | Strength, target |
+| View and layers | Zoom, move, turn, tilt, 2D to 3D, along a line | Heights times 1 to 3; layers on and off |
+
+- A change belongs to the video. The drawing on the map stays as it was.
+- "Make from all drawings" gives a first version in one step; everything in it can then be changed.
+- It plays from any moment. What it plays is what is saved.
+- It is in the map part of the application and imports nothing tactical. Units and graphics join later by offering their features by id, as drawings do.
+
+**What it writes.** Videos of 1280 by 720 to 3840 by 2160, wide, 4:3 or square, as WebM or MP4; PNG, also of the drawings alone on a clear ground, and one for each step; SVG in 2D, with the drawings as shapes over the map as a picture. Pictures can be saved at any time, also outside the studio. Paper and PDF belong to the printed map, which uses T103 and T104.
+
+**How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest.
 
 ---
 
@@ -1420,6 +1445,15 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T44 | Proof of 3D: a journey by mouse and touch, frame times of the flat map unchanged, frame times and memory of 3D on the reference machine, a build for the owner to try | T40 to T43 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
+| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.11): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
+| T101 | A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors | T100 |
+| T102 | A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application | T101 |
+| T103 | The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it | T102 |
+| T104 | SVG in 2D: drawings, labels and grid as shapes with their names, over the map as a picture. The printed map uses it | T103 |
+| T105 | The studio's entry in the project file: its schema, looks and views and how two of them blend, "Make from all drawings", steps whose thing is gone | T104 |
+| T106 | The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, "Take this view", following a line, the save window; one journey by mouse and by touch that makes a short video | T105 |
+| T107 | Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts | T106 |
+| T108 | The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists | T107 |
 | T80 | The drawing standard (owner, 25 December 2026, 12:02 UTC, by card "Build all of it", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D | T38 |
 | T81 | The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn | T80 |
 | T82 | What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock | T81 |

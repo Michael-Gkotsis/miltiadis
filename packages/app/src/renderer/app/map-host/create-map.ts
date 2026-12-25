@@ -36,6 +36,7 @@ export function createMap({ store }: LookSetting): MapAdapter {
   const map = createMapAdapter({
     workerUrl: mapWorkerUrl(),
     look: mapLookOf(store.getState().look),
+    pictureLook: mapLookOf('dark'),
   });
   store.subscribe(({ look }, before) => {
     if (look !== before.look) map.setLook(mapLookOf(look));

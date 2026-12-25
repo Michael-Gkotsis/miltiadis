@@ -44,6 +44,7 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.clipboard.writeText`: invoke `clipboard:writeText` with `{ text }`
 - `bridge.drawings.openFile`: invoke `drawings:openFile` with `{}`
 - `bridge.export.saveFile`: invoke `export:saveFile` with `{ kind, name, bytes }`
+- `bridge.export.video`: invoke `export:video` with `{ step }`
 - `bridge.projects.list`: invoke `projects:list` with `{}`
 - `bridge.projects.create`: invoke `projects:create` with `{ head, entries }`
 - `bridge.projects.open`: invoke `projects:open` with `{ uid }`

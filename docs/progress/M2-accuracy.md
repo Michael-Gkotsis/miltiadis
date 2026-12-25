@@ -47,16 +47,44 @@ The same figures were then read off the screen for 25 places, 5 lines and 3 area
 
 Saving a project, opening it again, and sending drawings out and in keep what they hold: a place moves by less than 1 mm, a length by at most 1.5 mm, an area by at most a millimetre along its edge, and a file of another program loses nothing more (200 shapes, `exchange.test.ts` of the drawings). Heights are not saved to be shown: they are worked out again from the pack at that place, and kept heights above the ground are whole millimetres.
 
+A saved picture of the map was checked on 25 December 2026, and again after its grid no longer came from the window, with [`check_picture.py`](../../packages/tools/src/accuracy/check_picture.py): two views of the pack of hills at 1920 by 1080, one with north up and one turned by 33°, with PROJ and the places of the drawings from their GeoJSON file.
+
+| In a saved picture, 2D | Checked at | Worst |
+|---|---|---|
+| Points of drawings, SVG | 14 points | 0.001 of a CSS pixel |
+| Grid lines, SVG | 51 lines | 0.03 of a CSS pixel (3.2 m where a pixel is 122 m) |
+| Values at the grid lines | 44 values | none wrong |
+| Grid lines, PNG | 1,109 places | 1.1 dots; typical 0.4 |
+| Scale bar, across the middle | 2 views | 0.14 % |
+| North arrow | 2 views | under 0.01° |
+| Frames of a video against the picture of the same moment, 1280 by 720, MP4 and WebM | the last frame of each | not moved by a single dot; the colours differ by what the video format loses (35 dB) |
+
+A printed map was checked on 25 December 2026 with [`check_print.py`](../../packages/tools/src/accuracy/check_print.py): six wide sheets of A3 and A4, each with a line of 14 corners over the whole sheet, read from the finished PDF.
+
+| On paper | Scale | Typical | Worst |
+|---|---|---|---|
+| Places, WGS 84, middle of a zone | 1:25 000 | 0.02 mm (0.5 m) | 0.04 mm (1.0 m) |
+| Places, WGS 84, near the edge of a zone | 1:25 000 | 0.03 mm (0.8 m) | 0.07 mm (1.7 m) |
+| Places, Greek Grid | 1:25 000 | 0.02 mm (0.6 m) | 0.04 mm (1.0 m) |
+| Places, ED50 | 1:50 000 | 0.03 mm (1.7 m) | 0.07 mm (3.7 m) |
+| Places, WGS 84 and Greek Grid | 1:100 000 | 0.06 mm (6.3 m) | 0.13 mm (12.5 m) |
+| Scale bar, grid lines, line of 100 mm, length of the drawn line | all | 0.01 % short | 0.02 % |
+
+A sharp pencil line is 0.2 mm wide, so nothing of this can be seen or measured by hand. It is the line of the drawing against the grid of the sheet; the ground under it is a picture, fitted to within 0.3 mm. What a printer adds is its own: the line of 100 mm shows it.
+
+Open: pictures of the 3D map, which were only compared by eye with the map in the window, paper from a real printer, and other places on the earth.
+
 ## What was wrong, and is mended
 
 1. **Heights on the card of a sight line held the curve of the earth.** In the middle of the line they read too high: 0.4 m on a line of 5 km, 1.7 m on 10 km, 15 m on 30 km. The graph, its table, the saved file and the slope along the line had the same fault. Whether a place is seen was always right, and so was the elevation profile.
 2. **The angle from A to B left out that the earth is round.** It was 0.04° too high at 10 km and 0.12° at 30 km, which shows in the last digit from about 13 km on.
 3. **The length on the cards of sight line and profile was that of the map grid between the middles of two cells.** On these packs it was up to 0.04 % off (4 m on 10 km), up to 0.1 % near the edge of a zone, and could miss each end by most of a cell (11 m). Now it is the length on the ground between the two places, as the distance tool gives it.
 4. A viewshed with several places could fall back to coarser cells one step too early, at exactly 2,048 cells.
-5. The cards said "Error up to 2.4 m" of the height data. That figure is a typical error, not a limit; they now say so.
-6. Corridors and wide arrows were laid off with one rounded length of a degree, so they were up to 0.34 % too wide or too narrow. Found and mended before they came into M2.
-7. **The area of a corridor that bends sharply and is not much longer than wide was wrong without a word.** Of random ones about 1 in 35 was more than 0.5 % off, the worst 20 %; most were shorter than three widths, single ones up to 6. An earlier note called this "some per cent", which was too mild. Its edge is now held against the ground that the corridor covers. Where they differ, the readout says "No area: it bends too sharply for its width". About 1 in 240 is refused although its area would have been right.
-8. The edge of a wide arrow that starts its head in a bend left out a sliver behind the head, up to 1 % of its area. Mended.
+5. In a saved SVG picture some values stood at the wrong grid line. Found by eye on the first try-out and mended before anyone had it.
+6. The cards said "Error up to 2.4 m" of the height data. That figure is a typical error, not a limit; they now say so.
+7. Corridors and wide arrows were laid off with one rounded length of a degree, so they were up to 0.34 % too wide or too narrow. Found and mended before they came into M2.
+8. **The area of a corridor that bends sharply and is not much longer than wide was wrong without a word.** Of random ones about 1 in 35 was more than 0.5 % off, the worst 20 %; most were shorter than three widths, single ones up to 6. An earlier note called this "some per cent", which was too mild. Its edge is now held against the ground that the corridor covers. Where they differ, the readout says "No area: it bends too sharply for its width". About 1 in 240 is refused although its area would have been right.
+9. The edge of a wide arrow that starts its head in a bend left out a sliver behind the head, up to 1 % of its area. Mended.
 
 ## Where the figures are not exact, and why
 

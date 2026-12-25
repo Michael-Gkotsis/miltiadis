@@ -1,9 +1,8 @@
 import { useEffect, useRef, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure } from '@/shared/lib/index.ts';
+import { formatMeasure, scaleLengthOf } from '@/shared/lib/index.ts';
 import { VisuallyHidden } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
-import { scaleLengthOf } from '../lib/map-readings.ts';
 import type { MapPartProps } from './part-props.ts';
 import styles from './scale-bar.module.css';
 import { useRelief } from './use-relief.ts';

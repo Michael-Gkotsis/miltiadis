@@ -35,7 +35,7 @@ import {
   pixelOf,
   type LiveScene,
 } from '../lib/draw-live.ts';
-import { outlinesOf } from '../lib/features.ts';
+import { outlinesOf } from '../lib/outlines.ts';
 import { edgesOf, gripsOf } from '../lib/figures.ts';
 import { paletteOf } from '../lib/paints.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';

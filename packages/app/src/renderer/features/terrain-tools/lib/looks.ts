@@ -53,14 +53,23 @@ export const VIEW_SWATCHES = {
   unknown: { color: 'map-ink', pattern: 'solid' },
 } as const satisfies Readonly<Record<string, Swatch>>;
 
+/** How strongly the map draws each class, at the strength it was designed for; `several`: seen by some of several places. */
+export const ALPHAS = {
+  seen: 0.5,
+  marginal: 0.85,
+  hidden: 0.6,
+  unknown: 0.3,
+  several: 0.7,
+} as const;
+
 /** By class of a view: seen, marginal, hidden, unknown. */
 export const viewLooks =
   (hasDeadGround: boolean) =>
   (palette: MapPalette): readonly ClassLook[] => [
-    look(palette[VIEW_SWATCHES.seen.color], 0.5),
-    look(palette[VIEW_SWATCHES.marginal.color], 0.85, 'dots'),
-    hasDeadGround ? look(palette['map-dead-ground'], 0.6, 'stripes') : NOTHING,
-    look(palette[VIEW_SWATCHES.unknown.color], 0.3),
+    look(palette[VIEW_SWATCHES.seen.color], ALPHAS.seen),
+    look(palette[VIEW_SWATCHES.marginal.color], ALPHAS.marginal, 'dots'),
+    hasDeadGround ? look(palette['map-dead-ground'], ALPHAS.hidden, 'stripes') : NOTHING,
+    look(palette[VIEW_SWATCHES.unknown.color], ALPHAS.unknown),
   ];
 
 /** How much of several places sees a cell, from the fewest to the most. */
@@ -76,6 +85,6 @@ export type SeenShade = keyof typeof SEEN_SWATCHES;
 export const exposureLooks =
   (shades: readonly SeenShade[], hasDeadGround: boolean) =>
   (palette: MapPalette): readonly ClassLook[] => [
-    ...shades.map((shade) => look(palette[SEEN_SWATCHES[shade].color], 0.7)),
+    ...shades.map((shade) => look(palette[SEEN_SWATCHES[shade].color], ALPHAS.several)),
     ...viewLooks(hasDeadGround)(palette).slice(1),
   ];

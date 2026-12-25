@@ -11,10 +11,9 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, Switch } from '@/shared/ui/index.ts';
-import { SEEN_SWATCHES, VIEW_SWATCHES, type Swatch as Look } from '../lib/looks.ts';
 import { titleOf } from '../lib/names.ts';
-import type { SeenStep } from '../lib/seen-steps.ts';
 import { areasOf } from '../model/areas.ts';
+import { overviewRowsOf } from '../model/analysis-words.ts';
 import { isOffMap } from '../model/kept.ts';
 import type { Overview, OverviewState } from '../model/overview.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
@@ -29,63 +28,6 @@ import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import { useFold } from './use-fold.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
-
-interface Row {
-  readonly id: string;
-  readonly look: Look;
-  readonly label: string;
-  readonly count: number;
-}
-
-/** The classes of an answer, the most places first. */
-function useRows({ open, answer }: Pick<OverviewState, 'open' | 'answer'>): readonly Row[] {
-  const { t } = useTranslation('terrain-tools');
-  if (answer === null || open === null) return [];
-  // A key is written out where it is used.
-  const labels: Readonly<Record<SeenStep['id'], string>> = {
-    one: t('several.one'),
-    two: t('several.two'),
-    more: t('several.more'),
-    some: t('along.some'),
-    tenth: t('along.tenth'),
-    quarter: t('along.quarter'),
-    half: t('along.half'),
-  };
-  const rest =
-    open.kind === 'several'
-      ? { marginal: t('several.uncertain'), hidden: t('several.hidden') }
-      : { marginal: t('along.uncertain'), hidden: t('along.hidden') };
-  const { steps, counts } = answer;
-  const countAt = (index: number): number => counts[index] ?? 0;
-  const rows = [
-    ...steps
-      .map(({ id, shade }, i) => ({
-        id,
-        look: SEEN_SWATCHES[shade],
-        label: labels[id],
-        count: countAt(i),
-      }))
-      .reverse(),
-    ...(['marginal', 'hidden'] as const).map((id, i) => ({
-      id,
-      look: VIEW_SWATCHES[id],
-      label: rest[id],
-      count: countAt(steps.length + i),
-    })),
-  ];
-  const unknown = countAt(steps.length + 2);
-  return unknown === 0
-    ? rows
-    : [
-        ...rows,
-        {
-          id: 'unknown',
-          look: VIEW_SWATCHES.unknown,
-          label: open.kind === 'several' ? t('several.unknown') : t('along.unknown'),
-          count: unknown,
-        },
-      ];
-}
 
 type SeveralOpen = Extract<Overview, { readonly kind: 'several' }>;
 
@@ -173,7 +115,7 @@ function Card({
   const lineName = useLineName(terrain, line);
   const metres = useMetres();
   const fold = useFold(map, 'overview', true, open.kind);
-  const rows = useRows(state);
+  const rows = overviewRowsOf(t, state);
   const all = rows.reduce((sum, { count }) => sum + count, 0);
   const share = (count: number): string =>
     all === 0 ? '' : t('share', { percent: formatMeasure(i18n.language, (100 * count) / all, 1) });

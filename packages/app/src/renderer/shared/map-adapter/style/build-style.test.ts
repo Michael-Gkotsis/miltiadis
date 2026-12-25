@@ -182,7 +182,7 @@ test(
     expect.soft(style.sources['grid']).toEqual({ type: 'geojson', data });
 
     // Each style has the colours of its moment.
-    const colorNow = () => [...overlays.all][0]?.layers[0]?.paint;
+    const colorNow = () => [...overlays.all][0]?.layersIn(palette)[0]?.paint;
     expect.soft(colorNow()).toEqual({ 'line-color': '#aa0000' });
     palette = { 'map-drawing': '#0000aa' } as MapPalette;
     expect.soft(colorNow()).toEqual({ 'line-color': '#0000aa' });

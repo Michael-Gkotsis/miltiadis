@@ -136,13 +136,13 @@ const isIn = (hidden: ReadonlySet<LayerGroupId>) => (layer: LayerSpecification) 
 /** The empty ground with the overlays on it: what was measured is a place, with a pack or without. */
 function groundStyle(
   background: LayerSpecification,
-  { overlays = [], hidden }: StyleOptions,
+  { overlays = [], hidden, look }: StyleOptions,
 ): StyleSpecification {
   const over = [...overlays].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
   );
   const sources = over.map(({ id, data }) => [id, { type: 'geojson' as const, data }] as const);
-  const layers = over.flatMap((overlay) => overlay.layers);
+  const layers = over.flatMap((overlay) => overlay.layersIn(look.palette));
   return {
     version: 8,
     sources: Object.fromEntries(sources),
@@ -205,7 +205,9 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   ];
   // The groups of overlays lie over those of the pack.
   const layersOf = (of: readonly StyleOverlay[]) =>
-    of.flatMap((overlay) => hide(overlay.layers, (layer) => isRaised && isAsleep(overlay, layer)));
+    of.flatMap((overlay) =>
+      hide(overlay.layersIn(look.palette), (layer) => isRaised && isAsleep(overlay, layer)),
+    );
   const isGrid = ({ group }: StyleOverlay) => group === 'mgrs-grid';
   const grid = layersOf(overlays.filter(isGrid));
   const drawn = layersOf(overlays.filter((overlay) => !isGrid(overlay)));
