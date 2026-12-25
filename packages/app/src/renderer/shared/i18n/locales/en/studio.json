@@ -68,7 +68,9 @@
     "all": "Make from all drawings",
     "viewName": "View",
     "empty": "Nothing is drawn on the map yet. Go back to the map and draw something first.",
-    "wordsNew": "Words"
+    "wordsNew": "Words",
+    "layers": "Layers of the map",
+    "asOnMap": "as on the map"
   },
   "start": {
     "title": "Make a video of the map",
@@ -126,7 +128,12 @@
     "strengthHelp": "What you leave alone stays as it is on the map.",
     "again": "Change it again here",
     "wordsText": "Words",
-    "one": "{at} s, {what}"
+    "one": "{at} s, {what}",
+    "ground": "Ground",
+    "flat": "Flat, 2D",
+    "raised": "3D, heights ×{times}",
+    "tilt": "Tilt",
+    "degrees": "{value}°"
   },
   "change": {
     "paint": "Colour",

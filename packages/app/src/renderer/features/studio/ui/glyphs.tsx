@@ -32,6 +32,7 @@ const THINGS = {
   rings: glyph('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6'),
   place: glyph('M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z'),
   view: glyph('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4'),
+  layer: glyph('M12 4l9 5-9 5-9-5zM3 14l9 5 9-5'),
   words: glyph('M5 6V4h14v2M12 4v16M9 20h6'),
 } as const;
 

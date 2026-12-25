@@ -25,7 +25,8 @@ export function ThingMark({
 }) {
   const { thing } = row;
   const drawn = things.find((each) => keyOf(each) === rowKeyOf(thing));
-  const sort = thing.of === 'view' || thing.of === 'words' ? thing.of : (drawn?.sort ?? 'line');
+  const isOfVideo = thing.of === 'view' || thing.of === 'words' || thing.of === 'layer';
+  const sort = isOfVideo ? thing.of : (drawn?.sort ?? 'line');
   return (
     <span className={styles['mark']} style={{ color: drawn?.color ?? 'var(--muted)' }}>
       {thingGlyph(sort)}
@@ -38,11 +39,14 @@ export function ThingsList({ studio, video }: ThingsListProps) {
   const { t } = useTranslation('studio');
   const { step } = useVideo(studio);
   const things = useThings(studio);
-  const { thingName, stepWord } = useNames(things);
+  const { thingName, stepWord } = useNames(studio);
   const { videos } = studio;
   const rows = rowsOf(video.steps);
   const chosen = step === null ? null : rowKeyOf(step.thing);
   const missing = things.filter((thing) => rows.every(({ key }) => key !== keyOf(thing)));
+  const others = studio
+    .layers()
+    .filter(({ layer }) => rows.every(({ key }) => key !== rowKeyOf({ of: 'layer', layer })));
   const atMs = (): number => Math.round(studio.store.getState().atMs);
   return (
     <section className={styles['panel']} aria-label={t('list.label')}>
@@ -87,6 +91,31 @@ export function ThingsList({ studio, video }: ThingsListProps) {
             </ListRow>
           ))}
         </List>
+        {others.length > 0 && (
+          <>
+            <h3 className={styles['heading']}>{t('list.layers')}</h3>
+            <List label={t('list.layers')}>
+              {others.map(({ layer, name }) => (
+                <ListRow
+                  key={layer}
+                  label={name}
+                  detail={t('list.asOnMap')}
+                  mark={<ThingMark row={{ thing: { of: 'layer', layer } }} things={things} />}
+                  isFaded
+                >
+                  <IconButton
+                    label={t('list.add', { name })}
+                    words={t('list.add', { name: '' }).trim()}
+                    icon={ADD}
+                    onPress={() => {
+                      studio.pick(videos.addLayer(video.id, layer, atMs()));
+                    }}
+                  />
+                </ListRow>
+              ))}
+            </List>
+          </>
+        )}
       </div>
       <Button
         icon={ADD}

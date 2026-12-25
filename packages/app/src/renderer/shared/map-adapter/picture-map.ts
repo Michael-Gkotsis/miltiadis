@@ -21,13 +21,15 @@ import {
   type DataDrivenPropertyValueSpecification,
   type StyleSpecification,
 } from 'maplibre-gl';
-import type { CameraPose } from './camera.ts';
+import { holdHeight, type CameraPose } from './camera.ts';
 import type { SvgNode } from '../lib/index.ts';
 import type { ShareOf } from './analysis/analysis-raster.ts';
 import type { AirLine } from './relief/air-layer.ts';
 import { drawnShapes, numbered, withPictures } from './shapes/drawn-shapes.ts';
 import { shapeNodes } from './shapes/shape-nodes.ts';
 import type { PaperLook } from './style/for-paper.ts';
+import { createGroupShares, type GroupShares } from './style/group-shares.ts';
+import { groupOf } from './style/group.ts';
 import { CONTOUR_TILE_LAYERS } from './style/fragments/relief.ts';
 import {
   givePictures,
@@ -79,6 +81,8 @@ export interface PictureMap {
   setData(overlayId: string, data: OverlayData): void;
   /** How much of each analysis raster is there in this map alone, from the next drawing on. */
   setShares(shareOf: ShareOf): void;
+  /** How much of some layer groups is there in this map alone, from the next drawing on. */
+  setGroupShares(shares: GroupShares): void;
   /** The lines in the air of this map alone, from the next drawing on; they are drawn on raised ground. */
   setAir(lines: readonly AirLine[]): void;
   /**
@@ -120,6 +124,8 @@ export interface PictureParts {
   readonly style: StyleSpecification;
   /** UNITS: degrees from straight down. */
   readonly maxPitch: number;
+  /** How much of some groups the window shows now, until this map is told otherwise. */
+  readonly groupShares: GroupShares;
   /** Adds what the map draws by itself, once the style is loaded; `raisedBy` is null for flat ground. */
   readonly addOwn: (map: MapLibreMap, raisedBy: () => number | null) => OwnLayers;
   /** The overlays by their ids, which are those of their sources. */
@@ -238,7 +244,7 @@ function mapIn(host: HTMLElement, options: Omit<MapOptions, 'container'>): MapLi
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, maxPitch, overlays, pictureOf, addOwn }: PictureParts,
+  { style, maxPitch, groupShares, overlays, pictureOf, addOwn }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -261,9 +267,14 @@ export function createPictureMap(
   const shown = new Map(overlays);
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
+  /** The groups that the style leaves out, though a moment of a video may show them. */
+  const isInStyle = (group: LayerGroupId): boolean =>
+    style.layers.some((layer) => groupOf(layer) === group && layer.layout?.visibility !== 'none');
+  let shares = groupShares;
   let raisedBy = style.terrain?.exaggeration ?? null;
   /** Null until they are on the map. */
   let own: OwnLayers | null = null;
+  let isStyleThere = false;
   /** What was set before they are; undefined for what the window has. */
   const wanted: { shareOf?: ShareOf; air?: readonly AirLine[] } = {};
   let wake: (() => void) | null = null;
@@ -301,7 +312,14 @@ export function createPictureMap(
       resolve();
     });
   });
+  const fading = createGroupShares(
+    map,
+    (id, isVisible) => map.setLayoutProperty(id, 'visibility', isVisible ? 'visible' : 'none'),
+    isInStyle,
+  );
   map.on('style.load', () => {
+    isStyleThere = true;
+    fading.set(shares);
     // Until now there was no source to take what was set since the map was made.
     for (const [id, data] of shown) {
       if (data !== overlays.get(id)) setOverlayData(map.getSource(id), numbered(data));
@@ -347,10 +365,11 @@ export function createPictureMap(
    * seconds, and tiles and names need several. So `rough` draws few dots and no rasters until the rest is there.
    */
   const settle = async (
-    { center, zoom, bearingDeg, pitchDeg, relief }: CameraPose,
+    pose: CameraPose,
     detail: 'rough' | 'whole',
     signal?: AbortSignal,
   ): Promise<void> => {
+    const { center, zoom, bearingDeg, pitchDeg, relief } = pose;
     if (style.terrain !== undefined) await isStyleReady;
     signal?.throwIfAborted();
     raise(relief);
@@ -363,6 +382,7 @@ export function createPictureMap(
       zoom,
       bearing: bearingDeg,
       pitch: pitchDeg,
+      ...holdHeight(map, pose),
     });
     for (;;) {
       signal?.throwIfAborted();
@@ -415,6 +435,10 @@ export function createPictureMap(
       wanted.shareOf = shareOf;
       own?.setShares(shareOf);
     },
+    setGroupShares(next) {
+      shares = next;
+      if (isStyleThere) fading.set(shares);
+    },
     setAir(lines) {
       wanted.air = lines;
       own?.setAir(lines);
@@ -442,6 +466,7 @@ export function createPictureMap(
         return { ground, nodes, width: widthPx / pixelRatio, height: heightPx / pixelRatio };
       } finally {
         for (const [id, property, before] of seeThrough) map.setPaintProperty(id, property, before);
+        fading.again();
       }
     },
     contourStepM() {

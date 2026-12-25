@@ -81,16 +81,30 @@ test(
   },
 );
 
-test('a view turns the shorter way and zooms about one place', { tags: ['format'] }, () => {
-  const to = { ...VIEW, lonE8: 2_100_000_000, zoomMilli: 12_000, bearingMilliDeg: 20_000 };
-  expect(viewBetween(VIEW, to, 0)).toBe(VIEW);
-  expect(viewBetween(VIEW, to, 1)).toBe(to);
-  const half = viewBetween(VIEW, to, 0.5);
-  expect(half).toMatchObject({ zoomMilli: 11_000, bearingMilliDeg: 5000 });
-  // The place that both views have at the same spot of the screen keeps to it: x = c + d / 2^zoom.
-  const spot = (view: SavedMapView, place: number): number =>
-    (place - view.lonE8) * 2 ** (view.zoomMilli / 1000);
-  const fixed = (to.lonE8 * 4 - VIEW.lonE8) / 3;
-  expect(spot(half, fixed) / spot(VIEW, fixed)).toBeCloseTo(1, 6);
-  expect(spot(to, fixed) / spot(VIEW, fixed)).toBeCloseTo(1, 6);
-});
+test(
+  'a view turns the shorter way, zooms about one place and raises the ground evenly',
+  { tags: ['format'] },
+  () => {
+    const to = { ...VIEW, lonE8: 2_100_000_000, zoomMilli: 12_000, bearingMilliDeg: 20_000 };
+    expect(viewBetween(VIEW, to, 0)).toBe(VIEW);
+    expect(viewBetween(VIEW, to, 1)).toBe(to);
+    const half = viewBetween(VIEW, to, 0.5);
+    expect(half).toMatchObject({ zoomMilli: 11_000, bearingMilliDeg: 5000 });
+    // The place that both views have at the same spot of the screen keeps to it: x = c + d / 2^zoom.
+    const spot = (view: SavedMapView, place: number): number =>
+      (place - view.lonE8) * 2 ** (view.zoomMilli / 1000);
+    const fixed = (to.lonE8 * 4 - VIEW.lonE8) / 3;
+    expect(spot(half, fixed) / spot(VIEW, fixed)).toBeCloseTo(1, 6);
+    expect(spot(to, fixed) / spot(VIEW, fixed)).toBeCloseTo(1, 6);
+
+    // Flat ground rises out of nothing; between two raised views the middle keeps to a straight line.
+    const raised = { ...VIEW, is3d: true, heightScaleMilli: 2000, centreHeightMm: 100 };
+    const rising = viewBetween(VIEW, raised, 0.25);
+    expect(rising).toMatchObject({ is3d: true, heightScaleMilli: 500, centreHeightMm: null });
+    expect(viewBetween(raised, VIEW, 0.75)).toMatchObject({ is3d: true, heightScaleMilli: 500 });
+    const higher = { ...raised, heightScaleMilli: 3000, centreHeightMm: 300 };
+    expect(viewBetween(raised, higher, 0.5)).toMatchObject({
+      ...{ heightScaleMilli: 2500, centreHeightMm: 200 },
+    });
+  },
+);

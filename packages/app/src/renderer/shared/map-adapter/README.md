@@ -114,6 +114,11 @@ by id, and `grow` makes lines and letters larger for a view closer than its scal
 shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture, which also empties the canvas that `draw` gave. A
 size above what the graphics card draws is refused before anything is made.
 
+For a video, `setData`, `setShares` (analysis rasters), `setGroupShares` (layer groups, `style/group-shares.ts`)
+and `setAir` (lines in the air) say what this map alone shows from the next `draw` on. A pose with
+`isHeightHeld` keeps the middle of the view at `centerHeightM`, so that a flight over hills does not go up and
+down with them.
+
 `drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all
 overlays as SVG nodes over it (`shapes/`). It asks MapLibre what it drew and with which values, so the
 shapes look as on the map, and a label that gave way is left out there too. Only for a view from straight above. A label

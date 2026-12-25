@@ -9,7 +9,7 @@
  */
 import type { SavedMapView, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { poseOf } from '@/entities/map-project/index.ts';
+import { heldPoseOf } from '@/entities/map-project/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { writableFormats, type VideoFormat } from '@/shared/video/index.ts';
@@ -86,7 +86,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       heightPx: size.heightPx,
       marks: { ...marksOf(video), words: wordsAt(video, moment) },
     };
-    const seen = { pose: poseOf(moment.view), size: STAGE[video.shape] };
+    const seen = { pose: heldPoseOf(moment.view), size: STAGE[video.shape] };
     const bytes = await takePicture(map, scene.gridFor, wish, signal, seen);
     signal.throwIfAborted();
     const reply = await saves.saveFile(file === 'svg' ? 'svg' : 'png', name, bytes);

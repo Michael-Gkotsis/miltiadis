@@ -12,7 +12,7 @@
  * says, so a slow computer takes longer and gives the same video.
  */
 import { WHOLE_SHARE, type SavedVideo } from '@miltiadis/domain';
-import { poseOf } from '@/entities/map-project/index.ts';
+import { heldPoseOf, poseOf } from '@/entities/map-project/index.ts';
 import {
   isSameOnMap,
   lettersOf,
@@ -24,6 +24,7 @@ import {
 import {
   metresPerPixelAt,
   type AirLine,
+  type GroupShares,
   type MapAdapter,
   type OverlayData,
   type ShareOf,
@@ -37,10 +38,11 @@ import type { OverlaysFor, PictureWish } from './take-picture.ts';
 export interface Scene {
   /** The overlays of what is drawn, by their ids, as they are at a moment and a scale. */
   readonly overlaysAt: (moment: Moment, metresPerPx: number) => ReadonlyMap<string, OverlayData>;
-  /** What stands in the air over raised ground, and how much of each analysis raster is there. */
-  readonly rastersAt: (moment: Moment) => {
+  /** The rest: the lines in the air over raised ground, and how much of each analysis raster and layer is there. */
+  readonly restAt: (moment: Moment) => {
     readonly air: readonly AirLine[];
     readonly shareOf: ShareOf;
+    readonly groups: GroupShares;
   };
   /** Resolves once what the video shows is worked out. */
   readonly settled: () => Promise<void>;
@@ -125,10 +127,11 @@ export function createFrames(
       const isSameView = JSON.stringify(before?.view) === JSON.stringify(moment.view);
       const isSame = before !== null && isSameOnMap(before, moment);
       if (isSame && isSameView) return canvas;
-      const pose = poseOf(moment.view);
+      const pose = heldPoseOf(moment.view);
       const isScaled = before?.view.zoomMilli !== moment.view.zoomMilli || !isSameView;
       if (!isSame || before?.view.is3d !== moment.view.is3d) {
-        const { air, shareOf } = scene.rastersAt(moment);
+        const { air, shareOf, groups } = scene.restAt(moment);
+        picture.setGroupShares(groups);
         picture.setShares(shareOf);
         picture.setAir(air);
       }

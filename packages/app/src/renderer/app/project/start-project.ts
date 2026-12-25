@@ -69,6 +69,12 @@ import {
   type TerrainTools,
 } from '@/features/terrain-tools/index.ts';
 import {
+  followLayersOfVideo,
+  layersAt,
+  textsOf,
+  VIDEO_LAYERS,
+} from '@/features/toggle-layers/index.ts';
+import {
   createIpcDrawings,
   createIpcPrint,
   createIpcProjects,
@@ -172,6 +178,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
     followTools(map, terrain, api.settings, i18n);
+    followLayersOfVideo(map);
     const { packChanged } = keepPresentView(
       map,
       project,
@@ -258,10 +265,12 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
           ? []
           : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d).overlays),
       ]),
-    rastersAt: (moment) =>
-      tools === null
+    restAt: (moment) => ({
+      groups: layersAt(moment),
+      ...(tools === null
         ? { air: [], shareOf: () => 1 }
-        : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d),
+        : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d)),
+    }),
     settled: async () => {
       await tools?.settled();
     },
@@ -273,6 +282,18 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     mapNow,
     scene,
     things,
+    layers: () => {
+      const texts = textsOf(
+        i18n.getFixedT(null, 'toggle-layers'),
+        mapSettings.store.getState().system,
+      );
+      const hasPhoto = packs.store
+        .getState()
+        .pack?.manifest.layers.some(({ key }) => key === 'imagery');
+      return VIDEO_LAYERS.filter((layer) => layer !== 'imagery' || hasPhoto === true).map(
+        (layer) => ({ layer, name: texts[layer].label }),
+      );
+    },
     paints: FILES.paints,
     marksOf: marksOfVideos(project.document, i18n, creditsNow),
   });
