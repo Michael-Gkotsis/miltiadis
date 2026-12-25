@@ -91,6 +91,7 @@ async function drawAll(
   for (const [i, { view, widthPx, heightPx }] of pictures.entries()) {
     const map = source.map.createPictureMap({
       ...{ widthPx, heightPx, pixelRatio, grow, data },
+      isRaised: false,
       withoutGroups: settings.drawings ? NEVER : [...NEVER, ...DRAWN],
       paper: { hasLighterHills: settings.lighterHills },
     });

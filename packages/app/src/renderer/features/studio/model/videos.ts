@@ -2,10 +2,9 @@
  * The videos of the open project: making, changing and removing them and their steps.
  *
  * @remarks
- * Owns: `createVideos`, the one way to change them; the numbers it gives out; and the first version that
- * "Make from all drawings" gives.
- * Does not own: how they are saved (`studio-part.ts`), what a moment shows (`entities/moment`) or undo (the
- * document of the project).
+ * Owns: `createVideos`, the one way to change them, and the numbers it gives out.
+ * Does not own: the first steps of a thing (`../lib/new-steps.ts`), how they are saved (`studio-part.ts`),
+ * what a moment shows (`entities/moment`) or undo (the document of the project).
  * Runs in: Electron renderer, without the DOM.
  */
 import {
@@ -18,20 +17,19 @@ import {
   type SavedVideo,
 } from '@miltiadis/domain';
 import type { ProjectDocument } from '@/entities/map-project/index.ts';
+import { withFollowers } from '../lib/followers.ts';
+import {
+  endOf,
+  STEP,
+  stepsOf,
+  stepsOfAll,
+  type NewStep,
+  type SceneThing,
+} from '../lib/new-steps.ts';
+import { canChange } from '../lib/step-choices.ts';
 import { STUDIO_PART } from './studio-part.ts';
 
-/** Something on the map that a video can show, as the tool that drew it describes it. */
-export interface SceneThing {
-  readonly of: 'drawing' | 'kept';
-  readonly id: number;
-  /** `line` is drawn along, `area` has its edge drawn before its fill, `rings` grow, `place` fades in. */
-  readonly sort: 'line' | 'area' | 'rings' | 'place';
-  /** Of range rings, how many there are. */
-  readonly rings: number;
-}
-
 type NewVideo = Pick<SavedVideo, 'name' | 'view'>;
-type NewStep = Omit<SavedStep, 'id'>;
 
 export interface Videos {
   /** Adds an empty video and gives its id; `null` where the project holds as many as it can. */
@@ -47,6 +45,20 @@ export interface Videos {
   readonly remove: (id: number) => void;
   /** Adds a step at the end of the list and gives its id; a video grows with a step that ends after it. */
   readonly addStep: (id: number, step: NewStep) => number;
+  /** Adds the steps in which `thing` appears, from `atMs` on, and gives the id of the first. */
+  readonly addThing: (id: number, thing: SceneThing, atMs: number) => number;
+  /**
+   * Changes several steps, their order or which there are, as one step of the undo. A drag that starts from
+   * the steps at its press gives those as `from`.
+   */
+  readonly editSteps: (
+    id: number,
+    recipe: (steps: readonly SavedStep[]) => readonly SavedStep[],
+    gesture?: string,
+    from?: readonly SavedStep[],
+  ) => void;
+  /** Adds words of the video's own, which fade in at `atMs`; gives the id of that step. */
+  readonly addWords: (id: number, text: string, atMs: number) => number;
   readonly changeStep: (
     id: number,
     stepId: number,
@@ -57,77 +69,6 @@ export interface Videos {
 }
 
 const EMPTY_MS = 10_000;
-/** What is seen before the first thing appears, and after the last one has. */
-const PAUSE_MS = 500;
-const END_MS = 2000;
-const LINE_MS = 3000;
-const SHORT_MS = 500;
-const RING_MS = 800;
-
-const STEP: Omit<NewStep, 'thing' | 'startMs'> = {
-  kind: 'appears',
-  lengthMs: SHORT_MS,
-  pace: 'eased',
-  way: 'fade',
-  fromShare: 0,
-  toShare: WHOLE_SHARE,
-  isBackwards: false,
-  hasRest: false,
-  hasLength: false,
-  change: null,
-  view: null,
-  follows: null,
-};
-
-/** The steps in which one thing appears, from `startMs` on. */
-function stepsOf({ of, id, sort, rings }: SceneThing, startMs: number): readonly NewStep[] {
-  if (of === 'kept') {
-    const isAlong = sort === 'line';
-    return [
-      {
-        ...STEP,
-        thing: { of, id },
-        startMs,
-        way: isAlong ? 'along' : 'fade',
-        lengthMs: isAlong ? LINE_MS : SHORT_MS,
-      },
-    ];
-  }
-  const part = (name: 'all' | 'line' | 'fill' | 'label'): NewStep['thing'] => ({
-    of,
-    id,
-    part: name,
-    ring: null,
-  });
-  const along = { way: 'along', lengthMs: LINE_MS } as const;
-  switch (sort) {
-    case 'place':
-      return [{ ...STEP, thing: part('all'), startMs }];
-    case 'line':
-      return [
-        { ...STEP, ...along, thing: part('line'), startMs },
-        { ...STEP, thing: part('label'), startMs: startMs + LINE_MS },
-      ];
-    case 'area':
-      return [
-        { ...STEP, ...along, thing: part('line'), startMs },
-        { ...STEP, thing: part('fill'), startMs: startMs + LINE_MS },
-        { ...STEP, thing: part('label'), startMs: startMs + LINE_MS },
-      ];
-    case 'rings':
-      return Array.from({ length: rings }, (_, ring) => ({
-        ...STEP,
-        thing: { of, id, part: 'ring', ring },
-        way: 'grow',
-        lengthMs: RING_MS,
-        startMs: startMs + ring * RING_MS,
-      }));
-  }
-}
-
-const endOf = ({ startMs, lengthMs }: Pick<SavedStep, 'startMs' | 'lengthMs'>): number =>
-  startMs + lengthMs;
-
 /** The most that the entry takes. */
 const MOST_VIDEOS = 1000;
 const MOST_STEPS = 10_000;
@@ -156,12 +97,16 @@ function heldStep(step: SavedStep): SavedStep {
   };
 }
 
+/** A thing that cannot change has no step that says so: the entry would refuse it. */
+const isKnown = (step: SavedStep): boolean =>
+  step.kind !== 'changes' || step.thing.of === 'view' || canChange(step);
+
 /**
  * `video` as the entry takes it, long enough for its steps. An entry that could not be read again would hold
  * up saving the whole project, so nothing gets into the document but through here.
  */
 function held(video: SavedVideo): SavedVideo {
-  const steps = video.steps.slice(0, MOST_STEPS).map(heldStep);
+  const steps = video.steps.filter(isKnown).slice(0, MOST_STEPS).map(heldStep);
   const longest = steps.reduce((most, step) => Math.max(most, endOf(step)), 1);
   return {
     ...video,
@@ -224,13 +169,8 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
   return {
     add: (video) => put(video, EMPTY_MS, []),
     makeFrom(video, things) {
-      let at = PAUSE_MS;
-      const steps = things.flatMap((thing) => {
-        const made = stepsOf(thing, at);
-        at = Math.max(at, ...made.map(endOf));
-        return made;
-      });
-      return put(video, Math.min(at + END_MS, VIDEO_MAX_MS), steps);
+      const { steps, lengthMs } = stepsOfAll(things);
+      return put(video, Math.min(lengthMs, VIDEO_MAX_MS), steps);
     },
     change(id, change, gesture) {
       changeOne(id, (video) => held({ ...video, ...change }), gesture);
@@ -253,13 +193,56 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
       }));
       return stepId;
     },
+    addThing(id, thing, atMs) {
+      const firstId = document.get(STUDIO_PART).lastId + 1;
+      const steps = stepsOf(thing, atMs).map((step, i) => ({ ...step, id: firstId + i }));
+      document.change(STUDIO_PART, ({ videos }) => ({
+        lastId: firstId + steps.length - 1,
+        videos: videos.map((video) =>
+          video.id === id ? held({ ...video, steps: [...video.steps, ...steps] }) : video,
+        ),
+      }));
+      return firstId;
+    },
+    addWords(id, text, atMs) {
+      const wordsId = document.get(STUDIO_PART).lastId + 1;
+      const stepId = wordsId + 1;
+      const words = { id: wordsId, text, xMilli: 500, yMilli: 850, sizeMilli: 45 };
+      const step = { ...STEP, id: stepId, thing: { of: 'words' as const, id: wordsId } };
+      document.change(STUDIO_PART, ({ videos }) => ({
+        lastId: stepId,
+        videos: videos.map((video) =>
+          video.id === id
+            ? held({
+                ...video,
+                words: [...video.words, words],
+                steps: [...video.steps, { ...step, startMs: atMs }],
+              })
+            : video,
+        ),
+      }));
+      return stepId;
+    },
+    editSteps(id, recipe, gesture, from) {
+      changeOne(
+        id,
+        (video) =>
+          held({ ...video, steps: [...withFollowers(from ?? video.steps, recipe(video.steps))] }),
+        gesture,
+      );
+    },
     changeStep(id, stepId, change, gesture) {
       changeOne(
         id,
         (video) =>
           held({
             ...video,
-            steps: video.steps.map((step) => (step.id === stepId ? { ...step, ...change } : step)),
+            steps: [
+              ...withFollowers(
+                video.steps,
+                video.steps.map((step) => (step.id === stepId ? { ...step, ...change } : step)),
+              ),
+            ],
           }),
         gesture,
       );
@@ -267,7 +250,12 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
     removeStep(id, stepId) {
       changeOne(id, (video) => ({
         ...video,
-        steps: video.steps.filter((step) => step.id !== stepId),
+        steps: [
+          ...withFollowers(
+            video.steps,
+            video.steps.filter((step) => step.id !== stepId),
+          ),
+        ],
       }));
     },
   };

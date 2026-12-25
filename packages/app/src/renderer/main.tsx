@@ -89,7 +89,7 @@ const host = createMapHost({
   },
 });
 
-const project = loadProject({ api, packs, terrain, host });
+const project = loadProject({ api, packs, terrain, host, i18n });
 
 // A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
 const exportDiagnostics = (): void => {

@@ -17,6 +17,7 @@
 import type { LayerGroupId } from '@miltiadis/domain';
 import {
   Map as MapLibreMap,
+  type MapOptions,
   type DataDrivenPropertyValueSpecification,
   type StyleSpecification,
 } from 'maplibre-gl';
@@ -46,6 +47,11 @@ export interface PictureOptions extends PictureSize {
   readonly hasGround?: boolean;
   /** Ids of style layers that are left out, such as the names of the grid. */
   readonly without?: readonly string[];
+  /**
+   * Whether any view that will be drawn is of raised ground: its heights are then read with the rest.
+   * Left out, it is as in the window.
+   */
+  readonly isRaised?: boolean;
   /** Lines and letters are drawn so many times as large, for a view closer than its scale. */
   readonly grow?: number;
   /** Groups that are left out though the window shows them. */
@@ -96,6 +102,8 @@ export interface PictureMap {
 /** What `index.ts` puts on every new map. */
 export interface PictureParts {
   readonly style: StyleSpecification;
+  /** UNITS: degrees from straight down. */
+  readonly maxPitch: number;
   /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
   readonly addRasters: (map: MapLibreMap) => () => boolean;
   /** The overlays by their ids, which are those of their sources. */
@@ -117,6 +125,9 @@ const ROUGH_RATIO = 0.25;
 export class GraphicsLimitError extends Error {
   override readonly name = 'GraphicsLimitError';
 }
+
+/** UNITS: ms. The same once every tile is in: then only names wait for their places, and nothing tells of them. */
+const SHORT_WAIT_MS = 20;
 const TOO_LARGE = 'picture: too large for the graphics card';
 
 /**
@@ -198,10 +209,20 @@ function seenThrough(
 }
 type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 
+/** The map in `host`, which goes again where no map can be made. */
+function mapIn(host: HTMLElement, options: Omit<MapOptions, 'container'>): MapLibreMap {
+  try {
+    return new MapLibreMap({ ...options, container: host });
+  } catch (error) {
+    host.remove();
+    throw error;
+  }
+}
+
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, overlays, pictureOf, addRasters }: PictureParts,
+  { style, maxPitch, overlays, pictureOf, addRasters }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -224,6 +245,7 @@ export function createPictureMap(
   const shown = new Map(overlays);
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
+  let raisedBy = style.terrain?.exaggeration ?? null;
   /** Null until they are on the map. */
   let areRastersSent: (() => boolean) | null = null;
   let wake: (() => void) | null = null;
@@ -231,10 +253,10 @@ export function createPictureMap(
     seen.failure ??= error;
     wake?.();
   };
-  const map = new MapLibreMap({
-    container: host,
+  const map = mapIn(host, {
     style: withNumbers(style, overlays),
     pixelRatio,
+    maxPitch,
     // MapLibre's own limit of 4,096 is below a sheet of A3 and a picture of 3,840 with an edge.
     maxCanvasSize: [dots[0] + 1, dots[1] + 1],
     interactive: false,
@@ -251,6 +273,15 @@ export function createPictureMap(
   });
   map.on('webglcontextlost', () => {
     fail(new GraphicsLimitError('picture: the graphics card gave up'));
+  });
+  /** Also after a failure, which the next drawing then tells. */
+  const isStyleReady = new Promise<void>((resolve) => {
+    map.once('style.load', () => {
+      resolve();
+    });
+    map.once('error', () => {
+      resolve();
+    });
   });
   map.on('style.load', () => {
     // Until now there was no source to take what was set since the map was made.
@@ -269,13 +300,21 @@ export function createPictureMap(
   /** Until every tile is in, or a while has passed. */
   const news = (): Promise<void> =>
     new Promise((resolve) => {
-      const timer = setTimeout(resolve, WAIT_MS);
+      const timer = setTimeout(resolve, map.areTilesLoaded() ? SHORT_WAIT_MS : WAIT_MS);
       wake = () => {
         wake = null;
         clearTimeout(timer);
         resolve();
       };
     });
+
+  /** Raises the ground, or lays it flat; a style without heights is always flat. */
+  const raise = (times: number | null): void => {
+    const { terrain } = style;
+    if (terrain === undefined || times === raisedBy) return;
+    raisedBy = times;
+    map.setTerrain(times === null ? null : { ...terrain, exaggeration: times });
+  };
 
   /** Draws now, and so also in a window that is minimised. */
   const redrawn = (): typeof seen => {
@@ -289,33 +328,38 @@ export function createPictureMap(
    * seconds, and tiles and names need several. So `rough` draws few dots and no rasters until the rest is there.
    */
   const settle = async (
-    { center, zoom, bearingDeg, pitchDeg }: CameraPose,
+    { center, zoom, bearingDeg, pitchDeg, relief }: CameraPose,
     detail: 'rough' | 'whole',
     signal?: AbortSignal,
   ): Promise<void> => {
+    if (style.terrain !== undefined) await isStyleReady;
+    signal?.throwIfAborted();
+    raise(relief);
     const isRough = detail === 'rough';
     // The view, and with it the place of every name, is measured in CSS pixels and stays the same.
-    map.setPixelRatio(isRough ? Math.min(ROUGH_RATIO, pixelRatio) : pixelRatio);
+    const ratio = isRough ? Math.min(ROUGH_RATIO, pixelRatio) : pixelRatio;
+    if (map.getPixelRatio() !== ratio) map.setPixelRatio(ratio);
     map.jumpTo({
       center: [center.lonDeg, center.latDeg],
       zoom,
       bearing: bearingDeg,
       pitch: pitchDeg,
     });
-    let isAtOnce = false;
     for (;;) {
       signal?.throwIfAborted();
+      const heightBefore = map.getCenterElevation();
       const { failure, isIdle } = redrawn();
       if (failure !== null) throw failure;
-      if (isIdle) {
+      // On raised ground the camera stands on the height of the middle, which came with the last tile.
+      const isAtRest = map.getCenterElevation() === heightBefore;
+      if (isIdle && isAtRest) {
         if (isRough) return;
         // With none to send, what is drawn is whole.
         areRastersSent ??= addRasters(map);
         if (areRastersSent()) return;
       }
-      // With all tiles in, one more drawing is mostly all that is missing, as names take their places in it.
-      isAtOnce = !isAtOnce && map.areTilesLoaded();
-      if (!isIdle && !isAtOnce) await news();
+      // Rasters are sent a piece with each drawing, and nothing tells of them.
+      if (!isIdle) await news();
     }
   };
 

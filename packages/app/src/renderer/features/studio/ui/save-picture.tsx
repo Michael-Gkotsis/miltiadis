@@ -1,7 +1,7 @@
 import { outputMarking } from '@miltiadis/domain';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure } from '@/shared/lib/index.ts';
+import { scaleText } from '../lib/scale-text.ts';
 import { Button, Callout, Dialog, RadioGroup, Switch } from '@/shared/ui/index.ts';
 import type { Pictures } from '../model/pictures.ts';
 import type { PictureFile } from '../model/take-picture.ts';
@@ -44,10 +44,7 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
   const [hasTitle, setHasTitle] = useState(true);
   const [hasScale, setHasScale] = useState(true);
   const marking = outputMarking(about.marking);
-  const lengthText = (metres: number): string =>
-    metres < 1000
-      ? t('metres', { value: formatMeasure(i18n.language, metres) })
-      : t('kilometres', { value: formatMeasure(i18n.language, metres / 1000) });
+  const lengthText = (metres: number): string => scaleText(t, i18n.language, metres);
   const save = (): void => {
     const scale = hasScale ? { lengthText, north: t('north') } : null;
     const marks = { title: hasTitle && about.title !== '' ? about.title : null, marking, scale };

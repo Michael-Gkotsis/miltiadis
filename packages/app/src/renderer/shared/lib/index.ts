@@ -18,24 +18,27 @@ export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { denominatorOf, scaleLengthOf } from './number/scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
+export { svg, type SvgNode } from './svg/svg.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {
   defaultKeyOf,
   holderOf,
   isChangeable,
+  isPlain,
   isPlainKey,
   isToolShortcut,
   ownKeyOf,
   pressesOf,
+  shortcutIn,
   textOfOwnKey,
   textOfPress,
   withKey,
   type OwnKeys,
+  type Press,
   type Presses,
   type Shortcut,
 } from './keys/shortcuts.ts';
 export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
-export { svg, type SvgNode } from './svg/svg.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,

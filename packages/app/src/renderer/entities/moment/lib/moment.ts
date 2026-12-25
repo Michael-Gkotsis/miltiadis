@@ -43,13 +43,20 @@ export type DrawingPart = Extract<SavedStep['thing'], { of: 'drawing' }>['part']
 
 export interface Moment {
   readonly view: SavedMapView;
-  /** What the steps say of a drawing or a part of it, by `keyOf`. What is not in it is there whole. */
+  /**
+   * What the steps say of a drawing or a part of it, by `keyOf`. A part without a step is there whole, but a
+   * drawing without any is not in the video (`isIn`).
+   */
   readonly shown: ReadonlyMap<string, Shown>;
 }
 
 /** What the steps of `moment` say of `thing`; all of it without a moment or a step. */
 export const shownOf = (moment: Moment | null, thing: SavedStep['thing']): Shown =>
   moment?.shown.get(keyOf(thing)) ?? WHOLE;
+
+/** Whether any step of the video is of the drawing `id`; one that has none is not shown. */
+export const isIn = ({ shown }: Moment, id: number): boolean =>
+  [...shown.keys()].some((key) => key.startsWith(`drawing/${String(id)}/`));
 
 const isSameShown = (a: Shown, b: Shown | undefined): boolean =>
   a.opacity === b?.opacity &&

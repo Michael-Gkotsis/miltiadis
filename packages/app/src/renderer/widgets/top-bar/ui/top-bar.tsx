@@ -11,7 +11,12 @@ import {
 } from '@/features/manage-projects/index.ts';
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
 import { PrintWindow, usePrintItem, type PrintSession } from '@/features/print-map/index.ts';
-import { SavePicture, usePictureItem, type Pictures } from '@/features/studio/index.ts';
+import {
+  SavePicture,
+  usePictureItem,
+  type Pictures,
+  type Studio,
+} from '@/features/studio/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
@@ -25,6 +30,7 @@ export interface TopBarProps {
   readonly exchange: DrawingExchange;
   readonly print: PrintSession;
   readonly pictures: Pictures;
+  readonly studio: Studio;
   readonly packs: PackStore;
   readonly api: Pick<Api, 'settings'>;
 }
@@ -47,6 +53,12 @@ const EXPORT = (
   </svg>
 );
 
+const FILM = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4" />
+  </svg>
+);
+
 /** `docs/design/logo/mark-small.svg`. */
 const MARK = (
   <svg className={styles['logo']} viewBox="0 0 24 24" aria-hidden="true">
@@ -58,7 +70,11 @@ const MARK = (
 );
 
 /** The keys of the whole project, wherever the focus is but in a field, a menu or a dialog. */
-function useKeys({ project, show, saveFile }: ProjectWindows, openPrint: () => void): void {
+function useKeys(
+  { project, show, saveFile }: ProjectWindows,
+  openPrint: () => void,
+  openStudio: () => void,
+): void {
   useEffect(() => {
     const actions: Readonly<Partial<Record<Shortcut, () => void>>> = {
       // Not while something is being drawn: its listener stands before this one and takes the key.
@@ -69,6 +85,7 @@ function useKeys({ project, show, saveFile }: ProjectWindows, openPrint: () => v
       projects: () => {
         show({ kind: 'projects' });
       },
+      studio: openStudio,
     };
     const onKey = (event: KeyboardEvent): void => {
       const shortcut = shortcutOf(event);
@@ -82,7 +99,7 @@ function useKeys({ project, show, saveFile }: ProjectWindows, openPrint: () => v
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [project, show, saveFile, openPrint]);
+  }, [project, show, saveFile, openPrint, openStudio]);
 }
 
 /** Leaves room for the map: of the versions and the guide, the one that was opened last stands beside it. */
@@ -138,7 +155,7 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 }
 
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBarProps) {
+export function TopBar({ windows, exchange, print, pictures, studio, packs, api }: TopBarProps) {
   const [offers] = useState(() => ({
     projects: {
       run: () => {
@@ -153,10 +170,11 @@ export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBa
     document.store.subscribe,
     document.store.getState,
   );
-  useKeys(windows, print.open);
+  useKeys(windows, print.open, studio.open);
   useOneAtTheSide(windows);
   const printItem = usePrintItem(print, packs);
   const { t: tx } = useTranslation('exchange');
+  const { t: ts } = useTranslation('studio');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
   const about = {
@@ -192,6 +210,9 @@ export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBa
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
+      <Button icon={FILM} onPress={studio.open}>
+        {ts('open')}
+      </Button>
       <ExportMenu items={[printItem, ...exports]} />
       <DisplayMenu settings={api.settings} />
       <GuideButton />

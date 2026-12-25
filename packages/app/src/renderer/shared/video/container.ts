@@ -39,7 +39,7 @@ export interface VideoTrack {
 /** Bytes to write again over what is in the file, at `offset` from its start. */
 export interface Patch {
   readonly offset: number;
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
 }
 
 /** A video file that is made in pieces: what the calls return, one after the other, is the file. */
@@ -64,7 +64,7 @@ export function joined(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 /** `value` in `length` bytes, the highest first; whole, not negative and below 2^53. */
-export function bigEndian(value: number, length: number): Uint8Array {
+export function bigEndian(value: number, length: number): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(length);
   let left = value;
   for (let i = length - 1; i >= 0; i -= 1) {
@@ -75,7 +75,7 @@ export function bigEndian(value: number, length: number): Uint8Array {
 }
 
 /** `text` in ASCII. */
-export const ascii = (text: string): Uint8Array => new TextEncoder().encode(text);
+export const ascii = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text);
 
 // The code points of ITU-T H.273, which both file formats use, for the names of WebCodecs.
 const PRIMARIES: Readonly<Record<string, number>> = {

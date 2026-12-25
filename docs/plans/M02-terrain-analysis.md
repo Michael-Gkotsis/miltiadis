@@ -43,7 +43,7 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 | 16 | Memory ledger and overlay rows for terrain | PERF-BLD-05; IMP-18 |
 | 17 | "New pack from files" with the GDAL that ships in the application; opening a zipped pack | Shared decisions 2.13, 2.14; ADR-0057; section 1.6 |
 | 18 | Neighbouring packs as one map: design and cost only, for the owner's decision | Shared decisions 2.14; section 1.6 |
-| 19 | The studio: videos and pictures of what is on the map | Owner, 25 December 2026; ADR-0080; section 1.7 |
+| 19 | The studio: videos and pictures of what is on the map | Owner, 25 December 2026; ADR-0080; section 1.11 |
 
 ### 1.3 Out of scope
 
@@ -1445,7 +1445,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T44 | Proof of 3D: a journey by mouse and touch, frame times of the flat map unchanged, frame times and memory of 3D on the reference machine, a build for the owner to try | T40 to T43 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
-| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.9): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
+| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.11): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
 | T101 | A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors | T100 |
 | T102 | A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application | T101 |
 | T103 | The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it | T102 |

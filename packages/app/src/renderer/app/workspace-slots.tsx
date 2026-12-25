@@ -1,4 +1,13 @@
-import { lazy, Suspense, use, type ReactNode } from 'react';
+import type { Settings } from '@miltiadis/domain';
+import {
+  lazy,
+  Suspense,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
@@ -44,13 +53,14 @@ export const loadProject = (deps: ProjectDeps): Promise<WindowProject> =>
   chrome().then((loaded) => loaded.startProject(deps));
 
 const TopBar = part('TopBar');
+const StudioPage = part('StudioPage');
 const VersionsPanel = part('VersionsPanel');
 const Guide = part('Guide');
 const MessagesOfProject = part('MessagesOfProject');
 
 function Bar({ project, packs, api }: ProjectProps) {
-  const { windows, exchange, print, pictures } = use(project);
-  return <TopBar {...{ windows, exchange, print, pictures, packs, api }} />;
+  const { windows, exchange, print, pictures, studio } = use(project);
+  return <TopBar {...{ windows, exchange, print, pictures, studio, packs, api }} />;
 }
 
 function Panel({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
@@ -77,6 +87,50 @@ function slot(part: ReactNode): ReactNode {
         <WorkspaceMessages>{part}</WorkspaceMessages>
       </Suspense>
     </ErrorBoundary>
+  );
+}
+
+interface PagesProps {
+  readonly map: MapAdapter | null;
+  readonly settings: Settings;
+  readonly project: Promise<WindowProject>;
+  /** The Plan page. */
+  readonly children: ReactNode;
+}
+
+const never = () => () => undefined;
+
+/** The studio while it is open, else the Plan page. The one map moves to the page that is shown. */
+export function Pages({ map, settings, project, children }: PagesProps) {
+  // Not `use`: the Plan page is there before the project is.
+  const [loaded, setLoaded] = useState<WindowProject | null>(null);
+  useEffect(() => {
+    let isGone = false;
+    // A failure is shown by the parts of the page that need the project.
+    void project.then(
+      (ready) => {
+        if (!isGone) setLoaded(ready);
+      },
+      () => undefined,
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [project]);
+  const isOpen = useSyncExternalStore(
+    loaded?.studio.store.subscribe ?? never,
+    () => loaded?.studio.store.getState().isOpen === true,
+  );
+  if (!isOpen || loaded === null || map === null) return children;
+  const { studio, saving, windows } = loaded;
+  return slot(
+    <StudioPage
+      map={map}
+      settings={settings}
+      studio={studio}
+      saving={saving}
+      onSaveProject={() => void windows.saveFile()}
+    />,
   );
 }
 

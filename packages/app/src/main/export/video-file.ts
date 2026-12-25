@@ -13,8 +13,10 @@
  * request makes a file larger than what was sent, and a file whose start is no video is refused.
  */
 import { rmSync } from 'node:fs';
-import { open, rename, rm, type FileHandle } from 'node:fs/promises';
+import { rm, type FileHandle } from 'node:fs/promises';
 import type { VideoKind, VideoSaveStep } from '../../ipc-contract/export.ts';
+import { diskSteps } from '../projects/disk-steps.ts';
+import { openBeside } from './beside.ts';
 import { fileNameOf } from './save-file.ts';
 
 export interface VideoSaverDeps {
@@ -35,6 +37,7 @@ export interface VideoSaver {
 }
 
 interface OpenVideo {
+  readonly id: number;
   readonly file: FileHandle;
   readonly kind: VideoKind;
   readonly target: string;
@@ -43,10 +46,17 @@ interface OpenVideo {
   size: number;
 }
 
-/** Whether `bytes` start as a file of `kind` does: the EBML header, or the type box of an MP4. */
+/** How a file of each kind starts: the EBML header, the type box of an MP4, the first file of a ZIP. */
+const STARTS: Readonly<
+  Record<VideoKind, { readonly at: number; readonly magic: readonly number[] }>
+> = {
+  webm: { at: 0, magic: [0x1a, 0x45, 0xdf, 0xa3] },
+  mp4: { at: 4, magic: [0x66, 0x74, 0x79, 0x70] },
+  zip: { at: 0, magic: [0x50, 0x4b, 0x03, 0x04] },
+};
+
 function startsAs(kind: VideoKind, bytes: Uint8Array): boolean {
-  const [at, magic] =
-    kind === 'webm' ? [0, [0x1a, 0x45, 0xdf, 0xa3]] : [4, [0x66, 0x74, 0x79, 0x70]];
+  const { at, magic } = STARTS[kind];
   return magic.every((byte, i) => bytes[at + i] === byte);
 }
 
@@ -62,13 +72,13 @@ export function createVideoSaver({ chooseTarget }: VideoSaverDeps): VideoSaver {
     await video.file.close().catch(() => undefined);
     await rm(video.unfinished, { force: true });
   };
-  const begin = async (kind: VideoKind, name: string): Promise<boolean> => {
+  const begin = async (id: number, kind: VideoKind, name: string): Promise<boolean> => {
     await drop();
     const target = await chooseTarget(fileNameOf(name, kind), kind);
     if (target === null) return false;
     // Beside the target, so that the last step is a rename on one disk.
-    const unfinished = `${target}.part`;
-    current = { file: await open(unfinished, 'w'), kind, target, unfinished, size: 0 };
+    const { file, path } = await openBeside(target);
+    current = { id, file, kind, target, unfinished: path, size: 0 };
     return true;
   };
   const write = async (video: OpenVideo, bytes: Uint8Array, offset: number): Promise<void> => {
@@ -80,13 +90,15 @@ export function createVideoSaver({ chooseTarget }: VideoSaverDeps): VideoSaver {
     video.size = Math.max(video.size, offset + done);
   };
   const run = async (step: VideoSaveStep): Promise<boolean> => {
-    if (step.do === 'begin') return begin(step.kind, step.name);
+    if (step.do === 'begin') return begin(step.id, step.kind, step.name);
+    const video = current;
+    // What comes late of a file that was given up does nothing to the one after it.
+    if (step.do === 'abort' && video?.id !== step.id) return true;
+    if (video?.id !== step.id) throw new Error('no video is being saved');
     if (step.do === 'abort') {
       await drop();
       return true;
     }
-    const video = current;
-    if (video === null) throw new Error('no video is being saved');
     if (step.do === 'append') {
       if (video.size === 0 && !startsAs(video.kind, step.bytes)) throw new Error('not a video');
       await write(video, step.bytes, video.size);
@@ -100,7 +112,7 @@ export function createVideoSaver({ chooseTarget }: VideoSaverDeps): VideoSaver {
     if (video.size === 0) throw new Error('nothing was written');
     await video.file.sync();
     await video.file.close();
-    await rename(video.unfinished, video.target);
+    await diskSteps.rename(video.unfinished, video.target);
     current = null;
     return true;
   };
@@ -112,7 +124,7 @@ export function createVideoSaver({ chooseTarget }: VideoSaverDeps): VideoSaver {
         try {
           return await run(step);
         } catch (error) {
-          await drop();
+          if (current?.id === step.id) await drop();
           throw error;
         }
       });

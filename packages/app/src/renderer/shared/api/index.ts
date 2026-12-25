@@ -35,6 +35,7 @@ import { createIpcSettings } from './settings.ts';
 export type { LibraryRoot } from '../../../ipc-contract/library.ts';
 export type { Clipboard } from './clipboard.ts';
 export type { FileExport } from './export.ts';
+export { MAX_VIDEO_PIECE_BYTES, type VideoSaveStep } from '../../../ipc-contract/export.ts';
 export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
 export { createIpcPrint, type PagePrint } from './print.ts';
 export { MAX_PAGE_LENGTH, pictureName } from '../../../ipc-contract/print.ts';

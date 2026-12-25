@@ -147,5 +147,10 @@ test(
     expect(table('stts')).toEqual([1, 5, 3_000]);
     expect(uint(inside('mvhd').subarray(16, 20))).toBe(15_000);
     expect(() => createMp4(track(null))).toThrow('description');
+    // The longest video there is, an hour, has more frames than a call takes arguments.
+    const long = createMp4(track(Uint8Array.of(1)));
+    const none = { bytes: new Uint8Array(), isKey: false };
+    for (let i = 0; i < 108_001; i += 1) long.add(none);
+    expect(long.finish().tail.byteLength).toBeGreaterThan(4 * 108_001);
   },
 );

@@ -244,12 +244,11 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
         );
       };
       /**
-       * The keys by which a browser loads its page again. Here that would take the undo away, and with work
-       * that is not saved yet it could not be told from closing.
+       * The key by which a browser loads its page again. Here that would take the undo away, and with work
+       * that is not saved yet it could not be told from closing. The other one, `F5`, opens the studio.
        */
       const stayOnPage = (event: KeyboardEvent): void => {
-        const isReload = (event.ctrlKey || event.metaKey) && event.code === 'KeyR';
-        if (isReload || event.code === 'F5') event.preventDefault();
+        if ((event.ctrlKey || event.metaKey) && event.code === 'KeyR') event.preventDefault();
       };
       window.addEventListener('beforeunload', hold);
       window.addEventListener('keydown', stayOnPage);

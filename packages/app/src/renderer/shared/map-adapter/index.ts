@@ -72,6 +72,7 @@ import {
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPictures,
+  type StyleOverlay,
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
@@ -111,6 +112,7 @@ export type {
   OverlayPicture,
   OverlayPictures,
 } from './style/overlay.ts';
+export { flatCamera } from './flat-camera.ts';
 export { metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
@@ -248,6 +250,14 @@ export function mapWorkerUrl(): URL {
   return new URL(bundledWorkerUrl, location.href);
 }
 
+/** What a style is made for; left out, it is what the window shows. */
+interface StyleChoice {
+  readonly inLook?: MapLook;
+  /** How many times the ground is raised; null for flat. */
+  readonly times?: number | null;
+  readonly over?: ReadonlySet<StyleOverlay>;
+}
+
 /** Creates the map in an element of its own, which `mount` then places. */
 export function createMapAdapter({
   workerUrl,
@@ -276,11 +286,15 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = (pack = shown, inLook = look) =>
+  const style = (
+    pack = shown,
+    { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
+  ) =>
     buildStyle(pack, {
       ...{ look: inLook, hidden, imageryOpacity },
-      ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+      ...{ tileUrl: protocol.tileUrl, overlays: over },
       ...relief.style(),
+      relief: times,
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
@@ -366,10 +380,10 @@ export function createMapAdapter({
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
-  // Under the contours, roads and names, which stay readable.
+  // Under the contours, roads and names, which stay readable, and over a photo, which has the buildings
+  // under it.
   const overAnalysis = (on: MapLibreMap) => (): string | undefined => {
     const order = on.getLayersOrder();
-    // Over a photo as well, which has the buildings under it.
     const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
     return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
   };
@@ -579,9 +593,15 @@ export function createMapAdapter({
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
     createPictureMap(options) {
-      const { hasGround = true, without = [], withoutGroups = [], grow = 1, paper } = options;
-      const { data = {} } = options;
-      const { layers, ...rest } = style(hasGround ? shown : null, pictureLook);
+      const { hasGround = true, isRaised, without = [], withoutGroups = [], grow = 1 } = options;
+      const { paper, data = {} } = options;
+      const now = relief.get();
+      const times = (isRaised ?? now !== null) ? (now ?? 1) : null;
+      // What is empty now may have something to draw at a later moment of a video.
+      const over = new Set([...overlays.all].map((overlay) => ({ ...overlay, isUsed: true })));
+      const { layers, ...rest } = style(hasGround ? shown : null, {
+        ...{ inLook: pictureLook, times, over },
+      });
       const left = layers.filter(
         (layer) =>
           !without.includes(layer.id) &&
@@ -591,6 +611,7 @@ export function createMapAdapter({
       const looked = paper === undefined ? left : forPaper(left, paper);
       return createPictureMap(options, {
         style: { ...rest, layers: grow === 1 ? looked : grown(looked, grow) },
+        maxPitch: rest.terrain === undefined ? FLAT_MAX_PITCH : RAISED_MAX_PITCH,
         overlays: new Map([...overlays.all].map((own) => [own.id, data[own.id] ?? own.data])),
         pictureOf(name) {
           const picture = overlays.picture(name, pictureLook.palette);

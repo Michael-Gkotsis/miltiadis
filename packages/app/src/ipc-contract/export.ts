@@ -35,13 +35,15 @@ export const exportSaveFile = defineChannel({
   response: z.strictObject({ saved: z.boolean() }),
 });
 
-/** The files a video is saved as. */
-export const VIDEO_KINDS = ['webm', 'mp4'] as const;
+/** What is saved in pieces: a video, or a ZIP file with a picture for each of its steps. */
+export const VIDEO_KINDS = ['webm', 'mp4', 'zip'] as const;
 export type VideoKind = (typeof VIDEO_KINDS)[number];
 
-/** UNITS: bytes. One piece of a video; a second of the largest video has less. */
+/** UNITS: bytes. One piece of a video; the page cuts what is longer. */
 export const MAX_VIDEO_PIECE_BYTES = 8 * 1024 * 1024;
 
+/** Which saving a step is of: the page numbers them, and a step of an earlier one does nothing to a later one. */
+const id = z.int().check(z.minimum(1));
 const piece = z
   .instanceof(Uint8Array)
   .check(z.refine(({ byteLength }) => byteLength > 0 && byteLength <= MAX_VIDEO_PIECE_BYTES));
@@ -57,14 +59,20 @@ export const exportVideo = defineChannel({
     step: z.discriminatedUnion('do', [
       z.strictObject({
         do: z.literal('begin'),
+        id,
         kind: z.enum(VIDEO_KINDS),
         /** The proposed name, without an extension. */
         name: z.string().check(z.minLength(1), z.maxLength(200)),
       }),
-      z.strictObject({ do: z.literal('append'), bytes: piece }),
-      z.strictObject({ do: z.literal('patch'), offset: z.int().check(z.minimum(0)), bytes: piece }),
-      z.strictObject({ do: z.literal('finish') }),
-      z.strictObject({ do: z.literal('abort') }),
+      z.strictObject({ do: z.literal('append'), id, bytes: piece }),
+      z.strictObject({
+        do: z.literal('patch'),
+        id,
+        offset: z.int().check(z.minimum(0)),
+        bytes: piece,
+      }),
+      z.strictObject({ do: z.literal('finish'), id }),
+      z.strictObject({ do: z.literal('abort'), id }),
     ]),
   }),
   /** Whether it was done; false for a `begin` that the person cancelled. */

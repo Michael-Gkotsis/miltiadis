@@ -92,6 +92,7 @@ function useGroups(): {
     saveFile: ['application', t('shortcuts.saveFile')],
     print: ['application', t('shortcuts.print')],
     projects: ['application', t('shortcuts.projects')],
+    studio: ['application', t('shortcuts.studio')],
     help: ['application', t('shortcuts.help')],
     diagnostics: ['application', t('shortcuts.diagnostics')],
     overlay: ['application', t('shortcuts.overlay')],

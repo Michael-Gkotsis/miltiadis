@@ -19,6 +19,8 @@ import {
   type SavedStep,
 } from '@miltiadis/domain';
 import {
+  isIn,
+  lettersOf,
   shownOf,
   WHOLE,
   type DrawingPart,
@@ -172,15 +174,6 @@ const placesBetween = (
       }));
 const same = (drawing: Measurement): Measurement => drawing;
 
-const segments = new Intl.Segmenter();
-
-/** The first `share` of the letters of `text`. */
-function lettersOf(text: string, share: number): string {
-  if (share >= 1) return text;
-  const letters = [...segments.segment(text)].map(({ segment }) => segment);
-  return letters.slice(0, Math.floor(letters.length * share)).join('');
-}
-
 const positionsOf = ({ geometry }: OverlayFeature): readonly Position[] => {
   if (geometry.type === 'Point') return [geometry.coordinates];
   return geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates.flat();
@@ -285,6 +278,7 @@ export function drawingAt(
   scene: Scene,
   height: number,
 ): readonly OverlayFeature[] {
+  if (!isIn(moment, drawing.id)) return [];
   const { palette, metresPerPx, textOf } = scene;
   const of = (part: DrawingPart): Shown =>
     shownOf(moment, { of: 'drawing', id: drawing.id, part, ring: null });
@@ -329,6 +323,7 @@ export function ringsAt(
   textOf: (ring: Ring) => string,
   palette: Palette,
 ): readonly OverlayFeature[] {
+  if (!isIn(moment, drawing.id)) return [];
   const of = (part: DrawingPart, ring: number | null): Shown =>
     shownOf(moment, { of: 'drawing', id: drawing.id, part, ring });
   const all = of('all', null);

@@ -14,7 +14,7 @@ const LINE_COLOR = '#ffffff';
 const STRONG = 600;
 const PLAIN = 500;
 
-type Context = OffscreenCanvasRenderingContext2D;
+type Context = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
 const fontOf = (size: number, isStrong: boolean): string =>
   `${String(isStrong ? STRONG : PLAIN)} ${String(size)}px Inter`;
@@ -41,7 +41,9 @@ export function paintMarks(context: Context, marks: readonly Mark[], unit: numbe
       context.font = fontOf(mark.size, mark.isStrong);
       context.textAlign = mark.isMiddle ? 'center' : 'left';
       context.fillStyle = mark.color;
+      context.globalAlpha = mark.strength;
       context.fillText(mark.text, mark.x, mark.y);
+      context.globalAlpha = 1;
     } else {
       context.beginPath();
       for (const [x, y] of mark.points) context.lineTo(x, y);
@@ -74,6 +76,7 @@ export function marksAsSvg(marks: readonly Mark[], scale: number): SvgNode {
             x: mark.x,
             y: mark.y,
             fill: mark.color,
+            'fill-opacity': mark.strength === 1 ? undefined : mark.strength,
             'font-family': 'Inter, Arial, sans-serif',
             'font-size': mark.size,
             'font-weight': mark.isStrong ? STRONG : PLAIN,

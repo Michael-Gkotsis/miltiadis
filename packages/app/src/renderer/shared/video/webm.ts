@@ -68,17 +68,18 @@ const lengthOf = (value: number): number => {
   while (value >= 256 ** length) length += 1;
   return length;
 };
-const uint = (value: number): Uint8Array => bigEndian(value, lengthOf(value));
+const uint = (value: number): Uint8Array<ArrayBuffer> => bigEndian(value, lengthOf(value));
 
 /** An element size in eight bytes: a one in the eighth bit, then 56 bits. */
-const sizeOf = (bytes: number): Uint8Array => joined([Uint8Array.of(1), bigEndian(bytes, 7)]);
+const sizeOf = (bytes: number): Uint8Array<ArrayBuffer> =>
+  joined([Uint8Array.of(1), bigEndian(bytes, 7)]);
 
-const element = (id: number, ...body: readonly Uint8Array[]): Uint8Array => {
+const element = (id: number, ...body: readonly Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const content = joined(body);
   return joined([uint(id), sizeOf(content.byteLength), content]);
 };
 
-const float = (value: number): Uint8Array => {
+const float = (value: number): Uint8Array<ArrayBuffer> => {
   const bytes = new Uint8Array(8);
   new DataView(bytes.buffer).setFloat64(0, value);
   return bytes;
@@ -136,7 +137,7 @@ export function createWebm(track: VideoTrack): VideoFile {
     ),
   );
   /** Where the index lies, in eight bytes, so that the end can write it over. */
-  const seekHead = (cuesAt: number): Uint8Array =>
+  const seekHead = (cuesAt: number): Uint8Array<ArrayBuffer> =>
     element(
       ID.seekHead,
       element(
@@ -154,7 +155,7 @@ export function createWebm(track: VideoTrack): VideoFile {
   let open: { readonly startMs: number; readonly blocks: Uint8Array[] } | null = null;
   const cues: Uint8Array[] = [];
   /** The cluster that is complete, with its line of the index. */
-  const closed = (): Uint8Array => {
+  const closed = (): Uint8Array<ArrayBuffer> => {
     if (open === null) return new Uint8Array();
     const cluster = element(ID.cluster, element(ID.timestamp, uint(open.startMs)), ...open.blocks);
     cues.push(

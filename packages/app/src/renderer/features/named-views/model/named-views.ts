@@ -8,9 +8,14 @@
  * Runs in: Electron renderer.
  */
 import { savedText, type SavedMapView } from '@miltiadis/domain';
-import type { ProjectDocument } from '@/entities/map-project/index.ts';
+import {
+  isSameView,
+  poseOf,
+  savedView,
+  type ProjectDocument,
+} from '@/entities/map-project/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { isSameView, MAP_PART, poseOf, savedView, type MapInProject } from './map-part.ts';
+import { MAP_PART, type MapInProject } from './map-part.ts';
 
 export type NamedView = MapInProject['views'][number];
 

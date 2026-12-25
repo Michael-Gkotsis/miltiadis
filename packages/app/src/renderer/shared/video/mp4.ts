@@ -23,18 +23,28 @@ const TIMESCALE = 90_000;
 /** The size box of a file above 4 GiB: the size stands in eight bytes after the name. */
 const LONG_BOX_HEAD = 16;
 
-const u8 = (...values: readonly number[]): Uint8Array => Uint8Array.from(values);
-const u16 = (value: number): Uint8Array => bigEndian(value, 2);
-const u32 = (value: number): Uint8Array => bigEndian(value, 4);
-const zeros = (length: number): Uint8Array => new Uint8Array(length);
+const u8 = (...values: readonly number[]): Uint8Array<ArrayBuffer> => Uint8Array.from(values);
+const u16 = (value: number): Uint8Array<ArrayBuffer> => bigEndian(value, 2);
+const u32 = (value: number): Uint8Array<ArrayBuffer> => bigEndian(value, 4);
+/** Every number in four bytes. In one piece, since a long video has more than a call takes arguments. */
+function allOf(numbers: readonly number[]): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(numbers.length * 4);
+  const view = new DataView(bytes.buffer);
+  for (const [i, number] of numbers.entries()) view.setUint32(i * 4, number);
+  return bytes;
+}
+const zeros = (length: number): Uint8Array<ArrayBuffer> => new Uint8Array(length);
 
-const box = (name: string, ...body: readonly Uint8Array[]): Uint8Array => {
+const box = (name: string, ...body: readonly Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const content = joined(body);
   return joined([u32(content.byteLength + 8), ascii(name), content]);
 };
 /** A box that starts with its version, 0, and `flags`. */
-const fullBox = (name: string, flags: number, ...body: readonly Uint8Array[]): Uint8Array =>
-  box(name, u32(flags), ...body);
+const fullBox = (
+  name: string,
+  flags: number,
+  ...body: readonly Uint8Array[]
+): Uint8Array<ArrayBuffer> => box(name, u32(flags), ...body);
 
 /** The matrix that leaves a picture as it is, in 16.16 and 2.30 fixed point. */
 const UNTURNED = joined([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].map(u32));
@@ -50,7 +60,7 @@ export function createMp4(track: VideoTrack): VideoFile {
   const keys: number[] = [];
   let dataBytes = 0;
 
-  const sampleEntry = (): Uint8Array =>
+  const sampleEntry = (): Uint8Array<ArrayBuffer> =>
     box(
       'avc1',
       zeros(6),
@@ -80,18 +90,18 @@ export function createMp4(track: VideoTrack): VideoFile {
             ),
           ]),
     );
-  const sampleTable = (): Uint8Array =>
+  const sampleTable = (): Uint8Array<ArrayBuffer> =>
     box(
       'stbl',
       fullBox('stsd', 0, u32(1), sampleEntry()),
       fullBox('stts', 0, u32(1), u32(sizes.length), u32(frameTicks)),
-      fullBox('stss', 0, u32(keys.length), ...keys.map(u32)),
+      fullBox('stss', 0, u32(keys.length), allOf(keys)),
       // All frames lie together, right after the head of `mdat`.
       fullBox('stsc', 0, u32(1), u32(1), u32(sizes.length), u32(1)),
-      fullBox('stsz', 0, u32(0), u32(sizes.length), ...sizes.map(u32)),
+      fullBox('stsz', 0, u32(0), u32(sizes.length), allOf(sizes)),
       fullBox('stco', 0, u32(1), u32(head.byteLength + LONG_BOX_HEAD)),
     );
-  const movie = (): Uint8Array => {
+  const movie = (): Uint8Array<ArrayBuffer> => {
     const ticks = sizes.length * frameTicks;
     return box(
       'moov',

@@ -9,8 +9,10 @@
  * SECURITY: the bytes come from the renderer and the place from the person, in a dialog of main. The
  * proposed name cannot name a folder, a device or another kind of file.
  */
-import { writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import type { ExportKind } from '../../ipc-contract/export.ts';
+import { diskSteps } from '../projects/disk-steps.ts';
+import { openBeside } from './beside.ts';
 
 export interface SaveFileRequest {
   readonly kind: ExportKind;
@@ -58,6 +60,19 @@ export async function saveExport(
   }
   const target = await chooseTarget(fileNameOf(name, kind), kind);
   if (target === null) return false;
-  await writeFile(target, bytes);
+  const { file, path } = await openBeside(target);
+  // A full disk then leaves the file that was there before as it was.
+  try {
+    try {
+      await file.writeFile(bytes);
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await diskSteps.rename(path, target);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
   return true;
 }

@@ -10,9 +10,9 @@
  *
  * A view is no step of the undo, and looking at the map makes no project.
  */
-import type { MapProject } from '@/entities/map-project/index.ts';
+import { isSameView, poseOf, savedView, type MapProject } from '@/entities/map-project/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { isSameView, MAP_PART, poseOf, savedView } from './map-part.ts';
+import { MAP_PART } from './map-part.ts';
 
 /** What `packId` gives without a pack. */
 type PackId = string | null;
@@ -22,11 +22,15 @@ export interface PresentView {
   readonly packChanged: () => void;
 }
 
-/** Keeps the view of `map` with `project` from now on; `packId` is the pack on the map. */
+/**
+ * Keeps the view of `map` with `project` from now on. `packId` is the pack on the map; while the map
+ * `isOnLoan`, something else moves it for a time and then brings it back.
+ */
 export function keepPresentView(
   map: Pick<MapAdapter, 'camera' | 'onMoveEnd' | 'relief'>,
   { document, store }: Pick<MapProject, 'document' | 'store'>,
   packId: () => PackId,
+  isOnLoan: () => boolean,
 ): PresentView {
   /** The saved view waits for this pack; false when none waits. */
   let isWaiting = false;
@@ -46,7 +50,7 @@ export function keepPresentView(
 
   const note = (): void => {
     // Until then the map stands where another pack put it, which says nothing of this project.
-    if (isWaiting) return;
+    if (isWaiting || isOnLoan()) return;
     const view = savedView(map.camera.pose());
     document.note(MAP_PART, (state) =>
       state.view !== null && isSameView(state.view, view) ? state : { ...state, view },
