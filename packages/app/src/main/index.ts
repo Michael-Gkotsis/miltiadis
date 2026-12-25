@@ -524,7 +524,11 @@ function registerIpc(
   const packsFolder = join(app.getPath('userData'), 'packs');
   const patchesFolder = join(app.getPath('userData'), 'terrain-patches');
   const makers = startPackMakers(catalogue, packsFolder);
-  registerNewPackHandlers(register, { makers, chooseFiles });
+  registerNewPackHandlers(register, {
+    makers,
+    chooseFiles,
+    folderOf: (mountId) => packMounts.folderOf(mountId),
+  });
   registerAddedHeights(register, {
     maker: makers.heights,
     mounts: packMounts,

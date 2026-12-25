@@ -76,11 +76,11 @@ export function createRelief(
   /** Makes the tiles of `better` over the archive of now, under the name `id`. */
   const lay = (
     better: GroundHeights,
-    { minZoom, maxZoom, tileSizePx }: Archive,
+    { key, minZoom, maxZoom, tileSizePx }: Archive,
     id: string,
   ): void => {
     const read: GroundArchive['read'] = async (z, x, y, abort) => {
-      const url = tileAt(tileUrlOf('elevation'), z, x, y);
+      const url = tileAt(tileUrlOf(key), z, x, y);
       return (await protocol.load({ url, type: 'image' }, abort)).data;
     };
     tiles = createGroundTiles({ tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read }, better);

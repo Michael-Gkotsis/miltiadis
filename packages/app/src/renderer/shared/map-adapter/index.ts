@@ -51,7 +51,7 @@ import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
-import { archivesOf, tilePackOf } from './frame-ground.ts';
+import { archivesOf, raisedOf, tilePackOf } from './frame-ground.ts';
 import { createPackProtocol, tileAt, tileUrlOf } from './pmtiles/protocol.ts';
 import type { WorldBox } from './pmtiles/read-ahead.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
@@ -382,7 +382,7 @@ export function createMapAdapter({
   };
   const relief = createRelief(
     protocol,
-    () => archivesOf(packsOnMap()).get('elevation'),
+    () => raisedOf(archivesOf(packsOnMap())),
     () => {
       restyle();
     },

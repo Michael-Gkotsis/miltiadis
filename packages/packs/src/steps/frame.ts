@@ -3,7 +3,7 @@
  * manifest and the WGS 84 box around the rectangle (M1 plan 4.4, 4.9).
  *
  * @remarks
- * Owns: the choice of the zone and the rectangle that holds an extent.
+ * Owns: the choice of the zone, the rectangle that holds an extent, and the extent of a rectangle.
  * Does not own: zones, the projection, the box of a rectangle, the convergence fit and the scale error,
  * which are `domain`'s (`geo`).
  * Runs in: Node 24 and 26 only.
@@ -76,6 +76,64 @@ function invalid(code: string, message: string): Result<never, DataError> {
   return err(new DataError(code, { field: 'extent' }, { message: `extent: ${message}` }));
 }
 
+type Extent = PackBuildConfig['extent'];
+
+/** The bounds of `extent` in the UTM zone `zone`, or null when it does not lie near it. */
+function boundsIn(
+  { minLon, minLat, maxLon, maxLat }: Extent,
+  zone: number,
+  isSouth: boolean,
+): Bounds | null {
+  const lon0 = centralMeridian(zone);
+  const out = new Float64Array(4);
+  // Along a parallel the northing turns at the central meridian.
+  const grid = new Bounds();
+  const corners = [
+    ...positions(minLon, maxLon, lon0).flatMap((lon) => [
+      [minLat, lon],
+      [maxLat, lon],
+    ]),
+    ...positions(minLat, maxLat, 0).flatMap((lat) => [
+      [lat, minLon],
+      [lat, maxLon],
+    ]),
+  ];
+  for (const [lat = 0, lon = 0] of corners) {
+    if (tmForward(lon0, isSouth, lat, lon, out) !== GeoStatus.Ok) return null;
+    grid.add(out[0] ?? 0, out[1] ?? 0);
+  }
+  return grid;
+}
+
+/** Metres that `extentOf` stays inside the frame: far below the lattice, far above any rounding. */
+const INSIDE_M = 5;
+
+/**
+ * An area whose frame is `wanted` again. The WGS 84 box of a frame is larger than the frame, because the two
+ * are turned against each other: its own frame would grow by a step on some sides.
+ *
+ * @param wanted - The frame of a pack.
+ * @param start - The WGS 84 box of the frame, which is moved until its bounds are those of the frame.
+ */
+export function extentOf(wanted: Frame, start: Extent): Extent {
+  const { originEastingM: west, originNorthingM: south, widthM, heightM } = wanted;
+  const degreesUp = 1 / 111_195;
+  const degreesAcross = degreesUp / Math.cos((((start.minLat + start.maxLat) / 2) * Math.PI) / 180);
+  let extent = start;
+  // Each round leaves the part of an error by which the axes are turned: a few hundredths.
+  for (let round = 0; round < 12; round += 1) {
+    const now = boundsIn(extent, wanted.utmZone, wanted.hemisphere === 'S');
+    if (now === null) return start;
+    extent = {
+      minLon: extent.minLon + (west + INSIDE_M - now.minX) * degreesAcross,
+      minLat: extent.minLat + (south + INSIDE_M - now.minY) * degreesUp,
+      maxLon: extent.maxLon + (west + widthM - INSIDE_M - now.maxX) * degreesAcross,
+      maxLat: extent.maxLat + (south + heightM - INSIDE_M - now.maxY) * degreesUp,
+    };
+  }
+  return extent;
+}
+
 /** The frame, grid figures and WGS 84 box of the extent of `config`. */
 export function frame(
   config: Pick<PackBuildConfig, 'extent' | 'utmZone'>,
@@ -90,27 +148,10 @@ export function frame(
   } else {
     zone = config.utmZone;
   }
-  const lon0 = centralMeridian(zone);
   const south = centre.latDeg < 0;
-  const out = new Float64Array(4);
-
-  // The box in the zone. Along a parallel the northing turns at the central meridian.
-  const grid = new Bounds();
-  const corners = [
-    ...positions(minLon, maxLon, lon0).flatMap((lon) => [
-      [minLat, lon],
-      [maxLat, lon],
-    ]),
-    ...positions(minLat, maxLat, 0).flatMap((lat) => [
-      [lat, minLon],
-      [lat, maxLon],
-    ]),
-  ];
-  for (const [lat = 0, lon = 0] of corners) {
-    if (tmForward(lon0, south, lat, lon, out) !== GeoStatus.Ok) {
-      return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
-    }
-    grid.add(out[0] ?? 0, out[1] ?? 0);
+  const grid = boundsIn(config.extent, zone, south);
+  if (grid === null) {
+    return invalid('pack.extent-out-of-zone', `it does not lie near zone ${String(zone)}`);
   }
   const originEastingM = Math.floor(grid.minX / LATTICE_M) * LATTICE_M;
   const originNorthingM = Math.floor(grid.minY / LATTICE_M) * LATTICE_M;

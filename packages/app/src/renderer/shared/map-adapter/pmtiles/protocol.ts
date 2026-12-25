@@ -27,11 +27,11 @@
  * later tile costs one range for its bytes (and one for a leaf directory it has not seen), or none when
  * it was read ahead (`tile-shelf.ts`).
  */
-import { DataError, type PackLayer } from '@miltiadis/domain';
+import { DataError } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
 import type { TileJoiner } from '../../worker-client/index.ts';
 import { AppRangeSource } from './app-range-source.ts';
-import { partsOf, type GroundPack, type TilePart } from './pack-ground.ts';
+import { layerOf, partsOf, type GroundPack, type TileLayer, type TilePart } from './pack-ground.ts';
 import { createTileShelf, type TileBytes } from './tile-shelf.ts';
 
 /** What MapLibre asks a protocol: the URL and the kind of resource it wants. */
@@ -81,11 +81,12 @@ const KINDS = {
   contours: 'features',
   elevation: 'heights',
   imagery: 'photo',
-} as const;
+  raised: 'heights',
+} as const satisfies Record<TileLayer, string>;
 const isLayer = (key: string): key is keyof typeof KINDS => Object.hasOwn(KINDS, key);
 
 /** The tile URL template of a layer, for a source of the style. */
-export const tileUrlOf = (key: PackLayer['key']): string => `pmtiles://map/${key}/{z}/{x}/{y}`;
+export const tileUrlOf = (key: TileLayer): string => `pmtiles://map/${key}/{z}/{x}/{y}`;
 
 /** The URL of one tile of a template. */
 export const tileAt = (template: string, z: number, x: number, y: number): string =>
@@ -134,12 +135,12 @@ export function createPackProtocol(
   /** One tile of the packs that are on the map now. */
   async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
     const [, key = '', ...numbers] = TILE_URL.exec(url) ?? [];
-    const hasLayer = (pack: OpenPack): boolean => pack.readers.has(key);
-    if (!isLayer(key) || !packs.some(hasLayer)) throw new DataError('pack.tile-unknown');
+    if (!isLayer(key) || !packs.some((pack) => layerOf(pack.layers, key)))
+      throw new DataError('pack.tile-unknown');
     const [z = 0, x = 0, y = 0] = numbers.map(Number);
     const [only] = packs;
     if (packs.length === 1 && only !== undefined) {
-      const layer = only.layers.find((each) => each.key === key);
+      const layer = layerOf(only.layers, key);
       if (layer === undefined) return null;
       return bytesOf({ pack: only, layer, at: [z, x, y], depth: 0, areas: null }, signal);
     }

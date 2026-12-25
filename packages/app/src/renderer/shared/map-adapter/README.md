@@ -50,6 +50,8 @@ the first in the order given whose frame holds the ground, for every layer alike
 lays it flat (ADR-0073). The same style is drawn, with a source of the ground and a sky of the colour of the
 workspace. What differs:
 
+- **Which heights.** The archive `surface` (ground with trees and buildings) when the pack has it, else `elevation`
+  (`raised` in `pmtiles/pack-ground.ts`; ADR-0089). Added heights lie over either. The hillshade is always that of `elevation`.
 - **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the

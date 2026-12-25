@@ -21,7 +21,7 @@
 import { LAYER_GROUP_IDS, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
-import { archivesOf, tilePackOf, type Archive } from '../frame-ground.ts';
+import { archivesOf, raisedOf, tilePackOf, type Archive } from '../frame-ground.ts';
 import { tileUrlOf } from '../pmtiles/protocol.ts';
 import { coverSource, frameLayers, frameSource } from './fragments/frame.ts';
 import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
@@ -109,6 +109,7 @@ function sourceOf(layer: Archive, packs: readonly BasePack[]): SourceSpecificati
   };
   switch (layer.key) {
     case 'elevation':
+    case 'raised':
       return {
         type: 'raster-dem',
         encoding: 'terrarium',
@@ -176,14 +177,18 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
         ? frameSource(manifest)
         : coverSource(packs.flatMap((each) => tilePackOf(each).frame)),
   };
-  for (const [key, layer] of archives) sources[key] = sourceOf(layer, packs);
+  for (const [key, layer] of archives) {
+    // The heights of the raised ground have a source of their own below.
+    if (key !== 'raised') sources[key] = sourceOf(layer, packs);
+  }
   const elevation = archives.get('elevation');
+  const heights = raisedOf(archives);
   const { relief = null, ground = null } = options;
-  const isRaised = relief !== null && elevation !== undefined;
+  const isRaised = relief !== null && heights !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
   if (isRaised) {
-    const own = sourceOf(elevation, packs);
+    const own = sourceOf(heights, packs);
     sources[terrain] =
       ground === null || own.type !== 'raster-dem'
         ? own

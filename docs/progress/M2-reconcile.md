@@ -100,6 +100,7 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 1.6: a zip of a planner's map files | GDAL unpacks it, because such zips hold names in old encodings | Its list is held to the limits of a zipped pack first: 200 to 1, 10,000 files and the free space (first review) |
 | Section 1: a night map style from `tokens.ts` | No task of the plan builds it, and the theme `night-map` of the tokens is empty | Found on 25 December 2026. The owner's card of that day ("Everything inside M2") puts it into M2, as part 9 of `docs/progress/M2-branches.md` |
 | T61: the picture of the seven improvements has no button for a leg by numbers | A card that opens by itself would cover the map for who does not need it | "By numbers" in the bar of the drawing in use opens the card |
+| Section 1.9: of two height files over one place, the one that lies higher is the surface | Surveys name their files so (`dsm`), and comparing two files of any system and cell costs a warp of each | The name decides, the planner can say otherwise (ADR-0089, T185) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

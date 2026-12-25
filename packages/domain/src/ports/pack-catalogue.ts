@@ -17,7 +17,7 @@
  */
 import type { DataError } from '../core/errors.ts';
 import type { Result } from '../core/result.ts';
-import type { PackManifest } from '../schemas/pack-manifest-v2.ts';
+import type { PackManifest } from '../schemas/pack-manifest-v3.ts';
 import type { PackManifestAsV1 } from '../schemas/pack-manifest.ts';
 
 /** A catalogue item: a positive whole number that says nothing else. */

@@ -9,11 +9,11 @@
  * INVARIANT: pure. Version 1 states no errors and has no analysis grid, so those fields are null and
  * the analysis tools stay off. The pack on disk is never rewritten, and its hashes keep their values.
  */
-import type { PackManifest } from '../../schemas/pack-manifest-v2.ts';
+import type { PackManifestAsV2 } from '../../schemas/pack-manifest-v2.ts';
 import type { PackManifestAsV1 } from '../../schemas/pack-manifest.ts';
 
 /** `manifest` in the shape of version 2. */
-export const packManifestV1ToV2 = (manifest: PackManifestAsV1): PackManifest => ({
+export const packManifestV1ToV2 = (manifest: PackManifestAsV1): PackManifestAsV2 => ({
   ...manifest,
   schemaVersion: 2,
   sources: manifest.sources.map((source) => ({

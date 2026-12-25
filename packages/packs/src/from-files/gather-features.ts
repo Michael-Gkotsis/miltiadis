@@ -17,7 +17,7 @@ import type { GdalRunner } from '../gdal/runner.ts';
 import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
 import type { Box, FeaturesFile } from './inspect.ts';
 import { OSM_LAYERS } from './osm-tags.ts';
-import { stemOf } from './planner-files.ts';
+import { stemOf } from '../file-names.ts';
 
 /** The first zoom of each layer, as in our own packs. */
 const MIN_ZOOM: Readonly<Record<FeatureKind, number>> = {
@@ -101,11 +101,11 @@ export async function gatherFeatures(
       if (featureCount === 0) continue;
       const facts = {
         name,
-        file: stemOf(file.path),
+        file: stemOf(file.ownPath ?? file.path),
         geometry: geometryFields[0]?.type ?? '',
         fields: fields.map((field) => field.name),
       };
-      for (const { kind, columns, where } of selectionsOf(facts)) {
+      for (const { kind, columns, where } of selectionsOf(facts, file.answer)) {
         const comma = columns === '' ? '' : ', ';
         const sql = `SELECT geom${comma}${columns} FROM ${quoted(name)} WHERE ${where} ORDER BY fid`;
         const added = await runner.run('ogr2ogr', [

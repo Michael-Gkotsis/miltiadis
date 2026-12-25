@@ -22,8 +22,8 @@ import { Sha256Hex } from './primitives.ts';
 /** The most cells of level 0 on a side of a frame. */
 export const GRID_MAX_CELLS = 65_536;
 
-/** The cell sizes that level 0 may have, in millimetres. */
-export const GRID_CELL_LADDER_MM = [
+/** The cell sizes that level 0 may have in version 2, in millimetres. */
+export const GRID_CELL_LADDER_V2_MM = [
   250, 500, 1000, 2000, 4000, 8000, 16_000, 32_000, 64_000,
 ] as const;
 
@@ -69,7 +69,7 @@ export const GridFrameV1 = z.strictObject({
   originEastingMm: Int.check(z.describe('Easting of the south-west corner, in millimetres.')),
   originNorthingMm: Int.check(z.describe('Northing of the south-west corner, in millimetres.')),
   cellMm: z
-    .literal(GRID_CELL_LADDER_MM)
+    .literal(GRID_CELL_LADDER_V2_MM)
     .check(z.describe('Side of a cell of level 0, in millimetres.')),
   cols: Cells.check(z.describe('Cells of level 0 from west to east.')),
   rows: Cells.check(z.describe('Cells of level 0 from south to north.')),
@@ -178,11 +178,5 @@ export const PackManifestV2 = z.extend(PackManifestV1, {
     ),
 });
 
-/** A layer of map tiles of a parsed pack manifest. */
-export type PackLayer = z.infer<typeof PackLayerV2>;
-
-/** A layer of the analysis grid of a parsed pack manifest. */
-export type GridLayer = z.infer<typeof GridLayerV2>;
-
-/** A parsed terrain pack manifest, in the current version whichever version the file has. */
-export type PackManifest = z.infer<typeof PackManifestV2>;
+/** A manifest as a file of version 2 holds it; a reader gets `PackManifest`, the current version. */
+export type PackManifestAsV2 = z.infer<typeof PackManifestV2>;

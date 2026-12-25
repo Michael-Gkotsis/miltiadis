@@ -25,16 +25,17 @@ import {
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
-import { gridRasters, type PackBuildConfig } from '../config.ts';
+import { gridRasters, sourceIds, type PackBuildConfig } from '../config.ts';
 import { datacard } from '../datacard.ts';
 import { packContentHash } from '../content-hash.ts';
 import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
-import type { ElevationArchive } from './elevation.ts';
+import type { ElevationArchive, HeightArchives } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
 import type { BuiltGrid } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
 import { IMAGERY_TILE_PX } from './imagery.ts';
+import type { Originals } from './originals.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
 import { BUILDER_VERSION, type Validated } from './validate.ts';
 
@@ -42,9 +43,10 @@ import { BUILDER_VERSION, type Validated } from './validate.ts';
 export interface Archives {
   readonly basemap: VectorArchive;
   readonly contours: VectorArchive | null;
-  readonly elevation: ElevationArchive;
+  readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
   readonly grid: BuiltGrid | null;
+  readonly originals: Originals | null;
 }
 
 /** `gridFrameOf` takes its cell from the ladder, which the type of a frame does not say. */
@@ -89,7 +91,7 @@ async function layerOf(path: string, known: Known): Promise<PackLayer> {
 const oldest = (dates: readonly (string | null)[]): string | null =>
   dates.includes(null) ? null : ([...dates].sort()[0] ?? null);
 
-/** The layers of the manifest, in the order basemap, contours, elevation, imagery. */
+/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery. */
 async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
@@ -113,17 +115,25 @@ async function layersOf(
     });
   const layers = [await vector('basemap', archives.basemap)];
   if (archives.contours !== null) layers.push(await vector('contours', archives.contours));
-  layers.push(
-    await layerOf(archives.elevation.path, {
-      key: 'elevation',
+  const ofHeights = (
+    key: 'elevation' | 'surface',
+    archive: ElevationArchive,
+    known: typeof heights,
+  ): Promise<PackLayer> =>
+    layerOf(archive.path, {
+      key,
       encoding: 'terrarium-png',
       tileSizePx: ELEVATION_TILE_PX,
       sourceCellMm: validated.finestCellMm,
       demStepInv: config.demStepInv,
-      noDataFilled: archives.elevation.noDataFilled,
-      ...heights,
-    }),
-  );
+      noDataFilled: archive.noDataFilled,
+      ...known,
+    });
+  const { ground, surface } = archives.elevation;
+  layers.push(await ofHeights('elevation', ground, heights));
+  if (surface !== null) {
+    layers.push(await ofHeights('surface', surface, { ...heights, acquiredOn: null }));
+  }
   if (archives.imagery !== null && config.imagery !== null) {
     layers.push(
       await layerOf(archives.imagery.path, {
@@ -140,39 +150,52 @@ async function layersOf(
   return layers;
 }
 
+/** The planner's own files behind the source `id`, when the build was told of them. */
+function filesOf(
+  originals: Originals | null,
+  id: string | undefined,
+): Pick<PackManifest['sources'][number], 'fileSha256' | 'fileCount'> | undefined {
+  const own = originals?.sources.find(({ of }) => of === id);
+  return own && { fileSha256: own.fileSha256, fileCount: own.fileCount };
+}
+
 /** The sources of the manifest, in the order of the hashes of `validate`. */
-function sourcesOf(config: PackBuildConfig, validated: Validated): PackManifest['sources'] {
+function sourcesOf(
+  config: PackBuildConfig,
+  validated: Validated,
+  { grid, originals }: Archives,
+): PackManifest['sources'] {
   const inputs = [
-    ...config.elevation.map((input, i) => ({
-      ...input,
-      id: `elevation-${String(i + 1)}`,
-      role: 'elevation' as const,
-    })),
-    { ...config.vector, id: 'vector', role: 'vector' as const, acquiredOn: null },
+    ...config.elevation.map((input) => ({ ...input, role: 'elevation' as const })),
+    { ...config.vector, role: 'vector' as const, acquiredOn: null },
     ...(config.imagery === null
       ? []
-      : [{ ...config.imagery, id: 'imagery', role: 'imagery' as const, acquiredOn: null }]),
+      : [{ ...config.imagery, role: 'imagery' as const, acquiredOn: null }]),
     ...gridRasters(config).map(({ key, input }) => ({
       ...input,
-      id: key,
       // Classes of land cover are read from pictures, the other two are heights.
       role: key === 'landcover' ? ('imagery' as const) : ('elevation' as const),
       acquiredOn: null,
     })),
   ];
   const { verticalErrorMm = null, verticalErrorBasis = null } = config.grid ?? {};
-  const isHeight = (i: number): boolean => i < config.elevation.length;
-  return inputs.map(({ id, title, role, licence, attribution, acquiredOn }, i) => ({
-    id,
+  const ids = sourceIds(config);
+  // The error is stated for all heights of the build: without one of the surface, no sight line has a margin.
+  const isHeight = (i: number): boolean => i < config.elevation.length || ids[i] === 'dsm';
+  return inputs.map(({ title, role, licence, attribution, acquiredOn }, i) => ({
+    id: ids[i] ?? '',
     title,
     role,
     licence,
     attribution,
     acquiredOn,
     fileSha256: validated.fileSha256[i] ?? '',
+    fileCount: 1,
+    ...filesOf(originals, ids[i]),
     verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
     verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
     nativeCellMm: validated.cellsMm[i] ?? null,
+    difference: grid?.differences[i] ?? null,
   }));
 }
 
@@ -190,7 +213,10 @@ function analysisGridOf(
       format: 'gridstore',
       file: basename(path) as `${typeof layer.key}.tgs`,
       sourceIxs: [...sourceIxs],
-      verticalErrorMm: layer.key === 'elevation' ? (config.grid?.verticalErrorMm ?? null) : null,
+      verticalErrorMm:
+        layer.key === 'elevation' || layer.key === 'surface'
+          ? (config.grid?.verticalErrorMm ?? null)
+          : null,
       acquiredOn: oldest(sourceIxs.map((ix) => sources[ix]?.acquiredOn ?? null)),
     })),
     surfaceClasses: config.grid?.classes ?? [],
@@ -213,15 +239,16 @@ export async function writeManifest(
   outDir: string,
 ): Promise<Result<PackManifest, DataError>> {
   const layers = await layersOf(config, validated, archives);
-  const sources = sourcesOf(config, validated);
+  const sources = sourcesOf(config, validated, archives);
   const analysisGrid = analysisGridOf(config, sources, archives.grid);
   const manifest: PackManifest = {
     kind: 'terrain-pack',
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: config.id,
     name: config.name,
     description: config.description,
     fictional: config.fictional,
+    quality: config.quality ?? 'smaller',
     contentHash: packContentHash(framing.frame, layers, analysisGrid),
     inputsHash: validated.inputsHash,
     builtOn: config.builtOn,
@@ -239,6 +266,10 @@ export async function writeManifest(
       .join('; '),
     layers,
     analysisGrid,
+    originals: (archives.originals?.kept ?? []).map(({ of, ...file }) => ({
+      ...file,
+      sourceIx: sources.findIndex(({ id }) => id === of),
+    })),
   };
   const text = stableJson(manifest);
   // The same door as the application's, so a pack that is built can be opened.

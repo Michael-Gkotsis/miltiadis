@@ -20,6 +20,7 @@ import {
 } from '@miltiadis/domain';
 import type { Convex, SquarePoint } from '@miltiadis/domain/tiles';
 import { MercatorCoordinate } from 'maplibre-gl';
+import { layerOf, type TileLayer } from './pmtiles/pack-ground.ts';
 import type { TilePack } from './pmtiles/protocol.ts';
 import type { BasePack } from './style/build-style.ts';
 
@@ -95,20 +96,29 @@ export function tilePackOf({ mountId, manifest }: BasePack): TilePack {
 }
 
 /** One layer of all packs on the map: as deep as the deepest. */
-export type Archive = Pick<PackLayer, 'key' | 'minZoom' | 'maxZoom' | 'tileSizePx'>;
+export interface Archive extends Pick<PackLayer, 'minZoom' | 'maxZoom' | 'tileSizePx'> {
+  readonly key: TileLayer;
+}
 
-/** The layers that at least one of `on` has. */
-export function archivesOf(on: readonly BasePack[]): ReadonlyMap<PackLayer['key'], Archive> {
-  const found = new Map<PackLayer['key'], Archive>();
-  for (const { manifest } of on) {
-    for (const { key, minZoom, maxZoom, tileSizePx } of manifest.layers) {
-      const other = found.get(key);
-      found.set(key, {
-        ...{ key, tileSizePx: other?.tileSizePx ?? tileSizePx },
-        minZoom: Math.min(minZoom, other?.minZoom ?? minZoom),
-        maxZoom: Math.max(maxZoom, other?.maxZoom ?? maxZoom),
-      });
-    }
+const isSurface = ({ key }: PackLayer): boolean => key === 'surface';
+const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'raised'] as const;
+
+/** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
+export function archivesOf(on: readonly BasePack[]): ReadonlyMap<TileLayer, Archive> {
+  const found = new Map<TileLayer, Archive>();
+  for (const key of KEYS) {
+    const layers = on.flatMap(({ manifest }) => layerOf(manifest.layers, key) ?? []);
+    const [first] = layers;
+    if (first === undefined || (key === 'raised' && !layers.some(isSurface))) continue;
+    found.set(key, {
+      ...{ key, tileSizePx: first.tileSizePx },
+      minZoom: Math.min(...layers.map(({ minZoom }) => minZoom)),
+      maxZoom: Math.max(...layers.map(({ maxZoom }) => maxZoom)),
+    });
   }
   return found;
 }
+
+/** The heights to which the map in 3D raises the ground of `archives`. */
+export const raisedOf = (archives: ReturnType<typeof archivesOf>): Archive | undefined =>
+  archives.get('raised') ?? archives.get('elevation');

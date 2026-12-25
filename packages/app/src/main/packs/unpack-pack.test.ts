@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -12,7 +13,18 @@ let shelf: ReturnType<typeof packShelf>;
 let pack: PackFolder;
 beforeAll(() => {
   shelf = packShelf();
-  pack = shelf.pack('source');
+  const kept = Buffer.from('heights as the planner had them');
+  const original = {
+    sourceIx: 0,
+    name: 'Υψόμετρα.asc',
+    path: 'originals/0/Ypsometra.asc',
+    bytes: kept.length,
+    sha256: createHash('sha256').update(kept).digest('hex'),
+    said: null,
+  };
+  pack = shelf.pack('source', { manifest: { originals: [original] } });
+  mkdirSync(join(pack.folder, 'originals', '0'), { recursive: true });
+  writeFileSync(join(pack.folder, original.path), kept);
 });
 afterAll(() => {
   shelf.remove();
@@ -23,11 +35,13 @@ const zipIn = (name: string, parts: readonly Part[], wide = false): string =>
 
 /** The files of the pack, below `folder` in the zip. */
 const packParts = (folder: string): Part[] =>
-  ['manifest.json', 'basemap.pmtiles', 'elevation.pmtiles'].map((name, i) => ({
-    name: `${folder}${name}`,
-    data: readFileSync(join(pack.folder, name)),
-    isStored: i === 1,
-  }));
+  ['manifest.json', 'basemap.pmtiles', 'elevation.pmtiles', 'originals/0/Ypsometra.asc'].map(
+    (name, i) => ({
+      name: `${folder}${name}`,
+      data: readFileSync(join(pack.folder, name)),
+      isStored: i === 1,
+    }),
+  );
 
 /** Unpacks `file` below a library folder of its own; gives the folder of the pack or the fault. */
 async function unpacked(
@@ -77,6 +91,9 @@ test(
       if (typeof folder !== 'string') throw new Error(folder.fault);
       expect(readdirSync(library)).toEqual([basename(folder)]);
       expect(existsSync(join(folder, 'run-me.exe'))).toBe(false);
+      expect(readFileSync(join(folder, 'originals', '0', 'Ypsometra.asc'), 'utf8')).toBe(
+        'heights as the planner had them',
+      );
       expect(existsSync(join(folder, 'licences', 'a.txt'))).toBe(i === 1);
       expect(seen).toEqual(seen.toSorted((a, b) => a - b));
       const mounts = createPackMounts();
@@ -95,7 +112,7 @@ test(
   { tags: ['security'] },
   async () => {
     const good = packParts('');
-    const [manifest, basemap, elevation] = good as [Part, Part, Part];
+    const [manifest, basemap, ...rest] = good as [Part, Part, ...Part[]];
     const data = basemap.data ?? new Uint8Array();
     const changed = Uint8Array.from(data, (byte, i) => (i === 4000 ? byte ^ 1 : byte));
     const cases: Record<string, [parts: readonly Part[], fault: UnpackFault]> = {
@@ -113,20 +130,26 @@ test(
       'two packs': [[...packParts('a.tpack/'), ...packParts('b.tpack/')], 'zip.several-packs'],
       'a file too few': [[manifest, basemap], 'pack.file-missing'],
       'a size that is not the listed one': [
-        [manifest, { ...basemap, data: data.subarray(1) }, elevation],
+        [manifest, { ...basemap, data: data.subarray(1) }, ...rest],
         'pack.size-mismatch',
       ],
       'more bytes than stated': [
         [
           manifest,
           { ...basemap, data: Buffer.concat([data, data]), bytes: data.length, isStored: false },
-          elevation,
+          ...rest,
         ],
         'zip.damaged',
       ],
-      'another CRC-32': [[manifest, { ...basemap, crc: 1 }, elevation], 'zip.damaged'],
+      'another CRC-32': [[manifest, { ...basemap, crc: 1 }, ...rest], 'zip.damaged'],
+      'a kept file that is another one': [
+        good.map((part) =>
+          part.name.startsWith('originals/') ? { ...part, data: part.data?.toReversed() } : part,
+        ) as Part[],
+        'zip.damaged',
+      ],
       'other bytes than the manifest says': [
-        [manifest, { ...basemap, data: changed }, elevation],
+        [manifest, { ...basemap, data: changed }, ...rest],
         'zip.damaged',
       ],
     };

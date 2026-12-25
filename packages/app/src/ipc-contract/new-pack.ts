@@ -12,8 +12,10 @@
  * dialog, and for what was dropped the preload asks Electron where it lies; the page neither chooses a
  * path nor sees one. The one text that comes from a program, `details`, has every path cut out by main.
  */
+import { PACK_ATTRIBUTION_MAX, PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
+import { MountId } from './mount-id.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 
 const Count = z.number().check(z.int(), z.gte(0));
@@ -36,8 +38,13 @@ const Box = z.tuple([
 export const SourceText = z.strictObject({
   title: z.string().check(z.maxLength(200)),
   licence: z.string().check(z.maxLength(120)),
-  attribution: z.string().check(z.maxLength(300)),
+  attribution: z.string().check(z.maxLength(PACK_ATTRIBUTION_MAX)),
 });
+
+/** What a planner may say that the shapes of a file are, when the file does not say it. */
+const Shapes = z.enum(PACK_SHAPES);
+/** What shapes may be. */
+export type Shapes = z.infer<typeof Shapes>;
 
 const facts = {
   id: FileId,
@@ -65,6 +72,10 @@ const NewPackFile = z.discriminatedUnion('kind', [
     ...usable,
     isOpenStreetMap: z.boolean(),
     holds: z.array(z.enum(['building', 'landcover', 'place', 'road', 'water', 'waterway'])),
+    /** What the person may say instead. */
+    mayBe: z.array(Shapes),
+    /** The layers in it that a pack has no use for, or whose shapes nothing names. */
+    leftOut: z.array(z.string()),
   }),
   z.strictObject({
     kind: z.literal('picture'),
@@ -75,7 +86,17 @@ const NewPackFile = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('unusable'),
     ...facts,
-    reason: z.enum(['unreadable', 'no-position', 'unknown-features', 'empty', 'finished-pack']),
+    reason: z.enum([
+      'unreadable',
+      'no-position',
+      /** It has coordinates and does not say in which system: the person can. */
+      'no-system',
+      'unknown-features',
+      'empty',
+      'finished-pack',
+    ]),
+    /** What its shapes may be, for the person to say; empty where that does not help. */
+    mayBe: z.array(Shapes),
   }),
 ]);
 
@@ -112,7 +133,65 @@ export const newPackAddDropped = defineChannel({
   response: AddedFiles,
 });
 
+/**
+ * `newPack:addKept`: reads the files that an open pack kept, to make another pack of them. What was there
+ * before is forgotten.
+ */
+export const newPackAddKept = defineChannel({
+  name: CHANNEL_NAMES.newPackAddKept,
+  request: z.strictObject({ mountId: MountId }),
+  response: z.strictObject({
+    files: z
+      .array(
+        z.strictObject({
+          file: NewPackFile,
+          isSurface: z.boolean(),
+          /** What the person said of it when the pack was made. */
+          crs: z.nullable(z.string()),
+          shapes: z.nullable(Shapes),
+        }),
+      )
+      .check(z.maxLength(MAX_FILES)),
+    /** The answers with which the pack was made. */
+    answers: z.strictObject({
+      area: Box,
+      /** From where heights count whose files do not say so; `null` when all say it. */
+      verticalDatum: z.nullable(z.string()),
+      /** Of the finest heights, as it was typed; `null` when the pack states none. */
+      verticalErrorMm: z.nullable(Count),
+    }),
+  }),
+});
+
+/**
+ * `newPack:answer`: reads one file again with what the person says of it. A system counts only where the
+ * file names none.
+ */
+export const newPackAnswer = defineChannel({
+  name: CHANNEL_NAMES.newPackAnswer,
+  request: z.strictObject({
+    purpose: Purpose,
+    id: FileId,
+    crs: z.nullable(z.string().check(z.regex(/^EPSG:\d{4,6}$/))),
+    shapes: z.nullable(Shapes),
+  }),
+  response: z.strictObject({ file: NewPackFile }),
+});
+
 const FileIds = z.array(FileId).check(z.maxLength(MAX_FILES));
+
+/** What a pack of one quality costs. */
+const Cost = z.strictObject({
+  packBytes: Count,
+  /** Needed while it is built, the pack included. */
+  workBytes: Count,
+  seconds: Count,
+});
+
+/** How much of the files a pack keeps: everything that its grid can hold, or less in less room. */
+const Quality = z.enum(['exact', 'smaller']);
+/** How much of the files a pack keeps. */
+export type PackQuality = z.infer<typeof Quality>;
 
 /**
  * `newPack:preview`: what a pack of these files would be in this area, and on request a shaded picture
@@ -137,10 +216,10 @@ export const newPackPreview = defineChannel({
         utmZone: z.number().check(z.int()),
         widthM: Count,
         heightM: Count,
-        packBytes: Count,
-        /** Needed while it is built, the pack included. */
-        workBytes: Count,
-        seconds: Count,
+        exact: Cost,
+        smaller: Cost,
+        /** The files themselves, which the pack may keep too. */
+        originalBytes: Count,
       }),
     ),
     freeBytes: Count,
@@ -174,6 +253,26 @@ export const BuildFailureCode = z.enum([
 /** Why a pack was not built. */
 export type BuildFailureCode = z.infer<typeof BuildFailureCode>;
 
+/** How far heights of a pack are from those of the files; 95 of 100 are nearer than `p95Mm`. */
+const Difference = z.strictObject({ p95Mm: Count, largestMm: Count });
+
+/** A finished pack beside the files that it was made of. */
+const Compared = z.strictObject({
+  bytes: Count,
+  /** Whether its pictures hold every pixel of the files; `null` without pictures. */
+  hasEveryPixel: z.nullable(z.boolean()),
+  /** Its ground. */
+  heights: z.nullable(Difference),
+  /** Its trees and buildings; `null` for a pack without them. */
+  surface: z.nullable(Difference),
+  /** Files that it keeps as they were. */
+  originals: Count,
+  /** Files that it does not keep although that was asked, because they only name others. */
+  leftOut: z.array(z.string()),
+});
+/** A finished pack beside the files that it was made of. */
+export type Compared = z.infer<typeof Compared>;
+
 /** `newPack:build`: answers when the pack is in the library, or with why it is not. */
 export const newPackBuild = defineChannel({
   name: CHANNEL_NAMES.newPackBuild,
@@ -181,17 +280,31 @@ export const newPackBuild = defineChannel({
     name: z.string().check(z.minLength(1), z.maxLength(100)),
     area: Box,
     files: z
-      .array(z.strictObject({ id: FileId, source: SourceText }))
+      .array(
+        z.strictObject({
+          id: FileId,
+          source: SourceText,
+          /** Heights with trees and buildings, beside others of the bare ground. */
+          isSurface: z.boolean(),
+        }),
+      )
       .check(z.minLength(1), z.maxLength(MAX_FILES)),
     /** From where the heights of the files are measured that do not say so. */
     verticalDatum: z.string().check(z.maxLength(40)),
     verticalErrorMm: z.number().check(z.int(), z.gte(1), z.lte(100_000)),
     /** Whether that error is the publisher's or the person's own. */
     isPublishedError: z.boolean(),
+    quality: Quality,
+    /** Whether the pack keeps the files themselves. */
+    isKeepingFiles: z.boolean(),
     rootId: z.nullable(FileId),
   }),
   response: z.discriminatedUnion('outcome', [
-    z.strictObject({ outcome: z.literal('built'), item: z.number().check(z.int(), z.positive()) }),
+    z.strictObject({
+      outcome: z.literal('built'),
+      item: z.number().check(z.int(), z.positive()),
+      compared: Compared,
+    }),
     z.strictObject({
       outcome: z.literal('failed'),
       code: BuildFailureCode,

@@ -18,10 +18,12 @@ import {
   createProcessRunner,
   estimatePack,
   inspectFile,
+  inspectKept,
   listPlannerFiles,
   makePack,
   makePatch,
   previewHeights,
+  readManifestOf,
   type GdalRunner,
   sourceTextOf,
 } from '@miltiadis/packs';
@@ -31,6 +33,7 @@ import type {
   BuilderOrder,
   BuilderReply,
   BuilderRequest,
+  ReadFile,
 } from './builder-messages.ts';
 
 const send = (message: BuilderMessage): void => {
@@ -65,7 +68,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
   switch (request.kind) {
     case 'inspect': {
       const found = await listPlannerFiles(request.paths, runner, workDir);
-      const files: Extract<BuilderReply, { kind: 'inspect' }>['files'][number][] = [];
+      const files: ReadFile[] = [];
       const total = Math.min(found.length, request.mostFiles);
       for (const file of found.slice(0, total)) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });
@@ -73,6 +76,20 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
       return { kind: 'inspect', files };
+    }
+    case 'inspect-kept': {
+      const manifest = readManifestOf(request.packDir);
+      if (typeof manifest === 'string') {
+        return { kind: 'refused', code: 'pack.manifest-invalid', message: manifest };
+      }
+      const kept = await inspectKept(manifest, request.packDir, runner, workDir, (done, total) => {
+        send({ kind: 'progress', progress: { kind: 'reading', done, total } });
+      });
+      return { kind: 'inspect-kept', kept };
+    }
+    case 'inspect-again': {
+      const file = await inspectFile(request.file, runner, workDir, request.answer);
+      return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
       const { files, area, picture } = request;

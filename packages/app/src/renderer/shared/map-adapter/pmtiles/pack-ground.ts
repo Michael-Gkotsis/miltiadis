@@ -32,6 +32,19 @@ export interface GroundPack {
   readonly layers: readonly PackLayer[];
 }
 
+/**
+ * What a source of the map draws: a layer of the packs, or `raised`, the heights to which the map in 3D raises
+ * the ground. Those are with trees and buildings where a pack has them (its layer `surface`), for a photo over
+ * the bare ground lets roofs run down the slope, and the bare ground of the next pack beside it.
+ */
+export type TileLayer = Exclude<PackLayer['key'], 'surface'> | 'raised';
+
+/** The layer of a pack that gives the tiles of `key`. */
+export const layerOf = (layers: readonly PackLayer[], key: TileLayer): PackLayer | undefined => {
+  const named = (name: PackLayer['key']) => layers.find((each) => each.key === name);
+  return key === 'raised' ? (named('surface') ?? named('elevation')) : named(key);
+};
+
 /** What one pack gives to a tile. */
 export interface TilePart<P extends GroundPack = GroundPack> {
   readonly pack: P;
@@ -47,7 +60,7 @@ export interface TilePart<P extends GroundPack = GroundPack> {
 /** What the tile z/x/y of the layer `key` is put together from; `packs` in the order in which they count. */
 export function partsOf<P extends GroundPack>(
   packs: readonly P[],
-  key: PackLayer['key'],
+  key: TileLayer,
   [z, x, y]: TilePart['at'],
 ): readonly TilePart<P>[] {
   const n = 2 ** z;
@@ -63,7 +76,7 @@ export function partsOf<P extends GroundPack>(
     const isWhole = isFirst && cut([TILE], frame).outside.length === 0;
     isFirst = false;
     left = isWhole ? [] : outside;
-    const layer = pack.layers.find((each) => each.key === key);
+    const layer = layerOf(pack.layers, key);
     if (layer !== undefined && layer.minZoom <= z) {
       const depth = Math.max(0, z - layer.maxZoom);
       const at = [z - depth, Math.floor(x / 2 ** depth), Math.floor(y / 2 ** depth)] as const;

@@ -10,6 +10,8 @@ import type { RequestOf } from '../../../ipc-contract/define-channel.ts';
 import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import {
   newPackAddDropped,
+  newPackAddKept,
+  newPackAnswer,
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
@@ -28,6 +30,12 @@ export interface NewPack {
     purpose: FilesPurpose,
     files: readonly File[],
   ) => Promise<IpcReply<typeof newPackAddDropped>>;
+  /** Reads the files that an open pack kept; those of before are forgotten. */
+  readonly addKept: (mountId: string) => Promise<IpcReply<typeof newPackAddKept>>;
+  /** Reads one file again with what the planner says of it. */
+  readonly answer: (
+    request: RequestOf<typeof newPackAnswer>,
+  ) => Promise<IpcReply<typeof newPackAnswer>>;
   readonly preview: (
     request: RequestOf<typeof newPackPreview>,
   ) => Promise<IpcReply<typeof newPackPreview>>;
@@ -46,13 +54,18 @@ export interface NewPack {
   ) => () => void;
 }
 
-/** Makes the calls that talk to main through `bridge`. */
-export function createIpcNewPack(bridge: Bridge): NewPack {
+/**
+ * Makes the calls that talk to main through `bridge`. The widget with the pack makes them, not `createApi`:
+ * the start of the application need not load them.
+ */
+export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
   return {
     chooseFiles: (purpose) =>
       receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
     addDropped: (purpose, files) =>
       receive(newPackAddDropped, () => bridge.newPack.addDropped(purpose, files)),
+    addKept: (mountId) => receive(newPackAddKept, () => bridge.newPack.addKept(mountId)),
+    answer: (request) => receive(newPackAnswer, () => bridge.newPack.answer(request)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),
     build: (request) => receive(newPackBuild, () => bridge.newPack.build(request)),
     cancel: (purpose, forget) =>

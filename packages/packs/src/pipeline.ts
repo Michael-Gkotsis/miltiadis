@@ -21,6 +21,7 @@ import { grid, type BuiltGrid } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
 import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
+import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
 import { verifyPack } from './verify.ts';
 
@@ -129,14 +130,21 @@ export async function buildPack(
     basemap(config, validated.value, framing.value, runner, workDir, outDir),
   );
   if (!map.ok) return map;
+  const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
+  const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
   const heights = await step('elevation', () =>
-    elevation(config, validated.value, framing.value, dem.value, runner, workDir, outDir),
+    elevation(
+      ...([config, validated.value, framing.value, dem.value] as const),
+      gridCellMm,
+      ...([runner, workDir, outDir] as const),
+    ),
   );
   if (!heights.ok) return heights;
   const pictures = await step('imagery', () =>
     imagery(config, validated.value, framing.value, runner, workDir, outDir),
   );
   if (!pictures.ok) return pictures;
+  const files = await step('originals', () => originals(config, outDir));
   const north = await step('magnetic', () => magnetic(config, framing.value));
   if (!north.ok) return north;
 
@@ -146,6 +154,7 @@ export async function buildPack(
     elevation: heights.value,
     imagery: pictures.value,
     grid: analysis.value,
+    originals: files,
   };
   const manifest = await step('manifest', () =>
     writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),

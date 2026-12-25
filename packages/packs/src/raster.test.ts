@@ -39,7 +39,7 @@ test(
     const lattice = { crs: 'EPSG:32634', cellMm: 2000 } as const;
     const cells = [30_000, 10_000, 5000, 1000, 100].map((cellMm) => ({ cellMm, lattice: null }));
     expect(cells.map((file) => exactCellMm([file], 'EPSG:32634'))).toEqual([
-      4000, 2000, 1000, 1000, 250,
+      4000, 2000, 1000, 1000, 125,
     ]);
     const onGrid = { cellMm: 2000, lattice };
     expect(exactCellMm([onGrid], 'EPSG:32634')).toBe(2000);

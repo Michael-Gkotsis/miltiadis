@@ -11,7 +11,10 @@
  *
  * SECURITY: arguments are an array and there is no shell. A program gets the variables of `INHERITED`
  * and `FIXED` and `PATH`, nothing else of this process, and every HTTP request of GDAL or PROJ is off
- * or sent to a port that answers nothing, so an input that names a remote file cannot reach it.
+ * or sent to a port that answers nothing, so an input that names a remote file cannot reach it. An input that
+ * names a file of this machine, or of a server that the system reaches as a folder, does open it: the files
+ * that a planner chose may do that, those that another person's pack kept are looked at before
+ * (`../from-files/from-pack.ts`).
  *
  * DETERMINISM: one thread, C locale, UTC.
  */
