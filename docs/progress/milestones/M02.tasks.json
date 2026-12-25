@@ -852,6 +852,7 @@
         "`shared/map-adapter/picture-map.ts` and `style/grown.ts`: the map at a size of its own; `picture-map.test.ts` (2 tests). Open: the 3D map in a picture, credits, and saving as PNG from the window, which wait for the parts before this one (`M2-branches.md`).",
         "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143.",
         "The credits, the scale and north stand on every picture; a picture of a view in 3D has the raised ground and its tilt (compared by eye with the window on one tilted view). `studio.journey.ts` counts the dots of a line in two saved pictures. Windows: T108.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -868,6 +869,7 @@
         "Compared by eye with the map on one 2D view of a real pack, Linux without a graphics card, 1600x1000: lines, dashes, ticks, fills, circles, grid, labels, texts along a line and round double edges look the same. Known difference: the paper behind a note is about 3 px narrower on each side. Not compared: range rings, kept sight lines, other programs that open SVG. `pnpm check` static group ok, unit group 375 passed.",
         "Tried in the application on Linux without a graphics card with a real pack: PNG, clear PNG and SVG at 1920x1080 in 5, 2 and 9 s, PNG at 3840x2160 in 8 s (8.5 MB). Places, grid values, scale and north checked against PROJ on two views (`M2-accuracy.md`). The limit of `export:saveFile` is 64 MB instead of 16 MB for the 4K pictures. Open: the 3D map, Windows, SVG in other programs.",
         "Measured again with `check_picture.py` after the grid was made from the view instead of the window: 14 points, 51 grid lines and 44 values on two views, none wrong (`M2-accuracy.md`). SVG is for a view from straight above. Windows and other programs that open SVG: T108.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -900,6 +902,7 @@
         "`studio.journey.ts`, one journey: draws a line, makes a video, counts the dots of the line in the pictures of two moments (half of it, all of it), takes a step back, saves a WebM file and goes back to the map. 25.3 s by mouse and 25.9 s by touch on Linux without a graphics card, limit 30 s.",
         "Used by hand on Linux with a real pack: colour change, dragging, words, a drawing that is not in the video stays hidden, MP4 and WebM read back by ffprobe. Without a graphics card a frame of 1280x720 takes 0.4 to 1.5 s. Open for T108: Windows, the laptop, Greek texts.",
         "Owner's card, 25 Dec 2026, 12:43 UTC: screens, journey and MP4 approved; keys by card, 14:20 UTC.",
+        "On commit a1041997, with milestone/m2 up to b8895891 in: `node ci/check.mjs` groups static, unit and gates ok; all 15 journeys by mouse passed (5.8 min), `studio.journey.ts` by touch too (20.4 s). Independent review of all of it (18 findings) and a second look at the mends (4 to fix); all mended, the last mends not reviewed again.",
         "Written by claude-opus-5-6."
       ]
     },
