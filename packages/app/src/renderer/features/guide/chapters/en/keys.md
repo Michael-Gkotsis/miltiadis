@@ -71,6 +71,7 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{key:undo}} | Undoes the last change |
 | {{key:redo}} | Does it again |
 | {{key:saveFile}} | Saves the project to a file |
+| {{key:print}} | Puts the map on paper or into a PDF, true to scale |
 | {{key:projects}} | Shows your projects |
 | {{key:help}} | Shows the list of keys |
 | {{key:diagnostics}} | About and diagnostics |
