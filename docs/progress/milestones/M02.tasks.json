@@ -918,6 +918,7 @@
       "evidence": [
         "Pictures and videos of a view in 3D have raised ground, its tilt and grid lines (`picture-map.ts`): an MP4 of 16 frames of a tilted view, looked at. Open: the height of the centre frozen, 2D to 3D as a step, lines in the air, the time said before a long video.",
         "From flat to raised ground as a step, heights times 1 to 3 and the tilt on the card of a view's step; between two raised views that were taken from the map the middle keeps to a straight line (`isHeightHeld`, `camera.ts`), and one that was raised on the card goes with the ground; sight lines in the air run as on the ground; before the first frame of a video with 60 or more frames to draw, three are timed and the time left is said (`lib/time-left.ts`). Tried on Linux without a graphics card: a frame that rises takes 2 to 4 s at 1280 x 720, playing shows 2 to 4 pictures a second there.",
+        "Pictures in 3D were blurred on the ground, with stray ticks across the contours: what was painted with few dots, while tiles came in, was kept. It is painted again at full size (`picture-map.ts`, 307cd006). Compared with the window at 1920 x 1080, raised and turned with heights times 2: lines, roads and contours are as sharp as in the window, and the ticks are gone. On 4b9c467a: static, unit (233 of 299 new tests) and gates ok; all 16 journeys by mouse passed (6.7 min), `studio.journey.ts` by touch passed (21 s).",
         "Written by claude-opus-5-6."
       ]
     },
