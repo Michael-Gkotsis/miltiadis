@@ -67,7 +67,7 @@ function Text({ guide, line }: { readonly guide: GuideView; readonly line: Line 
   return line.map((piece, i) => <Piece key={i} guide={guide} piece={piece} />);
 }
 
-/** The actions that put a tool in the hand; the others open a window. */
+/** The actions that put a tool in the hand; the others open a window or change the map. */
 const TOOLS: readonly string[] = [
   'select',
   'distance',

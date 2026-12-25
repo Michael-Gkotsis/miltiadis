@@ -96,7 +96,7 @@ test(
     // A planner's own key is said, and that there is none.
     const own = { ...words, presses: pressesOf({ distance: 'KeyW', sight: '' }) };
     expect(wordsOfMark(own, 'key', 'distance')?.text).toBe('W');
-    expect(wordsOfMark(own, 'key', 'sight')?.text).toBe('no key');
+    expect(wordsOfMark(own, 'key', 'sight')?.text).toBe('no key set');
   },
 );
 

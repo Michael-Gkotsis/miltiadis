@@ -1,6 +1,6 @@
 # The map in 3D
 
-The 3D map raises the hills to their real heights. The tools, drawings and results stay the same, so you can go back and forth at any time.
+The 3D map raises the hills by the heights in the pack. The tools, drawings and results stay the same, so you can go back and forth at any time.
 
 ## Raise the hills {#raise}
 
@@ -12,13 +12,13 @@ The 3D map raises the hills to their real heights. The tools, drawings and resul
 
 If the button is off, no pack is open, or the pack has no heights. [Make one with heights](#heights).
 
-The map is flat whenever the application starts.
+A new project starts flat. One that you left in 3D opens in 3D again.
 
 ## Move round a hill {#round}
 
 | To do this | How |
 |---|---|
-| Look over a crest | Tilt with {{press:shiftUpDown}}, or {{map-canvas:controls.tilt}}. In 3D it goes down to 80° |
+| Look over a crest | Tilt with {{press:shiftUpDown}}, down to 80° in 3D. {{map-canvas:controls.tilt}} goes in steps, to 75° |
 | See the other side | Turn with {{press:shiftSideways}}, or drag the compass sideways |
 | Come back | {{key:wholeMap}} shows the whole map, {{map-canvas:controls.resetNorth}} puts north up |
 | Keep this view | [Keep a view](#move/views). It remembers that it was in 3D |
@@ -49,7 +49,7 @@ Every tool works as on the flat map. Lines and areas lie on the ground, and all 
 
 Press {{map-canvas:controls.times}} under the 3D button to show the ground 2 or 3 times as high, and again for its real height.
 
-This is for the eye only. No calculation changes, and the scale bar says it for as long as it is on.
+This is for the eye only. No calculation changes, and the scale bar says it for as long as it is on. The choice is remembered for the next time.
 
 ## What 3D needs {#needs}
 
@@ -60,5 +60,5 @@ This is for the eye only. No calculation changes, and the scale bar says it for 
 - Heights with 30 m cells show no banks, walls or small gullies. The picture is as good as the heights.
 - Outside the pack there are no heights, so its edge looks cut.
 - Buildings are drawn flat on the ground. Heights that hold the roofs, such as a surface model of a drone, raise the ground there.
-- A place under the pointer was tried on high mountains with 30 m heights: half of the places read within 0.5 m, and 90 of 100 within 4 m.
+- The height under the pointer was tried on high mountains with 30 m heights. Tilted up to 55°, half of the places read within 0.5 m and 90 of 100 within 4 m. At 70° and from far off, it was 6 m and 16 m. For an exact place, look from higher up or lay the map flat.
 :::

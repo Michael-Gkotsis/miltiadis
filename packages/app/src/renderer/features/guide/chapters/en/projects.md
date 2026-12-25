@@ -10,7 +10,7 @@ In it are your drawings and types, the sight lines, profiles and viewsheds that 
 2. Choose {{manage-projects:menu.details}}.
 3. Type the name, and press {{manage-projects:details.apply}}.
 
-The same window has {{manage-projects:details.marking}}: a line that is written into the files of [drawings that you export](#drawings/send). The picture and the table of a profile do not carry it yet.
+The same window has {{manage-projects:details.marking}}: a line that is written into the files of [drawings that you export](#drawings/send). The picture of a profile carries it too. Its table does not.
 
 ## Open another project {#open}
 

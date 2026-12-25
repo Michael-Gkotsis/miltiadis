@@ -133,7 +133,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
 - [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
 - [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
-- [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills to their real heights.
+- [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills by the heights in the pack.
 - [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
 - [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)

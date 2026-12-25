@@ -10,7 +10,7 @@
 | **2 Layers** | What the map shows, and the list of what you drew |
 | **3 Map pack** | Which pack is open, the way to another one, to a new one, and to better heights |
 | **4 Tools** | Drawing and measuring on top, the terrain tools under them |
-| **5 Map controls** | Zoom, whole map, north, [3D](#relief), tilt, and the list of keys |
+| **5 Map controls** | Zoom, whole map, north, [3D](#relief), tilt, the list of keys, and [views that you keep](#move/views) |
 | **6 Results** | The answers of the terrain tools, as cards that fold |
 | **7 Status bar** | Position, height, slope and kind of ground under the pointer, scale, and which north bearings count from |
 

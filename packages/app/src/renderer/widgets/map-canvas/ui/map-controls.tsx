@@ -72,18 +72,9 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
     map.relief.set(isUp ? null : settings.store.getState().reliefTimes);
     map.camera.setPitch(isUp ? 0 : Math.max(RAISED_TILT_DEG, map.camera.view().pitchDeg));
   }, [map, settings]);
-  // The guide raises the hills and never lays them flat, since its button says that it starts something.
   const offers = useMemo(
-    () => ({
-      relief: {
-        run: canRaise
-          ? () => {
-              if (map?.relief.get() === null) toggleRelief();
-            }
-          : null,
-      },
-    }),
-    [canRaise, map, toggleRelief],
+    () => ({ relief: { run: canRaise ? toggleRelief : null } }),
+    [canRaise, toggleRelief],
   );
   useGuideOffers(offers);
 

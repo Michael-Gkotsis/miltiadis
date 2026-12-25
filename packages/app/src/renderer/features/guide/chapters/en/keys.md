@@ -21,7 +21,7 @@ The letters work whenever you are not typing in a field. They are the places of 
 
 ### Borrow a tool
 
-Hold the key of a tool, draw with it, and let the key go. What you drew is finished, and the tool that you had before is back. A short press takes the tool up and keeps it.
+Hold the key of a tool, all but {{key:draw}}, draw with it, and let the key go. What you drew is finished, and the tool that you had before is back. A short press takes the tool up and keeps it, and so does letting go when only the first point is down.
 
 ## While you draw {#drawing}
 
@@ -87,10 +87,10 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 
 | Switch in the list | What it does |
 |---|---|
-| {{map-canvas:ownKeys.letters}} | Off, a letter alone does nothing, so that a slip of the hand starts nothing |
+| {{map-canvas:ownKeys.letters}} | Off, a letter does nothing alone or with Shift, so that a slip of the hand starts nothing. Then only keys with Ctrl or Alt can be chosen |
 | {{map-canvas:ownKeys.onButtons}} | Shows or hides the keys on the buttons |
 
-> Undo, redo and keys with a name, such as Enter, cannot be changed. Ctrl with Q, R or W is kept free, because it closes or reloads things in other programs.
+> Undo, redo, {{key:diagnostics}}, {{key:overlay}} and keys with a name, such as {{key:finish}}, cannot be changed. Ctrl with Q, R or W is kept free, because it closes or reloads things in other programs.
 
 ## Work faster {#faster}
 
