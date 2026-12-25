@@ -45,7 +45,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   const map = await openPack(shell);
   const chip = page.getByRole('group', { name: 'Measurement' });
   const main = chip.locator('[data-measure="main"]');
-  const list = page.getByRole('list', { name: 'Measurements' });
+  const list = page.getByRole('group', { name: 'Everything drawn and kept on the map' });
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const tool = (name: string) => press(page.getByRole('button', { name, exact: true }));
   const alpha = await pointOf(map, LANDMARKS.alpha);
@@ -78,7 +78,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await press(page.getByRole('button', { name: `Bearings: ${from}` }));
       await press(page.getByText(north, { exact: true }));
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('radio')).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'Bearings count from' })).toBeHidden();
     };
     await press(page.getByRole('button', { name: 'Bearings: grid' }));
     await expect(page.getByRole('dialog', { name: 'Bearings count from' })).toBeVisible();

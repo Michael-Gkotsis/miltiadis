@@ -10,7 +10,14 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test, type Shell } from '../fixtures/app.ts';
-import { answerFolder, LANDMARKS, openPack, pointOf, type Place } from '../fixtures/pack.ts';
+import {
+  answerFolder,
+  LANDMARKS,
+  openPack,
+  pointOf,
+  showPanel,
+  type Place,
+} from '../fixtures/pack.ts';
 
 const { alpha: from, bravo: to } = LANDMARKS;
 const place = ({ lonDeg, latDeg }: Place): string => `${String(lonDeg)},${String(latDeg)}`;
@@ -63,15 +70,17 @@ function partsOf({ page, press }: Shell) {
     await press(bar.getByRole('button', { name: /^Project: / }));
     await press(page.getByRole('menuitem', { name: item }));
   };
+  const rows = page
+    .getByRole('group', { name: 'Everything drawn and kept on the map' })
+    .getByRole('listitem');
   return {
     bar,
     fromMenu,
-    lines: page.getByRole('list', { name: 'Measurements' }).getByRole('listitem'),
-    kept: page.getByRole('list', { name: 'Kept lines and views' }),
+    lines: rows.filter({ hasNotText: 'Line of sight' }),
+    kept: rows.filter({ hasText: 'Line of sight' }),
     versions: page.getByRole('region', { name: 'Versions' }),
     scale: page.getByText(/^Scale 1:/),
-    views: page.getByRole('dialog', { name: 'Views' }),
-    viewsButton: page.getByRole('button', { name: 'Views with a name' }),
+    views: page.getByRole('region', { name: 'Views', exact: true }),
     undo: bar.getByRole('button', { name: /^Undo/ }),
     redo: bar.getByRole('button', { name: /^Redo/ }),
   };
@@ -121,12 +130,12 @@ test('projects: work is there after a crash, and a version brings back what was 
   let near = '';
   await test.step('a view is kept under a name', async () => {
     const { page, press } = first;
-    const { scale, views, viewsButton, bar } = partsOf(first);
+    const { scale, views, bar } = partsOf(first);
     const whole = await scale.textContent();
     await press(page.getByRole('button', { name: 'Zoom in' }));
     await expect(scale).not.toHaveText(whole ?? '');
     near = (await scale.textContent()) ?? '';
-    await press(viewsButton);
+    await showPanel(first, 'Views');
     await press(views.getByRole('button', { name: 'Keep this view…' }));
     const naming = page.getByRole('dialog', { name: 'Keep this view' });
     await naming.getByRole('textbox', { name: 'Name' }).fill('Crossing');
@@ -144,10 +153,11 @@ test('projects: work is there after a crash, and a version brings back what was 
 
   const shell = await launch({ reopensPack: true });
   const { page, press } = shell;
-  const { bar, fromMenu, lines, kept, versions, undo, redo, scale, views, viewsButton } =
-    partsOf(shell);
+  const { bar, fromMenu, lines, kept, versions, undo, redo, scale, views } = partsOf(shell);
 
-  await test.step('everything is there again', async () => {
+  await test.step('everything is there again, and the panel that was open', async () => {
+    await expect(views).toBeVisible();
+    await showPanel(shell, 'Drawings');
     await expect(lines).toHaveCount(1);
     await expect(lines).toContainText('1000 m');
     await expect(kept).toContainText('hidden');
@@ -166,10 +176,10 @@ test('projects: work is there after a crash, and a version brings back what was 
     await page.screenshot({ path: info.outputPath('reopened.png') });
     await press(page.getByRole('button', { name: /^Whole map/ }));
     await expect(scale).not.toHaveText(near);
-    await press(viewsButton);
+    await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: /^Crossing/ }));
     await expect(scale).toHaveText(near);
-    await page.keyboard.press('Escape');
+    await showPanel(shell, 'Drawings');
   });
 
   await test.step('a version is named, and going back to it brings back the map as it was', async () => {

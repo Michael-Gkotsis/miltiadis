@@ -25,6 +25,19 @@ export interface Rise {
 /** The parts of a drawing that say where it runs. */
 const COURSE = ['points', 'branches', 'shape', 'bends', 'ways'] as const;
 
+/**
+ * The drawing whose card shows: the chosen one, or the one drawn last. None while its text is typed on the
+ * map, where the card would show the same field again.
+ */
+export function idOfChosen({
+  picked,
+  shownId,
+  typingId,
+}: Pick<MeasureState, 'picked' | 'shownId' | 'typingId'>): number | null {
+  const id = picked?.id ?? shownId;
+  return id === typingId ? null : id;
+}
+
 /** The climb of a drawing, unless it runs elsewhere since that was worked out. */
 export function riseOf(rises: ReadonlyMap<number, Rise>, now: Measurement): Rise | undefined {
   const rise = rises.get(now.id);

@@ -13,7 +13,7 @@ import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { EyeGlyph, FoldGroup, IconButton } from '@/shared/ui/index.ts';
+import { FoldGroup, Switch } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import type { PanelStore } from '../model/panel-store.ts';
 import styles from './side-panel.module.css';
@@ -25,16 +25,22 @@ interface LayersPartProps {
   readonly api: Pick<Api, 'settings'>;
   readonly panels: PanelStore;
   readonly folded: readonly string[];
+  /** Closed it still puts the choice on the map, and shows nothing. */
+  readonly isOpen: boolean;
 }
 
 /** From the ground up to what is drawn over it; the slopes stand before the drawings. */
 const BEFORE_SLOPES: readonly LayerSectionId[] = ['ground', 'ways', 'names'];
 
 /** The switches of the map's layers, in sections that fold and are hidden as one. */
-export function LayersPart({ map, packs, terrain, api, panels, folded }: LayersPartProps) {
+export function LayersPart(props: LayersPartProps) {
+  const { map, packs, terrain, api, panels, folded, isOpen } = props;
   const { t } = useTranslation('side-panel');
   const [layers] = useState(() => createLayerStore(api.settings));
-  const { hiddenSections } = useSyncExternalStore(layers.store.subscribe, layers.store.getState);
+  const { hiddenSections, ...choice } = useSyncExternalStore(
+    layers.store.subscribe,
+    layers.store.getState,
+  );
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
@@ -46,6 +52,7 @@ export function LayersPart({ map, packs, terrain, api, panels, folded }: LayersP
     [map, api.settings],
   );
 
+  if (!isOpen) return null;
   const names = {
     ground: t('section.ground'),
     ways: t('section.ways'),
@@ -62,31 +69,31 @@ export function LayersPart({ map, packs, terrain, api, panels, folded }: LayersP
   const sectionOf = (section: LayerSectionId) => {
     const name = names[section];
     const isHidden = hiddenSections.includes(section);
+    const shown = LAYER_SECTIONS[section].filter((group) => group !== 'imagery' || hasImagery);
+    const on = isHidden ? 0 : shown.filter((group) => choice.visible?.[group] !== false).length;
     return (
       <FoldGroup
         key={section}
         label={name}
-        {...(isHidden ? { detail: t('section.hidden') } : {})}
+        detail={t('section.count', { on, all: shown.length })}
         {...fold(section)}
         actions={
-          <IconButton
-            label={isHidden ? t('section.show', { name }) : t('section.hide', { name })}
-            words=""
-            icon={<EyeGlyph isCrossed={isHidden} />}
-            onPress={() => {
-              layers.setSection(section, isHidden);
+          <Switch
+            isLabelHidden
+            label={t('section.show', { name })}
+            isSelected={!isHidden}
+            onChange={(isOn) => {
+              layers.setSection(section, isOn);
             }}
           />
         }
       >
-        {LAYER_SECTIONS[section]
-          .filter((group) => group !== 'imagery' || hasImagery)
-          .map((group) => (
-            <div key={group} className={styles['row']}>
-              <LayerSwitch layers={layers} group={group} system={system} />
-              {group === 'imagery' && <ImageryStrength settings={api.settings} />}
-            </div>
-          ))}
+        {shown.map((group) => (
+          <div key={group} className={styles['row']}>
+            <LayerSwitch layers={layers} group={group} system={system} />
+            {group === 'imagery' && <ImageryStrength settings={api.settings} />}
+          </div>
+        ))}
       </FoldGroup>
     );
   };

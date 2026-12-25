@@ -53,7 +53,16 @@ interface MadeFrom {
  * one of its kind that was drawn.
  */
 export function newDrawing(
-  { committed, nextShape, nextRings, draftWays, ownTypes, nextTypeId, groups, nextGroupId }: MeasureState,
+  {
+    committed,
+    nextShape,
+    nextRings,
+    draftWays,
+    ownTypes,
+    nextTypeId,
+    groups,
+    nextGroupId,
+  }: MeasureState,
   kind: MeasureKind,
   { id, points, view }: MadeFrom,
 ): Measurement {

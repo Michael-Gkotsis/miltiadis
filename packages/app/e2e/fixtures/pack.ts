@@ -68,7 +68,7 @@ export async function drawn(picture: () => Promise<Buffer>): Promise<Buffer> {
   return last;
 }
 
-export type PanelName = 'Drawings' | 'Layers' | 'Pack';
+export type PanelName = 'Drawings' | 'Layers' | 'Pack' | 'Views';
 
 /** Opens a panel at the left of the map, unless it is open. */
 export async function showPanel(

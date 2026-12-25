@@ -25,6 +25,13 @@
     gap: var(--space-8);
   }
 
+  .all {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding: 0 var(--space-14) var(--space-14);
+  }
+
   .only {
     display: flex;
     align-items: center;
@@ -61,9 +68,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: var(--space-10);
     min-height: 0;
-    padding: 0 var(--space-14) var(--space-14);
     overflow-y: auto;
   }
 
@@ -118,5 +123,16 @@
     padding: 0 var(--space-14) var(--space-8);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-tab-line-height);
+  }
+
+  /* The handle of the card's height reaches under its head. */
+  .chosen,
+  .count {
+    position: relative;
+    pointer-events: none;
+  }
+
+  .chosen button {
+    pointer-events: auto;
   }
 }

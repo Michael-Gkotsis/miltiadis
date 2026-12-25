@@ -55,7 +55,10 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       .poll(async () => (await drawn(() => map.screenshot())).equals(plain), { timeout: 10_000 })
       .toBe(false);
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
-    await showPanel(shell, 'Drawings');
+    // Without a panel the map has room for the cards.
+    await press(page.getByRole('button', { name: 'Close the panel' }));
+    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await drawn(() => map.screenshot());
   });
 
   const [alpha, gamma] = await Promise.all([
@@ -93,10 +96,13 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await press(sight.getByRole('button', { name: 'Keep on map' }));
     await expect(sight.getByRole('textbox', { name: 'Label of the line' })).toBeFocused();
     await page.keyboard.type('Flank');
+    await showPanel(shell, 'Drawings');
     await sight.getByRole('textbox', { name: 'Name of A' }).fill('Post');
     await sight.getByRole('textbox', { name: 'Name of B' }).fill('Bridge');
     await expect(sight).toContainText('Bridge is seen from Post');
-    const kept = page.getByRole('list', { name: 'Kept lines and views' });
+    const kept = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(kept).toContainText('Post to Bridge · seen');
     await expectAccessible(page);
     await press(sight.getByRole('button', { name: 'Close the card; it stays on the map' }));
@@ -107,8 +113,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     const before = await kept.innerText();
     await shell.drag(aside, alpha);
     await expect.poll(() => kept.innerText()).not.toBe(before);
-    await press(page.getByRole('button', { name: 'More for Flank' }).first());
-    await press(page.getByRole('menuitem', { name: 'Delete' }));
+    await press(kept.getByRole('button', { name: 'More for Flank' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(kept).toHaveCount(0);
     await expect(sight).toHaveCount(0);
     await page.keyboard.press('l');
@@ -140,7 +146,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(gamma);
     await pressAt(aside);
     await page.keyboard.press('Enter');
-    const drawings = page.getByRole('list', { name: 'Measurements' });
+    const drawings = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(drawings).toContainText(/≈ \d+ m up, ≈ \d+ m down/);
     const middle = { x: (gamma.x + aside.x) / 2, y: (gamma.y + aside.y) / 2 };
     await menuAt(middle, 'Elevation profile of this line');
@@ -213,7 +221,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(along).toContainText(/From half of the line or more\s*[\d.]+ %/);
     await expectAccessible(page);
     await press(along.getByRole('button', { name: 'Close what is seen along the line' }));
-    await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
+    await press(drawings.getByRole('button', { name: 'More for Distance 1' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(drawings).toHaveCount(0);
   });
 

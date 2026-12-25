@@ -112,12 +112,7 @@ function useEntry({ isOff, eyeLabel, onEye, menuLabel, onMenu }: EntryProps) {
   const box = useRef<HTMLDivElement>(null);
   const controls = (
     <>
-      <IconButton
-        label={eyeLabel}
-        words=""
-        icon={<EyeGlyph isCrossed={isOff} />}
-        onPress={onEye}
-      />
+      <IconButton label={eyeLabel} words="" icon={<EyeGlyph isCrossed={isOff} />} onPress={onEye} />
       <IconButton
         label={menuLabel}
         words=""

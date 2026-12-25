@@ -84,13 +84,14 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
     width === null ? {} : { '--side-panel-width': `${String(width)}px` }
   ) as CSSProperties;
 
+  /** A closed panel has nothing on the page; two of them still do their work for the map. */
   const partOf = (id: PanelId) => {
+    const isOpen = open === id;
     switch (id) {
       case 'drawings':
-        // Not made while it is closed: what is drawn shows on the map without it.
         return (
           map !== null &&
-          open === id && (
+          isOpen && (
             <DrawingsPart
               {...{ map, packs, terrain, api, panels }}
               document={views.document}
@@ -100,12 +101,15 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
         );
       case 'layers':
         return (
-          <LayersPart {...{ map, packs, terrain, api, panels }} folded={state?.folded ?? []} />
+          <LayersPart
+            {...{ map, packs, terrain, api, panels, isOpen }}
+            folded={state?.folded ?? []}
+          />
         );
       case 'pack':
-        return <PackPart {...{ map, packs, terrain, api }} onWork={showPack} />;
+        return <PackPart {...{ map, packs, terrain, api, isOpen }} onWork={showPack} />;
       case 'views':
-        return <ViewsPart views={views} />;
+        return isOpen && <ViewsPart views={views} />;
     }
   };
 
@@ -126,20 +130,22 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
             aria-labelledby={`${elementId(id)}-title`}
             hidden={id !== open}
           >
-            <header className={styles['header']}>
-              <h2 id={`${elementId(id)}-title`} className={styles['title']}>
-                {names[id]}
-              </h2>
-              <IconButton
-                label={t('close')}
-                words=""
-                icon={CLOSE_GLYPH}
-                onPress={() => {
-                  panels.close();
-                  document.getElementById(elementId(id))?.focus();
-                }}
-              />
-            </header>
+            {id === open && (
+              <header className={styles['header']}>
+                <h2 id={`${elementId(id)}-title`} className={styles['title']}>
+                  {names[id]}
+                </h2>
+                <IconButton
+                  label={t('close')}
+                  words=""
+                  icon={CLOSE_GLYPH}
+                  onPress={() => {
+                    panels.close();
+                    document.getElementById(elementId(id))?.focus();
+                  }}
+                />
+              </header>
+            )}
             <div className={styles['body']} data-panel={id}>
               {partOf(id)}
             </div>

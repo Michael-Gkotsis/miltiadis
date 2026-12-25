@@ -1,6 +1,6 @@
 /*
  * A thin edge over the end of what it belongs to. It lies on the free margin beside it, so that it covers
- * no control; by touch a grip of the least target size stands at its foot.
+ * no control; a grip of the least target size stands at its foot. Only these two take the pointer.
  */
 @layer components {
   .beside {
@@ -9,59 +9,60 @@
     bottom: 0;
     left: 100%;
     z-index: 1;
-    width: var(--space-10);
+    width: var(--size-target-min);
     outline: none;
-    cursor: col-resize;
+    pointer-events: none;
     touch-action: none;
   }
 
-  .beside::before {
+  .beside::before,
+  .beside::after {
     position: absolute;
+    left: 0;
+    pointer-events: auto;
+    cursor: col-resize;
+    content: '';
+  }
+
+  .beside::before {
     top: 0;
     bottom: 0;
-    left: 0;
-    width: var(--space-3);
-    content: '';
+    box-sizing: border-box;
+    width: var(--space-10);
+    border-left: var(--space-3) solid transparent;
   }
 
   .beside:focus-visible::before,
   .beside:active::before {
-    background: var(--accent);
+    border-color: var(--accent);
   }
 
   @media (hover: hover) {
     .beside:hover::before {
-      background: var(--accent);
+      border-color: var(--accent);
     }
   }
 
-  @media (any-pointer: coarse) {
-    .beside::after {
-      position: absolute;
-      bottom: var(--space-20);
-      left: 0;
-      box-sizing: border-box;
-      width: var(--size-target-min);
-      height: var(--size-target-min);
-      border: var(--size-border) solid var(--line);
-      border-left: 0;
-      border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-      background:
-        linear-gradient(var(--ink-2), var(--ink-2)) 40% center / var(--space-2) var(--space-16)
-          no-repeat,
-        linear-gradient(var(--ink-2), var(--ink-2)) 60% center / var(--space-2) var(--space-16)
-          no-repeat,
-        var(--surface-overlay);
-      content: '';
-    }
+  .beside::after {
+    bottom: var(--space-20);
+    width: var(--size-target-min);
+    height: var(--size-target-min);
+    background: linear-gradient(var(--line-control), var(--line-control)) var(--space-6) center /
+      var(--space-4) 100% no-repeat;
   }
 
-  /* A handle over the top of what lies under it, high enough for a finger. */
+  /*
+   * A handle over the top of what lies under it. The next in line reaches up into it, so that it takes no
+   * more room than its bar: what is a control there lets the pointer through beside itself.
+   */
   .below {
     display: grid;
     flex-shrink: 0;
-    place-items: center;
-    height: var(--space-20);
+    justify-content: center;
+    box-sizing: border-box;
+    height: var(--size-target-min);
+    margin-bottom: calc(var(--space-20) - var(--size-target-min));
+    padding-top: var(--space-8);
     outline: none;
     cursor: row-resize;
     touch-action: none;
@@ -78,11 +79,5 @@
   .below:focus-visible::before,
   .below:active::before {
     background: var(--accent);
-  }
-
-  @media (any-pointer: coarse) {
-    .below {
-      height: var(--size-target-min);
-    }
   }
 }

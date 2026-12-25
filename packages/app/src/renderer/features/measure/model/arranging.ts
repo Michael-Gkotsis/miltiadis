@@ -86,7 +86,9 @@ export function createArranging(
     all().filter((each) => ids.includes(each.id) && !isLocked(each.id));
 
   const alter = (ids: Ids, to: Alter, key: string | null = null): void => {
-    const next = all().map((each) => (ids.includes(each.id) && !isLocked(each.id) ? to(each) : each));
+    const next = all().map((each) =>
+      ids.includes(each.id) && !isLocked(each.id) ? to(each) : each,
+    );
     setList(next, {}, key);
   };
   /** Alters them about the middle of them all. */
@@ -141,7 +143,12 @@ export function createArranging(
           const [from] = each.points;
           const moved =
             from === undefined ? each : carried(each, from, off(from, TO_THE_SOUTH_EAST, metres));
-          return { ...moved, id: newId(), isLocked: false, groupId: openGroup(groups.list(), each.groupId) };
+          return {
+            ...moved,
+            id: newId(),
+            isLocked: false,
+            groupId: openGroup(groups.list(), each.groupId),
+          };
         });
       setList([...all(), ...copies]);
       pickAll(copies.map(({ id }) => id));

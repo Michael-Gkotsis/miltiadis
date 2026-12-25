@@ -11,9 +11,8 @@
     "names": "Ονόματα και κάνναβος",
     "slopes": "Κλίσεις",
     "drawings": "Όλα τα σχέδια",
-    "show": "Εμφάνιση της ομάδας {name}",
-    "hide": "Απόκρυψη της ομάδας {name}",
-    "hidden": "Κρυφή"
+    "show": "Εμφάνιση: {name}",
+    "count": "{on} από {all}"
   },
   "views": "Προβολές",
   "list": {
@@ -30,7 +29,7 @@
     "groupName": "Ομάδα {number}",
     "nameField": "Όνομα για {name}",
     "count": "{count}",
-    "next": "{count} · τα νέα μπαίνουν εδώ",
+    "next": "{count} · τα νέα εδώ",
     "hide": "Απόκρυψη: {name}",
     "show": "Εμφάνιση: {name}",
     "menu": "Περισσότερα για {name}",

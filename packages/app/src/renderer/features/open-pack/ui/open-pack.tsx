@@ -7,6 +7,8 @@ import { PackSection } from './pack-section.tsx';
 export interface OpenPackProps {
   readonly api: OpenPackDeps['api'];
   readonly packs: PackStore;
+  /** Its section shows; else only the dialog does, and what is dropped is still taken. */
+  readonly isListed: boolean;
   /** Starts a new pack from the planner's own files. */
   readonly onNewPack: () => void;
   /** Takes what was dropped on the window and is no pack: map files for a new one. */
@@ -38,7 +40,8 @@ const isNamedPack = ({ files }: DataTransfer): boolean =>
  * pack when it first appears, or shows the dialog.
  */
 export function OpenPack(props: OpenPackProps) {
-  const { api, packs, onNewPack, onMapFiles, isMakingPack, onFinishedPack, actions } = props;
+  const { api, packs, isListed, onNewPack, onMapFiles, isMakingPack, onFinishedPack, actions } =
+    props;
   const [model] = useState(() => openPackOf(api, packs));
   const pack = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
@@ -88,7 +91,9 @@ export function OpenPack(props: OpenPackProps) {
 
   return (
     <>
-      <PackSection pack={pack} onOpen={model.show} actions={actions} />
+      {isListed && (
+        <PackSection pack={pack} onOpen={model.show} onNewPack={onNewPack} actions={actions} />
+      )}
       <OpenPackDialog model={model} state={state} pack={pack} onNewPack={onNewPack} />
     </>
   );

@@ -25,13 +25,21 @@ export interface TypeKeeping {
 const given = (each: Measurement, type: OwnType, isKept: boolean): Measurement =>
   isKept || !canBeOf(each.kind, type) ? each : ofType(each, type);
 
-export function createTypeKeeping({ store, drawings, isLocked, change, together }: Desk): TypeKeeping {
+export function createTypeKeeping({
+  store,
+  drawings,
+  isLocked,
+  change,
+  together,
+}: Desk): TypeKeeping {
   return {
     addType(type, giveTo) {
       const kept: OwnType = { ...type, id: drawings.newTypeId() };
       drawings.apply({
         recipe: ({ committed, ownTypes }) => ({
-          committed: committed.map((each) => (each.id === giveTo ? given(each, kept, isLocked(each.id)) : each)),
+          committed: committed.map((each) =>
+            each.id === giveTo ? given(each, kept, isLocked(each.id)) : each,
+          ),
           ownTypes: [...ownTypes, kept],
         }),
       });
@@ -53,7 +61,9 @@ export function createTypeKeeping({ store, drawings, isLocked, change, together 
     },
     giveType(id, typeId) {
       const type = store.getState().ownTypes.find((each) => each.id === typeId);
-      change(id, (each) => (type === undefined ? { ...each, typeId: null } : given(each, type, false)));
+      change(id, (each) =>
+        type === undefined ? { ...each, typeId: null } : given(each, type, false),
+      );
     },
     removeType(id) {
       const forget = ({ committed, ownTypes }: Drawn): Drawn => ({

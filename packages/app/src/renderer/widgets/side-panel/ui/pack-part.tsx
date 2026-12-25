@@ -19,6 +19,8 @@ export interface PackPartProps {
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
   readonly api: OpenPackProps['api'] & NewPackDeps['api'] & AddHeightsDeps['api'];
+  /** Its panel is open; closed, only the dialogs show. */
+  readonly isOpen: boolean;
   /** Told when a dialog closes over work that goes on, whose line stands here. */
   readonly onWork: () => void;
 }
@@ -26,10 +28,10 @@ export interface PackPartProps {
 const now = (): number => performance.now();
 
 /**
- * The open terrain pack and the ways to another. It stays on the page while its panel is closed: it opens
+ * The open terrain pack and the ways to another. It goes on while its panel is closed: it opens
  * the pack of the last start, takes what is dropped on the window and holds the dialogs.
  */
-export function PackPart({ map, packs, terrain, api, onWork }: PackPartProps) {
+export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartProps) {
   const [newPack] = useState(() => createNewPack({ api, now }));
   const [addHeights] = useState(() => createAddHeights({ api, packs }));
   const isMakingPack = useSyncExternalStore(
@@ -67,13 +69,20 @@ export function PackPart({ map, packs, terrain, api, onWork }: PackPartProps) {
       <OpenPack
         api={api}
         packs={packs}
+        isListed={isOpen}
         onNewPack={newPack.show}
         onMapFiles={isAddingHeights ? addHeights.takeDropped : newPack.takeDropped}
         isMakingPack={isMakingPack || isAddingHeights}
         onFinishedPack={isAddingHeights ? null : leaveNewPack}
         actions={<AddHeightsButton model={addHeights} packs={packs} />}
       />
-      <AddedHeights model={addHeights} packs={packs} terrain={terrain} map={map} />
+      <AddedHeights
+        isListed={isOpen}
+        model={addHeights}
+        packs={packs}
+        terrain={terrain}
+        map={map}
+      />
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * The chosen drawing under the list: what it is, the fields that change it, and its legs.
  *
  * @remarks
- * Owns: the legs as rows, each lit up on the map and removable.
+ * Owns: its figures in full, and the legs as rows, each lit up on the map and removable.
  * Does not own: the fields (`measure-editor.tsx`), the place of the card (`widgets/side-panel`).
  * Runs in: Electron renderer.
  */
@@ -12,10 +12,12 @@ import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, List, ListRow } from '@/shared/ui/index.ts';
-import { nameOf, summaryOf, textOf, type Wording } from '../lib/readout.ts';
+import { figuresOf, nameOf, riseText, summaryOf, textOf, type Wording } from '../lib/readout.ts';
 import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { measureSessionOf, type MeasureSession } from '../model/measure-session.ts';
+import { idOfChosen, riseOf } from '../model/measure-state.ts';
+import styles from './measure-editor.module.css';
 import { MeasureEditor } from './measure-editor.tsx';
 import type { DrawnGround } from './use-drawn-ground.ts';
 import { useWording } from './use-wording.ts';
@@ -80,12 +82,15 @@ export function ChosenDrawing({ map, api, tells }: ChosenDrawingProps) {
   const words = useWording(mapSettingsOf(api.settings));
   const { subscribe, getState } = session.store;
   const chosen = useSyncExternalStore(subscribe, () => {
-    const { committed, picked } = getState();
-    return committed.find(({ id }) => id === picked?.id);
+    const state = getState();
+    return state.committed.find(({ id }) => id === idOfChosen(state));
   });
+  const rises = useSyncExternalStore(subscribe, () => getState().rises);
   if (chosen === undefined) return null;
+  const figures = [figuresOf(words, chosen), riseText(words, riseOf(rises, chosen))];
   return (
     <>
+      <p className={styles['figures']}>{figures.filter((text) => text !== '').join(' · ')}</p>
       <MeasureEditor measurement={chosen} words={words} session={session} tells={tells} />
       {legsOf(chosen).length > 1 && <Legs measurement={chosen} words={words} session={session} />}
     </>

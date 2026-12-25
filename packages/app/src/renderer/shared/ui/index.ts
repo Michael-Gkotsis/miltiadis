@@ -18,7 +18,7 @@ export { ContextMenu } from './context-menu/context-menu.tsx';
 export type { ContextMenuItem, ContextMenuProps } from './context-menu/context-menu.tsx';
 export { Dialog } from './dialog/dialog.tsx';
 export type { DialogProps } from './dialog/dialog.tsx';
-export { CLOSE_GLYPH, EyeGlyph } from './glyphs.tsx';
+export { CLOSE_GLYPH, EyeGlyph, FOLDER_GLYPH, TICK_GLYPH } from './glyphs.tsx';
 export { FoldGroup } from './fold-group/fold-group.tsx';
 export type { FoldGroupProps } from './fold-group/fold-group.tsx';
 export { GroupList } from './group-list/group-list.tsx';

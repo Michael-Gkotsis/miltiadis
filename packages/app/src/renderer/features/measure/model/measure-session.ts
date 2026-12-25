@@ -150,9 +150,12 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
     isLocked: desk.isLocked,
     arrange,
     setGroupHidden(groupId, isHidden) {
-      desk.together(() => {
-        drawings.groups.setHidden(groupId, isHidden);
-      }, (drawn) => whatIsSeen(drawn));
+      desk.together(
+        () => {
+          drawings.groups.setHidden(groupId, isHidden);
+        },
+        (drawn) => whatIsSeen(drawn),
+      );
     },
     showOnly(ids) {
       const onlyIds = ids === null ? null : new Set(ids);

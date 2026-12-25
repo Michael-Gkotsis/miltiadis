@@ -16,7 +16,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { middleOf } from '../lib/changes.ts';
 import { figuresOf, nameOf, riseText } from '../lib/readout.ts';
 import { isOff } from '../model/in-groups.ts';
-import { riseOf } from '../model/measure-state.ts';
+import { idOfChosen, riseOf } from '../model/measure-state.ts';
 import { measureSessionOf, type MeasureSession } from '../model/measure-session.ts';
 import { DrawingPicture } from './drawing-picture.tsx';
 import { useWording } from './use-wording.ts';
@@ -50,7 +50,7 @@ export interface DrawingRows {
   readonly items: readonly DrawingItem[];
   /** The row of one of them, for those in sight. */
   readonly rowOf: (id: number) => DrawingRow | null;
-  /** The one drawing that is chosen, on the map or in the list. */
+  /** The one drawing that is chosen, on the map or in the list, or was drawn last: `Delete` takes it. */
   readonly chosenId: number | null;
   /** Several that are chosen together. */
   readonly several: readonly number[];
@@ -67,8 +67,7 @@ export function bringDrawing(
   if (drawing === undefined) return;
   const { west, south, east, north } = map.camera.view();
   const isSeen = drawing.points.some(
-    ({ latDeg, lonDeg }) =>
-      lonDeg >= west && lonDeg <= east && latDeg >= south && latDeg <= north,
+    ({ latDeg, lonDeg }) => lonDeg >= west && lonDeg <= east && latDeg >= south && latDeg <= north,
   );
   const middle = middleOf([drawing]) ?? drawing.points[0];
   if (middle !== undefined && (isAlways || !isSeen)) map.camera.flyTo(middle);
@@ -83,7 +82,7 @@ export function useDrawingRows({ map, api, isOnMap }: DrawingRowsProps): Drawing
   const groups = useSyncExternalStore(subscribe, () => getState().groups);
   const onlyIds = useSyncExternalStore(subscribe, () => getState().onlyIds);
   const rises = useSyncExternalStore(subscribe, () => getState().rises);
-  const chosenId = useSyncExternalStore(subscribe, () => getState().picked?.id ?? null);
+  const chosenId = useSyncExternalStore(subscribe, () => idOfChosen(getState()));
   const several = useSyncExternalStore(subscribe, () => getState().several);
   return {
     session,

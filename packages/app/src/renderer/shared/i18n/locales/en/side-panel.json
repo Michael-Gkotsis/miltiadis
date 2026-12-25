@@ -11,9 +11,8 @@
     "names": "Names and grid",
     "slopes": "Slopes",
     "drawings": "All drawings",
-    "show": "Show the group {name}",
-    "hide": "Hide the group {name}",
-    "hidden": "Hidden"
+    "show": "Show {name}",
+    "count": "{on} of {all}"
   },
   "views": "Views",
   "list": {
@@ -30,7 +29,7 @@
     "groupName": "Group {number}",
     "nameField": "Name of {name}",
     "count": "{count}",
-    "next": "{count} · new ones go here",
+    "next": "{count} · new here",
     "hide": "Hide {name}",
     "show": "Show {name}",
     "menu": "More for {name}",

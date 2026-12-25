@@ -88,9 +88,7 @@ export function followDrawings(
     }),
     store.subscribe(({ committed, groups, onlyIds, rises }, before) => {
       const isSame =
-        committed === before.committed &&
-        groups === before.groups &&
-        onlyIds === before.onlyIds;
+        committed === before.committed && groups === before.groups && onlyIds === before.onlyIds;
       if (isSame && rises === before.rises) return;
       writeLines();
       if (!isSame) writeRings();

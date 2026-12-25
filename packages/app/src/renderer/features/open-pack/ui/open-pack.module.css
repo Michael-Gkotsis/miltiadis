@@ -20,8 +20,16 @@
   /* A long name takes a second line: nothing is cut off. */
   .name {
     overflow-wrap: anywhere;
-    font-size: var(--type-tab-font-size);
-    line-height: var(--type-tab-line-height);
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  .size {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
   }
 
   .detail {
@@ -46,10 +54,9 @@
   }
 
   .open {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: var(--space-8);
-    margin-top: var(--space-4);
+    margin-top: var(--space-6);
   }
 
   /* Stays in sight over the packs that scroll below it. */

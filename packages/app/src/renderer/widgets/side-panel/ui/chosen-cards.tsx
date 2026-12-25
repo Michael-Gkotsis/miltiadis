@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, type MenuPlace } from '@/shared/ui/index.ts';
+import { Button, EyeGlyph, FOLDER_GLYPH, IconButton, type MenuPlace } from '@/shared/ui/index.ts';
 import styles from './drawings-part.module.css';
 import { FootCard } from './foot-card.tsx';
 
@@ -11,6 +11,7 @@ const glyph = (path: string) => (
 );
 const LOCKED = glyph('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3');
 const UNLOCKED = glyph('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.5-1.8');
+const BIN = glyph('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13');
 const DOWN = glyph('M6 9l6 6 6-6');
 const UP = glyph('M6 15l6-6 6 6');
 
@@ -96,40 +97,51 @@ export function SeveralCard(props: SeveralCardProps) {
         </p>
       }
     >
-      <div ref={buttons} className={styles['buttons']}>
-        <Button variant="primary" isDisabled={isNone} onPress={props.onMakeGroup}>
-          {t('chosen.makeGroup')}
-        </Button>
-        <Button
-          isDisabled={isNone}
-          onPress={() => {
-            const rect = buttons.current?.getBoundingClientRect();
-            if (rect !== undefined) props.onMove({ x: rect.left + rect.width / 2, y: rect.top });
-          }}
-        >
-          {t('chosen.move')}
-        </Button>
-        <Button isDisabled={isNone} onPress={props.onHide}>
-          {t('chosen.hide')}
-        </Button>
-        <Button isDisabled={!hasDrawings} onPress={props.onLock}>
-          {isLocked ? t('chosen.unlockAll') : t('chosen.lockAll')}
-        </Button>
-        <Button
-          isDisabled={!hasDrawings}
-          isPressed={isLookOpen}
-          onPress={() => {
-            setIsLookOpen(!isLookOpen);
-          }}
-        >
-          {t('chosen.look')}
-        </Button>
-        <Button isDisabled={isNone} onPress={props.onRemove}>
-          {t('chosen.remove', { count })}
-        </Button>
+      <div className={styles['all']}>
+        <div ref={buttons} className={styles['buttons']}>
+          <Button
+            variant="primary"
+            icon={FOLDER_GLYPH}
+            isDisabled={isNone}
+            onPress={props.onMakeGroup}
+          >
+            {t('chosen.makeGroup')}
+          </Button>
+          <Button
+            isDisabled={isNone}
+            onPress={() => {
+              const rect = buttons.current?.getBoundingClientRect();
+              if (rect !== undefined) props.onMove({ x: rect.left + rect.width / 2, y: rect.top });
+            }}
+          >
+            {t('chosen.move')}
+          </Button>
+          <Button icon={<EyeGlyph isCrossed />} isDisabled={isNone} onPress={props.onHide}>
+            {t('chosen.hide')}
+          </Button>
+          <Button
+            icon={isLocked ? UNLOCKED : LOCKED}
+            isDisabled={!hasDrawings}
+            onPress={props.onLock}
+          >
+            {isLocked ? t('chosen.unlockAll') : t('chosen.lockAll')}
+          </Button>
+          <Button
+            isDisabled={!hasDrawings}
+            isPressed={isLookOpen}
+            onPress={() => {
+              setIsLookOpen(!isLookOpen);
+            }}
+          >
+            {t('chosen.look')}
+          </Button>
+          <Button icon={BIN} isDisabled={isNone} onPress={props.onRemove}>
+            {t('chosen.remove', { count })}
+          </Button>
+        </div>
+        {isLookOpen && hasDrawings && look}
+        <Button onPress={props.onDone}>{t('chosen.done')}</Button>
       </div>
-      {isLookOpen && hasDrawings && look}
-      <Button onPress={props.onDone}>{t('chosen.done')}</Button>
     </FootCard>
   );
 }

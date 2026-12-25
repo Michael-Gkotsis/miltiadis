@@ -132,7 +132,9 @@ export function createPicking({ map, store, find, isLocked }: Desk): Picking {
     chosenRings() {
       const { committed, picked } = store.getState();
       return committed.find((each) => {
-        return each.kind === 'rings' && each.id === picked?.id && isSeen(each) && !isLocked(each.id);
+        return (
+          each.kind === 'rings' && each.id === picked?.id && isSeen(each) && !isLocked(each.id)
+        );
       });
     },
   };

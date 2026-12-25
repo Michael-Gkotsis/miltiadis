@@ -29,11 +29,13 @@ import { foldText } from '@/shared/lib/index.ts';
 import {
   Button,
   ContextMenu,
+  FOLDER_GLYPH,
   GroupHeader,
   GroupList,
   GroupRow,
   IconButton,
   TextField,
+  TICK_GLYPH,
   type ListGroup,
 } from '@/shared/ui/index.ts';
 import { createListActions, keyOf, rowOfKey } from '../model/list-actions.ts';
@@ -328,6 +330,7 @@ export function DrawingsPart(props: DrawingsPartProps) {
         </div>
         <div className={styles['pair']}>
           <Button
+            icon={FOLDER_GLYPH}
             onPress={() => {
               makeGroup([]);
             }}
@@ -335,6 +338,7 @@ export function DrawingsPart(props: DrawingsPartProps) {
             {t('list.newGroup')}
           </Button>
           <Button
+            icon={TICK_GLYPH}
             isPressed={isChoosing}
             isDisabled={items.length === 0}
             onPress={() => {
