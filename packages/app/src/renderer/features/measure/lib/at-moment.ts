@@ -11,14 +11,34 @@
  * INVARIANT: it depends on nothing but what it is given, so a frame of a video is the same however the video
  * came to it.
  */
-import type { BegunStep, SavedStep } from '@miltiadis/domain';
-import { WHOLE_SHARE } from '@miltiadis/domain';
-import { shownOf, type DrawingPart, type Moment, type Shown } from '@/entities/moment/index.ts';
+import {
+  placeOfSaved,
+  WHOLE_SHARE,
+  type BegunStep,
+  type Geodetic,
+  type SavedStep,
+} from '@miltiadis/domain';
+import {
+  shownOf,
+  WHOLE,
+  type DrawingPart,
+  type Moment,
+  type Shown,
+} from '@/entities/moment/index.ts';
 import type { OverlayFeature } from '@/shared/map-adapter/index.ts';
 import type { Measurement, Ring } from '../model/measurement.ts';
 import { lookOf, type DrawnFill, type DrawnLook } from './drawn-look.ts';
-import { drawingFeatures, type Drawn } from './features.ts';
-import { ringColor, ringsOfOne } from './ring-features.ts';
+import {
+  drawingFeatures,
+  point,
+  positionOf,
+  written,
+  type Drawn,
+  type Position,
+} from './features.ts';
+import { coursePaths } from './course.ts';
+import { partOf } from './marks.ts';
+import { ringColor, ringsOfOne, type DrawnRing } from './ring-features.ts';
 import type { Palette } from './paints.ts';
 
 type Change = NonNullable<SavedStep['change']>;
@@ -83,8 +103,15 @@ function changed(drawing: Measurement, change: Change, part: DrawingPart): Measu
   const isWords = part === 'label' || drawing.kind === 'text';
   const paint = change.paint ?? drawing.paint;
   const sizePx = change.sizePx ?? labelStyle.sizePx;
+  const { place, radiusMm } = change;
   return {
     ...drawing,
+    // Of one point only: a line has no one place.
+    points: place === null || drawing.points.length !== 1 ? drawing.points : [placeOfSaved(place)],
+    rings:
+      radiusMm === null
+        ? drawing.rings
+        : drawing.rings.map((ring) => ({ ...ring, radiusM: radiusMm / 1000 })),
     paint: isWords ? drawing.paint : paint,
     label: change.text ?? drawing.label,
     look: {
@@ -132,6 +159,17 @@ function blended<T>(
 }
 
 const nearer = <T>(a: T, b: T, share: number): T => (share < 0.5 ? a : b);
+const placesBetween = (
+  a: readonly Geodetic[],
+  b: readonly Geodetic[],
+  share: number,
+): readonly Geodetic[] =>
+  a === b
+    ? a
+    : a.map(({ latDeg, lonDeg }, i) => ({
+        latDeg: mix(latDeg, b[i]?.latDeg ?? latDeg, share),
+        lonDeg: mix(lonDeg, b[i]?.lonDeg ?? lonDeg, share),
+      }));
 const same = (drawing: Measurement): Measurement => drawing;
 
 const segments = new Intl.Segmenter();
@@ -142,8 +180,6 @@ function lettersOf(text: string, share: number): string {
   const letters = [...segments.segment(text)].map(({ segment }) => segment);
   return letters.slice(0, Math.floor(letters.length * share)).join('');
 }
-
-type Position = readonly [number, number];
 
 const positionsOf = ({ geometry }: OverlayFeature): readonly Position[] => {
   if (geometry.type === 'Point') return [geometry.coordinates];
@@ -198,7 +234,10 @@ function grownTo(features: readonly OverlayFeature[], share: number): readonly O
 }
 
 /** Two things that are said of the same: a part, and the whole that it is in. */
-const both = (all: Shown, part: Shown): Omit<Shown, 'changes'> => ({
+const both = (
+  all: Shown,
+  part: Shown,
+): Pick<Shown, 'opacity' | 'from' | 'to' | 'grown' | 'letters'> => ({
   opacity: all.opacity * part.opacity,
   from: Math.max(all.from, part.from),
   to: Math.min(all.to, part.to),
@@ -207,16 +246,46 @@ const both = (all: Shown, part: Shown): Omit<Shown, 'changes'> => ({
 });
 
 /** What the map needs to know beside the drawings. */
-export type Scene = Pick<Drawn, 'metresPerPx' | 'palette'>;
+export interface Scene extends Pick<Drawn, 'metresPerPx' | 'palette'> {
+  /** The words of a drawing; a change can have made it another one. */
+  readonly textOf: (drawing: Measurement) => string;
+  /** The length of a line in words. */
+  readonly lengthOf: (places: readonly Geodetic[]) => string;
+}
 
-/** One drawing but range rings as it is at `moment`; `textOf` gives the words of what a change makes of it. */
+/** How strongly the part of a line that is still to come is there. */
+const REST = 0.45;
+
+/** The whole line dotted and faint, for what of it is still to come. */
+function restOf(drawing: Measurement, { palette, metresPerPx }: Scene): readonly OverlayFeature[] {
+  const look = { ...drawing.look, line: 'dotted', start: 'none', end: 'none' } as const;
+  return drawingFeatures({ ...drawing, look }, { text: '', metresPerPx, palette })
+    .filter(({ properties }) => properties['role'] === 'shape')
+    .map((each) => ({ ...each, properties: { ...each.properties, edgePx: 0, opacity: REST } }));
+}
+
+/** The length so far, at the tip of what is there of the line. */
+function lengthAtTip(
+  drawing: Measurement,
+  { from, to }: Pick<Shown, 'from' | 'to'>,
+  { palette, lengthOf }: Scene,
+): readonly OverlayFeature[] {
+  const [course = []] = coursePaths(drawing);
+  const places = partOf(course, from, to);
+  const tip = places.at(-1);
+  if (tip === undefined || places.length < 2) return [];
+  const { label } = lookOf(drawing, palette);
+  return [written('label', point(positionOf(tip)), lengthOf(places), label, 0)];
+}
+
+/** One drawing but range rings as it is at `moment`. */
 export function drawingAt(
   drawing: Measurement,
   moment: Moment,
-  textOf: (drawing: Measurement) => string,
-  { palette, metresPerPx }: Scene,
+  scene: Scene,
   height: number,
 ): readonly OverlayFeature[] {
+  const { palette, metresPerPx, textOf } = scene;
   const of = (part: DrawingPart): Shown =>
     shownOf(moment, { of: 'drawing', id: drawing.id, part, ring: null });
   const [all, line, fill, label] = [of('all'), of('line'), of('fill'), of('label')];
@@ -225,20 +294,20 @@ export function drawingAt(
     blended(drawing, [...all.changes, ...changes], (each) => lookOf(each, palette), lookBetween);
   const changes = [...all.changes, ...line.changes, ...fill.changes, ...label.changes];
   const now = blended(drawing, changes, same, nearer);
+  const points = blended(drawing, changes, (each) => each.points, placesBetween);
   const widthPx = blended(drawing, changes, ({ look }) => look.widthPx, mix);
   const drawn = both(all, line);
-  const features = drawingFeatures(
-    { ...now, look: { ...now.look, widthPx } },
-    {
-      text: lettersOf(textOf(now), Math.min(all.letters, label.letters)),
-      metresPerPx,
-      palette,
-      from: drawn.from,
-      share: drawn.to,
-      height,
-      seen: { stroke: read(line).stroke, fill: read(fill).fill, label: read(label).label },
-    },
-  );
+  const present = { ...now, points, look: { ...now.look, widthPx } };
+  const [hasRest, hasLength] = [all.hasRest || line.hasRest, all.hasLength || line.hasLength];
+  const features = drawingFeatures(present, {
+    text: lettersOf(textOf(now), Math.min(all.letters, label.letters)),
+    metresPerPx,
+    palette,
+    from: drawn.from,
+    share: drawn.to,
+    height,
+    seen: { stroke: read(line).stroke, fill: read(fill).fill, label: read(label).label },
+  });
   const parts: Readonly<Record<string, Shown>> = { line, point: line, fill, label };
   const seen = features.flatMap((each) => {
     const part = parts[String(each.properties['part'])];
@@ -246,7 +315,11 @@ export function drawingAt(
     // What is not there takes no room from other words either.
     return opacity <= 0 ? [] : [{ ...each, properties: { ...each.properties, opacity } }];
   });
-  return grownTo(seen, Math.min(all.grown, line.grown));
+  return [
+    ...(hasRest ? restOf(present, scene) : []),
+    ...grownTo(seen, Math.min(all.grown, line.grown)),
+    ...(hasLength && drawn.from <= 0 ? lengthAtTip(present, drawn, scene) : []),
+  ];
 }
 
 /** The range rings of one drawing as they are at `moment`. */
@@ -261,22 +334,32 @@ export function ringsAt(
   const all = of('all', null);
   const label = of('label', null);
   const style = blended(drawing, [...all.changes, ...label.changes], same, nearer).labelStyle;
-  const drawnOf = (ring: Ring, index: number) => {
+  const now = drawing.rings.map((ring, index) => {
     const one = of('ring', index);
-    const shown = both(all, one);
     /** The ring as a drawing of its own, so that a change is made and blended in one way. */
-    const alone: Measurement = { ...drawing, paint: ring.paint, label: ring.label };
+    const alone = { ...drawing, paint: ring.paint, label: ring.label, rings: [ring] };
     const changes = [...all.changes, ...one.changes];
-    const now = blended(alone, changes, same, nearer);
-    const text = label.opacity <= 0 ? '' : textOf({ ...ring, label: now.label });
+    const { label: name, paint } = blended<Measurement>(alone, changes, same, nearer);
+    const radiusM = blended(alone, changes, ({ rings }) => rings[0]?.radiusM ?? 0, mix);
+    return {
+      ring: { label: name, paint, radiusM },
+      shown: both(all, one),
+      color: blended(alone, changes, (each) => ringColor(each, palette), colorBetween),
+    };
+  });
+  const drawnOf = (ring: Ring, index: number): DrawnRing => {
+    const { shown = WHOLE, color = palette.ring } = now[index] ?? {};
+    const text = label.opacity <= 0 ? '' : textOf(ring);
     return {
       text: lettersOf(text, Math.min(shown.letters, label.letters)),
-      color: blended(alone, changes, (each) => ringColor(each, palette), colorBetween),
+      color,
       grown: shown.grown,
       from: shown.from,
       share: shown.to,
       opacity: shown.opacity,
     };
   };
-  return ringsOfOne({ ...drawing, labelStyle: style }, drawnOf, palette);
+  const points = blended(drawing, all.changes, (each) => each.points, placesBetween);
+  const rings = now.map(({ ring }) => ring);
+  return ringsOfOne({ ...drawing, points, rings, labelStyle: style }, drawnOf, palette);
 }

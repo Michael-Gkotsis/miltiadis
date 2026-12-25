@@ -14,8 +14,8 @@
  * SECURITY: as `project.ts`.
  */
 import * as z from 'zod/mini';
-import { DrawnPaint, DrawnLook } from './drawings.ts';
-import { text, whole } from './primitives.ts';
+import { DRAWN_LENGTH_MAX_MM, DrawnLook, DrawnPaint } from './drawings.ts';
+import { Places, text, whole } from './primitives.ts';
 import { MapViewV1 } from './project.ts';
 
 /** The longest video, in milliseconds: one hour. */
@@ -69,6 +69,14 @@ const ChangeV1 = z.strictObject({
   sizePx: z
     .nullable(whole(1, 500))
     .check(z.describe('Height of the letters, in pixels of the screen.')),
+  radiusMm: z
+    .nullable(whole(1, DRAWN_LENGTH_MAX_MM))
+    .check(z.describe('Radius of the range ring that the step is of, in millimetres.')),
+  place: z
+    .nullable(Places(1, 1))
+    .check(
+      z.describe('Where a drawing of one point stands, latitude and longitude, in 10^-8 degree.'),
+    ),
 });
 
 const StepV1 = z.strictObject({
@@ -93,6 +101,13 @@ const StepV1 = z.strictObject({
     z.describe('Where a line begins to be there, in 65,536ths of its length.'),
   ),
   toShare: share.check(z.describe('Up to where it is there at the end of the step.')),
+  isBackwards: z.boolean().check(z.describe('Whether a line runs from its end to its start.')),
+  hasRest: z
+    .boolean()
+    .check(z.describe('Whether the part of a line that is not there yet is shown faintly.')),
+  hasLength: z
+    .boolean()
+    .check(z.describe('Whether the length so far stands at the tip of a line while it runs.')),
   change: z
     .nullable(ChangeV1)
     .check(z.describe('What a step that changes a drawing or words gives it; else null.')),

@@ -8,5 +8,5 @@
  * Runs in: Electron renderer, without the DOM.
  */
 export { isSameOnMap, keyOf, momentOf, shownOf, viewBetween, WHOLE } from './lib/moment.ts';
-export type { DrawingPart, Moment, Shown } from './lib/moment.ts';
+export type { DrawingPart, Moment, PlaceOn, Shown } from './lib/moment.ts';
 export { momentOnMapOf, type MomentOnMap } from './model/moment-on-map.ts';
