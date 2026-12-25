@@ -1,5 +1,5 @@
 /**
- * The grid for a picture that shows another part of the map than the window (M2 plan 1.9, T104).
+ * The grid for a picture that shows another part of the map than the window (M2 plan 1.11, T104).
  *
  * @remarks
  * Owns: `gridForPicture`: the lines and labels of the grid for a frame round the middle of the window.
@@ -18,6 +18,8 @@ import { GRID_LABELS, GRID_LINES } from './mgrs-grid-controller.ts';
 
 /** No tool stands over a picture, only its credits at the foot. UNITS: CSS pixels. */
 const INSET = { left: 30, top: 14, right: 30, bottom: 48 };
+/** The scale of a picture, with the credits under it. */
+const CORNER = { width: 200, height: 100 };
 
 /**
  * The data of the overlays of the grid, by their ids. A tilted view keeps the lines of the window, and has
@@ -65,7 +67,7 @@ export function gridForPicture(
     ...{ coords: new Float64Array(0), lineStart: new Uint32Array(0), labels: [] },
   };
   const { lines, levelM } = referenceGridLines(system, view, zoom, grid);
-  const screen = { width, height, metresPerPixel, camera, inset: INSET };
+  const screen = { width, height, metresPerPixel, camera, inset: INSET, corner: CORNER };
   return new Map([
     [GRID_LINES, lineFeatures(grid, lines, levelM)],
     [GRID_LABELS, labelFeatures(system, grid, levelM, screen)],

@@ -125,6 +125,8 @@ export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
 export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
 export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV1 } from './schemas/drawings.ts';
 export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
+export { ProjectStudioV1, VIDEO_MAX_MS } from './schemas/studio.ts';
+export type { ProjectStudio, SavedStep, SavedVideo } from './schemas/studio.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
   parseProjectDrawings,
@@ -132,6 +134,7 @@ export {
   parseProjectMap,
   parseProjectPrint,
   parseProjectState,
+  parseProjectStudio,
   parseProjectTerrain,
   savedDrawingOf,
   PROJECT_MANIFEST_MAX_BYTES,
@@ -139,6 +142,7 @@ export {
   projectEntryFacts,
   projectMapEntry,
   projectPrintEntry,
+  projectStudioEntry,
   projectTerrainEntry,
   readProject,
   writeProject,

@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts), [`ProjectTerrainV1`](../../packages/domain/src/schemas/kept-terrain.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts), [`ProjectTerrainV1`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -202,12 +202,90 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 | `kept[].answer.lowestMm` | integer, -12000000 to 12000000 or null | Lowest ground of a profile, in millimetres; null for other kinds. |
 | `kept[].answer.highestMm` | integer, -12000000 to 12000000 or null | Highest ground of a profile, in millimetres; null for other kinds. |
 | `kept[].answer.seenMilli` | integer, 0 to 1000 or null | Share of a view that is seen, in thousandths; null for other kinds. |
-| `overview` | undefined or null | What was asked of several places together; null for nothing. |
+| `overview` | object or null | What was asked of several places together; null for nothing. |
+| `overview.kind` | `several` | What several kept views see together. |
+| `overview.ids` | list of integer, 1 to 1000000000, 1 to 64 entries | Of the kept views. |
+| `overview.kind` | `along` | What is seen along a drawn line. |
+| `overview.line` | integer, 1 to 1000000000 | Identifier of the drawn line in `drawings.json`. |
+| `overview.path` | integer, 0 to 10000 | Which way of the line: 0 for its own, then its branches in their order. |
+| `overview.isWhole` | true or false | From the whole line; else from one place of it. |
+| `overview.partE6` | integer, 0 to 1000000 | Where that place is, in millionths of the length. |
 | `seenFrom` | object or null | Which drawn line was looked at, and from where; null for none. |
 | `seenFrom.line` | integer, 1 to 1000000000 | Identifier of the drawn line in `drawings.json`. |
 | `seenFrom.path` | integer, 0 to 10000 | Which way of the line: 0 for its own, then its branches in their order. |
 | `seenFrom.place` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where it is seen from, as `a` of a kept one. |
 | `seenFrom.keptId` | integer, 1 to 1000000000 or null | The kept one whose place that is and stays; null for none. |
+
+## `studio.json`
+
+Of class `map`. Every field is required. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-studio` | Entry kind; always project-studio. |
+| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `lastId` | integer, 0 to 1000000000 | The highest id that a video, a step or words have had; no id is used again. |
+| `videos` | list of object, at most 1000 entries | The videos, in their order. |
+| `videos[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other video ever has it. |
+| `videos[].name` | text, at most 400 characters | Name that the planner gave; may be empty. |
+| `videos[].shape` | `wide` or `four-three` or `square` | 16:9, 4:3 or 1:1. |
+| `videos[].lengthMs` | integer, 1 to 3600000 | How long it is, in milliseconds. |
+| `videos[].hasTitle` | true or false | Whether its name stands on it. |
+| `videos[].hasScale` | true or false | Whether the scale and north stand on it. |
+| `videos[].view` | object | Where the map is seen from at the start. |
+| `videos[].view.latE8` | integer, -9000000000 to 9000000000 | Latitude of the centre on WGS 84, in 10^-8 degree. |
+| `videos[].view.lonE8` | integer, -18000000000 to 18000000000 | Longitude of the centre on WGS 84, in 10^-8 degree. |
+| `videos[].view.zoomMilli` | integer, 0 to 30000 | Zoom, in thousandths. |
+| `videos[].view.bearingMilliDeg` | integer, 0 to 359999 | True bearing of the top of the map, in thousandths of a degree. |
+| `videos[].view.pitchMilliDeg` | integer, 0 to 90000 | Tilt from looking straight down, in thousandths of a degree. |
+| `videos[].view.is3d` | true or false | Whether the ground is shown with its heights. |
+| `videos[].view.heightScaleMilli` | integer, 1000 to 3000 | How many times higher the ground is shown than it is, in thousandths. |
+| `videos[].view.centreHeightMm` | integer, -12000000 to 12000000 or null | Height of the ground at the centre, in millimetres; null when not known. |
+| `videos[].words` | list of object, at most 1000 entries | Words of its own. |
+| `videos[].words[].id` | integer, 1 to 1000000000 | Identifier in this video. |
+| `videos[].words[].text` | text, at most 20000 characters | What they say. |
+| `videos[].words[].xMilli` | integer, 0 to 1000 | Where their middle is, in thousandths of the width of the picture. |
+| `videos[].words[].yMilli` | integer, 0 to 1000 | That in thousandths of its height, from the top. |
+| `videos[].words[].sizeMilli` | integer, 5 to 500 | Height of the letters, in thousandths of the shorter side of the picture. |
+| `videos[].steps` | list of object, at most 10000 entries | Its steps, as the list of the studio shows them. |
+| `videos[].steps[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other step ever has it. |
+| `videos[].steps[].thing` | object | What it is of. |
+| `videos[].steps[].thing.of` | `drawing` | A drawing, or a part of it. |
+| `videos[].steps[].thing.id` | integer, 1 to 1000000000 | Identifier of the drawing in `drawings.json`. |
+| `videos[].steps[].thing.part` | `all` or `line` or `fill` or `label` or `ring` | Which part; `ring` is one of its range rings. |
+| `videos[].steps[].thing.ring` | integer, 0 to 99 or null | Which ring, counted from 0; null for another part. |
+| `videos[].steps[].thing.of` | `kept` | A kept sight line, height profile or view. |
+| `videos[].steps[].thing.id` | integer, 1 to 1000000000 | Identifier in `terrain.json`. |
+| `videos[].steps[].thing.of` | `layer` | A layer of the map, such as the grid. |
+| `videos[].steps[].thing.layer` | text, matching `^[a-z][a-z0-9-]{0,63}$` | Its name in the application. |
+| `videos[].steps[].thing.of` | `view` | Where the map is seen from. |
+| `videos[].steps[].thing.of` | `words` | Words that belong to the video alone. |
+| `videos[].steps[].thing.id` | integer, 1 to 1000000000 | Identifier in `words` of the video. |
+| `videos[].steps[].kind` | `appears` or `changes` or `leaves` | What happens; the view only `changes`. |
+| `videos[].steps[].startMs` | integer, 0 to 3600000 | When it begins, in milliseconds from the start of the video. |
+| `videos[].steps[].lengthMs` | integer, 0 to 3600000 | How long it takes; 0 for at once. |
+| `videos[].steps[].pace` | `even` or `eased` | At one speed, or with a soft start and end. |
+| `videos[].steps[].way` | `fade` or `along` or `grow` or `letters` | `fade`: more and more of all of it; `along`: from the start of the line to its end; `grow`: out of its middle; `letters`: one letter after the other. |
+| `videos[].steps[].fromShare` | integer, 0 to 65536 | Where a line begins to be there, in 65,536ths of its length. |
+| `videos[].steps[].toShare` | integer, 0 to 65536 | Up to where it is there at the end of the step. |
+| `videos[].steps[].change` | object or null | What a step that changes a drawing or words gives it; else null. |
+| `videos[].steps[].change.paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour. |
+| `videos[].steps[].change.line` | `solid` or `dashed` or `dotted` or `dash-dot` or `dash-dot-dot` or `double` or `ticks` or `arrows` or null | How the line is drawn. |
+| `videos[].steps[].change.widthPx` | integer, 1 to 100 or null | Width of the line, in pixels of the screen. |
+| `videos[].steps[].change.fill` | `none` or `even` or `stripes` or `crossed` or `dots` or null | What an area is filled with. |
+| `videos[].steps[].change.strengthPct` | integer, 0 to 100 or null | How much of the ground the fill covers, in percent. |
+| `videos[].steps[].change.text` | text, at most 20000 characters or null | What is written on it. |
+| `videos[].steps[].change.sizePx` | integer, 1 to 500 or null | Height of the letters, in pixels of the screen. |
+| `videos[].steps[].view` | object or null | Where the map is seen from at the end of a step of the view; else null. |
+| `videos[].steps[].view.latE8` | integer, -9000000000 to 9000000000 | Latitude of the centre on WGS 84, in 10^-8 degree. |
+| `videos[].steps[].view.lonE8` | integer, -18000000000 to 18000000000 | Longitude of the centre on WGS 84, in 10^-8 degree. |
+| `videos[].steps[].view.zoomMilli` | integer, 0 to 30000 | Zoom, in thousandths. |
+| `videos[].steps[].view.bearingMilliDeg` | integer, 0 to 359999 | True bearing of the top of the map, in thousandths of a degree. |
+| `videos[].steps[].view.pitchMilliDeg` | integer, 0 to 90000 | Tilt from looking straight down, in thousandths of a degree. |
+| `videos[].steps[].view.is3d` | true or false | Whether the ground is shown with its heights. |
+| `videos[].steps[].view.heightScaleMilli` | integer, 1000 to 3000 | How many times higher the ground is shown than it is, in thousandths. |
+| `videos[].steps[].view.centreHeightMm` | integer, -12000000 to 12000000 or null | Height of the ground at the centre, in millimetres; null when not known. |
+| `videos[].steps[].follows` | integer, 1 to 1000000000 or null | The drawn line that a step of the view follows on its way; null for none. |
 
 ## The store of the application
 

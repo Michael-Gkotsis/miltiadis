@@ -148,7 +148,29 @@ By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is pa
 
 By the owner's card of 25 December 2026, 12:45 UTC, M2 also takes what the later plans held for the map part: seeing a drawn line, several observers, moving along a line, drawings in and out, named views, the printed map, night and day colours, and Greek. The design is [map-finish.md](map-finish.md), which is binding. Tasks T62 to T64 and T128, T129, T140 to T145, T150, T155.
 
-### 1.9 The studio (added 25 December 2026; ADR-0080)
+### 1.9 Packs without loss (added 25 December 2026)
+
+The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the quality of the files it was made from, a smaller pack stays possible, and a pack from normal drone output is fully usable in M2. Measurements are in [the review](../reviews/2026-12-25-pack-quality-and-formats.md). Tasks T180 to T188. JPEG 2000, point clouds and heights from contour lines come right after M2 ([M18](M18-more-source-files.md)).
+
+| | Exact (chosen at first) | Smaller |
+|---|---|---|
+| Pictures | Every pixel of the source, unchanged | Compressed with loss, as before T180 |
+| Heights on the grid of the pack already | Every height, to whole centimetres | The same |
+| Heights in another system or between the cells | Turned onto finer cells with exact positions: 30 m heights came within 0.03 m (RMS) in mountains with 4 m cells | Cells as before T180, about 1 m (RMS) off |
+| Original files | Kept in the pack byte for byte; a switch leaves them out | Left out |
+
+- **The pack says how exact it is.** The build compares the source with the finished pack and writes the difference into the description. Nothing is claimed that was not measured.
+- **Two steps of rounding stay and are stated:** whole centimetres, and the turning of heights that lie on another grid. The kept original has neither.
+- **Finer cells cost memory.** T180 measures sight lines and viewsheds on 4 m cells before the rule for the cell is fixed. On cells far below 1 m a centimetre of rounding is a visible slope, so T180 also fixes the length over which a slope is measured there.
+- **A smaller pack out of an exact one** is built from its kept originals. An exact pack cannot be made out of a smaller one, and the window says so.
+- **The application works out what a file is,** as before, and fills it in: ground, surface with trees and buildings, land cover, picture, roads and so on. Of two height files over one place, the one that lies higher is the surface. The planner can say otherwise for every file (owner, 25 December 2026, 14:34 UTC). It asks only for what a file leaves out, such as its coordinate system.
+- **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The picture of the window was approved at 14:34 UTC.
+
+### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
+
+By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
+
+### 1.11 The studio (added 25 December 2026; ADR-0080)
 
 The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by card to have all of it in M2 (12:43 UTC). The card also approved the screens, the channel `export:video`, one journey beyond the 40, and MP4 beside WebM.
 
@@ -171,28 +193,6 @@ The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by car
 **What it writes.** Videos of 1280 by 720 to 3840 by 2160, wide, 4:3 or square, as WebM or MP4; PNG, also of the drawings alone on a clear ground, and one for each step; SVG in 2D, with the drawings as shapes over the map as a picture. Pictures can be saved at any time, also outside the studio. Paper and PDF belong to the printed map, which uses T103 and T104.
 
 **How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest.
-
-### 1.9 Packs without loss (added 25 December 2026)
-
-The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the quality of the files it was made from, a smaller pack stays possible, and a pack from normal drone output is fully usable in M2. Measurements are in [the review](../reviews/2026-12-25-pack-quality-and-formats.md). Tasks T180 to T188. JPEG 2000, point clouds and heights from contour lines come right after M2 ([M18](M18-more-source-files.md)).
-
-| | Exact (chosen at first) | Smaller |
-|---|---|---|
-| Pictures | Every pixel of the source, unchanged | Compressed with loss, as before T180 |
-| Heights on the grid of the pack already | Every height, to whole centimetres | The same |
-| Heights in another system or between the cells | Turned onto finer cells with exact positions: 30 m heights came within 0.03 m (RMS) in mountains with 4 m cells | Cells as before T180, about 1 m (RMS) off |
-| Original files | Kept in the pack byte for byte; a switch leaves them out | Left out |
-
-- **The pack says how exact it is.** The build compares the source with the finished pack and writes the difference into the description. Nothing is claimed that was not measured.
-- **Two steps of rounding stay and are stated:** whole centimetres, and the turning of heights that lie on another grid. The kept original has neither.
-- **Finer cells cost memory.** T180 measures sight lines and viewsheds on 4 m cells before the rule for the cell is fixed. On cells far below 1 m a centimetre of rounding is a visible slope, so T180 also fixes the length over which a slope is measured there.
-- **A smaller pack out of an exact one** is built from its kept originals. An exact pack cannot be made out of a smaller one, and the window says so.
-- **The application works out what a file is,** as before, and fills it in: ground, surface with trees and buildings, land cover, picture, roads and so on. Of two height files over one place, the one that lies higher is the surface. The planner can say otherwise for every file (owner, 25 December 2026, 14:34 UTC). It asks only for what a file leaves out, such as its coordinate system.
-- **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The picture of the window was approved at 14:34 UTC.
-
-### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
-
-By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
 
 ---
 

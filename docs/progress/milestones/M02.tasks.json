@@ -781,7 +781,11 @@
       ],
       "kind": "task",
       "status": "doing",
-      "evidence": ["`shared/map-adapter/shapes/` and `drawShapes` of a picture map: overlays as SVG nodes over the ground as a picture; `shape-nodes.test.ts` (2 tests). Open: saving it from the window.", "Compared by eye with the map on one 2D view of a real pack, Linux without a graphics card, 1600x1000: lines, dashes, ticks, fills, circles, grid, labels, texts along a line and round double edges look the same. Known difference: the paper behind a note is about 3 px narrower on each side. Not compared: range rings, kept sight lines, other programs that open SVG. `pnpm check` static group ok, unit group 375 passed."]
+      "evidence": [
+        "`shared/map-adapter/shapes/` and `drawShapes` of a picture map: overlays as SVG nodes over the ground as a picture; `shape-nodes.test.ts` (2 tests). Saved from the window: `features/studio`, the entry `Map as a picture…` of the Export menu.",
+        "Compared by eye with the map on one 2D view of a real pack, Linux without a graphics card, 1600x1000: lines, dashes, ticks, fills, circles, grid, labels, texts along a line and round double edges look the same. Known difference: the paper behind a note is about 3 px narrower on each side. Not compared: range rings, kept sight lines, other programs that open SVG. `pnpm check` static group ok, unit group 375 passed.",
+        "Tried in the application on Linux without a graphics card with a real pack: PNG, clear PNG and SVG at 1920x1080 in 5, 2 and 9 s, PNG at 3840x2160 in 8 s (8.5 MB). Places, grid values, scale and north checked against PROJ on two views (`M2-accuracy.md`). The limit of `export:saveFile` is 64 MB instead of 16 MB for the 4K pictures. Open: the 3D map, Windows, SVG in other programs."
+      ]
     },
     {
       "id": "M02-T105",
@@ -790,8 +794,12 @@
         "M02-T104"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "`studio.json` is an entry of the project: its schema (`packages/domain/src/schemas/studio.ts`), its page in `docs/formats/project-v1.md`, and its part in the application, so undo, saving by itself and versions hold videos too. `entities/moment` says what a video shows at one moment, from the time alone; `features/studio/model/videos.ts` changes videos, brings what the entry would refuse to its limits, and makes a video from all drawings.",
+        "The drawings and range rings are painted at any moment (`features/measure/lib/at-moment.ts`): a line runs on, a shape or a ring grows, letters come one by one, and a look runs to another. Four tests: a video saved, read back and undone; a view that turns the shorter way and zooms about one place; a drawing whose steps are done is the same as without a video; and two changes together do not jump.",
+        "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106)."
+      ]
     },
     {
       "id": "M02-T106",

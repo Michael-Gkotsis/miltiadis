@@ -1,6 +1,6 @@
 /**
  * What stands on a picture or a video beside the map: the title, the marking, the scale, north and whose
- * data it is (M2 plan 1.9, T104).
+ * data it is (M2 plan 1.11, T104).
  *
  * @remarks
  * Owns: which of them there are, where they stand and how large, as boxes, lines and texts that a canvas
@@ -58,6 +58,8 @@ export type Mark =
       readonly size: number;
       readonly isStrong: boolean;
       readonly isMiddle: boolean;
+      /** As measured, so that another font keeps to its box. */
+      readonly width: number;
       readonly color: string;
     };
 
@@ -113,15 +115,27 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
   const marks: Mark[] = [];
   const box = (x: number, y: number, w: number, h: number, isDark = true): void => {
     marks.push({
-      ...{ kind: 'box', x, y, width: w, height: h },
+      kind: 'box',
+      x,
+      y,
+      width: w,
+      height: h,
       color: isDark ? DARK : LIGHT,
       strength: isDark ? DARK_STRENGTH : LIGHT_STRENGTH,
     });
   };
   const text = (x: number, y: number, words: string, look: Partial<TextMark> = {}): void => {
+    const { size = TEXT_PX, isStrong = false, isMiddle = false, color = LIGHT } = look;
     marks.push({
-      ...{ kind: 'text', x, y, text: words },
-      ...{ size: TEXT_PX, isStrong: false, isMiddle: false, color: LIGHT, ...look },
+      kind: 'text',
+      x,
+      y,
+      text: words,
+      size,
+      isStrong,
+      isMiddle,
+      color,
+      width: measure(words, size, isStrong),
     });
   };
 

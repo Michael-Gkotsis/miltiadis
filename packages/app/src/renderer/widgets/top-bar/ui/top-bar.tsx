@@ -162,7 +162,7 @@ export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBa
       <ExportMenu items={[printItem, ...exports]} />
       <ProjectWindow windows={windows} />
       <PrintWindow session={print} settings={settings} />
-      <SavePicture pictures={pictures} about={about} />
+      <SavePicture pictures={pictures} about={{ title: title.name, marking: title.marking }} />
       <BringInWindow
         exchange={exchange}
         settings={settings}

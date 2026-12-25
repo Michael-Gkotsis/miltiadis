@@ -1,5 +1,5 @@
 /**
- * Writes a WebM file with one VP9 track (M2 plan 1.9; RFC 8794 for EBML, RFC 9559 for Matroska).
+ * Writes a WebM file with one VP9 track (M2 plan 1.11; RFC 8794 for EBML, RFC 9559 for Matroska).
  *
  * @remarks
  * Owns: the elements of the file, a cluster for each key frame, and the index of the clusters at the

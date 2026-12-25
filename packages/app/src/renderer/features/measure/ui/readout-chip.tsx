@@ -33,7 +33,7 @@ import {
   paintTyped,
   pixelOf,
 } from '../lib/draw-live.ts';
-import { outlinesOf } from '../lib/features.ts';
+import { outlinesOf } from '../lib/outlines.ts';
 import { edgesOf, gripsOf } from '../lib/figures.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import {

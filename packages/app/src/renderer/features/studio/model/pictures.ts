@@ -43,7 +43,10 @@ export interface Pictures {
 }
 
 const CLOSED: PicturesState = {
-  ...{ isOpen: false, isTilted: false, isBusy: false, hasFailed: false },
+  isOpen: false,
+  isTilted: false,
+  isBusy: false,
+  hasFailed: false,
 };
 
 export function createPictures({ mapNow, gridFor, creditsNow, saves }: PicturesDeps): Pictures {

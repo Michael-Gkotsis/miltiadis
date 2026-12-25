@@ -1,6 +1,6 @@
 /**
  * The map drawn at a size of its own, apart from the window: for pictures, videos and the printed map
- * (M2 plan 1.9, T103; ADR-0080).
+ * (M2 plan 1.11, T103; ADR-0080).
  *
  * @remarks
  * Owns: a second MapLibre map in a hidden element, which lives only while something is saved; its size
@@ -245,6 +245,12 @@ export function createPictureMap(
   });
   map.on('webglcontextlost', () => {
     fail(new Error('picture: the graphics card gave up'));
+  });
+  map.on('style.load', () => {
+    // Until now there was no source to take what was set since the map was made.
+    for (const [id, data] of shown) {
+      if (data !== overlays.get(id)) setOverlayData(map.getSource(id), numbered(data));
+    }
   });
   map.on('idle', () => {
     seen.isIdle = true;

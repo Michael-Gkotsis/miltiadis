@@ -405,7 +405,8 @@ test(
       manifest: { contentHash: 'b'.repeat(64) },
     } as unknown as TerrainState);
     await settle();
-    expect.soft(state().kept[0]?.line?.section.lengthMm).toBeCloseTo(300_000, -1);
+    // 200 m of the grid, whose scale here is 0.9996, are this much on the ground.
+    expect.soft(state().kept[0]?.line?.section.lengthMm).toBeCloseTo(200_080, -1);
     expect.soft(saved().kept[0]?.answer?.pack).toBe(PACK);
     expect.soft(document.store.getState()).toMatchObject({ work: 0, canUndo: false });
     // Only what reads otherwise is told, and nothing once the project is that pack's own.

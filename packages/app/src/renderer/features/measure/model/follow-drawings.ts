@@ -3,20 +3,41 @@
  *
  * @remarks
  * Owns: the overlays of the drawings and of the range rings, and when they are written again: after a
- * change of the drawings, of their heights, of the words or of the scale.
- * Does not own: the features (`drawn-data.ts`), the layers (`../lib/overlay-layers.ts`) or what is
+ * change of the drawings, of their heights, of the words, of the scale or of the moment of a video.
+ * Does not own: the features (`../lib/features.ts`), the layers (`../lib/overlay-layers.ts`) or what is
  * under way, which is painted by the readout (`../ui/readout-chip.tsx`).
  * Runs in: Electron renderer. It needs no part of the page but the map.
  */
 import type { i18n as I18n } from 'i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
+import { isSameOnMap, type Moment, type MomentOnMap } from '@/entities/moment/index.ts';
+import { drawingAt, ringsAt } from '../lib/at-moment.ts';
+import { collection, measureFeatures } from '../lib/features.ts';
+import { ringFeatures } from '../lib/ring-features.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
+import { PALETTE } from '../lib/paints.ts';
 import { drawingPicture } from '../lib/pictures.ts';
-import { wordingOf, type Wording } from '../lib/readout.ts';
-import { LINES_OVERLAY, linesData, RINGS_OVERLAY, ringsData } from './drawn-data.ts';
+import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
 import type { MeasureSession } from './measure-session.ts';
-import type { Measurement } from './measurement.ts';
+import { riseOf, type MeasureState } from './measure-state.ts';
+import type { Drawings } from './drawings-part.ts';
+import type { Measurement, Ring } from './measurement.ts';
+
+/** A label above the figures; any of them may be empty. */
+const linesOf = (...lines: readonly string[]): string =>
+  lines.filter((text) => text !== '').join('\n');
+
+/** What the map says beside a drawing: its label, and its figures if it shows them. */
+function textOf(
+  words: Wording,
+  { rises }: Pick<MeasureState, 'rises'>,
+  drawing: Measurement,
+): string {
+  if (!drawing.hasFigures) return drawing.label;
+  const figures = summaryOf(words, drawing)?.main ?? '';
+  return linesOf(drawing.label, figures, riseText(words, riseOf(rises, drawing)));
+}
 
 /** A change of the zoom by less than this is not seen on a mark. */
 const LEAST_ZOOM = 0.05;
@@ -24,28 +45,87 @@ const LEAST_ZOOM = 0.05;
 const hasMarks = ({ look }: Measurement): boolean =>
   look.line === 'arrows' || look.start !== 'none' || look.end !== 'none';
 
-/** Puts the drawings of `session` on `map` until the returned function is called. */
+const isDrawn = ({ isHidden }: Measurement): boolean => isHidden !== true;
+
+const LINES = 'measure';
+const RINGS = 'range-rings';
+
+/** What the overlay of the drawings holds; all of them whole where there is no moment. */
+function linesOn(
+  words: Wording,
+  state: Pick<MeasureState, 'committed' | 'rises'>,
+  moment: Moment | null,
+  metresPerPx: number,
+): OverlayData {
+  const shown = state.committed.filter(isDrawn);
+  const text = (drawing: Measurement): string => textOf(words, state, drawing);
+  const scene = { metresPerPx, palette: PALETTE };
+  if (moment === null) return measureFeatures(shown, text, scene);
+  return collection(
+    shown
+      .filter(({ kind }) => kind !== 'rings')
+      .flatMap((each, height) => drawingAt(each, moment, text, scene, height)),
+  );
+}
+
+function ringsOn(words: Wording, committed: Drawings, moment: Moment | null): OverlayData {
+  const shown = committed.filter(isDrawn);
+  const text = ({ label, radiusM }: Ring): string => linesOf(label, metresText(words, radiusM));
+  if (moment === null) return ringFeatures(shown, text, PALETTE);
+  return collection(
+    shown
+      .filter(({ kind }) => kind === 'rings')
+      .flatMap((each) => ringsAt(each, moment, text, PALETTE)),
+  );
+}
+
+/** The words as they are written now. */
+const wordsNow = (settings: MapSettingsStore, i18n: I18n): Wording =>
+  wordingOf(i18n.getFixedT(null, 'measure'), i18n.language, settings.store.getState());
+
+/**
+ * The overlays of the drawings at a scale of its own, by their ids: at a moment for a frame of a video, or as
+ * they are for a printed map.
+ */
+export function drawingsAt(
+  { store }: Pick<MeasureSession, 'store'>,
+  settings: MapSettingsStore,
+  i18n: I18n,
+  moment: Moment | null,
+  metresPerPx: number,
+): ReadonlyMap<string, OverlayData> {
+  const words = wordsNow(settings, i18n);
+  const state = store.getState();
+  return new Map([
+    [LINES, linesOn(words, state, moment, metresPerPx)],
+    [RINGS, ringsOn(words, state.committed, moment)],
+  ]);
+}
+
+/**
+ * Puts the drawings of `session` on `map` until the returned function is called: as they are, or as they are
+ * at the moment that `at` says.
+ */
 export function followDrawings(
   map: MapAdapter,
   { store }: Pick<MeasureSession, 'store'>,
   settings: MapSettingsStore,
   i18n: I18n,
+  at: MomentOnMap,
 ): () => void {
-  const lines = map.createGeoJsonOverlay(LINES_OVERLAY, 'measure', MEASURE_LAYERS, drawingPicture);
-  const rings = map.createGeoJsonOverlay(RINGS_OVERLAY, 'range-rings', RING_LAYERS);
-  const wording = (): Wording =>
-    wordingOf(i18n.getFixedT(null, 'measure'), i18n.language, settings.store.getState());
-  let words = wording();
+  const lines = map.createGeoJsonOverlay(LINES, 'measure', MEASURE_LAYERS, drawingPicture);
+  const rings = map.createGeoJsonOverlay(RINGS, 'range-rings', RING_LAYERS);
+  let words = wordsNow(settings, i18n);
   let { metresPerPixel: metresPerPx } = map.camera.view();
 
   const writeLines = (): void => {
-    lines.setData(linesData(store.getState(), words, metresPerPx));
+    lines.setData(linesOn(words, store.getState(), at.getState().moment, metresPerPx));
   };
   const writeRings = (): void => {
-    rings.setData(ringsData(store.getState(), words));
+    rings.setData(ringsOn(words, store.getState().committed, at.getState().moment));
   };
   const writeAll = (): void => {
-    words = wording();
+    words = wordsNow(settings, i18n);
     writeLines();
     writeRings();
   };
@@ -53,6 +133,11 @@ export function followDrawings(
   i18n.on('languageChanged', writeAll);
   const stops = [
     settings.store.subscribe(writeAll),
+    at.subscribe(({ moment }, before) => {
+      if (isSameOnMap(moment, before.moment)) return;
+      writeLines();
+      writeRings();
+    }),
     // An arrow head keeps its size on the screen, so it is another shape on the ground at another scale.
     map.onMoveEnd(({ metresPerPixel }) => {
       if (Math.abs(Math.log2(metresPerPixel / metresPerPx)) < LEAST_ZOOM) return;

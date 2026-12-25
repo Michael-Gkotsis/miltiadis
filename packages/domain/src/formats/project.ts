@@ -40,6 +40,7 @@ import {
   type ProjectMap,
   type ProjectState,
 } from '../schemas/project.ts';
+import { ProjectStudioV1, type ProjectStudio } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
 
@@ -52,6 +53,9 @@ const MAP_MAX_BYTES = 4_194_304;
 /** The largest `terrain.json` that is read, in bytes. */
 const TERRAIN_MAX_BYTES = 33_554_432;
 
+/** The largest `studio.json` that is read, in bytes. */
+const STUDIO_MAX_BYTES = 33_554_432;
+
 /** The largest state of a project that is read, in bytes. */
 const STATE_MAX_BYTES = 4096;
 /** Settings of one window, with a title of 80 characters. */
@@ -63,6 +67,7 @@ const MAP = 'map.json';
 const DRAWINGS = 'drawings.json';
 const TERRAIN = 'terrain.json';
 const PRINT = 'print.json';
+const STUDIO = 'studio.json';
 
 /** What a project is, beside its entries. */
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
@@ -83,6 +88,8 @@ export interface Project {
   readonly drawings: ProjectDrawings | null;
   /** The parsed `terrain.json`; null when the file has none. */
   readonly terrain: ProjectTerrain | null;
+  /** The parsed `studio.json`; null when the file has none. */
+  readonly studio: ProjectStudio | null;
 }
 
 type Reason =
@@ -161,6 +168,15 @@ export function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry {
 /** Reads the bytes of a `terrain.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectTerrain = (bytes: Uint8Array): Result<ProjectTerrain, DataError> =>
   readEntry(TERRAIN, 'project-terrain', ProjectTerrainV1, TERRAIN_MAX_BYTES, bytes);
+
+/** `studio` as an entry of a project. */
+export function projectStudioEntry(studio: ProjectStudio): ProjectEntry {
+  return { path: STUDIO, class: 'map', items: studio.videos.length, data: canonicalJson(studio) };
+}
+
+/** Reads the bytes of a `studio.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectStudio = (bytes: Uint8Array): Result<ProjectStudio, DataError> =>
+  readEntry(STUDIO, 'project-studio', ProjectStudioV1, STUDIO_MAX_BYTES, bytes);
 
 /** The entry `path` of a project as `read` gives it; null when there is none. */
 function mapPart<T>(
@@ -257,6 +273,8 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!terrain.ok) return terrain;
   const print = mapPart(held, PRINT, parseProjectPrint);
   if (!print.ok) return print;
+  const studio = mapPart(held, STUDIO, parseProjectStudio);
+  if (!studio.ok) return studio;
   const head = { uid, name, marking, pack };
   return ok({
     head,
@@ -264,6 +282,7 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     map: map.value,
     drawings: drawings.value,
     terrain: terrain.value,
+    studio: studio.value,
   });
 }
 

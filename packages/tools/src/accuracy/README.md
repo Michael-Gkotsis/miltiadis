@@ -13,3 +13,13 @@ python packages/tools/src/accuracy/check.py answers.json heights.vrt heights.raw
 `check.py` needs `gdalinfo` and `gdal_translate` on the path (`bash ci/gdal.sh bin` prints their folder), and Python with `numpy` 2.3.5, `pyproj` 3.8.0 and `geographiclib` 2.1 from PyPI. Install these into an environment of their own; they are no dependency of the repository. The height files are in degrees on WGS 84, as Copernicus publishes them, and the pack lies north of the equator. Greek Grid and ED50 are checked with the transformations for Greece, so the pack lies there.
 
 It is not a part of `pnpm check`, which needs neither a real pack nor a network. Run it after a change to the pack builder, a kernel, the terrain service or the geodesy, and at the end of a milestone. Another `--seed` asks about other places.
+
+## A saved picture of the map
+
+`check_picture.py` checks places, grid lines with their values, the scale bar and the north arrow in a picture that the application saved. Draw some lines and areas, save "Drawings as GeoJSON" and then the map as SVG and as "PNG, clear", all from the same view, seen from straight above:
+
+```
+python packages/tools/src/accuracy/check_picture.py map.svg drawings.geojson [map-clear.png]
+```
+
+The PNG needs `ffmpeg` and `ffprobe` on the path.

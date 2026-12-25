@@ -1,5 +1,5 @@
 /**
- * Writes an MP4 file with one H.264 track (M2 plan 1.9; ISO/IEC 14496-12, -14 and -15).
+ * Writes an MP4 file with one H.264 track (M2 plan 1.11; ISO/IEC 14496-12, -14 and -15).
  *
  * @remarks
  * Owns: the boxes of the file: the frames first, then one table that says where each one lies.

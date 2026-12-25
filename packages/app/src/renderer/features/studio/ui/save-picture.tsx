@@ -9,6 +9,7 @@ import styles from './studio.module.css';
 
 /** What the project says of itself. */
 export interface About {
+  /** Empty for a project without a name. */
   readonly title: string;
   readonly marking: string;
 }
@@ -49,8 +50,8 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
       : t('kilometres', { value: formatMeasure(i18n.language, metres / 1000) });
   const save = (): void => {
     const scale = hasScale ? { lengthText, north: t('north') } : null;
-    const marks = { title: hasTitle ? about.title : null, marking, scale };
-    void pictures.save({ ...SIZES[size], file, marks }, about.title);
+    const marks = { title: hasTitle && about.title !== '' ? about.title : null, marking, scale };
+    void pictures.save({ ...SIZES[size], file, marks }, about.title || t('picture.fileName'));
   };
   return (
     <Dialog
@@ -96,7 +97,9 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
           },
         ]}
       />
-      <Switch label={t('picture.name')} isSelected={hasTitle} onChange={setHasTitle} />
+      {about.title !== '' && (
+        <Switch label={t('picture.name')} isSelected={hasTitle} onChange={setHasTitle} />
+      )}
       <Switch label={t('picture.scale')} isSelected={hasScale} onChange={setHasScale} />
       <p className={styles['note']}>
         {t('picture.sources')} {marking !== null && t('picture.marking')}

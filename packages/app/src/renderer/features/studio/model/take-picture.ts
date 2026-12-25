@@ -1,5 +1,5 @@
 /**
- * One picture of the map as it stands, as a file (M2 plan 1.9, T103 and T104).
+ * One picture of the map as it stands, as a file (M2 plan 1.11, T103 and T104).
  *
  * @remarks
  * Owns: which part of the map is in the picture, and putting map, drawings and marks together as PNG or SVG.
@@ -51,7 +51,9 @@ export async function takePicture(
   const pose = map.camera.pose();
   const size = { width: widthPx / pixelRatio, height: heightPx / pixelRatio };
   const frame: Frame = {
-    ...{ widthPx, heightPx, ...wanted },
+    widthPx,
+    heightPx,
+    ...wanted,
     scale: wanted.scale && {
       ...wanted.scale,
       metresPerDot: map.camera.view().metresPerPixel / pixelRatio,
@@ -63,7 +65,9 @@ export async function takePicture(
     frameMarks(frame, measureText(context));
 
   const picture = map.createPictureMap({
-    ...{ widthPx, heightPx, pixelRatio },
+    widthPx,
+    heightPx,
+    pixelRatio,
     hasGround: file !== 'clear',
   });
   try {
@@ -82,7 +86,9 @@ export async function takePicture(
       'svg',
       {
         xmlns: 'http://www.w3.org/2000/svg',
-        ...{ width: widthPx, height: heightPx, viewBox: `0 0 ${String(width)} ${String(height)}` },
+        width: widthPx,
+        height: heightPx,
+        viewBox: `0 0 ${String(width)} ${String(height)}`,
       },
       svg('image', { id: 'ground', href, width, height }),
       nodes,

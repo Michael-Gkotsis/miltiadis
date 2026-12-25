@@ -286,6 +286,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       // SAFETY: the preload script of the application put the bridge there.
       (window as unknown as { bridge: Bridge }).bridge.settings.set('terrain.kernelSet', 'ts'),
     );
+    // A window that is left with work that is not saved yet saves it and closes.
+    await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
     await page.reload();
     await expect(tool('Viewshed')).toBeEnabled({ timeout: 20_000 });
     await drawn(() => map.screenshot());

@@ -1,5 +1,5 @@
 /**
- * Videos made in the page: pictures in, a WebM or MP4 file out (M2 plan 1.9; ADR-0080).
+ * Videos made in the page: pictures in, a WebM or MP4 file out (M2 plan 1.11; ADR-0080).
  *
  * @remarks
  * Owns: the public API of the `video` segment of `shared`: the encoder and the two file formats.
