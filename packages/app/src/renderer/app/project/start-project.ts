@@ -10,6 +10,7 @@
  * the pack of a project (`pack-of-project.ts`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
  */
+import type { i18n as I18n } from 'i18next';
 import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
@@ -22,8 +23,12 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
+  drawingsAt,
+  drawnThings,
+  FILES,
   DRAWINGS_PART,
   measureSessionOf,
+  placeOnLine,
   type DrawingExchange,
   type MeasureSession,
 } from '@/features/measure/index.ts';
@@ -33,8 +38,22 @@ import {
   MAP_PART,
   type NamedViews,
 } from '@/features/named-views/index.ts';
-import { openPackOf } from '@/features/open-pack/index.ts';
 import {
+  createPictures,
+  createSaving,
+  createStudio,
+  marksOfVideos,
+  STUDIO_PART,
+  type Pictures,
+  type Saving,
+  type Studio,
+  type StudioThing,
+} from '@/features/studio/index.ts';
+import { momentOnMapOf } from '@/entities/moment/index.ts';
+import { openPackOf } from '@/features/open-pack/index.ts';
+import { createPrintSession, PRINT_PART, type PrintSession } from '@/features/print-map/index.ts';
+import {
+  analysisOnMap,
   areasOf,
   createAnswerChanges,
   drawnLinesOf,
@@ -44,13 +63,28 @@ import {
   terrainToolsOf,
   type AnswerChanges,
 } from '@/features/terrain-tools/index.ts';
-import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
+import {
+  createIpcDrawings,
+  createIpcPrint,
+  createIpcProjects,
+  type Api,
+} from '@/shared/api/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
+import { metresPerPixelAt } from '@/shared/map-adapter/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
+import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [MAP_PART, GROUPS_PART, DRAWINGS_PART, KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [
+  MAP_PART,
+  GROUPS_PART,
+  DRAWINGS_PART,
+  KEPT_PART,
+  STUDIO_PART,
+  PRINT_PART,
+];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {
@@ -58,6 +92,7 @@ export interface ProjectDeps {
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
   readonly host: Pick<MapHost, 'store'>;
+  readonly i18n: I18n;
 }
 
 /** The project and what is done with it as a whole. */
@@ -65,6 +100,8 @@ export interface WindowProject {
   readonly windows: ProjectWindows;
   /** Its drawings, for and from other map programs. */
   readonly exchange: DrawingExchange;
+  /** Its map on paper. */
+  readonly print: PrintSession;
   /** Views of its map with a name. */
   readonly views: NamedViews;
   /** What its marking is now; empty for none. */
@@ -72,10 +109,15 @@ export interface WindowProject {
   /** What another pack than its own changed of its answers. */
   readonly answers: StoreApi<AnswerChanges>;
   readonly pack: PackOfProject;
+  /** Pictures of the map as files. */
+  readonly pictures: Pictures;
+  /** Videos of the map. */
+  readonly studio: Studio;
+  readonly saving: Saving;
 }
 
 /** Makes the project for as long as the application runs, and opens the last one. */
-export function startProject({ api, packs, terrain, host }: ProjectDeps): WindowProject {
+export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): WindowProject {
   const projects = createIpcProjects();
   const project = createMapProject(projects, PARTS);
   const windows = createProjectWindows(projects, project);
@@ -116,7 +158,12 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     keepInProject(tools, terrain, project, packOnMap, answers);
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
-    const { packChanged } = keepPresentView(map, project, () => packOnMap()?.id ?? null);
+    const { packChanged } = keepPresentView(
+      map,
+      project,
+      () => packOnMap()?.id ?? null,
+      () => momentOnMapOf(map).getState().moment !== null,
+    );
     // The map put the new pack in view before, because it was made before the project joined it.
     packs.store.subscribe(packChanged);
   };
@@ -134,10 +181,80 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     worker: { read: readInWorker, write: writeInWorker },
   });
 
+  const mapSettings = mapSettingsOf(api.settings);
+  const print = createPrintSession({
+    ...{ document: project.document, packs, settings: mapSettings },
+    print: createIpcPrint(),
+    mapNow: () => host.store.getState().map,
+    drawings: (i18n, metresPerPx) =>
+      session === null
+        ? {}
+        : Object.fromEntries(drawingsAt(session, mapSettings, i18n, null, metresPerPx)),
+    analysis: (map) => analysisOnMap(map, terrain, api.settings),
+    onOtherProject: (heard) => {
+      project.store.subscribe(({ openings }, before) => {
+        if (openings !== before.openings) heard();
+      });
+    },
+  });
+
   const pack = followProject(project, openPackOf(api, packs));
   windows.guardClosing();
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
+  const mapNow = () => host.store.getState().map;
+  const gridFor: Parameters<typeof createPictures>[0]['overlaysFor'] = (pose, size) =>
+    gridForPicture(pose, size, mapSettings.store.getState().system);
+  const creditsNow = (): readonly string[] => {
+    const { pack: open, patches } = packs.store.getState();
+    return [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)].filter(
+      (each): each is string => each !== undefined && each !== '',
+    );
+  };
+  /** What is made anew for a picture: the grid for its view, and the drawings in the colours of pictures. */
+  const overlaysFor: typeof gridFor = (pose, size) => {
+    const metresPerPx = metresPerPixelAt(pose.center.latDeg, pose.zoom);
+    const drawn = session && drawingsAt(session, mapSettings, i18n, null, metresPerPx);
+    return new Map([...gridFor(pose, size), ...(drawn ?? [])]);
+  };
+  const pictures = createPictures({ mapNow, overlaysFor, creditsNow, saves: api.export });
+
+  /** The things that were listed last: the same until the drawings that are shown or the language change. */
+  let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;
+  const things = (): readonly StudioThing[] => {
+    const now = session?.store.getState();
+    const of = [now?.committed, now?.groups, now?.onlyIds, i18n.language];
+    if (listed === null || of.some((each, i) => each !== listed?.of[i])) {
+      listed = { of, things: session === null ? [] : drawnThings(session, i18n) };
+    }
+    return listed.things;
+  };
+  const scene: Parameters<typeof createStudio>[0]['scene'] = {
+    overlaysAt: (moment, metresPerPx) =>
+      session === null ? new Map() : drawingsAt(session, mapSettings, i18n, moment, metresPerPx),
+    placeOn: (id, share) => session && placeOnLine(session, id, share),
+    gridFor,
+  };
+  const studio = createStudio({
+    document: project.document,
+    mapNow,
+    scene,
+    things,
+    paints: FILES.paints,
+    marksOf: marksOfVideos(project.document, i18n, creditsNow),
+  });
+  const saving = createSaving({ studio, mapNow, scene, saves: api.export });
   const markingOf = (): string => project.document.get(TITLE).marking;
-  return { windows, exchange, views, markingOf, answers, pack };
+  return {
+    windows,
+    exchange,
+    print,
+    views,
+    markingOf,
+    answers,
+    pack,
+    pictures,
+    studio,
+    saving,
+  };
 }

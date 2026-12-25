@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { defineChannel } from '../../ipc-contract/define-channel.ts';
 import { ALL_CHANNELS } from '../../ipc-contract/index.ts';
 import { CHANNEL_NAMES, type ChannelName } from '../../ipc-contract/names.ts';
+import { MAX_PAGE_PICTURES } from '../../ipc-contract/print.ts';
 import { aRendererProbePart } from '../probe/renderer-part.testing.ts';
 import { createRegisterChannel, type Rejection } from './register.ts';
 import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
@@ -81,6 +82,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
   'clipboard:writeText': { text: 'x'.repeat(200) },
   'export:saveFile': { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1) },
+  'export:video': { step: { do: 'patch', id: 1, offset: 0, bytes: new Uint8Array(1) } },
   'drawings:openFile': {},
   'projects:list': {},
   'projects:create': { head: A_HEAD, entries: [AN_ENTRY] },
@@ -138,12 +140,25 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { kind: 'csv', name: 'Profile', bytes: 'text' },
     { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1), path: '/x' },
   ],
+  'export:video': [
+    { do: 'begin', id: 1, kind: 'avi', name: 'Way' },
+    { do: 'begin', id: 1, kind: 'webm', name: 'Way', path: '/x' },
+    { do: 'append', id: 1, bytes: new Uint8Array() },
+    { do: 'patch', id: 1, offset: -1, bytes: new Uint8Array(1) },
+    { do: 'finish', id: 1, name: '/x' },
+    { do: 'finish' },
+  ].map((step) => ({ step })),
   'print:begin': [{ paper: 'a2', turn: 'wide', title: '', language: 'el' }],
   'print:page': [
     { job: JOB, page: 27, svg: '<svg />', pictures: [] },
     { job: JOB, page: 1, svg: '<html>', pictures: [] },
     { job: JOB, page: 1, svg: '<svg />', pictures: ['/x.jpg'] },
-    { job: JOB, page: 1, svg: '<svg />', pictures: Array(17).fill(new Uint8Array(1)) },
+    {
+      job: JOB,
+      page: 1,
+      svg: '<svg />',
+      pictures: Array(MAX_PAGE_PICTURES + 1).fill(new Uint8Array(1)),
+    },
   ],
   'print:savePdf': [
     { job: JOB, name: 'Map', path: '/x' },

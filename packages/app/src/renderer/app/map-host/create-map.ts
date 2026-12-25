@@ -8,6 +8,7 @@
  * this module with a dynamic import, so that it and MapLibre stay out of the entry chunk).
  * Runs in: Electron renderer.
  */
+import { momentOnMapOf } from '@/entities/moment/index.ts';
 import type { LookId, LookSetting } from '@/shared/config/index.ts';
 import {
   createMapAdapter,
@@ -31,14 +32,25 @@ const mapLookOf = (look: LookId): MapLook => ({
   ...(look === 'night' ? { imageryLight: NIGHT_IMAGERY_LIGHT } : {}),
 });
 
+/** Pictures and videos have it whatever the look of the page, and so has the map while the studio shows one. */
+const PICTURE_LOOK = mapLookOf('dark');
+
 /** The map lives as long as the page, and so does its following of `store`. */
 export function createMap({ store }: LookSetting): MapAdapter {
   const map = createMapAdapter({
     workerUrl: mapWorkerUrl(),
     look: mapLookOf(store.getState().look),
+    pictureLook: PICTURE_LOOK,
   });
-  store.subscribe(({ look }, before) => {
-    if (look !== before.look) map.setLook(mapLookOf(look));
-  });
+  const video = momentOnMapOf(map);
+  let shown = store.getState().look;
+  const follow = (): void => {
+    const look = video.getState().moment === null ? store.getState().look : 'dark';
+    if (look === shown) return;
+    shown = look;
+    map.setLook(look === 'dark' ? PICTURE_LOOK : mapLookOf(look));
+  };
+  store.subscribe(follow);
+  video.subscribe(follow);
   return map;
 }

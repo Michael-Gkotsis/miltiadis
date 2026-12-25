@@ -1,0 +1,24 @@
+@layer components {
+  .bar {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+    padding: var(--space-6) var(--space-12);
+    border-top: var(--size-border) solid var(--line-subtle);
+    background: var(--timebar);
+  }
+
+  .clock {
+    margin-left: var(--space-8);
+    color: var(--ink-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .space {
+    flex: 1;
+  }
+
+  .speed {
+    width: 88px;
+  }
+}

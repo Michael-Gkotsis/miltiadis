@@ -17,10 +17,10 @@ or changes places here first, never by itself.
 | 4 | The standard set of lines, shapes and drawings. *In, 25 December*, and the areas of sharply bent corridors mended (PR 33) | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | *In, 25 December.* Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
-| 7 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
-| 8 | Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
+| 7 | *In, 25 December* (PR 39). The studio, first pull request: pictures and videos of what is drawn, flat and in 3D, with its screen, which was ready sooner than planned; part 15 fits itself round it | T100 to T106, T107 in part | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 8 | *In, 25 December* (PR 35). Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
 | 9 | *In, 25 December.* Night map and day theme: the switch between the looks and every reader of the colours. Their colours come in early, in a pull request of their own, since nothing on the screen changes with them | T150 to T154 | 0084 | `claude/project-thread-wb0rtg` |
-| 10 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 10 | The studio, second pull request: kept sight lines and map layers in a video, from 2D to 3D as a step, Windows and speed | T105 to T119, what is left | 0075 to 0080 | `claude/project-thread-znsetu` |
 | 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
 | 12 | The guide in the application: first pull request *in, 25 December*; the second, on the side panel, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
 | 13 | *In, 25 December* (PR 37 is its second half). The upgraded shortcuts; the keys of parts 7, 8 and 10 come with them | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
@@ -28,8 +28,8 @@ or changes places here first, never by itself.
 | 15 | *In, 25 December* (PR 36). The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 10, 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
 | 16 | More source files: JPEG 2000, laser point clouds, heights from points and lines ([M18](../plans/M18-more-source-files.md)) | M18-T01 to T07 | 0095, 0096 | the session of part 14, after its open work |
 | 17 | Neighbouring packs as one map, joining, splitting ([M16](../plans/M16-neighbouring-packs.md)). Its measurement T01 comes first, and may end it | M16-T01 to T16 | 0091 to 0093 | `claude/project-thread-pqetv0` |
-| 18 | Map sheets ([M15](../plans/M15-map-sheet-import.md)), unless the owner leaves them for later | M15-T01 to T12 | 0097 to 0099 | not started |
-| 19 | Buildings in towns ([M17](../plans/M17-buildings-in-towns.md)): only the measurement T01, then the owner decides | M17-T01 | 0094 | its own |
+| 18 | Map sheets ([M15](../plans/M15-map-sheet-import.md)), unless the owner leaves them for later | M15-T01 to T12 | 0097 to 0099 | `claude/project-thread-pp6jxz`, started: comparison, trial and mockups |
+| 19 | Buildings in towns ([M17](../plans/M17-buildings-in-towns.md)): T01 *in, 25 December* ([measurement](M17-measurement.md): buildings only with woods); the owner decides on a card whether they are built | M17-T01 | 0094 | its own |
 | 20 | One performance pass over the whole application (shared decisions 2.23) | Close | none | `milestone/m2` |
 | 21 | Close: the plans M3 to M14 adjusted to what M2 became, the accuracy of every figure once more with all parts in (T65), full check with touch, one independent review of everything, the owner's approval | Close | none | `milestone/m2` |
 

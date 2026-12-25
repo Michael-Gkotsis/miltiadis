@@ -9,8 +9,10 @@
  * SECURITY: the bytes come from the renderer and the place from the person, in a dialog of main. The
  * proposed name cannot name a folder, a device or another kind of file.
  */
-import { writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import type { ExportKind } from '../../ipc-contract/export.ts';
+import { diskSteps } from '../projects/disk-steps.ts';
+import { openBeside } from './beside.ts';
 
 export interface SaveFileRequest {
   readonly kind: ExportKind;
@@ -24,6 +26,7 @@ export interface SaveFileDeps {
 }
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const SVG_START = new TextEncoder().encode('<svg ');
 const LONGEST_NAME = 100;
 
 /** `name` as a file name on Windows and Linux, with the extension `kind`. */
@@ -51,11 +54,25 @@ export async function saveExport(
   { chooseTarget }: SaveFileDeps,
   { kind, name, bytes }: SaveFileRequest,
 ): Promise<boolean> {
-  if (kind === 'png' && PNG_MAGIC.some((byte, i) => bytes[i] !== byte)) {
+  const start = kind === 'png' ? PNG_MAGIC : kind === 'svg' ? SVG_START : [];
+  if (start.some((byte, i) => bytes[i] !== byte)) {
     throw new Error('not a picture');
   }
   const target = await chooseTarget(fileNameOf(name, kind), kind);
   if (target === null) return false;
-  await writeFile(target, bytes);
+  const { file, path } = await openBeside(target);
+  // A full disk then leaves the file that was there before as it was.
+  try {
+    try {
+      await file.writeFile(bytes);
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await diskSteps.rename(path, target);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
   return true;
 }

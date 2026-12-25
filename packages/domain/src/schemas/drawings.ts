@@ -51,7 +51,8 @@ const lengthMm = whole(0, DRAWN_LENGTH_MAX_MM);
 const angleMilliDeg = whole(0, 359_999);
 const id = whole(1, 1_000_000_000);
 
-const Paint = z.enum([
+/** The colours that a planner chooses from. */
+export const DrawnPaint = z.enum([
   'blue',
   'red',
   'green',
@@ -63,7 +64,8 @@ const Paint = z.enum([
   'white',
 ]);
 
-const Look = z.strictObject({
+/** How a drawing is drawn. */
+export const DrawnLook = z.strictObject({
   line: z
     .enum(['solid', 'dashed', 'dotted', 'dash-dot', 'dash-dot-dot', 'double', 'ticks', 'arrows'])
     .check(z.describe('How the line or the edge is drawn.')),
@@ -89,7 +91,7 @@ const LabelStyle = z.strictObject({
   isItalic: z.boolean().check(z.describe('Whether it is italic.')),
   outline: z.enum(['light', 'dark', 'none']).check(z.describe('What the letters are edged with.')),
   paint: z
-    .nullable(Paint)
+    .nullable(DrawnPaint)
     .check(z.describe('Colour of the letters; null for the one that suits the edge.')),
   place: z
     .enum(['end', 'middle', 'along'])
@@ -109,8 +111,8 @@ const DrawingV1 = z.strictObject({
   kind: Kind.check(z.describe('What it is.')),
   label: text(20_000).check(z.describe('What the planner wrote on it; may be empty.')),
   labelStyle: LabelStyle.check(z.describe('How the label is written.')),
-  paint: z.nullable(Paint).check(z.describe('Colour; null for the one of its kind.')),
-  look: Look.check(z.describe('How it is drawn.')),
+  paint: z.nullable(DrawnPaint).check(z.describe('Colour; null for the one of its kind.')),
+  look: DrawnLook.check(z.describe('How it is drawn.')),
   hasFigures: z.boolean().check(z.describe('Whether its figures stand on the map.')),
   points: Places(1, MAX_PLACES).check(
     z.describe(
@@ -193,7 +195,9 @@ const DrawingV1 = z.strictObject({
     .array(
       z.strictObject({
         radiusMm: lengthMm.check(z.describe('Radius, in millimetres.')),
-        paint: z.nullable(Paint).check(z.describe('What it is filled with; null for nothing.')),
+        paint: z
+          .nullable(DrawnPaint)
+          .check(z.describe('What it is filled with; null for nothing.')),
         label: text(400).check(z.describe('What stands before the radius; may be empty.')),
       }),
     )
@@ -213,8 +217,8 @@ const OwnTypeV1 = z.strictObject({
   name: text(400).check(z.describe('Name that the planner gave.')),
   meaning: text(20_000).check(z.describe('What it means, in the words of the planner.')),
   kind: Kind.check(z.describe('What a new drawing of the type is.')),
-  look: Look.check(z.describe('How it is drawn.')),
-  paint: z.nullable(Paint).check(z.describe('Colour; null for the one of its kind.')),
+  look: DrawnLook.check(z.describe('How it is drawn.')),
+  paint: z.nullable(DrawnPaint).check(z.describe('Colour; null for the one of its kind.')),
   labelStyle: LabelStyle.check(z.describe('How its label is written.')),
   marker: z
     .nullable(

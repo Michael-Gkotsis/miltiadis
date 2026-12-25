@@ -1,0 +1,55 @@
+@layer components {
+  .held {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .groups {
+    columns: 2;
+    column-gap: var(--space-20);
+    outline: none;
+  }
+
+  .groups:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+
+  .title {
+    margin: var(--space-10) 0 var(--space-4);
+    color: var(--ink-strong);
+    font-size: var(--type-control-font-size);
+  }
+
+  .rows {
+    margin: 0;
+  }
+
+  .row {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) 0;
+    break-inside: avoid;
+    color: var(--ink-2);
+    font-size: var(--type-control-font-size);
+  }
+
+  .ways {
+    display: flex;
+    flex: none;
+    gap: var(--space-4);
+    align-items: center;
+    margin: 0;
+  }
+
+  .key {
+    padding: var(--space-2) var(--space-6);
+    border: var(--size-border) solid var(--line-chip);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+    color: var(--ink);
+    font: inherit;
+  }
+}

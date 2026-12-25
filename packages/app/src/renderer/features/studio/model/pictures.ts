@@ -1,0 +1,95 @@
+/**
+ * Saving pictures of the map in the window: what is asked for, how far it is and what came of it.
+ *
+ * @remarks
+ * Owns: the state of the window "Save a picture of the map", one picture at a time, and stopping it.
+ * Does not own: making the picture (`take-picture.ts`), the window (`../ui`) or the save dialog (main).
+ * Runs in: Electron renderer.
+ */
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { FileExport } from '@/shared/api/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { takePicture, type OverlaysFor, type PictureWish } from './take-picture.ts';
+
+export interface PicturesState {
+  readonly isOpen: boolean;
+  /** Read as the window opens: a tilted map has no SVG. */
+  readonly isTilted: boolean;
+  readonly isBusy: boolean;
+  readonly hasFailed: boolean;
+}
+
+export interface PicturesDeps {
+  readonly mapNow: () => MapAdapter | null;
+  /** What a picture has of its own: the grid for its view, and the drawings in the colours of pictures. */
+  readonly overlaysFor: OverlaysFor;
+  /** Whose data the map shows. */
+  readonly creditsNow: () => readonly string[];
+  readonly saves: Pick<FileExport, 'saveFile'>;
+}
+
+/** The credits are not asked for: they are always there. Words belong to a video. */
+export interface PictureAsked extends Omit<PictureWish, 'marks'> {
+  readonly marks: Omit<PictureWish['marks'], 'credits' | 'words'>;
+}
+
+export interface Pictures {
+  readonly store: StoreApi<PicturesState>;
+  /** Opens the window; nothing without a map. */
+  readonly open: () => void;
+  /** Closes it, and stops a picture that is being drawn. */
+  readonly close: () => void;
+  /** Draws, asks where to save, and closes the window once the file is there. `name` is proposed. */
+  readonly save: (asked: PictureAsked, name: string) => Promise<void>;
+}
+
+const CLOSED: PicturesState = {
+  isOpen: false,
+  isTilted: false,
+  isBusy: false,
+  hasFailed: false,
+};
+
+export function createPictures({ mapNow, overlaysFor, creditsNow, saves }: PicturesDeps): Pictures {
+  const store = createStore<PicturesState>()(() => CLOSED);
+  let work: AbortController | null = null;
+  const close = (): void => {
+    work?.abort();
+    work = null;
+    store.setState(CLOSED);
+  };
+  return {
+    store,
+    open() {
+      const map = mapNow();
+      if (map === null) return;
+      store.setState({ ...CLOSED, isOpen: true, isTilted: map.camera.view().pitchDeg !== 0 });
+    },
+    close,
+    async save({ marks, ...asked }, name) {
+      const map = mapNow();
+      if (map === null || work !== null) return;
+      const mine = new AbortController();
+      work = mine;
+      store.setState({ isBusy: true, hasFailed: false });
+      const outcome = await takePicture(
+        map,
+        overlaysFor,
+        { ...asked, marks: { ...marks, credits: creditsNow() } },
+        mine.signal,
+      )
+        .then(async (bytes) => {
+          if (mine.signal.aborted) return 'stopped';
+          const reply = await saves.saveFile(asked.file === 'svg' ? 'svg' : 'png', name, bytes);
+          if (!reply.ok) return 'failed';
+          return reply.value.saved ? 'saved' : 'cancelled';
+        })
+        .catch(() => 'failed' as const);
+      // Closed meanwhile, or opened again for another one.
+      if (work !== mine) return;
+      work = null;
+      if (outcome === 'saved') store.setState(CLOSED);
+      else store.setState({ isBusy: false, hasFailed: outcome === 'failed' });
+    },
+  };
+}

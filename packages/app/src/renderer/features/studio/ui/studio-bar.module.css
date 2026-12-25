@@ -1,0 +1,36 @@
+@layer components {
+  .bar {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+    height: 100%;
+    padding: 0 var(--space-12);
+    border-bottom: var(--size-border) solid var(--line-subtle);
+    background: var(--chrome);
+  }
+
+  .title {
+    color: var(--ink-strong);
+    font-weight: 600;
+  }
+
+  .choice {
+    width: 240px;
+  }
+
+  .note {
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+  }
+
+  .space {
+    flex: 1;
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    width: 260px;
+  }
+}

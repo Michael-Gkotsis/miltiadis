@@ -32,24 +32,29 @@ function limits(node: Node): string {
   return found.map((limit) => `, ${limit}`).join('');
 }
 
+/** What a node is one of: a value or null, or one of several objects. */
+const choicesOf = (node: Node): readonly Node[] | null =>
+  ((node['anyOf'] ?? node['oneOf']) as Node[] | undefined) ?? null;
+
 /** The type of the value a node accepts, in words. */
 function valueOf(node: Node): string {
   if (node['const'] !== undefined)
     return `\`${JSON.stringify(node['const']).replaceAll('"', '')}\``;
   if (Array.isArray(node['enum']))
     return node['enum'].map((entry) => `\`${String(entry)}\``).join(' or ');
-  if (Array.isArray(node['anyOf'])) return (node['anyOf'] as Node[]).map(valueOf).join(' or ');
+  const choices = choicesOf(node);
+  if (choices !== null) return [...new Set(choices.map(valueOf))].join(' or ');
   const type = String(node['type']);
   if (type === 'array') return `list of ${valueOf(node['items'] as Node)}${limits(node)}`;
   const word = { string: 'text', boolean: 'true or false' }[type] ?? type;
   return `${word}${limits(node)}`;
 }
 
-/** One table row for each property below `node`, the nested ones under dotted names. */
+/** One table row for each property below `node`, the nested ones under dotted names; each choice in turn. */
 function rows(node: Node, prefix: string): string[] {
-  const variants = (node['anyOf'] ?? [node]) as Node[]; // a nullable object is one of two
-  const properties = (variants.find((variant) => 'properties' in variant)?.['properties'] ??
-    {}) as Readonly<Record<string, Node>>;
+  const choices = choicesOf(node);
+  if (choices !== null) return [...new Set(choices.flatMap((choice) => rows(choice, prefix)))];
+  const properties = (node['properties'] ?? {}) as Readonly<Record<string, Node>>;
   return Object.entries(properties).flatMap(([name, child]) => {
     const path = `${prefix}${name}`;
     const items = child['items'] as Node | undefined;

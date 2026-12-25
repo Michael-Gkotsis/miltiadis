@@ -33,6 +33,10 @@ import type {
 import { TYPE } from '@/shared/ui/index.ts';
 import { labelFeatures, lineFeatures } from '../lib/grid-features.ts';
 
+/** The ids of its overlays. */
+export const GRID_LINES = 'mgrs-grid-lines';
+export const GRID_LABELS = 'mgrs-grid-labels';
+
 /** Thin and faint, so that the ground and its names read through; every tenth line heavier. */
 const lineLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
@@ -108,8 +112,8 @@ export function followGrid(
   first: ReferenceSystemId = 'wgs84-mgrs',
 ): GridController {
   let system = first;
-  const lines = map.createGeoJsonOverlay('mgrs-grid-lines', 'mgrs-grid', lineLayers);
-  const labels = map.createGeoJsonOverlay('mgrs-grid-labels', 'mgrs-grid', labelLayers);
+  const lines = map.createGeoJsonOverlay(GRID_LINES, 'mgrs-grid', lineLayers);
+  const labels = map.createGeoJsonOverlay(GRID_LABELS, 'mgrs-grid', labelLayers);
   const grid: MgrsGridBuffers = {
     coords: new Float64Array(0),
     lineStart: new Uint32Array(0),

@@ -1,0 +1,31 @@
+@layer components {
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-20);
+    background: var(--timebar);
+  }
+
+  .heading,
+  .text {
+    margin: 0;
+  }
+
+  .heading {
+    color: var(--ink-strong);
+    font-size: var(--type-title-font-size);
+    line-height: var(--type-title-line-height);
+  }
+
+  .text {
+    max-width: var(--size-dialog-wide);
+    color: var(--ink-2);
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+}

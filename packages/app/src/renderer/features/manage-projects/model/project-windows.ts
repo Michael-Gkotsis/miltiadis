@@ -247,12 +247,12 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
       /**
        * The keys that load the page again or close the window, here through the hidden menu of Electron.
        * `docs/design/keys.md` keeps them without use, so that a slip or a habit does no harm: a reload would
-       * take the undo away, and with work that is not saved yet it could not be told from closing.
+       * take the undo away, and with work that is not saved yet it could not be told from closing. `F5` opens the studio.
        */
       const stayOnPage = (event: KeyboardEvent): void => {
         // The shortcuts go by the place: on a French keyboard undo is on the key with the W, and stays there.
         const isSlip = closesOrReloads(event) && shortcutOf(event) === null;
-        if (isSlip || event.code === 'F5') event.preventDefault();
+        if (isSlip) event.preventDefault();
       };
       window.addEventListener('beforeunload', hold);
       // Before all other listeners, so that a window or a text field that is open does not hold it back.

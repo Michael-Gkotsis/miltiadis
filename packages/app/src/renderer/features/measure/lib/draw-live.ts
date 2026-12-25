@@ -13,7 +13,8 @@ import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { lookOf } from './drawn-look.ts';
 import type { Palette } from './paints.ts';
-import { positionOf, ringOf } from './features.ts';
+import { positionOf } from './features.ts';
+import { ringOf } from './ring-features.ts';
 
 /** The map that is painted over: where places are, and its colours. */
 export interface LiveScene {

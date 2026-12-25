@@ -11,6 +11,10 @@ export declare class AbortError extends CodedError {
     readonly name: string;
     constructor(code?: string, details?: ErrorDetails);
 }
+export interface BegunStep<S extends TimelineStep> {
+    readonly step: S;
+    readonly share: number;
+}
 export declare const BenchResult: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"bench-result">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -1193,6 +1197,7 @@ export interface Project {
     readonly drawings: ProjectDrawings | null;
     readonly groups: ProjectGroups | null;
     readonly terrain: ProjectTerrain | null;
+    readonly studio: ProjectStudio | null;
 }
 export type ProjectDrawings = z.infer<typeof ProjectDrawingsV2>;
 export declare const ProjectDrawingsV2: z.ZodMiniObject<{
@@ -1564,6 +1569,142 @@ export declare const ProjectStateV1: z.ZodMiniObject<{
     name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
     manifest: z.ZodMiniString<string>;
 }, z.core.$strict>;
+export type ProjectStudio = z.infer<typeof ProjectStudioV1>;
+export declare const ProjectStudioV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-studio">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    videos: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        shape: z.ZodMiniEnum<{
+            "four-three": "four-three";
+            square: "square";
+            wide: "wide";
+        }>;
+        lengthMs: z.ZodMiniNumber<unknown>;
+        hasTitle: z.ZodMiniBoolean<boolean>;
+        hasScale: z.ZodMiniBoolean<boolean>;
+        view: z.ZodMiniObject<{
+            latE8: z.ZodMiniNumber<unknown>;
+            lonE8: z.ZodMiniNumber<unknown>;
+            zoomMilli: z.ZodMiniNumber<unknown>;
+            bearingMilliDeg: z.ZodMiniNumber<unknown>;
+            pitchMilliDeg: z.ZodMiniNumber<unknown>;
+            is3d: z.ZodMiniBoolean<boolean>;
+            heightScaleMilli: z.ZodMiniNumber<unknown>;
+            centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>;
+        words: z.ZodMiniArray<z.ZodMiniObject<{
+            id: z.ZodMiniNumber<unknown>;
+            text: z.ZodMiniString<unknown>;
+            xMilli: z.ZodMiniNumber<unknown>;
+            yMilli: z.ZodMiniNumber<unknown>;
+            sizeMilli: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+        steps: z.ZodMiniArray<z.ZodMiniObject<{
+            id: z.ZodMiniNumber<unknown>;
+            thing: z.ZodMiniDiscriminatedUnion<[
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"drawing">;
+                    id: z.ZodMiniNumber<unknown>;
+                    part: z.ZodMiniEnum<{
+                        all: "all";
+                        fill: "fill";
+                        label: "label";
+                        line: "line";
+                        ring: "ring";
+                    }>;
+                    ring: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"kept">;
+                    id: z.ZodMiniNumber<unknown>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"layer">;
+                    layer: z.ZodMiniString<string>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"view">;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"words">;
+                    id: z.ZodMiniNumber<unknown>;
+                }, z.core.$strict>
+            ], "of">;
+            kind: z.ZodMiniEnum<{
+                appears: "appears";
+                changes: "changes";
+                leaves: "leaves";
+            }>;
+            startMs: z.ZodMiniNumber<unknown>;
+            lengthMs: z.ZodMiniNumber<unknown>;
+            pace: z.ZodMiniEnum<{
+                eased: "eased";
+                even: "even";
+            }>;
+            way: z.ZodMiniEnum<{
+                along: "along";
+                fade: "fade";
+                grow: "grow";
+                letters: "letters";
+            }>;
+            fromShare: z.ZodMiniNumber<unknown>;
+            toShare: z.ZodMiniNumber<unknown>;
+            isBackwards: z.ZodMiniBoolean<boolean>;
+            hasRest: z.ZodMiniBoolean<boolean>;
+            hasLength: z.ZodMiniBoolean<boolean>;
+            change: z.ZodMiniNullable<z.ZodMiniObject<{
+                paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    black: "black";
+                    blue: "blue";
+                    brown: "brown";
+                    green: "green";
+                    orange: "orange";
+                    red: "red";
+                    violet: "violet";
+                    white: "white";
+                    yellow: "yellow";
+                }>>;
+                line: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    arrows: "arrows";
+                    "dash-dot": "dash-dot";
+                    "dash-dot-dot": "dash-dot-dot";
+                    dashed: "dashed";
+                    dotted: "dotted";
+                    double: "double";
+                    solid: "solid";
+                    ticks: "ticks";
+                }>>;
+                widthPx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                fill: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    crossed: "crossed";
+                    dots: "dots";
+                    even: "even";
+                    none: "none";
+                    stripes: "stripes";
+                }>>;
+                strengthPct: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                text: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+                sizePx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                radiusMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                place: z.ZodMiniNullable<z.ZodMiniArray<z.ZodMiniNumber<unknown>>>;
+            }, z.core.$strict>>;
+            view: z.ZodMiniNullable<z.ZodMiniObject<{
+                latE8: z.ZodMiniNumber<unknown>;
+                lonE8: z.ZodMiniNumber<unknown>;
+                zoomMilli: z.ZodMiniNumber<unknown>;
+                bearingMilliDeg: z.ZodMiniNumber<unknown>;
+                pitchMilliDeg: z.ZodMiniNumber<unknown>;
+                is3d: z.ZodMiniBoolean<boolean>;
+                heightScaleMilli: z.ZodMiniNumber<unknown>;
+                centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            }, z.core.$strict>>;
+            follows: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export type ProjectTerrain = z.infer<typeof ProjectTerrainV2>;
 export declare const ProjectTerrainV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-terrain">;
@@ -1644,6 +1785,7 @@ export type Result<T, E> = {
     readonly ok: false;
     readonly error: E;
 };
+export declare const SHARED_UM = 20000;
 export declare const SIDE_PANEL_IDS: readonly [
     'drawings',
     'layers',
@@ -1655,6 +1797,8 @@ export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
 export type SavedKept = ProjectTerrain['kept'][number];
 export type SavedMapView = z.infer<typeof MapViewV1>;
+export type SavedStep = SavedVideo['steps'][number];
+export type SavedVideo = ProjectStudio['videos'][number];
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
     readonly 'ui.look': 'dark';
@@ -1891,6 +2035,12 @@ export declare const SpikeReport: z.ZodMiniObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type SpikeReport = z.infer<typeof SpikeReport>;
+export type StepPace = 'even' | 'eased';
+export interface StepTime {
+    readonly startMs: number;
+    readonly lengthMs: number;
+    readonly pace: StepPace;
+}
 export declare const TERRAIN_PATCH_MAX_BYTES = 65536;
 export type TerrainPatch = z.infer<typeof TerrainPatchV1>;
 export declare const TerrainPatchV1: z.ZodMiniObject<{
@@ -1989,6 +2139,14 @@ export declare const TerrainSourceV2: z.ZodMiniObject<{
     }>>;
     nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
 }, z.core.$strict>;
+export interface TimelineState<S extends TimelineStep> {
+    readonly presence: number;
+    readonly by: S | null;
+    readonly changes: readonly BegunStep<S>[];
+}
+export interface TimelineStep extends StepTime {
+    readonly kind: 'appears' | 'changes' | 'leaves';
+}
 export interface TmGrid {
     readonly ellipsoid: Ellipsoid;
     readonly scale: number;
@@ -2007,6 +2165,8 @@ export interface UtmPoint {
     readonly northingM: number;
 }
 export type UtmZone = Brand<number, 'UtmZone'>;
+export declare const VIDEO_MAX_MS = 3600000;
+export declare const WHOLE_SHARE = 65536;
 export interface WmmAnswer {
     readonly declination: Declination;
     readonly annualChange: Declination;
@@ -2030,9 +2190,11 @@ export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
 export declare function figureOf(valueM: number, isMgrs: boolean): LineFigure;
 export declare const floor: (x: number) => number;
+export declare const frameCountOf: (lengthMs: number, fps: number) => number;
 export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
 export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;
 export declare function frameHashOf(frame: GridFrame): string;
+export declare const frameTimeMs: (index: number, fps: number) => number;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
 export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
@@ -2066,7 +2228,9 @@ export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<Project
 export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGroups, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
+export declare const parseProjectPrint: (bytes: Uint8Array) => Result<PrintSettings, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
+export declare const parseProjectStudio: (bytes: Uint8Array) => Result<ProjectStudio, DataError>;
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
@@ -2081,6 +2245,8 @@ export declare function projectDrawingsEntry(drawings: ProjectDrawings): Project
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectGroupsEntry(groups: ProjectGroups): ProjectEntry;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
+export declare const projectPrintEntry: (print: PrintSettings) => ProjectEntry;
+export declare function projectStudioEntry(studio: ProjectStudio): ProjectEntry;
 export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
@@ -2107,8 +2273,10 @@ export declare function sheetsFor(area: GridRectMm, format: SheetFormat, scale: 
 export declare function sheetsOf(plan: SheetPlan, eastingMm: number, northingMm: number): Sheet[];
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
+export declare function stepShareAt({ startMs, lengthMs, pace }: StepTime, atMs: number): number;
 export declare function tileCountOf(frame: GridFrame): number;
 export declare const tilesAtLevel: (cells: number, level: number) => number;
+export declare function timelineStateAt<S extends TimelineStep>(steps: readonly S[], atMs: number): TimelineState<S>;
 export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;

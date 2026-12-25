@@ -85,7 +85,11 @@ function newJob(setup: PageSetup): Job {
   };
 }
 
-const isJpeg = (bytes: Uint8Array): boolean => bytes[0] === 0xff && bytes[1] === 0xd8;
+/** What `bytes` are by how they begin; null for anything that a page may not show. */
+function pictureType(bytes: Uint8Array): 'image/jpeg' | 'image/png' | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg';
+  return bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png' : null;
+}
 
 /** Makes the service; nothing is opened before the first job is saved or printed. */
 export function createPrintService(deps: PrintServiceDeps): PrintService {
@@ -156,13 +160,14 @@ export function createPrintService(deps: PrintServiceDeps): PrintService {
     addPage({ job: id, page, svg, pictures }) {
       if (current?.id !== id || page !== current.pages.length + 1) return err('print.no-job');
       if (current.busy) return err('print.busy');
-      if (!pictures.every(isJpeg)) return err('print.failed');
-      current.pages.push(svg);
-      pictures.forEach((bytes, i) => {
+      const files = pictures.flatMap((bytes): PrintFile[] => {
+        const type = pictureType(bytes);
         // A copy of its own: what comes over IPC may lie in a buffer that is shared with other messages.
-        const file: PrintFile = { type: 'image/jpeg', body: new Uint8Array(bytes) };
-        current?.pictures.set(pictureName(page, i + 1), file);
+        return type === null ? [] : [{ type, body: new Uint8Array(bytes) }];
       });
+      if (files.length < pictures.length) return err('print.failed');
+      current.pages.push(svg);
+      for (const [i, file] of files.entries()) current.pictures.set(pictureName(page, i + 1), file);
       return ok(undefined);
     },
     savePdf: (id, name) =>

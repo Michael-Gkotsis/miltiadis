@@ -51,6 +51,7 @@ export const CHANNEL_NAMES = {
   clipboardWriteText: 'clipboard:writeText',
   drawingsOpenFile: 'drawings:openFile',
   exportSaveFile: 'export:saveFile',
+  exportVideo: 'export:video',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',
   projectsOpen: 'projects:open',

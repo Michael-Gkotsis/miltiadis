@@ -28,6 +28,7 @@ import {
   type ProjectDrawings,
   type SavedDrawing,
 } from '../schemas/drawings.ts';
+import { PrintSettings } from '../schemas/print.ts';
 import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import { ProjectTerrainV2, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
@@ -40,6 +41,7 @@ import {
   type ProjectMap,
   type ProjectState,
 } from '../schemas/project.ts';
+import { ProjectStudioV1, type ProjectStudio } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { drawingsFromV1, groupNamesOf, terrainFromV1 } from './named-groups.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
@@ -56,8 +58,13 @@ const GROUPS_MAX_BYTES = 8_388_608;
 /** The largest `terrain.json` that is read, in bytes. */
 const TERRAIN_MAX_BYTES = 33_554_432;
 
+/** The largest `studio.json` that is read, in bytes. */
+const STUDIO_MAX_BYTES = 33_554_432;
+
 /** The largest state of a project that is read, in bytes. */
 const STATE_MAX_BYTES = 4096;
+/** Settings of one window, with a title of 80 characters. */
+const PRINT_MAX_BYTES = 4096;
 
 const MANIFEST = 'manifest.json';
 const META = 'meta.json';
@@ -65,6 +72,8 @@ const MAP = 'map.json';
 const DRAWINGS = 'drawings.json';
 const GROUPS = 'groups.json';
 const TERRAIN = 'terrain.json';
+const PRINT = 'print.json';
+const STUDIO = 'studio.json';
 
 /** What a project is, beside its entries. */
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
@@ -87,6 +96,8 @@ export interface Project {
   readonly groups: ProjectGroups | null;
   /** The parsed `terrain.json`; null when the file has none. */
   readonly terrain: ProjectTerrain | null;
+  /** The parsed `studio.json`; null when the file has none. */
+  readonly studio: ProjectStudio | null;
 }
 
 type Reason =
@@ -132,6 +143,15 @@ export function projectMapEntry(map: ProjectMap): ProjectEntry {
 /** Reads the bytes of a `map.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectMap = (bytes: Uint8Array): Result<ProjectMap, DataError> =>
   readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, bytes);
+
+/** What the print window was set to, as an entry of a project. */
+export const projectPrintEntry = (print: PrintSettings): ProjectEntry => ({
+  ...{ path: PRINT, class: 'map', items: 0, data: canonicalJson(print) },
+});
+
+/** Reads the bytes of a `print.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectPrint = (bytes: Uint8Array): Result<PrintSettings, DataError> =>
+  readEntry(PRINT, 'map-print', PrintSettings, PRINT_MAX_BYTES, bytes);
 
 /** `drawings` as an entry of a project. */
 export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
@@ -198,6 +218,15 @@ export function withNamedGroups(entries: readonly ProjectEntry[]): readonly Proj
   });
   return [...entries, entry].sort(byPath);
 }
+
+/** `studio` as an entry of a project. */
+export function projectStudioEntry(studio: ProjectStudio): ProjectEntry {
+  return { path: STUDIO, class: 'map', items: studio.videos.length, data: canonicalJson(studio) };
+}
+
+/** Reads the bytes of a `studio.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectStudio = (bytes: Uint8Array): Result<ProjectStudio, DataError> =>
+  readEntry(STUDIO, 'project-studio', ProjectStudioV1, STUDIO_MAX_BYTES, bytes);
 
 /** The entry `path` of a project as `read` gives it; null when there is none. */
 function mapPart<T>(
@@ -294,6 +323,10 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!groups.ok) return groups;
   const terrain = mapPart(held, TERRAIN, parseProjectTerrain);
   if (!terrain.ok) return terrain;
+  const print = mapPart(held, PRINT, parseProjectPrint);
+  if (!print.ok) return print;
+  const studio = mapPart(held, STUDIO, parseProjectStudio);
+  if (!studio.ok) return studio;
   const head = { uid, name, marking, pack };
   return ok({
     head,
@@ -302,6 +335,7 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     drawings: drawings.value,
     groups: groups.value,
     terrain: terrain.value,
+    studio: studio.value,
   });
 }
 
