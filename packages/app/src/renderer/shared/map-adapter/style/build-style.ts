@@ -72,7 +72,7 @@ function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[
   return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
 }
 
-/** `layer` with its words along lines, heights and road names, turned up to the reader of a low view. */
+/** `layer` with its words along lines, heights and road names, turned up to the reader of a tilted map. */
 function standing(layer: LayerSpecification): LayerSpecification {
   if (layer.type !== 'symbol' || layer.layout?.['symbol-placement'] !== 'line') return layer;
   return { ...layer, layout: { ...layer.layout, 'text-pitch-alignment': 'viewport' } };
@@ -210,7 +210,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
   // the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
   // alone. While nothing is drawn, the second run is not there: its layers sleep.
-  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of).map(standing) : of);
+  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of).map(standing);
   return {
     version: 8,
     sources,
