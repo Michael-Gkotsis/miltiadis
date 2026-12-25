@@ -739,8 +739,12 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "packages/app/src/main/projects/project-store.test.ts (4) and projects.test.ts (3): a cut after every step of a save, a damaged state, which versions stay, a file changed elsewhere",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commits 439e80b, 31a11c2."
+      ]
     },
     {
       "id": "M02-T122",
@@ -760,8 +764,15 @@
         "M02-T122"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "entities/map-project/model/map-project.test.ts (3): 40 random series of changes undone and redone, saving within a second and again after a full disk, opening another project after the last change",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit e095e9f."
+      ],
+      "notes": [
+        "Undo, redo and saving stand. The drawings and kept items join with T122."
+      ]
     },
     {
       "id": "M02-T124",
@@ -770,8 +781,12 @@
         "M02-T121"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "12 channels in ipc-contract/projects.ts, all in the contract test; the project file is read by the guarded zip reader",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit f8c1fa8."
+      ]
     },
     {
       "id": "M02-T125",
@@ -781,8 +796,15 @@
         "M02-T124"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Tried in the running application on 9fec30e's code with a script (fixture pack, software graphics, mouse and keys): name, version, undo and redo by key, go back, version as a new project, new project, search, duplicate, delete, save to a file, the file changed elsewhere, quitting right after a change, and the last project open again at the next start",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit 9ed2616."
+      ],
+      "notes": [
+        "Left: touch, the journey (T127), and the view of the map, which follows once 3D has brought its reader of the view."
+      ]
     },
     {
       "id": "M02-T126",
