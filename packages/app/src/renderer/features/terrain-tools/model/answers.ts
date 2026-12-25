@@ -29,7 +29,7 @@ type Sight = Extract<
 >['value'];
 
 /** Why there is no answer. */
-export type Problem = 'outside' | 'failed';
+export type Problem = 'outside' | 'failed' | 'memory';
 
 /** What is known of the line. */
 export interface LineAnswer {

@@ -27,7 +27,6 @@ export {
 } from './from-files/inspect.ts';
 export {
   hasRoom,
-  isSurveyed,
   makePack,
   packDatum,
   sourceTextOf,

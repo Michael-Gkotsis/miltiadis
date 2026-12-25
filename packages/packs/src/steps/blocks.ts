@@ -17,6 +17,7 @@
 import { closeSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { GRID_TILE_CELLS, ok, type Result } from '@miltiadis/domain';
+import { ABOVE_GROUND_MAX } from '@miltiadis/terrain';
 import type { GdalRunner } from '../gdal/runner.ts';
 import type { Frame } from './frame.ts';
 import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
@@ -159,7 +160,7 @@ export async function blocks(
     layers.push({
       name: 'buildings',
       from: outlines,
-      sql: 'SELECT quarters / 4.0 AS height_m, basis, outline FROM ranked ORDER BY rowid',
+      sql: `SELECT min(quarters, ${String(ABOVE_GROUND_MAX)}) / 4.0 AS height_m, basis, outline FROM ranked ORDER BY rowid`,
     });
   }
   if (layers.length === 0) return ok(null);

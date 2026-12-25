@@ -43,7 +43,7 @@ function setUp() {
       contentHash: PACK,
       analysisGrid: { frame: { cellMm: 500 }, layers: [{ key: 'elevation', nativeLevel: 2 }] },
     },
-    engine: { memory: { buffer: new ArrayBuffer(1_048_576) }, memoryClass: 'small', workers: 1 },
+    engine: { memory: { buffer: new ArrayBuffer(33_554_432) }, memoryClass: 'small', workers: 1 },
   } as unknown as TerrainState;
   const held = new Set<string>();
   const runs: {
@@ -177,6 +177,12 @@ test(
     expect
       .soft([ends, rasters.get('view-0') === before, view()?.counts.seen])
       .toEqual([1, true, 4]);
+
+    // A large part is copied and given back at once, else there would be no room for the next one.
+    runs[3]?.layer('large', { band: 1, cols: 1024, rows: 1024 });
+    expect
+      .soft([held.has('large'), rasters.get('view-1')?.data.length])
+      .toEqual([false, 4_194_304]);
 
     // Another pack takes the memory back.
     service.store.setState({ status: 'opening' }, true);

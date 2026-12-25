@@ -469,6 +469,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       const result = await run(out, false);
       if (!result.ok) return result;
       // One after the other: a second job of a stream would end the first.
+      if (isBoth && open !== pack) return CANCELLED;
       const bare = isBoth ? await run(bareOut, true) : result;
       if (!bare.ok) return bare;
       const [dx, dy] = [(pair.bx - pair.ax) * cellMm, (pair.by - pair.ay) * cellMm];
@@ -570,6 +571,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         writeRecord(memory, first + LOS_PAIR.BYTES * i, LOS_PAIR, { ...pair });
       });
       for (const [i, pages] of pairs.length > 0 ? runs.entries() : []) {
+        if (open !== pack) return CANCELLED;
         writeList(offset, tiles);
         const job = submit(options, {
           kind: TERRAIN_JOB.sights,
@@ -816,46 +818,49 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     const { fields, tiles, cells, isExact, isHighest } = plan;
     const list = listBytes(tiles);
     const under = (isHighest ? 4 : 1) * cells;
+    const workBytes = list + 4 * cells + under + tiles.length;
+    if (isTwice(pack, request.blockMode)) {
+      // Older layers make way for both runs at once: the first one would else lie where the second needs room.
+      const room = layers.allocate(workBytes + 2 * 4 * cells, HEAP_OWNER.work);
+      if (room !== undefined) layers.free(room);
+    }
     // The larger part comes first: the layer, which stays, would else lie where only both together fit.
-    return withLease(
-      list + 4 * cells + under + tiles.length,
-      async ({ offset }): Promise<Result<HeapLease, TerrainError>> => {
-        const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
-        if (texels === undefined) return err({ code: 'terrain.heap-full' });
-        const blk = offset + list;
-        const obj = blk + 4 * cells;
-        writeList(offset, tiles);
-        const { winRows, radiusCells } = fields;
-        const sectorsPerOctant = min(max(ceil(radiusCells / 128), 1), MAX_LAST_CHUNKS / 8);
-        const count = isExact ? winRows : 8 * sectorsPerOctant;
-        const step = isExact ? ceil(winRows / MAX_LAST_CHUNKS) : 1;
-        const job = submit(options, {
-          kind: isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
-          chunks: [pinChunks(tiles), ceil(winRows / WINDOW_ROWS), ceil(count / step)],
-          writeParams(at) {
-            const margins = at + JOB_AT.margins;
-            u32At(memory, margins, 16).set(pack.margins);
-            writeRecord(memory, at, VIEWSHED_PARAMS, {
-              ...fields,
-              blk,
-              obj,
-              ranks: obj + under,
-              out: texels.offset,
-              sectorsPerOctant,
-              margins,
-              targetMm: request.targetHeightMm,
-            });
-            setWords(at, { list: offset, tiles: tiles.length, step, count });
-            setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
-          },
-        });
-        follow(job);
-        const made = await ended(job);
-        if (made.ok) return ok(texels);
-        layers.free(texels);
-        return made;
-      },
-    );
+    return withLease(workBytes, async ({ offset }): Promise<Result<HeapLease, TerrainError>> => {
+      const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
+      if (texels === undefined) return err({ code: 'terrain.heap-full' });
+      const blk = offset + list;
+      const obj = blk + 4 * cells;
+      writeList(offset, tiles);
+      const { winRows, radiusCells } = fields;
+      const sectorsPerOctant = min(max(ceil(radiusCells / 128), 1), MAX_LAST_CHUNKS / 8);
+      const count = isExact ? winRows : 8 * sectorsPerOctant;
+      const step = isExact ? ceil(winRows / MAX_LAST_CHUNKS) : 1;
+      const job = submit(options, {
+        kind: isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
+        chunks: [pinChunks(tiles), ceil(winRows / WINDOW_ROWS), ceil(count / step)],
+        writeParams(at) {
+          const margins = at + JOB_AT.margins;
+          u32At(memory, margins, 16).set(pack.margins);
+          writeRecord(memory, at, VIEWSHED_PARAMS, {
+            ...fields,
+            blk,
+            obj,
+            ranks: obj + under,
+            out: texels.offset,
+            sectorsPerOctant,
+            margins,
+            targetMm: request.targetHeightMm,
+          });
+          setWords(at, { list: offset, tiles: tiles.length, step, count });
+          setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
+        },
+      });
+      follow(job);
+      const made = await ended(job);
+      if (made.ok) return ok(texels);
+      layers.free(texels);
+      return made;
+    });
   };
 
   /** Holds the layer of a band: the one that is kept, or a new one. */

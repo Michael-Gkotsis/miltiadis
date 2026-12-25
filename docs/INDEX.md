@@ -289,6 +289,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Assumptions of the terrain analysis](assumptions/terrain.md): What the application takes for granted when it says that a place is seen, hidden or steep.
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
+- [M17 demo: buildings and woods](demos/M17-demo.md): For the owner.
 - [M2 demo: what can be seen from where](demos/M2-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
 - [Format: budget file (version 1)](formats/budget-file.md): The list of performance budgets: what is measured, the limit, and how the gate compares a result with it.

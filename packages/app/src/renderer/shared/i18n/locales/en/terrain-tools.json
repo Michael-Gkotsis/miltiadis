@@ -35,7 +35,8 @@
   },
   "problems": {
     "outside": "This place lies outside the terrain pack.",
-    "failed": "This could not be worked out. Try again, or open the pack again."
+    "failed": "This could not be worked out. Try again, or open the pack again.",
+    "memory": "This computer has too little memory for this range. Choose a shorter one."
   },
   "line": {
     "first": "Click the first place on the map.",
@@ -360,6 +361,7 @@
     "close": "Close what is seen of the line",
     "brief": "{seen} of {length} seen",
     "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen",
+    "chartEstimated": "Heights along the line: {seen} seen, {uncertain} uncertain, {probably} probably not seen, {hidden} not seen",
     "probablyHidden": "Probably not seen"
   },
   "air": {

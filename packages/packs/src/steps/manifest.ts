@@ -171,7 +171,8 @@ function sourcesOf(
   validated: Validated,
   { grid, originals }: Archives,
 ): PackManifest['sources'] {
-  const outlines = outlinesOf(config);
+  // Beside a survey without gaps no outline gave a height.
+  const outlines = grid?.objects == null ? null : outlinesOf(config);
   const inputs = [
     ...config.elevation.map((input) => ({ ...input, role: 'elevation' as const })),
     { ...config.vector, role: 'vector' as const, acquiredOn: null },

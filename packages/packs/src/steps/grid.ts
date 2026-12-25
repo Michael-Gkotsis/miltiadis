@@ -213,7 +213,9 @@ export async function grid(
   if (!plan.ok) return plan;
   const { frame: cells, nativeLevel } = plan.value;
   const cellMm = cells.cellMm << nativeLevel;
-  const isCurve = isExact || cellMm * CELL_TOLERANCE < validated.finestCellMm;
+  const isCurve =
+    isExact ||
+    (config.grid.objects !== undefined && cellMm * CELL_TOLERANCE < validated.finestCellMm);
   const [cols, rows] = nativeSides(cells, nativeLevel);
   const kernels = await builtGridKernels(kernelsFile);
   const [work, out] = [join(workDir, 'grid'), join(outDir, GRID_FOLDER)];
@@ -287,29 +289,32 @@ export async function grid(
     );
 
     const ids = sourceIds(config);
-    const { objects = null, dsm, canopy, landcover, classes } = config.grid;
+    const { dsm, canopy, landcover, classes } = config.grid;
     const files = ({ path, under = [] }: { path: string; under?: string[] | undefined }) => [
       ...under,
       path,
     ];
     const place = { crs: utmEpsg(frame), box, cellM: cellMm / 1000 };
-    const outlines = objects && (await drawOutlines(objects, place, runner, work));
-    if (outlines?.ok === false) return outlines;
-    const drawn = outlines?.value ?? null;
-
     /** The raster `input`, averaged where it holds trees that are to stand as blocks; null for none. */
     const heights = async (
       key: 'dsm' | 'canopy',
       input: typeof dsm,
+      isBlocks: boolean,
     ): Promise<Result<RawRaster | null, PackError>> => {
       if (input === null) return ok(null);
-      const isBlocks = key === 'canopy' && objects !== null;
       const how = isBlocks ? 'average' : heightResampling(isExact, cellMm, []);
       return warped(key, files(input), how, { isFullDetail: isBlocks });
     };
-    const measured = await heights('dsm', dsm);
+    const measured = await heights('dsm', dsm, false);
     if (!measured.ok) return measured;
-    const trees = await heights('canopy', canopy);
+    const isSurveyed =
+      measured.value !== null && isWhole(measured.value, ground.value, [cols, rows]);
+    // Nothing is left to estimate then, and nothing in the pack is to be called an estimate.
+    const objects = isSurveyed ? null : (config.grid.objects ?? null);
+    const outlines = objects && (await drawOutlines(objects, place, runner, work));
+    if (outlines?.ok === false) return outlines;
+    const drawn = outlines?.value ?? null;
+    const trees = await heights('canopy', canopy, objects !== null);
     if (!trees.ok) return trees;
     const canopies = trees.value;
     const all =
@@ -410,6 +415,23 @@ export async function grid(
     for (const raster of open) raster.close();
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/** Whether `surface` has a height in every cell in which `ground` has one. */
+function isWhole(
+  surface: RawRaster,
+  ground: RawRaster,
+  [cols, rows]: readonly [number, number],
+): boolean {
+  for (let row0 = 0; row0 < rows; row0 += GRID_TILE_CELLS) {
+    for (let col0 = 0; col0 < cols; col0 += GRID_TILE_CELLS) {
+      const tops = surface.tile(col0, row0);
+      const isGap = (height: number, i: number): boolean =>
+        !isNoData(height) && isNoData(tops[i] ?? NaN);
+      if (ground.tile(col0, row0).some(isGap)) return false;
+    }
+  }
+  return true;
 }
 
 const isNoData = (value: number): boolean => value === DEM_NO_DATA || Number.isNaN(value);
