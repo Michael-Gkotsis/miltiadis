@@ -293,7 +293,6 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
   const real = createProcessRunner({
     binDir: bin,
     env: process.env,
-    timeoutMs: 4 * 3_600_000, // one call on 100 by 100 km with a city takes longer than the usual limit
     sourceDateEpoch: Date.parse(`${config.builtOn}T00:00:00Z`) / 1000,
   });
   const built = await buildPack(config, {
