@@ -10,10 +10,10 @@ import {
   TextField,
 } from '@/shared/ui/index.ts';
 import { keyOf } from '@/entities/moment/index.ts';
-import { partsOf, waysOf } from '../lib/step-choices.ts';
+import { canChange, partsOf, waysOf } from '../lib/step-choices.ts';
 import { rowKeyOf, rowsOf } from '../lib/rows.ts';
 import type { Studio } from '../model/studio.ts';
-import type { NewStep } from '../model/videos.ts';
+import type { NewStep } from '../lib/new-steps.ts';
 import { ChangeFields } from './change-fields.tsx';
 import { thingGlyph } from './glyphs.tsx';
 import styles from './step-card.module.css';
@@ -239,7 +239,7 @@ function ThingFields(props: StepProps) {
         onChange={studio.turnTo}
         options={[
           { value: 'appears', label: t('kinds.appears') },
-          { value: 'changes', label: t('kinds.changes') },
+          { value: 'changes', label: t('kinds.changes'), isDisabled: !canChange(step) },
           { value: 'leaves', label: t('kinds.leaves') },
         ]}
       />

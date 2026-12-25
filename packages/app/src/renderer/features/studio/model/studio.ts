@@ -5,7 +5,7 @@
  * @remarks
  * Owns: `createStudio`: opening and leaving, the moment, playing on and back, what is chosen, and putting the
  * moment on the map and the map at its view.
- * Does not own: the videos (`videos.ts`, in the project), what a moment holds (`entities/moment`), painting it
+ * Does not own: the videos (`videos.ts`, in the project), what is done to the chosen step (`step-changes.ts`), what a moment holds (`entities/moment`), painting it
  * (the tools), saving a video (`saving.ts`) or the screen (`../ui`).
  * Runs in: Electron renderer.
  *
@@ -19,12 +19,14 @@ import {
   savedView,
   type ProjectDocument,
 } from '@/entities/map-project/index.ts';
-import { keyOf, momentOf, momentOnMapOf, type Moment } from '@/entities/moment/index.ts';
+import { momentOf, momentOnMapOf, type Moment } from '@/entities/moment/index.ts';
 import type { CameraPose, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { zoomOnStage, type Size } from '../lib/video-size.ts';
 import type { Scene, VideoMarks } from './frames.ts';
+import { createStepChanges, type StepChanges } from './step-changes.ts';
 import { STUDIO_PART } from './studio-part.ts';
-import { createVideos, type SceneThing, type Videos } from './videos.ts';
+import type { SceneThing } from '../lib/new-steps.ts';
+import { createVideos, type Videos } from './videos.ts';
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
@@ -63,7 +65,7 @@ export interface StudioDeps {
 
 export type Paint = NonNullable<NonNullable<SavedStep['change']>['paint']>;
 
-export interface Studio extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow'> {
+export interface Studio extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow'>, StepChanges {
   readonly store: StoreApi<StudioState>;
   readonly document: ProjectDocument;
   readonly videos: Videos;
@@ -85,15 +87,6 @@ export interface Studio extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow'
   readonly stop: () => void;
   readonly setSpeed: (speed: Speed) => void;
   readonly setRepeating: (isRepeating: boolean) => void;
-  /** Lets the view come to where the map stands now, by the moment that is shown. */
-  readonly takeView: () => void;
-  /** Chooses how the chosen step's thing comes, changes or leaves; adds that at the moment where it has none. */
-  readonly turnTo: (kind: SavedStep['kind']) => void;
-  /** Lets the chosen step's thing change at the moment that is shown, also where it changes already. */
-  readonly changeHere: () => void;
-  /** Lets the view follow the chosen step's line for as long as it runs, or no longer. */
-  readonly follow: (isFollowing: boolean) => void;
-  readonly isFollowed: (step: SavedStep) => boolean;
   /** The moment of the video that is on the map. */
   readonly moment: () => Moment | null;
 }
@@ -108,41 +101,10 @@ const CLOSED: StudioState = {
   stepId: null,
 };
 
-/** How long the view takes to come to a place that was taken. */
-const VIEW_MS = 1500;
 /** While it plays, the grid and what else waits for the map to rest is painted this often. */
 const REST_MS = 200;
 /** A tab that was asleep does not jump on. */
 const LONGEST_TICK_MS = 100;
-
-/** A change that leaves all as it is. */
-const NO_CHANGE = {
-  paint: null,
-  line: null,
-  widthPx: null,
-  fill: null,
-  strengthPct: null,
-  text: null,
-  sizePx: null,
-  radiusMm: null,
-  place: null,
-} as const satisfies NonNullable<SavedStep['change']>;
-const STEP_MS = 500;
-
-/** What a step of the view has, but for when and where to. */
-const VIEW_STEP = {
-  thing: { of: 'view' },
-  kind: 'changes',
-  way: 'fade',
-  pace: 'eased',
-  fromShare: 0,
-  toShare: 65_536,
-  isBackwards: false,
-  hasRest: false,
-  hasLength: false,
-  change: null,
-  follows: null,
-} as const satisfies Partial<SavedStep>;
 
 export function createStudio(deps: StudioDeps): Studio {
   const { document, mapNow, scene, things, paints, marksOf } = deps;
@@ -227,34 +189,20 @@ export function createStudio(deps: StudioDeps): Studio {
     show();
   });
 
-  /** The step of the view that goes with the run of a line. */
-  const followerOf = (line: SavedStep): SavedStep | undefined =>
-    line.thing.of === 'drawing' && line.way === 'along'
-      ? video()?.steps.find(
-          ({ follows, startMs, lengthMs }) =>
-            line.thing.of === 'drawing' &&
-            follows === line.thing.id &&
-            startMs === line.startMs &&
-            lengthMs === line.lengthMs,
-        )
-      : undefined;
-
-  const add = (like: SavedStep, kind: SavedStep['kind']): void => {
-    const present = video();
-    if (present === null || like.thing.of === 'view') return;
-    const isChange = kind === 'changes';
-    const id = videos.addStep(present.id, {
-      ...like,
-      kind,
-      startMs: Math.round(store.getState().atMs),
-      lengthMs: like.way === 'along' && !isChange ? like.lengthMs : STEP_MS,
-      way: isChange ? 'fade' : like.way,
-      hasRest: false,
-      hasLength: false,
-      change: isChange ? NO_CHANGE : null,
-    });
-    store.setState({ stepId: id });
-  };
+  const steps = createStepChanges({
+    videos,
+    video,
+    step,
+    mapNow,
+    placeOn: scene.placeOn,
+    atMs: () => Math.round(store.getState().atMs),
+    pick: (stepId) => {
+      store.setState({ stepId });
+    },
+    onView: (view) => {
+      given = view;
+    },
+  });
 
   return {
     store,
@@ -323,68 +271,6 @@ export function createStudio(deps: StudioDeps): Studio {
     setRepeating(isRepeating) {
       store.setState({ isRepeating });
     },
-    takeView() {
-      const [map, present] = [mapNow(), video()];
-      if (map === null || present === null) return;
-      const view = savedView(map.camera.pose());
-      const { atMs } = store.getState();
-      given = view;
-      // At the start it is where the video begins.
-      if (atMs === 0) {
-        videos.change(present.id, { view });
-        return;
-      }
-      const chosen = step();
-      if (chosen?.thing.of === 'view') {
-        videos.changeStep(present.id, chosen.id, { view, follows: null });
-        return;
-      }
-      const lengthMs = Math.min(VIEW_MS, atMs);
-      const id = videos.addStep(present.id, {
-        ...VIEW_STEP,
-        startMs: atMs - lengthMs,
-        lengthMs,
-        view,
-      });
-      store.setState({ stepId: id });
-    },
-    turnTo(kind) {
-      const chosen = step();
-      if (chosen === null || chosen.kind === kind) return;
-      const key = keyOf(chosen.thing);
-      const there = video()?.steps.find((each) => each.kind === kind && keyOf(each.thing) === key);
-      if (there === undefined) add(chosen, kind);
-      else store.setState({ stepId: there.id });
-    },
-    changeHere() {
-      const chosen = step();
-      if (chosen !== null) add(chosen, 'changes');
-    },
-    isFollowed: (line) => followerOf(line) !== undefined,
-    follow(isFollowing) {
-      const [present, line] = [video(), step()];
-      if (present === null || line?.thing.of !== 'drawing' || line.way !== 'along') return;
-      const follower = followerOf(line);
-      if (!isFollowing) {
-        if (follower !== undefined) videos.removeStep(present.id, follower.id);
-        return;
-      }
-      if (follower !== undefined) return;
-      const { view } = momentOf(present, line.startMs, scene.placeOn);
-      const end = scene.placeOn(line.thing.id, (line.isBackwards ? 0 : line.toShare) / 65_536);
-      if (end === null) return;
-      const pose = poseOf(view);
-      videos.addStep(present.id, {
-        ...VIEW_STEP,
-        startMs: line.startMs,
-        lengthMs: line.lengthMs,
-        pace: line.pace,
-        fromShare: line.fromShare,
-        toShare: line.toShare,
-        isBackwards: line.isBackwards,
-        view: savedView({ ...pose, center: end }),
-        follows: line.thing.id,
-      });
-    },
+    ...steps,
   };
 }

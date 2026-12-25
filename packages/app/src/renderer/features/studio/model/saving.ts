@@ -7,7 +7,7 @@
  * the save dialog (main).
  * Runs in: Electron renderer.
  */
-import type { SavedVideo } from '@miltiadis/domain';
+import type { SavedMapView, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { poseOf } from '@/entities/map-project/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
@@ -57,6 +57,8 @@ export interface Saving {
   /** Stops what is being saved and leaves the window open. */
   readonly stop: () => void;
   readonly save: (wish: SavingWish) => Promise<void>;
+  /** Where the moment that is shown is seen from; null without a video. */
+  readonly viewNow: () => SavedMapView | null;
   /** The formats that this computer can write a video of this height in. */
   readonly formatsAt: (heightPx: VideoHeight) => Promise<readonly VideoFormat[]>;
 }
@@ -152,6 +154,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       work = null;
       store.setState({ phase: outcome });
     },
+    viewNow: () => studio.moment()?.view ?? null,
     formatsAt(heightPx) {
       const video = studio.video();
       if (video === null) return Promise.resolve([]);

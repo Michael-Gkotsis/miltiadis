@@ -69,10 +69,13 @@ test(
     // What the entry would refuse is brought to its limits, so that the project can always be saved.
     videos.changeStep(id, step.id, { startMs: -5, lengthMs: 9e9, toShare: Number.NaN });
     videos.change(id, { name: 'x'.repeat(999) });
+    const kept = video.steps.find(({ thing }) => thing.of === 'kept');
+    if (kept === undefined) throw new Error('no kept line');
+    videos.changeStep(id, kept.id, { kind: 'changes' });
     const odd = STUDIO_PART.write(document.get(STUDIO_PART));
     expect(odd && STUDIO_PART.read(odd.data).ok).toBe(true);
 
-    for (let i = 0; i < 5; i += 1) document.undo();
+    for (let i = 0; i < 6; i += 1) document.undo();
     expect(document.get(STUDIO_PART).videos).toEqual([]);
     expect(videos.add({ name: '', view: VIEW })).toBeGreaterThan(longer.steps.at(-1)?.id ?? 0);
   },

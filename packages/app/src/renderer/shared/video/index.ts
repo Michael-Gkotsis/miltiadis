@@ -6,5 +6,6 @@
  * Does not own: what a frame shows, the save dialog or the disk (`export:video`).
  * Runs in: Electron renderer.
  */
+export { joined } from './container.ts';
 export { createVideoWriter, writableFormats } from './encode.ts';
 export type { VideoFormat, VideoOutput, VideoSize, VideoWriter } from './encode.ts';

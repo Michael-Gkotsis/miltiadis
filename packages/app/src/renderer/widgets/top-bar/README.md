@@ -10,7 +10,7 @@ when it comes.
 of the project.
 
 ## Public interface
-`TopBar({ windows, exchange, pictures, packs, api })`.
+`TopBar({ windows, exchange, pictures, studio, packs, api })`.
 
 ## Must not import
 `pages`, `app`, another widget.

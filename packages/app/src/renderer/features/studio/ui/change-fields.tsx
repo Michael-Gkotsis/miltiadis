@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { fieldsOf } from '../lib/step-choices.ts';
 import type { Paint, Studio } from '../model/studio.ts';
-import type { SceneThing } from '../model/videos.ts';
+import type { SceneThing } from '../lib/new-steps.ts';
 import styles from './step-card.module.css';
 
 type Change = NonNullable<SavedStep['change']>;

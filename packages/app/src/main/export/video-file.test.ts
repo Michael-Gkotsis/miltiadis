@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -22,23 +22,25 @@ test(
         return Promise.resolve(target);
       },
     });
-    await expect(saver.take({ do: 'append', bytes: HEAD })).rejects.toThrow('no video');
-    await expect(saver.take({ do: 'begin', kind: 'webm', name: '../way' })).resolves.toBe(true);
+    await expect(saver.take({ do: 'append', id: 1, bytes: HEAD })).rejects.toThrow('no video');
+    await expect(saver.take({ do: 'begin', id: 1, kind: 'webm', name: '../way' })).resolves.toBe(
+      true,
+    );
     // Sent together: they are written in the order of the calls.
     await Promise.all([
-      saver.take({ do: 'append', bytes: HEAD }),
-      saver.take({ do: 'append', bytes: Uint8Array.of(7, 8) }),
-      saver.take({ do: 'patch', offset: 4, bytes: Uint8Array.of(9, 9) }),
+      saver.take({ do: 'append', id: 1, bytes: HEAD }),
+      saver.take({ do: 'append', id: 1, bytes: Uint8Array.of(7, 8) }),
+      saver.take({ do: 'patch', id: 1, offset: 4, bytes: Uint8Array.of(9, 9) }),
     ]);
     expect(readdirSync(folder)).toEqual(['way.webm.part']);
-    await expect(saver.take({ do: 'finish' })).resolves.toBe(true);
+    await expect(saver.take({ do: 'finish', id: 1 })).resolves.toBe(true);
     expect(readdirSync(folder)).toEqual(['way.webm']);
     expect([...readFileSync(join(folder, 'way.webm'))]).toEqual([
       0x1a, 0x45, 0xdf, 0xa3, 9, 9, 7, 8,
     ]);
 
     target = null;
-    await expect(saver.take({ do: 'begin', kind: 'mp4', name: 'B' })).resolves.toBe(false);
+    await expect(saver.take({ do: 'begin', id: 1, kind: 'mp4', name: 'B' })).resolves.toBe(false);
     expect(asked).toEqual(['way.webm', 'B.mp4']);
   },
 );
@@ -51,31 +53,44 @@ test(
       chooseTarget: () => Promise.resolve(join(folder, 'way.webm')),
     });
     const before = readFileSync(join(folder, 'way.webm'));
-    const begin = () => saver.take({ do: 'begin', kind: 'webm', name: 'way' });
+    const begin = () => saver.take({ do: 'begin', id: 1, kind: 'webm', name: 'way' });
     const left = () => {
       expect(readdirSync(folder)).toEqual(['way.webm']);
       expect(readFileSync(join(folder, 'way.webm'))).toEqual(before);
     };
     await begin();
-    await saver.take({ do: 'append', bytes: HEAD });
-    await saver.take({ do: 'abort' });
+    await saver.take({ do: 'append', id: 1, bytes: HEAD });
+    await saver.take({ do: 'abort', id: 1 });
     left();
     await begin();
-    await expect(saver.take({ do: 'append', bytes: Uint8Array.of(0x4d, 0x5a) })).rejects.toThrow(
-      'not a video',
-    );
-    left();
-    await begin();
-    await saver.take({ do: 'append', bytes: HEAD });
     await expect(
-      saver.take({ do: 'patch', offset: 5, bytes: Uint8Array.of(1, 1) }),
+      saver.take({ do: 'append', id: 1, bytes: Uint8Array.of(0x4d, 0x5a) }),
+    ).rejects.toThrow('not a video');
+    left();
+    await begin();
+    await saver.take({ do: 'append', id: 1, bytes: HEAD });
+    await expect(
+      saver.take({ do: 'patch', id: 1, offset: 5, bytes: Uint8Array.of(1, 1) }),
     ).rejects.toThrow('past the end');
     left();
     await begin();
-    await expect(saver.take({ do: 'finish' })).rejects.toThrow('nothing');
+    await expect(saver.take({ do: 'finish', id: 1 })).rejects.toThrow('nothing');
     left();
     await begin();
     saver.dropNow();
     left();
+    // What comes late of a file that was stopped does nothing to the next, nor does that to a file of
+    // somebody else.
+    const other = join(folder, 'way.webm.part');
+    writeFileSync(other, 'kept');
+    await begin();
+    await saver.take({ do: 'begin', id: 2, kind: 'webm', name: 'way' });
+    await saver.take({ do: 'abort', id: 1 });
+    await expect(saver.take({ do: 'append', id: 1, bytes: HEAD })).rejects.toThrow('no video');
+    await saver.take({ do: 'append', id: 2, bytes: HEAD });
+    await saver.take({ do: 'finish', id: 2 });
+    expect(readFileSync(join(folder, 'way.webm'))).toEqual(Buffer.from(HEAD));
+    expect(readFileSync(other, 'utf8')).toBe('kept');
+    expect(readdirSync(folder)).toHaveLength(2);
   },
 );

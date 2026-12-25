@@ -9,6 +9,7 @@
  * Pictures are compressed already, so nothing is compressed again. The layout is APPNOTE.TXT 6.3.10, sections
  * 4.3.7, 4.3.12 and 4.3.16; the dates are the format's first day, so that the same pictures give the same file.
  */
+import { joined } from '@/shared/video/index.ts';
 const LOCAL = 0x04034b50;
 const CENTRAL = 0x02014b50;
 const END = 0x06054b50;
@@ -47,16 +48,6 @@ function written(...fields: readonly (readonly [width: 2 | 4, value: number])[])
   return bytes;
 }
 
-function joined(...parts: readonly Uint8Array[]): Uint8Array {
-  const all = new Uint8Array(parts.reduce((sum, { byteLength }) => sum + byteLength, 0));
-  let at = 0;
-  for (const part of parts) {
-    all.set(part, at);
-    at += part.byteLength;
-  }
-  return all;
-}
-
 export interface StoredZip {
   /**
    * The pieces that add a file; they go to the end of the ZIP in this order.
@@ -88,24 +79,24 @@ export function createStoredZip(): StoredZip {
         [2, encoded.byteLength],
         [2, 0],
       );
-      const head = joined(written([4, LOCAL]), about, encoded);
+      const head = joined([written([4, LOCAL]), about, encoded]);
       const next = size + head.byteLength + length;
       if (next > MOST_BYTES || entries.length >= MOST_FILES) throw new Error('zip: too large');
       entries.push(
-        joined(
+        joined([
           written([4, CENTRAL], [2, VERSION]),
           about,
           written([2, 0], [2, 0], [2, 0], [4, 0], [4, size]),
           encoded,
-        ),
+        ]),
       );
       size = next;
       return [head, bytes];
     },
     end() {
-      const list = joined(...entries);
+      const list = joined(entries);
       const count = entries.length;
-      return joined(
+      return joined([
         list,
         written(
           [4, END],
@@ -117,7 +108,7 @@ export function createStoredZip(): StoredZip {
           [4, size],
           [2, 0],
         ),
-      );
+      ]);
     },
   };
 }

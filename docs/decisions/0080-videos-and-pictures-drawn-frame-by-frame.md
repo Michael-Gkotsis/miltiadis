@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-25
 decision-makers: Michael Gkotsis (owner)
-source: owner's words and card "Build the studio inside M2, or right after it?", 25 December 2026, 12:27 to 12:43 UTC; M2 plan section 1.9, T100 to T108
+source: owner's words and card "Build the studio inside M2, or right after it?", 25 December 2026, 12:27 to 12:43 UTC; M2 plan section 1.11, T100 to T108
 ---
 # Draw each frame of a video anew and write WebM and MP4 with our own small writers
 

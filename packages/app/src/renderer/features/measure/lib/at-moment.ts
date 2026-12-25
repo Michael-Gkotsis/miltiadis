@@ -20,6 +20,7 @@ import {
 } from '@miltiadis/domain';
 import {
   isIn,
+  lettersOf,
   shownOf,
   WHOLE,
   type DrawingPart,
@@ -172,15 +173,6 @@ const placesBetween = (
         lonDeg: mix(lonDeg, b[i]?.lonDeg ?? lonDeg, share),
       }));
 const same = (drawing: Measurement): Measurement => drawing;
-
-const segments = new Intl.Segmenter();
-
-/** The first `share` of the letters of `text`. */
-function lettersOf(text: string, share: number): string {
-  if (share >= 1) return text;
-  const letters = [...segments.segment(text)].map(({ segment }) => segment);
-  return letters.slice(0, Math.floor(letters.length * share)).join('');
-}
 
 const positionsOf = ({ geometry }: OverlayFeature): readonly Position[] => {
   if (geometry.type === 'Point') return [geometry.coordinates];

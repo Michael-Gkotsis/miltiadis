@@ -26,6 +26,13 @@ const LONG_BOX_HEAD = 16;
 const u8 = (...values: readonly number[]): Uint8Array<ArrayBuffer> => Uint8Array.from(values);
 const u16 = (value: number): Uint8Array<ArrayBuffer> => bigEndian(value, 2);
 const u32 = (value: number): Uint8Array<ArrayBuffer> => bigEndian(value, 4);
+/** Every number in four bytes. In one piece, since a long video has more than a call takes arguments. */
+function allOf(numbers: readonly number[]): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(numbers.length * 4);
+  const view = new DataView(bytes.buffer);
+  for (const [i, number] of numbers.entries()) view.setUint32(i * 4, number);
+  return bytes;
+}
 const zeros = (length: number): Uint8Array<ArrayBuffer> => new Uint8Array(length);
 
 const box = (name: string, ...body: readonly Uint8Array[]): Uint8Array<ArrayBuffer> => {
@@ -88,10 +95,10 @@ export function createMp4(track: VideoTrack): VideoFile {
       'stbl',
       fullBox('stsd', 0, u32(1), sampleEntry()),
       fullBox('stts', 0, u32(1), u32(sizes.length), u32(frameTicks)),
-      fullBox('stss', 0, u32(keys.length), ...keys.map(u32)),
+      fullBox('stss', 0, u32(keys.length), allOf(keys)),
       // All frames lie together, right after the head of `mdat`.
       fullBox('stsc', 0, u32(1), u32(1), u32(sizes.length), u32(1)),
-      fullBox('stsz', 0, u32(0), u32(sizes.length), ...sizes.map(u32)),
+      fullBox('stsz', 0, u32(0), u32(sizes.length), allOf(sizes)),
       fullBox('stco', 0, u32(1), u32(head.byteLength + LONG_BOX_HEAD)),
     );
   const movie = (): Uint8Array<ArrayBuffer> => {

@@ -8,11 +8,8 @@
  */
 import type { SavedVideo } from '@miltiadis/domain';
 import { createStoredZip } from '../lib/stored-zip.ts';
-import { savedStep, type Saves } from './film.ts';
+import { saveSteps, type Saves } from './film.ts';
 import type { Frames } from './frames.ts';
-
-/** Main takes at most 8 MB at once. */
-const PIECE_BYTES = 4 * 1024 * 1024;
 
 /** The start of `video`, and the moment at which each step has ended, each once. */
 export const picturedMoments = ({ steps }: Pick<SavedVideo, 'steps'>): readonly number[] =>
@@ -33,12 +30,8 @@ export async function saveStepPictures(
   signal: AbortSignal,
   onShare: (share: number) => void,
 ): Promise<boolean> {
-  if (!(await savedStep(saves, { do: 'begin', kind: 'zip', name }))) return false;
-  const put = async (bytes: Uint8Array): Promise<void> => {
-    for (let at = 0; at < bytes.byteLength; at += PIECE_BYTES) {
-      await savedStep(saves, { do: 'append', bytes: bytes.slice(at, at + PIECE_BYTES) });
-    }
-  };
+  const step = saveSteps(saves);
+  if (!(await step({ do: 'begin', kind: 'zip', name }))) return false;
   const moments = picturedMoments(video);
   const zip = createStoredZip();
   let frames: Frames | null = null;
@@ -50,15 +43,18 @@ export async function saveStepPictures(
       const png = new Uint8Array(
         await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer(),
       );
-      for (const piece of zip.add(`${String(i + 1).padStart(3, '0')}.png`, png)) await put(piece);
+      for (const piece of zip.add(`${String(i + 1).padStart(3, '0')}.png`, png)) {
+        await step({ do: 'append', bytes: piece });
+      }
       onShare((i + 1) / moments.length);
     }
-    await put(zip.end());
-    await savedStep(saves, { do: 'finish' });
+    await step({ do: 'append', bytes: zip.end() });
+    signal.throwIfAborted();
+    await step({ do: 'finish' });
     return true;
   } catch (error) {
     // What failed first is what is told.
-    await saves.video({ do: 'abort' });
+    await step({ do: 'abort' }).catch(() => false);
     throw error;
   } finally {
     frames?.destroy();

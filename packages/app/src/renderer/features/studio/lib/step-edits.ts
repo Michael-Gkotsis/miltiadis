@@ -63,7 +63,15 @@ export function inTheWayOf(step: SavedStep, like: SavedStep): SavedStep {
     way: isSameSort && step.kind !== 'changes' ? like.way : step.way,
     ...(isLine ? { hasRest: like.hasRest, hasLength: like.hasLength } : {}),
     change:
-      step.change !== null && like.change !== null ? { ...like.change, text: null } : step.change,
+      step.change !== null && like.change !== null
+        ? {
+            ...like.change,
+            // What is the thing's own, not its look.
+            text: step.change.text,
+            place: step.change.place,
+            radiusMm: step.change.radiusMm,
+          }
+        : step.change,
   };
 }
 

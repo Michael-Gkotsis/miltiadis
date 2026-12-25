@@ -16,6 +16,7 @@
  */
 import {
   Map as MapLibreMap,
+  type MapOptions,
   type DataDrivenPropertyValueSpecification,
   type StyleSpecification,
 } from 'maplibre-gl';
@@ -186,6 +187,16 @@ function seenThrough(
 }
 type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 
+/** The map in `host`, which goes again where no map can be made. */
+function mapIn(host: HTMLElement, options: Omit<MapOptions, 'container'>): MapLibreMap {
+  try {
+    return new MapLibreMap({ ...options, container: host });
+  } catch (error) {
+    host.remove();
+    throw error;
+  }
+}
+
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
@@ -219,8 +230,7 @@ export function createPictureMap(
     seen.failure ??= error;
     wake?.();
   };
-  const map = new MapLibreMap({
-    container: host,
+  const map = mapIn(host, {
     style: withNumbers(style, overlays),
     pixelRatio,
     maxPitch,

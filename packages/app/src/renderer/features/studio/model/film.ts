@@ -9,8 +9,8 @@
  * Runs in: Electron renderer.
  */
 import { frameCountOf, frameTimeMs } from '@miltiadis/domain';
-import type { FileExport } from '@/shared/api/index.ts';
-import { createVideoWriter, type VideoFormat } from '@/shared/video/index.ts';
+import { MAX_VIDEO_PIECE_BYTES, type FileExport, type VideoSaveStep } from '@/shared/api/index.ts';
+import { createVideoWriter, type VideoFormat, type VideoWriter } from '@/shared/video/index.ts';
 import { FRAMES_PER_S } from '../lib/video-size.ts';
 import type { Frames } from './frames.ts';
 
@@ -24,18 +24,39 @@ export interface FilmWish {
 
 export type Saves = Pick<FileExport, 'video'>;
 
+type Step = VideoSaveStep extends infer Each
+  ? Each extends unknown
+    ? Omit<Each, 'id'>
+    : never
+  : never;
+/** Does one step of saving one file. */
+export type SaveSteps = (
+  step: Step | { readonly do: 'append'; readonly bytes: Uint8Array },
+) => Promise<boolean>;
+
+let lastId = 0;
+
 /**
- * Does one step on the disk.
- *
- * @throws When main could not.
+ * The steps of saving a file of its own: they carry its number, so that what comes late of a file that was
+ * stopped does not reach the next one. A piece of any length is sent in pieces that main takes. A step throws
+ * when main could not do it.
  */
-export async function savedStep(
-  saves: Saves,
-  what: Parameters<Saves['video']>[0],
-): Promise<boolean> {
-  const reply = await saves.video(what);
-  if (!reply.ok) throw new Error(`film: ${reply.error.code}`);
-  return reply.value.done;
+export function saveSteps(saves: Saves): SaveSteps {
+  lastId += 1;
+  const id = lastId;
+  const send = async (step: Step): Promise<boolean> => {
+    const reply = await saves.video({ ...step, id });
+    if (!reply.ok) throw new Error(`film: ${reply.error.code}`);
+    return reply.value.done;
+  };
+  return async (step) => {
+    if (step.do !== 'append') return send(step);
+    for (let at = 0; at < step.bytes.byteLength; at += MAX_VIDEO_PIECE_BYTES) {
+      const bytes = step.bytes.slice(at, at + MAX_VIDEO_PIECE_BYTES);
+      await send({ do: 'append', bytes });
+    }
+    return true;
+  };
 }
 
 /**
@@ -51,18 +72,20 @@ export async function film(
   signal: AbortSignal,
   onShare: (share: number) => void,
 ): Promise<boolean> {
-  if (!(await savedStep(saves, { do: 'begin', kind: format, name }))) return false;
+  const step = saveSteps(saves);
+  if (!(await step({ do: 'begin', kind: format, name }))) return false;
   const count = frameCountOf(lengthMs, FRAMES_PER_S);
-  const writer = createVideoWriter(format, { widthPx, heightPx, fps: FRAMES_PER_S }, count, {
-    append: async (bytes) => {
-      await savedStep(saves, { do: 'append', bytes });
-    },
-    patch: async ({ offset, bytes }) => {
-      await savedStep(saves, { do: 'patch', offset, bytes });
-    },
-  });
+  let writer: VideoWriter | null = null;
   let frames: Frames | null = null;
   try {
+    writer = createVideoWriter(format, { widthPx, heightPx, fps: FRAMES_PER_S }, count, {
+      append: async (bytes) => {
+        await step({ do: 'append', bytes });
+      },
+      patch: async ({ offset, bytes }) => {
+        await step({ do: 'patch', offset, bytes });
+      },
+    });
     frames = makeFrames();
     for (let i = 0; i < count; i += 1) {
       signal.throwIfAborted();
@@ -70,12 +93,13 @@ export async function film(
       onShare((i + 1) / count);
     }
     await writer.finish();
-    await savedStep(saves, { do: 'finish' });
+    signal.throwIfAborted();
+    await step({ do: 'finish' });
     return true;
   } catch (error) {
-    writer.stop();
+    writer?.stop();
     // What failed first is what is told.
-    await saves.video({ do: 'abort' });
+    await step({ do: 'abort' }).catch(() => false);
     throw error;
   } finally {
     frames?.destroy();

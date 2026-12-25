@@ -40,6 +40,8 @@ export function SaveWindow(props: SaveWindowProps) {
   return isOpen ? <OpenWindow {...props} /> : null;
 }
 
+const nothing = (): void => undefined;
+
 function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const { t } = useTranslation('studio');
   const { what, phase, share } = useSyncExternalStore(
@@ -54,7 +56,7 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const cannot = what === 'film' && formats?.length === 0;
   const isBusy = phase === 'working';
   const percent = Math.floor(share * 100);
-  const isTilted = video.view.pitchMilliDeg !== 0;
+  const isTilted = (saving.viewNow() ?? video.view).pitchMilliDeg !== 0;
   const about = { 720: t('save.small'), 1080: t('save.hd'), 2160: t('save.large') };
   const formatOption = (value: VideoFormat, label: string, description: string) => {
     const isDisabled = formats?.includes(value) === false;
@@ -63,7 +65,8 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
   return (
     <Dialog
       isOpen
-      onOpenChange={saving.close}
+      // What took long is not lost by a press beside the window: only "Stop" stops it.
+      onOpenChange={isBusy ? nothing : saving.close}
       title={t('save.title')}
       closeLabel={t('save.close')}
       footer={

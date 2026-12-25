@@ -17,15 +17,15 @@ or changes places here first, never by itself.
 | 4 | The standard set of lines, shapes and drawings. *In, 25 December*, and the areas of sharply bent corridors mended (PR 33) | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | *In, 25 December.* Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
-| 7 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 7 | The studio, first pull request: pictures and videos of what is drawn, flat and in 3D, with its screen, which was ready sooner than planned; part 15 fits itself round it | T100 to T106, T107 in part | 0075 to 0080 | `claude/project-thread-znsetu` |
 | 8 | Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
 | 9 | Night map and day theme: the switch between the looks and every reader of the colours. Their colours come in early, in a pull request of their own, since nothing on the screen changes with them | T150 to T154 | 0084 | `claude/project-thread-wb0rtg` |
-| 10 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 10 | The studio, second pull request: kept sight lines and map layers in a video, from 2D to 3D as a step, Windows and speed | T105 to T119, what is left | 0075 to 0080 | `claude/project-thread-znsetu` |
 | 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
 | 12 | The guide in the application: first pull request *in, 25 December*; the second, on the side panel, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
 | 13 | The upgraded shortcuts: first pull request *in, 25 December*; the second after parts 3, 4 and 5 | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
 | 14 | Packs without loss, or smaller, and drone output as map files (M2 plan, section 1.9). JPEG 2000 and point clouds are M18, the splitting of large areas is M16 | T180 to T189 | 0088, 0089 | its own |
-| 15 | The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 10, 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
+| 15 | The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
 | 16 | Close: the accuracy of every figure once more with all parts in (T65), the plans M3 to M18 adjusted to what M2 became, full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
 A test version for the owner follows every part that comes in, with a name and a short list of what is new

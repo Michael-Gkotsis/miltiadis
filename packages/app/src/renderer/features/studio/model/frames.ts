@@ -15,6 +15,7 @@ import { WHOLE_SHARE, type SavedVideo } from '@miltiadis/domain';
 import { poseOf } from '@/entities/map-project/index.ts';
 import {
   isSameOnMap,
+  lettersOf,
   momentOf,
   shownOf,
   type Moment,
@@ -47,8 +48,6 @@ export interface Frames {
   readonly destroy: () => void;
 }
 
-const segments = new Intl.Segmenter();
-
 /** The words of `video` as they are at `moment`. */
 export function wordsAt(
   { words }: Pick<SavedVideo, 'words'>,
@@ -62,15 +61,10 @@ export function wordsAt(
         share * 2 < WHOLE_SHARE ? before : (step.change?.text ?? before),
       text,
     );
-    const said = letters >= 1 ? now : lettersOf(now, letters);
+    const said = lettersOf(now, letters);
     const size = (sizeMilli / 1000) * grown;
     return { text: said, x: xMilli / 1000, y: yMilli / 1000, size, opacity };
   });
-}
-
-function lettersOf(text: string, share: number): string {
-  const letters = [...segments.segment(text)].map(({ segment }) => segment);
-  return letters.slice(0, Math.floor(letters.length * share)).join('');
 }
 
 /** The marks of a frame that shows `moment`, for a picture of so many dots. */

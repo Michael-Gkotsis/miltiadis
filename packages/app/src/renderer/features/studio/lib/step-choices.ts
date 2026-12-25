@@ -7,7 +7,7 @@
  * Runs in: every runtime. No DOM.
  */
 import type { SavedStep } from '@miltiadis/domain';
-import type { SceneThing } from '../model/videos.ts';
+import type { SceneThing } from './new-steps.ts';
 
 type Thing = SavedStep['thing'];
 type Way = SavedStep['way'];
@@ -74,3 +74,7 @@ export function fieldsOf(thing: Thing, sort: SceneThing['sort']): readonly Field
       ];
   }
 }
+
+/** Whether the thing of a step can change its look or its words on the way; what is kept cannot. */
+export const canChange = ({ thing }: Pick<SavedStep, 'thing'>): boolean =>
+  thing.of === 'drawing' || thing.of === 'words';

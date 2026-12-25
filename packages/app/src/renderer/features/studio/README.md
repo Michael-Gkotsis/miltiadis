@@ -5,15 +5,17 @@ menu, and the studio, in which everything that is drawn appears, changes and lea
 
 ## The studio
 - `model/studio-part.ts`: the videos as the part `studio.json` of the project; `model/videos.ts`: the one way to
-  change them, and "Make from all drawings". `lib/step-edits.ts` has the changes in time as pure recipes.
-- `model/studio.ts`: which video, step and moment are shown, and playing. It says the moment on `momentOnMapOf`
+  change them. `lib/new-steps.ts` has the first steps of a thing and "Make from all drawings",
+  `lib/step-edits.ts` the changes in time, `lib/followers.ts` the views that go along with a line.
+- `model/studio.ts`: which video, step and moment are shown, and playing; `model/step-changes.ts`: what is done
+  to the chosen step and to the view. The studio says the moment on `momentOnMapOf`
   (`entities/moment`); what paints the map follows that.
 - `ui/`: the parts of the page `pages/studio`. The stage always has the size `STAGE` and is scaled as a
   whole, so that it shows just what is saved. What needs the time reads it alone (`use-studio.ts`), so
   playing draws no list again.
 
 ## What is saved
-- `model/saving.ts`: the state of the window "Save"; one file at a time, and closing it stops the work.
+- `model/saving.ts`: the state of the window "Save"; one file at a time. Only "Stop" ends a save that runs.
 - `model/frames.ts`: one frame of a video at its full size; `model/film.ts` writes them as a video,
   `model/step-pictures.ts` as numbered pictures in a ZIP file (`lib/stored-zip.ts`).
 - `model/take-picture.ts`: one picture as PNG or SVG; `model/pictures.ts`: the state of the window for it.
@@ -26,7 +28,7 @@ What is drawn, the grid and whose data it is are given by `app` (`Scene`, `thing
 ## Public interface
 `createPictures(deps)`, `SavePicture`, `usePictureItem`; `createStudio(deps)`, `createSaving(deps)`,
 `marksOfVideos`, `STUDIO_PART`, and the parts of the page: `StudioBar`, `ThingsList`, `Stage`, `StepCard`,
-`PlayBar`, `TimeLine`, `StartVideo`, `SaveWindow`, `useVideo`.
+`PlayBar`, `TimeLine`, `StartVideo`, `SaveWindow`, `KeysHelp`, `useVideo`, `useStudioKeys`.
 
 ## Must not import
 `pages`, `widgets`, `app`, another feature; MapLibre.
