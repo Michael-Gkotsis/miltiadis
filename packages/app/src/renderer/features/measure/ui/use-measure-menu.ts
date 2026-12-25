@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import type { LineShape } from '../model/measurement.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { nameOf } from '../lib/readout.ts';
 import { canFinish } from '../model/tool-machine.ts';
@@ -13,6 +14,7 @@ import { canFinish } from '../model/tool-machine.ts';
  */
 export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): ContextMenuItem[] {
   const { t } = useTranslation('measure');
+  const keyOf = useKeyOf();
   // Closed, it takes no part in what changes with every movement of the pointer.
   const state = useSyncExternalStore(session.store.subscribe, () =>
     at === null ? null : session.store.getState(),
@@ -22,7 +24,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   const roadsItem = (shape: LineShape): ContextMenuItem => ({
     id: 'roads',
     label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
-    shortcut: t('keys.roads'),
+    shortcut: keyOf('roads'),
     onAction: () => {
       session.toggleShape('roads');
     },
@@ -32,7 +34,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     {
       id: 'curved',
       label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
-      shortcut: t('keys.curved'),
+      shortcut: keyOf('curved'),
       onAction: () => {
         session.toggleShape('curved');
       },
@@ -45,18 +47,18 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     };
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
     return [
-      ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
+      ...(canFinish(draft) ? [{ ...finish, shortcut: keyOf('finish') }] : []),
       ...(draft.tool === 'distance' ? shapeItems(state.nextShape) : []),
       {
         id: 'back',
         label: t('menu.back'),
-        shortcut: t('keys.backspace'),
+        shortcut: keyOf('undoPoint'),
         onAction: send('back'),
       },
       {
         id: 'cancel',
         label: t('menu.cancel'),
-        shortcut: t('keys.escape'),
+        shortcut: keyOf('cancel'),
         onAction: send('cancel'),
       },
     ];
@@ -80,7 +82,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     items.push({
       id: 'add-point',
       label: t('menu.addPoint'),
-      shortcut: t('keys.addPoint'),
+      shortcut: keyOf('addPoint'),
       onAction: () => {
         session.addPoint(at);
       },
@@ -130,7 +132,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     {
       id: 'remove',
       label: t('menu.remove', { name: nameOf({ t }, found) }),
-      ...(id === shownId ? { shortcut: t('keys.delete') } : {}),
+      ...(id === shownId ? { shortcut: keyOf('remove') } : {}),
       onAction: () => {
         session.remove(id);
       },

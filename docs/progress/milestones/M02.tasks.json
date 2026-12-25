@@ -1060,6 +1060,53 @@
       ]
     },
     {
+      "id": "M02-T170",
+      "title": "Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Commits 700d469 to 7ea5c73. Six tests (`shortcuts.test.ts` 4, `borrow-tool.test.ts` 1, `only-begun.test.ts` 1) and new steps in `navigate.journey.ts`. On 7ea5c73, 25 Dec 2026: `pnpm check` ok (31 of 31 steps, entry chunk 446,673 of 450,000 bytes); all 10 journeys by mouse. By touch navigate, measure and map-input on 3cd1b7c, before a change of one rule in `only-begun.ts`.",
+        "Independent review (milestone-reviewer, 25 Dec 2026): first 7a800be with 12 findings, then 4c6acd5 with 3 and 3cd1b7c with 1, all fixed; 7ea5c73 ready. Left as it is: with the keyboard, a view's place that was picked up and then dragged still counts as picked up.",
+        "Joined with the 3D map in e135779 (`Z` in the table of keys, `Shift+T` follows the raised map), 25 Dec 2026: static ok, unit ok (336 tests), gates ok (entry chunk 448,143 of 450,000 bytes), all 11 journeys by mouse (5.0 min)."
+      ]
+    },
+    {
+      "id": "M02-T171",
+      "title": "Shortcuts, part 2: the keys of `docs/design/keys.md` for drawings, layers, views, project, files and the side panel, with cut, copy and paste, full screen, and the short line that says what a key did",
+      "needs": [
+        "M02-T170",
+        "M02-T127",
+        "M02-T129"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T172",
+      "title": "The box that finds commands, places and positions (`Ctrl+K`), which shows the key of each command",
+      "needs": [
+        "M02-T171"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T173",
+      "title": "The keys of the studio, together with its screen",
+      "needs": [
+        "M02-T171"
+      ],
+      "needsNote": "T106, T171",
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T180",
       "title": "Speed and memory of sight lines and viewsheds on 4 m and 8 m cells, and on cells of a drone survey; from them the rule for the cell of an exact pack, the finest cell of the format and the length over which a slope is measured (section 1.9; ADR-0088)",
       "needs": [
@@ -1328,6 +1375,10 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T170",
+        "M02-T171",
+        "M02-T172",
+        "M02-T173",
         "M02-T180",
         "M02-T181",
         "M02-T182",

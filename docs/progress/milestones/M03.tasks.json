@@ -203,7 +203,7 @@
     },
     {
       "id": "M03-T19",
-      "title": "Declutter control, settings (single-letter shortcuts on or off among them, shared decisions 6.3), banner resolver",
+      "title": "Declutter control, settings (the switch for single letters and the planner's own keys exist since M02-T170), banner resolver",
       "needs": [
         "M03-T14"
       ],
