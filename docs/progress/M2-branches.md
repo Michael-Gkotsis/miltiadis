@@ -12,7 +12,7 @@ or changes places here first, never by itself.
 | Order | Part | Tasks | Decision records | Branch |
 | --- | --- | --- | --- | --- |
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
-| 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T142, T150, T155 | none | its own |
+| 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
 | 3 | 3D map | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
 | 4 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
@@ -44,8 +44,9 @@ The session that owns `milestone/m2` merges the pull request and says so to the 
 
 | Limit | Rule |
 | --- | --- |
-| Tests and journeys | M2 has 120 new tests and 4 journeys (`docs/plans/test-strategy.md`). Three journeys are used. Each part says how many it needs before it writes them; the owner is asked once for all |
+| Tests and journeys | M2 has 145 new tests and 5 journeys (`docs/plans/test-strategy.md`). Three journeys are used. Each part says how many it needs before it writes them; the owner is asked once for all |
 | Time of a journey | 30 s, or what `tests/budget.json` allows by name. `measure.journey` is near its 60 s: new steps go elsewhere |
+| Marking of an output | One function, `outputMarking` of T140. Part 5 needs it for T128, so T140, which waits for nothing, comes in before part 5 as a pull request of its own |
 | Keys | A new key is a row of `docs/design/keys.md` on `milestone/m2` first, asked for with its letter |
 | Project file | One schema, owned by part 5 (saving). Another part that has something to save gives it the fields |
 | Settings | New keys only; an existing key keeps its shape |
