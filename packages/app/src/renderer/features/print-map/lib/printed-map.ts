@@ -39,6 +39,20 @@ export interface PrintedPack {
   readonly credits: string;
 }
 
+/** Colours on the ground that a calculation gave, such as slopes or what can be seen. */
+export interface ExplainedColors {
+  readonly title: string;
+  readonly note: string | null;
+  readonly rows: readonly {
+    readonly look: {
+      readonly color: string;
+      readonly pattern: 'solid' | 'stripes' | 'dots';
+      readonly opacity?: number;
+    };
+    readonly label: string;
+  }[];
+}
+
 export interface PrintedMap {
   readonly t: TFunction<'print-map'>;
   readonly locale: string;
@@ -60,6 +74,7 @@ export interface PrintedMap {
   /** UNITS: m. Between two contours that are drawn, or null when there are none. */
   readonly contourM: number | null;
   readonly hasSigns: boolean;
+  readonly analysis: readonly ExplainedColors[];
 }
 
 /** `1:25 000`, in every language: a point or a comma could be read as a decimal mark. */

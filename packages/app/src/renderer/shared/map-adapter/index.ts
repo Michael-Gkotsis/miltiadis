@@ -58,7 +58,6 @@ import { grown } from './style/grown.ts';
 import {
   createOverlays,
   givePictures,
-  setOverlayData,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPicture,
@@ -76,7 +75,7 @@ export type {
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
 export { ratioFor } from './picture-map.ts';
-export type { PictureMap, PictureOptions, PictureSize } from './picture-map.ts';
+export type { PictureMap, PictureOptions, PictureShapes, PictureSize } from './picture-map.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
 export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
@@ -458,10 +457,7 @@ export function createMapAdapter({
     createPictureMap(options) {
       const { hasGround = true, without = [], withoutGroups = [], grow = 1, paper } = options;
       const { data = {} } = options;
-      const { layers, sources, ...rest } = style(hasGround ? shown : null);
-      const own = Object.entries(data)
-        .filter(([id]) => id in sources)
-        .map(([id, features]) => [id, { type: 'geojson', data: features }] as const);
+      const { layers, ...rest } = style(hasGround ? shown : null);
       const left = layers.filter(
         (layer) =>
           !without.includes(layer.id) &&
@@ -470,21 +466,16 @@ export function createMapAdapter({
       );
       const looked = paper === undefined ? left : forPaper(left, paper);
       return createPictureMap(options, {
-        style: {
-          ...rest,
-          sources: { ...sources, ...Object.fromEntries(own) },
-          layers: grow === 1 ? looked : grown(looked, grow),
-        },
-        prepare: (on) => {
-          givePictures(on, overlays.picture, grow);
+        style: { ...rest, layers: grow === 1 ? looked : grown(looked, grow) },
+        overlays: new Map([...overlays.all].map((own) => [own.id, data[own.id] ?? own.data])),
+        pictureOf(name) {
+          const picture = overlays.picture(name);
+          return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
         },
         addRasters(on) {
           const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
           if (hasGround) analysis.copyTo(copy);
           return () => copy.isSent();
-        },
-        setData: (on, id, data) => {
-          setOverlayData(on.getSource(id), data);
         },
       });
     },

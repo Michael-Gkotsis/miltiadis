@@ -34,6 +34,7 @@ import {
 import { openPackOf } from '@/features/open-pack/index.ts';
 import { createPrintSession, PRINT_PART, type PrintSession } from '@/features/print-map/index.ts';
 import {
+  analysisOnMap,
   areasOf,
   createAnswerChanges,
   drawnLinesOf,
@@ -136,6 +137,7 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     mapNow: () => host.store.getState().map,
     drawings: (i18n, metresPerPx) =>
       session === null ? {} : drawnData(session, mapSettings.store.getState(), i18n, metresPerPx),
+    analysis: (map) => analysisOnMap(map, terrain, api.settings),
   });
 
   const pack = followProject(project, openPackOf(api, packs));

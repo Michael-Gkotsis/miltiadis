@@ -19,8 +19,8 @@ import { CHANNEL_NAMES } from './names.ts';
 
 /** The most pages of a job: all sheets of a map and their overview. */
 export const MAX_PRINT_PAGES = MOST_SHEETS * MOST_SHEETS + 1;
-/** The most pictures of a page: the strips that a small scale is drawn in. */
-export const MAX_PAGE_PICTURES = 16;
+/** The most pictures of a page: the pieces of its map, and the paper behind each note and the patterns. */
+export const MAX_PAGE_PICTURES = 1024;
 /** UNITS: UTF-16 code units. */
 const MAX_PAGE_LENGTH = 16 * 1024 * 1024;
 /** UNITS: bytes, all pictures of a page together. An A3 sheet with 300 dots per inch has about five million. */
@@ -28,7 +28,7 @@ const MAX_PAGE_PICTURE_BYTES = 32 * 1024 * 1024;
 
 /** The address by which page `page` refers to its picture `index`; both count from 1. */
 export const pictureName = (page: number, index: number): string =>
-  `${String(page)}-${String(index)}.jpg`;
+  `${String(page)}-${String(index)}`;
 
 const Job = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 
@@ -44,7 +44,7 @@ export const printBegin = defineChannel({
   response: z.strictObject({ job: Job }),
 });
 
-/** `print:page`: hands over the next page, an SVG element of the size of the paper, with its JPEG pictures. */
+/** `print:page`: hands over the next page, an SVG element of the size of the paper, with its pictures (JPEG or PNG). */
 export const printPage = defineChannel({
   name: CHANNEL_NAMES.printPage,
   request: z.strictObject({

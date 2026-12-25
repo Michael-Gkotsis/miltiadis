@@ -33,8 +33,14 @@ export const PRINT_POLICY = [
 
 /** The fonts of a page: the family that its style names, and the file. */
 export const PRINT_FONTS = [
-  { family: 'Inter', file: 'InterVariable.woff2', weights: '100 900' },
-  { family: 'JetBrains Mono', file: 'JetBrainsMono-Regular.woff2', weights: '400' },
+  { family: 'Inter', file: 'InterVariable.woff2', weights: '100 900', style: 'normal' },
+  { family: 'Inter', file: 'InterVariable-Italic.woff2', weights: '100 900', style: 'italic' },
+  {
+    family: 'JetBrains Mono',
+    file: 'JetBrainsMono-Regular.woff2',
+    weights: '400',
+    style: 'normal',
+  },
 ] as const;
 
 /** The name of the style sheet beside the document. */
@@ -68,8 +74,8 @@ export function printStyle({ paper, turn }: PageSetup): string {
   const { widthUm, heightUm } = sheetFormat(paper, turn);
   const [width, height] = [`${String(widthUm / 1000)}mm`, `${String(heightUm / 1000)}mm`];
   const fonts = PRINT_FONTS.map(
-    ({ family, file, weights }) =>
-      `@font-face{font-family:"${family}";src:url("${file}");font-weight:${weights}}`,
+    ({ family, file, weights, style }) =>
+      `@font-face{font-family:"${family}";src:url("${file}");font-weight:${weights};font-style:${style}}`,
   );
   return [
     `@page{size:${width} ${height};margin:0}`,

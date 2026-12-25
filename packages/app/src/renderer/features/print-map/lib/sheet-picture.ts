@@ -59,7 +59,7 @@ const TILE_PX = 512;
 const SIZE_ON_PAPER = 0.8;
 /** The farthest that a place of the picture may lie from where the grid puts it. */
 const MOST_OFF_UM = 300;
-/** The most pieces; `MAX_PAGE_PICTURES` of the print channel. */
+/** The most pieces, well within `MAX_PAGE_PICTURES` of the print channel. */
 const MOST_PIECES = 16;
 
 /**

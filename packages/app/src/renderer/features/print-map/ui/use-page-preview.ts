@@ -28,6 +28,14 @@ export function usePagePreview(
   i18n: I18n,
 ): PagePreview | null {
   const [preview, setPreview] = useState<PagePreview | null>(null);
+  const [analysis, setAnalysis] = useState(0);
+  useEffect(
+    () =>
+      session.onAnalysis(() => {
+        setAnalysis((count) => count + 1);
+      }),
+    [session],
+  );
   useEffect(() => {
     const source = session.source(i18n);
     const plan = isSeveral(settings) ? null : planOf(settings, system);
@@ -54,6 +62,6 @@ export function usePagePreview(
       stopping.abort();
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [session, settings, system, dpi, i18n]);
+  }, [session, settings, system, dpi, i18n, analysis]);
   return preview;
 }

@@ -23,8 +23,9 @@ import type { SvgNode } from '@/shared/lib/index.ts';
 import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import { sharedMetres, type PrintPlan } from '../lib/print-plan.ts';
-import type { PrintedMap } from '../lib/printed-map.ts';
-import { overviewPage, overviewRect, sheetPage, type PlacedPicture } from '../lib/sheet-page.ts';
+import type { ExplainedColors, PrintedMap } from '../lib/printed-map.ts';
+import { picturesIn, withAddresses } from '../lib/lifted-pictures.ts';
+import { overviewPage, overviewRect, sheetPage, type PictureShapes } from '../lib/sheet-page.ts';
 import { sheetPictures, type SheetPictures } from '../lib/sheet-picture.ts';
 
 /** What is printed, as it is now. */
@@ -36,6 +37,8 @@ export interface PrintSource {
   readonly marking: string | null;
   /** The drawings by their overlay, for ground of `metresPerPx` under a pixel of their sizes. */
   readonly drawings: (metresPerPx: number) => Readonly<Record<string, OverlayData>>;
+  /** The colours of calculations on the ground. */
+  readonly analysis: readonly ExplainedColors[];
   readonly t: TFunction<'print-map'>;
   readonly locale: string;
 }
@@ -60,7 +63,9 @@ const JPEG = { type: 'image/jpeg', quality: 0.92 };
 
 interface Drawn {
   readonly placed: SheetPictures['pictures'];
-  readonly pictures: readonly Blob[];
+  readonly grounds: readonly Blob[];
+  /** Of each picture. */
+  readonly shapes: readonly (PictureShapes | null)[];
   readonly contourM: number | null;
 }
 
@@ -69,19 +74,26 @@ async function drawAll(
   settings: PrintSettings,
   { pictures, pixelRatio, grow, metresPerPx }: SheetPictures,
   signal: AbortSignal,
+  prefix: string,
 ): Promise<Drawn> {
   const data = settings.drawings ? source.drawings(metresPerPx) : {};
-  const blobs: Blob[] = [];
+  const grounds: Blob[] = [];
+  const shapes: (PictureShapes | null)[] = [];
   const steps: number[] = [];
-  for (const { view, widthPx, heightPx } of pictures) {
+  for (const [i, { view, widthPx, heightPx }] of pictures.entries()) {
     const map = source.map.createPictureMap({
       ...{ widthPx, heightPx, pixelRatio, grow, data },
       withoutGroups: settings.drawings ? NEVER : [...NEVER, ...DRAWN],
       paper: { hasLighterHills: settings.lighterHills },
     });
     try {
-      const canvas = await map.draw(view, signal);
-      blobs.push(await canvas.convertToBlob(JPEG));
+      // Shapes stay sharp at any size and are the same in every reader of the PDF.
+      const drawn = settings.drawings
+        ? await map.drawShapes(view, `${prefix}${String(i)}-`, signal)
+        : null;
+      const ground = drawn?.ground ?? (await map.draw(view, signal));
+      grounds.push(await ground.convertToBlob(JPEG));
+      shapes.push(drawn);
       const step = map.contourStepM();
       if (step !== null) steps.push(step);
     } finally {
@@ -89,7 +101,7 @@ async function drawAll(
     }
   }
   const contourM = steps.length === 0 ? null : Math.min(...steps);
-  return { placed: pictures, pictures: blobs, contourM };
+  return { placed: pictures, grounds, shapes, contourM };
 }
 
 /** @throws When the graphics card refuses the fewest dots too, or `signal` stops it. */
@@ -117,9 +129,9 @@ function printedMap(
   contourM: number | null,
 ): PrintedMap {
   const { manifest } = source.pack;
-  const { t, locale, marking, system, map } = source;
+  const { t, locale, marking, system, map, analysis } = source;
   return {
-    ...{ t, locale, marking, system, grid, contourM },
+    ...{ t, locale, marking, system, grid, contourM, analysis },
     date: new Date(),
     title: settings.title,
     format: plan.format,
@@ -149,7 +161,7 @@ export function blankPage(
 ): SvgNode | null {
   const [sheet, more] = plan.sheets;
   if (sheet === undefined || more !== undefined) return null;
-  return sheetPage(printedMap(source, settings, plan, null), sheet, { pictures: [], over: null });
+  return sheetPage(printedMap(source, settings, plan, null), sheet, []);
 }
 
 /**
@@ -173,16 +185,23 @@ export async function makePage(
   // UNITS: a micrometre of paper is `ownScale` micrometres of ground.
   const ownScale =
     sheet === undefined ? ((ground.eastMm - ground.westMm) * 1000) / rect.widthUm : scale;
-  const { placed, pictures, contourM } = await drawnWith(dpi, signal, (dots) =>
-    drawAll(source, settings, sheetPictures(grid, shown, rect, ownScale, dots), signal),
+  const prefix = `p${String(number)}-`;
+  const { placed, grounds, shapes, contourM } = await drawnWith(dpi, signal, (dots) =>
+    drawAll(source, settings, sheetPictures(grid, shown, rect, ownScale, dots), signal, prefix),
   );
+  const marks = picturesIn(shapes.flatMap((each) => each?.nodes ?? []));
+  const pictures = [...grounds, ...marks.values()];
   const addresses = hrefs(pictures);
-  const on = {
-    pictures: placed.map(({ place, piece }, i): PlacedPicture => ({
+  const markAt = new Map(
+    [...marks.keys()].map((old, i) => [old, addresses[grounds.length + i] ?? '']),
+  );
+  const on = placed.map(({ place, piece }, i) => {
+    const own = shapes[i] ?? null;
+    return {
       ...{ href: addresses[i] ?? '', place, piece },
-    })),
-    over: null,
-  };
+      shapes: own && { ...own, nodes: withAddresses(own.nodes, markAt) },
+    };
+  });
   const map = { ...blank, contourM };
   if (sheet !== undefined) return { svg: sheetPage(map, sheet, on), pictures };
   return {

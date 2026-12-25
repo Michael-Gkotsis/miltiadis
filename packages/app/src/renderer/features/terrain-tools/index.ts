@@ -8,6 +8,7 @@
  * (`shared/worker-client`).
  * Runs in: Electron renderer.
  */
+export { analysisOnMap, type AnalysisOnMap } from './model/analysis-words.ts';
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';

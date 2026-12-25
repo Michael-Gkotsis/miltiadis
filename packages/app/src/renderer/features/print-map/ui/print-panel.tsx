@@ -2,6 +2,7 @@ import {
   MOST_SHEETS,
   plannedGroundMm,
   PRINT_SCALES,
+  PRINT_TURNS,
   REFERENCE_SYSTEMS,
   type PrintSettings,
   type ReferenceSystemId,
@@ -98,8 +99,12 @@ export function PrintPanel({ session, settings, system, plan }: PrintPanelProps)
             label={t('window.turn')}
             value={settings.turn}
             options={[
-              { value: 'wide', label: t('window.wide'), picture: paperGlyph(18, 12) },
-              { value: 'tall', label: t('window.tall'), picture: paperGlyph(12, 18) },
+              ...PRINT_TURNS.map((value) => ({
+                value,
+                label: t(value === 'wide' ? 'window.wide' : 'window.tall'),
+                picture: value === 'wide' ? paperGlyph(18, 12) : paperGlyph(12, 18),
+                isLabelHidden: true,
+              })),
             ]}
             onChange={(turn) => {
               change({ turn });

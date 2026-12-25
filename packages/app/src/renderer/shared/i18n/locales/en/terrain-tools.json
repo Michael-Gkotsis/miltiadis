@@ -351,6 +351,7 @@
   },
   "along": {
     "title": "Seen along {name}",
+    "short": "Seen along a line",
     "choice": "What is shown",
     "one": "At one place",
     "whole": "The whole line",

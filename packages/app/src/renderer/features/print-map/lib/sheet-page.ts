@@ -24,6 +24,7 @@ import {
   type SheetLine,
 } from '@miltiadis/domain';
 import { decimalYearOf, svg, type SvgNode } from '@/shared/lib/index.ts';
+import { colorKey } from './color-key.ts';
 import { northsAt } from './magnetic-north.ts';
 import { INK, fitted, LETTER, lineBetween, mmOf, PAPER, textAt } from './paper.ts';
 import { dateText, lengthText, scaleText, type PrintedMap } from './printed-map.ts';
@@ -35,13 +36,15 @@ export interface PlacedPicture {
   readonly href: string;
   readonly place: PaperRect;
   readonly piece: PaperRect;
+  /** Drawings and sight lines on it; null when they are left out. */
+  readonly shapes: PictureShapes | null;
 }
 
-/** What only one page shows. */
-export interface PageMap {
-  readonly pictures: readonly PlacedPicture[];
-  /** Drawings and sight lines, in millimetres of the page. */
-  readonly over: SvgNode | null;
+/** Shapes over a whole picture. UNITS: its own pixels, `width` by `height`. */
+export interface PictureShapes {
+  readonly nodes: readonly SvgNode[];
+  readonly width: number;
+  readonly height: number;
 }
 
 /** UNITS: mm from the upper edge of the paper. */
@@ -69,6 +72,15 @@ const picturesOf = (pictures: readonly PlacedPicture[]): SvgNode[] =>
   pictures.map(({ href, place, piece }) =>
     clipped(piece, svg('image', { href, ...boxOf(place), preserveAspectRatio: 'none' })),
   );
+
+/** The shapes of the pictures, each cut where its piece ends, as the picture under it is. */
+const shapesOf = (pictures: readonly PlacedPicture[]): SvgNode[] =>
+  pictures.flatMap(({ shapes, place, piece }) => {
+    if (shapes === null) return [];
+    const viewBox = `0 0 ${String(shapes.width)} ${String(shapes.height)}`;
+    const inside = { ...boxOf(place), viewBox, preserveAspectRatio: 'none' };
+    return [clipped(piece, svg('svg', inside, shapes.nodes))];
+  });
 
 const frame = (rect: PaperRect, width: number): SvgNode =>
   svg('rect', { ...boxOf(rect), fill: 'none', stroke: INK, 'stroke-width': width });
@@ -212,15 +224,22 @@ const page = ({ format }: PrintedMap, ...inside: readonly SvgNode[]): SvgNode =>
 };
 
 /** The page of one sheet. */
-export function sheetPage(map: PrintedMap, sheet: Sheet, { pictures, over }: PageMap): SvgNode {
+export function sheetPage(
+  map: PrintedMap,
+  sheet: Sheet,
+  pictures: readonly PlacedPicture[],
+): SvgNode {
   const { t, format, count, date } = map;
   const centre = middleOf(map, sheet.ground);
   const { lines, figures } = gridOf(map, sheet.ground);
+  const { x, y, height } = boxOf(format.map);
   return page(
     map,
     head(map, t('sheet.number', { number: sheet.number, count }), map.scale),
     svg('g', {}, picturesOf(pictures)),
-    clipped(format.map, lines, over),
+    clipped(format.map, lines),
+    svg('g', {}, shapesOf(pictures)),
+    svg('g', {}, map.hasSigns ? colorKey(map.analysis, x, y + height) : null),
     frame(format.map, 0.35),
     figures,
     neighbours(map, sheet),
@@ -257,7 +276,7 @@ export function overviewRect({ format }: PrintedMap, ground: GridRectMm): PaperR
 export function overviewPage(
   map: PrintedMap,
   { ground, sheets, rect, sharedM }: Overview,
-  { pictures, over }: PageMap,
+  pictures: readonly PlacedPicture[],
 ): SvgNode {
   const { t, format } = map;
   const perMm = rect.widthUm / (ground.eastMm - ground.westMm);
@@ -283,7 +302,7 @@ export function overviewPage(
     map,
     head(map, t('sheet.overview'), null),
     svg('g', {}, picturesOf(pictures)),
-    clipped(rect, over),
+    svg('g', {}, shapesOf(pictures)),
     svg('g', {}, sheets.map(outline)),
     textAt(
       mmOf(format.map.xUm),

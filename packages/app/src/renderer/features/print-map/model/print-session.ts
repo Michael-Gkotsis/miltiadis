@@ -29,6 +29,7 @@ import {
   type Place,
   type PrintPlan,
 } from '../lib/print-plan.ts';
+import type { ExplainedColors } from '../lib/printed-map.ts';
 import { PRINT_PART } from './print-part.ts';
 import { makePage, pageCountOf, type PrintSource } from './print-pages.ts';
 
@@ -74,6 +75,8 @@ export interface PrintSession {
   /** What would be printed now; null with no map or no pack. */
   readonly source: (i18n: I18n) => PrintSource | null;
   readonly system: () => ReferenceSystemId;
+  /** Hears when colours on the ground have changed: some are worked out for the part in view. */
+  readonly onAnalysis: (heard: () => void) => () => void;
 }
 
 export interface PrintDeps {
@@ -84,6 +87,11 @@ export interface PrintDeps {
   readonly mapNow: () => MapAdapter | null;
   /** The drawings of the project, as `PrintSource` has them. */
   readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
+  /** What calculations lie on the ground of the map, in colours. */
+  readonly analysis: (map: MapAdapter) => {
+    readonly explained: (i18n: I18n) => readonly ExplainedColors[];
+    readonly subscribe: (heard: () => void) => () => void;
+  };
 }
 
 const LONGEST_TITLE = 80;
@@ -108,7 +116,7 @@ function placesOf(data: Readonly<Record<string, OverlayData>>): Place[] {
 }
 
 export function createPrintSession(deps: PrintDeps): PrintSession {
-  const { document, packs, settings: mapSettings, print, mapNow, drawings } = deps;
+  const { document, packs, settings: mapSettings, print, mapNow, drawings, analysis } = deps;
   const store = createStore<PrintState>()(() => ({
     settings: null,
     job: null,
@@ -143,6 +151,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       ...{ map, pack, system: system() },
       marking: outputMarking(document.get(TITLE).marking),
       drawings: (metresPerPx) => drawings(i18n, metresPerPx),
+      analysis: analysis(map).explained(i18n),
       t: i18n.getFixedT(null, 'print-map'),
       locale: i18n.language,
     };
@@ -192,6 +201,10 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     system,
     source,
     stop,
+    onAnalysis(heard) {
+      const map = mapNow();
+      return map === null ? () => undefined : analysis(map).subscribe(heard);
+    },
     open() {
       const map = mapNow();
       const { pack } = packs.store.getState();

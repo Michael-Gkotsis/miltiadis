@@ -50,7 +50,7 @@ export function textAt(x: number, y: number, text: string, look: TextLook = {}):
 
 /** Of its size, how wide a letter is on average in Inter, Greek or Latin, a little generously. */
 const WIDTH_OF_LETTER = 0.56;
-const widthOf = (text: string, size: number): number => text.length * size * WIDTH_OF_LETTER;
+export const widthOf = (text: string, size: number): number => text.length * size * WIDTH_OF_LETTER;
 
 /** `text` in smaller letters where it is too long for `width`, and cut off where that is not enough. */
 export function fitted(

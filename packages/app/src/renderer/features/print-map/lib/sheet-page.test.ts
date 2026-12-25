@@ -17,7 +17,7 @@ import { overviewPage, overviewRect, sheetPage } from './sheet-page.ts';
 const MIDDLE = new Float64Array(2);
 const GRID = sheetGrid('wgs84-utm', 35 as UtmZone);
 gridFromGeodetic(GRID, 41, 26.3, MIDDLE);
-const NOTHING = { pictures: [], over: null };
+const NOTHING = [] as const;
 
 /** A map of two by two sheets; every text of a person tries to be markup. */
 function printed(locale: string, paper: 'a4' | 'a3' = 'a4', turn: 'wide' | 'tall' = 'wide') {
@@ -39,6 +39,7 @@ function printed(locale: string, paper: 'a4' | 'a3' = 'a4', turn: 'wide' | 'tall
     colors: COLORS.dark,
     contourM: 20,
     hasSigns: true,
+    analysis: [],
   };
   const plan = { format: map.format, scale: map.scale, across: 2, down: 2 };
   const sheets = sheetsOf(plan, (MIDDLE[0] ?? 0) * 1000, (MIDDLE[1] ?? 0) * 1000);
