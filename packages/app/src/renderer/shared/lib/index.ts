@@ -12,11 +12,11 @@ export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from 
 export { gridPointOf, placeOf, type GridPlace } from './grid-place.ts';
 export { foldText } from '../../../common/text-fold.ts';
 export { dataAddressOf } from './svg/data-address.ts';
-export { formatCount, formatMeasure, isLong } from './numbers/format-number.ts';
-export { roundedRise } from './numbers/rise.ts';
+export { formatCount, formatMeasure, isLong } from './number/format-number.ts';
+export { roundedRise } from './number/rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
-export { denominatorOf, scaleLengthOf } from './scale.ts';
+export { denominatorOf, scaleLengthOf } from './number/scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {

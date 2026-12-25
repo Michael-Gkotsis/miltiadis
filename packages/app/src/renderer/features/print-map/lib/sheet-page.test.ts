@@ -50,7 +50,7 @@ function printed(locale: string, paper: 'a4' | 'a3' = 'a4', turn: 'wide' | 'tall
 }
 
 test(
-  'the marking stands on the overview and on every sheet, in English and Greek, and no text becomes markup',
+  'the marking stands on the overview and on every sheet, in every language, and no text becomes markup',
   { tags: ['security'] },
   () => {
     for (const locale of ['en', 'el']) {

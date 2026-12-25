@@ -4,7 +4,7 @@ import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/m
 import { buildStyle, type StyleOptions } from './build-style.ts';
 import { groupOf } from './group.ts';
 import type { MapLook } from './look.ts';
-import { createOverlays, type OverlayData } from './overlay.ts';
+import { createOverlays, isUpright, type OverlayData } from './overlay.ts';
 
 function fixture(): PackManifest {
   const parsed = parsePackManifest(new TextEncoder().encode(manifestText));
@@ -111,12 +111,14 @@ test(
     const set: OverlayData[] = [];
     let isSourceThere = false;
     let restyles = 0;
+    const woken: string[] = [];
     const overlays = createOverlays(
       () =>
         isSourceThere
           ? { setData: (data: OverlayData) => Promise.resolve(set.push(data)) }
           : undefined,
       () => (restyles += 1),
+      ({ id }) => woken.push(id),
     );
     // Added in the other order than their groups lie.
     const measure = overlays.createGeoJsonOverlay('lines', 'measure', [
@@ -124,6 +126,7 @@ test(
     ]);
     const grid = overlays.createGeoJsonOverlay('grid', 'mgrs-grid', [
       { id: 'label', type: 'symbol', layout: { 'text-field': 'x' } },
+      { id: 'grid-line', type: 'line' },
     ]);
     const data: OverlayData = {
       type: 'FeatureCollection',
@@ -139,12 +142,33 @@ test(
       { mountId: '0a', manifest, labelLocale: 'en' },
       { ...OPTIONS, overlays: overlays.all, hidden: new Set(['measure']) },
     );
-    expect.soft(style.layers.slice(-2)).toMatchObject([
+    expect.soft(style.layers.slice(-3)).toMatchObject([
       { id: 'label', source: 'grid', layout: { 'text-font': ['Inter Medium', 'Inter'] } },
+      { id: 'grid-line', source: 'grid' },
       { id: 'line', source: 'lines', layout: { visibility: 'none' } },
     ]);
     expect.soft(style.layers.slice(-2).map(groupOf)).toEqual(['mgrs-grid', 'measure']);
     expect.soft(style.sources['grid']).toEqual({ type: 'geojson', data });
+
+    // On raised ground each run of flat layers costs a texture for every tile: the grid is painted with the
+    // pack, and an overlay without a feature sleeps until its first one, and then stays.
+    const raised = () =>
+      buildStyle(
+        { mountId: '0a', manifest, labelLocale: 'en' },
+        { ...OPTIONS, overlays: overlays.all, relief: 1 },
+      ).layers;
+    const flat = raised().filter((layer) => !isUpright(layer));
+    expect.soft(flat.at(-1)).toMatchObject({ id: 'line', layout: { visibility: 'none' } });
+    expect.soft(raised().find(({ id }) => id === 'grid-line')?.layout?.visibility).toBeUndefined();
+    expect
+      .soft(raised().findIndex(({ id }) => id === 'grid-line'))
+      .toBeLessThan(raised().findIndex(isUpright));
+    measure.setData(data);
+    measure.setData({ type: 'FeatureCollection', features: [] });
+    expect.soft(woken).toEqual(['grid', 'lines']);
+    expect.soft(raised().find(({ id }) => id === 'line')?.layout?.visibility).toBeUndefined();
+    overlays.settle();
+    expect.soft(raised().find(({ id }) => id === 'line')?.layout?.visibility).toBe('none');
 
     isSourceThere = true;
     overlays.restore();

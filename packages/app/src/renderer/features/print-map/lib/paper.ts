@@ -48,9 +48,16 @@ export function textAt(x: number, y: number, text: string, look: TextLook = {}):
   );
 }
 
-/** Of its size, how wide a letter is on average in Inter, Greek or Latin, a little generously. */
-const WIDTH_OF_LETTER = 0.56;
-export const widthOf = (text: string, size: number): number => text.length * size * WIDTH_OF_LETTER;
+/**
+ * Of its size, how wide a letter is on average in Inter, Greek or Latin, a little generously: capitals are
+ * wider, and stand together in a marking.
+ */
+const WIDTH_OF_LETTER = { capital: 0.7, other: 0.56 };
+export const widthOf = (text: string, size: number): number => {
+  const capitals = text.match(/\p{Lu}/gu)?.length ?? 0;
+  const { capital, other } = WIDTH_OF_LETTER;
+  return size * (capitals * capital + (text.length - capitals) * other);
+};
 
 /** `text` in smaller letters where it is too long for `width`, and cut off where that is not enough. */
 export function fitted(
@@ -61,8 +68,9 @@ export function fitted(
 ): { readonly text: string; readonly size: number } {
   const smaller = Math.max(least, Math.min(size, (size * width) / widthOf(text, size)));
   if (widthOf(text, smaller) <= width + 0.001) return { text, size: smaller };
-  const count = Math.floor(width / (smaller * WIDTH_OF_LETTER));
-  return { text: `${text.slice(0, count - 1).trimEnd()}…`, size: smaller };
+  let count = text.length - 1;
+  while (count > 0 && widthOf(`${text.slice(0, count)}…`, smaller) > width) count -= 1;
+  return { text: `${text.slice(0, count).trimEnd()}…`, size: smaller };
 }
 
 /** `text` in lines of at most `width`, cut between words. */

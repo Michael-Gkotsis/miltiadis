@@ -77,6 +77,8 @@ export interface PrintSession {
   /** What would be printed now; null with no map or no pack. */
   readonly source: (i18n: I18n) => PrintSource | null;
   readonly system: () => ReferenceSystemId;
+  /** Whether the map goes back to where it was when the window closes: not when another project or pack came. */
+  readonly mayGiveViewBack: () => boolean;
   /** Hears when colours on the ground have changed: some are worked out for the part in view. */
   readonly onAnalysis: (heard: () => void) => () => void;
 }
@@ -93,7 +95,10 @@ export interface PrintDeps {
   readonly analysis: (map: MapAdapter) => {
     readonly explained: (i18n: I18n) => readonly ExplainedColors[];
     readonly subscribe: (heard: () => void) => () => void;
+    readonly settled: () => Promise<void>;
   };
+  /** Hears when another project was opened in the window. */
+  readonly onOtherProject: (heard: () => void) => void;
 }
 
 const LONGEST_TITLE = 80;
@@ -129,6 +134,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
   /** The corners of what the map showed when the window opened. */
   let view: readonly Place[] = [];
   let running: AbortController | null = null;
+  let isViewOwn = true;
 
   const system = (): ReferenceSystemId => mapSettings.store.getState().system;
   const keep = (settings: PrintSettings): void => {
@@ -145,6 +151,21 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
   const stop = (): void => {
     running?.abort();
   };
+
+  const close = (): void => {
+    stop();
+    store.setState({ settings: null, failure: null, coarseDpi: null, isTooLarge: false });
+  };
+  // What is set here belongs to the project and the ground that it was opened over.
+  const overtaken = (): void => {
+    if (store.getState().settings === null) return;
+    isViewOwn = false;
+    close();
+  };
+  deps.onOtherProject(overtaken);
+  packs.store.subscribe(({ pack }, before) => {
+    if (pack !== before.pack) overtaken();
+  });
 
   const source = (i18n: I18n): PrintSource | null => {
     const map = mapNow();
@@ -207,6 +228,8 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     system,
     source,
     stop,
+    close,
+    mayGiveViewBack: () => isViewOwn,
     onAnalysis(heard) {
       const map = mapNow();
       return map === null ? () => undefined : analysis(map).subscribe(heard);
@@ -215,6 +238,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       const map = mapNow();
       const { pack } = packs.store.getState();
       if (map === null || pack === null || store.getState().settings !== null) return;
+      isViewOwn = true;
       const { west, south, east, north } = map.camera.view();
       view = [
         [west, south],
@@ -242,10 +266,6 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
         centre: saved !== null && isInView ? saved.centre : savedCentre(center),
       });
     },
-    close() {
-      stop();
-      store.setState({ settings: null, failure: null, coarseDpi: null, isTooLarge: false });
-    },
     change(change) {
       const { settings, job } = store.getState();
       if (settings === null || job !== null) return;
@@ -270,9 +290,9 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     hasDrawings: (i18n) => placesOf(drawings(i18n, ANY_SCALE)).length > 0,
     async run(action, i18n) {
       const { settings, job } = store.getState();
-      const from = source(i18n);
+      const map = mapNow();
       const plan = settings && planOf(settings, system());
-      if (settings === null || plan === null || from === null || job !== null) return;
+      if (settings === null || plan === null || map === null || job !== null) return;
       const own = new AbortController();
       running = own;
       store.setState({
@@ -281,6 +301,11 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       });
       let failure: PrintFailure | null;
       try {
+        // Slopes are worked out for the ground of the sheets, which may have moved a moment ago.
+        await analysis(map).settled();
+        own.signal.throwIfAborted();
+        const from = source(i18n);
+        if (from === null) throw new Error('print: the pack is gone');
         failure = await send(action, from, settings, plan, own.signal);
       } catch {
         failure = 'picture';

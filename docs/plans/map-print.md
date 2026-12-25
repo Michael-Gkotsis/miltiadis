@@ -26,7 +26,7 @@ Written 25 December 2026. Part of M2, tasks T140 to T145; `map-finish.md` sectio
 
 A sheet is a rectangle of the chosen grid: UTM of the zone of the middle, on WGS 84 or ED50, or the Greek Grid. All sheets of one map use one zone, so that they join. At 1:25 000 a kilometre of the grid is 40 mm. Against the ground this differs by the scale factor of the grid, at most 1 in 1,000 inside a zone.
 
-The map is drawn in Web Mercator, which stretches north and east differently (0.4 % at latitude 41). So the picture is fitted to the grid in both directions apart, and turned by the convergence. What is left is the change of scale across the sheet, about 0.3 mm on the 393 mm of an A3 at 1:50 000. At 1:250 000 it grows to more than a millimetre, so from 1:100 000 on the map is drawn in up to 16 pieces, each fitted alone. A name can be cut where two pieces meet.
+The map is drawn in Web Mercator, which stretches north and east differently (0.4 % at latitude 41). So the picture is fitted to the grid in both directions apart, and turned by the convergence. What is left is the change of scale across the sheet, about 0.3 mm on the 393 mm of an A3 at 1:50 000. At smaller scales it can grow to more than a millimetre. So where one picture would lie more than 0.3 mm off, the map is drawn in as many pieces as it takes, up to 16, each fitted alone. The overview, on which nothing is measured, takes the best fit there is. A name can be cut where two pieces meet.
 
 Grid, figures, drawings and texts are shapes, placed by calculation and not taken from the picture. Tolerance: a kilometre line lies within 0.5 mm of its place in the PDF at every scale.
 

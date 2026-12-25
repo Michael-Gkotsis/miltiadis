@@ -113,6 +113,10 @@ const TRIES = 8;
 const WAIT_MS = 1000;
 /** Dots to a CSS pixel while tiles come in. */
 const ROUGH_RATIO = 0.25;
+/** The graphics card cannot draw so many dots; fewer may do. */
+export class GraphicsLimitError extends Error {
+  override readonly name = 'GraphicsLimitError';
+}
 const TOO_LARGE = 'picture: too large for the graphics card';
 
 /**
@@ -203,7 +207,7 @@ export function createPictureMap(
   // MapLibre rounds the size of its canvas in the same way.
   const dots = [dotsOf(width, pixelRatio), dotsOf(height, pixelRatio)] as const;
   // Asked first, since a graphics card that is asked for more than it has can fail for the window too.
-  if (Math.max(...dots) > mostDots()) throw new Error(TOO_LARGE);
+  if (Math.max(...dots) > mostDots()) throw new GraphicsLimitError(TOO_LARGE);
   const host = document.createElement('div');
   Object.assign(host.style, {
     position: 'fixed',
@@ -246,7 +250,7 @@ export function createPictureMap(
     fail(new Error(`picture: ${error.message}`));
   });
   map.on('webglcontextlost', () => {
-    fail(new Error('picture: the graphics card gave up'));
+    fail(new GraphicsLimitError('picture: the graphics card gave up'));
   });
   map.on('style.load', () => {
     // Until now there was no source to take what was set since the map was made.
@@ -322,7 +326,7 @@ export function createPictureMap(
     isFirst = false;
     await settle(pose, 'whole', signal);
     if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
-      throw new Error(TOO_LARGE);
+      throw new GraphicsLimitError(TOO_LARGE);
     }
     // Now, before the browser clears what was drawn.
     context.clearRect(0, 0, widthPx, heightPx);

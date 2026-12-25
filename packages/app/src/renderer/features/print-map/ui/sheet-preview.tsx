@@ -15,6 +15,7 @@ import { useRoom } from './use-room.ts';
 const UM_PER_INCH = 25_400;
 
 interface MapUnderProps {
+  readonly session: PrintSession;
   readonly map: MapAdapter;
   readonly plan: PrintPlan;
   readonly ground: PrintPlan['ground'];
@@ -23,7 +24,7 @@ interface MapUnderProps {
 }
 
 /** The map of the window, borrowed for as long as the print window is open, turned to grid north. */
-function MapUnder({ map, plan, ground, box, isHidden }: MapUnderProps) {
+function MapUnder({ session, map, plan, ground, box, isHidden }: MapUnderProps) {
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (place.current === null) return undefined;
@@ -31,11 +32,12 @@ function MapUnder({ map, plan, ground, box, isHidden }: MapUnderProps) {
     const giveBack = map.mount(place.current);
     return () => {
       giveBack();
-      map.camera.jumpTo(before);
+      // Another project or pack that has arrived brought its own view.
+      if (session.mayGiveViewBack()) map.camera.jumpTo(before);
       // It lost the focus with its place, and the keys of the map with that.
       map.focus();
     };
-  }, [map]);
+  }, [session, map]);
   const { left, top, width, height } = box;
   useEffect(() => {
     map.camera.jumpTo(groundView(plan.grid, ground, width));
@@ -102,9 +104,8 @@ export function SheetPreview({ session, map, settings, plan, system, blank }: Sh
     if (fit === null) return;
     // UNITS: a micrometre of paper is `scale` micrometres of ground.
     const mmPerPx = behind === null ? scale / 1000 / fit.pxPerUm : 1 / behind.pxPerMm;
-    // A map is dragged under its sheet, and sheets are dragged over their map.
-    const way = isOne ? -1 : 1;
-    session.move(plan, way * dx * mmPerPx, -way * dy * mmPerPx, isDone);
+    // The sheets stay in the middle of the window: moving the map right takes them west.
+    session.move(plan, -dx * mmPerPx, dy * mmPerPx, isDone);
   });
   const isDrawn = preview?.settings === settings;
   let content: ReactNode = null;
@@ -119,6 +120,7 @@ export function SheetPreview({ session, map, settings, plan, system, blank }: Sh
           </div>
         )}
         <MapUnder
+          session={session}
           map={map}
           plan={plan}
           ground={behind?.shown ?? plan.ground}

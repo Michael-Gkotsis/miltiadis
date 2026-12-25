@@ -9,11 +9,12 @@
  */
 import type { Settings } from '@miltiadis/domain';
 import type { i18n as I18n, TFunction } from 'i18next';
+import { strengthsOf } from '@/shared/config/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { SEEN_SWATCHES, SLOPE_CLASSES, VIEW_SWATCHES, type Swatch } from '../lib/looks.ts';
+import { ALPHAS, SEEN_SWATCHES, SLOPE_CLASSES, VIEW_SWATCHES, type Swatch } from '../lib/looks.ts';
 import { SEEN_CLASSES, type SeenClass } from '../lib/seen-runs.ts';
 import type { SeenStep } from '../lib/seen-steps.ts';
 import { areasOf } from './areas.ts';
@@ -132,11 +133,21 @@ export interface AnalysisOnMap {
   readonly explained: (i18n: I18n) => readonly ExplainedAnalysis[];
   /** Hears when that may have changed. */
   readonly subscribe: (heard: () => void) => () => void;
+  /** Resolves once the colours that follow the view are those of the view as it is now. */
+  readonly settled: () => Promise<void>;
 }
 
+/** The strength, in percent, at which a colour is as strong as it was designed. */
+const DESIGNED = 60;
 /** On paper the ground that is not seen has the colour of the map, which a card has to lighten. */
-const onPaper = (id: string, look: Swatch): Swatch =>
-  id === 'hidden' ? { ...look, color: COLORS.dark['map-dead-ground'] } : look;
+const onPaper = (id: string, look: Swatch, opacity: number): Swatch => ({
+  ...look,
+  ...(id === 'hidden' ? { color: COLORS.dark['map-dead-ground'] } : {}),
+  opacity: Math.min(1, opacity),
+});
+/** Of a class of what is seen, as the map draws it. */
+const alphaOf = (id: string): number =>
+  id in ALPHAS ? ALPHAS[id as keyof typeof ALPHAS] : ALPHAS.several;
 
 export function analysisOnMap(
   map: MapAdapter,
@@ -146,22 +157,31 @@ export function analysisOnMap(
   const slopes = slopeLayerOf(map, terrain);
   const tools = terrainToolsOf(map, terrain, settings);
   const { overview, seenFrom } = areasOf(map, terrain, settings);
+  const strengths = strengthsOf(settings);
   return {
     explained(i18n) {
       const t = i18n.getFixedT(null, 'terrain-tools');
       const metres = (mm: number): string =>
         formatMeasure(i18n.language, mm / 1000, mm < 1000 ? 1 : 0);
+      const strength = strengths.store.getState();
       const { showDeadGround } = tools.settings.store.getState();
       const isDrawn = ({ id, count }: Pick<ClassRow, 'id' | 'count'>): boolean =>
         count > 0 && (id !== 'hidden' || showDeadGround);
       const rowsOf = (rows: readonly ClassRow[]): ExplainedAnalysis['rows'] =>
-        rows.filter(isDrawn).map(({ id, look, label }) => ({ look: onPaper(id, look), label }));
+        rows.filter(isDrawn).map(({ id, look, label }) => ({
+          look: onPaper(id, look, (alphaOf(id) * strength.viewshed) / DESIGNED),
+          label,
+        }));
       const found: ExplainedAnalysis[] = [];
 
       const { isOn, cellMm } = slopes.store.getState();
       if (isOn && cellMm !== null) {
         const note = t('slope.cells', { metres: metres(cellMm) });
-        found.push({ title: t('slope.label'), note, isOfLine: false, rows: slopeRowsOf(t) });
+        const rows = slopeRowsOf(t).map(({ id, look, label }, i) => ({
+          look: onPaper(id, look, ((SLOPE_CLASSES[i]?.alpha ?? 1) * strength.slopes) / DESIGNED),
+          label,
+        }));
+        found.push({ title: t('slope.label'), note, isOfLine: false, rows });
       }
       const { view } = tools.store.getState();
       if (view !== null) {
@@ -188,19 +208,24 @@ export function analysisOnMap(
         const labels = lineLabels(t);
         const isThere = (each: SeenClass): boolean => answer.runs.some((run) => run.class === each);
         const rows = SEEN_CLASSES.filter(isThere).map((id) => ({
-          ...{ look: onPaper(id, LINE_LOOKS[id]), label: labels[id] },
+          ...{ look: onPaper(id, LINE_LOOKS[id], 1), label: labels[id] },
         }));
         found.push({ title: t('seenFrom.short'), note: null, isOfLine: true, rows });
       }
       return found;
     },
     subscribe(heard) {
-      const stops = [slopes.store, tools.store, overview.store, seenFrom.store].map(
-        ({ subscribe }) => subscribe(heard),
-      );
+      const stops = [
+        slopes.store.subscribe(heard),
+        tools.store.subscribe(heard),
+        overview.store.subscribe(heard),
+        seenFrom.store.subscribe(heard),
+        strengths.store.subscribe(heard),
+      ];
       return () => {
         for (const stop of stops) stop();
       };
     },
+    settled: slopes.settled,
   };
 }

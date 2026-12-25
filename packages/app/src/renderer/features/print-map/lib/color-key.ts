@@ -19,22 +19,22 @@ const LINE = 4;
 const SAMPLE = { width: 6, height: 2.8 };
 const TEXT_AT = SAMPLE.width + 1.6;
 const MOST_WIDTH = 62;
-/** As the map fills a solid class, unless the look says otherwise. */
-const USUAL_OPACITY = 0.6;
 
 type Look = ExplainedColors['rows'][number]['look'];
 
 /** The colour of a class in a small frame, `y` its upper edge. */
-function sample({ color, pattern, opacity = USUAL_OPACITY }: Look, y: number): SvgNode {
+function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
   const { width, height } = SAMPLE;
   const strokes = [1, 2.6, 4.2].map((x) =>
     svg('path', {
       d: `M${String(x - 0.8)} ${String(y + height)}L${String(x + 1.6)} ${String(y)}`,
-      ...{ stroke: color, 'stroke-width': 0.6 },
+      ...{ stroke: color, 'stroke-width': 0.6, 'stroke-opacity': opacity },
     }),
   );
   const dots = [1.2, 3, 4.8].flatMap((x) =>
-    [0.8, 2].map((up) => svg('circle', { cx: x, cy: y + up, r: 0.42, fill: color })),
+    [0.8, 2].map((up) =>
+      svg('circle', { cx: x, cy: y + up, r: 0.42, fill: color, 'fill-opacity': opacity }),
+    ),
   );
   return svg(
     'g',

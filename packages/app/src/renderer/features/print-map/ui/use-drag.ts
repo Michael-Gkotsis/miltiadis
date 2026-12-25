@@ -11,7 +11,7 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, -1],
 };
 
-/** Hears how far what lies under the pointer was moved, in CSS pixels to the right and down. */
+/** Hears how far the map was moved under the sheets, in CSS pixels to the right and down. */
 export type OnDrag = (dxPx: number, dyPx: number, isDone: boolean) => void;
 
 /** Dragging by mouse, pen or one finger, and the arrow keys, which move the view as on the map. */

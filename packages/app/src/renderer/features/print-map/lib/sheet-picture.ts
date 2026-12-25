@@ -150,17 +150,34 @@ function fitsOf(grid: SheetGrid, ground: GridRectMm, [across, down]: Cut): Fit[]
   });
 }
 
-/** The cut into the fewest pieces that all lie true. */
-function fewestPieces(
-  grid: SheetGrid,
-  ground: GridRectMm,
-  mostOffMm: number,
-): { readonly cut: Cut; readonly fits: readonly Fit[] } {
+/** A cut with the fit of each piece, and the farthest that any lies off. UNITS: mm of ground. */
+interface Pieces {
+  readonly cut: Cut;
+  readonly fits: readonly Fit[];
+  readonly offMm: number;
+}
+
+/** The cut into the fewest pieces that all lie true, or else the one that lies truest. */
+function fewestPieces(grid: SheetGrid, ground: GridRectMm, mostOffMm: number): Pieces {
+  let best: Pieces | null = null;
   for (const cut of CUTS) {
     const fits = fitsOf(grid, ground, cut);
-    if (fits.every(({ offMm }) => offMm <= mostOffMm)) return { cut, fits };
+    const offMm = Math.max(...fits.map((fit) => fit.offMm));
+    if (best === null || offMm < best.offMm) best = { cut, fits, offMm };
+    if (offMm <= mostOffMm) break;
   }
-  throw new Error('print: the map cannot be fitted to the grid');
+  if (best === null) throw new Error('print: a sheet has no pieces');
+  return best;
+}
+
+/** What a picture of a sheet is drawn for. */
+export interface SheetScale {
+  /** The denominator of the scale; the overview has one that is not round. */
+  readonly scale: number;
+  /** Dots to an inch of paper: 300, or fewer where the graphics card draws no more. */
+  readonly dpi: number;
+  /** Nothing is measured on it, so it is drawn as true as can be where a sheet would be refused. */
+  readonly isOverview?: boolean;
 }
 
 /**
@@ -169,17 +186,19 @@ function fewestPieces(
  * @param grid - The grid that the sheet is a rectangle of.
  * @param ground - The rectangle.
  * @param map - The place of the map on the paper.
- * @param scale - The denominator of the scale; the overview has one that is not round.
- * @param dpi - Dots to an inch of paper: 300, or fewer where the graphics card draws no more.
+ * @throws When a sheet cannot be fitted to its grid within `MOST_OFF_UM`.
  */
 export function sheetPictures(
   grid: SheetGrid,
   ground: GridRectMm,
   map: PaperRect,
-  scale: number,
-  dpi: number,
+  { scale, dpi, isOverview = false }: SheetScale,
 ): SheetPictures {
-  const { cut, fits } = fewestPieces(grid, ground, (MOST_OFF_UM / 1000) * scale);
+  const mostOffMm = (MOST_OFF_UM / 1000) * scale;
+  const { cut, fits, offMm } = fewestPieces(grid, ground, mostOffMm);
+  if (offMm > mostOffMm && !isOverview) {
+    throw new Error('print: the map cannot be fitted to the grid');
+  }
   const closer = closerBy(scale);
   const cssPxPerUm = (CSS_PX_PER_INCH / UM_PER_INCH) * closer;
   const dotsPerUm = dpi / UM_PER_INCH;

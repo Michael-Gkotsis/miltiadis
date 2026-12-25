@@ -20,7 +20,11 @@ import {
 import type { TFunction } from 'i18next';
 import { datumName, type OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { SvgNode } from '@/shared/lib/index.ts';
-import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
+import {
+  GraphicsLimitError,
+  type MapAdapter,
+  type OverlayData,
+} from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import { sharedMetres, type PrintPlan } from '../lib/print-plan.ts';
 import type { ExplainedColors, PrintedMap } from '../lib/printed-map.ts';
@@ -120,6 +124,7 @@ async function drawnWith(
       return { ...(await draw(dots)), dpi: dots };
     } catch (error) {
       signal.throwIfAborted();
+      if (!(error instanceof GraphicsLimitError)) throw error;
       failure = error;
     }
   }
@@ -198,7 +203,17 @@ export async function makePage(
     contourM,
     dpi: used,
   } = await drawnWith(dpi, signal, (dots) =>
-    drawAll(source, settings, sheetPictures(grid, shown, rect, ownScale, dots), signal, prefix),
+    drawAll(
+      source,
+      settings,
+      sheetPictures(grid, shown, rect, {
+        scale: ownScale,
+        dpi: dots,
+        isOverview: sheet === undefined,
+      }),
+      signal,
+      prefix,
+    ),
   );
   const marks = picturesIn(shapes.flatMap((each) => each?.nodes ?? []));
   const pictures = [...grounds, ...marks.values()];

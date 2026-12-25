@@ -88,6 +88,21 @@ function inkOf(value: unknown): { readonly color: string; readonly strength: num
 
 const px = (value: number): string => String(Math.round(value * 100) / 100);
 
+/** UNITS: CSS pixels. A track has many points that lie nearer together than this, which nobody sees. */
+const LEAST_STEP_PX = 0.1;
+
+/** `spots` without those that lie on the one before; the first and the last stay. */
+function apart(spots: readonly Spot[]): readonly Spot[] {
+  let kept: Spot | null = null;
+  return spots.filter((spot, i) => {
+    const isNear =
+      kept !== null && Math.hypot(spot[0] - kept[0], spot[1] - kept[1]) < LEAST_STEP_PX;
+    if (isNear && i < spots.length - 1) return false;
+    kept = spot;
+    return true;
+  });
+}
+
 function pathOf(lines: readonly (readonly Spot[])[], isArea: boolean): string {
   return lines
     .map((line) => {
@@ -96,7 +111,9 @@ function pathOf(lines: readonly (readonly Spot[])[], isArea: boolean): string {
       const isClosed =
         line.length > 2 && first !== undefined && first[0] === last?.[0] && first[1] === last[1];
       const spots = isClosed ? line.slice(0, -1) : line;
-      const written = spots.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${px(x)} ${px(y)}`).join('');
+      const written = apart(spots)
+        .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${px(x)} ${px(y)}`)
+        .join('');
       return `${written}${isClosed || isArea ? 'Z' : ''}`;
     })
     .join('');

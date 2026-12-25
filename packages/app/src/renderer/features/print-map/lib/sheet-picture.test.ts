@@ -47,7 +47,7 @@ function worst(id: SheetGridId, zone: UtmZone | null, scale: PrintScale, lat: nu
   );
   if (sheet === undefined) throw new Error('no sheet');
   const { ground } = sheet;
-  const { pictures, pixelRatio } = sheetPictures(grid, ground, format.map, scale, 300);
+  const { pictures, pixelRatio } = sheetPictures(grid, ground, format.map, { scale, dpi: 300 });
   let farthest = 0;
   const place = new Float64Array(2);
   for (const picture of pictures) {

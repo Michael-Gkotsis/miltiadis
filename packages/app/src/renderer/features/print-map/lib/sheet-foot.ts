@@ -37,6 +37,10 @@ const FOOT_TOP = 7.7;
 /** From the lower edge of the paper to the last line of the credits. */
 const CREDITS_BOTTOM = 6.4;
 const CREDITS_LINE = 2.2;
+const CREDITS_ROWS = 2;
+/** From one line to the next, in heights of its letters. */
+const CREDITS_PITCH = CREDITS_LINE / LETTER.credit;
+const LEAST_CREDIT = 0.8;
 /** From one row of parts to the next, on paper that is too narrow for one row. */
 const ROW = 25;
 /** The room of each part beside the next. */
@@ -133,7 +137,7 @@ function norths(map: PrintedMap, angles: Norths): SvgNode {
       textAt(x + Math.sign(deg), y - 0.8, name, { weight: 600, anchor: 'middle' }),
     );
   };
-  // True north stands nearer to grid north than magnetic north does where both lie on one side.
+  // Both arms are spread for the eye: which of them lies nearer to grid north is said in words.
   const trueArm = arm(9 * Math.sign(gridToTrueDeg), 12, '★');
   const lines: readonly (readonly [y: number, text: string, isStrong?: boolean])[] = [
     [5, t('north.title'), true],
@@ -267,17 +271,27 @@ function facts(map: PrintedMap, centre: Geodetic): SvgNode {
 const at = (x: number, y: number, inside: readonly SvgNode[] | SvgNode): SvgNode =>
   svg('g', { transform: `translate(${x.toFixed(3)} ${y.toFixed(3)})` }, inside);
 
-/** The notice of the sources, above the edge that printers leave blank. */
+/**
+ * The notice of the sources, above the edge that printers leave blank. It is never cut: a long one gets
+ * smaller letters, so that it stays in the room of two lines.
+ */
 export function creditLines({ format, pack }: PrintedMap): SvgNode {
   const width = mmOf(format.map.widthUm);
-  const lines = wrapped(pack.credits, width, LETTER.credit);
+  const room = CREDITS_ROWS * CREDITS_LINE;
+  let size = LETTER.credit;
+  let lines = wrapped(pack.credits, width, size);
+  while (lines.length * size * CREDITS_PITCH > room + 0.001 && size > LEAST_CREDIT) {
+    size -= 0.1;
+    lines = wrapped(pack.credits, width, size);
+  }
+  const pitch = size * CREDITS_PITCH;
   const last = mmOf(format.heightUm) - CREDITS_BOTTOM;
   return svg(
     'g',
     { fill: '#444444' },
     lines.map((line, i) =>
-      textAt(mmOf(format.map.xUm), last - (lines.length - 1 - i) * CREDITS_LINE, line, {
-        size: LETTER.credit,
+      textAt(mmOf(format.map.xUm), last - (lines.length - 1 - i) * pitch, line, {
+        size,
       }),
     ),
   );

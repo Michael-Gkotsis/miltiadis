@@ -24,6 +24,8 @@ export interface SlopeState {
 export interface SlopeLayer {
   readonly store: StoreApi<SlopeState>;
   readonly setOn: (isOn: boolean) => void;
+  /** Resolves once the slopes of the view as it is now are on the map. */
+  readonly settled: () => Promise<void>;
 }
 
 type Wants = Pick<TerrainClient, 'store' | 'slopeTiles'>;
@@ -121,6 +123,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
   });
   return {
     store,
+    settled: update.idle,
     setOn(isOn) {
       store.setState({ isOn });
       update(undefined);

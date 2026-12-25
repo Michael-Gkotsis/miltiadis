@@ -164,6 +164,11 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
         ? {}
         : Object.fromEntries(drawingsAt(session, mapSettings, i18n, null, metresPerPx)),
     analysis: (map) => analysisOnMap(map, terrain, api.settings),
+    onOtherProject: (heard) => {
+      project.store.subscribe(({ openings }, before) => {
+        if (openings !== before.openings) heard();
+      });
+    },
   });
 
   const pack = followProject(project, openPackOf(api, packs));

@@ -81,7 +81,7 @@
     "signs": "Explanation of the signs",
     "follows": "Layers and coordinate system are those of the map: {system}. Scale, north and map sources always print.",
     "dragOne": "Drag the map to move it under the sheet. The scale stays as chosen.",
-    "dragSeveral": "Drag the sheets together to the ground you need. Each page names its neighbours in the margin.",
+    "dragSeveral": "Drag the map to move it under the sheets. Each page names its neighbours in the margin.",
     "preview": "The map under the sheet. Arrow keys move it.",
     "previewSeveral": "The sheets on the map. Arrow keys move them.",
     "coarse": "The map has {dpi} dots per inch, the most that this graphics card draws for this paper. Grid, drawings and scale are exact all the same.",
