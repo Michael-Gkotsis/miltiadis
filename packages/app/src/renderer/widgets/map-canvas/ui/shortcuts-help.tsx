@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import type { Api } from '@/shared/api/index.ts';
-import { keymapSettingsOf } from '@/shared/config/index.ts';
+import { followKeysOnButtons, keymapSettingsOf } from '@/shared/config/index.ts';
 import {
   isChangeable,
   shortcutOf,
@@ -151,6 +151,8 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
   const { hasLetters, isOnButtons } = useStore(settings.store);
   const keyOf = useKeyOf();
 
+  // From here and not from the start of the window: the keys are no part of the entry chunk.
+  useEffect(() => followKeysOnButtons(api.settings, document.documentElement), [api]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (shortcutOf(event) !== 'help') return;

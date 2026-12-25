@@ -50,14 +50,7 @@ const SHORTCUTS = {
   help: [{ key: 'F1' }, { key: '?', anyShift: true }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
-/** The shortcuts of the whole window: Ctrl+Alt with a letter, in a field too (`app/input-rules.ts`). */
-export const WINDOW_SHORTCUTS = {
-  diagnostics: 'KeyD',
-  overlay: 'KeyP',
-} as const;
-
 export type Shortcut = keyof typeof SHORTCUTS;
-export type WindowShortcut = keyof typeof WINDOW_SHORTCUTS;
 export type Presses = Readonly<Record<Shortcut, readonly Press[]>>;
 
 /** The tools that a key takes up; held, the key only borrows the tool. */

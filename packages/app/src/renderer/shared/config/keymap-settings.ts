@@ -80,12 +80,15 @@ export function keymapSettingsOf(settings: Settings): KeymapSettings {
   return found;
 }
 
-/** Puts `data-keys="off"` on `root` while buttons show no keys; the style of the button reads it. */
-export function followKeysOnButtons(settings: Settings, root: HTMLElement): void {
+/**
+ * Puts `data-keys="off"` on `root` while buttons show no keys; the style of the button reads it. Returns
+ * a function that stops it.
+ */
+export function followKeysOnButtons(settings: Settings, root: HTMLElement): () => void {
   const { store } = keymapSettingsOf(settings);
   const show = ({ isOnButtons }: KeySettings): void => {
     root.dataset['keys'] = isOnButtons ? 'on' : 'off';
   };
-  store.subscribe(show);
   show(store.getState());
+  return store.subscribe(show);
 }

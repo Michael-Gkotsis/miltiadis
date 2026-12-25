@@ -1,6 +1,4 @@
 {
-  "label": "Map",
-  "keys": "Arrow keys pan the map. Plus and minus zoom. Shift with the left or right arrow rotates it; Shift with the up or down arrow tilts it.",
   "menu": {
     "label": "This place",
     "copy": "Copy MGRS",

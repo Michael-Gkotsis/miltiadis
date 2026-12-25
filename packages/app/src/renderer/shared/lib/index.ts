@@ -25,12 +25,11 @@ export {
   ownKeyOf,
   textOfOwnKey,
   textOfPress,
-  WINDOW_SHORTCUTS,
   withKey,
   type OwnKeys,
   type Shortcut,
-  type WindowShortcut,
 } from './shortcuts.ts';
+export { WINDOW_SHORTCUTS, type WindowShortcut } from './window-shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,

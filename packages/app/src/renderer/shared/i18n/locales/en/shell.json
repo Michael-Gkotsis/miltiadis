@@ -1,5 +1,9 @@
 {
   "workspace": "Map workspace",
+  "map": {
+    "label": "Map",
+    "keys": "Arrow keys pan the map. Plus and minus zoom. Shift with the left or right arrow rotates it; Shift with the up or down arrow tilts it."
+  },
   "version": "v{version}",
   "openAbout": "{label}: About and diagnostics",
   "graphics": {
