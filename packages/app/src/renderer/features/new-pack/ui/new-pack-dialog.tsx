@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ItemId } from '@miltiadis/domain';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Dialog } from '@/shared/ui/index.ts';
 import { heightsOf, usableOf } from '../model/files.ts';
 import { canBuild, type NewPackModel, type NewPackState } from '../model/new-pack.ts';
@@ -23,6 +24,7 @@ interface NewPackDialogProps {
 /** The dialog "New pack from files". */
 export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogProps) {
   const { t } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const [isAtSources, setAtSources] = useState(false);
   const { step, build, files, root, name } = state;
   const lead = (text: string): ReactNode => <span className={styles['lead']}>{text}</span>;
@@ -168,6 +170,11 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
       }}
       size={step === 'build' ? 'wide' : 'large'}
       title={t('title')}
+      headerLink={
+        <GuideLink to="newPack" isInWindow>
+          {guide('links.guide')}
+        </GuideLink>
+      }
       closeLabel={t('close')}
       footer={footer}
     >

@@ -1185,6 +1185,47 @@
       ]
     },
     {
+      "id": "M02-T160",
+      "title": "The guide inside the application (ADR-0086; owner's pictures of 25 December 2026): its button in the top bar, beside the map and over the whole window, search, buttons that start the tools, links from windows and result cards; the chapters on what is in M2 by then: the map, drawing, terrain tools, projects, keys",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Commits c60d439 to cc80603. Five tests (`guide.test.ts`: every mark, link, button and section, every shortcut named, the marks, the search; `guide-door.test.ts`) and steps in `startup.journey.ts`. On cc80603, 25 Dec 2026: `node ci/check.mjs` static (22 of 31 steps), unit (374 tests) and gates (entry chunk 449,886 of 450,000 bytes): ok. All 13 journeys pass by mouse (terrain on cc80603; startup and projects on its parent; the other ten on 07133ee), startup by touch on cc80603.",
+        "Three independent reviews (milestone-reviewer, 25 Dec 2026: d95f895, 84b1ce5, 07133ee). All findings are mended, among them: focus lost between steps, a tool started behind an open window, marks shown raw, and sentences on saving and exports that were not true.",
+        "The owner approved the look on pictures (card of 25 Dec 2026, 14:07 UTC).",
+        "Joined with the 3D map, the finished drawings and the shortcuts, 25 Dec 2026: the guide reads each key from the keymap in use. On f1a928d: all 14 journeys by mouse (5.3 min), startup by touch. A fourth independent review (milestone-reviewer) of f1a928d found four untrue sentences; they and the small findings are mended in the commit after it, on which static, unit (386 tests) and gates are ok, and the startup and 3D journeys pass by mouse."
+      ]
+    },
+    {
+      "id": "M02-T161",
+      "title": "The chapters on making map packs: what each tool needs, files and formats, heights and what they are measured from, drone surveys, refused files; the steps inside the application tried with files",
+      "needs": [
+        "M02-T160",
+        "M02-T26",
+        "M02-T22"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "The format tables hold what the shipped GDAL and the pack builder really read: 45 made-up files in 35 formats went through `listPlannerFiles` and `inspectFile` on 25 Dec 2026. Refused for want of a coordinate system also with a `.prj`: `.xyz`, SAGA, Surfer, and pictures with a world file. ERS, DXF, DGN, MapInfo `.mif` and tables are refused too. Not tried: Arc/Info binary grid, USGS DEM.",
+        "A made-up drone survey (heights of 10 cm and a picture with a transparent edge) was built into a pack. The steps in OpenDroneMap follow its documentation; a real survey is tried in T43 and T188, and the chapter is held to the result there."
+      ]
+    },
+    {
+      "id": "M02-T162",
+      "title": "The chapters on what came later: the 3D map, the further drawings, several observers and moving along a line, the studio, print and export; before the Greek of T155",
+      "needs": [
+        "M02-T160"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": [],
+      "notes": "The chapter on the 3D map is written, with T160's branch. The side panel, the studio, print and export are to come."
+    },
+    {
       "id": "M02-T170",
       "title": "Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt",
       "needs": [
@@ -1505,6 +1546,9 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T160",
+        "M02-T161",
+        "M02-T162",
         "M02-T170",
         "M02-T171",
         "M02-T172",
