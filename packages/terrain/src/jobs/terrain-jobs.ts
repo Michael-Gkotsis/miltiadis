@@ -19,6 +19,7 @@ import { GRID_TILE_CELLS, min } from '@miltiadis/domain';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
+  EXPOSURE_PARAMS,
   LOS_PARAMS,
   VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
@@ -29,6 +30,7 @@ import type { WorkerKernels } from '../kernels/fallback.ts';
 import type { KernelName } from '../kernels/kernel-set.ts';
 import { scratchOffset, u32At, u8At } from '../memory/views.ts';
 import type { TerrainError } from '../ports/byte-source.ts';
+import { CLASS_TABLE_WORDS, classifyExposure } from '../service/exposure-area.ts';
 import { unpackTile } from '../service/tile-list.ts';
 import type { Chunk, JobView } from './job-board.ts';
 import type { JobHandler } from './worker-loop.ts';
@@ -51,6 +53,8 @@ export const TERRAIN_JOB = {
   copies: 7,
   /** Tiles that are only loaded, so that a later question finds them. */
   tiles: 8,
+  /** By how many places each cell of an area is seen, and the cells of each class of that. */
+  exposure: 9,
 } as const;
 
 /** Byte offsets in the parameters of a job. */
@@ -71,12 +75,14 @@ export const JOB_AT = {
   count: 212,
   /** Where the copies go, one after another. */
   out: 216,
-  /** Points or pairs of a request. */
+  /** Points or pairs of a request, or the classes of a count of places. */
   input: 256,
 } as const;
 
 /** Bytes for a tile in the list. */
 export const LIST_ENTRY_BYTES = 8;
+/** Bytes in which one chunk counts the cells of each class of an area; they start at `JOB_AT.list`. */
+export const EXPOSURE_COUNTS_BYTES = 64;
 /** Tiles that one chunk pins. */
 export const TILES_PER_CHUNK = 4;
 const RECORD_WORDS = JOB_AT.margins / 4;
@@ -187,6 +193,32 @@ export function terrainHandlers(
     return status;
   };
 
+  const exposure = ({ job, chunk }: Chunk): number => {
+    const [step, cols] = [wordOf(job, JOB_AT.step), wordOf(job, EXPOSURE_PARAMS.cols)];
+    const first = chunk * step;
+    const end = min(first + step, wordOf(job, JOB_AT.count));
+    const status = call('exposure', job, [
+      [EXPOSURE_PARAMS.first, first],
+      [EXPOSURE_PARAMS.end, end],
+    ]);
+    if (status !== STATUS.ok) return status;
+    const rows = u32At(
+      memory,
+      wordOf(job, EXPOSURE_PARAMS.out) + 4 * cols * first,
+      cols * (end - first),
+    );
+    const table = u32At(memory, job.paramsOffset + JOB_AT.input, CLASS_TABLE_WORDS);
+    const classes = u8At(memory, wordOf(job, JOB_AT.out) + cols * first, rows.length);
+    const counts = wordOf(job, JOB_AT.list) + EXPOSURE_COUNTS_BYTES * chunk;
+    classifyExposure(
+      rows,
+      table,
+      classes,
+      u32At(memory, counts, EXPOSURE_COUNTS_BYTES / 4).fill(0),
+    );
+    return STATUS.ok;
+  };
+
   const copies = async ({ job, chunk }: Chunk): Promise<number> => {
     const cache = pack();
     const tile = unpackTile(cache.map, listOf(job)[2 * chunk] ?? 0);
@@ -210,6 +242,7 @@ export function terrainHandlers(
     [TERRAIN_JOB.rays, view('viewshedR2')],
     [TERRAIN_JOB.rows, view('viewshedR3')],
     [TERRAIN_JOB.classes, { run: classes }],
+    [TERRAIN_JOB.exposure, { run: exposure }],
     [TERRAIN_JOB.copies, { run: copies }],
     [TERRAIN_JOB.tiles, { run: pin, release }],
   ]);

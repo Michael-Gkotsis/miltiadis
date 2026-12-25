@@ -11,6 +11,8 @@ import { GRID_TILE_CELLS } from '@miltiadis/domain';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
+  EXPOSURE_PARAMS,
+  EXPOSURE_VIEW,
   LOS_PAIR,
   LOS_PARAMS,
   PYRAMID_PARAMS,
@@ -23,7 +25,9 @@ import {
   UPSAMPLE_PARAMS,
   VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
+import { i32At } from '../memory/views.ts';
 import type { KernelName } from './kernel-set.ts';
+import type { WasmMemory } from './wasm-types.ts';
 
 /** A range of the shared memory. */
 export interface Region {
@@ -55,6 +59,7 @@ export const PARAMS_BYTES: Readonly<Record<KernelName, number>> = {
   slope: SLOPE_PARAMS.BYTES,
   profile: SAMPLE_PARAMS.BYTES,
   samplePoints: SAMPLE_PARAMS.BYTES,
+  exposure: EXPOSURE_PARAMS.BYTES,
 };
 
 const codecRegions = (read: ReadField): CallRegions => ({
@@ -135,6 +140,35 @@ const sampleRegions = (read: ReadField, points: number): CallRegions => ({
   ],
 });
 
+/** A viewshed in a count of observers: its texels, and where they lie in the area. */
+export interface ExposureView {
+  readonly texels: Region;
+  readonly cols: number;
+  readonly rows: number;
+  readonly col: number;
+  readonly row: number;
+}
+
+/** The viewsheds that the record at `read` names. The records themselves must lie in the memory. */
+export function exposureViews(memory: WasmMemory, read: ReadField): ExposureView[] {
+  // No records lie anywhere, also not at an offset that no word can have.
+  if (read(EXPOSURE_PARAMS.viewCount) === 0) return [];
+  const words = EXPOSURE_VIEW.BYTES / 4;
+  const records = i32At(
+    memory,
+    read(EXPOSURE_PARAMS.views),
+    read(EXPOSURE_PARAMS.viewCount) * words,
+  );
+  return Array.from({ length: read(EXPOSURE_PARAMS.viewCount) }, (_, i) => {
+    const signed = (field: number): number => records[i * words + field / 4] ?? 0;
+    const [cols, rows] = [signed(EXPOSURE_VIEW.cols) >>> 0, signed(EXPOSURE_VIEW.rows) >>> 0];
+    return {
+      texels: { offset: signed(EXPOSURE_VIEW.texels) >>> 0, bytes: 4 * cols * rows },
+      ...{ cols, rows, col: signed(EXPOSURE_VIEW.col), row: signed(EXPOSURE_VIEW.row) },
+    };
+  });
+}
+
 const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> = {
   tileDecode: codecRegions,
   tileFilter: codecRegions,
@@ -178,6 +212,26 @@ const OF_KERNEL: Readonly<Record<KernelName, (read: ReadField) => CallRegions>> 
   }),
   profile: (read) => sampleRegions(read, 2),
   samplePoints: (read) => sampleRegions(read, read(SAMPLE_PARAMS.count)),
+  // The texels stand in the records of the viewsheds (`exposureViews`), so a capture adds them itself.
+  exposure: (read) => ({
+    inputs: [
+      {
+        offset: read(EXPOSURE_PARAMS.views),
+        bytes: read(EXPOSURE_PARAMS.viewCount) * EXPOSURE_VIEW.BYTES,
+      },
+      { offset: read(EXPOSURE_PARAMS.margins), bytes: MARGIN_BYTES },
+    ],
+    outputs: [
+      {
+        offset:
+          read(EXPOSURE_PARAMS.out) + 4 * read(EXPOSURE_PARAMS.first) * read(EXPOSURE_PARAMS.cols),
+        bytes:
+          4 *
+          (read(EXPOSURE_PARAMS.end) - read(EXPOSURE_PARAMS.first)) *
+          read(EXPOSURE_PARAMS.cols),
+      },
+    ],
+  }),
 };
 
 /** What the call of `kernel` with the record at `params` reads and writes; `read` reads that record. */

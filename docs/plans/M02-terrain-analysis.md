@@ -568,7 +568,7 @@ New setting keys (M0 registry, per machine):
 | Pack manifest | `schemaVersion` 2 | A migration function |
 | Patch manifest | 1 | A migration function |
 | Memory layout | `layoutVersion` 2 and hash | Attach is refused on mismatch; nothing is persisted |
-| Kernel ABI | `abi_version()` 2 | `abi.json` and the generated TypeScript change together |
+| Kernel ABI | `abi_version()` 3 (2 until T63) | `abi.json` and the generated TypeScript change together |
 | Terrain model | `terrainModelVersion` 1: the set of `TER-*` assumptions (section 4.1) | Every cache key changes; goldens need a written reason |
 | Capture file | 1 | Old vectors are regenerated |
 | Catalogue | `user_version` 3; pack indexer 2 | DB-39, DB-41 |
@@ -604,6 +604,7 @@ The modelling choices are named, versioned assumptions. Together they are `terra
 | `TER-BANDS-V1` | Beyond 2,048 cells a viewshed continues at the next coarser level, with the max plane as blocking surface |
 | `TER-LEVEL-V1` | A job runs at the finest level with real data at the observer (for a sight line, at either end). Missing tiles at that level are bilinear upsamples of the finest coarser data |
 | `TER-SLOPE-V1` | Slope by Horn's 3 × 3 method on bare earth, classed into 16 bands by the committed edge table |
+| `TER-EXPOSURE-V1` | All viewsheds that are counted together have the cells of one level, the finest that has measured heights at a place and on which they fit fixed limits (T63, ADR-0081) |
 
 ### 4.2 Deterministic math (`domain/src/det-math`, TypeScript)
 
@@ -920,7 +921,7 @@ export interface KernelSet {
 
 `--kernels=ts|wasm` on every tools command and the `terrain.kernelSet` setting choose the set (WASM-11, WASM-41).
 
-### 7.3 Wasm exports (ABI version 2; listed in `crates/kernels-wasm/abi.json`)
+### 7.3 Wasm exports (ABI version 3; listed in `crates/kernels-wasm/abi.json`)
 
 All arguments are `u32` byte offsets or counts; all return a `u32` status unless noted. The module imports only `env.memory`.
 
@@ -935,6 +936,7 @@ All arguments are `u32` byte offsets or counts; all return a `u32` status unless
 | `tk_viewshed_r2_sector` | `ctx, params, sector` | |
 | `tk_viewshed_r3_rows` | `ctx, params, row0, row1` | |
 | `tk_classify_clearance` | `ctx, params` | |
+| `tk_exposure_accumulate` | `ctx, params` | T63: by how many of up to 64 viewsheds each cell of some rows of an area is seen |
 | `tk_slope_band_tile` | `ctx, params` | |
 | `tk_profile`, `tk_sample_points` | `ctx, params` | |
 | `tk_crc32` | `offset, length` | Returns the CRC |

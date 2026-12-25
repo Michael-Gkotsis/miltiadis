@@ -35,6 +35,8 @@ import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
   COUNTERS,
+  EXPOSURE_PARAMS,
+  EXPOSURE_VIEW,
   LOS_OUT,
   LOS_PAIR,
   LOS_PARAMS,
@@ -53,6 +55,7 @@ import { JobBoard, NO_STREAM, type JobSpec } from '../jobs/job-board.ts';
 import { Scheduler, type JobHandle } from '../jobs/scheduler.ts';
 import {
   errorOfStatus,
+  EXPOSURE_COUNTS_BYTES,
   JOB_AT,
   LIST_ENTRY_BYTES,
   TERRAIN_JOB,
@@ -64,6 +67,7 @@ import { isRay, LOS_FLAG, MAX_STEPS, stepsOf, type LosPair } from '../kernels/ts
 import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
 import { SAMPLE_FLAG } from '../kernels/ts/sample.ts';
 import { MAX_POINTS, MAX_STATIONS } from '../kernels/ts/surface-calls.ts';
+import { MAX_VIEWS } from '../kernels/ts/exposure.ts';
 import { VIEW_CALL } from '../kernels/ts/viewshed-calls.ts';
 import type { WasmMemory } from '../kernels/wasm-types.ts';
 import { layerKey } from '../layer-cache/key.ts';
@@ -73,10 +77,20 @@ import { contextOffset, i32At, u32At, u8At, writeRecord } from '../memory/views.
 import { createWorkHeap, type HeapLease } from '../memory/work-heap.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
 import type { TerrainPool } from '../ports/terrain-pool.ts';
+import {
+  areSteps,
+  CLASS_TABLE_WORDS,
+  classesOf,
+  classTable,
+  exposureArea,
+  windowOf,
+} from './exposure-area.ts';
 import { marginsOf, openGrid, type PackDescriptor } from './pack.ts';
 import type {
   BlockMode,
   ClassCounts,
+  ExposureLayer,
+  ExposureRequest,
   GridPoint,
   HeightSamples,
   LosRequest,
@@ -123,6 +137,14 @@ export interface TerrainService {
     onLayer: (layer: ViewshedLayer) => void,
     options?: RequestOptions,
   ): ViewshedRun;
+  /**
+   * From how many places each cell round them is seen (`TER-EXPOSURE-V1`). The viewsheds of the places are
+   * kept, so with one more place only that one is worked out. End the hold on the answer with its `release`.
+   */
+  exposure(
+    request: ExposureRequest,
+    options?: RequestOptions,
+  ): Promise<Result<ExposureLayer, TerrainError>>;
   /** Copies of the slope tiles, 512 by 512 bytes each: the band of a cell, or 255 where it is not known. */
   slopeTiles(
     tiles: readonly SlopeTileRef[],
@@ -555,12 +577,10 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     // Rounded up to coarser cells, the longest range would be longer than a call takes.
     const radiusCells = min(band.radiusCells, divFloor(MAX_RADIUS_MM, cellMm));
     const [obsCol, obsRow] = cellAt(request.observer);
-    const [winCol, winRow] = [max(0, obsCol - radiusCells), max(0, obsRow - radiusCells)];
-    const winCols = min(cols, obsCol + radiusCells + 1) - winCol;
-    const winRows = min(rows, obsRow + radiusCells + 1) - winRow;
+    const box = windowOf({ cols, rows, obsCol, obsRow, radiusCells });
+    const { col: winCol, row: winRow, cols: winCols, rows: winRows } = box;
     const isExact = request.method === 'exact';
     const layer = planesOf(pack, request.blockMode, level, isHighest ? PLANE.max : PLANE.value);
-    const box = { col: winCol, row: winRow, cols: winCols, rows: winRows };
     const tiles = tilesOf(pack.map, level, layer.planes, tilesOfBox(box));
     const flags =
       (request.isCurved ? VIEW_CALL.curved : 0) +
@@ -629,6 +649,54 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     );
   };
 
+  /** Holds the layer of a band: the one that is kept, or a new one. */
+  const holdBand = async (
+    pack: Pack,
+    request: ViewshedRequest,
+    plan: ReturnType<typeof planBand>,
+    options: RequestOptions,
+    follow: (job: JobHandle) => void,
+  ): Promise<Result<{ lease: HeapLease; isCached: boolean }, TerrainError>> => {
+    const kept = layers.hold(plan.key);
+    if (kept !== undefined) return ok({ lease: kept, isCached: true });
+    const made = await makeBand(pack, request, plan, options, follow);
+    if (!made.ok) return made;
+    // Another run may have made the same layer meanwhile; one copy is enough.
+    const other = layers.hold(plan.key);
+    if (other === undefined) layers.add(plan.key, made.value);
+    else layers.free(made.value);
+    return ok({ lease: other ?? made.value, isCached: false });
+  };
+
+  /** The classes of a layer that is held; counted once for each target and margins. */
+  const countsOf = async (
+    pack: Pack,
+    lease: HeapLease,
+    cells: number,
+    targetMm: number,
+    options: RequestOptions,
+  ): Promise<Result<ClassCounts, TerrainError>> => {
+    const known = counted.get(lease) ?? new Map<string, ClassCounts>();
+    counted.set(lease, known);
+    const countedFor = [targetMm, ...pack.margins].join();
+    const kept = known.get(countedFor);
+    if (kept !== undefined) return ok(kept);
+    const counts = await countClasses(pack, lease.offset, cells, targetMm, options);
+    if (counts.ok) known.set(countedFor, counts.value);
+    return counts;
+  };
+
+  const isHeight = (mm: number): boolean => mm >= 0 && mm <= MAX_EYE_MM;
+  /** Whether a place can be looked from, and why not. */
+  const viewError = (
+    pack: Pack,
+    { observer, observerHeightMm, radiusMm }: ExposureRequest['views'][number],
+  ): TerrainError | undefined => {
+    if (!isInside(pack, observer)) return { code: 'terrain.outside' };
+    const isRadius = radiusMm >= 1 && radiusMm <= MAX_RADIUS_MM;
+    return isHeight(observerHeightMm) && isRadius ? undefined : { code: 'terrain.request' };
+  };
+
   const viewshed: TerrainService['viewshed'] = (request, onLayer, options = {}) => {
     const run = {};
     const stream = options.stream ?? NO_STREAM;
@@ -652,32 +720,14 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     ): Promise<Result<void, TerrainError>> => {
       if (isOver() || open !== pack) return CANCELLED;
       const plan = planBand(pack, request, place);
-      const { key, cells, fields } = plan;
-      let lease = layers.hold(key);
-      const isCached = lease !== undefined;
-      if (lease === undefined) {
-        const made = await makeBand(pack, request, plan, options, follow);
-        if (!made.ok) return made;
-        lease = made.value;
-        // Another run may have made the same layer meanwhile; one copy is enough.
-        const other = layers.hold(key);
-        if (other === undefined) layers.add(key, lease);
-        else {
-          layers.free(lease);
-          lease = other;
-        }
-      }
+      const { key, fields } = plan;
+      const held = await holdBand(pack, request, plan, options, follow);
+      if (!held.ok) return held;
+      const { lease, isCached } = held.value;
       const { offset } = lease;
-      const known = counted.get(lease) ?? new Map<string, ClassCounts>();
-      counted.set(lease, known);
-      const countedFor = [request.targetHeightMm, ...pack.margins].join();
-      const kept = known.get(countedFor);
       const counts = isOver()
         ? CANCELLED
-        : kept !== undefined
-          ? ok(kept)
-          : await countClasses(pack, offset, cells, request.targetHeightMm, options);
-      if (counts.ok) known.set(countedFor, counts.value);
+        : await countsOf(pack, lease, plan.cells, request.targetHeightMm, options);
       if (!counts.ok || isOver() || open !== pack) {
         layers.release(key);
         return counts.ok ? CANCELLED : counts;
@@ -701,20 +751,12 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       if (isOver()) return CANCELLED;
       const pack = open;
       if (pack === undefined) return err({ code: 'terrain.no-grid' });
-      if (!isInside(pack, request.observer)) return err({ code: 'terrain.outside' });
-      const { observerHeightMm, targetHeightMm, radiusMm } = request;
-      const isHeight = (mm: number): boolean => mm >= 0 && mm <= MAX_EYE_MM;
-      if (
-        !isHeight(observerHeightMm) ||
-        !isHeight(targetHeightMm) ||
-        radiusMm < 1 ||
-        radiusMm > MAX_RADIUS_MM
-      ) {
-        return err({ code: 'terrain.request' });
-      }
+      const wrong = viewError(pack, request);
+      if (wrong !== undefined) return err(wrong);
+      if (!isHeight(request.targetHeightMm)) return err({ code: 'terrain.request' });
       const level = finestAt(pack, [request.observer]);
       const last = pack.map.frame.levelCount - 1;
-      const radius = ceil(radiusMm / levelOf(pack, level).cellMm);
+      const radius = ceil(request.radiusMm / levelOf(pack, level).cellMm);
       const previews = request.method === 'exact' ? [] : previewBands(level, radius, last);
       const bands = request.isPreviewOnly === true ? [] : viewBands(level, radius, last);
       for (const [places, isPreview] of [
@@ -740,6 +782,146 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         job?.cancel();
       },
     };
+  };
+
+  /** Counts the held layers of `views` in the area, and hands the count over. */
+  const countViews = async (
+    pack: Pack,
+    { level, area }: NonNullable<ReturnType<typeof exposureArea>>,
+    views: readonly { plan: ReturnType<typeof planBand>; lease: HeapLease }[],
+    { steps, targetHeightMm }: ExposureRequest,
+    options: RequestOptions,
+  ): Promise<Result<Omit<ExposureLayer, 'byView'>, TerrainError>> => {
+    const step = ceil(area.rows / MAX_LAST_CHUNKS);
+    const chunks = ceil(area.rows / step);
+    const cells = area.cols * area.rows;
+    const [countBytes, records] = [
+      EXPOSURE_COUNTS_BYTES * chunks,
+      views.length * EXPOSURE_VIEW.BYTES,
+    ];
+    return withLease(
+      4 * cells + countBytes + records,
+      async ({ offset: words }): Promise<Result<Omit<ExposureLayer, 'byView'>, TerrainError>> => {
+        const classes = layers.allocate(cells, HEAP_OWNER.layer);
+        if (classes === undefined) return err({ code: 'terrain.heap-full' });
+        const parts = words + 4 * cells;
+        const first = parts + countBytes;
+        views.forEach(({ plan: { fields }, lease }, i) => {
+          writeRecord(memory, first + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, {
+            ...{ texels: lease.offset, cols: fields.winCols, rows: fields.winRows },
+            ...{ col: fields.winCol - area.col, row: fields.winRow - area.row },
+          });
+        });
+        const job = submit(options, {
+          kind: TERRAIN_JOB.exposure,
+          chunks: [chunks],
+          writeParams(at) {
+            const margins = at + JOB_AT.margins;
+            u32At(memory, margins, 16).set(pack.margins);
+            u32At(memory, at + JOB_AT.input, CLASS_TABLE_WORDS).set(classTable(steps));
+            writeRecord(memory, at, EXPOSURE_PARAMS, {
+              ...{ views: first, viewCount: views.length, out: words, margins },
+              ...{ cols: area.cols, rows: area.rows, first: 0, end: 0, targetMm: targetHeightMm },
+            });
+            setWords(at, { step, count: area.rows, out: classes.offset, list: parts });
+          },
+        });
+        const done = await ended(job);
+        if (!done.ok) {
+          layers.free(classes);
+          return done;
+        }
+        const counted = u32At(memory, parts, countBytes / 4);
+        const sum = (at: number): number => {
+          let total = 0;
+          for (let i = at; i < counted.length; i += EXPOSURE_COUNTS_BYTES / 4) {
+            total += counted[i] ?? 0;
+          }
+          return total;
+        };
+        let isHeld = true;
+        return ok({
+          ...{ level, cellMm: levelOf(pack, level).cellMm, offset: classes.offset },
+          ...{ originCol: area.col, originRow: area.row, cols: area.cols, rows: area.rows },
+          counts: Array.from({ length: classesOf(steps) }, (_, at) => sum(at)),
+          release() {
+            if (!isHeld) throw new InvariantError('layers.hold');
+            isHeld = false;
+            layers.free(classes);
+          },
+        });
+      },
+    );
+  };
+
+  const exposure: TerrainService['exposure'] = async (request, options = {}) => {
+    const run = {};
+    const stream = options.stream ?? NO_STREAM;
+    if (stream !== NO_STREAM) {
+      newest.set(stream, run);
+      scheduler.cancelStream(stream);
+    }
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    const isOver = (): boolean =>
+      open !== pack || (stream !== NO_STREAM && newest.get(stream) !== run);
+    const { views, targetHeightMm } = request;
+    if (views.length < 1 || views.length > MAX_VIEWS) {
+      return err({ code: 'terrain.request' });
+    }
+    if (!isHeight(targetHeightMm) || !areSteps(request.steps)) {
+      return err({ code: 'terrain.request' });
+    }
+    const wrong = views.map((view) => viewError(pack, view)).find((error) => error !== undefined);
+    if (wrong !== undefined) return err(wrong);
+
+    const first = finestAt(
+      pack,
+      views.map(({ observer }) => observer),
+    );
+    const place = exposureArea(
+      (level) => {
+        const { cols, rows, cellMm, cellAt } = levelOf(pack, level);
+        return views.map(({ observer, radiusMm }) => {
+          const [obsCol, obsRow] = cellAt(observer);
+          return { cols, rows, obsCol, obsRow, radiusCells: ceil(radiusMm / cellMm) };
+        });
+      },
+      first,
+      pack.map.frame.levelCount - 1,
+    );
+    if (place === undefined) return err({ code: 'terrain.request' });
+    const { level } = place;
+    const { cellMm } = levelOf(pack, level);
+
+    const held: { plan: ReturnType<typeof planBand>; lease: HeapLease }[] = [];
+    try {
+      const byView: ClassCounts[] = [];
+      for (const view of views) {
+        const one = { ...request, ...view };
+        // On a coarser level the highest cells block, so it hides rather than shows too much.
+        const band = { level, innerRadiusCells: 0, isHighest: level > first };
+        const plan = planBand(pack, one, { ...band, radiusCells: ceil(view.radiusMm / cellMm) });
+        const layer = await holdBand(pack, one, plan, options, () => undefined);
+        if (!layer.ok) return layer;
+        const { lease } = layer.value;
+        held.push({ plan, lease });
+        if (isOver()) return CANCELLED;
+        const counts = await countsOf(pack, lease, plan.cells, targetHeightMm, options);
+        if (!counts.ok) return counts;
+        if (isOver()) return CANCELLED;
+        byView.push(counts.value);
+      }
+      const layer = await countViews(pack, place, held, request, options);
+      if (!layer.ok) return layer;
+      if (isOver()) {
+        layer.value.release();
+        return CANCELLED;
+      }
+      return ok({ ...layer.value, byView });
+    } finally {
+      for (const { plan } of held) layers.release(plan.key);
+    }
   };
 
   /**
@@ -846,7 +1028,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       await loadCoarse(open);
       return ok(undefined);
     },
-    ...{ lineOfSight, profile, heightsAt, viewshed, slopeTiles, coverTiles },
+    ...{ lineOfSight, profile, heightsAt, viewshed, exposure, slopeTiles, coverTiles },
     cancelStream(stream) {
       newest.delete(stream);
       scheduler.cancelStream(stream);

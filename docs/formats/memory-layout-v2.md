@@ -7,7 +7,7 @@ The one shared `WebAssembly.Memory` of the terrain kernels: a fixed part of 32 M
 | | |
 |---|---|
 | Where | Memory only; no file holds it |
-| Hash | `0x9436e7ad`; a module or a memory with another is refused at attach |
+| Hash | `0xd01315dc`; a module or a memory with another is refused at attach |
 | Source | [terrain-regions.layout.ts](../../packages/domain/src/layout/terrain-regions.layout.ts) |
 | Plan | [M2 plan 3.5](../plans/M02-terrain-analysis.md) |
 
@@ -324,6 +324,34 @@ Cells of each class.
 | 12 | u32 | `unknown` | A height on the way is not known |
 | 16 | u32 | `notComputed` | Outside what was asked for |
 
+### ExposureView, 20 bytes
+
+One viewshed of a count: its texels and where they lie in the counted area.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `texels` | Offset of the texels, a `u32` each, row by row |
+| 4 | u32 | `cols` | Texels in a row |
+| 8 | u32 | `rows` | Rows of texels |
+| 12 | i32 | `col` | Column of the area in which the first texel lies |
+| 16 | i32 | `row` | Row of the area in which the first texel lies |
+
+### ExposureParams, 36 bytes
+
+Parameters of the count of the observers that see each cell of an area.
+
+| Offset | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `views` | Offset of the `ExposureView` records |
+| 4 | u32 | `viewCount` | How many there are, at most 64 |
+| 8 | u32 | `out` | Offset of a `u32` for each cell of the area: how many see it, are uncertain, do not see it, do not know, a byte each from the lowest |
+| 12 | u32 | `cols` | Cells in a row of the area |
+| 16 | u32 | `rows` | Rows of the area |
+| 20 | u32 | `first` | First row that this call counts |
+| 24 | u32 | `end` | One beyond its last row |
+| 28 | u32 | `targetMm` | Top of the target above the ground |
+| 32 | u32 | `margins` | Offset of 16 words: the margin of each source rank |
+
 ### SlopeParams, 32 bytes
 
 Parameters of the slope bands of one tile.
@@ -422,3 +450,4 @@ The ground at a point and what stands there.
 | 24 | `virtualTiles` |
 | 25 | `pyramidCells` |
 | 26 | `kernelCalls` |
+| 27 | `exposureCells` |

@@ -34,6 +34,16 @@ export interface ClassCounts {
 export declare const DERIVED_KIND: {
     readonly slope: number;
 };
+export interface ExposureLayer extends Pick<ViewshedLayer, 'level' | 'cellMm' | 'originCol' | 'originRow' | 'cols' | 'rows' | 'release'> {
+    readonly offset: number;
+    readonly counts: readonly number[];
+    readonly byView: readonly ClassCounts[];
+}
+export interface ExposureRequest extends Pick<ViewshedRequest, 'blockMode' | 'isCurved' | 'targetHeightMm'> {
+    readonly views: readonly ExposureView[];
+    readonly steps: readonly number[];
+}
+export type ExposureView = Pick<ViewshedRequest, 'observer' | 'observerHeightMm' | 'radiusMm' | 'limits'>;
 export declare const GRID_ENTRY_BYTES = 32;
 export declare const GRID_HEADER_BYTES = 160;
 export declare const GRID_VERSION = 1;
@@ -351,6 +361,7 @@ export interface TerrainService {
     profile(request: ProfileRequest, options?: RequestOptions): Promise<Result<ProfileResult, TerrainError>>;
     heightsAt(points: readonly GridPoint[], options?: RequestOptions): Promise<Result<HeightSamples, TerrainError>>;
     viewshed(request: ViewshedRequest, onLayer: (layer: ViewshedLayer) => void, options?: RequestOptions): ViewshedRun;
+    exposure(request: ExposureRequest, options?: RequestOptions): Promise<Result<ExposureLayer, TerrainError>>;
     slopeTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
     coverTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
     cancelStream(stream: number): void;
@@ -494,7 +505,7 @@ export declare function viewBands(level: number, radiusCells: number, lastLevel:
 ## `@miltiadis/terrain/kernels`
 
 ```ts
-export declare const ABI_VERSION = 2;
+export declare const ABI_VERSION = 3;
 export interface AttachOptions {
     readonly module?: WasmModule;
     readonly onFault?: (fault: KernelFault) => void;
@@ -531,6 +542,7 @@ export declare const KERNELS: {
     readonly slope: 'tk_slope_band_tile';
     readonly profile: 'tk_profile';
     readonly samplePoints: 'tk_sample_points';
+    readonly exposure: 'tk_exposure_accumulate';
 };
 export type KernelAttachError = {
     readonly code: 'kernel.attach.layout-mismatch';
@@ -569,6 +581,7 @@ export interface KernelExports {
     tk_slope_band_tile(ctx: number, params: number): number;
     tk_profile(ctx: number, params: number): number;
     tk_sample_points(ctx: number, params: number): number;
+    tk_exposure_accumulate(ctx: number, params: number): number;
     readonly __stack_pointer: {
         value: number;
     };

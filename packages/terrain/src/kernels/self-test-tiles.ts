@@ -14,6 +14,8 @@ import { imul } from '@miltiadis/domain';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
+  EXPOSURE_PARAMS,
+  EXPOSURE_VIEW,
   LOS_OUT,
   LOS_PAIR,
   LOS_PARAMS,
@@ -57,6 +59,7 @@ const EXPECTED = [
   '66ebc860',
   '6ff19aa6',
   '1713568b 59dd304a',
+  '3436344d',
   '644aee70 acbda168',
   'c63f015a',
   '1ed4ca5f',
@@ -294,7 +297,23 @@ function viewCases(set: KernelSet, worker: WorkerBlock): string[] {
   });
   const status = set.classify(ctx, params);
   const tally = answer(status, result, CLASSIFY_RESULT.BYTES);
-  return [window, byRays, bySights, `${answer(status, classes, cells)} ${tally}`];
+  // The same viewshed three times, over two edges of an area of 24 by 20 cells and in its middle.
+  const [views, area] = [params + 640, classes + cells + 1];
+  [
+    [-4, -2],
+    [3, 1],
+    [11, 8],
+  ].forEach(([col = 0, row = 0], i) => {
+    const place = { texels: out, cols: across, rows: across, col, row };
+    writeRecord(memory, views + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, place);
+  });
+  const [areaCols, areaRows] = [24, 20];
+  writeRecord(memory, params, EXPOSURE_PARAMS, {
+    ...{ views, viewCount: 3, out: area, cols: areaCols, rows: areaRows, first: 0, end: areaRows },
+    ...{ targetMm: 3700, margins },
+  });
+  const counted = answer(set.exposure(ctx, params), area, 4 * areaCols * areaRows);
+  return [window, byRays, bySights, `${answer(status, classes, cells)} ${tally}`, counted];
 }
 
 /**

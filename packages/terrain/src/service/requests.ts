@@ -161,6 +161,42 @@ export interface ViewshedRun {
   cancel(): void;
 }
 
+/** One of the places from which an area is looked at. */
+export type ExposureView = Pick<
+  ViewshedRequest,
+  'observer' | 'observerHeightMm' | 'radiusMm' | 'limits'
+>;
+
+/** From how many of up to 64 places each cell of an area is seen. */
+export interface ExposureRequest extends Pick<
+  ViewshedRequest,
+  'blockMode' | 'isCurved' | 'targetHeightMm'
+> {
+  readonly views: readonly ExposureView[];
+  /**
+   * The classes to tell apart: class i begins at `steps[i]` places that see a cell for certain. Ascending
+   * from 1, at most 13.
+   */
+  readonly steps: readonly number[];
+}
+
+/** The answer to an `ExposureRequest`. */
+export interface ExposureLayer extends Pick<
+  ViewshedLayer,
+  'level' | 'cellMm' | 'originCol' | 'originRow' | 'cols' | 'rows' | 'release'
+> {
+  /**
+   * Byte offset in the shared memory of one byte for each cell, row by row from the south-west: its class,
+   * or 255 where no viewshed reaches. The classes are those of `steps`, then: seen by none for certain but
+   * perhaps by one; hidden from all; not known.
+   */
+  readonly offset: number;
+  /** Cells of each class. */
+  readonly counts: readonly number[];
+  /** What each place sees by itself, in the order of the request. */
+  readonly byView: readonly ClassCounts[];
+}
+
 /** A tile of slope classes or of land cover, by its place in a level. */
 export interface SlopeTileRef {
   readonly level: number;
