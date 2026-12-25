@@ -185,14 +185,13 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   };
   const pictures = createPictures({ mapNow, gridFor, creditsNow, saves: api.export });
 
-  /** The things that were listed last: the same until a drawing or the language changes. */
-  let listed: { of: unknown; language: string; things: readonly StudioThing[] } | null = null;
+  /** The things that were listed last: the same until the drawings that are shown or the language change. */
+  let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;
   const things = (): readonly StudioThing[] => {
-    const committed = session?.store.getState().committed;
-    const { language } = i18n;
-    if (listed === null || listed.of !== committed || listed.language !== language) {
-      const drawn = session === null ? [] : drawnThings(session, i18n);
-      listed = { of: committed, language, things: drawn };
+    const now = session?.store.getState();
+    const of = [now?.committed, now?.groups, now?.onlyIds, i18n.language];
+    if (listed === null || of.some((each, i) => each !== listed?.of[i])) {
+      listed = { of, things: session === null ? [] : drawnThings(session, i18n) };
     }
     return listed.things;
   };
