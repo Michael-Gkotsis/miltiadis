@@ -2,6 +2,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
+import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { LineShape } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { nameOf } from '../lib/readout.ts';
@@ -28,7 +29,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     },
   });
   /** The shapes that a distance does not have; that of `shape` is what it goes back from. */
-  const shapeItems = (shape: LineShape): ContextMenuItem[] => [
+  const shapeItems = (shape: LineShape, isClosed: boolean): ContextMenuItem[] => [
     {
       id: 'curved',
       label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
@@ -37,7 +38,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         session.toggleShape('curved');
       },
     },
-    ...(shape !== 'roads' && session.hasNoRoads() ? [] : [roadsItem(shape)]),
+    ...(isClosed || (shape !== 'roads' && session.hasNoRoads()) ? [] : [roadsItem(shape)]),
   ];
   if (draft.points.length > 0) {
     const send = (type: 'finish' | 'back' | 'cancel') => (): void => {
@@ -46,7 +47,9 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
     return [
       ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
-      ...(draft.tool === 'distance' ? shapeItems(state.nextShape) : []),
+      ...(isPath(draft.tool) || isEdge(draft.tool)
+        ? shapeItems(state.nextShape, isEdge(draft.tool))
+        : []),
       {
         id: 'back',
         label: t('menu.back'),
@@ -64,7 +67,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   const target = session.under(at);
   const seen = committed.filter(({ id }) => session.isShownOnMap(id));
   const found = seen.find(({ id }) => id === (target?.id ?? shownId));
-  const isOnPoint = found?.kind === 'distance' && target?.at !== undefined;
+  const isOnPoint = found !== undefined && isPath(found.kind) && target?.at !== undefined;
   const start = isOnPoint ? { id: found.id, at: target.at } : session.startNear(at);
   const items: ContextMenuItem[] = [];
   if (start !== undefined) {
@@ -76,7 +79,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  if (found?.kind === 'distance' && target !== null && target.at === undefined) {
+  if (found !== undefined && isPath(found.kind) && target !== null && target.at === undefined) {
     items.push({
       id: 'add-point',
       label: t('menu.addPoint'),
@@ -111,7 +114,8 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
   }
   if (found === undefined) return items;
   const { id } = found;
-  if (found.kind === 'distance' && id === shownId) items.push(...shapeItems(found.shape));
+  if ((isPath(found.kind) || isEdge(found.kind)) && id === shownId)
+    items.push(...shapeItems(found.shape, isEdge(found.kind)));
   items.push(
     {
       id: 'edit',
@@ -122,7 +126,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     },
     {
       id: 'label',
-      label: found.kind === 'text' ? t('menu.text') : t('menu.label'),
+      label: isWords(found.kind) ? t('menu.text') : t('menu.label'),
       onAction: () => {
         session.type(id);
       },

@@ -708,6 +708,56 @@
       "evidence": []
     },
     {
+      "id": "M02-T80",
+      "title": "The drawing standard (owner, 25 December 2026, 12:02 UTC, by card \"Build all of it\", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T81",
+      "title": "The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T82",
+      "title": "What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock",
+      "needs": [
+        "M02-T81"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T83",
+      "title": "Types of the planner's own, with a look and a meaning, and the card \"What it means\". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file",
+      "needs": [
+        "M02-T82"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T84",
+      "title": "What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch",
+      "needs": [
+        "M02-T83"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -800,6 +850,11 @@
         "M02-T38",
         "M02-T60",
         "M02-T61",
+        "M02-T80",
+        "M02-T81",
+        "M02-T82",
+        "M02-T83",
+        "M02-T84",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

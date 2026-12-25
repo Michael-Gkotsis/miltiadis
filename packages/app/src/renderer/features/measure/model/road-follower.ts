@@ -15,6 +15,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
 import type { MeasureState } from './measure-session.ts';
+import { isPath } from './kinds.ts';
 import type { Measurement, Way } from './measurement.ts';
 
 /** How far a hand misses a road on the screen; on the ground it is held between these two. */
@@ -123,7 +124,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
         void followDrawing(drawing);
       }
     }
-    if (nextShape !== 'roads' || draft.tool !== 'distance' || draft.points.length === 0) {
+    if (nextShape !== 'roads' || !isPath(draft.tool) || draft.points.length === 0) {
       askedDraft = null;
     } else if (
       draft.points.length > 1 &&

@@ -84,6 +84,7 @@ export const COLORS = {
     'map-actual-ink': '#9a5200',
     'map-note': '#fff8d6',
     'map-chip': '#e9e6d8',
+    'map-drawing-yellow': '#ffe14d',
     'map-halo': '#ffffff',
     'map-wood': '#b3cc99',
     'map-scrub': '#cbd8ae',

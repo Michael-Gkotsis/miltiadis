@@ -100,7 +100,20 @@
     "text": "Text {number}",
     "legs": "Legs of {name}",
     "leg": "Leg {number}",
-    "removeLeg": "Remove {leg} of {name}"
+    "removeLeg": "Remove {leg} of {name}",
+    "line": "Line {number}",
+    "freehand": "Freehand {number}",
+    "arrow": "Arrow {number}",
+    "corridor": "Corridor {number}",
+    "closed": "Drawn area {number}",
+    "freeArea": "Freehand area {number}",
+    "rectangle": "Rectangle {number}",
+    "circle": "Circle {number}",
+    "ellipse": "Ellipse {number}",
+    "sector": "Sector {number}",
+    "wideArrow": "Wide arrow {number}",
+    "marker": "Marker {number}",
+    "note": "Note {number}"
   },
   "hints": {
     "select": "Choose a drawing, or drag one of its points",
@@ -152,5 +165,15 @@
     "none": "none",
     "turn": "Turn",
     "degrees": "{value}°"
+  },
+  "figures": {
+    "sides": "{length} by {width}",
+    "radius": "Radius {distance}",
+    "wide": "{width} wide",
+    "opening": "{degrees}° wide, {distance}",
+    "between": "{from}° to {to}° true",
+    "from": "from {distance} on",
+    "turned": "turned {degrees}° true",
+    "area": "Area {area}"
   }
 }

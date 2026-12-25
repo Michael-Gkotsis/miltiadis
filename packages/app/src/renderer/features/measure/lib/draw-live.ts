@@ -10,7 +10,10 @@
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapCamera } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
-import type { MeasureKind } from '../model/tool-machine.ts';
+import type { MeasureKind } from '../model/kinds.ts';
+import type { Measurement } from '../model/measurement.ts';
+import { DASHES } from './overlay-layers.ts';
+import { edgeOf, PAINT_COLORS, PLAIN_COLOR } from './paints.ts';
 import { positionOf, ringOf } from './features.ts';
 
 const color = COLORS.dark;
@@ -94,6 +97,58 @@ export function paintDrawing(
     for (const pixel of pixels) dot(context, pixel, color.accent);
   }
   context.restore();
+}
+
+/** A drawing with a look of its own while it is drawn: its line and its fill as they will be. */
+export function paintPreview(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  { look, paint }: Pick<Measurement, 'look' | 'paint'>,
+  { edges, lines, points }: PreviewShape,
+): void {
+  const ink = paint === null ? PLAIN_COLOR : PAINT_COLORS[paint];
+  const { widthPx } = look;
+  context.save();
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+  for (const edge of look.fill === 'none' ? [] : edges) {
+    trace(
+      context,
+      edge.map((at) => pixelOf(camera, at)),
+    );
+    context.globalAlpha = look.strengthPct / 100;
+    context.fillStyle = ink;
+    context.fill();
+    context.globalAlpha = 1;
+  }
+  const dash = DASHES[look.line]?.map((part) => part * widthPx) ?? [];
+  for (const line of lines) {
+    trace(
+      context,
+      line.map((at) => pixelOf(camera, at)),
+    );
+    context.setLineDash([]);
+    context.lineWidth = widthPx + 2;
+    context.strokeStyle = edgeOf(paint);
+    context.stroke();
+    context.lineCap = look.line === 'dotted' || dash.length === 0 ? 'round' : 'butt';
+    context.setLineDash(dash);
+    context.lineWidth = widthPx;
+    context.strokeStyle = ink;
+    context.stroke();
+    context.lineCap = 'round';
+  }
+  context.setLineDash([]);
+  for (const at of points) dot(context, pixelOf(camera, at), color.info);
+  context.restore();
+}
+
+/** What there is of a drawing that is under way. */
+export interface PreviewShape {
+  readonly edges: readonly (readonly Geodetic[])[];
+  readonly lines: readonly (readonly Geodetic[])[];
+  /** The points that were put down. */
+  readonly points: readonly Geodetic[];
 }
 
 /** The cross at the centre of the map, where `Enter` puts a point. */

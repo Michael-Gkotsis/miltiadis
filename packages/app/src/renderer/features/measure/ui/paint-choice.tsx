@@ -16,6 +16,7 @@ interface PaintChoiceProps {
 /** The colour of a drawing or of one ring, chosen from the few that read well on the map. */
 export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
   const { t } = useTranslation('measure');
+  const { t: drawingT } = useTranslation('drawing');
   const names: Readonly<Record<Paint | 'none', string>> = {
     none: t('paint.none'),
     blue: t('paint.blue'),
@@ -23,6 +24,10 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
     green: t('paint.green'),
     orange: t('paint.orange'),
     violet: t('paint.violet'),
+    yellow: drawingT('paint.yellow'),
+    brown: drawingT('paint.brown'),
+    black: drawingT('paint.black'),
+    white: drawingT('paint.white'),
   };
   const text = t('paint.button', { name: names[value ?? 'none'] });
   return (
@@ -52,6 +57,13 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
         options={CHOICES.map((paint) => ({
           value: paint,
           label: names[paint],
+          ...(paint === 'none'
+            ? {}
+            : {
+                picture: (
+                  <span className={styles['swatch']} style={{ background: PAINT_COLORS[paint] }} />
+                ),
+              }),
         }))}
       />
     </Popover>

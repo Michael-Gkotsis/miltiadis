@@ -11,6 +11,7 @@ const [A, B, C] = [at(24), at(24.01), at(24.02)];
 function setUp(shown: { isOn: boolean }) {
   const map = {
     camera: {
+      view: () => ({ bearingDeg: 0, metresPerPixel: 10 }),
       project: (lonDeg: number, latDeg: number, out: Float64Array) => {
         out.set([lonDeg * 10_000, -latDeg * 10_000]);
       },

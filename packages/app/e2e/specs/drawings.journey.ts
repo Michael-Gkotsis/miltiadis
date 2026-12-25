@@ -1,0 +1,91 @@
+/**
+ * The drawing journey (ADR-0074): a planner opens the drawing tools, draws one of each kind by pointer,
+ * types a size, gives a line another look and a marker another form, and reads what each drawing says.
+ *
+ * @remarks
+ * Alpha and bravo of the fixture are 1,000 m apart from west to east, so that what is drawn between them
+ * has sizes that are known before.
+ */
+import { expectAccessible } from '../fixtures/accessibility.ts';
+import { expect, test } from '../fixtures/app.ts';
+import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+
+test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
+  launch,
+}, info) => {
+  const shell = await launch();
+  const { page, press, pressAt, drag } = shell;
+  const map = await openPack(shell);
+  const list = page.getByRole('list', { name: 'Measurements' });
+  const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
+  const alpha = await pointOf(map, LANDMARKS.alpha);
+  const bravo = await pointOf(map, LANDMARKS.bravo);
+  const wide = bravo.x - alpha.x;
+  /** A place by shares of the way from alpha to bravo, east and south. */
+  const at = (east: number, south: number) => ({
+    x: alpha.x + east * wide,
+    y: alpha.y + south * wide,
+  });
+  const choose = async (name: string): Promise<void> => {
+    await press(page.getByRole('button', { name: 'Draw (X)' }));
+    await press(page.getByRole('button', { name, exact: true }));
+    await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
+  };
+  const look = async (name: string): Promise<void> => {
+    await page.screenshot({ path: info.outputPath(`${name}.png`) });
+  };
+
+  await test.step('the card offers the tools, by its button and by its key', async () => {
+    await page.keyboard.press('x');
+    await expect(page.getByRole('region', { name: 'Draw' })).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
+  });
+
+  await test.step('figures are drawn by one drag and have their size at once', async () => {
+    await choose('Circle');
+    await drag(alpha, bravo);
+    await expect(row('Circle 1')).toContainText(/Radius (999|1000|1001) m/);
+    const radius = page.getByRole('textbox', { name: 'Radius in metres' });
+    await radius.fill('300');
+    await radius.press('Enter');
+    // Pi times 300 squared is 282,743; its edge has 96 corners, so it covers a little less.
+    await expect(row('Circle 1')).toContainText(/Radius 300 m.*Area 0\.28\d km²/);
+    await choose('Rectangle');
+    await drag(at(0.4, 0.1), at(0.8, 0.35));
+    await expect(row('Rectangle 2')).toContainText(/\d+ m by \d+ m/);
+    await choose('Ellipse');
+    await drag(at(1.1, 0.3), at(1.3, 0.2));
+    await choose('Sector');
+    await drag(at(0.2, -0.5), at(0.5, -0.7));
+    await expect(row('Sector 4')).toContainText('60° wide');
+    await choose('Wide arrow');
+    await drag(at(0.8, -0.2), at(1.3, -0.6));
+    await choose('Corridor');
+    await drag(at(-0.4, 0.6), at(0.4, 0.8));
+    await expect(row('Corridor 6')).toContainText(/\d+ m wide/);
+  });
+
+  await test.step('lines, a stroke by hand, a marker and a note', async () => {
+    await choose('Arrow');
+    await pressAt(at(0.6, 0.7));
+    await pressAt(at(0.9, 0.5));
+    await pressAt(at(1.2, 0.8));
+    await page.keyboard.press('Enter');
+    await expect(row('Arrow 7')).toContainText('2 legs');
+    await choose('Freehand (Q)');
+    await drag(at(-0.4, -0.6), at(-0.1, -0.3));
+    await expect(row('Freehand 8')).toBeVisible();
+    await choose('Marker (M)');
+    await pressAt(at(-0.3, 0.1));
+    await expect(row('Marker 9')).toBeVisible();
+    await press(page.getByText('Star', { exact: true }));
+    await choose('Note');
+    await pressAt(at(0.5, -0.1));
+    await pressAt(at(0.55, -0.3));
+    await page.keyboard.type('Bridge: check width before the trucks');
+    await page.keyboard.press('Enter');
+    await look('all');
+  });
+});

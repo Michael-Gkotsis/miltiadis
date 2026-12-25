@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { summaryOf } from '../lib/readout.ts';
+import { MEASURE_LOOK } from './look.ts';
 import { FIGURE_STYLE, type Measurement } from './measurement.ts';
 import type { MeasureState } from './measure-session.ts';
 import { createRoadFollower } from './road-follower.ts';
@@ -16,6 +17,10 @@ const LINE: Measurement = {
   label: '',
   labelStyle: FIGURE_STYLE,
   paint: null,
+  look: MEASURE_LOOK,
+  hasFigures: true,
+  extent: null,
+  marker: null,
   points: [at(24), at(24.01)],
   branches: [],
   shape: 'roads',

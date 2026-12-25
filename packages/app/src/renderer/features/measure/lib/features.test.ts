@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { measureFeatures } from './features.ts';
 
@@ -15,6 +16,10 @@ test(
       label: '',
       labelStyle: { ...FIGURE_STYLE, isBold: id === 2, outline: id === 2 ? 'dark' : 'light' },
       paint: null,
+      look: MEASURE_LOOK,
+      hasFigures: true,
+      extent: null,
+      marker: null,
       points: [ALPHA, BRAVO],
       branches: [],
       shape: 'straight',
@@ -25,6 +30,7 @@ test(
     const drawn = measureFeatures(
       [distance(1), distance(2)],
       ({ id }) => `text ${String(id)}`,
+      1,
     ).features;
     const featuresOf = (role: string) =>
       drawn.filter(({ properties }) => properties['role'] === role);

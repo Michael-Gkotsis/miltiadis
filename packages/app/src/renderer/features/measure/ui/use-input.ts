@@ -185,7 +185,9 @@ function followWheel(map: MapAdapter, session: MeasureSession): () => void {
 /** Whether a key chooses one of these tools, which it does whatever is in use. */
 const isTool = (shortcut: Shortcut | null): boolean =>
   shortcut !== null &&
-  ['select', 'distance', 'bearing', 'area', 'rings', 'text'].includes(shortcut);
+  ['select', 'distance', 'bearing', 'area', 'rings', 'text', 'freehand', 'marker', 'draw'].includes(
+    shortcut,
+  );
 
 /** Starts a leg at the point nearest to the pointer; who draws by key goes on at the last one. */
 function addLeg(map: MapAdapter, session: MeasureSession): void {
@@ -240,10 +242,18 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'area':
       case 'rings':
       case 'text':
+      case 'freehand':
+      case 'marker':
         event.preventDefault();
         session.send({ type: 'choose', tool: shortcut }, true);
         map.focus();
         return;
+      case 'draw': {
+        event.preventDefault();
+        const { isPaletteOpen } = session.store.getState();
+        session.store.setState({ isPaletteOpen: !isPaletteOpen });
+        return;
+      }
       case 'finish':
         onEnter(event);
         return;
@@ -283,7 +293,9 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         session.setBending(!session.store.getState().isBending);
         return;
       case 'cancel':
-        if (session.store.getState().isBending) session.setBending(false);
+        if (session.store.getState().isPaletteOpen) {
+          session.store.setState({ isPaletteOpen: false });
+        } else if (session.store.getState().isBending) session.setBending(false);
         else if (isDrawing) session.send({ type: 'cancel' });
         else if (shownId !== null) session.dismiss();
         else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });

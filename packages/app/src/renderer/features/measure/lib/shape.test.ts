@@ -1,5 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
+import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { coursePaths, legCourse, split, viaOf } from './course.ts';
 import { ringAround, stepOf, turned, RADIUS_STEPS_M } from './radii.ts';
@@ -21,6 +22,10 @@ const route: Measurement = {
   label: '',
   labelStyle: FIGURE_STYLE,
   paint: null,
+  look: MEASURE_LOOK,
+  hasFigures: true,
+  extent: null,
+  marker: null,
   points: [A, B, C],
   branches: [],
   shape: 'straight',

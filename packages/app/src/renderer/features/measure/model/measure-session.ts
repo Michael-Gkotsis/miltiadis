@@ -13,12 +13,14 @@
 import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { GeoJsonOverlay, MapAdapter, ViewState } from '@/shared/map-adapter/index.ts';
 import { decimalYearOf } from '../lib/compute.ts';
 import { split, viaOf, type Line } from '../lib/course.ts';
 import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
+import { madeOf, movedAt } from '../lib/figures.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
+import { drawingPicture } from '../lib/pictures.ts';
 import {
   grown,
   isSamePlace,
@@ -26,24 +28,38 @@ import {
   nearestPoint,
   pathsOf,
   withBend,
-  withMoved,
   withoutLeg,
   withoutPoint,
   type Leg,
   type PointOf,
 } from '../lib/shape.ts';
+import { simplified } from '../lib/stroke.ts';
 import { bendUnder, drawingUnder, legUnder, pointUnder } from '../lib/under-pointer.ts';
 import {
   FIGURE_STYLE,
+  FIRST_MARKER,
   TEXT_STYLE,
+  type LabelStyle,
   type LineShape,
   type Measurement,
   type Ring,
   type Way,
 } from './measurement.ts';
+import {
+  isEdge,
+  isOfOne,
+  isOfTwo,
+  isPath,
+  isStroke,
+  isWords,
+  MEASURE_KINDS,
+  type MeasureKind,
+} from './kinds.ts';
+import { lookOf } from './look.ts';
 import { createRoadFollower } from './road-follower.ts';
 import {
   INITIAL_STATE,
+  MAX_POINTS,
   transition,
   type Commit,
   type ToolEvent,
@@ -112,6 +128,8 @@ export interface MeasureState {
   readonly nextRings: readonly Ring[];
   /** What is known of the climb and the descent of distances, by their ids. */
   readonly rises: ReadonlyMap<number, Rise>;
+  /** The card with the drawing tools is open. */
+  readonly isPaletteOpen: boolean;
   /** Another tool of the map is in use: until one of these is chosen, they take no input. */
   readonly isSuspended: boolean;
   /** True while the tools are worked by key: the centre of the view is then marked. */
@@ -119,7 +137,19 @@ export interface MeasureState {
 }
 
 export type Change = Partial<
-  Pick<Measurement, 'label' | 'labelStyle' | 'paint' | 'rings' | 'shape' | 'bends'>
+  Pick<
+    Measurement,
+    | 'label'
+    | 'labelStyle'
+    | 'paint'
+    | 'look'
+    | 'hasFigures'
+    | 'extent'
+    | 'marker'
+    | 'rings'
+    | 'shape'
+    | 'bends'
+  >
 >;
 
 export interface MeasureSession {
@@ -207,17 +237,85 @@ export function shownOf({
   const found = committed.find(({ id }) => id === shownId);
   if (found !== undefined && bent !== null) return withBend(found, bent, bent.via);
   if (found === undefined || moving === null) return found;
-  return withMoved(found, moving.from, moving.to);
+  return movedAt(found, moving.from, moving.to);
+}
+
+/** How a new drawing of `tool` runs: what a hand drew is one smooth curve. */
+function shapeOfNew(tool: MeasureKind | 'select', next: LineShape): LineShape {
+  if (isStroke(tool)) return 'curved';
+  return isPath(tool) || (isEdge(tool) && next === 'curved') ? next : 'straight';
+}
+
+const firstLabelStyle = (kind: MeasureKind): LabelStyle => {
+  if (isWords(kind)) return TEXT_STYLE;
+  return kind === 'corridor' ? { ...FIGURE_STYLE, place: 'middle' } : FIGURE_STYLE;
+};
+
+/** What a stroke may leave out: what is closer than this to its line is not seen on the screen. */
+const STROKE_PX = 1.5;
+
+/** Where and how large something new is, beside what the last of its kind says. */
+interface MadeFrom {
+  readonly id: number;
+  readonly points: readonly Geodetic[];
+  readonly view: Pick<ViewState, 'bearingDeg' | 'metresPerPixel'>;
+}
+
+/**
+ * A new drawing of `kind` through `points`: also what is shown while it is drawn. It looks like the last
+ * one of its kind that was drawn.
+ */
+export function newDrawing(
+  { committed, nextShape, nextRings, draftWays }: MeasureState,
+  kind: MeasureKind,
+  { id, points, view }: MadeFrom,
+): Measurement {
+  const last = committed.findLast((each) => each.kind === kind);
+  const isMeasure = MEASURE_KINDS.some((each) => each === kind);
+  const isLong = isStroke(kind) && points.length > 2;
+  const drawn = isLong ? simplified(points, STROKE_PX * view.metresPerPixel, MAX_POINTS) : points;
+  const { points: places, extent } = madeOf(kind, drawn, view.bearingDeg);
+  const { marker = FIRST_MARKER } = last ?? {};
+  return {
+    id,
+    kind,
+    label: '',
+    // The next one looks like the last one; the label of a measurement is its figures and stays plain.
+    labelStyle:
+      isMeasure && kind !== 'text' ? FIGURE_STYLE : (last?.labelStyle ?? firstLabelStyle(kind)),
+    paint: isMeasure ? null : (last?.paint ?? 'black'),
+    look: isMeasure ? lookOf(kind) : (last?.look ?? lookOf(kind)),
+    hasFigures: isMeasure || kind === 'corridor' || kind === 'sector',
+    extent,
+    marker:
+      kind === 'marker' && marker !== null
+        ? {
+            ...marker,
+            number: 1 + Math.max(0, ...committed.map((each) => each.marker?.number ?? 0)),
+          }
+        : null,
+    points: places,
+    branches: [],
+    shape: shapeOfNew(kind, nextShape),
+    bends: [],
+    ways: draftWays,
+    rings: kind === 'rings' ? nextRings : [],
+  };
 }
 
 /** The distance that is being drawn, up to its last point. */
 export const draftLineOf = ({ draft, nextShape, draftWays }: MeasureState): Line => ({
+  kind: draft.tool === 'select' ? 'distance' : draft.tool,
   points: draft.points,
   branches: [],
   bends: [],
-  shape: draft.tool === 'distance' ? nextShape : 'straight',
+  shape: shapeOfNew(draft.tool, nextShape),
   ways: draftWays,
 });
+
+/** Whether a drawing of `kind` can have `shape`: an edge is straight or smooth. */
+const canBe = (shape: LineShape, kind: MeasureKind): boolean =>
+  isPath(kind) || (isEdge(kind) && shape !== 'roads');
 
 /** The point that a leg to a point of `path` comes from: the one before it, or the next at the start. */
 const neighbourOf = (path: readonly Geodetic[], index: number): Geodetic | undefined =>
@@ -229,7 +327,9 @@ function extendable(state: MeasureState): PointOf | undefined {
   if (draft.points.length > 0) return undefined;
   const shown = committed.find(({ id }) => id === shownId);
   const found =
-    shown?.kind === 'distance' ? shown : committed.findLast(({ kind }) => kind === 'distance');
+    shown !== undefined && isPath(shown.kind)
+      ? shown
+      : committed.findLast(({ kind }) => isPath(kind));
   if (found === undefined) return undefined;
   if (picked?.id === found.id && picked.at !== undefined) return { id: found.id, at: picked.at };
   if (end?.id === found.id) return end;
@@ -272,6 +372,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     nextRings: withRadii([], mapSettings.store.getState().radiiM),
     isByKeys: false,
     rises: new Map(),
+    isPaletteOpen: false,
     isSuspended: false,
   }));
   let lastId = 0;
@@ -300,7 +401,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   const join = (at: Geodetic, reachPx = JOIN_PX): Geodetic => {
     const { draft, committed } = store.getState();
     const { tool, points, drag } = draft;
-    const hasLegs = tool === 'distance' || tool === 'bearing' || tool === 'area';
+    const hasLegs = tool !== 'select' && !isOfOne(tool) && tool !== 'note';
     const from = drag === null ? points.at(-1) : neighbourOf(points, drag.index);
     const joins = joinsOfDraft(draft, committed.filter(isSeen));
     return placed(at, joins, hasLegs ? from : undefined, reachPx);
@@ -332,12 +433,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     store
       .getState()
       .committed.filter(
-        (each) => each.kind !== 'text' || each.label.trim() !== '' || each.id === id,
+        (each) => !isWords(each.kind) || each.label.trim() !== '' || each.id === id,
       );
 
   /** The list with what `commit` finished: a new entry, or the distance that it went on with. */
   const keep = ({ kind, points }: Commit, onto: PointOf | null): Partial<MeasureState> => {
-    const { nextRings, nextShape, draftWays } = store.getState();
+    const { draftWays } = store.getState();
     const committed = written();
     const at = points.at(-1);
     const base = committed.find(({ id }) => id === onto?.id);
@@ -352,29 +453,14 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     }
     lastId += 1;
     const id = lastId;
-    const made: Measurement = {
-      id,
-      kind,
-      label: '',
-      // The next text looks like the last one.
-      labelStyle:
-        kind === 'text'
-          ? (committed.findLast((each) => each.kind === 'text')?.labelStyle ?? TEXT_STYLE)
-          : FIGURE_STYLE,
-      paint: null,
-      points,
-      branches: [],
-      shape: kind === 'distance' ? nextShape : 'straight',
-      bends: [],
-      ways: draftWays,
-      rings: kind === 'rings' ? nextRings : [],
-    };
+    const state = { ...store.getState(), committed };
+    const made = newDrawing(state, kind, { id, points, view: map.camera.view() });
     return {
       committed: [...committed, made],
       shownId: id,
       // Rings are there to be sized at once, and a text to be typed.
-      picked: kind === 'rings' ? { id } : null,
-      typingId: kind === 'text' ? id : null,
+      picked: kind === 'rings' || made.extent !== null || kind === 'marker' ? { id } : null,
+      typingId: isWords(kind) ? id : null,
     };
   };
 
@@ -390,7 +476,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     const isOver = draft.points.length > 0 && next.state.points.length === 0;
     store.setState({
       draft: next.state,
-      ...(event.type === 'choose' ? { isBending: false } : {}),
+      ...(event.type === 'choose' ? { isBending: false, isPaletteOpen: false } : {}),
       ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
@@ -449,12 +535,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   return {
     store,
-    lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS),
+    lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS, drawingPicture),
     rings: map.createGeoJsonOverlay('range-rings', 'range-rings', RING_LAYERS),
     send,
     suspend() {
       send({ type: 'choose', tool: 'select' });
-      store.setState({ ...none, isSuspended: true });
+      store.setState({ ...none, isPaletteOpen: false, isSuspended: true });
     },
     resume() {
       store.setState({ isSuspended: false });
@@ -476,14 +562,15 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     extend(from, to) {
       const start = from ?? nextLeg();
       if (start === undefined || store.getState().draft.points.length > 0) return;
-      send({ type: 'extend', from: start.at });
       const base = store.getState().committed.find(({ id }) => id === start.id);
+      const kind = base?.kind ?? 'distance';
+      send({ type: 'extend', from: start.at, kind });
       store.setState({ onto: start, nextShape: base?.shape ?? 'straight' });
       if (to !== undefined) send({ type: 'tap', at: join(to) }, false);
     },
     addPoint(at) {
       if (store.getState().draft.points.length > 0 || under(at)?.at !== undefined) return false;
-      const seen = seenFirst().filter(({ kind }) => kind === 'distance');
+      const seen = seenFirst().filter(({ kind }) => isPath(kind));
       const leg = legUnder(map.camera, seen, at);
       if (leg === undefined) return false;
       change(leg.id, (it) => split(it, leg.index, leg.share));
@@ -531,8 +618,11 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       const joins = joinsOfMove(shown, from, committed.filter(isSeen));
       const path = pathsOf(shown).find((each) => each.some((point) => isSamePlace(point, from)));
       const index = path?.findIndex((point) => isSamePlace(point, from)) ?? 0;
-      const other = shown.kind === 'rings' ? undefined : neighbourOf(path ?? [], index);
-      store.setState({ moving: { from, to: placed(at, joins, other, reachPx) } });
+      const { kind } = shown;
+      const hasLegs = isPath(kind) || isEdge(kind) || (isOfTwo(kind) && shown.extent === null);
+      const other = hasLegs ? neighbourOf(path ?? [], index) : shown.points[0];
+      const turnsAbout = other !== undefined && isSamePlace(other, from) ? undefined : other;
+      store.setState({ moving: { from, to: placed(at, joins, turnsAbout, reachPx) } });
     },
     join,
     toggleShape(shape) {
@@ -540,9 +630,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       const shown = state.committed.find(({ id }) => id === state.shownId);
       const present = state.draft.points.length > 0 ? state.nextShape : shown?.shape;
       if (shape === 'roads' && present !== 'roads' && roads.hasNoRoads()) return;
-      const isOfNext = state.draft.points.length > 0 || shown?.kind !== 'distance';
+      const isOfNext =
+        state.draft.points.length > 0 || shown === undefined || !canBe(shape, shown.kind);
       if (isOfNext) {
-        if (state.draft.tool !== 'distance') return;
+        const { tool } = state.draft;
+        const isOpen = isPath(tool) && !isStroke(tool);
+        if (!isOpen && !(isEdge(tool) && shape === 'curved')) return;
         store.setState({ nextShape: state.nextShape === shape ? 'straight' : shape });
       } else if (isShownOnMap(shown.id)) {
         change(shown.id, (it) => ({ ...it, shape: it.shape === shape ? 'straight' : shape }));
@@ -555,7 +648,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     },
     bendAt(at) {
       const { isBending, shownId } = store.getState();
-      const seen = seenFirst().filter(({ kind }) => kind === 'distance');
+      const seen = seenFirst().filter(({ kind }) => isPath(kind));
       const shown = seen.filter(({ id }) => id === shownId);
       const handle = bendUnder(map.camera, shown, at);
       return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;
@@ -586,7 +679,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     place(at, isByKeys, reachPx) {
       const { tool, points } = store.getState().draft;
       const to = join(at, reachPx);
-      const isClosed = tool === 'area' && points.length >= 3 && isSamePlace(points[0], to);
+      const isClosed = isEdge(tool) && points.length >= 3 && isSamePlace(points[0], to);
       send(isClosed ? { type: 'finish' } : { type: 'tap', at: to }, isByKeys);
     },
     endMove(isKept) {
@@ -619,7 +712,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     wayUnder(at) {
       const target = under(at);
       const found = store.getState().committed.find(({ id }) => id === target?.id);
-      if (found?.kind !== 'distance') return null;
+      if (found === undefined || !isPath(found.kind)) return null;
       const point = target?.at;
       if (point !== undefined) {
         const path = pathsOf(found).findIndex((points) =>
@@ -639,9 +732,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     },
     startNear(at) {
       const { committed, shownId, picked } = store.getState();
-      const distances = committed
-        .filter((each) => each.kind === 'distance' && isSeen(each))
-        .toReversed();
+      const distances = committed.filter((each) => isPath(each.kind) && isSeen(each)).toReversed();
       const chosen = distances.find(({ id }) => id === picked?.id);
       if (chosen !== undefined && picked?.at !== undefined) {
         return { id: chosen.id, at: picked.at };

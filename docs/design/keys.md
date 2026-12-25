@@ -37,7 +37,10 @@ The first that applies takes it, and nothing below sees it:
 | `H` | A line along roads | M1 |
 | `K` | Bend a line | M1 |
 | `U` | A curved line | M1 |
-| `J`, `M`, `Q`, `X`, `Z` | Free | |
+| `M` | Marker | M2, the drawing standard |
+| `Q` | Freehand | M2, the drawing standard |
+| `X` | Opens the drawing tools | M2, the drawing standard |
+| `J`, `Z` | Free | |
 
 ## Other keys
 

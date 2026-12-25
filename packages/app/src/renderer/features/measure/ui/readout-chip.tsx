@@ -28,9 +28,11 @@ import {
   paintHandles,
   paintHighlight,
   paintJoin,
+  paintPreview,
   pixelOf,
 } from '../lib/draw-live.ts';
 import { outlinesOf } from '../lib/features.ts';
+import { edgesOf, gripsOf } from '../lib/figures.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import {
   metresText,
@@ -44,12 +46,22 @@ import { isSamePlace, legsOf, pathsOf, type PointOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
 import {
   draftLineOf,
+  newDrawing,
   shownOf,
   type MeasureSession,
   type MeasureState,
   type Target,
 } from '../model/measure-session.ts';
-import { canFinish, type MeasureKind } from '../model/tool-machine.ts';
+import {
+  isEdge,
+  isOfOne,
+  isPath,
+  isWords,
+  MEASURE_KINDS,
+  type MeasureKind,
+} from '../model/kinds.ts';
+import { lookOf } from '../model/look.ts';
+import { canFinish } from '../model/tool-machine.ts';
 import styles from './readout-chip.module.css';
 
 /** How far the chip stands from the edges of the map. */
@@ -60,13 +72,16 @@ const SAY_EVERY_MS = 500;
 function subjectOf({ draft, committed, shownId, isBending }: MeasureState): string {
   if (isBending) return 'bending';
   if (draft.points.length > 0) {
-    const hasAngles = draft.tool !== 'rings' && draft.tool !== 'text';
+    const { tool } = draft;
+    const hasAngles = tool !== 'select' && !isOfOne(tool) && !isWords(tool);
     return `drawing${canFinish(draft) ? '-done' : ''} ${hasAngles ? 'angles' : ''}`;
   }
   const found = committed.find(({ id }) => id === shownId);
   // Rings and a text say all they have on the map.
-  if (found === undefined || found.kind === 'rings' || found.kind === 'text') return '';
-  return `${found.kind} ${String(found.id)}`;
+  if (found === undefined || isOfOne(found.kind) || isWords(found.kind)) return '';
+  // What can be added to does so from here.
+  const kind = isPath(found.kind) ? 'path' : isEdge(found.kind) ? 'edge' : found.kind;
+  return `${kind} ${String(found.id)}`;
 }
 
 /** What the chip says; `readout` is null while there is one point only. */
@@ -92,7 +107,7 @@ function paintLit(
   const found = target.id === shown?.id ? shown : committed.find(({ id }) => id === target.id);
   if (found === undefined) return;
   const leg = target.leg !== undefined ? legsOf(found)[target.leg] : undefined;
-  const points = leg === undefined ? pathsOf(found).flat() : [leg.a, leg.b];
+  const points = leg === undefined ? gripsOf(found) : [leg.a, leg.b];
   paintHighlight(context, map.camera, {
     outlines:
       target.leg === undefined ? outlinesOf(found) : [legCourse(found, target.leg) ?? points],
@@ -154,6 +169,9 @@ function paintState(
   const isNew = next !== null && tool !== 'rings' && !isSamePlace(points.at(-1), next);
   const drawn = isNew ? [...points, next] : points;
   const kind: MeasureKind = tool;
+  if (!MEASURE_KINDS.some((each) => each === kind)) {
+    return paintNew(context, map, state, words, { kind, drawn });
+  }
   const line = { ...draftLineOf(state), points: drawn };
   const [course = drawn] = kind === 'distance' ? coursePaths(line) : [drawn];
   paintDrawing(context, map.camera, { kind, points: drawn, course, radiiM });
@@ -166,6 +184,37 @@ function paintState(
       : readoutOf(words, kind, [...pathTo(committed, onto), ...drawn]);
   return { readout };
 }
+
+/** Paints a drawing under way that is no measurement, as it will be when it is let go. */
+function paintNew(
+  context: CanvasRenderingContext2D,
+  map: MapAdapter,
+  state: MeasureState,
+  words: Wording,
+  { kind, drawn }: { readonly kind: MeasureKind; readonly drawn: readonly Geodetic[] },
+): Shown {
+  const { draft } = state;
+  if (drawn.length < 2 && !isOfOne(kind)) {
+    paintPreview(context, map.camera, NOTHING_YET, { edges: [], lines: [], points: drawn });
+    return { readout: null };
+  }
+  const isPen = draft.drag?.isStroke === true;
+  // Under the pen the stroke is shown as it is: it is made simple when it is let go.
+  const made = isPen
+    ? null
+    : newDrawing(state, kind, { id: 0, points: drawn, view: map.camera.view() });
+  const look =
+    made ?? newDrawing(state, kind, { id: 0, points: drawn.slice(0, 2), view: map.camera.view() });
+  const isNote = kind === 'note';
+  const edges = made === null ? [] : edgesOf(made);
+  const isLine = made === null || edges.length === 0 || kind === 'corridor';
+  const lines = isLine ? (made === null || isNote ? [drawn] : coursePaths(made)) : edges;
+  const points = isPen ? [] : draft.points;
+  paintPreview(context, map.camera, look, { edges, lines, points });
+  return { readout: made === null ? null : summaryOf(words, made) };
+}
+
+const NOTHING_YET = { look: lookOf('line'), paint: 'black' } as const;
 
 interface ChipProps {
   readonly map: MapAdapter;
@@ -299,7 +348,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
               </Button>
             ) : (
               <>
-                {subjectKind === 'distance' && (
+                {subjectKind === 'path' && (
                   <Button
                     onPress={() => {
                       session.extend();
