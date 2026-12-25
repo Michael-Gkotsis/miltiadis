@@ -122,11 +122,14 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
 
   const costOf = (quality: PackQuality): PackCost => {
     const isExact = quality === 'exact';
-    // A smaller pack has no cells below a metre (`../steps/dem-utm.ts`).
+    // The map of heights of a smaller pack has no cells below a metre (`../steps/dem-utm.ts`), its grid does.
     const cellMm = isExact ? exactCell(heights, utmZone, area) : Math.max(1000, finest);
+    const cells = squareMm / Math.max(least, cellMm) ** 2;
+    const fineCells = isExact || finest >= 1000 ? 0 : squareMm / Math.max(least, finest) ** 2;
     const parts = [
       [GROUND, widthM * heightM],
-      [isExact ? EXACT_HEIGHTS : HEIGHTS, squareMm / Math.max(least, cellMm) ** 2],
+      [isExact ? EXACT_HEIGHTS : HEIGHTS, cells],
+      [EXACT_HEIGHTS, fineCells],
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
       [UNPACKED, unpacked],
       [FEATURES, featureBytes],
