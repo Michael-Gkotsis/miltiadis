@@ -931,6 +931,16 @@
       ]
     },
     {
+      "id": "M02-T65",
+      "title": "Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not",
+      "needs": [
+        "M02-T64"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T128",
       "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
       "needs": [
@@ -1166,6 +1176,7 @@
         "M02-T62",
         "M02-T63",
         "M02-T64",
+        "M02-T65",
         "M02-T128",
         "M02-T129",
         "M02-T140",
@@ -1271,6 +1282,12 @@
     {
       "id": "M02-X14",
       "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X15",
+      "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
       "passes": false,
       "evidence": []
     }
