@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BUILD_STEPS, type BuildFailureCode, type BuildStep } from '@/shared/api/index.ts';
+import {
+  BUILD_STEPS,
+  type BuildFailureCode,
+  type BuildStep,
+  type Compared,
+} from '@/shared/api/index.ts';
 import { Callout, ProgressBar } from '@/shared/ui/index.ts';
-import type { Build, NewPackState } from '../model/new-pack.ts';
+import { costOf, type Build, type NewPackState } from '../model/new-pack.ts';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
@@ -111,10 +116,10 @@ function useFailure(code: BuildFailureCode, state: NewPackState): string {
   switch (code) {
     case 'no-space': {
       const { estimate } = state;
-      const size = estimate?.size ?? null;
-      if (estimate === null || size === null) return t('failed.noSpaceShort');
+      const cost = costOf(state);
+      if (estimate === null || cost === null) return t('failed.noSpaceShort');
       return t('failed.noSpace', {
-        need: bytes(size.workBytes),
+        need: bytes(cost.workBytes),
         free: bytes(estimate.freeBytes),
       });
     }
@@ -129,6 +134,62 @@ function useFailure(code: BuildFailureCode, state: NewPackState): string {
     case 'failed':
       return t('failed.failed');
   }
+}
+
+/** A finished pack: how close it is to the files that it was made of. */
+export function BuiltPack({
+  name,
+  compared,
+}: {
+  readonly name: string;
+  readonly compared: Compared;
+}) {
+  const { t } = useTranslation('new-pack');
+  const { difference } = useWords();
+  const { hasEveryPixel, heights, surface, originals, leftOut } = compared;
+  // A pack holds heights in whole centimetres, so half of one is the rounding alone.
+  const isSame = heights !== null && heights.largestMm <= 5;
+  const within = ({ p95Mm, largestMm }: NonNullable<Compared['heights']>): string =>
+    t('built.within', { usual: difference(p95Mm), most: difference(largestMm) });
+  const rows: readonly (readonly [string, string])[] = [
+    ...(hasEveryPixel === null
+      ? []
+      : [
+          [
+            t('built.pictures'),
+            hasEveryPixel ? t('built.everyPixel') : t('built.compressed'),
+          ] as const,
+        ]),
+    ...(heights === null
+      ? []
+      : [[t('built.heights'), isSame ? t('built.same') : within(heights)] as const]),
+    ...(surface === null ? [] : [[t('built.surface'), within(surface)] as const]),
+    [
+      t('built.originals'),
+      originals === 0
+        ? t('built.notKept')
+        : leftOut.length > 0
+          ? t('built.keptExcept', { names: leftOut.join(', ') })
+          : t('built.kept'),
+    ],
+  ];
+  return (
+    <div role="status" className={styles['column']}>
+      <h3 className={styles['title']}>{t('built.title', { name })}</h3>
+      <p className={styles['text']}>{t('built.text')}</p>
+      <dl className={styles['compared']}>
+        {rows.map(([term, value]) => (
+          <div key={term} className={styles['comparison']}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {heights !== null && !isSame && <p className={styles['muted']}>{t('built.why')}</p>}
+      {surface !== null && <p className={styles['muted']}>{t('built.whySurface')}</p>}
+      {leftOut.length > 0 && <p className={styles['muted']}>{t('built.whyExcept')}</p>}
+    </div>
+  );
 }
 
 /** A build that ended without a pack: why, and what is left of it. */

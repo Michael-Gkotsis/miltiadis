@@ -12,7 +12,7 @@
  * parsed, so every file it names lies in the pack folder by name; a damaged archive is a finding, not a
  * crash.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DataError,
@@ -26,6 +26,7 @@ import { packContentHash } from './content-hash.ts';
 import { gridLayerFacts } from './grid/read-layer.ts';
 import { readArchive, type ArchiveFacts } from './read-archive.ts';
 import { GRID_FOLDER } from './steps/grid.ts';
+import { hashFile } from './steps/originals.ts';
 
 /** A tile above this size is slow to draw (M1 plan 13.1, risk 3). */
 export const LARGE_TILE_BYTES = 500_000;
@@ -114,6 +115,24 @@ async function verifyGridLayer(
   }
 }
 
+/** The kept files that are not there or are not the ones that the manifest lists. */
+async function verifyOriginals(
+  folder: string,
+  originals: PackManifest['originals'],
+): Promise<string[]> {
+  const problems: string[] = [];
+  for (const { path, bytes, sha256 } of originals) {
+    const file = join(folder, path);
+    // SECURITY: a link could lead out of the pack.
+    const found = lstatSync(file, { throwIfNoEntry: false });
+    if (found?.isFile() !== true) problems.push(`originals: ${path} is not there`);
+    else if (found.size !== bytes || (await hashFile(file)) !== sha256) {
+      problems.push(`originals: ${path} is not the file that the manifest lists`);
+    }
+  }
+  return problems;
+}
+
 /**
  * Reads the pack in `folder`, every tile of it.
  *
@@ -162,6 +181,7 @@ export async function verifyPack(folder: string, kernelsFile?: string): Promise<
     );
     if (found !== null) gridLayers.push({ ...layer, contentHash: found });
   }
+  problems.push(...(await verifyOriginals(folder, manifest.originals)));
   const readGrid = grid && { ...grid, layers: gridLayers };
   if (packContentHash(manifest.frame, hashed, readGrid) !== manifest.contentHash) {
     problems.push('pack: contentHash is not that of its layers');

@@ -13,11 +13,14 @@ import type { ErrorFacts, MapSheet } from '@miltiadis/domain';
 import type {
   Box,
   BuiltSheet,
+  FileAnswer,
   HeightsFile,
   InspectedFile,
+  KeptInPack,
   PackEstimate,
   PackWishes,
   PatchWishes,
+  PlannerFile,
   Preview,
   SheetFormat,
   SheetPicture,
@@ -45,6 +48,13 @@ export type FileDigest = Pick<MapSheet['file'], 'bytes' | 'sha256'>;
 export type BuilderRequest = Common &
   (
     | { readonly kind: 'inspect'; readonly paths: readonly string[]; readonly mostFiles: number }
+    /** The files that the pack in `packDir` kept. */
+    | { readonly kind: 'inspect-kept'; readonly packDir: string }
+    | {
+        readonly kind: 'inspect-again';
+        readonly file: PlannerFile;
+        readonly answer: FileAnswer;
+      }
     | {
         readonly kind: 'preview';
         readonly files: readonly InspectedFile[];
@@ -88,13 +98,20 @@ export type BuilderRequest = Common &
       }
   );
 
+/** A file with the text for its origin. */
+export interface ReadFile {
+  readonly file: InspectedFile;
+  readonly source: SourceText;
+}
+
 /** The one answer to a request. */
 export type BuilderReply =
   | {
       readonly kind: 'inspect';
       /** Each file with the first text for its origin. */
-      readonly files: readonly { readonly file: InspectedFile; readonly source: SourceText }[];
+      readonly files: readonly ReadFile[];
     }
+  | { readonly kind: 'inspect-kept'; readonly kept: KeptInPack }
   | {
       readonly kind: 'preview';
       readonly size: PackEstimate | null;

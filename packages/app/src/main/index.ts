@@ -599,7 +599,11 @@ function registerIpc(
     chooseFile: chooseSheet,
     addedFolder,
   });
-  registerNewPackHandlers(register, { makers, chooseFiles });
+  registerNewPackHandlers(register, {
+    makers,
+    chooseFiles,
+    folderOf: (mountId) => packMounts.folderOf(mountId),
+  });
   registerAddedHeights(register, {
     maker: makers.heights,
     mounts: packMounts,

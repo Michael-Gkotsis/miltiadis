@@ -20,7 +20,9 @@ export const IMAGERY_LAYER = 'imagery';
 export const imageryLayers = (opacity: number, light = 1): LayerSpecification[] =>
   inGroup('imagery', [
     {
-      ...{ id: IMAGERY_LAYER, type: 'raster', source: 'imagery' },
+      id: IMAGERY_LAYER,
+      type: 'raster',
+      source: 'imagery',
       paint: { 'raster-opacity': opacity, 'raster-brightness-max': light },
     },
   ]);

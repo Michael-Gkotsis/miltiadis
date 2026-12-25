@@ -28,6 +28,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `demStepInv` | Optional, 64: steps of 1/64 m in the display elevation. A power of two up to 256 |
 | `grid` | Optional, `null`: the [heights for analysis](#the-analysis-grid). Without it the pack only shows a map |
 | `licence` | Licence of the pack, the text of the manifest |
+| `originals` | Optional: the files behind the inputs, which may be converted copies of them. `isKept` (whether the pack holds a copy of each) and `sets`, each with `of` (the source: `elevation-1`, `vector`, `imagery`, `dsm`, …), an optional `name` for the first file, an optional `said` (what the planner said of the files, as in the manifest), `files`, the main one first, and an optional `isLeftOut` for files that the pack holds no copy of whatever `isKept` says. The manifest then gives their hashes in place of those of the inputs |
 
 ### A source
 
@@ -36,7 +37,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `path` | A file GDAL reads; a relative path starts at the folder of the configuration |
 | `title` | Up to 200 characters |
 | `licence` | Up to 120 characters |
-| `attribution` | Up to 300 characters: the notice the licence asks to show |
+| `attribution` | Up to 2,000 characters: the notice the licence asks to show |
 | `verticalDatum` | Elevation only, such as `EPSG:3855` |
 | `acquiredOn` | Elevation only: `YYYY-MM-DD` or `null` |
 
@@ -44,10 +45,10 @@ Every object is strict: an unknown key is refused. All fields are required unles
 
 | Field | Value |
 |---|---|
-| `verticalErrorMm` | Vertical error of the elevation as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
+| `verticalErrorMm` | Vertical error of the elevation, and of `dsm`, as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
 | `verticalErrorBasis` | `"rmse"`, `"le90-converted"` or `"declared-by-user"` |
-| `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
-| `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
+| `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 125, 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
+| `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band, with an optional `under` as for pictures. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
 | `classes` | The meaning of each code of `landcover`: `code`, `key`, `label`. Empty exactly without `landcover` |
 
 The data keeps the largest cell of that ladder that is at most 1.1 times its own: 30 m data lies in cells of 32 m, 25 m data in cells of 16 m. A plane has at most 16,384 tiles over all levels, so a pack of about 50 km fits 1 m and one of 100 km fits 2 m. Finer data in a larger pack is refused, unless `frameCellMm` asks for the coarser cell; it is then averaged.
@@ -79,7 +80,7 @@ A configuration that breaks one is `pack.config-invalid`, naming the field (exit
 - An `exact` pack takes `webp` or `png` pictures, which lose nothing.
 - At most 15 vector layers, none named `boundary`.
 - Each `sql` holds `ORDER BY`.
-- The distinct notices of all sources, joined, take at most 400 characters.
+- The distinct notices of all sources, joined, take at most 2,000 characters.
 - `grid.classes` is there exactly when `grid.landcover` is.
 - No path starts with `/vsi` (GDAL's virtual file systems reach archives and the network).
 

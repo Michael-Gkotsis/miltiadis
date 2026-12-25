@@ -60,11 +60,11 @@ const HOSTILE: readonly Hostile[] = [
     },
   ],
   [
-    'a manifest of 2 MiB',
+    'a manifest of 9 MiB',
     'pack.invalid',
     ({ folder }) => {
       const file = join(folder, 'manifest.json');
-      writeFileSync(file, readFileSync(file, 'utf8') + ' '.repeat(2 * 1_048_576));
+      writeFileSync(file, readFileSync(file, 'utf8') + ' '.repeat(9 * 1_048_576));
     },
   ],
   [
@@ -99,7 +99,7 @@ const HOSTILE: readonly Hostile[] = [
     'a newer manifest',
     'pack.newer-schema',
     ({ folder, manifest }) => {
-      writeManifest(folder, { ...manifest, schemaVersion: 3 });
+      writeManifest(folder, { ...manifest, schemaVersion: 4 });
     },
   ],
   [
@@ -210,7 +210,7 @@ test(
       expect.soft(opened, label).toEqual({ ok: false, error: code });
       expect.soft(mounts.find(id), label).toBeUndefined();
       expect.soft(files.stillOpen(), `${label}: open handles`).toBe(0);
-      if (label === 'a manifest of 2 MiB') {
+      if (label === 'a manifest of 9 MiB') {
         expect
           .soft(
             reads.map((read) => read.mock.calls.length),

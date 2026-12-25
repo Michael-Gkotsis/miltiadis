@@ -15,9 +15,10 @@
 import type { PackManifest, TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
-import type { Api, BuildFailureCode, BuildStep } from '@/shared/api/index.ts';
+import type { Api, BuildFailureCode, BuildStep, NewPack } from '@/shared/api/index.ts';
 import { around, keptView, overlaps, type Box } from './area.ts';
 import {
+  answerInto,
   boxOf,
   errorMm,
   heightsOf,
@@ -94,7 +95,7 @@ export interface AddHeightsModel extends FilesModel {
 
 export interface AddHeightsDeps {
   readonly api: {
-    readonly newPack: Api['newPack'];
+    readonly newPack: NewPack;
     readonly packs: Pick<Api['packs'], 'addHeights' | 'removeHeights'>;
   };
   readonly packs: PackStore;
@@ -175,7 +176,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
     set({ picture: { view, ...reply.value.picture } });
   }
 
-  const read = (call: () => ReturnType<Api['newPack']['chooseFiles']>): Promise<void> =>
+  const read = (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> =>
     get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
 
   async function discard(): Promise<void> {
@@ -201,6 +202,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       if (get().step === 'details') set({ step: 'files' });
       void read(() => api.newPack.addDropped('heights', files));
     },
+    answer: (id, change) => answerInto(api, 'heights', [id, change], get, set, () => round),
     remove(id) {
       set({ files: get().files.filter((file) => file.id !== id) });
     },
@@ -208,7 +210,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       const heights = heightsOf(get().files);
       const [finest] = heights;
       if (finest === undefined) return;
-      const used = heights.map(({ id }) => id).join(' ');
+      const used = JSON.stringify(heights.map(({ id, box }) => [id, box]));
       set({ step: 'details' });
       if (used === filledFor) return;
       filledFor = used;

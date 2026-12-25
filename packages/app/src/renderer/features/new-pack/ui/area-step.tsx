@@ -1,8 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Callout, TextField } from '@/shared/ui/index.ts';
+import { Button, Callout, Checkbox, RadioGroup, TextField } from '@/shared/ui/index.ts';
 import { around, fitting, sizeOf, type Box } from '../model/area.ts';
 import { finestOf, heightsOf, unstatedOf, usableOf } from '../model/files.ts';
-import { hasHeights, type NewPackModel, type NewPackState } from '../model/new-pack.ts';
+import {
+  costOf,
+  groundOf,
+  hasHeights,
+  type NewPackModel,
+  type NewPackState,
+} from '../model/new-pack.ts';
 import { AreaPicture } from './area-picture.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
@@ -20,6 +26,7 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
   const { widthM, heightM } = sizeOf(area);
   const { estimate } = state;
   const size = estimate?.size ?? null;
+  const cost = costOf(state);
   const [finest] = heightsOf(state.files);
   const rows: readonly (readonly [string, string | null])[] = [
     [
@@ -31,15 +38,15 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
       finest === undefined ? null : t('area.metres', { value: cell(finest.cellMm) }),
     ],
     [t('area.fact.zone'), size === null ? null : t('area.zone', { zone: String(size.utmZone) })],
-    [t('area.fact.size'), size === null ? null : t('area.about', { size: bytes(size.packBytes) })],
+    [t('area.fact.size'), cost === null ? null : t('area.about', { size: bytes(cost.packBytes) })],
     [t('area.fact.free'), estimate === null ? null : bytes(estimate.freeBytes)],
     [
       t('area.fact.time'),
-      size === null
+      cost === null
         ? null
-        : size.seconds < 60
+        : cost.seconds < 60
           ? t('area.moment')
-          : t('area.minutes', { count: Math.round(size.seconds / 60) }),
+          : t('area.minutes', { count: Math.round(cost.seconds / 60) }),
     ],
   ];
   return (
@@ -51,6 +58,48 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
         </div>
       ))}
     </dl>
+  );
+}
+
+/** How much of the files the pack keeps, and what that costs. */
+function QualityFields({ model, state }: StepProps) {
+  const { t } = useTranslation('new-pack');
+  const { bytes } = useWords();
+  const size = state.estimate?.size ?? null;
+  const about = (amount: number | undefined) =>
+    amount === undefined ? {} : { aside: t('area.about', { size: bytes(amount) }) };
+  return (
+    <>
+      <RadioGroup
+        label={t('quality.label')}
+        isFramed
+        value={state.quality}
+        onChange={model.setQuality}
+        options={[
+          {
+            value: 'exact',
+            label: t('quality.exact'),
+            description: t('quality.exactText'),
+            ...about(size?.exact.packBytes),
+          },
+          {
+            value: 'smaller',
+            label: t('quality.smaller'),
+            description: t('quality.smallerText'),
+            ...about(size?.smaller.packBytes),
+          },
+        ]}
+      />
+      <Checkbox
+        label={t('quality.keep')}
+        description={t('quality.keepText')}
+        isSelected={state.isKeepingFiles}
+        onChange={model.setKeepingFiles}
+        {...(size === null
+          ? {}
+          : { aside: t('quality.more', { size: bytes(size.originalBytes) }) })}
+      />
+    </>
   );
 }
 
@@ -107,6 +156,7 @@ export function AreaStep({
             {hasHeights(state) ? t('area.tooLarge') : t('area.noHeights')}
           </Callout>
         )}
+        <Facts state={state} area={area} />
       </div>
       <div className={styles['column']}>
         <TextField
@@ -117,11 +167,11 @@ export function AreaStep({
         />
         <DatumField files={files} datum={state.datum} onChange={model.setDatum} />
         <ErrorField
-          files={files}
+          files={groundOf(state)}
           verticalError={state.verticalError}
           onChange={model.setVerticalError}
         />
-        <Facts state={state} area={area} />
+        <QualityFields model={model} state={state} />
         <div className={styles['sources']}>
           <Button onPress={onSources}>
             <span>{t('area.sources')}</span>

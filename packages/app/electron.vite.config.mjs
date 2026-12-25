@@ -124,6 +124,45 @@ const moduleListPlugin = () => ({
   },
 });
 
+/**
+ * Leaves the descriptions of the file formats (`z.describe`) out of the window: they are for the pages in
+ * `docs/formats/`, change no check, and were 18 KB of what loads before the first frame.
+ *
+ * @returns {import('vite').Plugin}
+ */
+const plainSchemasPlugin = () => ({
+  name: 'miltiadis:plain-schemas',
+  transform: {
+    order: 'post',
+    filter: { id: /[\\/]domain[\\/]src[\\/]schemas[\\/][\w-]+\.ts$/ },
+    handler(code) {
+      /** @type {[number, number][]} */
+      const cuts = [];
+      /** @param {any} node Any part of the syntax tree. */
+      const visit = (node) => {
+        if (node === null || typeof node !== 'object') return;
+        if (node.type === 'CallExpression') {
+          node.arguments.forEach((/** @type {any} */ argument, /** @type {number} */ i) => {
+            const callee = argument.type === 'CallExpression' ? argument.callee : null;
+            if (callee?.object?.name !== 'z' || callee.property?.name !== 'describe') return;
+            // With the comma before it, or, for the first of several, the one after it.
+            const before = node.arguments[i - 1]?.end ?? argument.start;
+            const after = i === 0 ? (node.arguments[1]?.start ?? argument.end) : argument.end;
+            cuts.push([before, after]);
+          });
+        }
+        for (const part of Object.values(node)) visit(part);
+      };
+      visit(this.parse(code));
+      let plain = code;
+      for (const [start, end] of cuts.sort(([a], [b]) => b - a)) {
+        plain = plain.slice(0, start) + plain.slice(end);
+      }
+      return { code: plain, map: null };
+    },
+  },
+});
+
 /** The inputs of the `det-math` digest, which the canaries S-04 and S-08 compute in Electron. */
 const DET_MATH_VECTORS = new URL('../domain/fixtures/det-math/', import.meta.url);
 
@@ -186,10 +225,11 @@ export default defineConfig(({ mode }) => {
       plugins: [
         react(),
         babel({ presets: [reactCompilerPreset()] }),
+        plainSchemasPlugin(),
         kernelsPlugin(),
         moduleListPlugin(),
       ],
-      worker: { plugins: () => [moduleListPlugin()] },
+      worker: { plugins: () => [plainSchemasPlugin(), moduleListPlugin()] },
       define: {
         __APP_VERSION__: JSON.stringify(version),
         __BUILD_NAME__: JSON.stringify(process.env['MILTIADIS_BUILD_NAME'] ?? ''),

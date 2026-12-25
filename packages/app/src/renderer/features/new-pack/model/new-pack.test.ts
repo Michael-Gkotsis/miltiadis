@@ -1,8 +1,10 @@
 import { err, ok } from '@miltiadis/domain';
+import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
+import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
-import { errorMm, unstatedOf } from './files.ts';
-import { canBuild, createNewPack } from './new-pack.ts';
+import { errorMm, surfacesOf, unstatedOf } from './files.ts';
+import { canBuild, canGoOn, costOf, createNewPack, groundOf } from './new-pack.ts';
 
 type Heights = Extract<NewPackFile, { kind: 'heights' }>;
 
@@ -27,7 +29,13 @@ const wide = heights(2, {
   verticalDatum: 'EPSG:3855',
   verticalErrorMm: 2430,
 });
-const letter: NewPackFile = { kind: 'unusable', id: 3, name: 'letter.txt', reason: 'unreadable' };
+const letter: NewPackFile = {
+  kind: 'unusable',
+  id: 3,
+  name: 'letter.txt',
+  reason: 'unreadable',
+  mayBe: [],
+};
 const failure = (code: IpcError['code']) => err<IpcError>({ code, message: 'refused' });
 type Built = Awaited<ReturnType<NewPack['build']>>;
 
@@ -39,13 +47,24 @@ function aWorld(files: NewPackFile[]) {
     utmZone: 35,
     widthM: 1,
     heightM: 1,
-    packBytes: 1,
-    workBytes: 2,
-    seconds: 60,
+    exact: { packBytes: 9, workBytes: 12, seconds: 60 },
+    smaller: { packBytes: 1, workBytes: 2, seconds: 30 },
+    originalBytes: 4,
   };
   const newPack = {
     chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
     addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
+    addKept: vi.fn<NewPack['addKept']>(() => {
+      const kept = { crs: null, shapes: null };
+      const usable = files.filter(({ kind }) => kind !== 'unusable');
+      return Promise.resolve(
+        ok({
+          files: usable.map((file) => ({ file, ...kept, isSurface: file.name.includes('dsm') })),
+          answers: { area: [26, 41, 26.1, 41.1], verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+        }),
+      );
+    }),
+    answer: vi.fn<NewPack['answer']>(({ id }) => Promise.resolve(ok({ file: heights(id) }))),
     preview: vi.fn<NewPack['preview']>(() =>
       Promise.resolve(ok({ size, freeBytes: 9, picture: null })),
     ),
@@ -104,6 +123,12 @@ test(
       expect(canBuild(get())).toBe(true);
     });
 
+    // An exact pack that keeps its files is the first choice; what it costs follows the choice.
+    expect(costOf(get())).toEqual({ packBytes: 13, workBytes: 16, seconds: 60 });
+    model.setQuality('smaller');
+    expect(costOf(get())?.packBytes).toBe(5);
+    model.setQuality('exact');
+
     // Going back and on again keeps what was answered; another set of files fills in anew.
     model.setName('Kria');
     model.back();
@@ -115,7 +140,9 @@ test(
     expect(newPack.build).toHaveBeenLastCalledWith(
       expect.objectContaining({
         name: 'Kria',
-        files: [wide, heights(1)].map(({ id, source }) => ({ id, source })),
+        files: [wide, heights(1)].map(({ id, source }) => ({ id, source, isSurface: false })),
+        quality: 'exact',
+        isKeepingFiles: true,
         verticalDatum: 'EPSG:5716',
         verticalErrorMm: 1250,
         isPublishedError: false,
@@ -126,6 +153,53 @@ test(
       ...[null, null, null, null, null],
       500,
     ]);
+  },
+);
+
+test(
+  'a file that does not say where it lies is asked for, and a surface is known by its name and its ground',
+  { tags: ['exit:M02-X11'] },
+  async () => {
+    const placeless: NewPackFile = { ...letter, id: 1, reason: 'no-system' };
+    const [dtm, dsm] = [heights(4, { name: 'dtm.tif' }), heights(5, { name: 'site_dsm.tif' })];
+    const { model, newPack, get } = aWorld([placeless, dtm, dsm]);
+    await model.chooseFiles();
+    expect(canGoOn(get())).toBe(false);
+    await model.answer(1, { crs: 'EPSG:2100' });
+    expect(newPack.answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 1, crs: 'EPSG:2100', shapes: null }),
+    );
+    expect(canGoOn(get())).toBe(true);
+
+    expect([...surfacesOf(get().files, {})]).toEqual([5]);
+    expect([...surfacesOf([dsm], {})]).toEqual([]);
+    const world = { ...dsm, verticalErrorMm: 2430 };
+    expect([...surfacesOf([dtm, world], {})]).toEqual([]);
+    model.setRole(5, 'ground');
+    expect(groundOf(get())).toHaveLength(3);
+    // The files that a pack kept make a smaller one on the same ground, without asking anything again.
+    const open: OpenPack = { item: 1, mountId: 'mounted', manifest: aPackManifest() };
+    await model.showSmaller(open, 'Site (smaller)');
+    // The new pack that is not finished stays until the planner gives it up.
+    expect(get()).toMatchObject({ step: 'files', wantedCopy: { name: 'Site (smaller)' } });
+    expect(newPack.addKept).not.toHaveBeenCalled();
+    await model.decideCopy(true);
+    expect(get()).toMatchObject({
+      step: 'area',
+      name: 'Site (smaller)',
+      quality: 'smaller',
+      isKeepingFiles: false,
+      roles: { 4: 'ground', 5: 'surface' },
+    });
+    const answers = { area: [26, 41, 26.1, 41.1], datum: 'EPSG:5716', verticalError: '0.3' };
+    expect(get()).toMatchObject(answers);
+    // Another file answered for does not fill the area step in anew.
+    model.back();
+    model.setRole(4, 'surface');
+    model.toArea();
+    expect(get()).toMatchObject({ step: 'area', wantedCopy: null });
+    // When everything is called a surface there is nothing below it: it stands for the ground.
+    expect([...surfacesOf([dsm], { 5: 'surface' })]).toEqual([]);
   },
 );
 
@@ -153,6 +227,14 @@ test(
     await failed;
     expect(get().build).toEqual({ kind: 'failed', code: 'no-space', details: 'x' });
 
+    const compared = {
+      bytes: 9,
+      hasEveryPixel: null,
+      heights: null,
+      surface: null,
+      originals: 1,
+      leftOut: [],
+    };
     const built = model.build();
     model.hide();
     tell('files');
@@ -163,9 +245,9 @@ test(
       'files',
       'heights',
     ]);
-    end(ok({ outcome: 'built', item: 5 }));
+    end(ok({ outcome: 'built', item: 5, compared }));
     await built;
-    expect(get().build).toEqual({ kind: 'built', item: 5 });
+    expect(get().build).toEqual({ kind: 'built', item: 5, compared });
     model.show();
     // Closing over a finished pack ends the matter: main forgets the files.
     model.hide();

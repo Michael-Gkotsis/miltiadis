@@ -55,7 +55,21 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
         case 'preview': {
           const size = { utmZone: 34, widthM: 8704, heightM: 11_264 };
           const cost = { packBytes: 100, workBytes: 1000, seconds: 5 };
-          return { kind: 'preview', size: { ...size, ...cost }, picture: null };
+          const costs = { exact: cost, smaller: cost, originalBytes: 10 };
+          return { kind: 'preview', size: { ...size, ...costs }, picture: null };
+        }
+        case 'inspect-kept':
+          return {
+            kind: 'inspect-kept',
+            kept: {
+              files: [{ file: heights('/pack/originals/0/north.tif'), source, isSurface: true }],
+              answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+            },
+          };
+        case 'inspect-again': {
+          // The copy that says where the file lies.
+          const file = { ...heights('/tmp/copy.vrt'), ownPath: request.file.path };
+          return { kind: 'inspect', files: [{ file, source }] };
         }
         case 'build':
         case 'patch':
@@ -83,7 +97,8 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
     return maker.build({
       name: 'North',
       area,
-      files: files.value.map(({ id }) => ({ id, source })),
+      files: files.value.map(({ id }) => ({ id, source, isSurface: false })),
+      ...({ quality: 'exact', isKeepingFiles: true } as const),
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
       isPublishedError: false,
@@ -102,16 +117,31 @@ test(
     onTestFinished(() => {
       shelf.remove();
     });
-    const { build, left, added, packsFolder } = harness((request) => {
+    const { maker, build, left, added, packsFolder } = harness((request) => {
       if (request.kind === 'build')
         cpSync(shelf.pack('north').folder, request.outDir, { recursive: true });
       return Promise.resolve({ kind: 'build' });
     });
     mkdirSync(join(packsFolder, '.building-0123'));
-    expect(await build()).toEqual({ ok: true, value: { outcome: 'built', item: 1 } });
+    const compared = {
+      hasEveryPixel: null,
+      heights: null,
+      surface: null,
+      originals: 0,
+      leftOut: [],
+      bytes: expect.any(Number) as number,
+    };
+    expect(await build()).toEqual({ ok: true, value: { outcome: 'built', item: 1, compared } });
     expect(left()).toHaveLength(1);
     expect(left()[0]).toMatch(/-[0-9a-f]{16}\.tpack$/);
     expect(added).toEqual([join(packsFolder, left()[0] ?? '')]);
+    // The files that a pack kept take the place of those that were there, under numbers of their own.
+    expect(await maker.addKept('/pack')).toMatchObject({
+      value: {
+        files: [{ file: { id: 2, name: 'north.tif' }, isSurface: true, crs: null, shapes: null }],
+        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+      },
+    });
   },
 );
 
