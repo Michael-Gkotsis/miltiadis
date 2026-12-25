@@ -11,8 +11,8 @@ A group that the setting does not name is shown. `LAYER_SECTIONS` says which gro
 `setSection(section, isVisible)` hides or shows them as one (setting `map.layers.hiddenSections`); each group
 keeps its own choice. After `setHasPhoto(true)`, for a pack with a photo of the ground, contours are off while
 `imagery` is on, unless they are laid over it; the setting keeps the choice for the map without the photo. The
-map itself draws the photo over land cover, water, shading and buildings. `followStrengths(map, settings)`
-draws slopes, viewsheds and imagery
+map itself draws the photo over land cover, water, shading and buildings.
+`followStrengths(map, settings)` draws slopes, viewsheds and imagery
 as strongly as the setting `map.strengths` says; `ImageryStrength` is the slider of the last.
 
 ## Must not import

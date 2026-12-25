@@ -1,6 +1,6 @@
 # Map sheet import: technical plan
 
-**When.** Built between M2 and M3. It carries the number 15 because the numbers M3 to M14 are cited throughout the plans, the code and the decision records.
+**When.** Built inside M2 since 25 December 2026, 19:42 UTC ([shared decisions](00-shared-decisions.md) 2.23), before the performance pass; the owner can still leave it for later. It carries the number 15 because the numbers M3 to M14 are cited throughout the plans, the code and the decision records.
 
 **Why it exists.** On 23 December 2026 the owner moved part 1 of Addition A1 (maps from CorelDRAW, LibreOffice Draw and other drawings) out of M1 into a milestone of its own after M2 (ADR-0044). The design was not changed by the move.
 

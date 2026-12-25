@@ -155,8 +155,11 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
       const archives = ['basemap.pmtiles', 'elevation.pmtiles'];
       for (const name of archives) truncateSync(join(opened, name), 0);
       await next.page.getByRole('application', { name: 'Map' }).locator('canvas').focus();
-      await next.page.keyboard.press('Minus');
-      await expect(title).toBeVisible();
+      // The map at rest has read the next level already, so one step may ask nothing more of the files.
+      await expect(async () => {
+        await next.page.keyboard.press('Minus');
+        await expect(title).toBeVisible({ timeout: 2000 });
+      }).toPass();
       await expectAccessible(next.page);
       // Still cut short: the dialog says why, and the message stays.
       await next.press(again);
