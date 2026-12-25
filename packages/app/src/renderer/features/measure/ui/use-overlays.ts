@@ -14,6 +14,7 @@ const LEAST_ZOOM = 0.05;
 
 const hasMarks = ({ look }: Measurement): boolean =>
   look.line === 'arrows' || look.start !== 'none' || look.end !== 'none';
+const isDrawn = ({ isHidden }: Measurement): boolean => isHidden !== true;
 
 /** Puts the finished measurements on the map, again when they or their words change. */
 export function useOverlays(map: MapAdapter, session: MeasureSession, words: Wording): void {
@@ -29,11 +30,13 @@ export function useOverlays(map: MapAdapter, session: MeasureSession, words: Wor
           !measurement.hasFigures ? '' : (summaryOf(written, measurement)?.main ?? ''),
           measurement.hasFigures ? riseText(written, riseOf(shownRises, measurement)) : '',
         );
-      session.lines.setData(measureFeatures(shown, textOf, metresPerPx));
+      session.lines.setData(measureFeatures(shown.filter(isDrawn), textOf, metresPerPx));
     };
     const writeRings = (): void => {
       session.rings.setData(
-        ringFeatures(shown, ({ label, radiusM }) => linesOf(label, metresText(written, radiusM))),
+        ringFeatures(shown.filter(isDrawn), ({ label, radiusM }) =>
+          linesOf(label, metresText(written, radiusM)),
+        ),
       );
     };
     writeLines();

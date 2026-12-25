@@ -11,7 +11,7 @@
  * what it leaves open. A pack without that layer says only what its map knows.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import { featuresOfTile, TILE_UNITS, tileUnitsOf, type TilePoint } from '@/shared/lib/index.ts';
+import { featuresOfTile, TILE_UNITS, tileUnitsOf } from '@/shared/lib/index.ts';
 import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
 import {
@@ -20,7 +20,6 @@ import {
   LAND_PLACES,
   landShapeOf,
   mappedKind,
-  namedPlacesOf,
   nearestOf,
   type GroundKind,
   type GroundLayers,
@@ -29,6 +28,7 @@ import {
   type NearestPlace,
 } from '../lib/ground-kinds.ts';
 import { gridPointOf, type GridPlace } from '../lib/places.ts';
+import { PLACE_ZOOM, placesOfTile } from './place-names.ts';
 
 export interface GroundArea {
   /** Null where no data says it. */
@@ -37,8 +37,6 @@ export interface GroundArea {
   readonly nearest: NearestPlace | null;
 }
 
-/** Every place with a name stands in the tiles from this zoom on; one of them is about 7 km wide. */
-const PLACE_ZOOM = 12;
 const NEAR_TILES = [-1, 0, 1];
 /** Tiles kept for the next question, of each sort: a line across a pack passes more, a pointer few. */
 const MOST_KEPT = 48;
@@ -66,14 +64,6 @@ function keptOf<T>() {
     return asked;
   };
 }
-
-const placeAt = ([x, y]: TilePoint, zoom: number): Geodetic => {
-  const world = 2 ** zoom * TILE_UNITS;
-  return {
-    latDeg: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / world))) * 180) / Math.PI,
-    lonDeg: (x / world) * 360 - 180,
-  };
-};
 
 /** Everything that is kept belongs to one opening of a pack. */
 function memoryOf(tiles: BasemapTiles | null, state: ReadyTerrain | null) {
@@ -128,10 +118,8 @@ async function nearestTo({ tiles, places }: Memory, at: Geodetic): Promise<Neare
     NEAR_TILES.map((dy) => {
       const [tileX, tileY] = [col + dx, row + dy];
       return places([tileX, tileY].join('/'), async () => {
-        const bytes = new Uint8Array(await tiles.read(tileX, tileY, zoom));
-        const named = featuresOfTile(bytes, ['place']).get('place') ?? [];
-        const corner = [tileX * TILE_UNITS, tileY * TILE_UNITS] as const;
-        return namedPlacesOf(named, ([px, py]) => placeAt([corner[0] + px, corner[1] + py], zoom));
+        const named = await placesOfTile(tiles, tileX, tileY, zoom);
+        return named.filter(({ kind }) => kind !== 'peak');
       });
     }),
   );

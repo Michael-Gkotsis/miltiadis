@@ -27,3 +27,9 @@ export function formatMeasure(locale: string, value: number, fractionDigits = 0)
     maximumFractionDigits: fractionDigits,
   }).format(value);
 }
+
+/** From here on a distance reads in kilometres. */
+const LONG_M = 10_000;
+
+/** Whether a distance is written in kilometres, to 100 m; as it is rounded, so that none reads "10000 m". */
+export const isLong = (metres: number): boolean => Math.round(metres) >= LONG_M;

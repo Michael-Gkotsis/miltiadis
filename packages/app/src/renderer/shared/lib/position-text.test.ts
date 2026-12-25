@@ -1,6 +1,6 @@
 import { parseReferenceText, type ReferenceSystemId } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
-import { positionCopyText, positionText } from './position-text.ts';
+import { degreesText, positionCopyText, positionText } from './position-text.ts';
 
 // Landmark alpha of the fixture pack.
 const ALPHA = { latDeg: 38.00165228, lonDeg: 23.99349318 };
@@ -30,6 +30,10 @@ test(
         expect.soft(lonDeg, `${system} under ${chosen}`).toBeCloseTo(ALPHA.lonDeg, 4);
       }
     }
+    // Degrees are of WGS 84 whatever is chosen, and carry a point in every language.
+    expect.soft(degreesText(ALPHA)).toBe('38.00165, 23.99349');
+    const degrees = parseReferenceText(degreesText(ALPHA), 'ggrs87-tm87');
+    expect.soft(degrees.ok && degrees.value.position.latDeg).toBeCloseTo(38.00165, 9);
     const cairo = { latDeg: 30.05, lonDeg: 31.25 };
     const pole = { latDeg: 85, lonDeg: 23 };
     expect.soft(positionText('ggrs87-tm87', cairo, 5)).toEqual({ text: null, isOutsideArea: true });

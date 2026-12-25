@@ -6,13 +6,15 @@
     "copy": "Copy MGRS",
     "copyEd50": "Copy MGRS (ED50)",
     "copyTm87": "Copy TM87 coordinates",
+    "copyDegrees": "Copy latitude and longitude",
     "measure": "Measure from here",
     "rings": "Range rings here",
     "centre": "Centre here",
     "copied": "Copied {text}",
     "copyFailed": "The reference could not be copied.",
     "noReference": "No MGRS reference here",
-    "outsideArea": "Outside the {system} area"
+    "outsideArea": "Outside the {system} area",
+    "onWgs84": "{position} (WGS 84)"
   },
   "controls": {
     "zoom": "Zoom",

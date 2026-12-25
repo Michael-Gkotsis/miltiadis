@@ -26,6 +26,35 @@
     overflow: auto;
   }
 
+  .card[data-wide] {
+    width: auto;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--type-tab-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-tab-line-height);
+  }
+
+  /* A field that says what is wrong with it does not move the others. */
+  .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-10);
+  }
+
+  .numbers > button {
+    margin-top: calc(var(--type-label-line-height) + var(--space-4));
+  }
+
   /* Placed over the map by `LabelBox`, in the coordinates of the window. */
   .typing {
     position: fixed;

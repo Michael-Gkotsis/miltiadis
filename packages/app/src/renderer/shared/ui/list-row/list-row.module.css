@@ -41,6 +41,10 @@
     outline-offset: var(--size-focus-offset);
   }
 
+  .row[data-faded] > .text {
+    color: var(--muted);
+  }
+
   .row[data-selected] {
     background: var(--row-selected);
     box-shadow: inset var(--space-2) 0 0 var(--accent);

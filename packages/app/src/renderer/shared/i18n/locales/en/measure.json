@@ -9,6 +9,7 @@
     "text": "Text"
   },
   "metres": "{value} m",
+  "kilometres": "{value} km",
   "squareMetres": "{value} m²",
   "squareKilometres": "{value} km²",
   "degrees": "{value}° {reference}",
@@ -80,7 +81,8 @@
     "close": "Close",
     "bend": "Pull a leg of a distance to bend it",
     "angles": "Fixed angles",
-    "noJoining": "No joining"
+    "noJoining": "No joining",
+    "byNumbers": "By numbers"
   },
   "radii": {
     "label": "Ring radii in metres",
@@ -116,7 +118,13 @@
     "sector": "Sector {number}",
     "wideArrow": "Wide arrow {number}",
     "marker": "Marker {number}",
-    "note": "Note {number}"
+    "note": "Note {number}",
+    "hide": "Hide {name}",
+    "show": "Show {name}",
+    "notShown": "not shown",
+    "removed": "{name} removed",
+    "bringBack": "Bring back",
+    "bringBackLabel": "Bring back {name}"
   },
   "hints": {
     "select": "Choose a drawing, or drag one of its points",
@@ -178,5 +186,15 @@
     "from": "from {distance} on",
     "turned": "turned {degrees}° true",
     "area": "Area {area}"
+  },
+  "numbers": {
+    "title": "Next leg by numbers",
+    "bearing": "Bearing, from {north} north",
+    "length": "Length, metres",
+    "add": "Add leg",
+    "close": "Close",
+    "bearingError": "0 to 360 degrees.",
+    "lengthError": "0.1 to {max} metres.",
+    "noGrid": "No {system} grid here to count from."
   }
 }

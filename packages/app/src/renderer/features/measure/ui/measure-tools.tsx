@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the tools as buttons, and putting together the input of the map, the overlays, the
- * readout chip, the field of a label and the next rings.
+ * readout chip, the field of a label, the leg by numbers and the next rings.
  * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
@@ -18,6 +18,7 @@ import type { MEASURE_KINDS } from '../model/kinds.ts';
 import { DrawButton, DrawPalette } from './draw-palette.tsx';
 import { GLYPHS } from './tool-glyphs.tsx';
 import { LabelBox } from './label-box.tsx';
+import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { TypeDialog } from './type-dialog.tsx';
@@ -103,6 +104,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
         <DrawButton session={session} />
       </div>
       <DrawPalette map={map} session={session} />
+      <NumbersCard session={session} words={words} />
       {tool === 'rings' && <RingsCard session={session} words={words} />}
       <ReadoutChip map={map} session={session} settings={settings} words={words} />
       <LabelBox map={map} session={session} />

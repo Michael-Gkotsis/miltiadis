@@ -180,4 +180,6 @@ export interface Measurement {
   readonly typeId: number | null;
   /** Nothing but its lock can be changed, and no drag takes it along. */
   readonly isLocked: boolean;
+  /** Taken off the map by its row in the list, where it stays. */
+  readonly isHidden?: boolean;
 }

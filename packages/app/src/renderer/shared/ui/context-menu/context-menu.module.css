@@ -36,6 +36,11 @@
     outline: none;
   }
 
+  /* The two lines are laid out by the item. */
+  .name {
+    display: contents;
+  }
+
   /* The key stands at the right of the row. */
   .label {
     display: flex;
