@@ -63,6 +63,7 @@ export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuP
     <span ref={box}>
       <IconButton
         label={t('kept.more', { name: titleOf(kept, words) })}
+        words={t('kept.moreWords')}
         icon={
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth="3" strokeLinecap="round" />

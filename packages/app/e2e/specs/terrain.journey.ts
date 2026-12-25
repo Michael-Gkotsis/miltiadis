@@ -1,8 +1,9 @@
 /**
  * The terrain journey (M2 plan 10.5): a planner turns the slopes on, asks whether one place is seen from
  * another, reads the heights between them and along a line that was drawn, chooses a part of it, saves its
- * figures, and sees what is visible from a place, by pointer, by finger and by keys alone; then the same
- * with the plain version of the kernels.
+ * figures, asks from where that line is seen and what is seen from it, and sees what is visible from one
+ * place and from two together, by pointer, by finger and by keys alone; then the same with the plain
+ * version of the kernels.
  *
  * @remarks
  * The places are the fixture's landmarks; the shares of what can be seen are held by the tests of the
@@ -262,6 +263,22 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await page.keyboard.press('Escape');
     await expect(profile).toContainText('Click the first place');
     await page.keyboard.press('Escape');
+  });
+
+  await test.step('a kept place and a new one are read together', async () => {
+    await page.keyboard.press('s');
+    await pressAt(alpha);
+    await press(viewshed.getByRole('button', { name: 'Keep on map' }));
+    await press(viewshed.getByRole('button', { name: 'With other places' }));
+    const several = card('Seen by several');
+    await expect(several).toContainText(/Seen by 1\s*[\d.]+ %/);
+    await press(several.getByRole('button', { name: 'Add a place' }));
+    await expect(several).toContainText('Click the new place on the map');
+    await pressAt(aside);
+    await expect(several).toContainText(/Seen by 2\s*[\d.]+ %/);
+    await expectAccessible(page);
+    await press(several.getByRole('button', { name: 'Close what several places see' }));
+    await expect(several).toHaveCount(0);
   });
 
   await test.step('the plain version of the kernels answers too, and the overlay says so', async () => {

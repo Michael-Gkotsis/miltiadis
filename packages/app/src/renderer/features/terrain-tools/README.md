@@ -16,6 +16,13 @@ along a line, what can be seen from a place (viewshed), and slopes.
   its legs and branches, straight, curved or along roads. Stations stand one cell of the heights apart (at
   most 8,000 on a line). The steepest part is the steepest stretch of 100 m; climb and descent are said
   rounded, because the errors of the heights add up along a line, and not at all where heights are missing.
+- `model/seen-from.ts`, `lib/seen-runs.ts`, `lib/seen-overlay.ts`, `ui/seen-from-card.tsx`: "Seen from…" on a drawn
+  line: which of its stations a place sees, as lengths, in the heights along the line and on the map. The
+  stations are asked in one question (`sightsFrom` of the terrain service).
+- `model/overview.ts`, `lib/seen-steps.ts`, `ui/overview-card.tsx`, `ui/along-controls.tsx`: what several kept views
+  see together, and what is seen along a drawn line: from one place, which a slider moves (the view of the
+  tools), or from the whole line, looked from at most 32 places at even steps. The classes say from how many
+  places a cell is seen for certain (ADR-0081). `model/areas.ts` holds both for a map.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
@@ -44,6 +51,9 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
+`terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
+tool calls it off.
+
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
@@ -59,7 +69,7 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
-`terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
+`OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
 `usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.

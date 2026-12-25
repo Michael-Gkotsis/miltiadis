@@ -43,7 +43,8 @@ test(
     // SAFETY: the file is committed, and the asserts below fail on any other shape.
     const { cases } = JSON.parse(inject('katExposureText')) as Vectors;
     expect(cases.length).toBeGreaterThanOrEqual(5);
-    for (const { memory, set, ctx, counted } of await viewBenches()) {
+    for (const kernels of await viewBenches()) {
+      const { memory, set, ctx } = kernels;
       const params = scratchOffset(0);
       const [margins, records] = [params + 512, params + 1024];
       const heap = FIXED_BYTES + POOL_BLOCKS * SIZES.poolBlockBytes;
@@ -60,7 +61,7 @@ test(
           // What an earlier count left there must not stay.
           const found = u32At(memory, next, cols * rows).fill(0xffff_ffff);
           const half = rows >> 1;
-          const cells = counted(COUNTERS.exposureCells, () => {
+          const cells = kernels.counted(COUNTERS.exposureCells, () => {
             for (const [first, end] of [
               [half, rows],
               [0, half],

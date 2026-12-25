@@ -138,6 +138,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
           all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
         }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
+        doesClear={kept === undefined}
         onClose={() => {
           if (along === null) tools.clearView();
           else overview.close();

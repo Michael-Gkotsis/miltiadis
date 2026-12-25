@@ -264,7 +264,7 @@ export function createAnalysisLayer(
     const strength = strengths.get(style.strengthOf ?? kind) ?? 1;
     for (const [i, { color, pattern }] of style.looks.slice(0, CLASSES).entries()) {
       const [red, green, blue, alpha] = color;
-      colors.set([red, green, blue, Math.min(1, alpha * (strength))], i * 4);
+      colors.set([red, green, blue, Math.min(1, alpha * strength)], i * 4);
       patterns[i] = PATTERN[pattern];
     }
     const margins = new Int32Array(CLASSES);

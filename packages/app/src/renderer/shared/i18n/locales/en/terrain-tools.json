@@ -158,6 +158,7 @@
     "keep": "Keep on map",
     "list": "Kept lines and views",
     "more": "More for {name}",
+    "moreWords": "More",
     "openLine": "Open its graph",
     "openView": "Open its card",
     "rename": "Rename…",
@@ -185,7 +186,11 @@
   },
   "fold": {
     "close": "Fold {name}",
-    "open": "Unfold {name}"
+    "open": "Unfold {name}",
+    "closeWords": "Fold",
+    "openWords": "Unfold",
+    "away": "Close",
+    "clear": "Clear"
   },
   "origin": {
     "label": "Heights count from",
