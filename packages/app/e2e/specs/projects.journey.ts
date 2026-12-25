@@ -137,7 +137,7 @@ test('projects: work is there after a crash, and a version brings back what was 
     await expect(bar).toContainText('Saved');
   });
 
-  await test.step('the process is ended without a word', async () => {
+  await test.step('the application ends without a word', async () => {
     await first.crash();
     madeElsewhere(first.userData);
   });
