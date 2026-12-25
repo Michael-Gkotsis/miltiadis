@@ -164,7 +164,7 @@
     },
     {
       "id": "M06-T27",
-      "title": "Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report; the owner decides whether step 2 ships",
+      "title": "Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report. Owner's word before the start (licence), before the measurement is run (its figures) and after it (whether step 2 ships), each recorded in the evidence",
       "needs": [
         "M06-T26"
       ],
@@ -251,7 +251,7 @@
     },
     {
       "id": "M06-T28",
-      "title": "Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash; the three answers on the card if T27 passed",
+      "title": "Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash, with the ground answer; the three signal answers, there and on the card, only if T27 passed and the owner said yes",
       "needs": [
         "M06-T15",
         "M06-T27"
@@ -450,7 +450,7 @@
     },
     {
       "id": "M06-X10",
-      "text": "A radio check names what the ground does to the link and what it does not know; the report of its measurement is in `docs/progress/`, and the application says \"likely works\" or \"likely blocked\" only if that test passed.",
+      "text": "A radio check names what the ground does to the link and what it does not know; the report of its measurement, or of why none could be made, is in `docs/progress/`, and the application says \"likely works\" or \"likely blocked\" only if that test passed.",
       "passes": false,
       "evidence": []
     },

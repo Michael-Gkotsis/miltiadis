@@ -40,7 +40,7 @@ The build plan says "ten products" in its risk line and names seven families in 
 | 2 | `sector-sketch` | one unit (squad or platoon) | composes its positions' rasters | fixed layout, SVG |
 | 3 | `fire-plan` | mission | none | fixed table |
 | 4 | `casevac-plan` (casualty evacuation plan) | mission | none | doctrine pack template |
-| 5 | `comms-plan` (communications plan) | mission | none | doctrine pack template |
+| 5 | `comms-plan` (communications plan) | mission | radio links (`radio-check.md`) | doctrine pack template |
 | 6 | `order` | mission, per language | none | doctrine pack template |
 | 7 | `overlay` | mission | none | fixed layout, SVG at true scale |
 | 8 | `time-plan` | mission | none | fixed table |
@@ -99,7 +99,7 @@ No build-plan item is dropped.
 | Package or slice | Adds at M6 | Must not |
 |---|---|---|
 | `domain` | Scenario v4 schemas and migration; workflow definition, reducer and validator; time plan; civil time and DTG; light data; doctrine pack schemas; product generators (collect, hash, build); render-neutral product documents | Import `terrain`, the DOM, Node, a database. Use `Date`, `Intl`, banned `Math` |
-| `terrain` | Range-card batch job (draft and reference tiers), classification, sector composition, reference raster codec | Format text; know about products beyond `RangeCardData` |
+| `terrain` | Range-card batch job (draft and reference tiers), classification, sector composition, reference raster codec; radio check (`radio-check.md`) | Format text; know about products beyond `RangeCardData` |
 | `symbology` | Sketch and overlay SVG node trees; indexed PNG encoder; fire control element geometry to GeoJSON | Import `terrain`. Run on the main thread |
 | `crates/tk-core`, `crates/kernels-wasm` | Nothing new. M6 calls `tk_viewshed_r2_sector`, `tk_viewshed_r3_rows`, `tk_los_batch` and `tk_classify_clearance` from M2 | Gain an export for product layout or text |
 | `app` main | `0005_doctrine.sql`; doctrine pack indexer and repository; scenario indexer v4; print service with hidden window; layer cache disk tier | Let the renderer name a path |
@@ -128,11 +128,13 @@ packages/domain/src/
   products/kinds.ts                   ProductKind, ProductRecord, ProductDataBlock
   products/generator.ts               ProductGenerator interface, generateProduct() pipeline
   products/registry.ts                the explicit list of ten generators
+  products/radio-check.ts             RadioCheckCompute port and its result (radio-check.md)
   products/generators/<kind>.ts       one file per kind
   products/inputs-hash.ts             canonInputs to SHA-256, group hashes
   products/stale.ts                   staleProducts()
   products/range-card-data.ts         RangeCardData, SectorClass (shared by terrain and symbology)
   products/product-doc.ts             ProductDoc: language-neutral document model
+packages/terrain/src/radio/           ground check, signal model (radio-check.md sections 2, 3)
 packages/terrain/src/products/
   range-card-batch.ts                 planRangeCards(), runRangeCards(): viewshed and losBatch jobs, result collection
   compose-sectors.ts                  union of position class rasters for a unit sketch
@@ -189,6 +191,7 @@ The sim worker is not started on planning screens (R2 section 0), which frees a 
 |---|---|
 | `DoctrineRepository` (`domain`) | preload bridge in `shared/api`; SQL plus files in main; in-memory for tests (STD-PAT-11) |
 | `RangeCardCompute` (`domain/products`) | terrain worker client; direct in-process kernel for Node tests and `tools` |
+| `RadioCheckCompute` (`domain/products`) | terrain worker client; in-process for Node tests and `tools` (`radio-check.md` section 6) |
 | `SketchRenderer` (`domain/products`) | symbology worker client; in-process for tests |
 | `LayerCachePort` (`terrain`) | memory tier (M2); disk tier through IPC; no-op for tests |
 | `PrintPort` (`shared/print`) | IPC to the main print service; a fake that records the document for tests |
@@ -367,7 +370,7 @@ export const TimePlanRulesV1 = z.strictObject({
 
 // Order and product templates are data, never script. A block is text with named ICU arguments bound from a closed field list.
 const FieldKey = z.enum(PRODUCT_FIELD_KEYS);              // 'mission.statement', 'timePlan.hHour', 'unit.designation', ...
-const CollectionKey = z.enum(['tasks', 'legs', 'positions', 'fireControl', 'taskOrg', 'milestones', 'analysisItems']);
+const CollectionKey = z.enum(['tasks', 'legs', 'positions', 'fireControl', 'taskOrg', 'milestones', 'analysisItems', 'radioLinks']);
 type Block = { text: string } | { field: FieldKey } | { table: { collection: CollectionKey; columns: { heading: string; field: FieldKey }[] } }
            | { repeat: CollectionKey; item: Block[] } | { ifPresent: FieldKey; then: Block[] };
 export const OrderTemplateV1 = z.strictObject({
@@ -495,7 +498,7 @@ The export banner (M3) is read, not added. Settings are per machine and never en
 | Reference raster file | 1 | Old files are ignored and evicted |
 | Catalogue | `user_version` 5; doctrine pack indexer 1; scenario indexer 4 | DB-39, DB-41 |
 
-`migrateV3ToV4` is pure (SIM-EDT-05): it sets `doctrine: null`, `workflow: null`, a time plan with null times, one zone offset taken from `zoneOffsetMin` of `conditions.json`, the placeholder table `weather-effects` with its entry in the table list, and empty collections, allocates no id and reads no clock. Choosing a pack later is an undoable command that also creates the initial workflow state. As in M3, the original is copied to `<name>.backup-v3` before the first save.
+`migrateV3ToV4` is pure (SIM-EDT-05): it sets `doctrine: null`, `workflow: null`, a time plan with null times, one zone offset taken from `zoneOffsetMin` of `conditions.json`, the placeholder table `weather-effects` with its entry in the table list, and empty collections (`planning/radio-links.json` is left out while it is empty), allocates no id and reads no clock. Choosing a pack later is an undoable command that also creates the initial workflow state. As in M3, the original is copied to `<name>.backup-v3` before the first save.
 
 ---
 
@@ -584,6 +587,7 @@ groupHash(c)  = SHA-256(canonCompact(c))                   memoised per (collect
 inputsHash    = SHA-256(canonCompact({ v: 1, kind, gen: version, lang, subject, inputs }))      // inputs hold the chosen coordinate system of a product that prints positions
 range-card inputs = { position, its reference points, effective pack hash, terrainModelVersion,
                       kernel ABI version, timePlan.hHourUtcS (for declination), settings.print.bearings }
+comms-plan inputs = its template's collections and, for the radio links, those of radio-check.md section 6
 ```
 
 Every product also includes the doctrine `PackRef`, the capability set hash and the assumption hash. The tier is not an input: a draft card is fresh but draft, shown with its own badge. `staleProducts()` recomputes the hashes of the products whose groups changed and returns the record ids that differ. Cost [E]: canonical bytes of a 1,000-entity scenario are about 300 KB, so a full rehash takes about 3 ms; a position drag rehashes one group and one card.
@@ -715,7 +719,7 @@ export interface ProductGenerator<K extends ProductKind = ProductKind> {
   readonly kind: K; readonly version: number;
   subjects(doc: ScenarioDoc, coa: CoaId): readonly ProductSubject[];
   collect(doc: ScenarioDoc, s: ProductSubject, ctx: CollectContext): CanonValue;          // pure, no terrain access
-  terrainNeeds(doc: ScenarioDoc, s: ProductSubject): readonly RangeCardNeed[];            // empty for template products
+  terrainNeeds(doc: ScenarioDoc, s: ProductSubject): readonly RangeCardNeed[];            // empty for template products; the communications plan asks RadioCheckCompute
   build(input: BuildInput<K>, ctx: BuildContext): Result<ProductDoc, DataError>;          // pure; no clock, no locale
 }
 export function generateProduct(g: ProductGenerator, doc: ScenarioDoc, s: ProductSubject, deps: ProductDeps):
@@ -768,7 +772,7 @@ The SVG string is built from `SvgNode`s in the worker; only the string crosses.
 
 ### 7.4 Scenario commands added (M3 3.7 style; results stored, not intentions)
 
-`workflow/dispatch` (event; the handler stores the reducer's state), `workflow/set-pack` (pack reference and initial or rebased state), `timeplan/update` (times and the resolved offsets), `mission/update`, `analysis/add-item`, `/update-item`, `/delete-item`, `taskorg/set-rows`, `leg/add`, `/update`, `/delete`, `position/add`, `/update`, `/delete`, `fce/add`, `/update`, `/delete`, `drill/assign`, `/unassign`, `product/record` (a generated record). A drag of a position, a sector handle or an element vertex coalesces into one command per gesture (M3 coalescing).
+`workflow/dispatch` (event; the handler stores the reducer's state), `workflow/set-pack` (pack reference and initial or rebased state), `timeplan/update` (times and the resolved offsets), `mission/update`, `analysis/add-item`, `/update-item`, `/delete-item`, `taskorg/set-rows`, `leg/add`, `/update`, `/delete`, `position/add`, `/update`, `/delete`, `fce/add`, `/update`, `/delete`, `radio-link/add`, `/update`, `/delete`, `drill/assign`, `/unassign`, `product/record` (a generated record). A drag of a position, a sector handle or an element vertex coalesces into one command per gesture (M3 coalescing).
 
 ### 7.5 Commands (`pnpm tools <command>`)
 
@@ -943,7 +947,7 @@ export function composeSectors(cards: readonly ClassRasterView[], out: ClassRast
 
 ### 10.4 End-to-end, by mouse and by touch (two Playwright projects)
 
-- **E2E-1 (build plan):** open F-platoon-mission (fictional, empty plan), choose the sample pack, complete every step (time plan, analysis linked to a map feature, attach a squad by drag or long-press, three legs, nine positions with sectors by handles, reference points), generate, print the package in English and in Greek, and check that both PDFs exist with the expected page counts.
+- **E2E-1 (build plan):** open F-platoon-mission (fictional, empty plan), choose the sample pack, complete every step (time plan, analysis linked to a map feature, attach a squad by drag or long-press, three legs, nine positions with sectors by handles, reference points, one radio check), generate, print the package in English and in Greek, and check that both PDFs exist with the expected page counts.
 - **E2E-2:** drag a position; its card shows "stale"; generate; the badge clears and `n_stale_products` in the library falls to 0 after saving.
 - **E2E-3:** import a doctrine pack, select it, and see the step names change; an invalid pack shows the file and field.
 - **E2E-4:** accessibility audit of the four screens in both languages.
@@ -991,7 +995,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T24 | Weather, pasted forecast (`weather-and-conditions.md` section 7): the reader of TAF and METAR text in `domain`, the dialog with the periods beside the text | T02 |
 | T25 | Weather, fog areas (`weather-and-conditions.md` section 2.2): drawing and editing them by mouse and touch, commands with undo | T01, T02 |
 | T26 | Radio check, the ground (`radio-check.md` sections 2, 5, 6): mockup for the owner first, then the card, the zone in the profile, `planning/radio-links.json` and its commands | T01, T02 |
-| T27 | Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report; the owner decides whether step 2 ships | T26 |
+| T27 | Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report. Owner's word before the start (licence), before the measurement is run (its figures) and after it (whether step 2 ships), each recorded in the evidence | T26 |
 | T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10, T22, T24, T25, T26 |
 | **RS1** | **Review stop 1 (PA-10):** the planning workflow without products. Demo: complete the steps on F-platoon-mission, undo and redo, save, reopen, see the step in the library | |
 | T12 | Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness | RS1 |
@@ -999,7 +1003,7 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T14 | Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD | T13 |
 | T15 | Template resolution; the order in both languages; the other template and table products; ORD-1 | T12 |
 | T23 | Weather, products (`weather-and-conditions.md` sections 6, 8): weather effects chart, weather in the order, visibility limit on range cards, all in the products' input hashes | T13, T15, T22 |
-| T28 | Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash; the three answers on the card if T27 passed | T15, T27 |
+| T28 | Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash, with the ground answer; the three signal answers, there and on the card, only if T27 passed and the owner said yes | T15, T27 |
 | T16 | Generated products screen, preview, badges, idle hash task | T14, T15, T23, T28 |
 | T17 | Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words "along the map's roads"), print service and root; spike S-M6-1; PDF-1, PDF-2 | T16 |
 | T18 | Disk tier: `.tkvr` codec, IPC, accounting, eviction; idle precompute item; TKVR-1 | T13 |
@@ -1052,7 +1056,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 - [ ] Offline zero-request test with a print run; licence report includes the new development dependencies.
 - [ ] Formats, assumptions, READMEs, AGENTS files, decision records and the demo script merged.
 - [ ] A pasted forecast becomes periods that the planner confirms, with every group that was not understood listed; the weather effects chart names the value behind each cell; the night light estimate agrees with a published table.
-- [ ] A radio check names what the ground does to the link and what it does not know; the report of its measurement is in `docs/progress/`, and the application says "likely works" or "likely blocked" only if that test passed.
+- [ ] A radio check names what the ground does to the link and what it does not know; the report of its measurement, or of why none could be made, is in `docs/progress/`, and the application says "likely works" or "likely blocked" only if that test passed.
 - [ ] Owner review at RS1 and RS2.
 - [ ] A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.
 
