@@ -209,6 +209,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Part U: design system, mockups and their fit to the plans](reviews/2026-12-10-foundation/part-U-design-and-ui.md): Scope: docs/design/, heading 8 of M00 to M14, docs/build-plan/01-milestones.md.
 - [What M1 as it was built means for the later milestones](reviews/2026-12-24-m1-effects-on-later-plans.md): Checked on 24 December 2026, at the owner's request, on milestone/m1 at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2...
 - [M1: the unverified items of the plan, answered](reviews/2026-12-24-m1-unverified-items.md): For the milestone report (M1 plan 13.2 and exit item M01-X09).
+- [What a pack keeps of a planner's files, and which files it takes](reviews/2026-12-25-pack-quality-and-formats.md): The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible.
 
 ## Security
 
