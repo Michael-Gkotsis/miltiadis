@@ -181,6 +181,7 @@ export function SectionCard(props: SectionCardProps) {
         )}
         {section !== undefined && (
           <SectionButtons
+            markingOf={props.markingOf}
             view={view}
             words={sectionWords}
             api={api}

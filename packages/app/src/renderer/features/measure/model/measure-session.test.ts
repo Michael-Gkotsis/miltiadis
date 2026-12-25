@@ -1,7 +1,9 @@
 import { SettingDefaults, type Geodetic, type Settings } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
+import { createProjectDocument } from '@/entities/map-project/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { bearingOf } from '@/shared/lib/index.ts';
+import { DRAWINGS_PART } from './drawings-part.ts';
 import { sourced } from '../config/official-meanings.ts';
 import { firstLookOf } from './look.ts';
 import { FIGURE_STYLE } from './measurement.ts';
@@ -11,7 +13,7 @@ const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
 const [A, B, C] = [at(24), at(24.01), at(24.02)];
 
 /** A map of 10,000 pixels to the degree, with the drawings' layers on or off. */
-function setUp(shown: { isOn: boolean }) {
+function setUp(shown: { isOn: boolean }, document = createProjectDocument()) {
   const map = {
     camera: {
       view: () => ({ bearingDeg: 0, metresPerPixel: 10 }),
@@ -33,7 +35,7 @@ function setUp(shown: { isOn: boolean }) {
     subscribe: () => () => undefined,
   } as Settings;
   // SAFETY: the session uses only these parts of the map.
-  return measureSessionOf(map as unknown as MapAdapter, settings);
+  return measureSessionOf(map as unknown as MapAdapter, settings, document);
 }
 
 test(
@@ -280,7 +282,8 @@ test(
   'undo and redo go through every change, several at once are one step, and what is locked stays',
   { tags: ['hot:view'] },
   () => {
-    const session = setUp({ isOn: true });
+    const document = createProjectDocument();
+    const session = setUp({ isOn: true }, document);
     const { store, arrange } = session;
     const list = () => store.getState().committed;
     const draw = (tool: 'line' | 'text', ...points: Geodetic[]): void => {
@@ -345,9 +348,15 @@ test(
     session.remove(1);
     expect(list()).toEqual([]);
 
-    session.replaceAll({ committed: full, ownTypes: [] });
+    // Another project takes the place of this one: nothing of it is chosen, and there is nothing to undo.
+    session.pickAll([4]);
+    const drawn = { ...DRAWINGS_PART.empty, committed: full, lastId: 4 };
+    document.load(new Map([[DRAWINGS_PART.path, drawn]]));
     session.undo();
     expect(list()).toEqual(full);
+    expect([session.chosenIds(), store.getState().canUndo]).toEqual([[], false]);
+    draw('line', A, C);
+    expect(list().at(-1)?.id).toBe(5);
   },
 );
 

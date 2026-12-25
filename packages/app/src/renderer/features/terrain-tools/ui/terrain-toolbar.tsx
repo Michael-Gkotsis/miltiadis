@@ -19,6 +19,7 @@ import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { isOffMap } from '../model/kept.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf } from '../model/drawn-lines.ts';
@@ -38,6 +39,8 @@ export interface TerrainToolsProps {
 /** The cards of a section can also save it. */
 export interface SectionCardProps extends TerrainToolsProps {
   readonly api: Pick<Api, 'settings' | 'export'>;
+  /** The marking of the project, which every picture carries; empty for none. */
+  readonly markingOf: () => string;
 }
 
 /** The glyphs of the mock-up's rail (`common.py`): eye, profile, viewshed. */
@@ -102,7 +105,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       const { places, loose, line, kept, openLine, openView } = tools.store.getState();
       const areSeveral = overview.store.getState().open?.kind === 'several';
       const drawn = kept
-        .filter(({ id, isHidden }) => !isHidden && id !== openLine && id !== openView)
+        .filter((each) => !isOffMap(each) && each.id !== openLine && each.id !== openView)
         .map((each): Drawn => {
           const isView = each.kind === 'view';
           // The card of several names its places by their titles, so the map must too.

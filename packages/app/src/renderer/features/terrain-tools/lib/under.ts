@@ -8,7 +8,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import type { Kept } from '../model/kept.ts';
+import { isOffMap, type Kept } from '../model/kept.ts';
 
 type Pixel = readonly [number, number];
 
@@ -37,7 +37,7 @@ export function keptUnder(
   let nearest: Kept | null = null;
   let nearestPx = reachPx;
   for (const each of kept) {
-    if (each.isHidden) continue;
+    if (isOffMap(each)) continue;
     const path = each.b === null ? [pixelOf(each.a)] : camera.projectPath([each.a, each.b]);
     for (const [i, to] of path.entries()) {
       const from = path[i - 1] ?? to;

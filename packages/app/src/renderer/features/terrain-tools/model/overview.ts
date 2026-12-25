@@ -26,7 +26,7 @@ import {
 import type { Problem } from './answers.ts';
 import type { DrawnLines, OpenPath, PathAnswer } from './drawn-lines.ts';
 import { createEyeOnLine } from './eye-on-line.ts';
-import type { Kept } from './kept.ts';
+import { isOffMap, type Kept } from './kept.ts';
 import type { TerrainTools } from './terrain-tools.ts';
 
 export type Overview =
@@ -113,7 +113,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
 
   /** The kept views that are counted: one that is hidden is not. */
   const viewsIn = (ids: readonly number[]): readonly Kept[] =>
-    tools.store.getState().kept.filter(({ id, isHidden }) => ids.includes(id) && !isHidden);
+    tools.store.getState().kept.filter((kept) => ids.includes(kept.id) && !isOffMap(kept));
 
   /** The places to look from, with the kept view that each is, and the classes to tell. */
   const questionOf = (open: Overview) => {
@@ -312,7 +312,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     openAll() {
       const views = tools.store
         .getState()
-        .kept.filter(({ kind, isHidden }) => kind === 'view' && !isHidden);
+        .kept.filter((kept) => kept.kind === 'view' && !isOffMap(kept));
       if (views.length > 0) openSeveral(views.map(({ id }) => id));
     },
     openAlong(line) {

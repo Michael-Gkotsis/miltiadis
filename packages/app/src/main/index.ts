@@ -41,12 +41,16 @@ import type { FilesPurpose } from '../ipc-contract/new-pack.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
 import { saveExport } from './export/save-file.ts';
+import { createProjects, type Projects } from './projects/projects.ts';
+import { PROJECT_FILE_ENDING } from './projects/project-file.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { DRAWING_FILE_ENDINGS } from './exchange/drawing-file.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
+import { registerDrawingHandlers } from './ipc/handlers/drawings.ts';
 import { registerExportHandlers } from './ipc/handlers/export.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
@@ -56,6 +60,7 @@ import { registerPackHandlers } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerPrintHandlers } from './ipc/handlers/print.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
+import { registerProjectHandlers } from './ipc/handlers/projects.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
@@ -252,6 +257,63 @@ async function chooseZip(): Promise<string | null> {
   return choice.canceled ? null : (choice.filePaths[0] ?? null);
 }
 
+/** Asks the person for a project file; `null` when they cancel. */
+async function chooseProject(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: app.getName(), extensions: [PROJECT_FILE_ENDING] }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Asks the person for a file with drawings; `null` when they cancel. */
+async function chooseDrawings(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: 'KML, KMZ, GeoJSON, GPX', extensions: DRAWING_FILE_ENDINGS }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Makes the projects of this user, which are closed, with their file written, before the end. */
+function startProjects(): Projects {
+  const projects = createProjects({
+    root: join(app.getPath('userData'), 'projects'),
+    now: Date.now,
+    newUid: () => randomUUID().replaceAll('-', ''),
+    appVersion: app.getVersion(),
+    chooseTarget: (name) => chooseExportTarget(name, PROJECT_FILE_ENDING),
+    chooseFile: chooseProject,
+    trash: (path) => shell.trashItem(path),
+  });
+  let closing: 'no' | 'now' | 'done' = 'no';
+  app.on('will-quit', (event) => {
+    if (closing === 'done') return;
+    event.preventDefault();
+    if (closing === 'now') return;
+    closing = 'now';
+    void projects
+      .close()
+      // What was changed is in the store already; only the version of this closing is missing.
+      .catch((error: unknown) => {
+        reportFault(log, 'main', 'projects-close', error);
+      })
+      .finally(() => {
+        closing = 'done';
+        app.quit();
+      });
+  });
+  return projects;
+}
+
 /** Asks the person for map files; empty when they cancel. */
 async function chooseFiles(): Promise<readonly string[]> {
   const options = { properties: ['openFile' as const, 'multiSelections' as const] };
@@ -346,7 +408,7 @@ function startBuildInfo(): Promise<BuildManifest | null> {
 /** Asks the person where to save the export; `null` when they cancel. */
 async function chooseExportTarget(
   suggestedName: string,
-  kind: 'zip' | 'pdf' | ExportKind = 'zip',
+  kind: 'zip' | 'pdf' | typeof PROJECT_FILE_ENDING | ExportKind = 'zip',
 ): Promise<string | null> {
   const filters = [{ name: kind.toUpperCase(), extensions: [kind] }];
   const options = { defaultPath: suggestedName, filters };
@@ -441,9 +503,11 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  registerDrawingHandlers(register, chooseDrawings);
   registerExportHandlers(register, (request) =>
     saveExport({ chooseTarget: chooseExportTarget }, request),
   );
+  registerProjectHandlers(register, { projects: startProjects(), now: Date.now });
   registerPrintHandlers(register, print);
   const packsFolder = join(app.getPath('userData'), 'packs');
   const patchesFolder = join(app.getPath('userData'), 'terrain-patches');

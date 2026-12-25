@@ -1,0 +1,43 @@
+/* The top bar of the mockups (`common.py`), as the owner's pictures of 25 December 2026 show it. */
+@layer components {
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    height: 100%;
+    padding: 0 var(--space-14);
+    border-bottom: var(--size-border) solid var(--line);
+    background: var(--chrome);
+  }
+
+  .product {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-10);
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  .logo {
+    width: var(--space-20);
+    height: var(--space-20);
+  }
+
+  .light {
+    fill: var(--accent);
+  }
+
+  .shade {
+    fill: color-mix(in srgb, var(--accent) 74%, var(--bg));
+  }
+
+  .slash {
+    margin-left: var(--space-4);
+    color: var(--muted);
+  }
+
+  .space {
+    flex: 1;
+  }
+}

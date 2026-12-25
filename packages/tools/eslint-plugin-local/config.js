@@ -2,7 +2,7 @@
  * The lint blocks of the local rules: which rule applies to which files.
  *
  * @remarks
- * Owns: the scoping of the package-boundary, determinism, single-door, SQL, security, guard-tag,
+ * Owns: the scoping of the package-boundary, map-part, determinism, single-door, SQL, security, guard-tag,
  * comment-tag, module-header, suppression and TSDoc rules (`localBlocks`), of the JSDoc rules of
  * `eslint-plugin-jsdoc` (`docBlocks`), of the React hooks and compiler rules of
  * `eslint-plugin-react-hooks` (`reactBlocks`) and of the message catalogue rules (`i18nBlocks`)
@@ -167,6 +167,7 @@ export const localBlocks = [
     rules: {
       'local/package-boundaries': 'error',
       'local/single-door': 'error',
+      'local/map-part': 'error',
     },
   },
 

@@ -11,8 +11,8 @@
  */
 import type { StoreApi } from 'zustand/vanilla';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { withoutBlanks, type DrawingsState, type DrawingsStore } from './drawings.ts';
-import type { Drawings } from './history.ts';
+import type { DrawingsState, DrawingsStore } from './drawings.ts';
+import { withoutBlanks, type Drawings } from './drawings-part.ts';
 import type { MeasureState } from './measure-state.ts';
 import type { Measurement } from './measurement.ts';
 

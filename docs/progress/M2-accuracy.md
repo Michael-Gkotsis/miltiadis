@@ -37,6 +37,8 @@ The 3D rows were worked out by following the line of sight of each pixel over th
 
 The same figures were then read off the screen for 25 places, 5 lines and 3 areas. Status bar, measured line, sight line and profile agreed with the references and with each other: positions within a metre, heights within 1.1 m, and lengths, bearings, angles and areas in every digit that is shown.
 
+Saving a project, opening it again, and sending drawings out and in keep what they hold: a place moves by less than 1 mm, a length by at most 1.5 mm, an area by at most a millimetre along its edge, and a file of another program loses nothing more (200 shapes, `exchange.test.ts` of the drawings). Heights are not saved to be shown: they are worked out again from the pack at that place, and kept heights above the ground are whole millimetres.
+
 ## What was wrong, and is mended
 
 1. **Heights on the card of a sight line held the curve of the earth.** In the middle of the line they read too high: 0.4 m on a line of 5 km, 1.7 m on 10 km, 15 m on 30 km. The graph, its table, the saved file and the slope along the line had the same fault. Whether a place is seen was always right, and so was the elevation profile.
