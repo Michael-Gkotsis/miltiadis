@@ -122,7 +122,13 @@ export function ShortcutsHelp() {
         closeLabel={t('shortcuts.close')}
         size="wide"
       >
-        <div className={styles['groups']}>
+        {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
+        <div
+          className={styles['groups']}
+          role="group"
+          aria-label={t('shortcuts.title')}
+          tabIndex={0}
+        >
           {groups.map(({ title, rows }) => (
             <section key={title} className={styles['group']}>
               <h3 className={styles['title']}>{title}</h3>
