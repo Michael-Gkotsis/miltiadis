@@ -8,6 +8,7 @@ import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
 import { slopeLayerOf } from '../model/slope-layer.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
+import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import { useUnready } from './use-unready.ts';
 import styles from './terrain-tools.module.css';
@@ -44,6 +45,7 @@ export function SlopeSwitch({ map, terrain, api }: SlopeSwitchProps) {
         isDisabled={!isReady}
         onChange={layer.setOn}
       />
+      {isOn && isReady && <StrengthSlider settings={api.settings} of="slopes" />}
       {isOn && isReady && (
         <ul className={styles['slopes']} aria-label={t('slope.legend')}>
           {SLOPE_CLASSES.map(({ id, fromDeg, toDeg, color }) => (

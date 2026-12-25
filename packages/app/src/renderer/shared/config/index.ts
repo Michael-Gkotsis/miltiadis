@@ -9,4 +9,6 @@
 export { createOverlaySetting } from './overlay-setting.ts';
 export type { OverlaySetting } from './overlay-setting.ts';
 export { mapSettingsOf } from './map-settings.ts';
+export { LEAST_STRENGTH, strengthsOf } from './strengths.ts';
+export type { Strengths, StrengthStore } from './strengths.ts';
 export type { BearingReference, MapSettings, MapSettingsStore } from './map-settings.ts';

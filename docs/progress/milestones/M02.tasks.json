@@ -694,8 +694,11 @@
         "M02-T38"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commits 01416bb, f99f777 and d91a18e. The look was approved by the owner's card of 25 December 2026, 12:11 UTC (\"Yes, start with true heights\"), on pictures from two packs of 100 km.",
+        "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (312 passed) and `--group gates` ok at d91a18e. `build-style.test.ts`: a flat map has no source of the ground, and in 3D what lies flat comes before what stands upright; without that order a still frame took 1.0 s without a graphics card, with it 0.2 s."
+      ]
     },
     {
       "id": "M02-T40",
@@ -704,8 +707,11 @@
         "M02-T39"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit 01416bb.",
+        "25 Dec 2026: `air.test.ts` (seen part, meeting place, gap to the ground with and without the curve of the earth) passed. Looked at over a gorge and over low hills, at 1, 2 and 3 times."
+      ]
     },
     {
       "id": "M02-T41",
@@ -714,8 +720,11 @@
         "M02-T39"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commits 01416bb and f99f777.",
+        "25 Dec 2026: `relief.journey.ts` passed by mouse (51 s) and by touch (49.7 s), within the 90 s of the owner's card of 12:28 UTC: a sight line keeps its figures, an end is moved, a line is drawn, axe-core finds nothing. `camera.test.ts`: no place behind the camera is drawn. Looked at in 3D: drawn lines, areas, range rings, a text, the menu of a place, viewshed, slopes, the grid, and the profile card with the place that is read."
+      ]
     },
     {
       "id": "M02-T42",
@@ -724,8 +733,11 @@
         "M02-T39"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit d91a18e.",
+        "25 Dec 2026: in the application a pack was made from files, finer heights were added and taken away again, in 3D: the ground followed both times, and the log of the network was empty. A zip is unpacked into the library and opened as any pack. `ground-tiles.test.ts` and `show-heights.test.ts` passed. A tile of the ground costs 2 to 3 ms of the window's thread besides the questions to the terrain service (961 places in 1 to 6 ms)."
+      ]
     },
     {
       "id": "M02-T43",

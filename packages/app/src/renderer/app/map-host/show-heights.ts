@@ -89,7 +89,7 @@ export function showHeights(
     const patches = state.status === 'ready' ? state.patches : [];
     if (patches === shown || (patches.length === 0 && shown.length === 0)) return;
     shown = patches;
-    map.setGroundHeights(state.status === 'ready' ? groundOf(state, terrain) : null);
+    map.relief.setHeights(state.status === 'ready' ? groundOf(state, terrain) : null);
   };
   terrain.store.subscribe(show);
   show(terrain.store.getState());

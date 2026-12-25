@@ -9,7 +9,8 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { viewOf, type ViewState } from './view.ts';
+import type { Relief } from './relief/relief.ts';
+import { viewOf, WORLD_PX, type ViewState } from './view.ts';
 
 /** Where the view stands, in full. */
 export interface CameraPose {
@@ -18,6 +19,8 @@ export interface CameraPose {
   readonly zoom: number;
   readonly bearingDeg: number;
   readonly pitchDeg: number;
+  /** How many times its height the ground is raised; null for the flat map. */
+  readonly relief: number | null;
 }
 
 /** The view, moved by call. A move is eased, except under "reduce motion", where it jumps. */
@@ -38,6 +41,8 @@ export interface MapCamera {
    * of a drag is, and no listener of `onMoveEnd` hears of it.
    */
   jumpTo(pose: CameraPose, isUnderWay?: boolean): void;
+  /** The view as `jumpTo` takes it; a pack without heights is flat. */
+  pose(): CameraPose;
   view(): ViewState;
   /**
    * UNITS: `out` is [x, y] in CSS pixels from the north-western corner of the canvas; far off it for a
@@ -63,17 +68,18 @@ const NEAR = 0.05;
 const STEP_PX = 12;
 const MOST_STEPS = 64;
 
-/** The camera of `map`; `frame` gives the box of the terrain pack on it, or null. */
+/** The camera of `map`; `frame` gives the box of the terrain pack on it, or null, and `relief` its ground. */
 export function createCamera(
   map: MapLibreMap,
   frame: () => [number, number, number, number] | null,
+  relief: Pick<Relief, 'get' | 'set'>,
 ): MapCamera {
   /** Whether a place lies before the camera, reckoned on level ground. */
   const isAhead = (lonDeg: number, latDeg: number): boolean => {
     const pitch = map.getPitch();
     if (pitch === 0) return true;
     const center = map.getCenter();
-    const pxPerDeg = (512 * 2 ** map.getZoom()) / 360;
+    const pxPerDeg = (WORLD_PX * 2 ** map.getZoom()) / 360;
     const east = (lonDeg - center.lng) * pxPerDeg;
     const north = ((latDeg - center.lat) * pxPerDeg) / Math.cos((center.lat * Math.PI) / 180);
     const turn = (map.getBearing() * Math.PI) / 180;
@@ -110,7 +116,19 @@ export function createCamera(
       const pitch = map.getTerrain() === null ? 0 : map.getPitch();
       map.fitBounds(box, { bearing: 0, pitch, linear: true });
     },
-    jumpTo({ center, zoom, bearingDeg, pitchDeg }, isUnderWay = false) {
+    pose() {
+      const { lng, lat } = map.getCenter().wrap();
+      return {
+        center: { latDeg: lat, lonDeg: lng },
+        zoom: map.getZoom(),
+        bearingDeg: map.getBearing(),
+        pitchDeg: map.getPitch(),
+        relief: relief.get(),
+      };
+    },
+    jumpTo({ center, zoom, bearingDeg, pitchDeg, relief: times }, isUnderWay = false) {
+      // First, since the raised map tilts further.
+      relief.set(times);
       const to = {
         center: [center.lonDeg, center.latDeg] as [number, number],
         zoom,

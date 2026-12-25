@@ -43,7 +43,7 @@ test(
       });
     showHeights(
       {
-        setGroundHeights: (better: GroundHeights | null) => given.push(better),
+        relief: { setHeights: (better: GroundHeights | null) => given.push(better) },
       } as unknown as MapAdapter,
       { store, heightsAt } as unknown as TerrainClient,
     );

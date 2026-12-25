@@ -5,7 +5,7 @@
  * @remarks
  * Owns: making a tile from those of the pack's archive, finer than the archive goes, with the better
  * heights written over it.
- * Does not own: the archive (`../pmtiles/protocol.ts`), the better heights (whoever calls `show`) or the
+ * Does not own: the archive (`../pmtiles/protocol.ts`), the better heights (`relief.ts` is given them) or the
  * source in the style (`../style/build-style.ts`).
  * Runs in: Electron renderer, main thread.
  *
@@ -13,6 +13,7 @@
  * its ground comes from the archive as it is.
  */
 import { DataError } from '@miltiadis/domain';
+import { EQUATOR_M } from '../view.ts';
 
 /** Better heights than those of the archive, for a part of the pack. */
 export interface GroundHeights {
@@ -49,8 +50,6 @@ const AT_ONCE = 4;
 /** Decoded tiles of the archive that are kept: neighbours are made from the same few. */
 const KEPT = 6;
 const DEEPEST_ZOOM = 19;
-/** Metres round the equator. */
-const EQUATOR_M = 40_075_017;
 /** Corners along a tile of the ground: MapLibre draws a height tile as two by two of 128. */
 const CORNERS = 256;
 

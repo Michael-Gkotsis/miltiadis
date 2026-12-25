@@ -59,6 +59,15 @@
     gap: var(--space-8);
   }
 
+  /* By touch the buttons carry words: what has no room beside the title goes under it. */
+  .card:not([data-folded]) .header {
+    flex-wrap: wrap;
+  }
+
+  .card:not([data-folded]) .title {
+    flex: 1 0 auto;
+  }
+
   .title {
     flex: 1;
     margin: 0;

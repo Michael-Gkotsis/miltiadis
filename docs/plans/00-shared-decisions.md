@@ -66,7 +66,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - The planner must not notice it: no blank or blurred ground while the map is moved at a normal pace, held by a measurement.
    - **Nothing that is computed depends on the screen.** Sight lines, viewsheds, routes, products and runs read full-accuracy terrain wherever the map stands (`TER-LEVEL-V1`).
    - Built for one pack at M2 (M02-T30); a requirement on every way to show neighbouring packs (M02-T29).
-18. **The map is flat or in 3D, with the same tools** (25 December 2026, the owner's message: "we should be able to do the same stuff, either 2D, either 3D").
+22. **The map is flat or in 3D, with the same tools** (25 December 2026, the owner's message: "we should be able to do the same stuff, either 2D, either 3D").
    - Whatever a milestone draws on the map, or lets the planner choose on it, works in both, with the same figures. Its journey or its demo script looks at both.
    - 3D is for the eye: no calculation, digest or file reads the mode or the raised heights. ADR-0073 says how it is drawn.
    - 3D may be slower than the flat map, and is off at every start. The budgets of the flat map do not move for it.

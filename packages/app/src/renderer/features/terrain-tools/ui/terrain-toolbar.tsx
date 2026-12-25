@@ -112,13 +112,13 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       };
       const all = [...drawn, now];
       const { isCurved } = tools.settings.store.getState();
-      const isRaised = map.getRelief() !== null;
+      const isRaised = map.relief.get() !== null;
       overlay.setData(featuresOf(isRaised ? all.map((each) => withHit(each, isCurved)) : all));
       map.air.setLines(isRaised ? all.flatMap((each) => airLinesOf(each, isCurved)) : []);
     };
     draw();
     const stop = tools.store.subscribe(draw);
-    const stopRelief = map.onRelief(draw);
+    const stopRelief = map.relief.onChange(draw);
     return () => {
       stop();
       stopRelief();

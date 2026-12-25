@@ -11,19 +11,9 @@
  * map does not bulge, so the line sags by as much here, and the gap between the two stays the calculated one.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import type { AirColor, AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import type { AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
 import type { Drawn } from './overlay.ts';
 
-/** A colour of the design system, `#rrggbb`, as the graphics card takes it. */
-function inkOf(hex: string): AirColor {
-  const part = (at: number): number => Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-  return [part(1), part(3), part(5), 1];
-}
-
-const SEEN = inkOf(COLORS.dark.success);
-const MAST = inkOf(COLORS.dark.accent);
-const NOT_SEEN = inkOf(COLORS.dark.danger);
 /** More steps than this are not seen on a line. */
 const STEPS = 400;
 /** `TER-CURV-V1`: 6/7 of the drop of a sphere of 6,371 km. */
@@ -66,7 +56,7 @@ export function airLinesOf({ line, answer }: Drawn, isCurved: boolean): AirLine[
     );
   };
   const block = answer.sight?.firstBlockDistMm ?? null;
-  const seen = { color: SEEN, isDashed: false, widthPx: 5 };
+  const seen = { color: 'success', isDashed: false, widthPx: 5 } as const;
   if (block === null || lengthMm === 0) return [{ points: stretch(0, 1, true), ...seen }];
   const blockedAt = Math.min(1, block / lengthMm);
   const footM = (groundMm[last] ?? 0) / 1000;
@@ -74,10 +64,10 @@ export function airLinesOf({ line, answer }: Drawn, isCurved: boolean): AirLine[
   return [
     {
       points: [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
-      ...{ color: MAST, isDashed: false, widthPx: 3 },
+      ...{ color: 'accent', isDashed: false, widthPx: 3 },
     },
     { points: stretch(0, blockedAt, true), ...seen },
-    { points: stretch(blockedAt, 1, false), color: NOT_SEEN, isDashed: true, widthPx: 4 },
+    { points: stretch(blockedAt, 1, false), color: 'danger', isDashed: true, widthPx: 4 },
   ];
 }
 

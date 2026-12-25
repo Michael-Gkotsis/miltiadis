@@ -38,6 +38,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'map.bearing.reference'
     | 'map.rings.radiiM'
     | 'map.relief.times'
+    | 'map.strengths'
     | 'terrain.kernelSet'
     | 'terrain.memoryClass'
     | 'analysis.heights'

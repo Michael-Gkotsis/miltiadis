@@ -30,8 +30,10 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   await pressAt(await pointOf(map, gamma));
   await pressAt(await pointOf(map, alpha));
   await expect(sight).toContainText('B is hidden from A');
-  const figures = await sight.innerText();
   const flat = await picture();
+  // Last, when the graph has its size and the card says how it is drawn.
+  await expect(sight).toContainText('times as large as lengths');
+  const figures = await sight.innerText();
 
   await test.step('the button raises the hills, and the sight line keeps its figures', async () => {
     await press(relief);
@@ -42,15 +44,15 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   });
 
   await test.step('hills shown too high are said beside the scale, and nothing else changes', async () => {
-    await press(sight.getByRole('button', { name: 'Fold Line of sight' }));
     await press(button('Heights ×1'));
     await expect(button('Heights ×2')).toBeVisible();
     await expect(page.getByText('Heights ×2', { exact: true })).not.toHaveCount(0);
-    await press(sight.getByRole('button', { name: 'Unfold Line of sight' }));
     expect(await sight.innerText()).toBe(figures);
   });
 
   await test.step('a place is taken hold of where it stands on the hill', async () => {
+    // Folded, the card leaves the places free.
+    await press(sight.getByRole('button', { name: 'Fold Line of sight' }));
     const at = await pointOf(map, alpha);
     await pressAt(at);
     await expect(sight).toContainText('Click the new place of B.');

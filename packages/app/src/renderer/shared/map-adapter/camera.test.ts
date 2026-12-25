@@ -21,7 +21,7 @@ test(
           0 - lat * 1000 - (seen.isRaised ? 40 * Math.max(0, 1 - Math.abs(lon - 24.05) / 0.05) : 0),
       }),
     } as unknown as MapLibreMap;
-    const camera = createCamera(map, () => null);
+    const camera = createCamera(map, () => null, { get: () => null, set: () => undefined });
     const line = [
       { lonDeg: 24, latDeg: 0 },
       { lonDeg: 24.1, latDeg: 0 },

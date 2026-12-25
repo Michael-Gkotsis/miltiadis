@@ -65,9 +65,9 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
 
   // Raised hills are seen from the side only, and the flat map is read from above.
   const toggleRelief = useCallback((): void => {
-    if (map?.canRaise() !== true) return;
-    const isUp = map.getRelief() !== null;
-    map.setRelief(isUp ? null : settings.store.getState().reliefTimes);
+    if (map?.relief.canRaise() !== true) return;
+    const isUp = map.relief.get() !== null;
+    map.relief.set(isUp ? null : settings.store.getState().reliefTimes);
     map.camera.setPitch(isUp ? 0 : Math.max(RAISED_TILT_DEG, map.camera.view().pitchDeg));
   }, [map, settings]);
   useEffect(() => {
@@ -82,7 +82,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
     };
   }, [toggleRelief]);
   useEffect(() => {
-    if (map !== null && map.getRelief() !== null) map.setRelief(reliefTimes);
+    if (map !== null && map.relief.get() !== null) map.relief.set(reliefTimes);
   }, [map, reliefTimes]);
 
   // A drag along the compass turns the map: a way to rotate with one finger or a mouse button.

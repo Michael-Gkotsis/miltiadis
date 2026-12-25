@@ -86,7 +86,7 @@ export interface GridController {
 
 type GridMap = Pick<
   MapAdapter,
-  'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'getRelief' | 'frameBox' | 'onRelief'
+  'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'relief' | 'frameBox'
 >;
 
 /** The size of the map on the screen, as its element says it. */
@@ -131,7 +131,7 @@ export function followGrid(
       camera: map.camera,
     };
     const all = labelFeatures(system, grid, built.spacingM, screen);
-    const box = map.getRelief() === null ? null : map.frameBox();
+    const box = map.relief.get() === null ? null : map.frameBox();
     // In 3D the edges of the view look past the pack, where the values would hang in the air.
     const isOn = ({ geometry }: (typeof all.features)[number]): boolean => {
       if (box === null || geometry.type !== 'Point') return true;
@@ -142,7 +142,7 @@ export function followGrid(
   };
 
   const stopMoves = map.onMoveEnd(draw);
-  const stopRelief = map.onRelief(() => {
+  const stopRelief = map.relief.onChange(() => {
     draw(map.camera.view());
   });
   draw(map.camera.view());

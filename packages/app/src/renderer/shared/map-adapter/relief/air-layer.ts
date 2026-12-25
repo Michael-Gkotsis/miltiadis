@@ -18,12 +18,19 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import { worldFromGeodetic, type WorldPoint } from '../points/mercator-grid.ts';
+import type { MapPalette } from '../style/look.ts';
+import { EQUATOR_M, WORLD_PX } from '../view.ts';
 
 const LAYER_ID = 'air';
-const EARTH_M = 40_075_016.686;
 
-/** A colour, each part 0 to 1, not multiplied by the last. */
-export type AirColor = readonly [r: number, g: number, b: number, a: number];
+/** The colours of these lines, by token name; the values are those of the map's look. */
+export type AirColor = 'success' | 'accent' | 'danger';
+
+/** `#rrggbb` as the graphics card takes it: red, green and blue, 0 to 1. */
+const inkOf = (hex: string): readonly [number, number, number] => {
+  const part = (at: number): number => Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+  return [part(1), part(3), part(5)];
+};
 
 /** A place of a line. UNITS: heights are metres as the ground of the pack counts them, not raised. */
 export interface AirPoint {
@@ -119,10 +126,11 @@ function programOf(gl: WebGL2RenderingContext): WebGLProgram {
 const latitudeScale = (y: number): number => 1 / Math.cosh(Math.PI * (1 - 2 * y));
 
 /** Vertices of `lines`, walls first, as offsets from `origin`. */
-function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
+function verticesOf(lines: readonly AirLine[], origin: WorldPoint, palette: MapPalette) {
   const walls: number[] = [];
   const strokes: number[] = [];
   for (const { points, color, isDashed, widthPx } of lines) {
+    const ink = inkOf(palette[color]);
     const places = points.map((p) => {
       const w = worldFromGeodetic(p.latDeg, p.lonDeg);
       return { ...p, x: w.x - origin.x, y: w.y - origin.y };
@@ -130,7 +138,7 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
     const first = places[0];
     const last = places.at(-1);
     if (first === undefined || last === undefined) continue;
-    const metres = EARTH_M * latitudeScale(origin.y);
+    const metres = EQUATOR_M * latitudeScale(origin.y);
     let alongM = 0;
     for (let i = 1; i < places.length; i += 1) {
       const [p, q] = [places[i - 1], places[i]];
@@ -138,13 +146,13 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
       const lengthM = Math.hypot(q.x - p.x, q.y - p.y) * metres;
       for (const [end, side] of CORNERS) {
         strokes.push(p.x, p.y, p.heightM, q.x, q.y, q.heightM);
-        strokes.push(end, side, widthPx, isDashed ? alongM + end * lengthM : -1, ...color);
+        strokes.push(end, side, widthPx, isDashed ? alongM + end * lengthM : -1, ...ink, 1);
       }
       alongM += lengthM;
       if (p.footM === null || q.footM === null) continue;
       const wall = (at: typeof p, z: number): void => {
         walls.push(at.x, at.y, z, at.x, at.y, z, 0, 0, 0, -1);
-        walls.push(color[0], color[1], color[2], color[3] * WALL);
+        walls.push(...ink, WALL);
       };
       wall(p, p.footM);
       wall(q, q.footM);
@@ -166,6 +174,7 @@ export interface AirLayer {
 /** Makes the layer; `restore` puts it on every new style, `lost` forgets the objects of a lost context. */
 export function createAirLayer(
   map: MapLibreMap,
+  palette: MapPalette,
   /** How many times its height the ground is raised; null for no lines at all. */
   exaggeration: () => number | null,
   /** The layer under which the lines lie. */
@@ -225,7 +234,7 @@ export function createAirLayer(
       isStale = false;
       const first = lines[0]?.points[0];
       origin = first === undefined ? origin : worldFromGeodetic(first.latDeg, first.lonDeg);
-      const made = verticesOf(lines, origin);
+      const made = verticesOf(lines, origin, palette);
       gl.bindBuffer(gl.ARRAY_BUFFER, held.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, made.data, gl.STATIC_DRAW);
       walls = made.walls;
@@ -238,14 +247,14 @@ export function createAirLayer(
         (m[row] ?? 0) * origin.x + (m[4 + row] ?? 0) * origin.y + (m[12 + row] ?? 0);
     }
     const { at } = held;
-    const metres = EARTH_M * latitudeScale(origin.y);
+    const metres = EQUATOR_M * latitudeScale(origin.y);
     gl.useProgram(held.program);
     gl.uniformMatrix4fv(at.u_matrix, false, matrix);
     gl.uniform1f(at.u_up, up / metres);
     const canvas = map.getCanvas();
     gl.uniform2f(at.u_viewport, canvas.clientWidth, canvas.clientHeight);
     // In steps of twice the length, so that the dashes stand still while the map is zoomed a little.
-    const dashM = (DASH_PX * metres) / (512 * 2 ** map.getZoom());
+    const dashM = (DASH_PX * metres) / (WORLD_PX * 2 ** map.getZoom());
     gl.uniform1f(at.u_dash_m, 2 ** Math.round(Math.log2(dashM)));
     gl.bindVertexArray(held.vao);
     gl.disable(gl.CULL_FACE);

@@ -65,4 +65,6 @@ export interface AnalysisLayer {
   setSmooth(isSmooth: boolean): void;
   /** Changes the look of every raster of a kind without reading its cells again. */
   setStyle(kind: RasterKind, style: AnalysisStyle): void;
+  /** Multiplies the opacity of every raster of a kind, up to opaque; 1 leaves the looks as they are. */
+  setStrength(kind: RasterKind, share: number): void;
 }

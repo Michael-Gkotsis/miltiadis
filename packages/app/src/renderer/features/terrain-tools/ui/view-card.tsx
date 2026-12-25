@@ -20,6 +20,7 @@ import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
 import { NumberField } from './number-field.tsx';
+import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
@@ -121,6 +122,8 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                   view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
                 ].join(' · ');
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
+  const heldText =
+    places.held === 'observer' ? t('line.held', { end: placeNames(kept, words).a }) : null;
   return (
     <section
       className={styles['card']}
@@ -131,7 +134,10 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
         title={t('view.title')}
         fold={fold}
         brief={
-          all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
+          heldText ??
+          (all === 0
+            ? status
+            : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`)
         }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
         onClose={() => {
@@ -161,9 +167,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               isNaming={naming > 0}
             />
           )}
-          {places.held === 'observer' && (
-            <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
-          )}
+          {heldText !== null && <p className={styles['detail']}>{heldText}</p>}
           <p className={styles['detail']} role="status">
             {status}
           </p>
@@ -202,6 +206,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               }}
             />
           </div>
+          <StrengthSlider settings={api.settings} of="viewshed" />
           <Switch
             label={t('view.showHidden')}
             isSelected={showDeadGround}

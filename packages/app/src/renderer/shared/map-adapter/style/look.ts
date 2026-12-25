@@ -40,7 +40,10 @@ export type MapColor =
   | 'map-label-relief'
   | 'map-halo'
   | 'paper-ink'
-  | 'workspace';
+  | 'workspace'
+  | 'success'
+  | 'accent'
+  | 'danger';
 
 export type MapPalette = Readonly<Record<MapColor, string>>;
 

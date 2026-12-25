@@ -24,6 +24,7 @@ The application settings: one key each, with a typed value. They are stored in t
 | `map.bearing.reference` | `grid`, `true` or `magnetic`: the north that bearings are counted from (M1) | `grid` |
 | `map.rings.radiiM` | up to 8 whole numbers from 1 to 100000: the radii in metres of the range rings that are put on the map (M1) | `[300, 600]` |
 | `map.relief.times` | `1`, `2` or `3`: how many times their height the hills of the 3D map are shown; no calculation reads it (M2) | `1` |
+| `map.strengths` | `{ slopes, viewshed, imagery }`, whole numbers from 10 to 100: how strongly each is drawn, in percent. The colours of slopes and viewsheds are as designed at 60, the imagery at 100 (M2) | `{ slopes: 60, viewshed: 60, imagery: 100 }` |
 | `terrain.kernelSet` | `auto`, `wasm` or `ts`: which version of the terrain calculations runs; both give the same answers (M2) | `auto` |
 | `terrain.memoryClass` | `auto`, `small`, `target` or `large`: how much memory the terrain calculations take; `auto` follows the machine (M2) | `auto` |
 | `analysis.heights` | `{ observerMm, targetMm }`, whole numbers from 0 to 500000: heights above the ground in millimetres (M2). The defaults are placeholders, not values of a unit | `{ observerMm: 2000, targetMm: 1000 }` |

@@ -49,23 +49,12 @@ import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
-import {
-  boundsOf,
-  buildStyle,
-  type BasePack,
-  type MapLook,
-  type StyleGround,
-} from './style/build-style.ts';
+import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
-import {
-  createGroundTiles,
-  deepestZoom,
-  loadGroundTile,
-  type GroundArchive,
-  type GroundHeights,
-} from './relief/ground-tiles.ts';
+import { createRelief, type Relief } from './relief/relief.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -98,6 +87,7 @@ export type {
 } from './style/overlay.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
+export type { Relief } from './relief/relief.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
@@ -142,22 +132,8 @@ export interface MapAdapter {
   readonly analysis: AnalysisLayer;
   /** Lines that stand in the air; drawn in 3D only. */
   readonly air: AirLayer;
-  /**
-   * Raises the ground to its heights, times `times`; `null` lays it flat. It holds for every later pack;
-   * one without heights stays flat.
-   */
-  setRelief(times: number | null): void;
-  /** How many times its height the ground is raised; null while it is flat. */
-  getRelief(): number | null;
-  /** Whether the pack on the map has heights to raise the ground to. */
-  canRaise(): boolean;
-  /** Calls `listener` when an answer of `getRelief` or `canRaise` may have changed; returns the stop. */
-  onRelief(listener: () => void): () => void;
-  /**
-   * Heights that lie over those of the pack on the map, for its raised ground; `null` for none, as after
-   * another pack is opened.
-   */
-  setGroundHeights(better: GroundHeights | null): void;
+  /** Whether the ground is raised to its heights, and from which. */
+  readonly relief: Relief;
   /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
   frameBox(): readonly [number, number, number, number] | null;
   /** Gives the canvas the keyboard. */
@@ -186,6 +162,8 @@ export interface MapAdapter {
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /** How much of the imagery covers the ground below it, from 0 to 1. */
+  setImageryStrength(share: number): void;
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
@@ -247,31 +225,13 @@ export function createMapAdapter({
     (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
   );
   const hidden = new Set<LayerGroupId>();
+  let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  let wanted: number | null = null;
-  const canRaise = (): boolean =>
-    shown?.manifest.layers.some(({ key }) => key === 'elevation') ?? false;
-  const reliefNow = (): number | null => (canRaise() ? wanted : null);
-  const reliefListeners = new Set<() => void>();
-  let ground: StyleGround | null = null;
-  let groundTiles: ReturnType<typeof createGroundTiles> | null = null;
-  let groundCount = 0;
-  // SAFETY: as above; a picture that is made here is taken as one that was read.
-  addProtocol(
-    'ground',
-    async ({ url }, abort) =>
-      ({
-        data: await loadGroundTile(groundTiles, url, abort),
-      }) as GetResourceResponse<ArrayBuffer>,
-  );
   const style = () =>
     buildStyle(shown, {
-      look,
-      hidden,
-      tileUrl: protocol.tileUrl,
-      overlays: overlays.all,
-      relief: reliefNow(),
-      ground,
+      ...{ look, hidden, imageryOpacity },
+      ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+      ...relief.style(),
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
@@ -311,11 +271,19 @@ export function createMapAdapter({
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
   const restyle = (diff = isStyleLoaded): void => {
+    map.setMaxPitch(relief.get() === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
     map.setStyle(style(), { diff });
     points.restore();
     analysis.restore();
     air.restore();
   };
+  const relief = createRelief(
+    protocol,
+    () => shown,
+    () => {
+      restyle();
+    },
+  );
   const overlays = createOverlays((id) => map.getSource(id), restyle);
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
@@ -331,7 +299,11 @@ export function createMapAdapter({
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
-  const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
+  const camera = createCamera(
+    map,
+    () => (shown === null ? null : boundsOf(shown.manifest)),
+    relief,
+  );
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, look.palette, () => isStyleLoaded);
 
@@ -344,7 +316,8 @@ export function createMapAdapter({
 
   const air = createAirLayer(
     map,
-    () => (hidden.has('analysis') ? null : reliefNow()),
+    look.palette,
+    () => (hidden.has('analysis') ? null : relief.get()),
     // Under the places of the tools and their names, over all that lies on the ground.
     () =>
       map.getLayersOrder().find((id) => {
@@ -373,6 +346,9 @@ export function createMapAdapter({
   map.on('style.load', () => {
     isStyleLoaded = true;
     overlays.restore();
+    if (map.getLayer(IMAGERY_LAYER) !== undefined) {
+      map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', imageryOpacity);
+    }
     for (const id of map.getLayersOrder()) {
       const group = groupOf(map.getLayer(id) ?? {});
       if (group !== undefined) show(id, !hidden.has(group));
@@ -409,46 +385,8 @@ export function createMapAdapter({
     live,
     analysis,
     air,
-    getRelief: reliefNow,
-    canRaise,
-    onRelief(listener) {
-      reliefListeners.add(listener);
-      return () => reliefListeners.delete(listener);
-    },
-    setGroundHeights(better) {
-      const layer = shown?.manifest.layers.find(({ key }) => key === 'elevation');
-      if (shown === null || layer === undefined || better === null) {
-        if (ground === null) return;
-        ground = null;
-        groundTiles = null;
-      } else {
-        const { path, minZoom, maxZoom } = layer;
-        const tileSizePx = layer.tileSizePx ?? 512;
-        const url = protocol.tileUrl(shown.mountId, path);
-        const read: GroundArchive['read'] = async (z, x, y, abort) => {
-          const at = url
-            .replace('{z}', String(z))
-            .replace('{x}', String(x))
-            .replace('{y}', String(y));
-          return (await protocol.load({ url: at, type: 'image' }, abort)).data;
-        };
-        groundTiles = createGroundTiles({ tileSizePx, minZoom, maxZoom, read }, better);
-        groundCount += 1;
-        ground = {
-          id: `ground-${String(groundCount)}`,
-          tileUrl: `ground://${String(groundCount)}/{z}/{x}/{y}`,
-          maxZoom: deepestZoom(maxZoom, better),
-        };
-      }
-      if (reliefNow() !== null) restyle();
-    },
+    relief,
     frameBox: () => (shown === null ? null : boundsOf(shown.manifest)),
-    setRelief(times) {
-      wanted = times;
-      map.setMaxPitch(times === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
-      restyle();
-      for (const listener of reliefListeners) listener();
-    },
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
@@ -495,8 +433,7 @@ export function createMapAdapter({
       const isElsewhere = pack !== null && pack.mountId !== shown?.mountId;
       shown = pack;
       if (isOpening) {
-        ground = null;
-        groundTiles = null;
+        relief.forgetHeights();
         const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
         if (pack === null) protocol.clear();
         else protocol.show(pack.mountId, files);
@@ -507,7 +444,7 @@ export function createMapAdapter({
       // A new opening loads every source again; another language only changes the names.
       if (isOpening) isStyleLoaded = false;
       restyle(!isOpening);
-      if (isOpening) for (const listener of reliefListeners) listener();
+      if (isOpening) relief.tell();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
@@ -530,6 +467,12 @@ export function createMapAdapter({
       }
       if (group === 'analysis') air.restore();
     },
+    setImageryStrength(share) {
+      imageryOpacity = share;
+      if (map.getLayer(IMAGERY_LAYER) !== undefined) {
+        map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', share);
+      }
+    },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
     addPointPath: points.add,
     instanceWriter: (frame, rect) =>
@@ -549,7 +492,7 @@ export function createMapAdapter({
       map.remove();
       host.remove();
       removeProtocol('pmtiles');
-      removeProtocol('ground');
+      relief.destroy();
     },
   };
 }

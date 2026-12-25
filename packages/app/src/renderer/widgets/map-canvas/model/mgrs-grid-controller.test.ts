@@ -38,12 +38,14 @@ function fakeMap(first: ViewState) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    getRelief: () => raised.times,
     frameBox: () => raised.box,
-    onRelief(listener: () => void) {
-      reliefListeners.add(listener);
-      return () => reliefListeners.delete(listener);
-    },
+    relief: {
+      get: () => raised.times,
+      onChange(listener: () => void) {
+        reliefListeners.add(listener);
+        return () => reliefListeners.delete(listener);
+      },
+    } as unknown as Parameters<typeof followGrid>[0]['relief'],
   };
   const drawn = (id: string): readonly OverlayFeature[] => data.get(id)?.at(-1)?.features ?? [];
   return {

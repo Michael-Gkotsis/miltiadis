@@ -27,6 +27,7 @@ export function panZoomPose(
     zoom,
     bearingDeg,
     pitchDeg,
+    relief: null,
   });
   // The world is 512 pixels across at zoom 0, and longitude is linear across it.
   const east = (px: number, zoom: number): number => anchor.lonDeg + (px * 360) / (512 * 2 ** zoom);

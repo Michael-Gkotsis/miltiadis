@@ -8,10 +8,10 @@ export function useRelief(map: MapAdapter | null): {
   readonly canRaise: boolean;
 } {
   const subscribe = useCallback(
-    (onChange: () => void) => map?.onRelief(onChange) ?? (() => undefined),
+    (onChange: () => void) => map?.relief.onChange(onChange) ?? (() => undefined),
     [map],
   );
-  const times = useSyncExternalStore(subscribe, () => map?.getRelief() ?? null);
-  const canRaise = useSyncExternalStore(subscribe, () => map?.canRaise() ?? false);
+  const times = useSyncExternalStore(subscribe, () => map?.relief.get() ?? null);
+  const canRaise = useSyncExternalStore(subscribe, () => map?.relief.canRaise() ?? false);
   return { isRaised: times !== null, times, canRaise };
 }
