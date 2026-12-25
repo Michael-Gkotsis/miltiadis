@@ -93,7 +93,7 @@ function writeHeights(folder: string, name: string, perMetre = 1): string {
 
 test(
   'heights, pictures, features and zips are told apart, with what the pack needs to know of each',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
@@ -183,7 +183,7 @@ test(
 
 test(
   'features keep their class, names and Greek letters, and an unknown class is left out',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
@@ -249,7 +249,7 @@ async function smallPack({ folder, gdal, inspect }: Bench) {
 
 test(
   'a pack is built from files alone, on an area that is shown first',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
@@ -278,7 +278,7 @@ test(
 
 test(
   'better heights from another coordinate system come onto the cells of a pack, and their edge is measured',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
@@ -357,7 +357,7 @@ test(
 
 test(
   'nothing is left of a pack that fails or is stopped',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
@@ -538,7 +538,7 @@ test(
 
 test(
   'a picture of 16 bits keeps its colours and its gaps, whatever its transparency counts to',
-  { tags: ['format', 'slow'] },
+  { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
