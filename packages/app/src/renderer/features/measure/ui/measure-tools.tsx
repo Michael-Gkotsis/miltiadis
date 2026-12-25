@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the tools as buttons, and putting together the input of the map, the overlays, the
- * readout chip, the field of a label and the next rings.
+ * readout chip, the field of a label, the leg by numbers and the next rings.
  * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
@@ -16,6 +16,7 @@ import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
 import type { Tool } from '../model/tool-machine.ts';
 import { LabelBox } from './label-box.tsx';
+import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { useInput } from './use-input.ts';
@@ -120,6 +121,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
           />
         ))}
       </Toolbar>
+      <NumbersCard session={session} words={words} />
       {tool === 'rings' && <RingsCard session={session} words={words} />}
       <ReadoutChip map={map} session={session} settings={settings} words={words} />
       <LabelBox map={map} session={session} />

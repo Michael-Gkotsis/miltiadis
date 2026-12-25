@@ -10,17 +10,18 @@
  */
 export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from './bearing.ts';
 export { foldText } from '../../../common/text-fold.ts';
-export { formatCount, formatMeasure } from './format-number.ts';
+export { formatCount, formatMeasure, isLong } from './format-number.ts';
 export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
-export { positionCopyText, positionText } from './position-text.ts';
+export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { shortcutOf, WINDOW_SHORTCUTS, type Shortcut, type WindowShortcut } from './shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,
   featuresOfTile,
   TILE_UNITS,
+  placeOfTileUnits,
   tileUnitsOf,
   type TileFeature,
   type TilePoint,

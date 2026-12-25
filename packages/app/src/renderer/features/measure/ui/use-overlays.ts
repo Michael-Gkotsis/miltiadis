@@ -8,6 +8,8 @@ import type { Measurement } from '../model/measurement.ts';
 const linesOf = (...lines: readonly string[]): string =>
   lines.filter((text) => text !== '').join('\n');
 
+const isDrawn = ({ isHidden }: Measurement): boolean => isHidden !== true;
+
 /** Puts the finished measurements on the map, again when they or their words change. */
 export function useOverlays(session: MeasureSession, words: Wording): void {
   const { t, locale, reference, system, decimalYear } = words;
@@ -21,11 +23,13 @@ export function useOverlays(session: MeasureSession, words: Wording): void {
           summaryOf(written, measurement)?.main ?? '',
           riseText(written, riseOf(shownRises, measurement)),
         );
-      session.lines.setData(measureFeatures(shown, textOf));
+      session.lines.setData(measureFeatures(shown.filter(isDrawn), textOf));
     };
     const writeRings = (): void => {
       session.rings.setData(
-        ringFeatures(shown, ({ label, radiusM }) => linesOf(label, metresText(written, radiusM))),
+        ringFeatures(shown.filter(isDrawn), ({ label, radiusM }) =>
+          linesOf(label, metresText(written, radiusM)),
+        ),
       );
     };
     writeLines();

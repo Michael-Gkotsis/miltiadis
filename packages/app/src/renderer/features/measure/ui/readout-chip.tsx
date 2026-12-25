@@ -28,6 +28,7 @@ import {
   paintHandles,
   paintHighlight,
   paintJoin,
+  paintTyped,
   pixelOf,
 } from '../lib/draw-live.ts';
 import { outlinesOf } from '../lib/features.ts';
@@ -143,6 +144,15 @@ function paintState(
     const centre = next ?? session.join(centreOf(map));
     paintDrawing(context, map.camera, { kind: tool, points: [centre], radiiM });
   }
+  if (state.typedLeg !== null) {
+    const { a, b } = state.typedLeg;
+    paintTyped(
+      context,
+      map.camera,
+      state.typedLeg,
+      readoutOf(words, 'distance', [a, b])?.main ?? '',
+    );
+  }
   if (state.isBending && state.bent === null) return { readout: null };
   if (tool === 'select' || points.length === 0) {
     const found = shownOf(state);
@@ -253,6 +263,17 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
   const { subscribe, getState } = session.store;
   const isAngleFixed = useSyncExternalStore(subscribe, () => getState().isAngleFixed);
   const isJoinOff = useSyncExternalStore(subscribe, () => getState().isJoinOff);
+  const isByNumbers = useSyncExternalStore(subscribe, () => getState().isByNumbers);
+  const byNumbers = (
+    <Button
+      isPressed={isByNumbers}
+      onPress={() => {
+        session.setByNumbers(!isByNumbers);
+      }}
+    >
+      {t('chip.byNumbers')}
+    </Button>
+  );
   const key = (name: string) => <kbd className={styles['key']}>{name}</kbd>;
   return (
     <>
@@ -277,6 +298,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                 >
                   {t('chip.noJoining')} {key(t('keys.noJoining'))}
                 </Button>
+                {byNumbers}
               </>
             )}
             {subjectKind === 'bending' && (
@@ -300,13 +322,16 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
             ) : (
               <>
                 {subjectKind === 'distance' && (
-                  <Button
-                    onPress={() => {
-                      session.extend();
-                    }}
-                  >
-                    {t('chip.addLeg')} {key(t('keys.addLeg'))}
-                  </Button>
+                  <>
+                    <Button
+                      onPress={() => {
+                        session.extend();
+                      }}
+                    >
+                      {t('chip.addLeg')} {key(t('keys.addLeg'))}
+                    </Button>
+                    {byNumbers}
+                  </>
                 )}
                 <Button variant="ghost" onPress={session.dismiss}>
                   {t('chip.close')} {key(t('keys.escape'))}

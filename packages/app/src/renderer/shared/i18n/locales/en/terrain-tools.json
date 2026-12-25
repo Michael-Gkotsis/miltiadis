@@ -1,6 +1,7 @@
 {
   "observer": "Eye",
   "metres": "{value} m",
+  "kilometres": "{value} km",
   "share": "{percent} %",
   "tools": {
     "label": "Terrain tools",
@@ -141,6 +142,11 @@
     "between": "{from}–{to}°",
     "over": "Over {from}°"
   },
+  "strength": {
+    "slopes": "Strength",
+    "viewshed": "Strength on the map",
+    "percent": "{percent} %"
+  },
   "exact": {
     "label": "Exact cells",
     "description": "Slope and viewshed as the squares of the calculation"
@@ -235,6 +241,15 @@
       "w": "W",
       "nw": "NW"
     }
+  },
+  "places": {
+    "found": "Places found",
+    "city": "City",
+    "town": "Town",
+    "village": "Village",
+    "hamlet": "Hamlet",
+    "peak": "Summit",
+    "where": "{kind} · {km} km {wind}"
   },
   "scale": {
     "button": "True scale",

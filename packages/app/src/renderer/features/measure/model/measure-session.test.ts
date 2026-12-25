@@ -101,6 +101,37 @@ test(
       expect.soft(session2.store.getState().picked?.id).toBe(id);
     }
 
+    // A leg by numbers ends where it was said, though a point lies near enough to join, and goes on
+    // from the last one; the chosen line it starts from keeps its points.
+    const byNumbers = setUp({ isOn: true });
+    byNumbers.send({ type: 'choose', tool: 'distance' });
+    for (const point of [A, B]) byNumbers.send({ type: 'tap', at: point });
+    byNumbers.send({ type: 'finish' });
+    byNumbers.pick({ id: 1 });
+    expect.soft(byNumbers.numbersFrom()).toEqual(B);
+    byNumbers.addTypedLeg(at(24.0201));
+    expect.soft(byNumbers.numbersFrom()).toEqual(at(24.0201));
+    byNumbers.addTypedLeg(at(24.0001));
+    byNumbers.send({ type: 'finish' });
+    const drawn = () => byNumbers.store.getState().committed;
+    const whole = [A, B, at(24.0201), at(24.0001)];
+    expect.soft(drawn().map(({ points }) => points)).toEqual([whole]);
+
+    // Hidden, it is not chosen and takes no press; removed, it comes back in its place, once.
+    byNumbers.setHidden(1, true);
+    expect.soft([byNumbers.under(B), byNumbers.store.getState().shownId]).toEqual([null, null]);
+    byNumbers.setHidden(1, false);
+    byNumbers.send({ type: 'choose', tool: 'distance' });
+    for (const point of [at(24, 39), at(24.01, 39)]) byNumbers.send({ type: 'tap', at: point });
+    byNumbers.send({ type: 'finish' });
+    byNumbers.pick({ id: 1 });
+    byNumbers.removeShown();
+    expect.soft(drawn().map(({ id }) => id)).toEqual([2]);
+    byNumbers.bringBack();
+    byNumbers.bringBack();
+    expect.soft(drawn().map(({ id }) => id)).toEqual([1, 2]);
+    expect.soft(drawn()[0]?.points).toEqual(whole);
+
     // Lit up in the list, the second goes, though the first is chosen; then a chosen leg.
     session.hint({ id: 2 });
     session.removeShown();

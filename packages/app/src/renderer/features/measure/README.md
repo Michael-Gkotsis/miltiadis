@@ -41,6 +41,11 @@ comes before that. A label and a text have a `LabelStyle`: size, bold, italic, o
 `useDistances` hands the finished distances to who asks (`widgets/map-canvas`, for their heights), and
 `setRises` takes their climb and descent, which the label and the list then say beside the length.
 
+One drawing can be hidden in the list: it stays there, faded, and takes no press. The one removed last can be
+brought back. "By numbers" gives the next leg as a bearing, from the north in use, and a length
+(`lib/typed-leg.ts`, `ui/numbers-card.tsx`): it starts at the last point and joins nothing. A length reads in
+kilometres from ten on.
+
 ## Public interface
 `MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
 `useMeasureMenu(session, at)`, `useDistances(session, give)`.

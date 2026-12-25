@@ -80,10 +80,10 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
   const clipboard = (): Promise<string> =>
     shell.app.evaluate(({ clipboard: system }) => system.readText());
   const goTo = async (text: string): Promise<void> => {
-    await press(page.getByRole('button', { name: /^Go to a position/ }));
-    await page.getByRole('textbox', { name: 'Position' }).fill(text);
+    await press(page.getByRole('button', { name: /^Go to a place or a position/ }));
+    await page.getByRole('textbox', { name: 'Place or position' }).fill(text);
     await press(page.getByRole('button', { name: 'Go', exact: true }));
-    await expect(page.getByRole('textbox', { name: 'Position' })).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Place or position' })).toBeHidden();
   };
 
   await test.step('a landmark reads its reference, east of 24 E in zone 35', async () => {
@@ -106,7 +106,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     await expect(menu).toHaveCount(0);
   });
 
-  await test.step('the menu of a place has six large items and copies its reference', async () => {
+  await test.step('the menu of a place has large items and copies its reference and its degrees', async () => {
     await shell.app.evaluate(({ clipboard: system }) => {
       system.clear();
     });
@@ -114,6 +114,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     const items = menu.getByRole('menuitem');
     await expect(items).toHaveText([
       'Copy MGRS',
+      /^Copy latitude and longitude 38\.\d{5}, 2\d\.\d{5} \(WGS 84\)$/,
       'Line of sight from here',
       'Viewshed from here',
       'Count heights from here',
@@ -133,16 +134,55 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
   });
 
   await test.step('a typed reference centres the map on its cell', async () => {
-    await press(page.getByRole('button', { name: /^Go to a position/ }));
+    await press(page.getByRole('button', { name: /^Go to a place or a position/ }));
     // By touch a popover with a field is transparent for a moment after it opens, while room is made
     // for a keyboard: its checks wait until it is shown.
-    await expect(page.getByRole('dialog', { name: 'Go to a position' })).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('dialog', { name: 'Go to a place or a position' })).toHaveCSS(
+      'opacity',
+      '1',
+    );
     await expectAccessible(page);
     await page.keyboard.press('Escape');
     await goTo(LANDMARKS.bravo.mgrs);
     await expectCentre(map, LANDMARKS.bravo);
     await goTo(LANDMARKS.gamma.mgrs);
     await expectCentre(map, LANDMARKS.gamma);
+  });
+
+  await test.step('a place is found by its name, written without its accent', async () => {
+    const before = await view(map);
+    await press(page.getByRole('button', { name: /^Go to a place or a position/ }));
+    await page.getByRole('textbox', { name: 'Place or position' }).fill('πλαστοχ');
+    const found = page.getByRole('list', { name: 'Places found' }).getByRole('button');
+    await expect(found).toHaveText(/^Plastochori\s*Village · [\d.]+ km [NESW]+$/);
+    await expectAccessible(page);
+    await press(found);
+    await expect(found).toHaveCount(0);
+    await expect.poll(async () => (await view(map)).latE7).not.toBe(before.latE7);
+    await goTo(LANDMARKS.gamma.mgrs);
+    await expectCentre(map, LANDMARKS.gamma);
+  });
+
+  await test.step('a leg by numbers; one drawing is hidden, removed and brought back', async () => {
+    await openMenu(await pointOf(map, LANDMARKS.gamma));
+    await press(menu.getByRole('menuitem', { name: 'Measure from here' }));
+    await press(page.getByRole('button', { name: 'By numbers' }));
+    await page.getByRole('textbox', { name: 'Bearing, from grid north' }).fill('60');
+    await page.getByRole('textbox', { name: 'Length, metres' }).fill('250');
+    await expectAccessible(page);
+    await page.keyboard.press('Enter');
+    await press(page.getByRole('button', { name: /^Done/ }));
+    const row = page.getByRole('listitem').filter({ hasText: 'Distance 1' });
+    await expect(row).toContainText('250 m · 060° grid');
+    await press(row.getByRole('button', { name: /^Hide/ }));
+    await expect(row).toContainText('not shown');
+    await press(row.getByRole('button', { name: /^Show/ }));
+    await press(row.getByRole('button', { name: /^Remove/ }));
+    await expect(row).toHaveCount(0);
+    await press(page.getByRole('button', { name: /^Bring back/ }));
+    await expect(row).toContainText('250 m · 060° grid');
+    await press(row.getByRole('button', { name: /^Remove/ }));
+    await page.keyboard.press('Escape');
   });
 
   for (const { system, choice, grid, gamma, copy, clipboard: copied, typed, goesTo } of SYSTEMS) {
