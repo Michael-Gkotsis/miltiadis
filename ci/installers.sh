@@ -14,7 +14,8 @@
 #   --built         the parts below passed on this commit already: only hand over
 #
 # It runs the parts `windows package journeys offline` of ci/full-check.sh, which build the
-# Debian package and the Windows installer, start the Linux one and play every journey.
+# Debian package and the Windows installer, start the Linux one and play every journey: by mouse and by
+# touch, with --name by mouse only (the owner, 25 December 2026).
 # Then it puts into the folder:
 #   miltiadis-amd64-<version>.deb
 #   Miltiadis-Setup-<version>-x64.zip        the Windows installer; a bare .exe is often not let through
@@ -94,6 +95,7 @@ JS
   export MILTIADIS_PORTABLE="$portable"
   # `electron.vite.config.mjs` writes it into the application.
   export MILTIADIS_BUILD_NAME="$name"
+  if [ -n "$name" ]; then export MILTIADIS_JOURNEYS=mouse; fi
   CI=true bash ci/full-check.sh windows
   CI=true bash ci/full-check.sh package journeys offline
   [ "$(git rev-parse HEAD)" = "$commit" ] || fail "the checkout moved during the build"
