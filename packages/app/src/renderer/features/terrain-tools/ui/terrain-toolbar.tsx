@@ -10,6 +10,7 @@
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHeights } from '@/entities/height-origin/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -23,7 +24,6 @@ import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
-import { useHeights } from './use-heights.ts';
 import { useNames } from './use-names.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
