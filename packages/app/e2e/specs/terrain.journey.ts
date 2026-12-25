@@ -15,7 +15,14 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, panEast, pointOf } from '../fixtures/pack.ts';
+import {
+  closeGraphicsNotice,
+  drawn,
+  LANDMARKS,
+  openPack,
+  panEast,
+  pointOf,
+} from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
@@ -44,6 +51,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     /Visible\s*A target of this height is seen here\.\s*([\d.]+) %/.exec(
       await viewshed.innerText(),
     )?.[1] ?? '';
+  await closeGraphicsNotice(shell);
   await expect(tool('Viewshed')).toBeEnabled();
 
   await test.step('slopes are drawn, with their legend', async () => {

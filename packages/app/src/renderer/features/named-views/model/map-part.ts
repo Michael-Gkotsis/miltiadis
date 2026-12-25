@@ -62,7 +62,8 @@ export function savedView({
 }: CameraPose): SavedMapView {
   const [latE8, lonE8] = savedPlace(center);
   return {
-    ...{ latE8, lonE8 },
+    latE8,
+    lonE8,
     zoomMilli: heldWhole(zoom * MILLI, 0, 30 * MILLI),
     bearingMilliDeg: savedTurn(bearingDeg),
     pitchMilliDeg: heldWhole(pitchDeg * MILLI, 0, 90 * MILLI),

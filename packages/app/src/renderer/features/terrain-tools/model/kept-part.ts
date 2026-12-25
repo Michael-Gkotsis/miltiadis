@@ -75,7 +75,10 @@ function savedOverview(overview: Overview | null): ProjectTerrain['overview'] {
   if (overview.kind === 'several') return { kind: 'several', ids: [...overview.ids] };
   const { line, isWhole, part } = overview;
   return {
-    ...{ kind: 'along', line: line.id, path: line.path, isWhole },
+    kind: 'along',
+    line: line.id,
+    path: line.path,
+    isWhole,
     partE6: heldWhole(part * MILLION, 0, MILLION),
   };
 }
@@ -136,7 +139,9 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
   // What is being looked at is no work, so an undo leaves it as it is.
   settle: (restored, { lastId, overview, seenFrom }) => ({
     ...restored,
-    ...{ lastId, overview, seenFrom },
+    lastId,
+    overview,
+    seenFrom,
   }),
 };
 
@@ -168,7 +173,17 @@ export const questionOf = ({
   radiusM,
   isHidden,
 }: Omit<Asked, 'answer'>): Omit<Asked, 'answer'> => ({
-  ...{ id, kind, number, label, names, a, b, observerMm, targetMm, radiusM, isHidden },
+  id,
+  kind,
+  number,
+  label,
+  names,
+  a,
+  b,
+  observerMm,
+  targetMm,
+  radiusM,
+  isHidden,
 });
 
 /** The answer of `kept` in its short form; null where there is none. */
@@ -178,8 +193,14 @@ export function answerOf(
   { contentHash, patches }: { readonly contentHash: string; readonly patches: readonly string[] },
 ): SavedAnswer | null {
   const answer: SavedAnswer = {
-    ...{ pack: contentHash, patches: [...patches], blockMode, isCurved },
-    ...{ sees: null, lowestMm: null, highestMm: null, seenMilli: null },
+    pack: contentHash,
+    patches: [...patches],
+    blockMode,
+    isCurved,
+    sees: null,
+    lowestMm: null,
+    highestMm: null,
+    seenMilli: null,
   };
   if (kind === 'view') {
     if (counts === null) return null;
