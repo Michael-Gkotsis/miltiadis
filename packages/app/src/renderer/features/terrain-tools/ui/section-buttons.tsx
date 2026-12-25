@@ -1,4 +1,4 @@
-import type { Settings } from '@miltiadis/domain';
+import { outputMarking, type Settings } from '@miltiadis/domain';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useKindWord } from '@/entities/ground/index.ts';
@@ -17,6 +17,7 @@ interface SectionButtonsProps {
   readonly words: SectionWords;
   readonly api: Pick<Api, 'export'> & { readonly settings: Settings };
   readonly terrain: TerrainClient;
+  readonly markingOf: () => string;
   readonly title: string;
   /** What the card says above the chart, line by line. */
   readonly lines: readonly string[];
@@ -26,7 +27,7 @@ type Note = 'saved' | 'failed' | null;
 
 /** The views of a section, and saving it as a picture or as a table. */
 export function SectionButtons(props: SectionButtonsProps) {
-  const { view, words, api, terrain, title, lines } = props;
+  const { view, words, api, terrain, markingOf, title, lines } = props;
   const { t } = useTranslation('terrain-tools');
   const box = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
@@ -48,13 +49,17 @@ export function SectionButtons(props: SectionButtonsProps) {
   };
   const picture = (): Promise<Uint8Array> => {
     const state = terrain.store.getState();
+    const marking = outputMarking(markingOf());
     return sectionPicture({
       ...{ title, legend: words.legend, section: shown.section },
       isTrueScale: view.isTrueScale,
       lines: [...lines, ...(words.part === null ? [] : [words.part.main])],
       marks: { ...marks, cursor },
       scale: words.scaleOf,
-      foot: state.status === 'ready' ? [state.manifest.attribution] : [],
+      foot: [
+        ...(marking === null ? [] : [marking]),
+        ...(state.status === 'ready' ? [state.manifest.attribution] : []),
+      ],
     });
   };
   const table = (): Promise<Uint8Array> => {

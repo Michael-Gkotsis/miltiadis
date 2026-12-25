@@ -9,7 +9,7 @@
  * Runs in: Electron renderer.
  */
 export type { GroundKind } from './lib/ground-kinds.ts';
-export { groundOf } from './model/ground.ts';
+export { groundOf, type GroundTeller } from './model/ground.ts';
 export { AreaReadout } from './ui/area-readout.tsx';
 export { FoundPlaces, usePlaceSearch } from './ui/found-places.tsx';
 export { useKindWord } from './ui/use-kind-word.ts';

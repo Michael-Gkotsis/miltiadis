@@ -39,6 +39,8 @@ export interface SeenFrom {
   readonly store: StoreApi<SeenFromState>;
   /** Asks for the place on the map; the line keeps the one it had when that is called off. */
   readonly choosePlace: (line: OpenPath) => void;
+  /** Looks at the line from `eye` at once, as a project that is opened does. */
+  readonly openAt: (line: OpenPath, eye: NonNullable<SeenFromState['eye']>) => void;
   readonly close: () => void;
 }
 
@@ -118,6 +120,10 @@ export function createSeenFrom(
   return {
     store,
     close,
+    openAt(line, eye) {
+      store.setState({ ...CLOSED, line, eye });
+      ask(undefined);
+    },
     choosePlace(line) {
       const { line: before } = store.getState();
       const isSame = before?.id === line.id && before.path === line.path;

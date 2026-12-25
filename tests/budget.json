@@ -43,6 +43,7 @@
       "testMs": 30000,
       "longer": {
         "diagnostics.journey.ts": 60000,
+        "drawings.journey.ts": 60000,
         "measure.journey.ts": 60000,
         "navigate.journey.ts": 60000,
         "relief.journey.ts": 90000,

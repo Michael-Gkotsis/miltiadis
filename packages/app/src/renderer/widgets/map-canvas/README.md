@@ -3,6 +3,7 @@
 The map region of a workspace and what stands on it (M1 plan 8).
 
 ## Public interface
+
 `MapCanvas({ map, settings })`: the region that holds the one canvas; it carries the view as `data-lon-e7`,
 `data-lat-e7` and `data-zoom-milli`, and keeps the grid of the coordinate reference system on the map
 (`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, 3D with its
@@ -20,4 +21,5 @@ their climb and descent back to `features/measure`, since the two may not import
 key that is held only borrows the tool, in either set (`model/borrow-tool.ts`, ADR-0087). Texts: namespace `map-canvas`.
 
 ## Must not import
+
 `pages`, `app`, another widget; MapLibre (`shared/map-adapter` is its door).

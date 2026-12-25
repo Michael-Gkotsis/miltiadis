@@ -22,7 +22,7 @@ The TypeScript rules of this repository, restated from STD-TS-01 to STD-TS-18 (`
 
 - Files `kebab-case.ts`; tests `*.test.ts`, `*.prop.test.ts`, `*.golden.test.ts`; benchmarks `*.bench.ts`. Types and components `PascalCase` with no `I` prefix; values and functions `camelCase`, booleans start `is`, `has`, `can` or `should`; primitive module constants `UPPER_SNAKE_CASE`; a unit not carried by a brand is a suffix (`timeoutMs`) (STD-TS-09). Review; no naming rule is configured yet.
 - Named exports only; a default export only where a tool demands one (config files). No `export *` in a public API. No barrel files except the one `index.ts` per package or slice (STD-TS-10).
-- `import type` for types. No import cycles. Package direction: domain <- terrain <- sim; domain <- symbology; terrain <- packs; all five <- app; all but app <- tools (STD-TS-11, ADR-0071). `app` loads run-time code of the engines only in its workers and `main/probe/`, and of `packs` only in `main/pack-builder/`. Enforced by `local/package-boundaries` and each package's `exports` map.
+- `import type` for types. No import cycles. Package direction: domain <- terrain <- sim; domain <- symbology; terrain <- packs; all five <- app; all but app <- tools (STD-TS-11, ADR-0071). The map part of `app` never imports the tactical part (`local/map-part`, ADR-0076). `app` loads run-time code of the engines only in its workers and `main/probe/`, and of `packs` only in `main/pack-builder/`. Enforced by `local/package-boundaries` and each package's `exports` map.
 
 ## Engines
 

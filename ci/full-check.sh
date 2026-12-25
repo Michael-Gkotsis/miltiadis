@@ -27,6 +27,9 @@
 # MILTIADIS_PORTABLE=1 also makes the forms that need no installing, the AppImage and the portable zip, and
 # checks the AppImage as the Debian package is. They are made only when the owner asks (24 December 2026).
 #
+# MILTIADIS_JOURNEYS=mouse leaves the touch run out: `ci/installers.sh` sets it for a build that the owner
+# tries, which the touch run does not hold up (25 December 2026). A merge into `main` has both.
+#
 # Needs: Linux, the pinned tools on PATH (`bash ci/setup.sh`), the packages of ci/apt-packages.txt,
 # `origin/main` fetched, and the network for install, supply-chain, ratio, second-node and offline-build.
 # journeys and offline take the application that the `package` part made from the same commit.
@@ -150,6 +153,11 @@ part_journeys() {
   profile="$keep/hardware-profile-${commit:0:7}-$(date -u +%Y%m%dT%H%M%SZ).json"
   MILTIADIS_PROBE_OUT="$profile" PLAYWRIGHT_JSON_OUTPUT_FILE="$mouse" \
     pnpm test:e2e --project=mouse --reporter=list,json
+  if [ "${MILTIADIS_JOURNEYS:-}" = mouse ]; then
+    echo "journeys: by mouse only; the touch run was left out"
+    pnpm tools test-budget --journeys "$mouse"
+    return
+  fi
   PLAYWRIGHT_JSON_OUTPUT_FILE="$touch" pnpm test:e2e --project=touch --reporter=list,json
   pnpm tools test-budget --journeys "$mouse" "$touch"
 }

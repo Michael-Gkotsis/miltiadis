@@ -13,7 +13,7 @@ import { COLORS, List, ListRow } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
-import type { Kept } from '../model/kept.ts';
+import { isOffMap, type Kept } from '../model/kept.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { KeptMenu } from './kept-menu.tsx';
@@ -36,7 +36,7 @@ function useDetail(): (kept: Kept) => string {
   const words = useNames();
   const metres = (value: number): string => lengthText(t, i18n.language, value);
   return (kept) => {
-    const { kind, line, counts, problem, radiusM, isHidden } = kept;
+    const { kind, line, counts, problem, radiusM } = kept;
     const { a, b } = placeNames(kept, words);
     const parts: string[] = [];
     if (kind === 'view') {
@@ -71,7 +71,7 @@ function useDetail(): (kept: Kept) => string {
     if (problem !== null) {
       parts.push(problem === 'outside' ? t('kept.outside') : t('kept.failed'));
     }
-    if (isHidden) parts.push(t('kept.notShown'));
+    if (isOffMap(kept)) parts.push(t('kept.notShown'));
     return parts.join(' · ');
   };
 }
@@ -114,7 +114,7 @@ export function KeptList({ map, terrain, api }: TerrainToolsProps) {
             <KeptMenu
               kept={each}
               tools={tools}
-              {...(kind === 'view' && !each.isHidden ? { onSeveral: overview.openAll } : {})}
+              {...(kind === 'view' && !isOffMap(each) ? { onSeveral: overview.openAll } : {})}
             />
           </ListRow>
         );

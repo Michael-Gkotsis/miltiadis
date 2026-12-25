@@ -28,6 +28,17 @@ const A_BUILD = {
   rootId: 3,
 };
 
+const UID = '0123456789abcdef0123456789abcdef';
+const A_HEAD = { name: 'Ridge', marking: '', pack: null };
+const AN_ENTRY = { path: 'map.json', class: 'map', items: null, data: new Uint8Array(2) };
+const A_CHANGE = {
+  uid: UID,
+  head: A_HEAD,
+  entries: [AN_ENTRY],
+  removed: ['studio.json'],
+  isWork: true,
+};
+
 /** One payload each channel accepts; the type demands one for every name. */
 const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'app:getBuildInfo': {},
@@ -70,6 +81,19 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
   'clipboard:writeText': { text: 'x'.repeat(200) },
   'export:saveFile': { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1) },
+  'drawings:openFile': {},
+  'projects:list': {},
+  'projects:create': { head: A_HEAD, entries: [AN_ENTRY] },
+  'projects:open': { uid: UID },
+  'projects:openFile': {},
+  'projects:autosave': A_CHANGE,
+  'projects:saveFile': { isElsewhere: false, mayReplace: false },
+  'projects:remove': { uid: UID },
+  'projects:versions': {},
+  'projects:keepVersion': { name: null },
+  'projects:changeVersion': { n: 3, change: { kind: 'name', name: 'Second idea' } },
+  'projects:goBack': { n: 3 },
+  'projects:openVersion': { n: 3, name: 'Ridge, second idea' },
   'print:begin': { paper: 'a3', turn: 'wide', title: '', language: 'el' },
   'print:page': { job: JOB, page: 1, svg: '<svg xmlns="x"/>', pictures: [new Uint8Array(1)] },
   'print:savePdf': { job: JOB, name: 'Map' },
@@ -149,6 +173,23 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'newPack:cancel': [{ forget: true }, { purpose: 'all', forget: true }],
   'library:addRoot': [{ path: '/x' }],
+  'projects:open': [{ uid: '../x' }, { uid: UID.toUpperCase() }, { uid: UID, path: '/x' }],
+  'drawings:openFile': [{ path: '/x' }],
+  'projects:openFile': [{ path: '/x' }],
+  'projects:remove': [{ uid: '' }, { uid: `${UID}/..` }],
+  'projects:autosave': [
+    { ...A_CHANGE, entries: [{ ...AN_ENTRY, path: '../head.json' }] },
+    { ...A_CHANGE, entries: [{ ...AN_ENTRY, path: 'manifest.json' }] },
+    { ...A_CHANGE, entries: [{ ...AN_ENTRY, data: 'text' }] },
+    { ...A_CHANGE, removed: ['/x'] },
+    { ...A_CHANGE, uid: '../x' },
+  ],
+  'projects:saveFile': [{ isElsewhere: false, mayReplace: false, path: '/x' }],
+  'projects:changeVersion': [
+    { n: 0, change: { kind: 'remove' } },
+    { n: 1, change: { kind: 'x' } },
+  ],
+  'projects:goBack': [{ n: '../1' }],
   'library:removeRoot': [{ rootId: 0 }, {}],
   'library:listProblems': [{ limit: 201 }, { limit: 1, after: { rootId: 1 } }],
   'clipboard:writeText': [

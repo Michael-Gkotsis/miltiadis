@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Popover, RadioGroup, Slider } from '@/shared/ui/index.ts';
-import { OUTLINES, type LabelStyle, type Outline } from '../model/measurement.ts';
+import {
+  LABEL_PLACES,
+  OUTLINES,
+  type LabelPlace,
+  type LabelStyle,
+  type Outline,
+} from '../model/measurement.ts';
 import styles from './measure-editor.module.css';
 import { PaintChoice } from './paint-choice.tsx';
 
@@ -9,6 +15,8 @@ interface LabelStyleEditorProps {
   readonly of: string;
   /** A text of its own can also be turned. */
   readonly isText: boolean;
+  /** The label of a line can stand in its middle or along it. */
+  readonly isOfLine: boolean;
   readonly value: LabelStyle;
   readonly onChange: (style: LabelStyle) => void;
 }
@@ -19,9 +27,15 @@ const MOST_PX = 48;
 const TURN_STEP_DEG = 5;
 
 /** How a label or a text is written: size, weight, slant, colour, outline and turn. */
-export function LabelStyleEditor({ of, isText, value, onChange }: LabelStyleEditorProps) {
+export function LabelStyleEditor({ of, isText, isOfLine, value, onChange }: LabelStyleEditorProps) {
   const { t } = useTranslation('measure');
-  const { sizePx, isBold, isItalic, outline, paint, turnDeg } = value;
+  const { sizePx, isBold, isItalic, outline, paint, place, turnDeg } = value;
+  const { t: drawingT } = useTranslation('drawing');
+  const places: Readonly<Record<LabelPlace, string>> = {
+    end: drawingT('label.end'),
+    middle: drawingT('label.middle'),
+    along: drawingT('label.along'),
+  };
   const change = (to: Partial<LabelStyle>): void => {
     onChange({ ...value, ...to });
   };
@@ -84,6 +98,16 @@ export function LabelStyleEditor({ of, isText, value, onChange }: LabelStyleEdit
           />
         </Popover>
       </span>
+      {isOfLine && (
+        <RadioGroup
+          label={drawingT('label.place')}
+          value={place}
+          onChange={(next) => {
+            change({ place: next });
+          }}
+          options={LABEL_PLACES.map((each) => ({ value: each, label: places[each] }))}
+        />
+      )}
       {isText && (
         <Slider
           label={t('style.turn')}

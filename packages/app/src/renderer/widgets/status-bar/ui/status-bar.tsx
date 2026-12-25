@@ -4,6 +4,7 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { AreaReadout } from '@/entities/ground/index.ts';
+import { denominatorOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { BearingChoice } from './bearing-choice.tsx';
@@ -18,16 +19,6 @@ export interface StatusBarProps {
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
   readonly api: Api;
-}
-
-/** A CSS pixel is 1/96 inch, the measure that the scale of a screen is given for. */
-const PIXEL_M = 0.0254 / 96;
-
-/** The `n` of "1:n" to three figures, without a group separator. */
-function denominatorOf(metresPerPixel: number): string {
-  const exact = metresPerPixel / PIXEL_M;
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(exact)) - 2);
-  return String(Math.round(exact / step) * step);
 }
 
 /** The scale of the view, as of the end of its last movement. */

@@ -1,15 +1,23 @@
 /**
- * Measuring on the map: distance, bearing, area and range rings (M1 plan 2.5, 8).
+ * Measuring and drawing on the map (M1 plan 2.5, 8; ADR-0074).
  *
  * @remarks
- * Owns: the public API of the `measure` slice: the tool rail, the list of measurements and the
- * session that both work on, and the items that measuring adds to the menu of the map.
+ * Owns: the public API of the `measure` slice: the tools, the list of drawings and the session that both
+ * work on, the card "What it means", and the items that drawings add to the menu of the map.
  * Does not own: where they stand (`widgets/`) or the map (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
-export { measureSessionOf, type MeasureSession, type Rise } from './model/measure-session.ts';
+export { createDrawingExchange, type DrawingExchange } from './model/exchange.ts';
+export { DRAWINGS_PART } from './model/drawings-part.ts';
+export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
+export { type Rise } from './model/measure-state.ts';
+export type { DrawnGround } from './ui/use-drawn-ground.ts';
+export { followDrawings } from './model/follow-drawings.ts';
 export { canFinish } from './model/tool-machine.ts';
 export { MeasureList, type MeasureListProps } from './ui/measure-list.tsx';
 export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
+export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';
 export { MeasureTools, type MeasureToolsProps } from './ui/measure-tools.tsx';
+export { BringInWindow } from './ui/bring-in-window.tsx';
+export { useExportItems } from './ui/use-export-items.ts';

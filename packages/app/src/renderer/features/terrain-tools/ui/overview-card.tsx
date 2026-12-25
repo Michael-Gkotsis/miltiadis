@@ -15,6 +15,7 @@ import { SEEN_SWATCHES, VIEW_SWATCHES, type Swatch as Look } from '../lib/looks.
 import { titleOf } from '../lib/names.ts';
 import type { SeenStep } from '../lib/seen-steps.ts';
 import { areasOf } from '../model/areas.ts';
+import { isOffMap } from '../model/kept.ts';
 import type { Overview, OverviewState } from '../model/overview.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
@@ -100,7 +101,7 @@ function PlaceChoice({
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const { kept, isPicking } = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
   const words = useNames();
-  const views = kept.filter(({ kind, isHidden }) => kind === 'view' && !isHidden);
+  const views = kept.filter((each) => each.kind === 'view' && !isOffMap(each));
   return (
     <>
       <div className={styles['chips']} role="group" aria-label={t('several.places')}>

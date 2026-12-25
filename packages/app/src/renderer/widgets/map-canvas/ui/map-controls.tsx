@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MeaningCard } from '@/features/measure/index.ts';
+import { ViewsButton, type NamedViews } from '@/features/named-views/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
@@ -24,8 +26,12 @@ const MINUS = glyph('M5 12h14');
 const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, and the help (M1 plan 8), at the top right of the map. */
-export const MapControls: FC<MapPartProps> = ({ map, api }) => {
+interface MapControlsProps extends MapPartProps {
+  readonly views: NamedViews;
+}
+
+/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
+export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const keyOf = useKeyOf();
   const [settings] = useState(() => mapSettingsOf(api.settings));
@@ -112,87 +118,95 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   const isDisabled = map === null;
   // A press leaves the focus on the map, where `Space` with a drag moves it and presses no button.
   return (
-    <div className={styles['controls']}>
-      <Toolbar label={t('controls.zoom')} orientation="vertical">
-        <IconButton
-          label={t('controls.zoomIn')}
-          shortcut="+"
-          icon={PLUS}
-          isDisabled={isDisabled}
-          preventFocusOnPress
-          onPress={() => map?.camera.zoomBy(1)}
-        />
-        <IconButton
-          label={t('controls.zoomOut')}
-          shortcut="−"
-          icon={MINUS}
-          isDisabled={isDisabled}
-          preventFocusOnPress
-          onPress={() => map?.camera.zoomBy(-1)}
-        />
-        <IconButton
-          label={t('controls.wholeMap')}
-          shortcut={keyOf('wholeMap')}
-          icon={WHOLE}
-          isDisabled={isDisabled}
-          preventFocusOnPress
-          onPress={() => map?.camera.fitFrame()}
-        />
-      </Toolbar>
-      <Toolbar label={t('controls.view')} orientation="vertical">
-        <div ref={compass} className={styles['compass']}>
+    <div className={styles['row']}>
+      {map !== null && <MeaningCard map={map} api={api} />}
+      <div className={styles['controls']}>
+        <Toolbar label={t('controls.zoom')} orientation="vertical">
           <IconButton
-            label={t('controls.resetNorth')}
-            shortcut={keyOf('northUp')}
-            icon={
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path ref={needle} className={styles['needle']} d="M12 5l3 7h-6z" />
-              </svg>
-            }
+            label={t('controls.zoomIn')}
+            shortcut="+"
+            icon={PLUS}
             isDisabled={isDisabled}
             preventFocusOnPress
-            onPress={() => {
-              // The release that ends a drag is no press.
-              if (!wasDragged.current) map?.camera.resetNorth();
-              wasDragged.current = false;
-            }}
+            onPress={() => map?.camera.zoomBy(1)}
           />
-        </div>
-        <IconButton
-          label={t('controls.relief')}
-          shortcut={keyOf('relief')}
-          hint={canRaise || isDisabled ? t('controls.reliefHint') : t('controls.noHeights')}
-          icon={<span className={styles['word']} data-word={t('controls.reliefWord')} />}
-          isSelected={isRaised}
-          isDisabled={!canRaise}
-          onPress={toggleRelief}
-        />
-        {times !== null && (
           <IconButton
-            label={t('controls.times', { times })}
-            hint={t('controls.timesHint')}
-            icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
-            isSelected={times !== 1}
-            onPress={() => {
-              const next = times === 1 ? 2 : times === 2 ? 3 : 1;
-              // The map may stand at a view that was kept with other heights than those of the setting.
-              map?.relief.set(next);
-              settings.setReliefTimes(next);
-            }}
+            label={t('controls.zoomOut')}
+            shortcut="−"
+            icon={MINUS}
+            isDisabled={isDisabled}
+            preventFocusOnPress
+            onPress={() => map?.camera.zoomBy(-1)}
           />
+          <IconButton
+            label={t('controls.wholeMap')}
+            shortcut={keyOf('wholeMap')}
+            icon={WHOLE}
+            isDisabled={isDisabled}
+            preventFocusOnPress
+            onPress={() => map?.camera.fitFrame()}
+          />
+        </Toolbar>
+        <Toolbar label={t('controls.view')} orientation="vertical">
+          <div ref={compass} className={styles['compass']}>
+            <IconButton
+              label={t('controls.resetNorth')}
+              shortcut={keyOf('northUp')}
+              icon={
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path ref={needle} className={styles['needle']} d="M12 5l3 7h-6z" />
+                </svg>
+              }
+              isDisabled={isDisabled}
+              preventFocusOnPress
+              onPress={() => {
+                // The release that ends a drag is no press.
+                if (!wasDragged.current) map?.camera.resetNorth();
+                wasDragged.current = false;
+              }}
+            />
+          </div>
+          <IconButton
+            label={t('controls.relief')}
+            shortcut={keyOf('relief')}
+            hint={canRaise || isDisabled ? t('controls.reliefHint') : t('controls.noHeights')}
+            icon={<span className={styles['word']} data-word={t('controls.reliefWord')} />}
+            isSelected={isRaised}
+            isDisabled={!canRaise}
+            onPress={toggleRelief}
+          />
+          {times !== null && (
+            <IconButton
+              label={t('controls.times', { times })}
+              hint={t('controls.timesHint')}
+              icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
+              isSelected={times !== 1}
+              onPress={() => {
+                const next = times === 1 ? 2 : times === 2 ? 3 : 1;
+                // The map may stand at a view that was kept with other heights than those of the setting.
+                map?.relief.set(next);
+                settings.setReliefTimes(next);
+              }}
+            />
+          )}
+          <IconButton
+            label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
+            shortcut={keyOf('tilt')}
+            icon={TILT}
+            isSelected={pitchDeg > 0}
+            isDisabled={isDisabled}
+            preventFocusOnPress
+            onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, isRaised))}
+          />
+        </Toolbar>
+        <ShortcutsHelp api={api} />
+        {map !== null && (
+          <Toolbar label={t('controls.views')} orientation="vertical">
+            <ViewsButton views={views} />
+          </Toolbar>
         )}
-        <IconButton
-          label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
-          shortcut={keyOf('tilt')}
-          icon={TILT}
-          isSelected={pitchDeg > 0}
-          isDisabled={isDisabled}
-          preventFocusOnPress
-          onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, isRaised))}
-        />
-      </Toolbar>
-      <ShortcutsHelp api={api} />
+      </div>
     </div>
   );
 };

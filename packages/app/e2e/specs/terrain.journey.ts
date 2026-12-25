@@ -15,7 +15,14 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, panEast, pointOf } from '../fixtures/pack.ts';
+import {
+  closeGraphicsNotice,
+  drawn,
+  LANDMARKS,
+  openPack,
+  panEast,
+  pointOf,
+} from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
@@ -44,6 +51,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     /Visible\s*A target of this height is seen here\.\s*([\d.]+) %/.exec(
       await viewshed.innerText(),
     )?.[1] ?? '';
+  await closeGraphicsNotice(shell);
   await expect(tool('Viewshed')).toBeEnabled();
 
   await test.step('slopes are drawn, with their legend', async () => {
@@ -288,6 +296,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       // SAFETY: the preload script of the application put the bridge there.
       (window as unknown as { bridge: Bridge }).bridge.settings.set('terrain.kernelSet', 'ts'),
     );
+    // A window that is left with work that is not saved yet saves it and closes.
+    await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
     await page.reload();
     await expect(tool('Viewshed')).toBeEnabled({ timeout: 20_000 });
     await drawn(() => map.screenshot());

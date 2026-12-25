@@ -14,6 +14,10 @@
       "types": "./src/det-math/index.ts",
       "default": "./src/det-math/index.ts"
     },
+    "./exchange": {
+      "types": "./src/exchange/index.ts",
+      "default": "./src/exchange/index.ts"
+    },
     "./layout": {
       "types": "./src/layout/index.ts",
       "default": "./src/layout/index.ts"

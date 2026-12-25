@@ -70,15 +70,30 @@ function segmentsMeet(a: PlanePoint, b: PlanePoint, c: PlanePoint, d: PlanePoint
   );
 }
 
-/** Whether two edges of the outline that are not neighbours meet: O(n^2). */
+/**
+ * Whether two edges of the outline that are not neighbours meet.
+ *
+ * @remarks
+ * The edges are taken from west to east, and each is compared only with those that begin before it ends: a
+ * smooth outline of thousands of short edges costs little more than sorting them.
+ */
 function crossesItself(points: readonly PlanePoint[]): boolean {
-  const edges = points.map((a, i) => [a, points[(i + 1) % points.length] ?? a] as const);
-  return edges.some(([a, b], i) =>
-    edges.slice(i + 2).some(([c, d], j) => {
-      const isNeighbour = i === 0 && i + 2 + j === edges.length - 1;
-      return !isNeighbour && segmentsMeet(a, b, c, d);
-    }),
-  );
+  const last = points.length - 1;
+  const edges = points
+    .map((a, index) => {
+      const b = points[index === last ? 0 : index + 1] ?? a;
+      return { a, b, index, west: min(a.x, b.x), east: max(a.x, b.x) };
+    })
+    .sort((one, other) => one.west - other.west);
+  for (const [i, { a, b, index, east }] of edges.entries()) {
+    for (let k = i + 1; k < edges.length; k += 1) {
+      const other = edges[k];
+      if (other === undefined || other.west > east) break;
+      const apart = abs(other.index - index);
+      if (apart > 1 && apart !== last && segmentsMeet(a, b, other.a, other.b)) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -86,7 +101,7 @@ function crossesItself(points: readonly PlanePoint[]): boolean {
  *
  * @remarks
  * The first vertex need not be repeated at the end, and a vertex equal to the one before it counts once.
- * Fewer than three different vertices enclose nothing: area 0. O(n^2) in the number of vertices.
+ * Fewer than three different vertices enclose nothing: area 0.
  *
  * DETERMINISM: see the module header.
  *
