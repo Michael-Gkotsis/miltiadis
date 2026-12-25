@@ -22,6 +22,9 @@ interface Span {
 export const shiftOf = (before: Span, after: Span): number =>
   before.left === after.left ? 0 : after.left - before.left + (after.width - before.width) / 2;
 
+/** On a `moveend` it says that the view does not stand yet; the adapter tells nobody of it. */
+const UNDER_WAY = { isUnderWay: true };
+
 /** Follows the size of `map` for as long as it lives. */
 export function holdGround(map: MapLibreMap): void {
   const element = map.getContainer();
@@ -32,6 +35,15 @@ export function holdGround(map: MapLibreMap): void {
   void map.once('load', () => {
     isPainted = true;
   });
+  // What hears that the view stands lays the page out anew. Inside the observer that would be the same loop, so
+  // it hears in the next frame, and a movement that has begun by then tells of its own end.
+  let telling = 0;
+  const tellNextFrame = (): void => {
+    cancelAnimationFrame(telling);
+    telling = requestAnimationFrame(() => {
+      if (!map.isMoving()) map.fire('moveend');
+    });
+  };
   // Once a frame, after the layout and before it is painted.
   const watching = new ResizeObserver(() => {
     const { left, width } = element.getBoundingClientRect();
@@ -40,12 +52,14 @@ export function holdGround(map: MapLibreMap): void {
     last = { left, width };
     // A flight goes on to where it is bound.
     const isFlying = map.isMoving();
-    map.resize();
-    if (shift !== 0 && !isFlying) map.panBy([shift, 0], { duration: 0 });
+    map.resize(UNDER_WAY);
+    if (shift !== 0 && !isFlying) map.panBy([shift, 0], { duration: 0 }, UNDER_WAY);
+    tellNextFrame();
     if (isPainted) map.redraw();
   });
   watching.observe(element);
   map.once('remove', () => {
+    cancelAnimationFrame(telling);
     watching.disconnect();
   });
 }
