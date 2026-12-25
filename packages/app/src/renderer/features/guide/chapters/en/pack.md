@@ -28,19 +28,19 @@ Only heights are needed. Everything else is better with more.
 
 {{start:new-pack}}
 
-You can close the window while it builds and go on working. A line in {{layers-panel:title}} says how far it is.
+You can close the window while it builds and go on working. A line in {{layers-panel:title}} says that it is building, and its button opens the window again.
 
 ## Set the area and the details {#area}
 
 **The area.** Pull the blue corners. Dashed lines show how far each file reaches, and the finest heights are shaded. {{new-pack:area.everything}} takes all your files. The other button takes only the ground with the finest heights.
 
-**{{new-pack:area.datum}}.** You are asked only when a file does not say it. A wrong choice shifts every height: [how to find out](#heights/measured-from).
+{{new-pack:area.datum}}: you are asked only when a file does not say it. A wrong choice shifts every height: [how to find out](#heights/measured-from).
 
-**{{new-pack:area.error}}.** How far a height may be off. The application fills in what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
+{{new-pack:area.error}}: how far a height may be off. The application fills in what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
 
-**{{new-pack:area.sources}}.** Who made each file and under which licence. This is written into the pack and shown with the map.
+{{new-pack:area.sources}}: who made each file and under which licence. This is written into the pack and shown with the map.
 
-**{{new-pack:area.folder}}** The pack goes into the library of the application. Choose another place if that disk is small.
+{{new-pack:area.folder}} The pack goes into the library of the application. Choose another place if that disk is small.
 
 ## How large it can be {#size}
 
@@ -55,13 +55,15 @@ The window says the size of the pack, the free space and the time before you bui
 | Up to 56 km | 1 m |
 | Up to 100 km | 2 m |
 
-Finer files are accepted and are brought to these cells. For the finest detail, make a small pack, or [add better heights](#heights/better) to a part of a large one.
+Finer files are accepted and are brought to these cells. Heights that you [add later](#heights/better) keep cells of 1 m, or of 2 m in a pack over 56 km. So for 25 or 50 cm, make a small pack that has the fine heights from the start.
 
 ## Give a pack to someone else {#share}
 
 1. Find the folder of the pack. Its name ends in `.tpack`.
 2. Make a zip of the whole folder.
 3. The other person drops the zip on the window, or uses {{open-pack:actions.openZip}}.
+
+Better heights that you added to the pack do not travel with the zip. Send their file too, and [add them](#heights/better) on the other computer, or sight lines will differ.
 
 Check first that the licences of your files allow it. They stand in the pack, in the folder `licences`.
 
@@ -79,5 +81,5 @@ Check first that the licences of your files allow it. They stand in the pack, in
 | `datacard.md` | A summary to read |
 | `licences` | The licences of the sources |
 
-Do not change a file inside a pack: its checksum would no longer fit, and the pack would be refused. Make the pack again.
+Do not change a file inside a pack: its checksum would no longer fit, and the pack can be refused. Make the pack again.
 :::

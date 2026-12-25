@@ -9,7 +9,7 @@ const OpenGuide = lazy(() =>
 function WhileOpen({ door }: { readonly door: GuideDoor }) {
   const isOpen = useSyncExternalStore(
     door.store.subscribe,
-    () => door.store.getState().mode !== 'closed',
+    () => door.store.getState().mode !== 'closed' || door.store.getState().over !== null,
   );
   if (!isOpen) return null;
   return (

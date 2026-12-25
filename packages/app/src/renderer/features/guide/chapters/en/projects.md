@@ -1,6 +1,8 @@
 # Projects and versions
 
-A project holds your work on a map. It is kept on this computer from the first change, named or not.
+A project holds the lines of sight, profiles and viewsheds that you [keep on the map](#terrain/keep), with their names. It is saved on this computer as you work, named or not.
+
+> Ways, areas, rings and texts that you draw are not part of the project in this version. They go when you close the application.
 
 ## Name your project {#name}
 
@@ -19,7 +21,7 @@ A project remembers its map pack. If another pack is open, the application says 
 
 ## Undo {#undo}
 
-{{key:undo}} takes the last change back and {{key:redo}} brings it again. While you draw, {{key:undo}} takes the last point instead.
+{{key:undo}} takes the last change of the project back and {{key:redo}} brings it again. While you draw, {{key:undo}} takes the last point instead. A finished drawing is not undone this way: choose it and delete it.
 
 ## Go back to an earlier version {#versions}
 
@@ -37,7 +39,7 @@ Going back keeps today's work as a version too, so nothing is lost. {{manage-pro
 2. Choose a place. The file ends in `.miltiadis`.
 3. On the other computer, open {{manage-projects:menu.projects}} and press {{manage-projects:projects.openFile}}.
 
-The file holds your work and the name of the map pack, not the pack itself. Copy the pack as well.
+The file holds the project and the name of the map pack. It holds neither the pack itself nor, in this version, your drawings. Copy the pack as well.
 
 ## If something is wrong {#wrong}
 

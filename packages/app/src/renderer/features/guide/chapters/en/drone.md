@@ -100,7 +100,7 @@ Before you rely on them, compare them with something that you know.
 
 {{start:new-pack}}
 
-A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better).
+A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better). Added to a pack, its cells become 1 m or 2 m. A pack of the survey alone keeps 25 cm.
 
 ## If something is wrong {#wrong}
 

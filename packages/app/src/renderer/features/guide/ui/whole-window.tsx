@@ -48,10 +48,14 @@ function Chapter({ guide, place }: { readonly guide: GuideView; readonly place: 
 }
 
 /** The guide over the whole window: the contents, a chapter and its sections side by side. */
-export function WholeWindow({ guide, query, onQuery }: ShapeProps) {
+export function WholeWindow({
+  guide,
+  place,
+  query,
+  onQuery,
+}: ShapeProps & { readonly place: GuidePlace }) {
   const { t } = useTranslation('guide');
   const { door, state } = guide;
-  const place = state.place ?? { chapter: 'first-steps', section: null };
   const sections = guide.chapters.get(place.chapter)?.sections ?? [];
   return (
     <ModalOverlay
@@ -64,14 +68,14 @@ export function WholeWindow({ guide, query, onQuery }: ShapeProps) {
       <Modal className={styles['modal'] ?? ''}>
         <Dialog className={styles['whole'] ?? ''} aria-label={t('title')}>
           <nav className={styles['aside']} aria-label={t('contents')}>
-            <Contents guide={guide} query={query} onQuery={onQuery} />
+            <Contents guide={guide} place={place} query={query} onQuery={onQuery} />
           </nav>
           <div className={styles['middle']}>
             <Chapter key={place.chapter} guide={guide} place={place} />
           </div>
           <div className={styles['right']}>
             <div className={styles['tools']}>
-              {!state.isOverWindow && (
+              {state.over === null && (
                 <IconButton
                   label={t('side')}
                   icon={SIDE}

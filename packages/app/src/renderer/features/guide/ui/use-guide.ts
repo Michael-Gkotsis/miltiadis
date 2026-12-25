@@ -20,15 +20,17 @@ export function useGuide(door: GuideDoor): GuideView {
   const { i18n } = useTranslation('guide');
   const state = useSyncExternalStore(door.store.subscribe, door.store.getState);
   const { language } = i18n;
-  return useMemo(() => {
+  // Apart from the state, which changes with every step: the index reads every chapter.
+  const texts = useMemo(() => {
     const messages: Messages = (namespace, key) => {
       const text: unknown =
         i18n.getResource(language, namespace, key) ?? i18n.getResource('en', namespace, key);
       return typeof text === 'string' ? text : undefined;
     };
     const chapters = chaptersIn(language);
-    return { door, state, chapters, messages, entries: indexOf(chapters, messages) };
-  }, [door, state, i18n, language]);
+    return { chapters, messages, entries: indexOf(chapters, messages) };
+  }, [i18n, language]);
+  return useMemo(() => ({ door, state, ...texts }), [door, state, texts]);
 }
 
 export const isSamePlace = (a: GuidePlace | null, b: GuidePlace | null): boolean =>

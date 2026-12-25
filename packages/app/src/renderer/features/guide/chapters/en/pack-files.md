@@ -12,9 +12,10 @@ A height file is a grid in which each cell holds a height.
 | DTED | `.dt0`, `.dt1`, `.dt2` |
 | SRTM tiles | `.hgt` |
 | ASCII grid | `.asc` with its `.prj` |
-| Points on a regular grid | `.xyz` with a `.prj` |
 | ERDAS Imagine | `.img` |
-| Arc/Info binary grid, SAGA, Surfer, USGS DEM, ERS, NITF, VRT | several |
+| GeoPackage with a grid of heights | `.gpkg` |
+| ESRI or ENVI binary grid, with all its parts | `.bil`, `.bin` |
+| NITF, VTP terrain | `.ntf`, `.bt` |
 
 At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap.
 
@@ -29,9 +30,9 @@ At least one height file is needed. Give several when they lie side by side, or 
 | Shapefile, with all its parts | `.shp` with `.shx`, `.dbf`, `.prj` |
 | GeoJSON | `.geojson`, `.json` |
 | KML | `.kml` |
-| GPX, GML, FlatGeobuf, MapInfo, DXF, DGN | `.gpx`, `.gml`, `.fgb`, `.tab`, `.mif`, `.dxf`, `.dgn` |
+| KMZ | `.kmz` |
+| GPX, GML, FlatGeobuf, MapInfo | `.gpx`, `.gml`, `.fgb`, `.tab` |
 | Esri file geodatabase | a folder ending in `.gdb` |
-| Tables with coordinates | `.csv` |
 
 An OpenStreetMap extract of your region is the easiest: one file holds roads, water, buildings and names, and the application knows its words.
 
@@ -52,10 +53,9 @@ Railways, power lines, walls and contour lines are left out: the map has no plac
 | Format | Endings |
 |---|---|
 | GeoTIFF with colours | `.tif`, `.tiff` |
-| JPEG, PNG, WebP or BMP with a world file | `.jpg` with `.jgw`, `.png` with `.pgw` |
 | MBTiles, GeoPackage with tiles | `.mbtiles`, `.gpkg` |
 
-A plain photograph has no place on the earth and cannot be used. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
+A plain photograph has no place on the earth and cannot be used. A `.jpg` or `.png` with a world file, such as `.jgw` or `.pgw`, does not name its coordinate system, so save it as GeoTIFF first. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
 
 ## What cannot be read {#not-read}
 
@@ -64,16 +64,18 @@ A plain photograph has no place on the earth and cannot be used. Land cover as a
 | JPEG 2000 (`.jp2`), ECW, MrSID | Save it as GeoTIFF in a map program |
 | Point cloud (`.las`, `.laz`) | Make a height grid from it, as GeoTIFF |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
-| KMZ with roads or places | Unpack it like a zip, and give the `.kml` inside |
-| DWG | Save it as DXF or GeoPackage |
-| PDF, Excel | Ask for the data behind it |
+| Points of heights as text (`.xyz`), SAGA (`.sdat`), Surfer (`.grd`), ERS | Assign the coordinate system in a map program, and save it as GeoTIFF |
+| Picture with a world file (`.jgw`, `.pgw`, `.tfw`) | The same |
+| Drawing of a CAD program (`.dxf`, `.dgn`, `.dwg`), MapInfo `.mif` | Assign the coordinate system in a map program, and save it as GeoPackage |
+| Table with coordinates (`.csv`), Excel | Make points from it in a map program, and save them as GeoPackage |
+| PDF | Ask for the data behind it |
 | NetCDF, HDF | Save the height layer as GeoTIFF |
 
 QGIS is a free map program that can do most of this. It works without the internet once it is installed.
 
 ## Many files, folders and zips {#many}
 
-- Choose or drop up to 200 files at once.
+- A pack takes up to 200 files. Any beyond that are left out.
 - A folder is read down to four folders deep.
 - A zip is unpacked for you. Its files count like any others.
 - Drop the parts of one file together: a Shapefile without its `.prj` does not say where it lies.
@@ -85,5 +87,5 @@ QGIS is a free map program that can do most of this. It works without the intern
 - Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so.
 - Heights must lie between −1,000 and 9,000 m.
 - Greek letters in old Shapefiles are found out even without a `.cpg` file.
-- A zip may hold up to 10,000 files. 512 MB of the disk are always kept free.
+- A zip may hold up to 10,000 files. It is unpacked only while 512 MB of the disk stay free.
 :::

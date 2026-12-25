@@ -5,12 +5,10 @@
   "close": "Close the guide",
   "whole": "Open over the whole window",
   "side": "Put it beside the map",
-  "loading": "Opening the guide…",
   "search": {
     "label": "Search the guide",
     "placeholder": "Such as: contours, .tif, drone",
-    "found": "{count, plural, =0 {Nothing found. Try one word, or a shorter one.} one {# place} other {# places}}",
-    "clear": "Clear the search"
+    "found": "{count, plural, =0 {Nothing found. Try one word, or a shorter one.} one {# place} other {# places}}"
   },
   "groups": {
     "start": "Start here",
@@ -24,7 +22,8 @@
   "start": {
     "tool": "Start this tool",
     "toolLabel": "Start this tool: {name}",
-    "notNow": "This works once a map pack with heights is open."
+    "notNow": "This works once a map pack with heights is open.",
+    "overWindow": "Close the guide and the window under it first."
   },
   "links": {
     "guide": "Guide",

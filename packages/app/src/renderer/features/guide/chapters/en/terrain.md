@@ -87,7 +87,7 @@ An answer is a calculation from the heights in the pack. It is not a promise abo
 
 - A new building, a felled wood, a parked vehicle, haze and darkness are not in it.
 - A wall or a ditch narrower than one cell may be missing.
-- The last line of each card says which heights were used and how large their error is.
+- A line in each card says which heights were used and how large their error is.
 - If the heights show bare ground only, less is seen in towns and woods than the map shows.
 
 ::: How it is calculated

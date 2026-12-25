@@ -16,6 +16,8 @@ language does not have is shown in English. The chapters and their order are in
 
 ## The marks
 
+They do not nest: a mark in double braces cannot stand inside `**…**`. A slip is refused by the test.
+
 | Written | Shown |
 |---|---|
 | `# Title` | The title, on the first line |

@@ -59,8 +59,9 @@ export function parseLine(source: string): Line {
   }
   if (end < source.length) line.push({ kind: 'text', text: source.slice(end) });
   for (const piece of line) {
-    if (piece.kind === 'text' && /\*\*|`|\{\{|\}\}|\]\(/.test(piece.text)) {
-      throw new Error(`A mark without its other half: ${source}`);
+    // Marks do not nest, so one inside another would be shown as it is written.
+    if (piece.kind !== 'mark' && /\*\*|`|\{\{|\}\}|\]\(/.test(piece.text)) {
+      throw new Error(`A mark without its other half, or inside another: ${source}`);
     }
   }
   return line;

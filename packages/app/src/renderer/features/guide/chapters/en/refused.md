@@ -15,9 +15,9 @@ The format is one that the application does not know, or the file is damaged.
 The coordinates are there, but not the system that they belong to.
 
 - **Shapefile:** add the `.prj` file with the same name. If you have all parts, drop them together or as one zip.
-- **Grid of heights as text** (`.asc`, `.xyz`): add a `.prj` file with the same name.
-- **Picture:** add its world file, such as `.jgw` or `.tfw`, and its `.prj`.
-- **Neither exists:** ask whoever made the file for the coordinate system. In a map program, assign that system to the file, and save it as GeoTIFF or GeoPackage.
+- **ASCII grid** (`.asc`): add a `.prj` file with the same name.
+- **Any other file**, such as a picture with a world file, points of heights as text, or a CAD drawing: a `.prj` beside it does not help. In a map program, assign the coordinate system to the file, and save it as GeoTIFF or GeoPackage.
+- **You do not know the system:** ask whoever made the file.
 
 Do not guess. A wrong system puts everything somewhere else, sometimes only 200 m away, where nobody notices.
 
@@ -33,7 +33,7 @@ More about this: [your own shapes](#pack-files/own).
 
 ## There is nothing in it {#empty}
 
-The file has no shapes, or no cell with a height. Open it in a map program. Often the export was made for another area.
+The file has no shapes that can be read. A table with columns for the coordinates says this too: make points from it in a map program. If the file should have shapes, look at it there: often the export was made for another area.
 
 ## Heights are taken for a picture {#as-picture}
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GuidePlace } from '@/shared/guide-door/index.ts';
 import { CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
@@ -14,18 +14,16 @@ const WHOLE = (
   </svg>
 );
 
+interface PlaceProps {
+  readonly guide: GuideView;
+  readonly place: GuidePlace;
+  readonly title: RefObject<HTMLHeadingElement | null>;
+}
+
 /** One place: a section, or the beginning of a chapter with the list of its sections. */
-function Place({ guide, place }: { readonly guide: GuideView; readonly place: GuidePlace }) {
+function Place({ guide, place, title }: PlaceProps) {
   const groups = useGroupTitles();
   const chapter = guide.chapters.get(place.chapter);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(place);
-  useEffect(() => {
-    // Not when the guide opens: the map or the button keeps the focus.
-    if (isSamePlace(shown.current, place)) return;
-    shown.current = place;
-    heading.current?.focus();
-  }, [place]);
   if (chapter === undefined) return null;
   const section = chapter.sections.find(({ id }) => id === place.section);
   const group = CONTENTS.find(({ chapters }) => chapters.includes(place.chapter))?.group;
@@ -35,7 +33,7 @@ function Place({ guide, place }: { readonly guide: GuideView; readonly place: Gu
         <p className={styles['within']}>
           {section === undefined ? group !== undefined && groups[group] : chapter.title}
         </p>
-        <h2 ref={heading} tabIndex={-1} className={styles['title']}>
+        <h2 ref={title} tabIndex={-1} className={styles['title']}>
           {section?.title ?? chapter.title}
         </h2>
       </div>
@@ -97,15 +95,19 @@ function Neighbours({ guide, place }: { readonly guide: GuideView; readonly plac
 }
 
 /** The guide as a column at the right of the map, one place at a time, to be read while the hands work. */
-export function BesideMap({ guide, query, onQuery }: ShapeProps) {
+export function BesideMap({ guide, place, query, onQuery }: ShapeProps) {
   const { t } = useTranslation('guide');
-  const headingId = useId();
-  const { door, state } = guide;
-  const { place } = state;
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // What was pressed is gone with the place before, and with it the focus. The map or the button that
+    // has it when the guide opens keeps it.
+    if (document.activeElement === document.body) title.current?.focus();
+  }, [place]);
+  const { door } = guide;
   return (
     <aside
       className={styles['side']}
-      aria-labelledby={headingId}
+      aria-label={t('title')}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return;
         event.preventDefault();
@@ -114,12 +116,11 @@ export function BesideMap({ guide, query, onQuery }: ShapeProps) {
     >
       <header className={styles['head']}>
         {place === null ? (
-          <h2 id={headingId} className={styles['name']}>
+          <h2 ref={title} tabIndex={-1} className={styles['name']}>
             {t('title')}
           </h2>
         ) : (
           <button
-            id={headingId}
             type="button"
             className={styles['back']}
             onClick={() => {
@@ -144,9 +145,9 @@ export function BesideMap({ guide, query, onQuery }: ShapeProps) {
         className={styles['scroll']}
       >
         {place === null ? (
-          <Contents guide={guide} query={query} onQuery={onQuery} />
+          <Contents guide={guide} place={null} query={query} onQuery={onQuery} />
         ) : (
-          <Place guide={guide} place={place} />
+          <Place guide={guide} place={place} title={title} />
         )}
       </div>
       {place !== null && <Neighbours guide={guide} place={place} />}

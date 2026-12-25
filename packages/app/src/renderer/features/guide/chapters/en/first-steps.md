@@ -39,11 +39,14 @@ The label says how long the way is and about how much it goes up and down. A wro
 2. Press on the map where the observer stands.
 3. Read the colours: **green** is seen, **orange dots** are uncertain, **grey stripes** are hidden.
 4. Drag the place along a ridge and watch the picture follow.
+5. Press {{terrain-tools:kept.keep}} in the card to keep the result.
 
 {{start:view}}
 
 ## Find your work again {#saved}
 
-There is nothing to save by hand. Your project begins with the first change that it holds, and every later change is kept as you work. The bar at the top says {{manage-projects:saved.saved}}.
+What you kept with {{terrain-tools:kept.keep}} is saved by itself as you work, and the bar at the top says {{manage-projects:saved.saved}}. You find it again in {{layers-panel:title}}, also after a restart.
+
+> The way that you measured is not saved yet. In this version, drawings go when you close the application.
 
 Read next: [everything on the screen](#screen), or [the drawing tools](#draw).

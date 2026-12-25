@@ -9,6 +9,7 @@ import type { GuideView } from './use-guide.ts';
 
 export interface ShapeProps {
   readonly guide: GuideView;
+  readonly place: GuidePlace | null;
   readonly query: string;
   readonly onQuery: (query: string) => void;
 }
@@ -26,13 +27,14 @@ export function useGroupTitles(): Readonly<Record<GroupId, string>> {
 
 interface RowProps {
   readonly guide: GuideView;
+  /** What is read. */
+  readonly now: GuidePlace | null;
   readonly place: GuidePlace;
   readonly title: string;
   readonly detail?: string;
 }
 
-function Row({ guide, place, title, detail }: RowProps) {
-  const now = guide.state.place;
+function Row({ guide, now, place, title, detail }: RowProps) {
   const isHere = now?.chapter === place.chapter && (place.section ?? now.section) === now.section;
   return (
     <li>
@@ -51,7 +53,7 @@ function Row({ guide, place, title, detail }: RowProps) {
   );
 }
 
-function Results({ guide, query }: Pick<ShapeProps, 'guide' | 'query'>) {
+function Results({ guide, place: now, query }: Omit<ShapeProps, 'onQuery'>) {
   const { t } = useTranslation('guide');
   const found = useMemo(() => searchGuide(guide.entries, query), [guide.entries, query]);
   return (
@@ -64,6 +66,7 @@ function Results({ guide, query }: Pick<ShapeProps, 'guide' | 'query'>) {
           <Row
             key={`${place.chapter} ${place.section ?? ''}`}
             guide={guide}
+            now={now}
             place={place}
             title={title}
             detail={within === null ? snippet : `${within} · ${snippet}`}
@@ -74,7 +77,12 @@ function Results({ guide, query }: Pick<ShapeProps, 'guide' | 'query'>) {
   );
 }
 
-function Group({ guide, id, title }: { guide: GuideView; id: GroupId; title: string }) {
+interface GroupProps extends Pick<ShapeProps, 'guide' | 'place'> {
+  readonly id: GroupId;
+  readonly title: string;
+}
+
+function Group({ guide, place: now, id, title }: GroupProps) {
   const headingId = useId();
   const chapters = CONTENTS.find(({ group }) => group === id)?.chapters ?? [];
   return (
@@ -87,6 +95,7 @@ function Group({ guide, id, title }: { guide: GuideView; id: GroupId; title: str
           <Row
             key={chapter}
             guide={guide}
+            now={now}
             place={{ chapter, section: null }}
             title={guide.chapters.get(chapter)?.title ?? ''}
           />
@@ -97,7 +106,7 @@ function Group({ guide, id, title }: { guide: GuideView; id: GroupId; title: str
 }
 
 /** The search, and under it the contents or what was found. */
-export function Contents({ guide, query, onQuery }: ShapeProps) {
+export function Contents({ guide, place, query, onQuery }: ShapeProps) {
   const { t } = useTranslation('guide');
   const titles = useGroupTitles();
   return (
@@ -112,10 +121,10 @@ export function Contents({ guide, query, onQuery }: ShapeProps) {
       </div>
       {query.trim() === '' ? (
         CONTENTS.map(({ group }) => (
-          <Group key={group} guide={guide} id={group} title={titles[group]} />
+          <Group key={group} guide={guide} place={place} id={group} title={titles[group]} />
         ))
       ) : (
-        <Results guide={guide} query={query} />
+        <Results guide={guide} place={place} query={query} />
       )}
     </>
   );

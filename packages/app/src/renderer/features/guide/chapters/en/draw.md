@@ -8,7 +8,7 @@ One tool is in your hand at a time. Its button is lit. {{key:select}} puts it do
 2. Press at the start, then at each turn. Each press adds a leg.
 3. Finish with {{key:finish}} or {{press:doubleClick}}.
 
-The label shows the whole length and about how much the way goes up and down. While you draw, the box at the bottom left shows the last leg with its bearing.
+The label shows the whole length and about how much the way goes up and down. While you draw, the box at the bottom left shows the length so far and the bearing of the last leg.
 
 One drag from start to end draws a way with a single leg.
 
@@ -77,7 +77,7 @@ The bearing counts from the north in the status bar.
 
 ## Curves, roads and bends {#shape}
 
-Choose a way, or do this while you draw it.
+Choose a finished way. The first two also work while you draw.
 
 | Shape | Key | What it does |
 |---|---|---|

@@ -69,11 +69,15 @@ export function indexOf(
   return [...chapters].flatMap(([chapter, { title, lead, sections }]) => [
     {
       place: { chapter, section: null },
-      ...{ title, within: null, text: blocksText(lead, messages) },
+      title,
+      within: null,
+      text: blocksText(lead, messages),
     },
     ...sections.map((section) => ({
       place: { chapter, section: section.id },
-      ...{ title: section.title, within: title, text: blocksText(section.blocks, messages) },
+      title: section.title,
+      within: title,
+      text: blocksText(section.blocks, messages),
     })),
   ]);
 }

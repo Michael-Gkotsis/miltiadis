@@ -4,7 +4,7 @@
  * @remarks
  * Owns: text with its labels, keys and links, steps, lists, tables, notes, folds and the buttons that start
  * something.
- * Does not own: the pictures (`figures.tsx`) or which blocks are shown (`article.tsx`).
+ * Does not own: the pictures (`figures.tsx`) or which blocks are shown (`beside-map.tsx`, `whole-window.tsx`).
  * Runs in: Electron renderer.
  */
 import type { ReactNode } from 'react';
@@ -85,7 +85,8 @@ function Start({ guide, action }: { readonly guide: GuideView; readonly action: 
   const offer = guide.state.offers[action];
   const name = wordsOfMark(guide.messages, 'tool', action)?.text ?? '';
   const isTool = TOOLS.includes(action);
-  const isPossible = offer !== undefined && offer.run !== null;
+  const isOverWindow = guide.state.over !== null;
+  const isPossible = typeof offer?.run === 'function' && !isOverWindow;
   return (
     <div className={styles['start']}>
       <Button
@@ -99,7 +100,11 @@ function Start({ guide, action }: { readonly guide: GuideView; readonly action: 
       >
         {isTool ? t('start.tool') : name}
       </Button>
-      {!isPossible && <span className={styles['notNow']}>{t('start.notNow')}</span>}
+      {!isPossible && (
+        <span className={styles['notNow']}>
+          {isOverWindow ? t('start.overWindow') : t('start.notNow')}
+        </span>
+      )}
     </div>
   );
 }

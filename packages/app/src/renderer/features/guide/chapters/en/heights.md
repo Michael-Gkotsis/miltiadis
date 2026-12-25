@@ -80,8 +80,8 @@ The pack itself is not changed. Remove the added heights in {{layers-panel:title
 > If the difference along the edge is large and always to the same side, the two are measured from different heights. Remove them, and add them again with [the right choice](#heights/measured-from).
 
 ::: Technical details
-- Added heights are brought to the cells of the pack. Finer detail than those is averaged away.
+- Added heights keep cells down to 1 m, or 2 m in a pack over 56 km, also when the heights of the pack are coarser. Finer ones are averaged, unless the pack itself was made with finer heights.
 - A pack takes up to 64 added pieces.
 - Heights from the ellipsoid are turned into heights above the sea with EGM96, which adds about 1 m to the error.
-- A pack that itself counts from the ellipsoid cannot take heights that count from the sea, and the other way round.
+- A pack that itself counts from the ellipsoid cannot take heights that count from the sea.
 :::

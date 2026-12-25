@@ -157,6 +157,7 @@ test(
       '# T\n::: Open',
       '# T\n**half',
       '# T\n{{key:x',
+      '# T\n**{{key:sight}}**',
     ]) {
       expect(() => parseChapter(slip), slip).toThrow();
     }

@@ -7,7 +7,7 @@ import {
   SaveMark,
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
-import { useGuideOffers } from '@/shared/guide-door/index.ts';
+import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import { IconButton } from '@/shared/ui/index.ts';
 import styles from './top-bar.module.css';
@@ -65,6 +65,27 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
   }, [project, show, saveFile]);
 }
 
+/** Leaves room for the map: of the versions and the guide, the one that was opened last stands beside it. */
+function useOneAtTheSide({ store, showVersions }: ProjectWindows): void {
+  const door = useGuideDoor();
+  useEffect(() => {
+    if (door === null) return;
+    const stops = [
+      store.subscribe((now, before) => {
+        if (!now.isVersionsShown || before.isVersionsShown) return;
+        if (door.store.getState().mode === 'side') door.close();
+      }),
+      door.store.subscribe((now, before) => {
+        if (now.mode !== 'side' || before.mode === 'side') return;
+        if (store.getState().isVersionsShown) showVersions(false);
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [door, store, showVersions]);
+}
+
 /** The bar across the top, and the windows for projects that it opens. */
 export function TopBar({ windows }: TopBarProps) {
   const [offers] = useState(() => ({
@@ -82,6 +103,7 @@ export function TopBar({ windows }: TopBarProps) {
     document.store.getState,
   );
   useKeys(windows);
+  useOneAtTheSide(windows);
   return (
     <header className={styles['bar']} aria-label={t('label')}>
       <span className={styles['product']}>
