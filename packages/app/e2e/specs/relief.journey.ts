@@ -8,7 +8,14 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { closeGraphicsNotice, drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import {
+  closeGraphicsNotice,
+  drawn,
+  LANDMARKS,
+  openPack,
+  pointOf,
+  showPanel,
+} from '../fixtures/pack.ts';
 
 test('the tools of the flat map work on raised hills, with the same figures @journey', async ({
   launch,
@@ -26,8 +33,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   const picture = () => drawn(() => map.screenshot());
   const sight = card('Line of sight');
   const relief = button(/^3D map/);
-  const named = button('Views with a name');
-  const views = page.getByRole('dialog', { name: 'Views' });
+  const views = card('Views');
   const { alpha, gamma } = LANDMARKS;
 
   await closeGraphicsNotice(shell);
@@ -54,13 +60,13 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     await expect(button('Heights ×2')).toBeVisible();
     await expect(page.getByText('Heights ×2', { exact: true })).not.toHaveCount(0);
     expect(await sight.innerText()).toBe(figures);
-    await press(named);
+    await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: 'Keep this view…' }));
     await press(
       page.getByRole('dialog', { name: 'Keep this view' }).getByRole('button', { name: 'Keep' }),
     );
     await expect(views.getByRole('listitem')).toContainText('3D, 1:');
-    await page.keyboard.press('Escape');
+    await showPanel(shell, 'Drawings');
   });
 
   await test.step('a place is taken hold of where it stands on the hill', async () => {
@@ -97,7 +103,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   });
 
   await test.step('a view that was kept brings the hills back as high as they were', async () => {
-    await press(named);
+    await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: /^View 1/ }));
     await expect(relief).toHaveAttribute('aria-pressed', 'true');
     await expect(button('Heights ×2')).toBeVisible();

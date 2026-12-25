@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { watchSize } from '../../lib/index.ts';
 import styles from './group-list.module.css';
 import {
   groupDropAt,
@@ -64,11 +65,10 @@ function useSight() {
     const look = (): void => {
       setSight({ scrollPx: element.scrollTop, heightPx: element.clientHeight });
     };
-    const watching = new ResizeObserver(look);
-    watching.observe(element);
+    const stop = watchSize(element, look);
     element.addEventListener('scroll', look, { passive: true });
     return () => {
-      watching.disconnect();
+      stop();
       element.removeEventListener('scroll', look);
     };
   }, []);

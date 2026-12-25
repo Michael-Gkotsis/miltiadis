@@ -84,7 +84,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await showPanel(shell, 'Layers');
     const before = await drawn(picture);
     for (const layer of LAYERS) {
-      const toggle = page.getByRole('switch', { name: layer });
+      const toggle = page.getByRole('switch', { name: new RegExp(`^${layer}`) });
       // The row is the target; the switch itself is not to be seen.
       const row = page.getByText(layer, { exact: true });
       await press(row);
@@ -123,7 +123,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await expect(count).toHaveText(/^[12] of [12] packs?$/);
     await expect(card.first()).toBeVisible();
     await expectAccessible(page);
-    await press(page.getByRole('button', { name: 'Close' }));
+    await press(page.getByRole('dialog').getByRole('button', { name: 'Close' }));
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);
     await expect.poll(async () => (await picture()).equals(before)).toBe(true);
@@ -160,7 +160,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
       // Still cut short: the dialog says why, and the message stays.
       await next.press(again);
       await expect(next.page.getByRole('dialog').getByRole('alert')).toBeVisible();
-      await next.press(next.page.getByRole('button', { name: 'Close' }));
+      await next.press(next.page.getByRole('dialog').getByRole('button', { name: 'Close' }));
       for (const name of archives) copyFileSync(join(PACK, name), join(opened, name));
       await next.press(again);
       await expect(title).toHaveCount(0);

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
-import { useKeyOf } from '@/shared/lib/index.ts';
+import { useKeyOf, watchSize } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { CLOSE_GLYPH, IconButton, IconStrip, SplitEdge } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -52,13 +52,9 @@ function useWidth() {
   useEffect(() => {
     if (element.current === null) return undefined;
     const box = element.current;
-    const watching = new ResizeObserver(() => {
+    return watchSize(box, () => {
       setWidthPx(box.offsetWidth);
     });
-    watching.observe(box);
-    return () => {
-      watching.disconnect();
-    };
   }, []);
   return { element, widthPx };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { watchSize } from '@/shared/lib/index.ts';
 import { SplitEdge } from '@/shared/ui/index.ts';
 import styles from './drawings-part.module.css';
 
@@ -23,14 +24,10 @@ export function FootCard({ label, header, children }: FootCardProps) {
   useEffect(() => {
     const element = card.current;
     if (element === null) return undefined;
-    const watching = new ResizeObserver(() => {
+    return watchSize(element, () => {
       const panel = element.parentElement?.clientHeight ?? 0;
       setSize({ nowPx: element.offsetHeight, mostPx: Math.max(LEAST_PX, panel - LEAST_PX) });
     });
-    watching.observe(element);
-    return () => {
-      watching.disconnect();
-    };
   }, []);
   const isOpen = children !== undefined;
   const height = chosenPx === null ? null : Math.min(size.mostPx, Math.max(LEAST_PX, chosenPx));
