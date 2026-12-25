@@ -11,6 +11,7 @@ import {
   type NewPackDeps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { createIpcNewPack } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -21,7 +22,7 @@ export interface PackPartProps {
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
-  readonly api: OpenPackProps['api'] & NewPackDeps['api'] & AddHeightsDeps['api'];
+  readonly api: OpenPackProps['api'] & Omit<NewPackDeps['api'] & AddHeightsDeps['api'], 'newPack'>;
   /** Its panel is open; closed, only the dialogs show. */
   readonly isOpen: boolean;
   /** Told when a dialog closes over work that goes on, whose line stands here. */
@@ -35,8 +36,9 @@ const now = (): number => performance.now();
  * the pack of the last start, takes what is dropped on the window and holds the dialogs.
  */
 export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartProps) {
-  const [newPack] = useState(() => createNewPack({ api, now }));
-  const [addHeights] = useState(() => createAddHeights({ api, packs }));
+  const [withFiles] = useState(() => ({ ...api, newPack: createIpcNewPack() }));
+  const [newPack] = useState(() => createNewPack({ api: withFiles, now }));
+  const [addHeights] = useState(() => createAddHeights({ api: withFiles, packs }));
   const isMakingPack = useSyncExternalStore(
     newPack.store.subscribe,
     () => newPack.store.getState().isOpen,

@@ -15,7 +15,7 @@
 import type { PackManifest, TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
-import type { Api, BuildFailureCode, BuildStep } from '@/shared/api/index.ts';
+import type { Api, BuildFailureCode, BuildStep, NewPack } from '@/shared/api/index.ts';
 import { around, keptView, overlaps, type Box } from './area.ts';
 import {
   answerInto,
@@ -95,7 +95,7 @@ export interface AddHeightsModel extends FilesModel {
 
 export interface AddHeightsDeps {
   readonly api: {
-    readonly newPack: Api['newPack'];
+    readonly newPack: NewPack;
     readonly packs: Pick<Api['packs'], 'addHeights' | 'removeHeights'>;
   };
   readonly packs: PackStore;
@@ -176,7 +176,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
     set({ picture: { view, ...reply.value.picture } });
   }
 
-  const read = (call: () => ReturnType<Api['newPack']['chooseFiles']>): Promise<void> =>
+  const read = (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> =>
     get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
 
   async function discard(): Promise<void> {

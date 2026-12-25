@@ -54,8 +54,11 @@ export interface NewPack {
   ) => () => void;
 }
 
-/** Makes the calls that talk to main through `bridge`. */
-export function createIpcNewPack(bridge: Bridge): NewPack {
+/**
+ * Makes the calls that talk to main through `bridge`. The widget with the pack makes them, not `createApi`:
+ * the start of the application need not load them.
+ */
+export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
   return {
     chooseFiles: (purpose) =>
       receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),

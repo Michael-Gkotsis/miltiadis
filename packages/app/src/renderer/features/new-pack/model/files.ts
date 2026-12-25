@@ -8,7 +8,7 @@
  * Does not own: reading what a file holds (main) or what is made of the files.
  * Runs in: Electron renderer.
  */
-import type { Api, FilesPurpose, NewPackFile, Shapes } from '@/shared/api/index.ts';
+import type { FilesPurpose, NewPack, NewPackFile, Shapes } from '@/shared/api/index.ts';
 import { overlaps, type Box } from './area.ts';
 
 /** A file that a pack can use. */
@@ -182,7 +182,7 @@ export const likelyDatum = ({ crs }: HeightsFile): Datum =>
  * when the files are forgotten: an answer that comes after that is about nothing any more.
  */
 export async function readInto(
-  call: () => ReturnType<Api['newPack']['chooseFiles']>,
+  call: () => ReturnType<NewPack['chooseFiles']>,
   get: () => FilesState,
   set: (change: Partial<FilesState>) => void,
   round: () => number,
@@ -205,7 +205,7 @@ export async function readInto(
 
 /** Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. */
 export async function answerInto(
-  { newPack }: Pick<Api, 'newPack'>,
+  { newPack }: { readonly newPack: NewPack },
   purpose: FilesPurpose,
   [id, change]: readonly [number, Partial<FileAnswer>],
   get: () => FilesState,

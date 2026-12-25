@@ -19,6 +19,7 @@ import type {
   BuildStep,
   Compared,
   LibraryRoot,
+  NewPack,
   NewPackFile,
   PackQuality,
 } from '@/shared/api/index.ts';
@@ -139,7 +140,7 @@ export interface NewPackModel extends FilesModel {
 }
 
 export interface NewPackDeps {
-  readonly api: Pick<Api, 'newPack' | 'library'>;
+  readonly api: Pick<Api, 'library'> & { readonly newPack: NewPack };
   /** Milliseconds of a clock that only goes forward. */
   readonly now: () => number;
 }
@@ -261,7 +262,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     });
   });
 
-  const read = (call: () => ReturnType<Api['newPack']['chooseFiles']>): Promise<void> =>
+  const read = (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> =>
     get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
 
   async function discard(): Promise<void> {
