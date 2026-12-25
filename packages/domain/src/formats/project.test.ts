@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { toHex } from '../bytes/hex.ts';
 import { sha256 } from '../hash/sha256.ts';
-import { ProjectDrawingsV1, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
-import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
+import { ProjectDrawingsV2, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
+import { ProjectTerrainV2, type ProjectTerrain } from '../schemas/kept-terrain.ts';
+import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -18,6 +19,7 @@ import {
   projectDrawingsEntry,
   projectMapEntry,
   projectStudioEntry,
+  projectGroupsEntry,
   projectTerrainEntry,
   readProject,
   writeProject,
@@ -97,7 +99,7 @@ const course: SavedDrawing = {
   strip: null,
   marker: null,
   rings: [],
-  group: 'North',
+  groupId: 2,
   typeId: 1,
   isLocked: false,
   isHidden: true,
@@ -115,7 +117,7 @@ const plain: SavedDrawing = {
 
 const drawings: ProjectDrawings = {
   kind: 'project-drawings',
-  schemaVersion: 1,
+  schemaVersion: 2,
   lastId: 9,
   drawings: [
     course,
@@ -138,9 +140,19 @@ const drawings: ProjectDrawings = {
   ],
 };
 
+const groups: ProjectGroups = {
+  kind: 'project-groups',
+  schemaVersion: 1,
+  lastId: 3,
+  groups: [
+    { id: 3, name: 'Βορράς', isHidden: false, isLocked: true },
+    { id: 2, name: 'North', isHidden: true, isLocked: false },
+  ],
+};
+
 const terrain: ProjectTerrain = {
   kind: 'project-terrain',
-  schemaVersion: 1,
+  schemaVersion: 2,
   lastId: 3,
   kept: [
     {
@@ -155,6 +167,7 @@ const terrain: ProjectTerrain = {
       observerMm: 2000,
       targetMm: 1000,
       radiusM: 800,
+      groupId: 2,
       isHidden: false,
       answer: {
         pack: 'a'.repeat(64),
@@ -270,6 +283,7 @@ test(
       unknown,
       projectMapEntry(map),
       projectDrawingsEntry(drawings),
+      projectGroupsEntry(groups),
       projectTerrainEntry(terrain),
       projectStudioEntry(studio),
     ];
@@ -277,6 +291,7 @@ test(
     expect([...files.keys()]).toEqual([
       'manifest.json',
       'drawings.json',
+      'groups.json',
       'map.json',
       'sheets/later.bin',
       'studio.json',
@@ -288,10 +303,12 @@ test(
       head,
       map,
       drawings,
+      groups,
       terrain,
       studio,
       entries: [
         projectDrawingsEntry(drawings),
+        projectGroupsEntry(groups),
         projectMapEntry(map),
         unknown,
         projectStudioEntry(studio),
@@ -307,11 +324,55 @@ test(
         head: { ...head, pack: null },
         map: null,
         drawings: null,
+        groups: null,
         terrain: null,
         studio: null,
         entries: [],
       },
     });
+  },
+);
+
+test(
+  'a project of the first version opens with its drawings in the groups they named',
+  { tags: ['hot:formats'] },
+  () => {
+    const names = ['South', null, 'North', 'South'];
+    const withoutGroup = (item: object): object =>
+      Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'groupId'));
+    const older = (entry: ProjectEntry, value: object): ProjectEntry => ({
+      ...entry,
+      data: canonicalJson({ ...value, schemaVersion: 1 }),
+    });
+    const entries = [
+      older(projectDrawingsEntry(drawings), {
+        ...drawings,
+        drawings: drawings.drawings.map((each, i) => ({
+          ...withoutGroup(each),
+          group: names[i],
+        })),
+      }),
+      older(projectTerrainEntry(terrain), {
+        ...terrain,
+        kept: terrain.kept.map(withoutGroup),
+      }),
+    ];
+    const read = readProject(writeProject(head, entries));
+    if (!read.ok) throw read.error;
+    expect(read.value.drawings).toEqual({
+      ...drawings,
+      drawings: drawings.drawings.map((each, i) => ({ ...each, groupId: [1, null, 2, 1][i] })),
+    });
+    expect(read.value.groups).toMatchObject({
+      lastId: 2,
+      groups: [
+        { id: 1, name: 'South' },
+        { id: 2, name: 'North' },
+      ],
+    });
+    expect(read.value.terrain?.kept.map(({ groupId }) => groupId)).toEqual([null]);
+    // As the disk has them, so that a look at a project writes nothing.
+    expect(read.value.entries).toEqual(entries);
   },
 );
 
@@ -349,6 +410,15 @@ const withStep =
     const videos = studio.videos.map((each) => ({ ...each, steps: [{ ...step, ...change }] }));
     const entries = [projectStudioEntry({ ...studio, videos }), unknown];
     files.delete('map.json');
+    for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
+  };
+
+/** The example with a `drawings.json` of version 1 that holds `list`. */
+const withOlderDrawings =
+  (list: unknown) =>
+  (files: Map<string, Uint8Array>): void => {
+    const data = canonicalJson({ ...drawings, schemaVersion: 1, drawings: list });
+    const entries = [{ ...projectDrawingsEntry(drawings), data }, projectMapEntry(map), unknown];
     for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
 
@@ -487,6 +557,16 @@ test(
           'project.invalid studio.json schema lastId',
         ],
         [
+          'drawings of the first version that are no list',
+          withOlderDrawings(null),
+          'project.invalid drawings.json schema drawings',
+        ],
+        [
+          'a group of the first version that is no name',
+          withOlderDrawings([{ ...course, groupId: undefined, group: 5 }]),
+          'project.invalid drawings.json schema drawings.0.groupId',
+        ],
+        [
           'an id above the highest',
           withDrawing({ id: 10 }),
           'project.invalid drawings.json schema lastId',
@@ -507,7 +587,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV2\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV2\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -518,6 +598,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 - \`meta.json\` is advisory (application version and time of saving) and under no digest.
 - An entry that the application does not know is kept byte for byte and written back.
 - A manifest or a known entry with a \`schemaVersion\` above the known one is refused as \`project.newer-schema\`.
+- \`drawings.json\` and \`terrain.json\` of version 1, from before \`groups.json\`, are upgraded as they are read: there a drawing had the name of its group in \`group\` and what was kept had no group. The names become groups with the ids 1, 2 and so on, in the order of their first drawings.
 - An entry that is left out is one that has nothing in it.
 
 ## \`manifest.json\`
@@ -536,13 +617,19 @@ ${fieldTable(ProjectMapV1)}
 
 Of class \`map\`. Every field is required. A place is on WGS 84 in 10^-8 degree. A drawing whose size, sign or number of points is not that of its kind is refused, and so is an id that is there twice or above the highest.
 
-${fieldTable(ProjectDrawingsV1)}
+${fieldTable(ProjectDrawingsV2)}
+
+## \`groups.json\`
+
+Of class \`map\`. Every field is required. Drawings and what is kept name their group by its id; an id that is not here counts as none. An id that is there twice or above the highest is refused.
+
+${fieldTable(ProjectGroupsV1)}
 
 ## \`terrain.json\`
 
 Of class \`map\`. Every field is required. The answers are worked out anew at every opening; the saved one only tells what another pack changed.
 
-${fieldTable(ProjectTerrainV1)}
+${fieldTable(ProjectTerrainV2)}
 
 ## \`studio.json\`
 

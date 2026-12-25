@@ -33,7 +33,7 @@ look of its own; and the planner's own types with what they mean.
 - `config/official-meanings.json`: what the signs mean officially, with the source and its edition. None is
   given yet; a line of that file fills one in, without a change of the code.
 - `ui/`: the tool rail, the card of drawings to choose from, the readout chip (in the bottom left corner, off
-  the ground being drawn on), the list with the editor of the chosen drawing, and the card "What it means".
+  the ground being drawn on), the rows of the drawings for a list, the card of the chosen drawing with its editor, and the card "What it means".
 
 Drawings of one list lie over each other in its order, area over area and line over line of the same look;
 every line lies over every area, and every label over both, since each is a layer of the map.
@@ -75,11 +75,11 @@ kilometres from ten on.
 
 ## Public interface
 
-`MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
+`MeasureTools({ map, api })`, `useDrawingRows({ map, api, isOnMap })`, `bringDrawing(map, session, id)`, `SeveralLook({ map, api })`, `ChosenDrawing({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n, moment)`,
 `drawingsAt(session, settings, i18n, moment, metresPerPx)` for one frame of a video (`lib/at-moment.ts`),
 `drawnThings(session, i18n)` and `placeOnLine(session, id, share)` for the studio (`model/scene.ts`),
-`useMeasureMenu(session, at)`, `useDistances(session, give)`.
+`useMeasureMenu(session, at, showOnly)`, `useDistances(session, give)`.
 
 ## Must not import
 

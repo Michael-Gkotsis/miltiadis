@@ -199,8 +199,8 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await page.mouse.click(at(60, 100).x, at(60, 100).y);
     await page.keyboard.press('Enter');
     // Two distances and no area: `Space` with a drag drew nothing.
-    await expect(page.getByText(/^Distance \d$/)).toHaveCount(2);
-    await expect(page.getByText(/^Area \d$/)).toHaveCount(0);
+    await expect(page.getByRole('listitem').getByText(/^Distance \d$/)).toHaveCount(2);
+    await expect(page.getByRole('listitem').getByText(/^Area \d$/)).toHaveCount(0);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

@@ -44,7 +44,7 @@ const drawing = (
   bends: [],
   ways: [],
   rings: [],
-  group: null,
+  groupId: null,
   typeId: null,
   isLocked: false,
 });

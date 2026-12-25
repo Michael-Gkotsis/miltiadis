@@ -1,6 +1,6 @@
 # Buildings in the heights of towns: technical plan
 
-**When.** Built between M2 and M3, beside [M16](M16-neighbouring-packs.md), which it does not need, and best after [M18](M18-more-source-files.md), whose point clouds hold buildings. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
+**When.** T01, the measurement, is done inside M2 (25 December 2026, 19:42 UTC, [shared decisions](00-shared-decisions.md) 2.23). The owner decides on the rest after it. It stands beside [M16](M16-neighbouring-packs.md), which it does not need, and best after [M18](M18-more-source-files.md), whose point clouds hold buildings. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
 
 **Why it exists.** Public 30 m heights hold no single building. Measured against laser heights of a dense city, "visible" was right for only 4 to 7 % of the points, while "dead ground" was right almost everywhere ([record](../progress/M2-use-test.md)). On 25 December 2026, 09:42 UTC, the owner chose "Add buildings after M2".
 

@@ -1,0 +1,209 @@
+/* Rows in groups that fold (`docs/plans/left-panel.md` sections 3 and 4). */
+@layer components {
+  .list {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border-top: var(--size-border) solid var(--line);
+  }
+
+  .list[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .rows {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Both have the height that `layout.ts` counts with. */
+  .header,
+  .row {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding-right: var(--space-4);
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .header {
+    height: var(--header);
+    background: var(--chrome);
+  }
+
+  .row {
+    gap: var(--space-10);
+    height: var(--row);
+    padding-left: var(--space-20);
+  }
+
+  .row[data-selected] {
+    background: var(--row-selected);
+    box-shadow: inset var(--space-3) 0 0 var(--accent);
+  }
+
+  @media (hover: hover) {
+    .row:not([data-selected]):hover {
+      background: var(--control);
+    }
+  }
+
+  .heading {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .fold,
+  .press {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-strong);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fold {
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+    height: var(--size-target-min);
+    padding-left: var(--space-14);
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  .press {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+  }
+
+  .fold:focus-visible,
+  .press:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .name,
+  .detail {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    min-width: 0;
+  }
+
+  .count,
+  .detail {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-body-font-weight);
+    line-height: var(--type-label-line-height);
+  }
+
+  .count {
+    flex-shrink: 0;
+  }
+
+  .count[data-next] {
+    color: var(--accent);
+  }
+
+  .row[data-off] .name,
+  .header[data-off] .name {
+    color: var(--muted);
+  }
+
+  .row[data-off] .picture {
+    opacity: var(--opacity-disabled);
+  }
+
+  .picture {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    overflow: hidden;
+    width: calc(var(--size-target-min) - var(--space-4));
+    border-radius: var(--radius-sm);
+  }
+
+  .chevron,
+  .lock,
+  .tick {
+    flex-shrink: 0;
+    width: var(--space-16);
+    height: var(--space-16);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chevron[data-folded] {
+    transform: rotate(-90deg);
+  }
+
+  .lock {
+    color: var(--ink-2);
+  }
+
+  .tick {
+    box-sizing: border-box;
+    width: var(--space-20);
+    height: var(--space-20);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+    stroke: var(--on-accent);
+    stroke-width: 3;
+  }
+
+  .tick[data-on] {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .field {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    height: var(--size-target-min);
+    margin-left: var(--space-8);
+    padding: 0 var(--space-10);
+    border: var(--size-border) solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--control);
+    color: var(--ink-strong);
+    font: inherit;
+  }
+
+  .row .field {
+    margin-left: 0;
+  }
+
+  .drop {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: var(--space-2);
+    background: var(--accent);
+    pointer-events: none;
+  }
+}

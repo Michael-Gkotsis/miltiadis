@@ -20,11 +20,11 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `M12-replay-and-review.md` | M12 Replay and after-action review | Opus |
 | `M13-batch-runs-and-analytics.md` | M13 Batch runs and analytics | Opus |
 | `M14-tactics-library-packaging-hardening.md` | M14 Tactics library, packaging, hardening | Opus |
-| `M15-map-sheet-import.md` | Map sheet import, built between M2 and M3 (split from M1 on 23 December 2026) | Opus |
-| `M16-neighbouring-packs.md` | Neighbouring packs as one map and joined packs, built between M2 and M3 (Stop B of M2, 25 December 2026) | Opus |
-| `M17-buildings-in-towns.md` | Buildings in the heights of towns, built between M2 and M3 (25 December 2026) | Opus |
-| [Gate before M3](00-shared-decisions.md) (2.23) | After M2, M16, M17 and M18: later plans brought up to date, then one performance pass over the whole application | |
-| `M18-more-source-files.md` | JPEG 2000, laser point clouds and heights from points and contour lines, built right after M2 (25 December 2026) | Opus |
+| `M15-map-sheet-import.md` | Map sheet import, built inside M2 (split from M1 on 23 December 2026) | Opus |
+| `M16-neighbouring-packs.md` | Neighbouring packs as one map and joined packs, built inside M2 (Stop B of M2, 25 December 2026) | Opus |
+| `M17-buildings-in-towns.md` | Buildings in the heights of towns, built inside M2 if its measurement speaks for it (25 December 2026) | Opus |
+| [The end of M2](00-shared-decisions.md) (2.23) | After M18, M16, M15 and perhaps M17: one performance pass, later plans brought up to date, one review of everything | |
+| `M18-more-source-files.md` | JPEG 2000, laser point clouds and heights from points and contour lines, built inside M2 (25 December 2026) | Opus |
 | `map-projects.md`, `map-finish.md` | Saving of map work and the two parts; what moved from M3 to M6 into M2 and M15 (25 December 2026). Binding | Opus |
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |

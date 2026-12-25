@@ -1,10 +1,10 @@
 /**
- * The entry `terrain.json` of a project, version 1: the sight lines, height profiles and views that a
+ * The entry `terrain.json` of a project, version 2: the sight lines, height profiles and views that a
  * planner kept on the map, and what was asked of them together or of a drawn line
  * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
- * Owns: `ProjectTerrainV1`: what was asked, and the short form of the last answer with the pack that gave
+ * Owns: `ProjectTerrainV2`: what was asked, and the short form of the last answer with the pack that gave
  * it, so that a project on another pack can say what changed.
  * Does not own: the project around it (`project.ts`) or working an answer out, which is done anew at each
  * opening.
@@ -59,6 +59,9 @@ const KeptV1 = z.strictObject({
   observerMm: heightMm.check(z.describe('Height of the eye above the ground, in millimetres.')),
   targetMm: heightMm.check(z.describe('Height of the target above the ground, in millimetres.')),
   radiusM: whole(1, 1_000_000).check(z.describe('How far a view looks, in metres.')),
+  groupId: z
+    .nullable(id)
+    .check(z.describe('Identifier of its group in `groups.json`; null for none.')),
   isHidden: z.boolean().check(z.describe('Whether it is left off the map.')),
   answer: z.nullable(AnswerV1).check(z.describe('The last answer; null for none.')),
 });
@@ -94,13 +97,13 @@ const SeenFromV1 = z.strictObject({
     .check(z.describe('The kept one whose place that is and stays; null for none.')),
 });
 
-/** The entry `terrain.json`, version 1. */
-export const ProjectTerrainV1 = z
+/** The entry `terrain.json`, version 2. */
+export const ProjectTerrainV2 = z
   .strictObject({
     kind: z.literal('project-terrain').check(z.describe('Entry kind; always project-terrain.')),
     schemaVersion: z
-      .literal(1)
-      .check(z.describe('Version of this entry; this schema reads only 1.')),
+      .literal(2)
+      .check(z.describe('Version of this entry; 1 is upgraded as it is read.')),
     lastId: whole(0, 1_000_000_000).check(
       z.describe('The highest id that anything kept has had; no id is used again.'),
     ),
@@ -124,6 +127,6 @@ export const ProjectTerrainV1 = z
   );
 
 /** The parsed entry `terrain.json`. */
-export type ProjectTerrain = z.infer<typeof ProjectTerrainV1>;
+export type ProjectTerrain = z.infer<typeof ProjectTerrainV2>;
 /** What was kept, as a project saves it. */
 export type SavedKept = ProjectTerrain['kept'][number];

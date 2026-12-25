@@ -46,6 +46,7 @@ export type Asked = Pick<
   | 'observerMm'
   | 'targetMm'
   | 'radiusM'
+  | 'groupId'
   | 'isHidden'
 > & { readonly answer: SavedAnswer | null };
 
@@ -96,7 +97,7 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
       ? null
       : projectTerrainEntry({
           kind: 'project-terrain',
-          schemaVersion: 1,
+          schemaVersion: 2,
           lastId,
           kept: kept.map(({ names, a, b, ...each }) => ({
             ...each,
@@ -157,6 +158,7 @@ export const isSameAsked = (one: Omit<Asked, 'answer'>, other: Omit<Asked, 'answ
   one.label === other.label &&
   one.names.a === other.names.a &&
   one.names.b === other.names.b &&
+  one.groupId === other.groupId &&
   one.isHidden === other.isHidden;
 
 /** What is asked and named in `one`, without any answer. */
@@ -171,6 +173,7 @@ export const questionOf = ({
   observerMm,
   targetMm,
   radiusM,
+  groupId,
   isHidden,
 }: Omit<Asked, 'answer'>): Omit<Asked, 'answer'> => ({
   id,
@@ -183,6 +186,7 @@ export const questionOf = ({
   observerMm,
   targetMm,
   radiusM,
+  groupId,
   isHidden,
 });
 

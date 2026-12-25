@@ -24,10 +24,9 @@ function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): nu
  * The point of the shown drawing under `at`, which a drag from there moves. With a tool in hand that is
  * so only for a drawing that was chosen: from the points of any other a drag draws.
  */
-function heldPoint({ store, under }: MeasureSession, at: Geodetic): Geodetic | undefined {
-  const { shownId, draft, picked, several, committed } = store.getState();
-  const isLocked = committed.some((each) => each.id === shownId && each.isLocked);
-  if (several.length > 0 || isLocked) return undefined;
+function heldPoint({ store, under, isLocked }: MeasureSession, at: Geodetic): Geodetic | undefined {
+  const { shownId, draft, picked, several } = store.getState();
+  if (several.length > 0 || isLocked(shownId)) return undefined;
   const isChosen = draft.points.length === 0 && picked !== null;
   if (shownId === null || (draft.tool !== 'select' && !isChosen)) return undefined;
   const found = under(at);
@@ -35,10 +34,9 @@ function heldPoint({ store, under }: MeasureSession, at: Geodetic): Geodetic | u
 }
 
 /** Whether `at` is on a drawing that was chosen before: a drag from there takes along all that are. */
-function isOnChosen({ store, under, chosenIds }: MeasureSession, at: Geodetic): boolean {
+function isOnChosen({ under, chosenIds, isLocked }: MeasureSession, at: Geodetic): boolean {
   const id = under(at)?.id;
-  const found = store.getState().committed.find((each) => each.id === id);
-  return found !== undefined && !found.isLocked && chosenIds().includes(found.id);
+  return id !== undefined && !isLocked(id) && chosenIds().includes(id);
 }
 
 /** Chooses what is tapped, and lets go of what was chosen by a tap on bare ground. */
@@ -315,6 +313,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         return;
       }
       case 'remove':
+        // While several are chosen the list may hold more than drawings, so it removes them.
+        if (session.store.getState().isChoosingSeveral) return;
         // Held down it would go on from the leg to the whole distance.
         if (isDrawing || event.repeat) return;
         event.preventDefault();
@@ -354,6 +354,17 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'saveFile':
       case 'projects':
       case 'studio':
+      // The side panel's.
+      case 'drawingsPanel':
+      case 'layersPanel':
+      case 'packPanel':
+      case 'viewsPanel':
+      case 'sidePanel':
+      case 'findDrawing':
+      case 'group':
+      case 'hide':
+      case 'showOnly':
+      case 'showAll':
       case null:
     }
   };

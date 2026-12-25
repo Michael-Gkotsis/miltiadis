@@ -3,6 +3,7 @@ import { seededInts } from '@miltiadis/domain/testing';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ProjectChange, Projects } from '@/shared/api/index.ts';
 import { createProjectDocument, type ProjectPart } from './document.ts';
+import { GROUPS_PART } from './groups.ts';
 import { createMapProject, TITLE } from './map-project.ts';
 
 beforeEach(() => {
@@ -31,11 +32,12 @@ const partAt = (path: string): ProjectPart<Notes> => ({
           path,
           class: 'map',
           items: state.ids.length,
-          data: new TextEncoder().encode(JSON.stringify(state)),
+          data: savedAs(state),
         },
   read: (data) => ok(JSON.parse(new TextDecoder().decode(data)) as Notes),
   settle: (restored, { lastId, view }) => ({ ...restored, lastId, view }),
 });
+const savedAs = (value: object) => new TextEncoder().encode(JSON.stringify(value));
 const A = partAt('a.json');
 const B = partAt('b.json');
 
@@ -119,6 +121,15 @@ function main() {
   const entry = A.write({ lastId: 7, ids: [7], view: 1 }) as ProjectEntry & {
     data: Uint8Array<ArrayBuffer>;
   };
+  // As an application without groups saved them: a drawing has the name of its group.
+  const older = {
+    schemaVersion: 1,
+    drawings: [{ id: 1, group: 'North' }],
+    lastId: 1,
+    ids: [1],
+    view: 0,
+  };
+  const drawings = { ...entry, path: 'drawings.json', data: savedAs(older) };
   const projects: Partial<Projects> = {
     create: (project) => take(line('create', project), { uid: UID }),
     autosave: (change) => take(line('save', change), { savedAtMs: 1 }),
@@ -126,7 +137,7 @@ function main() {
       take('open', {
         uid: 'b'.repeat(32),
         head: { name: 'Other', marking: '', pack: null },
-        entries: [entry, { ...entry, path: 'later.json' }],
+        entries: [entry, drawings, { ...entry, path: 'later.json' }],
         savedAtMs: 5,
         isOlder: false,
         hasReplaced: false,
@@ -219,11 +230,11 @@ test(
 );
 
 test(
-  'another project opens after the last change of the present one, with nothing of it left',
+  'another project opens after the last change of the present one, with nothing of it left and its groups saved',
   { tags: ['format'] },
   async () => {
     const { projects, sent, state } = main();
-    const project = createMapProject(projects, [A, B]);
+    const project = createMapProject(projects, [A, B, partAt('drawings.json'), GROUPS_PART]);
     const { document } = project;
     state.delayMs = 50;
     document.change(B, add);
@@ -238,6 +249,12 @@ test(
     expect(document.get(TITLE).name).toBe('Other');
     expect(document.store.getState().canUndo).toBe(false);
     expect(project.isWorkBehind()).toBe(false);
+
+    // Groups that the older project only names go with its first save, and the drawings that are in them.
+    expect(document.get(GROUPS_PART).groups).toMatchObject([{ id: 1, name: 'North' }]);
+    document.change(A, add);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(sent.at(-1)).toBe('save a.json drawings.json groups.json');
     project.destroy();
   },
 );

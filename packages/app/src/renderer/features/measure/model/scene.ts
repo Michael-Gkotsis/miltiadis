@@ -13,6 +13,7 @@ import { coursePaths } from '../lib/course.ts';
 import { cutAt } from '../lib/marks.ts';
 import { PALETTE } from '../lib/paints.ts';
 import { nameOf } from '../lib/readout.ts';
+import { isOff } from './in-groups.ts';
 import { isEdge, isPath, isWords, type MeasureKind } from './kinds.ts';
 import type { MeasureSession } from './measure-session.ts';
 import type { Measurement } from './measurement.ts';
@@ -75,7 +76,8 @@ function shareOn(course: readonly Geodetic[], place: Geodetic): number | null {
 /** Every drawing that is on the map, in the order in which they were drawn. */
 export function drawnThings({ store }: Session, i18n: I18n): readonly DrawnThing[] {
   const t = i18n.getFixedT(null, 'measure');
-  const shown = store.getState().committed.filter(({ isHidden }) => isHidden !== true);
+  const state = store.getState();
+  const shown = state.committed.filter((each) => !isOff(state, each));
   const lines = shown
     .filter((each) => sortOf(each) === 'line')
     .map((each) => ({ id: each.id, course: coursePaths(each)[0] ?? [] }));

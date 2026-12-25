@@ -61,8 +61,20 @@ export {
   PRINT_TURNS,
   PrintSettings,
 } from './schemas/print.ts';
-export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
-export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
+export {
+  LAYER_GROUP_IDS,
+  LAYER_SECTION_IDS,
+  SettingDefaults,
+  SettingSchemas,
+  SIDE_PANEL_IDS,
+} from './schemas/settings.ts';
+export type {
+  LayerGroupId,
+  LayerSectionId,
+  SettingKey,
+  SettingValue,
+  SidePanelId,
+} from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
 export {
   heldWhole,
@@ -121,15 +133,18 @@ export type {
   ProjectState,
   SavedMapView,
 } from './schemas/project.ts';
-export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
+export { ProjectGroupsV1 } from './schemas/project-groups.ts';
+export type { ProjectGroups } from './schemas/project-groups.ts';
+export { ProjectTerrainV2 } from './schemas/kept-terrain.ts';
 export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
-export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV1 } from './schemas/drawings.ts';
+export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV2 } from './schemas/drawings.ts';
 export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
 export { ProjectStudioV1, VIDEO_MAX_MS } from './schemas/studio.ts';
 export type { ProjectStudio, SavedStep, SavedVideo } from './schemas/studio.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
   parseProjectDrawings,
+  parseProjectGroups,
   parseProjectManifest,
   parseProjectMap,
   parseProjectState,
@@ -139,10 +154,12 @@ export {
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectEntryFacts,
+  projectGroupsEntry,
   projectMapEntry,
   projectStudioEntry,
   projectTerrainEntry,
   readProject,
+  withNamedGroups,
   writeProject,
   writeProjectManifest,
 } from './formats/project.ts';

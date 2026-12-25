@@ -36,6 +36,7 @@ import {
   type LayerGroupId,
   type PackManifest,
 } from '@miltiadis/domain';
+import { holdGround } from './hold-ground.ts';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
 import { createAnalysisLayer } from './analysis/analysis-layer.ts';
@@ -335,9 +336,11 @@ export function createMapAdapter({
     attributionControl: false, // no control on the canvas
     maxPitch: FLAT_MAX_PITCH,
     maxTileCacheSize: MOST_KEPT_TILES,
+    trackResize: false, // `holdGround` follows the size
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
+  holdGround(map);
   const pointer = createPointer(map);
   const sharpGround = createSharpGround(map, 'imagery');
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));

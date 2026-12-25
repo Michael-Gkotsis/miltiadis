@@ -93,7 +93,7 @@ If a leg does not follow a road, the pack has no road there or your points lie t
 
 ## Change a drawing {#change}
 
-1. Press {{key:select}}, then the drawing on the map or in the list of {{layers-panel:title}}.
+1. Press {{key:select}}, then the drawing on the map or in {{side-panel:drawings}}.
 2. Drag a point to move it.
 3. For more, right click a point or a leg, or hold a finger on it.
 
@@ -107,12 +107,14 @@ If a leg does not follow a road, the pack has no road there or your points lie t
 
 ## Hide, remove, bring back {#list}
 
-Every drawing stands in the list of {{layers-panel:title}}.
+Every drawing stands in {{side-panel:drawings}}, at the left edge.
 
 - The eye hides one drawing. It stays in the list, faded.
-- {{measure:list.remove}} takes it away.
+- {{side-panel:menu.only}} in its menu hides all others, until you press {{side-panel:list.showAll}}.
+- {{side-panel:list.find}} finds one by its name.
+- {{side-panel:menu.remove}} in its menu takes it away.
 - {{key:undo}} brings back what you removed or changed, step by step.
 
-The switches {{toggle-layers:measure.label}} and {{toggle-layers:rangeRings.label}} hide all of them at once.
+The switches {{toggle-layers:measure.label}} and {{toggle-layers:rangeRings.label}} in {{side-panel:layers}} hide all of them at once. [Groups](#drawings/groups) keep a long list in order.
 
 Drawings are saved with [the project](#projects) as you work.

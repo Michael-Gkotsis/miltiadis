@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: which changes of the kept lines and views are one step of the undo, putting back what an undo or
- * another project brings, noting the last answers, and telling which of them another pack changed.
+ * another project brings, telling the tools which groups are hidden, noting the last answers, and telling which of them another pack changed.
  * Does not own: the tools (`terrain-tools.ts`), the form in which it is saved (`kept-part.ts`) or the
  * project (`entities/map-project`).
  * Runs in: Electron renderer.
@@ -12,7 +12,7 @@
  * All changes of one event are taken together, and those of a drag at its end, so a drag is one step.
  */
 import type { StoreApi } from 'zustand/vanilla';
-import type { MapProject, ProjectPack } from '@/entities/map-project/index.ts';
+import { GROUPS_PART, type MapProject, type ProjectPack } from '@/entities/map-project/index.ts';
 import type { Service } from './answers.ts';
 import {
   isSamePack,
@@ -152,10 +152,20 @@ export function keepInProject(
       const its = kept.find(({ id }) => id === asked.id);
       return its !== undefined && isSameQuestion(asked, its)
         ? { ...its, ...questionOf(asked) }
-        : { ...questionOf(asked), line: null, counts: null, problem: null, isLeftOut: false };
+        : {
+            ...questionOf(asked),
+            line: null,
+            counts: null,
+            problem: null,
+            isAway: false,
+            isLeftOut: false,
+          };
     });
     tools.replaceKept(next, state.lastId, isOpened);
   };
+
+  let groups = document.get(GROUPS_PART);
+  tools.followGroups(groups.groups);
 
   let isDue = false;
   let isWriting = false;
@@ -175,9 +185,17 @@ export function keepInProject(
   if (seen !== KEPT_PART.empty) fromProject();
   // Another project, or the pack that it was made with.
   opened.subscribe((state, before) => {
-    if (state.openings !== before.openings) soon();
+    if (state.openings === before.openings) return;
+    tools.showOnly(null);
+    tools.setNextGroup(null);
+    soon();
   });
   document.store.subscribe(() => {
+    const nowGroups = document.get(GROUPS_PART);
+    if (nowGroups !== groups) {
+      groups = nowGroups;
+      tools.followGroups(groups.groups);
+    }
     const now = document.get(KEPT_PART);
     // A question that was noted in between says nothing of what is kept, which may not be written yet.
     const isOther = now.kept !== seen.kept;

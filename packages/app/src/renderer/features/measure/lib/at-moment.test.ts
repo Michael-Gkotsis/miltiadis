@@ -55,7 +55,7 @@ const drawn = (id: number, kind: MeasureKind, points: readonly Geodetic[]): Meas
   bends: [],
   ways: [],
   rings: [],
-  group: null,
+  groupId: null,
   typeId: null,
   isLocked: false,
 });

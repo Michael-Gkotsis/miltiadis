@@ -1,0 +1,67 @@
+/* A group of the side panel (`docs/plans/left-panel.md`). */
+@layer components {
+  .group {
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    padding-right: var(--space-14);
+    background: var(--chrome);
+  }
+
+  .heading {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .fold {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: 0 var(--space-14);
+    border: 0;
+    background: none;
+    color: var(--ink-strong);
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fold[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .chevron {
+    flex-shrink: 0;
+    width: var(--space-16);
+    height: var(--space-16);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chevron[data-folded] {
+    transform: rotate(-90deg);
+  }
+
+  .label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-body-font-weight);
+  }
+}

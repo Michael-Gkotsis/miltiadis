@@ -35,14 +35,13 @@
   },
   "figures": {
     "screen": {
-      "label": "The window: the project bar across the top, the layers at the left, the tools at the left edge of the map, the map controls at its right edge, results along its foot and the status bar under all.",
+      "label": "The window: the project bar across the top, the buttons of the panels at the left edge with the open panel beside them, the tools at the left edge of the map, the map controls at its right edge, results along its foot and the status bar under all.",
       "bar": "1 Project bar",
-      "layers": "2 Layers",
-      "pack": "3 Map pack",
-      "tools": "4 Tools",
-      "controls": "5 Map controls",
-      "results": "6 Results",
-      "status": "7 Status bar"
+      "panels": "2 Panels",
+      "tools": "3 Tools",
+      "controls": "4 Controls",
+      "results": "5 Results",
+      "status": "6 Status bar"
     },
     "drone": {
       "label": "From a drone to a pack: photos that overlap, a program that calculates, two files, and a new pack.",
