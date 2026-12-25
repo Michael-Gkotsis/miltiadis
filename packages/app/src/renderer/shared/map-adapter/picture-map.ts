@@ -112,8 +112,13 @@ export function createPictureMap(
   if (Math.max(...dots) > mostDots()) throw new Error(TOO_LARGE);
   const host = document.createElement('div');
   Object.assign(host.style, {
-    ...{ position: 'fixed', top: '0', left: '0', visibility: 'hidden', pointerEvents: 'none' },
-    ...{ width: `${String(width)}px`, height: `${String(height)}px` },
+    position: 'fixed',
+    top: '0',
+    left: '0',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    width: `${String(width)}px`,
+    height: `${String(height)}px`,
   });
   host.inert = true;
   document.body.append(host);
@@ -180,8 +185,10 @@ export function createPictureMap(
     },
     async draw({ center, zoom, bearingDeg, pitchDeg }, signal) {
       map.jumpTo({
-        ...{ center: [center.lonDeg, center.latDeg], zoom },
-        ...{ bearing: bearingDeg, pitch: pitchDeg },
+        center: [center.lonDeg, center.latDeg],
+        zoom,
+        bearing: bearingDeg,
+        pitch: pitchDeg,
       });
       for (;;) {
         signal?.throwIfAborted();

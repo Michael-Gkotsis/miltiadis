@@ -226,8 +226,8 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = () =>
-    buildStyle(shown, {
+  const style = (pack = shown) =>
+    buildStyle(pack, {
       ...{ look, hidden, imageryOpacity },
       ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
     });
@@ -440,9 +440,7 @@ export function createMapAdapter({
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
     createPictureMap({ hasGround = true, without = [], grow = 1, ...size }) {
-      const { layers, ...rest } = buildStyle(hasGround ? shown : null, {
-        ...{ look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all },
-      });
+      const { layers, ...rest } = style(hasGround ? shown : null);
       const left = layers.filter(
         ({ id }) => !without.includes(id) && (hasGround || id !== 'background'),
       );

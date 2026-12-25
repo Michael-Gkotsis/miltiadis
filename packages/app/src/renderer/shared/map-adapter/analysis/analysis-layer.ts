@@ -386,6 +386,7 @@ export function createAnalysisLayer(
     copyTo(other) {
       other.setSmooth(isSmooth);
       for (const [kind, style] of styles) other.setStyle(kind, style);
+      for (const [kind, share] of strengths) other.setStrength(kind, share);
       for (const { raster } of entries.values()) {
         const copy = { ...raster, data: raster.data.slice() };
         delete copy.release;

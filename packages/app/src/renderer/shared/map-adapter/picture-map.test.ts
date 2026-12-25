@@ -27,7 +27,9 @@ test(
     const [line] = grown(
       [
         {
-          ...{ id: 'a', type: 'line', source: 's' },
+          id: 'a',
+          type: 'line',
+          source: 's',
           paint: {
             'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, ['get', 'width']],
             'line-gap-width': ['step', ['zoom'], 1, 12, 2],
