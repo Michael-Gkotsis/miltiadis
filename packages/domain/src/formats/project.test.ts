@@ -4,6 +4,7 @@ import { sha256 } from '../hash/sha256.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
+  ProjectStateV1,
   type ProjectMap,
   type SavedMapView,
 } from '../schemas/project.ts';
@@ -251,6 +252,12 @@ ${fieldTable(ProjectManifestV1)}
 Of class \`map\`. Every field is required.
 
 ${fieldTable(ProjectMapV1)}
+
+## The store of the application
+
+While a project is worked on it lies in the application's folder, not in its file: \`projects/<uid>/\` holds \`objects/<SHA-256>\`, every manifest and entry once, and states that name a manifest. \`head.json\` is the present state, \`head.previous.json\` the one before it and \`versions/<number>.json\` a kept version. Every field is required.
+
+${fieldTable(ProjectStateV1)}
 `;
 
 test('the format page says what the schemas say', { tags: ['format'] }, async () => {

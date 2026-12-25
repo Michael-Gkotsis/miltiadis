@@ -3,7 +3,7 @@
  * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
- * Owns: `writeProject` and `readProject`, the byte limits, the digests, which entries this version knows,
+ * Owns: `writeProject` and `readProject`, the reading of a state of the store, the byte limits, the digests, which entries this version knows,
  * and the outcome for a file of a later version.
  * Does not own: the shape of the entries (`../schemas/project.ts`), the zip around them and the store of
  * the application (main), or the advisory `meta.json`, which is passed over.
@@ -25,9 +25,11 @@ import { sha256 } from '../hash/sha256.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
+  ProjectStateV1,
   type ProjectEntryFacts,
   type ProjectManifest,
   type ProjectMap,
+  type ProjectState,
 } from '../schemas/project.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
@@ -37,6 +39,9 @@ export const PROJECT_MANIFEST_MAX_BYTES = 262_144;
 
 /** The largest `map.json` that is read, in bytes. */
 const MAP_MAX_BYTES = 4_194_304;
+
+/** The largest state of a project that is read, in bytes. */
+const STATE_MAX_BYTES = 4096;
 
 const MANIFEST = 'manifest.json';
 const META = 'meta.json';
@@ -93,12 +98,25 @@ export function projectMapEntry(map: ProjectMap): ProjectEntry {
   return { path: MAP, class: 'map', items: map.views.length, data: canonicalJson(map) };
 }
 
-/** The files of a project by their path, the manifest first and the others in the order of the paths. */
-export function writeProject(
+const byPath = (a: { readonly path: string }, b: { readonly path: string }): number =>
+  a.path < b.path ? -1 : 1;
+
+/** What a manifest says of `entry`. */
+export function projectEntryFacts({
+  path,
+  class: of,
+  items,
+  data,
+}: ProjectEntry): ProjectEntryFacts {
+  return { path, class: of, items, bytes: data.byteLength, sha256: toHex(sha256(data)) };
+}
+
+/** The bytes of the `manifest.json` of a project with the entries of `facts`, in any order. */
+export function writeProjectManifest(
   { uid, name, marking, pack }: ProjectHead,
-  entries: readonly ProjectEntry[],
-): ReadonlyMap<string, Uint8Array> {
-  const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : 1));
+  facts: readonly ProjectEntryFacts[],
+): Uint8Array {
+  const entries = [...facts].sort(byPath);
   const manifest: ProjectManifest = {
     kind: 'project',
     schemaVersion: 1,
@@ -106,17 +124,19 @@ export function writeProject(
     name,
     marking,
     pack,
-    entries: sorted.map(({ path, class: of, items, data }) => ({
-      path,
-      class: of,
-      items,
-      bytes: data.byteLength,
-      sha256: toHex(sha256(data)),
-    })),
+    entries,
   };
+  return canonicalJson(manifest);
+}
+
+/** The files of a project by their path, the manifest first and the others in the order of the paths. */
+export function writeProject(
+  head: ProjectHead,
+  entries: readonly ProjectEntry[],
+): ReadonlyMap<string, Uint8Array> {
   return new Map([
-    [MANIFEST, canonicalJson(manifest)],
-    ...sorted.map(({ path, data }) => [path, data] as const),
+    [MANIFEST, writeProjectManifest(head, entries.map(projectEntryFacts))],
+    ...[...entries].sort(byPath).map(({ path, data }) => [path, data] as const),
   ]);
 }
 
@@ -158,4 +178,9 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (entry.class !== 'map') return invalid(MAP, 'class');
   const map = readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, entry.data);
   return map.ok ? ok({ ...project, map: map.value }) : map;
+}
+
+/** Reads a state of the store of projects. The codes of a `DataError` are those of `readProject`. */
+export function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError> {
+  return readEntry('state', 'project-state', ProjectStateV1, STATE_MAX_BYTES, bytes);
 }

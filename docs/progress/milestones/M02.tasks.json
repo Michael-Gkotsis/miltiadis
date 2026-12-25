@@ -721,7 +721,7 @@
       "status": "done",
       "evidence": [
         "pnpm check: static ok; Vitest 311 of 312, the one failure the format page of this task, written again and then 4 of 4 in project.test.ts; pnpm check --group gates: ok",
-        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 22 refusals by name, format page docs/formats/project-v1.md",
+        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 21 refusals by name, format page docs/formats/project-v1.md",
         "Commit da7849c."
       ],
       "notes": [

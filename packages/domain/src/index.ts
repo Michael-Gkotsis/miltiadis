@@ -79,20 +79,24 @@ export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
-export { MapViewV1, ProjectManifestV1, ProjectMapV1 } from './schemas/project.ts';
+export { MapViewV1, ProjectManifestV1, ProjectMapV1, ProjectStateV1 } from './schemas/project.ts';
 export type {
   ProjectEntryFacts,
   ProjectManifest,
   ProjectMap,
+  ProjectState,
   SavedMapView,
 } from './schemas/project.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
   parseProjectManifest,
+  parseProjectState,
   PROJECT_MANIFEST_MAX_BYTES,
+  projectEntryFacts,
   projectMapEntry,
   readProject,
   writeProject,
+  writeProjectManifest,
 } from './formats/project.ts';
 export { canonicalJson } from './formats/canonical-json.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';

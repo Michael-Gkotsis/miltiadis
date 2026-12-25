@@ -1182,6 +1182,14 @@ export declare const ProjectMapV1: z.ZodMiniObject<{
         }, z.core.$strict>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
+export type ProjectState = z.infer<typeof ProjectStateV1>;
+export declare const ProjectStateV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-state">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    savedAtMs: z.ZodMiniNumber<number>;
+    name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+    manifest: z.ZodMiniString<string>;
+}, z.core.$strict>;
 export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
 export interface ReferenceSystem {
     readonly name: string;
@@ -1526,9 +1534,11 @@ export declare function parseCoordinateText(text: string, grid: SheetGrid): Answ
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
+export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
@@ -1554,7 +1564,8 @@ export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
 export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
-export declare function writeProject({ uid, name, marking, pack }: ProjectHead, entries: readonly ProjectEntry[]): ReadonlyMap<string, Uint8Array>;
+export declare function writeProject(head: ProjectHead, entries: readonly ProjectEntry[]): ReadonlyMap<string, Uint8Array>;
+export declare function writeProjectManifest({ uid, name, marking, pack }: ProjectHead, facts: readonly ProjectEntryFacts[]): Uint8Array;
 export declare const zoneWord: (frame: Pick<GridFrame, 'utmZone' | 'hemisphere'>) => number;
 ```
 

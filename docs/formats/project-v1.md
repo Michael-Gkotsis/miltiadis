@@ -75,3 +75,15 @@ Of class `map`. Every field is required.
 | `views[].view.is3d` | true or false | Whether the ground is shown with its heights. |
 | `views[].view.heightScaleMilli` | integer, 1000 to 3000 | How many times higher the ground is shown than it is, in thousandths. |
 | `views[].view.centreHeightMm` | integer, -12000000 to 12000000 or null | Height of the ground at the centre, in millimetres; null when not known. |
+
+## The store of the application
+
+While a project is worked on it lies in the application's folder, not in its file: `projects/<uid>/` holds `objects/<SHA-256>`, every manifest and entry once, and states that name a manifest. `head.json` is the present state, `head.previous.json` the one before it and `versions/<number>.json` a kept version. Every field is required.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-state` | File kind; always project-state. |
+| `schemaVersion` | `1` | Format version; this schema reads only 1. |
+| `savedAtMs` | integer, at least 0 | When it was saved, in milliseconds since the Unix epoch. |
+| `name` | text, at most 400 characters or null | Name that the planner gave a version; null for none, and for no version. |
+| `manifest` | text, matching `^[0-9a-f]{64}$` | SHA-256 of the bytes of its manifest. |

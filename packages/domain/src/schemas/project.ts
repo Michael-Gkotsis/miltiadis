@@ -3,8 +3,8 @@
  * manifest, and the entry that holds the view of the map.
  *
  * @remarks
- * Owns: `ProjectManifestV1`, the shape of `manifest.json`, `ProjectMapV1`, that of `map.json`, and
- * `MapViewV1`, a view of the map as every entry saves it.
+ * Owns: `ProjectManifestV1`, the shape of `manifest.json`, `ProjectMapV1`, that of `map.json`,
+ * `MapViewV1`, a view of the map as every entry saves it, and `ProjectStateV1`, a state in the store.
  * Does not own: the byte limits, digests and rules across entries (`../formats/project.ts`), or the
  * entries of other parts, which each have a schema and a version of their own.
  * Runs in: every runtime. No DOM, no Node imports.
@@ -16,7 +16,7 @@
  */
 import * as z from 'zod/mini';
 import { PackManifestV1 } from './pack-manifest.ts';
-import { Sha256Hex } from './primitives.ts';
+import { EpochMs, Sha256Hex } from './primitives.ts';
 
 /** A whole number from `low` to `high`. */
 const whole = (low: number, high: number): z.ZodMiniNumber =>
@@ -130,10 +130,26 @@ export const ProjectMapV1 = z.strictObject({
     .check(z.maxLength(1000), z.describe('The named views, in the order of their list.')),
 });
 
+/**
+ * A state of a project in the application's folder, version 1: the present one, the one before it, or a
+ * version that was kept. The manifest and the entries lie beside it, each under its digest.
+ */
+export const ProjectStateV1 = z.strictObject({
+  kind: z.literal('project-state').check(z.describe('File kind; always project-state.')),
+  schemaVersion: z.literal(1).check(z.describe('Format version; this schema reads only 1.')),
+  savedAtMs: EpochMs.check(z.describe('When it was saved, in milliseconds since the Unix epoch.')),
+  name: z
+    .nullable(text(400))
+    .check(z.describe('Name that the planner gave a version; null for none, and for no version.')),
+  manifest: Sha256Hex.check(z.describe('SHA-256 of the bytes of its manifest.')),
+});
+
 /** A parsed manifest of a project file. */
 export type ProjectManifest = z.infer<typeof ProjectManifestV1>;
 /** What a project file says of one of its entries. */
 export type ProjectEntryFacts = z.infer<typeof EntryV1>;
+/** A parsed state of a project in the application's folder. */
+export type ProjectState = z.infer<typeof ProjectStateV1>;
 /** A view of the map as a project saves it. */
 export type SavedMapView = z.infer<typeof MapViewV1>;
 /** The parsed entry `map.json`. */
