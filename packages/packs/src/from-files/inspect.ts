@@ -13,6 +13,7 @@ import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node
 import { basename, dirname, extname, join } from 'node:path';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { pictureBands } from './colours.ts';
 import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
 import { stemOf, type PlannerFile } from './planner-files.ts';
@@ -62,7 +63,7 @@ export interface HeightsFile extends PlannerFile {
 
 /**
  * A change to a picture: the colours of its table written out, its numbers brought to 8 bits, or the bands
- * that make a colour picked (`bands`, one number for red, green and blue each).
+ * picked that make its colours and its transparency (`bands`, counted from 1).
  */
 export type PictureChange =
   | { readonly how: 'colour-table' }
@@ -75,6 +76,10 @@ export interface PictureFile extends PlannerFile {
   readonly crs: string;
   readonly cellMm: number;
   readonly box: Box;
+  /** Pixels across and down. */
+  readonly size: readonly [number, number];
+  /** Its rows and columns run along the axes of its own coordinate system. */
+  readonly isStraight: boolean;
   /** What GDAL has to change, in this order, before tiles can be cut from it. */
   readonly changes: readonly PictureChange[];
 }
@@ -114,6 +119,7 @@ const Raster = z.object({
     z.object({
       type: z.string(),
       colorInterpretation: z.optional(z.string()),
+      description: z.optional(z.string()),
       unit: z.optional(z.string()),
       scale: z.optional(z.number()),
       offset: z.optional(z.number()),
@@ -248,19 +254,22 @@ async function inspectRaster(
     : Math.min(across, up);
   const cellMm = Math.max(1, Math.round(cellM * 1000));
   const common = { ...file, crs: crsName(wkt), cellMm, box };
+  const picture = { ...common, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
   const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
   const count = raster.bands.length;
   if (band.colorInterpretation === 'Palette') {
-    return { ...common, kind: 'picture', changes: [{ how: 'colour-table' }] };
+    return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
   }
   if (count > 1 || isEightBits) {
-    const hasAlpha = count === 4 && raster.bands[3]?.colorInterpretation === 'Alpha';
     const changes: PictureChange[] = [];
-    if (count < 3) changes.push({ how: 'pick-bands', bands: [1, 1, 1] });
-    else if (count > 3 && !hasAlpha) changes.push({ how: 'pick-bands', bands: [1, 2, 3] });
+    const { colours, transparency } = pictureBands(raster.bands);
+    const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
+    if (wanted.length !== count || wanted.some((number, i) => number !== i + 1)) {
+      changes.push({ how: 'pick-bands', bands: wanted });
+    }
     if (!isEightBits) changes.push({ how: 'eight-bits' });
-    return { ...common, kind: 'picture', changes };
+    return { ...picture, kind: 'picture', changes };
   }
 
   const vertical = verticalPart(wkt);

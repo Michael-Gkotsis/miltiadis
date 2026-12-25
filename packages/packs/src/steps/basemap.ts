@@ -16,8 +16,7 @@ import { join } from 'node:path';
 import { type Result } from '@miltiadis/domain';
 import { BASEMAP_ZOOMS, BOUNDARY_LAYER, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { utmEpsg } from './dem-utm.ts';
-import type { Frame, PackFraming } from './frame.ts';
+import { utmEpsg, type Frame, type PackFraming } from './frame.ts';
 import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
 import type { PackError, Validated } from './validate.ts';
 

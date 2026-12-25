@@ -13,8 +13,10 @@
  * `pmtiles://`, which only the pack protocol answers. MapLibre draws the glyphs from the bundled font.
  *
  * INVARIANT: the layers of a group lie together, and the groups lie in the order of
- * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. The cover of the ground
- * outside the frame belongs to no group and lies under the labels.
+ * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. In a pack with a photo the
+ * buildings and then the photo lie between the shading and the contours, whether the photo is shown or not,
+ * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
+ * belongs to no group and lies under the labels.
  */
 import {
   LAYER_GROUP_IDS,
@@ -70,6 +72,12 @@ function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[
   return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
 }
 
+/** `layer` with its words along lines, heights and road names, turned up to the reader of a low view. */
+function standing(layer: LayerSpecification): LayerSpecification {
+  if (layer.type !== 'symbol' || layer.layout?.['symbol-placement'] !== 'line') return layer;
+  return { ...layer, layout: { ...layer.layout, 'text-pitch-alignment': 'viewport' } };
+}
+
 /** The box of the pack in degrees: west, south, east, north. */
 export function boundsOf({ extentE7 }: PackManifest): [number, number, number, number] {
   return [
@@ -79,6 +87,12 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
     extentE7.maxLatE7 / 1e7,
   ];
 }
+
+/** Whether a photo of the ground is drawn: the pack has one and its group is not hidden. */
+export const isPhotoShown = (
+  { layers }: PackManifest,
+  hidden: ReadonlySet<LayerGroupId>,
+): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
 
 function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
   const tiles = {
@@ -169,16 +183,20 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   );
   for (const { id, data } of overlays) sources[id] = { type: 'geojson', data };
 
+  const hasPhoto = archives.has('imagery');
   const layers = [
     background,
-    ...(archives.has('imagery') ? imageryLayers(options.imageryOpacity ?? 1) : []),
     ...landcoverLayers(palette),
     ...waterLayers(palette),
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),
+    // A photo lies over what it shows itself, so that the map goes on where the photo ends or is transparent.
+    ...(hasPhoto
+      ? [...buildingLayers(palette), ...imageryLayers(options.imageryOpacity ?? 1)]
+      : []),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),
-    ...roadLayers(palette),
-    ...buildingLayers(palette),
+    ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
+    ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),
   ];
@@ -192,7 +210,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
   // the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
   // alone. While nothing is drawn, the second run is not there: its layers sleep.
-  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of);
+  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of).map(standing) : of);
   return {
     version: 8,
     sources,

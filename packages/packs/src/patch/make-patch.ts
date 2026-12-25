@@ -41,7 +41,7 @@ import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerSpec } from '../grid/write-layer.ts';
 import { fileSha256 } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
-import { utmEpsg } from '../steps/dem-utm.ts';
+import { utmEpsg } from '../steps/frame.ts';
 import { CELL_TOLERANCE, GRID_FOLDER, heightsOf } from '../steps/grid.ts';
 import type { PackError } from '../steps/validate.ts';
 import { readManifestOf } from '../verify.ts';

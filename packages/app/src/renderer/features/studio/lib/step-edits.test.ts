@@ -53,7 +53,10 @@ test(
     const change = { ...NO_CHANGE, text: 'A', radiusMm: 5000, paint: 'red' } as const;
     const [mine, other] = [step(1, 0, 500), step(2, 0, 700)].map((each) => ({ ...each, change }));
     if (mine === undefined || other === undefined) throw new Error('no steps');
-    const like = { ...other, change: { ...change, text: 'B', radiusMm: 9000, paint: 'blue' } as const };
+    const like = {
+      ...other,
+      change: { ...change, text: 'B', radiusMm: 9000, paint: 'blue' } as const,
+    };
     expect(inTheWayOf(mine, like)).toMatchObject({
       lengthMs: 700,
       change: { text: 'A', radiusMm: 5000, paint: 'blue' } as const,
