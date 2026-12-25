@@ -13,7 +13,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
 
@@ -45,7 +45,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   const map = await openPack(shell);
   const chip = page.getByRole('group', { name: 'Measurement' });
   const main = chip.locator('[data-measure="main"]');
-  const list = page.getByRole('list', { name: 'Measurements' });
+  const list = page.getByRole('group', { name: 'Everything drawn and kept on the map' });
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const tool = (name: string) => press(page.getByRole('button', { name, exact: true }));
   const alpha = await pointOf(map, LANDMARKS.alpha);
@@ -78,7 +78,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await press(page.getByRole('button', { name: `Bearings: ${from}` }));
       await press(page.getByText(north, { exact: true }));
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('radio')).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'Bearings count from' })).toBeHidden();
     };
     await press(page.getByRole('button', { name: 'Bearings: grid' }));
     await expect(page.getByRole('dialog', { name: 'Bearings count from' })).toBeVisible();
@@ -120,7 +120,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
         page.getByRole('toolbar', { name: 'Measure' }),
         page.getByRole('toolbar', { name: 'Zoom' }),
         page.getByRole('toolbar', { name: 'North and tilt' }),
-        page.getByRole('region', { name: 'Layers' }),
+        page.getByRole('region', { name: 'Drawings', exact: true }),
         radii,
         page.getByRole('button', { name: 'Set', exact: true }),
       ]) {
@@ -261,11 +261,17 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await expect(page.getByRole('tooltip')).toContainText('Bearing');
       await expectAccessible(page);
     }
+    await tool('Draw (X)');
     await tool('Text (T)');
     await pressAt({ x: alpha.x - 60, y: alpha.y + 60 });
     await page.getByRole('textbox', { name: 'Text' }).fill('Σημείο 1');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('textbox', { name: 'Text' })).toHaveCount(0);
+    // The field on the map is gone: the one of the card takes its place.
+    await expect(
+      page
+        .getByRole('region', { name: 'The chosen drawing' })
+        .getByRole('textbox', { name: 'Text' }),
+    ).toHaveValue('Σημείο 1');
     await expect(row('Σημείο 1')).toBeVisible();
     await tool('Distance (D)');
   });
@@ -294,12 +300,14 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(main).toHaveText(BASELINE);
     await expect(row('Distance 7')).toBeVisible();
     // With its layer off, a drawing has no readout to act on it.
+    await showPanel(shell, 'Layers');
     const layers = page.getByRole('region', { name: 'Layers' });
     const layer = layers.locator('label').filter({ hasText: 'Measurements' });
     await press(layer);
     await expect(chip).toBeHidden();
     await press(layer);
     await expect(main).toHaveText(BASELINE);
+    await showPanel(shell, 'Drawings');
   });
 
   await test.step('with the keyboard alone: a tool key, arrows and Enter, twice at the end', async () => {
@@ -368,7 +376,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect.poll(metres).toBeLessThan(575);
     const drawing = page.getByRole('button', { name: /^Distance 10 / });
-    await press(drawing);
+    // Its card is open: it is what was drawn last.
     await press(page.getByText('Along roads', { exact: true }));
     // The tiles hold a road to about a metre, and the way starts where the road is nearest.
     await expect.poll(metres).toBeGreaterThan(915);

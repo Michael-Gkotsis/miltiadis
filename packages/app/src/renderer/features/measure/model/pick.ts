@@ -11,6 +11,7 @@ import { isSamePlace, nearestPoint, pathsOf, type Leg, type PointOf } from '../l
 import { bendUnder, drawingUnder, legUnder, pointUnder } from '../lib/under-pointer.ts';
 import type { Desk } from './desk.ts';
 import type { Drawings } from './drawings-part.ts';
+import { isOff } from './in-groups.ts';
 import { isPath } from './kinds.ts';
 import type { MeasureState, Target } from './measure-state.ts';
 import type { Measurement } from './measurement.ts';
@@ -26,7 +27,7 @@ export interface Pick {
   readonly nextLeg: () => PointOf | undefined;
   /** The point of a distance that a new leg near `at` starts from: the chosen one, else the nearest. */
   readonly startNear: (at: Geodetic) => PointOf | undefined;
-  /** Whether the drawing exists and its layer is on. */
+  /** Whether the drawing exists, is not hidden and its layer is on. */
   readonly isShownOnMap: (id: number) => boolean;
   /** The rings that are chosen, while they can be seen and changed. */
   readonly chosenRings: () => Measurement | undefined;
@@ -59,10 +60,11 @@ function extendable(state: MeasureState): PointOf | undefined {
 const pickOf = (found: Measurement | undefined): Target | undefined =>
   found === undefined ? undefined : { id: found.id };
 
-export function createPicking({ map, store, find }: Desk): Picking {
+export function createPicking({ map, store, find, isLocked }: Desk): Picking {
   /** A drawing that is hidden, or whose layer is switched off, takes nothing from the pointer. */
-  const isSeen = ({ kind, isHidden }: Measurement): boolean =>
-    isHidden !== true && map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
+  const isSeen = (drawing: Measurement): boolean =>
+    !isOff(store.getState(), drawing) &&
+    map.isGroupVisible(drawing.kind === 'rings' ? 'range-rings' : 'measure');
 
   const seen = (): Drawings => store.getState().committed.filter(isSeen);
   const nextLeg = (): PointOf | undefined => {
@@ -111,7 +113,7 @@ export function createPicking({ map, store, find }: Desk): Picking {
     },
     bendAt(at) {
       const { isBending, shownId } = store.getState();
-      const seen = seenFirst().filter(({ kind, isLocked: isHeld }) => isPath(kind) && !isHeld);
+      const seen = seenFirst().filter(({ id, kind }) => isPath(kind) && !isLocked(id));
       const shown = seen.filter(({ id }) => id === shownId);
       const handle = bendUnder(map.camera, shown, at);
       return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;
@@ -130,7 +132,9 @@ export function createPicking({ map, store, find }: Desk): Picking {
     chosenRings() {
       const { committed, picked } = store.getState();
       return committed.find((each) => {
-        return each.kind === 'rings' && each.id === picked?.id && isSeen(each) && !each.isLocked;
+        return (
+          each.kind === 'rings' && each.id === picked?.id && isSeen(each) && !isLocked(each.id)
+        );
       });
     },
   };

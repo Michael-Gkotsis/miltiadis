@@ -161,9 +161,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
             {t('kept.keep')}
           </Button>
         )}
-        {kept !== undefined && (
-          <KeptMenu kept={kept} tools={tools} isInCard onSeveral={overview.openAll} />
-        )}
+        {kept !== undefined && <KeptMenu kept={kept} tools={tools} onSeveral={overview.openAll} />}
       </CardHeader>
       {fold.isFolded ? null : (
         <>

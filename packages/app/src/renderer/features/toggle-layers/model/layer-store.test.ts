@@ -43,6 +43,15 @@ test(
       });
     });
 
+    // A section is hidden as one, and shown again as it was: without the group that was off.
+    layers.setSection('ground', false);
+    expect.soft(map.shown.get('contours')).toBe(false);
+    expect.soft(map.shown.get('roads')).toBe(true);
+    layers.setSection('ground', true);
+    expect.soft(map.shown.get('contours')).toBe(true);
+    expect.soft(map.shown.get('hillshade')).toBe(false);
+    layers.setSection('names', false);
+
     // A later map and a later start have the same choice.
     stop();
     layers.set('hillshade', true);
@@ -52,6 +61,7 @@ test(
     await vi.waitFor(() => {
       expect(later.shown.get('hillshade')).toBe(true);
     });
+    expect.soft(later.shown.get('labels')).toBe(false);
   },
 );
 

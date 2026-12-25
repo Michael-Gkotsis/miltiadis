@@ -26,7 +26,7 @@ const drawing = (id: number, more: Partial<Measurement>): Measurement => ({
   bends: [],
   ways: [],
   rings: [],
-  group: null,
+  groupId: null,
   typeId: null,
   isLocked: false,
   ...more,
@@ -39,7 +39,7 @@ const tooLong: Way = { a: B, b: C, points: [B, C], isRoad: false, isTooLong: tru
 const DRAWN: DrawnInProject = {
   committed: [
     drawing(1, { shape: 'roads', points: [A, B, C], ways: [road, tooLong], branches: [[B, C]] }),
-    drawing(2, { bends: [{ a: A, b: B, via: C }], shape: 'curved', isHidden: true, group: 'one' }),
+    drawing(2, { bends: [{ a: A, b: B, via: C }], shape: 'curved', isHidden: true, groupId: 1 }),
     sized(3, 'rectangle', { kind: 'box', lengthM: 1200.5, widthM: 300, turnDeg: 45.5 }),
     sized(4, 'sector', { kind: 'sector', fromDeg: 350, toDeg: 20, nearM: 0, farM: 800 }),
     sized(5, 'corridor', { kind: 'strip', widthM: 100, headM: null }),

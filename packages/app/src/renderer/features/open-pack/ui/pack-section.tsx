@@ -1,22 +1,26 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { datumName, type PackState } from '@/entities/terrain-pack/index.ts';
+import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, Popover } from '@/shared/ui/index.ts';
 import styles from './open-pack.module.css';
 
 interface PackSectionProps {
   readonly pack: PackState;
   readonly onOpen: () => void;
-  /** Buttons beside "Open…". */
+  readonly onNewPack: () => void;
+  /** Buttons under those that open and make a pack. */
   readonly actions?: ReactNode;
 }
 
 /** Which terrain pack is open, what it credits and measures heights from, and the way to another. */
-export function PackSection({ pack, onOpen, actions }: PackSectionProps) {
-  const { t } = useTranslation('open-pack');
+export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionProps) {
+  const { t, i18n } = useTranslation('open-pack');
   const headingId = useId();
   const idle = pack.status === 'opening' ? t('switcher.opening') : t('switcher.none');
   const manifest = pack.pack?.manifest;
+  const km = (metres: number): string => formatMeasure(i18n.language, metres / 1000, 1);
+  const cellMm = manifest?.layers.find(({ key }) => key === 'elevation')?.sourceCellMm ?? null;
   return (
     <section className={styles['current']} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles['heading']}>
@@ -41,10 +45,22 @@ export function PackSection({ pack, onOpen, actions }: PackSectionProps) {
           </Popover>
         )}
       </div>
+      {manifest !== undefined && (
+        <p className={styles['size']}>
+          {[
+            t('switcher.size', {
+              width: km(manifest.frame.widthM),
+              height: km(manifest.frame.heightM),
+            }),
+            ...(cellMm === null
+              ? []
+              : [t('switcher.cell', { metres: formatMeasure(i18n.language, cellMm / 1000, 1) })]),
+          ].join(' · ')}
+        </p>
+      )}
       <div className={styles['open']}>
-        <Button label={t('switcher.openLabel')} onPress={onOpen}>
-          {t('switcher.open')}
-        </Button>
+        <Button onPress={onOpen}>{t('switcher.openLabel')}</Button>
+        <Button onPress={onNewPack}>{t('newPack')}</Button>
         {actions}
       </div>
     </section>

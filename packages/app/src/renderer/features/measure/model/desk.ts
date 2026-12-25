@@ -13,6 +13,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { DrawingsState, DrawingsStore } from './drawings.ts';
 import { withoutBlanks, type Drawings } from './drawings-part.ts';
+import { isHeld } from './in-groups.ts';
 import type { MeasureState } from './measure-state.ts';
 import type { Measurement } from './measurement.ts';
 
@@ -25,6 +26,7 @@ export interface Desk {
   readonly store: StoreApi<MeasureState>;
   readonly drawings: DrawingsStore;
   readonly find: (id: number | null | undefined) => Measurement | undefined;
+  /** Whether it, or its group, is kept from changes. */
   readonly isLocked: (id: number | null | undefined) => boolean;
   /** Puts `next` in the place of the list, as one step of the undo. */
   readonly setList: (next: Drawings, beside?: Beside, key?: string | null) => void;
@@ -51,6 +53,10 @@ export function createDesk(
     staged = null;
   };
   const find: Desk['find'] = (id) => store.getState().committed.find((each) => each.id === id);
+  const isLocked: Desk['isLocked'] = (id) => {
+    const found = find(id);
+    return found !== undefined && isHeld(store.getState().groups, found);
+  };
   const setList: Desk['setList'] = (committed, beside = {}, key = null) => {
     together(
       () => {
@@ -64,11 +70,11 @@ export function createDesk(
     store,
     drawings,
     find,
-    isLocked: (id) => find(id)?.isLocked === true,
+    isLocked,
     setList,
     change(id, to, key) {
       const { committed } = store.getState();
-      const next = committed.map((each) => (each.id === id && !each.isLocked ? to(each) : each));
+      const next = committed.map((each) => (each.id === id && !isLocked(id) ? to(each) : each));
       setList(next, {}, key);
     },
     tidy(beside, but) {
