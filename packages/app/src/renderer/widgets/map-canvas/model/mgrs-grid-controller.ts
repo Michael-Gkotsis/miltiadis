@@ -84,7 +84,10 @@ export interface GridController {
   stop(): void;
 }
 
-type GridMap = Pick<MapAdapter, 'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'getRelief' | 'frameBox' | 'onRelief'>;
+type GridMap = Pick<
+  MapAdapter,
+  'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'getRelief' | 'frameBox' | 'onRelief'
+>;
 
 /** The size of the map on the screen, as its element says it. */
 interface Surface {

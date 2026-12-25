@@ -14,10 +14,11 @@
     touch-action: none;
   }
 
-  /* A button that says what it does in one word. */
-  .word {
+  /* A word in the place of an icon: a picture of it, since the button has its name beside it by touch. */
+  .word::before {
     font-size: var(--type-label-font-size);
     font-weight: 700;
+    content: attr(data-word);
   }
 
   .needle {

@@ -15,6 +15,8 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
 }) => {
   const shell = await launch();
   const { page, press, pressAt } = shell;
+  // Without graphics acceleration a picture of raised ground takes long, so no movement is played.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const map = await openPack(shell);
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const button = (name: string | RegExp) => page.getByRole('button', { name });

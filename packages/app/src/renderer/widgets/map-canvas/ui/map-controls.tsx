@@ -159,7 +159,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           label={t('controls.relief')}
           shortcut={t('press.letterZ')}
           hint={canRaise || isDisabled ? t('controls.reliefHint') : t('controls.noHeights')}
-          icon={<span className={styles['word']}>{t('controls.reliefWord')}</span>}
+          icon={<span className={styles['word']} data-word={t('controls.reliefWord')} />}
           isSelected={isRaised}
           isDisabled={!canRaise}
           onPress={toggleRelief}
@@ -168,7 +168,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           <IconButton
             label={t('controls.times', { times: reliefTimes })}
             hint={t('controls.timesHint')}
-            icon={<span className={styles['word']}>{`×${String(reliefTimes)}`}</span>}
+            icon={<span className={styles['word']} data-word={`×${String(reliefTimes)}`} />}
             isSelected={reliefTimes !== 1}
             onPress={() => {
               settings.setReliefTimes(reliefTimes === 3 ? 1 : reliefTimes === 2 ? 3 : 2);
