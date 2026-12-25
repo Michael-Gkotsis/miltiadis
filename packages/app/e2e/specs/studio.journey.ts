@@ -71,6 +71,19 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await expectAccessible(page);
   });
 
+  await test.step('the guide is read beside the studio, and Esc in it closes only the guide', async () => {
+    await press(
+      page
+        .getByRole('region', { name: 'Studio' })
+        .getByRole('button', { name: 'Guide', exact: true }),
+    );
+    const guide = page.getByRole('complementary', { name: 'Guide' });
+    await press(guide.getByRole('button', { name: 'Choose when something happens' }));
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  });
+
   await test.step('half way through its step half of the line is there', async () => {
     // The line takes from 0.5 s to 3.5 s.
     await page.keyboard.press('Home');

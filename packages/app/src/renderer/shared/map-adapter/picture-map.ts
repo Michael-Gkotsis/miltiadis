@@ -210,8 +210,8 @@ const OPACITIES = {
 } as const;
 
 /**
- * The opacities of the layers of the overlays, with the values that they have on `map`. At 0 a layer is not drawn, but its texts
- * keep their places, so that no name of the ground moves in under a label.
+ * The opacities of the layers of the overlays, with the values that they have on `map`. At 0 a layer is
+ * not drawn, but its texts keep their places, so that no name of the ground moves in under a label.
  */
 function seenThrough(
   map: Pick<MapLibreMap, 'getPaintProperty'>,

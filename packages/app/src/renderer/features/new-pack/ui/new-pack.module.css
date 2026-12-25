@@ -103,7 +103,7 @@
     justify-content: space-between;
     padding: var(--space-14) var(--space-16);
     border: 1px dashed var(--line-control);
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
   }
 
   .files {
@@ -200,7 +200,7 @@
   .picture {
     position: relative;
     aspect-ratio: 1.6; /* `VIEW_RATIO` of `model/area.ts` */
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
     background: var(--map-ground);
     overflow: hidden;
   }
@@ -273,7 +273,7 @@
     margin: 0;
     padding: var(--space-12) var(--space-14);
     border: var(--size-border) solid var(--line);
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-title-line-height);
   }
@@ -295,7 +295,7 @@
   .compared {
     margin: 0;
     border: var(--size-border) solid var(--line);
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-title-line-height);
   }
@@ -338,7 +338,7 @@
     margin: 0;
     padding: 0;
     border: var(--size-border) solid var(--line);
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
     list-style: none;
   }
 

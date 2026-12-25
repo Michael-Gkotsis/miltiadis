@@ -11,13 +11,15 @@ A height file is a grid in which each cell holds a height.
 | GeoTIFF, also very large ones | `.tif`, `.tiff` |
 | DTED | `.dt0`, `.dt1`, `.dt2` |
 | SRTM tiles | `.hgt` |
-| ASCII grid | `.asc` with its `.prj` |
+| ASCII grid | `.asc`, best with its `.prj` |
+| Points of heights in even rows, as text | `.xyz`, best with its `.prj` |
 | ERDAS Imagine | `.img` |
 | GeoPackage with a grid of heights | `.gpkg` |
 | ESRI or ENVI binary grid, with all its parts | `.bil`, `.bin` |
+| Surfer, SAGA, ERS | `.grd`, `.sdat`, `.ers` |
 | NITF, VTP terrain | `.ntf`, `.bt` |
 
-At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap.
+At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap. Heights of the ground and heights with roofs and trees [go together](#heights/which).
 
 > The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground. The other way round, one band of a satellite picture with 16 bits is taken for heights: leave such a file out.
 
@@ -32,6 +34,8 @@ At least one height file is needed. Give several when they lie side by side, or 
 | KML | `.kml` |
 | KMZ | `.kmz` |
 | GPX, GML, FlatGeobuf, MapInfo | `.gpx`, `.gml`, `.fgb`, `.tab` |
+| Table of points with columns for the coordinates | `.csv` |
+| CAD drawing, MapInfo exchange | `.dxf`, `.mif` |
 | Esri file geodatabase | a folder ending in `.gdb` |
 
 An OpenStreetMap extract of your region is the easiest: one file holds roads, water, buildings and names, and the application knows its words.
@@ -44,9 +48,11 @@ A shape needs to say what it is. The application looks in this order:
 2. The codes of CORINE land cover, in a file or layer named `corine` or `clc`.
 3. The name of the file or the layer, in English or in Greek, such as `roads`, `rivers`, `lakes`, `buildings`, `forest`, `peaks` or `places`.
 
-So the simplest way is one file for each kind, named after what it holds: `roads.shp`, `buildings.shp`. A column named `name` gives the names.
+So the simplest way is one file for each kind, named after what it holds: `roads.shp`, `buildings.shp`. If the name does not say it, the window asks, and your answer counts for the whole file. A column named `name` gives the names.
 
-Railways, power lines, walls and contour lines are left out: the map has no place for them yet. Contours are made from the heights.
+For a **table**, name the columns `longitude` and `latitude` for degrees, or `x` and `y` for metres. Its rows become places with names, or summits if you say so.
+
+Railways, power lines, walls and contour lines have no sign of their own on the map yet. In a file that says what they are, they are left out. Contours are made from the heights.
 
 ## Picture of the ground {#picture}
 
@@ -54,8 +60,9 @@ Railways, power lines, walls and contour lines are left out: the map has no plac
 |---|---|
 | GeoTIFF with colours | `.tif`, `.tiff` |
 | MBTiles, GeoPackage with tiles | `.mbtiles`, `.gpkg` |
+| Picture with its world file | `.jpg` with `.jgw`, `.png` with `.pgw`, `.tif` with `.tfw` |
 
-A plain photograph has no place on the earth and cannot be used. A `.jpg` or `.png` with a world file, such as `.jgw` or `.pgw`, does not name its coordinate system, so save it as GeoTIFF first. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
+A plain photograph has no place on the earth and cannot be used. A world file says where the picture lies, but not in which coordinate system: a `.prj` file with the same name says it, or you choose it in the window. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
 
 ## What cannot be read {#not-read}
 
@@ -64,10 +71,9 @@ A plain photograph has no place on the earth and cannot be used. A `.jpg` or `.p
 | JPEG 2000 (`.jp2`), ECW, MrSID | Save it as GeoTIFF in a map program |
 | Point cloud (`.las`, `.laz`) | Make a height grid from it, as GeoTIFF |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
-| Points of heights as text (`.xyz`), SAGA (`.sdat`), Surfer (`.grd`), ERS | Assign the coordinate system in a map program, and save it as GeoTIFF |
-| Picture with a world file (`.jgw`, `.pgw`, `.tfw`) | The same |
-| Drawing of a CAD program (`.dxf`, `.dgn`, `.dwg`), MapInfo `.mif` | Assign the coordinate system in a map program, and save it as GeoPackage |
-| Table with coordinates (`.csv`), Excel | Make points from it in a map program, and save them as GeoPackage |
+| Points of heights that do not stand in even rows | Make a height grid from them in a map program |
+| CAD drawing as `.dwg`, or a `.dgn` that is refused | Save it as `.dxf` or GeoPackage |
+| Excel | Save it as `.csv` |
 | PDF | Ask for the data behind it |
 | NetCDF, HDF | Save the height layer as GeoTIFF |
 
@@ -78,7 +84,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 - A pack takes up to 200 files. Any beyond that are left out.
 - A folder is read down to four folders deep.
 - A zip is unpacked for you. Its files count like any others.
-- Drop the parts of one file together: a Shapefile without its `.prj` does not say where it lies.
+- Drop the parts of one file together: without its `.prj`, a file may not say its coordinate system, and the window has to ask you.
 
 ::: Technical details
 - GeoTIFF may be compressed with Deflate, LZW, PackBits, JPEG, WebP, LERC or Zstandard. LZMA and JPEG XL are not read.

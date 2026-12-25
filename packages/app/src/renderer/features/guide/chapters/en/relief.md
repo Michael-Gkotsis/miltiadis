@@ -59,6 +59,7 @@ This is for the eye only. No calculation changes, and the scale bar says it for 
 ::: Why the hills can look soft or cut
 - Heights with 30 m cells show no banks, walls or small gullies. The picture is as good as the heights.
 - Outside the pack there are no heights, so its edge looks cut.
-- Buildings are drawn flat on the ground. Heights that hold the roofs, such as a surface model of a drone, raise the ground there.
+- Houses and trees stand up only if the pack was made with [heights over them](#heights/which), such as those of a drone survey. Else buildings are drawn flat on the ground.
+- Walls then look smeared: heights have no walls, and an aerial picture is taken from above. Roads and drawings run over the trees that cover them.
 - The height under the pointer was tried on high mountains with 30 m heights. Tilted up to 55°, half of the places read within 0.5 m and 90 of 100 within 4 m. At 70° and from far off, it was 6 m and 16 m. For an exact place, look from higher up or lay the map flat.
 :::

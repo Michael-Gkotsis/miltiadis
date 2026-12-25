@@ -4,7 +4,7 @@ These tools calculate with the heights in the open pack. They are off while no p
 
 ## Is one place seen from another? {#sight}
 
-{{tool:sight}} draws a line between two places and says whether the ground is in the way.
+{{tool:sight}} draws a line between two places and says whether the ground is in the way. If the pack has [heights of roofs and trees](#heights/which), they count too.
 
 1. Press {{key:sight}}, or {{tool:sight}} at the left of the map.
 2. Press the place of the eye, then the place it looks at. They become **A** and **B**.

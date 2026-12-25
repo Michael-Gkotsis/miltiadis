@@ -9,10 +9,13 @@
  */
 import type { GuideAction } from '@/shared/guide-door/index.ts';
 import {
+  STUDIO_KEYS,
+  studioKeyText,
   textOfPress,
   WINDOW_SHORTCUTS,
   type Presses,
   type Shortcut,
+  type StudioKey,
   type WindowShortcut,
 } from '@/shared/lib/index.ts';
 
@@ -44,10 +47,14 @@ export const ACTION_LABELS: Readonly<Record<GuideAction, string>> = {
   'new-pack': 'open-pack:newPack',
   'better-heights': 'add-heights:list.add',
   projects: 'manage-projects:menu.projects',
+  studio: 'studio:open',
+  picture: 'studio:picture.item',
+  print: 'print-map:menu.item',
 };
 
 const isShortcut = (presses: Presses, name: string): name is Shortcut =>
   Object.hasOwn(presses, name);
+const isOfStudio = (name: string): name is StudioKey => Object.hasOwn(STUDIO_KEYS, name);
 const isOfWindow = (name: string): name is WindowShortcut => Object.hasOwn(WINDOW_SHORTCUTS, name);
 
 /** The key of the shortcut `name`, which a planner may have changed; undefined when there is no such one. */
@@ -87,6 +94,9 @@ export function wordsOfMark(words: AppWords, name: string, value: string): MarkW
   if (name === 'key') {
     const text = keyText(words, value);
     return text === undefined ? undefined : { look: 'key', text };
+  }
+  if (name === 'studio-key') {
+    return isOfStudio(value) ? { look: 'key', text: studioKeyText(value) } : undefined;
   }
   // The name of any other key, or of what the mouse does.
   if (name === 'press') {

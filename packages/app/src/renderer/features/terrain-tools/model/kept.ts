@@ -207,7 +207,8 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
         await workOut(id);
       }
     } finally {
-      // Here, not once the promise is seen to be done: what is asked for in between would wait for the next time.
+      // Here, not once the promise is seen to be done: what is asked for in between would wait for the
+      // next time.
       underWay = null;
     }
   };

@@ -20,6 +20,7 @@ export function useGroupTitles(): Readonly<Record<GroupId, string>> {
   return {
     start: t('groups.start'),
     map: t('groups.map'),
+    show: t('groups.show'),
     packs: t('groups.packs'),
     lookUp: t('groups.lookUp'),
   };

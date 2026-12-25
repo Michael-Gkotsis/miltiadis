@@ -6,6 +6,7 @@ import { Modal, ModalOverlay } from 'react-aria-components/Modal';
 import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, ProgressBar } from '@/shared/ui/index.ts';
 import { planOf } from '../lib/print-plan.ts';
 import { blankPage } from '../model/print-pages.ts';
@@ -89,6 +90,7 @@ interface ContentProps {
 
 function Content({ session, settings, map, mapSettings }: ContentProps) {
   const { t, i18n } = useTranslation('print-map');
+  const { t: guide } = useTranslation('guide');
   const { job, failure, coarseDpi } = useSyncExternalStore(
     session.store.subscribe,
     session.store.getState,
@@ -112,6 +114,9 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
         <Heading slot="title" className={styles['title'] ?? ''}>
           {t('window.title')}
         </Heading>
+        <GuideLink to="print" isInWindow>
+          {guide('links.guide')}
+        </GuideLink>
         <span className={styles['count']}>
           {t('window.pages', {
             count,
