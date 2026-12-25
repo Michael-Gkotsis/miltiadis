@@ -339,8 +339,12 @@ function surfaceCases(set: KernelSet, worker: WorkerBlock): string[] {
       : `status ${String(status)}`;
   const level = { ...PAGES, cols: 2 * FRAME, cellMm: 5000 };
   writeRecord(memory, params, SLOPE_PARAMS, {
-    ...{ groundPage: level.groundPage, cols: level.cols, rows: 3, cellMm: level.cellMm },
-    ...{ dst: out, result },
+    groundPage: level.groundPage,
+    cols: level.cols,
+    rows: 3,
+    cellMm: level.cellMm,
+    dst: out,
+    result,
   });
   const status = set.slope(ctx, params);
   // The rows beyond the frame are all alike.

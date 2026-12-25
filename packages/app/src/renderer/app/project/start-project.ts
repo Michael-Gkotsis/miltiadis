@@ -131,7 +131,10 @@ export interface WindowProject {
 const studioThingOf = ({ kind, ...thing }: KeptThing): StudioThing => ({
   ...thing,
   color: kind === 'profile' ? 'var(--map-drawing)' : 'var(--map-seen)',
-  ...{ rings: 0, hasFill: false, hasLabel: false, on: null },
+  rings: 0,
+  hasFill: false,
+  hasLabel: false,
+  on: null,
 });
 
 /** Makes the project for as long as the application runs, and opens the last one. */
@@ -204,7 +207,9 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
 
   const mapSettings = mapSettingsOf(api.settings);
   const print = createPrintSession({
-    ...{ document: project.document, packs, settings: mapSettings },
+    document: project.document,
+    packs,
+    settings: mapSettings,
     print: createIpcPrint(),
     mapNow: () => host.store.getState().map,
     drawings: (i18n, metresPerPx) =>

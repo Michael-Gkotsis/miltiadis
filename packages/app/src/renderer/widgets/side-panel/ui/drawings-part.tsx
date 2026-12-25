@@ -5,7 +5,9 @@
  * @remarks
  * Owns: which rows and groups are listed, what is searched and folded, and the card of what is chosen.
  * Does not own: what a row says (`features/measure`, `features/terrain-tools`), what is done to it
- * (`../model/list-actions.ts`), what is renamed and ticked (`../model/list-state.ts`), the keys (`use-panel-keys.ts`), what stands over the list (`list-tools.tsx`), the menu (`use-row-menu.ts`) or the list itself (`shared/ui`).
+ * (`../model/list-actions.ts`), what is renamed and ticked (`../model/list-state.ts`), the keys
+ * (`use-panel-keys.ts`), what stands over the list (`list-tools.tsx`), the menu (`use-row-menu.ts`) or the
+ * list itself (`shared/ui`).
  * Runs in: Electron renderer.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -89,7 +91,8 @@ function DrawingsList(props: DrawingsListProps) {
   const { t } = useTranslation('side-panel');
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const drawings = useDrawingRows({
-    ...{ map, api },
+    map,
+    api,
     isOnMap: (at) => pack === null || isOnPack(pack.manifest, at),
   });
   const kept = useKeptRows({ map, terrain, api });
@@ -229,7 +232,12 @@ function DrawingsList(props: DrawingsListProps) {
         onMenu={(at) => {
           menu.ofRow(
             {
-              ...{ key, name, groupId, isLocked, isHeld, isDrawing },
+              key,
+              name,
+              groupId,
+              isLocked,
+              isHeld,
+              isDrawing,
               isChosen: isTicked,
               onBring: () => {
                 if (isOff) actions.reveal([key]);
@@ -266,7 +274,10 @@ function DrawingsList(props: DrawingsListProps) {
       group?.isHidden ?? (all.length > 0 && all.every((key) => itemOf.get(key)?.isOff === true));
     const isNext = group !== null && nextGroupId === groupId && !group.isHidden && !group.isLocked;
     const ofMenu: MenuGroup = {
-      ...{ group, name, keys: all, isNext },
+      group,
+      name,
+      keys: all,
+      isNext,
       onChooseAll: () => {
         choose(all);
       },
@@ -400,7 +411,9 @@ function DrawingsList(props: DrawingsListProps) {
           <ChosenDrawing
             map={map}
             api={api}
-            tells={(ground) => <DrawnFigures {...{ map, terrain, api }} drawing={ground} />}
+            tells={(ground) => (
+              <DrawnFigures map={map} terrain={terrain} api={api} drawing={ground} />
+            )}
           />
         </OneCard>
       )}

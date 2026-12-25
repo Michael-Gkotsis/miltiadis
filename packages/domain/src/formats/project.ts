@@ -146,7 +146,10 @@ export const parseProjectMap = (bytes: Uint8Array): Result<ProjectMap, DataError
 
 /** What the print window was set to, as an entry of a project. */
 export const projectPrintEntry = (print: PrintSettings): ProjectEntry => ({
-  ...{ path: PRINT, class: 'map', items: 0, data: canonicalJson(print) },
+  path: PRINT,
+  class: 'map',
+  items: 0,
+  data: canonicalJson(print),
 });
 
 /** Reads the bytes of a `print.json`. The codes of a `DataError` are those of `readProject`. */

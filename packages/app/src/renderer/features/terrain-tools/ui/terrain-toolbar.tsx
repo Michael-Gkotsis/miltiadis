@@ -9,31 +9,15 @@
  */
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Api } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useKeyOf } from '@/shared/lib/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
-import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
+import type { TerrainToolsProps } from './tool-props.ts';
 import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
-
-/** What every part of the feature is given. */
-export interface TerrainToolsProps {
-  readonly map: MapAdapter;
-  readonly terrain: TerrainClient;
-  readonly api: Pick<Api, 'settings'>;
-}
-
-/** The cards of a section can also save it. */
-export interface SectionCardProps extends TerrainToolsProps {
-  readonly api: Pick<Api, 'settings' | 'export'>;
-  /** The marking of the project, which every picture carries; empty for none. */
-  readonly markingOf: () => string;
-}
 
 /** The glyphs of the mock-up's rail (`common.py`): eye, profile, viewshed. */
 const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {

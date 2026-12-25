@@ -30,8 +30,12 @@ function drawnKept(each: Kept, words: Pick<NameWords, 'observer'>): Drawn {
   const { a, b } = placeNames(each, words);
   return {
     line: isView ? null : { a: each.a, b: each.b },
-    ...{ answer: each.line, observer: isView ? each.a : null, held: null },
-    ...{ names: { a, b, observer: a }, lineLabel: each.label, viewLabel: each.label },
+    answer: each.line,
+    observer: isView ? each.a : null,
+    held: null,
+    names: { a, b, observer: a },
+    lineLabel: each.label,
+    viewLabel: each.label,
   };
 }
 
@@ -55,13 +59,16 @@ export function drawnNow(
   const { observer, held } = places;
   const now: Drawn = {
     line: places.line === null ? null : { a: places.line.a, b: places.line.b ?? loose },
-    ...{ answer: line, observer, held },
+    answer: line,
+    observer,
+    held,
     names: {
       ...placeNames(lineOpen, words),
       observer:
         viewOpen === undefined ? (eyeOnLine ?? words.observer) : placeNames(viewOpen, words).a,
     },
-    ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
+    lineLabel: lineOpen?.label ?? '',
+    viewLabel: viewOpen?.label ?? '',
   };
   return [...drawn, now];
 }
@@ -127,6 +134,9 @@ export const keptThings = (
   kept
     .filter((each) => !isOffMap(each))
     .map((each) => ({
-      ...{ of: 'kept', id: each.id, name: titleOf(each, words), kind: each.kind },
+      of: 'kept',
+      id: each.id,
+      name: titleOf(each, words),
+      kind: each.kind,
       sort: each.kind === 'view' ? 'area' : 'line',
     }));

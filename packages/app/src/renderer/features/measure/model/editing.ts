@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: taking drawings, legs and points out, putting a point in, and what is then still chosen.
- * Does not own: how a shape changes (`../lib/shape.ts`, `../lib/course.ts`) or changes of several at once (`arranging.ts`).
+ * Does not own: how a shape changes (`../lib/shape.ts`, `../lib/course.ts`) or changes of several at once
+ * (`arranging.ts`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';

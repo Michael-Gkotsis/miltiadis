@@ -297,8 +297,11 @@ export function createMapAdapter({
     { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
   ) =>
     buildStyle(pack, {
-      ...{ look: inLook, hidden, imageryOpacity },
-      ...{ tileUrl: protocol.tileUrl, overlays: over },
+      look: inLook,
+      hidden,
+      imageryOpacity,
+      tileUrl: protocol.tileUrl,
+      overlays: over,
       ...relief.style(),
       relief: times,
     });
@@ -624,7 +627,9 @@ export function createMapAdapter({
       // What is empty now may have something to draw at a later moment of a video.
       const over = new Set([...overlays.all].map((overlay) => ({ ...overlay, isUsed: true })));
       const { layers, ...rest } = style(hasGround ? shown : null, {
-        ...{ inLook: pictureLook, times, over },
+        inLook: pictureLook,
+        times,
+        over,
       });
       const left = layers.filter(
         (layer) =>

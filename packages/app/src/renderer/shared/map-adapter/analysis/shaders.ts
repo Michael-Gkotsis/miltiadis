@@ -11,9 +11,10 @@
  * 10 * 32,768 cm * 255 stays below 2^31. A class is a number of `VIEW_CLASS`.
  *
  * Smooth edges change what is drawn, never a class that is told in words. A place takes from the nine cells
- * round it, by the weights of a quadratic B-spline. Bands of slope are in order, so their mean is drawn; of the
- * classes of a view, and of a raster whose classes are no scale, the one with the most weight. A cell on its own never disappears: at its middle a view has
- * more than half of the weight, and a slope is never drawn flatter there than it is.
+ * round it, by the weights of a quadratic B-spline. Bands of slope are in order, so their mean is drawn; of
+ * the classes of a view, and of a raster whose classes are no scale, the one with the most weight. A cell on
+ * its own never disappears: at its middle a view has more than half of the weight, and a slope is never drawn
+ * flatter there than it is.
  *
  * Stripes and dots lie on the screen, not on the ground, so they look the same at every zoom, and the
  * classes are told apart without their colours.

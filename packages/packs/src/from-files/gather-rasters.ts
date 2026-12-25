@@ -2,8 +2,8 @@
  * Brings the heights and pictures of a planner's files into the form that the steps of a build read.
  *
  * @remarks
- * Owns: heights in feet, in scaled numbers or above the ellipsoid turned into metres above the sea, the order in which files lie over each
- * other, and pictures brought to colours of 8 bits.
+ * Owns: heights in feet, in scaled numbers or above the ellipsoid turned into metres above the sea, the order
+ * in which files lie over each other, and pictures brought to colours of 8 bits.
  * Does not own: warping into the frame of the pack (`../steps/dem-utm.ts`, `../steps/imagery.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  */

@@ -149,8 +149,12 @@ export const synthFrame = (cells: number): GridFrame =>
   gridFrameOf(
     packFrameOf({
       frame: {
-        ...{ utmZone: 34, hemisphere: 'N', originEastingM: 512_000, originNorthingM: 4_096_000 },
-        ...{ widthM: cells, heightM: cells },
+        utmZone: 34,
+        hemisphere: 'N',
+        originEastingM: 512_000,
+        originNorthingM: 4_096_000,
+        widthM: cells,
+        heightM: cells,
       },
     }),
     1000,

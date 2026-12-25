@@ -19,7 +19,7 @@ import { DataLine } from './data-line.tsx';
 import { SectionButtons } from './section-buttons.tsx';
 import { SectionView } from './section-view.tsx';
 import styles from './terrain-tools.module.css';
-import type { SectionCardProps } from './terrain-toolbar.tsx';
+import type { SectionCardProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useSectionView, type ShownSection } from './use-section-view.ts';

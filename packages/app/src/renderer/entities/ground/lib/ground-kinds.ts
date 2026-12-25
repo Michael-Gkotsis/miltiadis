@@ -90,7 +90,10 @@ export type PlaceKind = (typeof PLACE_KINDS)[number];
 
 /** Built-up ground so near the point of a place is called by its name alone. UNITS: metres. */
 const PLACE_REACH_M: Readonly<Record<PlaceKind, number>> = {
-  ...{ city: 5000, town: 2000, village: 1000, hamlet: 500 },
+  city: 5000,
+  town: 2000,
+  village: 1000,
+  hamlet: 500,
   peak: 0,
 };
 

@@ -51,7 +51,11 @@ function harness(folder: string, packsFolder = '') {
   registerLibraryHandlers(register, { catalogue, chooseFolder, now });
   const told: UnpackProgress[] = [];
   registerPackHandlers(register, {
-    ...{ catalogue, mounts, chooseFolder, now, log },
+    catalogue,
+    mounts,
+    chooseFolder,
+    now,
+    log,
     chooseZip: chooseFolder,
     packsFolder,
     patchesFolder: '',

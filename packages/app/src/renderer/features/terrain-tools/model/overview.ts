@@ -5,8 +5,9 @@
  * @remarks
  * Owns: which of the two is open and for what, asking the terrain service from how many places each cell is
  * seen, and the raster of the answer.
- * Does not own: the view from one place (`terrain-tools.ts`) and keeping its eye on the line (`eye-on-line.ts`), the kept views (`kept.ts`), the heights along the
- * line (`drawn-lines.ts`), the classes (`../lib/seen-steps.ts`) or anything on screen (`../ui`).
+ * Does not own: the view from one place (`terrain-tools.ts`) and keeping its eye on the line
+ * (`eye-on-line.ts`), the kept views (`kept.ts`), the heights along the line (`drawn-lines.ts`), the classes
+ * (`../lib/seen-steps.ts`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
  *
  * INVARIANT: the answer lies in the memory of the service until the map has let go of it.

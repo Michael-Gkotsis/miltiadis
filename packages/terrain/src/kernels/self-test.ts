@@ -3,11 +3,12 @@
  * IMP-01), the stack stress of spike S-08, and the TypeScript reference of the self-test checksum.
  *
  * @remarks
- * Owns: `runSelfTest`, which checks known answers of the attached instance on this thread's own
- * block; the test inputs `fillTestWords` and `fillShaPattern`; `stressStack`, many rounds of the stack probe with the canary read after each (WASM-13); and
- * `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
- * Does not own: the attach (`load.ts`); the cases of the tile kernels (`self-test-tiles.ts`); the SHA-256 padding (`createSha256` in `domain`); what the
- * caller does on a failure (log `kernel.selftest` and use the TypeScript implementations).
+ * Owns: `runSelfTest`, which checks known answers of the attached instance on this thread's own block; the
+ * test inputs `fillTestWords` and `fillShaPattern`; `stressStack`, many rounds of the stack probe with the
+ * canary read after each (WASM-13); and `checksumU16Ts`, the TypeScript twin of `tk_core::checksum_u16`.
+ * Does not own: the attach (`load.ts`); the cases of the tile kernels (`self-test-tiles.ts`); the SHA-256
+ * padding (`createSha256` in `domain`); what the caller does on a failure (log `kernel.selftest` and use the
+ * TypeScript implementations).
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
  *
  * DETERMINISM: integer-only. `checksumU16Ts` multiplies with `imul` (exact modulo 2^32) and ends in
