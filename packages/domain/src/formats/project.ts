@@ -1,0 +1,161 @@
+/**
+ * The project file: its entries as bytes, and the one door by which they are read
+ * (`docs/plans/map-projects.md` section 2).
+ *
+ * @remarks
+ * Owns: `writeProject` and `readProject`, the byte limits, the digests, which entries this version knows,
+ * and the outcome for a file of a later version.
+ * Does not own: the shape of the entries (`../schemas/project.ts`), the zip around them and the store of
+ * the application (main), or the advisory `meta.json`, which is passed over.
+ * Runs in: every runtime. No DOM, no Node imports.
+ *
+ * INVARIANT: an entry that this version does not know is given back byte for byte, so that opening and
+ * saving a project in an older application loses nothing of it.
+ *
+ * SECURITY: as `pack-manifest.ts`: limited, strict, and no text of the file in an error.
+ *
+ * @see docs/formats/project-v1.md
+ * @see ADR-0075
+ */
+import type * as z from 'zod/mini';
+import { toHex } from '../bytes/hex.ts';
+import { DataError } from '../core/errors.ts';
+import { err, ok, type Result } from '../core/result.ts';
+import { sha256 } from '../hash/sha256.ts';
+import {
+  ProjectManifestV1,
+  ProjectMapV1,
+  type ProjectEntryFacts,
+  type ProjectManifest,
+  type ProjectMap,
+} from '../schemas/project.ts';
+import { canonicalJson } from './canonical-json.ts';
+import { readJson, versionOf, type JsonFault } from './read-json.ts';
+
+/** The largest `manifest.json` that is read, in bytes. */
+export const PROJECT_MANIFEST_MAX_BYTES = 262_144;
+
+/** The largest `map.json` that is read, in bytes. */
+const MAP_MAX_BYTES = 4_194_304;
+
+const MANIFEST = 'manifest.json';
+const META = 'meta.json';
+const MAP = 'map.json';
+
+/** What a project is, beside its entries. */
+export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
+
+/** An entry of a project with its bytes, which nobody changes. */
+export interface ProjectEntry extends Pick<ProjectEntryFacts, 'path' | 'class' | 'items'> {
+  readonly data: Uint8Array;
+}
+
+/** A project as its file holds it. */
+export interface Project {
+  readonly head: ProjectHead;
+  /** Every entry but the manifest, known or not, in the order of the paths. */
+  readonly entries: readonly ProjectEntry[];
+  /** The parsed `map.json`; null when the file has none. */
+  readonly map: ProjectMap | null;
+}
+
+type Reason =
+  JsonFault | 'schema' | 'no-manifest' | 'order' | 'missing' | 'unlisted' | 'digest' | 'class';
+
+function invalid(file: string, reason: Reason, field = ''): Result<never, DataError> {
+  const where = field === '' ? { file } : { file, field };
+  return err(new DataError('project.invalid', where, { data: { reason } }));
+}
+
+/** The JSON file `file` of a project, of `kind` and at most version 1. */
+function readEntry<T>(
+  file: string,
+  kind: string,
+  schema: z.ZodMiniType<T>,
+  maxBytes: number,
+  bytes: Uint8Array,
+): Result<T, DataError> {
+  const json = readJson(bytes, maxBytes);
+  if (!json.ok) return invalid(file, json.error);
+  const schemaVersion = versionOf(json.value, kind);
+  if (schemaVersion !== undefined && schemaVersion > 1) {
+    const where = { file, field: 'schemaVersion' };
+    return err(new DataError('project.newer-schema', where, { data: { schemaVersion } }));
+  }
+  const parsed = schema.safeParse(json.value);
+  return parsed.success
+    ? ok(parsed.data)
+    : invalid(file, 'schema', parsed.error.issues[0]?.path.join('.'));
+}
+
+/** `map` as an entry of a project. */
+export function projectMapEntry(map: ProjectMap): ProjectEntry {
+  return { path: MAP, class: 'map', items: map.views.length, data: canonicalJson(map) };
+}
+
+/** The files of a project by their path, the manifest first and the others in the order of the paths. */
+export function writeProject(
+  { uid, name, marking, pack }: ProjectHead,
+  entries: readonly ProjectEntry[],
+): ReadonlyMap<string, Uint8Array> {
+  const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : 1));
+  const manifest: ProjectManifest = {
+    kind: 'project',
+    schemaVersion: 1,
+    uid,
+    name,
+    marking,
+    pack,
+    entries: sorted.map(({ path, class: of, items, data }) => ({
+      path,
+      class: of,
+      items,
+      bytes: data.byteLength,
+      sha256: toHex(sha256(data)),
+    })),
+  };
+  return new Map([
+    [MANIFEST, canonicalJson(manifest)],
+    ...sorted.map(({ path, data }) => [path, data] as const),
+  ]);
+}
+
+/** Reads a `manifest.json` by itself, as the list of projects does. */
+export function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError> {
+  const read = readEntry(MANIFEST, 'project', ProjectManifestV1, PROJECT_MANIFEST_MAX_BYTES, bytes);
+  if (!read.ok) return read;
+  const paths = read.value.entries.map(({ path }) => path);
+  const wrong = paths.findIndex((path, i) => i > 0 && path <= (paths[i - 1] ?? ''));
+  return wrong < 0 ? read : invalid(MANIFEST, 'order', `entries.${String(wrong)}.path`);
+}
+
+/**
+ * Reads the files of a project, by their path.
+ *
+ * @remarks
+ * A `DataError` has the code `project.newer-schema` when the manifest or an entry that this version
+ * knows is of a later one, and `project.invalid` for every other refusal; it names the entry.
+ */
+export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError> {
+  const bytes = files.get(MANIFEST);
+  if (bytes === undefined) return invalid(MANIFEST, 'no-manifest');
+  const manifest = parseProjectManifest(bytes);
+  if (!manifest.ok) return manifest;
+  const { uid, name, marking, pack, entries } = manifest.value;
+  const listed = new Set([MANIFEST, META, ...entries.map(({ path }) => path)]);
+  // The name of such a file comes from the zip, so the error does not hold it.
+  if ([...files.keys()].some((path) => !listed.has(path))) return invalid(MANIFEST, 'unlisted');
+  const held: ProjectEntry[] = [];
+  for (const { path, class: of, items, bytes: size, sha256: digest } of entries) {
+    const data = files.get(path);
+    if (data === undefined) return invalid(path, 'missing');
+    if (data.byteLength !== size || toHex(sha256(data)) !== digest) return invalid(path, 'digest');
+    held.push({ path, class: of, items, data });
+  }
+  const project = { head: { uid, name, marking, pack }, entries: held };
+  const entry = held.find(({ path }) => path === MAP);
+  if (entry === undefined) return ok({ ...project, map: null });
+  if (entry.class !== 'map') return invalid(MAP, 'class');
+  const map = readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, entry.data);
+  return map.ok ? ok({ ...project, map: map.value }) : map;
+}

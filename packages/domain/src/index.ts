@@ -2,7 +2,7 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parsers of the terrain pack and terrain patch manifests, the classes of slope, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parsers of the terrain pack and terrain patch manifests, the project file and canonical JSON, the classes of slope, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
@@ -79,6 +79,22 @@ export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
+export { MapViewV1, ProjectManifestV1, ProjectMapV1 } from './schemas/project.ts';
+export type {
+  ProjectEntryFacts,
+  ProjectManifest,
+  ProjectMap,
+  SavedMapView,
+} from './schemas/project.ts';
+export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
+export {
+  parseProjectManifest,
+  PROJECT_MANIFEST_MAX_BYTES,
+  projectMapEntry,
+  readProject,
+  writeProject,
+} from './formats/project.ts';
+export { canonicalJson } from './formats/canonical-json.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
 export type { Ellipsoid } from './geo/ellipsoid.ts';
 export type { TmGrid } from './geo/transverse-mercator.ts';

@@ -650,6 +650,16 @@ export declare const LAYER_GROUP_IDS: readonly [
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
 export type MagneticBearing = Brand<number, 'MagneticBearing'>;
+export declare const MapViewV1: z.ZodMiniObject<{
+    latE8: z.ZodMiniNumber<unknown>;
+    lonE8: z.ZodMiniNumber<unknown>;
+    zoomMilli: z.ZodMiniNumber<unknown>;
+    bearingMilliDeg: z.ZodMiniNumber<unknown>;
+    pitchMilliDeg: z.ZodMiniNumber<unknown>;
+    is3d: z.ZodMiniBoolean<boolean>;
+    heightScaleMilli: z.ZodMiniNumber<unknown>;
+    centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+}, z.core.$strict>;
 export interface MgrsCell {
     readonly ref: MgrsRef;
     readonly southWest: Geodetic;
@@ -692,6 +702,7 @@ export interface MgrsSquareLabel {
     readonly lonDeg: number;
 }
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export declare const PROJECT_MANIFEST_MAX_BYTES = 262144;
 export interface PackCatalogue {
     list(query: {
         readonly sort: PackSort;
@@ -1105,6 +1116,72 @@ export interface PolygonMeasures {
     readonly perimeterM: number;
     readonly selfIntersecting: boolean;
 }
+export interface Project {
+    readonly head: ProjectHead;
+    readonly entries: readonly ProjectEntry[];
+    readonly map: ProjectMap | null;
+}
+export interface ProjectEntry extends Pick<ProjectEntryFacts, 'path' | 'class' | 'items'> {
+    readonly data: Uint8Array;
+}
+export type ProjectEntryFacts = z.infer<typeof EntryV1>;
+export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
+export type ProjectManifest = z.infer<typeof ProjectManifestV1>;
+export declare const ProjectManifestV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    uid: z.ZodMiniString<string>;
+    name: z.ZodMiniString<unknown>;
+    marking: z.ZodMiniString<unknown>;
+    pack: z.ZodMiniNullable<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        name: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        patches: z.ZodMiniArray<z.ZodMiniString<string>>;
+    }, z.core.$strict>>;
+    entries: z.ZodMiniArray<z.ZodMiniObject<{
+        path: z.ZodMiniString<string>;
+        class: z.ZodMiniEnum<{
+            content: "content";
+            history: "history";
+            map: "map";
+        }>;
+        items: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        bytes: z.ZodMiniNumber<unknown>;
+        sha256: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export type ProjectMap = z.infer<typeof ProjectMapV1>;
+export declare const ProjectMapV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-map">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    description: z.ZodMiniString<unknown>;
+    view: z.ZodMiniNullable<z.ZodMiniObject<{
+        latE8: z.ZodMiniNumber<unknown>;
+        lonE8: z.ZodMiniNumber<unknown>;
+        zoomMilli: z.ZodMiniNumber<unknown>;
+        bearingMilliDeg: z.ZodMiniNumber<unknown>;
+        pitchMilliDeg: z.ZodMiniNumber<unknown>;
+        is3d: z.ZodMiniBoolean<boolean>;
+        heightScaleMilli: z.ZodMiniNumber<unknown>;
+        centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+    }, z.core.$strict>>;
+    lastViewId: z.ZodMiniNumber<unknown>;
+    views: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        view: z.ZodMiniObject<{
+            latE8: z.ZodMiniNumber<unknown>;
+            lonE8: z.ZodMiniNumber<unknown>;
+            zoomMilli: z.ZodMiniNumber<unknown>;
+            bearingMilliDeg: z.ZodMiniNumber<unknown>;
+            pitchMilliDeg: z.ZodMiniNumber<unknown>;
+            is3d: z.ZodMiniBoolean<boolean>;
+            heightScaleMilli: z.ZodMiniNumber<unknown>;
+            centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
 export interface ReferenceSystem {
     readonly name: string;
@@ -1122,6 +1199,7 @@ export type Result<T, E> = {
     readonly error: E;
 };
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
+export type SavedMapView = z.infer<typeof MapViewV1>;
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
     readonly 'dev.overlay.visible': false;
@@ -1405,6 +1483,7 @@ export declare function assertLittleEndian(): void;
 export declare function assertNever(x: never): never;
 export declare const bearingToMils: (b: GridBearing | TrueBearing | MagneticBearing) => number;
 export declare const bearingToWholeDegrees: (b: GridBearing | TrueBearing | MagneticBearing) => number;
+export declare function canonicalJson(value: unknown): Uint8Array;
 export declare const catalogueSources: (sources: PackManifest['sources']) => PackDetail['sources'];
 export declare const ceil: (x: number) => number;
 export declare const cellsAtLevel: (cells: number, level: number) => number;
@@ -1446,9 +1525,12 @@ export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
+export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
+export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
 export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
@@ -1472,6 +1554,7 @@ export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
 export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
 export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
+export declare function writeProject({ uid, name, marking, pack }: ProjectHead, entries: readonly ProjectEntry[]): ReadonlyMap<string, Uint8Array>;
 export declare const zoneWord: (frame: Pick<GridFrame, 'utmZone' | 'hemisphere'>) => number;
 ```
 
