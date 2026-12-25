@@ -113,8 +113,8 @@ export interface FeatureKind {
 
 /**
  * Writes the features of `packs` into `path`, the first pack on top: roads, names and areas, or contours.
+ * `outline` is an archive with the outline of the joined pack alone, whose tiles are added; null for none.
  *
- * @param outline - An archive with the outline of the joined pack alone, whose tiles are added; null for none.
  * @returns The archive, or null when no pack has a feature here; then there is no file either.
  */
 export async function joinFeatures(
@@ -215,7 +215,7 @@ export async function joinPictures(
     if (finest === null || (format !== 'webp' && format !== 'jpeg' && format !== 'png')) {
       return ok(null);
     }
-    let isAny = false;
+    let count = 0;
     const options: PmtilesOptions = {
       tileType: format,
       tileCompression: 'none',
@@ -243,7 +243,7 @@ export async function joinPictures(
         }
         for (const { id, bytes } of waiting) {
           if (bytes === null) continue;
-          isAny = true;
+          count += 1;
           writer.add(id, bytes);
         }
         waiting = [];
@@ -278,7 +278,7 @@ export async function joinPictures(
       }
       const flushed = await flush();
       if (!flushed.ok) return flushed;
-      if (!isAny) return ok(null);
+      if (count === 0) return ok(null);
       await writer.finish();
     } finally {
       writer.abort();

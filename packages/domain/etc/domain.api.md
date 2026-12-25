@@ -786,6 +786,7 @@ export interface PackDetailLayer {
     readonly bytes: number;
     readonly contentHash: string;
 }
+export type PackFieldV4 = 'isEstimate' | 'objects' | 'joinedFrom' | 'area' | 'height';
 export interface PackFrame {
     readonly utmZone: UtmZone;
     readonly hemisphere: 'N' | 'S';
@@ -794,7 +795,7 @@ export interface PackFrame {
     readonly widthM: number;
     readonly heightM: number;
 }
-export type PackLayer = z.infer<typeof PackLayerV3>;
+export type PackLayer = z.infer<typeof PackLayerV4>;
 export declare const PackLayerV1: z.ZodMiniObject<{
     key: z.ZodMiniEnum<{
         basemap: "basemap";
@@ -859,7 +860,7 @@ export declare const PackLayerV2: z.ZodMiniObject<{
     verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
     acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
 }, z.core.$strict>;
-export declare const PackLayerV3: z.ZodMiniObject<{
+export declare const PackLayerV4: z.ZodMiniObject<{
     format: z.ZodMiniLiteral<"pmtiles">;
     encoding: z.ZodMiniEnum<{
         jpeg: "jpeg";
@@ -883,17 +884,18 @@ export declare const PackLayerV3: z.ZodMiniObject<{
     noDataFilled: z.ZodMiniBoolean<boolean>;
     verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
     acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    minZoom: z.ZodMiniNumber<number>;
+    maxZoom: z.ZodMiniNumber<number>;
     key: z.ZodMiniEnum<{
         basemap: "basemap";
         contours: "contours";
         elevation: "elevation";
         imagery: "imagery";
+        objects: "objects";
         surface: "surface";
     }>;
-    minZoom: z.ZodMiniNumber<number>;
-    maxZoom: z.ZodMiniNumber<number>;
 }, z.core.$strict>;
-export type PackManifest = z.infer<typeof PackManifestV3>;
+export type PackManifest = z.infer<typeof PackManifestV4>;
 export type PackManifestAsV1 = z.infer<typeof PackManifestV1>;
 export declare const PackManifestV1: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"terrain-pack">;
@@ -1150,7 +1152,7 @@ export declare const PackManifestV2: z.ZodMiniObject<{
         quantisation: z.ZodMiniLiteral<"floor(m*100+0.5)">;
     }, z.core.$strict>>;
 }, z.core.$strict>;
-export declare const PackManifestV3: z.ZodMiniObject<{
+export declare const PackManifestV4: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"terrain-pack">;
     id: z.ZodMiniString<string>;
     name: z.ZodMiniString<string>;
@@ -1202,12 +1204,12 @@ export declare const PackManifestV3: z.ZodMiniObject<{
     }, z.core.$strict>;
     verticalDatum: z.ZodMiniString<string>;
     licence: z.ZodMiniString<string>;
-    schemaVersion: z.ZodMiniLiteral<3>;
     quality: z.ZodMiniNullable<z.ZodMiniEnum<{
         exact: "exact";
         smaller: "smaller";
     }>>;
     attribution: z.ZodMiniString<string>;
+    schemaVersion: z.ZodMiniLiteral<4>;
     sources: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniString<string>;
         title: z.ZodMiniString<string>;
@@ -1234,6 +1236,7 @@ export declare const PackManifestV3: z.ZodMiniObject<{
             largestMm: z.ZodMiniNumber<number>;
             places: z.ZodMiniNumber<number>;
         }, z.core.$strict>>;
+        isEstimate: z.ZodMiniBoolean<boolean>;
     }, z.core.$strict>>;
     layers: z.ZodMiniArray<z.ZodMiniObject<{
         format: z.ZodMiniLiteral<"pmtiles">;
@@ -1259,15 +1262,16 @@ export declare const PackManifestV3: z.ZodMiniObject<{
         noDataFilled: z.ZodMiniBoolean<boolean>;
         verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
         acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
         key: z.ZodMiniEnum<{
             basemap: "basemap";
             contours: "contours";
             elevation: "elevation";
             imagery: "imagery";
+            objects: "objects";
             surface: "surface";
         }>;
-        minZoom: z.ZodMiniNumber<number>;
-        maxZoom: z.ZodMiniNumber<number>;
     }, z.core.$strict>>;
     analysisGrid: z.ZodMiniNullable<z.ZodMiniObject<{
         layers: z.ZodMiniArray<z.ZodMiniObject<{
@@ -1316,6 +1320,13 @@ export declare const PackManifestV3: z.ZodMiniObject<{
             frameHash: z.ZodMiniString<string>;
             cellMm: z.ZodMiniLiteral<125 | 250 | 500 | 1000 | 2000 | 4000 | 8000 | 16000 | 32000 | 64000>;
         }, z.core.$strict>;
+        objects: z.ZodMiniNullable<z.ZodMiniObject<{
+            withHeight: z.ZodMiniNumber<number>;
+            withFloors: z.ZodMiniNumber<number>;
+            withTypical: z.ZodMiniNumber<number>;
+            floorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+            typicalMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     originals: z.ZodMiniArray<z.ZodMiniObject<{
         sourceIx: z.ZodMiniNumber<number>;
@@ -1325,8 +1336,10 @@ export declare const PackManifestV3: z.ZodMiniObject<{
         sha256: z.ZodMiniString<string>;
         said: z.ZodMiniNullable<z.ZodMiniObject<{
             crs: z.ZodMiniNullable<z.ZodMiniString<string>>;
+            verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
             shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
                 building: "building";
+                height: "height";
                 path: "path";
                 peak: "peak";
                 place: "place";
@@ -1335,8 +1348,18 @@ export declare const PackManifestV3: z.ZodMiniObject<{
                 waterway: "waterway";
                 wood: "wood";
             }>>;
-            verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
         }, z.core.$strict>>;
+    }, z.core.$strict>>;
+    joinedFrom: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        name: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+    area: z.ZodMiniNullable<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        name: z.ZodMiniString<string>;
+        part: z.ZodMiniNumber<number>;
+        parts: z.ZodMiniNumber<number>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type PackSort = 'recent' | 'name';
@@ -2379,7 +2402,7 @@ export declare const TerrainSourceV2: z.ZodMiniObject<{
     }>>;
     nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
 }, z.core.$strict>;
-export declare const TerrainSourceV3: z.ZodMiniObject<{
+export declare const TerrainSourceV4: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     title: z.ZodMiniString<string>;
     role: z.ZodMiniEnum<{
@@ -2405,6 +2428,7 @@ export declare const TerrainSourceV3: z.ZodMiniObject<{
         largestMm: z.ZodMiniNumber<number>;
         places: z.ZodMiniNumber<number>;
     }, z.core.$strict>>;
+    isEstimate: z.ZodMiniBoolean<boolean>;
 }, z.core.$strict>;
 export interface TimelineState<S extends TimelineStep> {
     readonly presence: number;
@@ -2487,6 +2511,7 @@ export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
 export declare function outputMarking(ofProject: string): string | null;
+export declare function packFieldsV4(manifest: PackManifest): PackFieldV4[];
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
@@ -2541,6 +2566,7 @@ export declare function sheetsOf(plan: SheetPlan, eastingMm: number, northingMm:
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
 export declare function stepShareAt({ startMs, lengthMs, pace }: StepTime, atMs: number): number;
+export declare function storedPackManifest(manifest: PackManifest): PackManifest | PackManifestAsV3;
 export declare function tileCountOf(frame: GridFrame): number;
 export declare const tilesAtLevel: (cells: number, level: number) => number;
 export declare function timelineStateAt<S extends TimelineStep>(steps: readonly S[], atMs: number): TimelineState<S>;
@@ -3222,6 +3248,10 @@ export interface TilePlace {
         row: number
     ];
 }
+export interface TileShare {
+    readonly index: number;
+    readonly areas: readonly Convex[] | null;
+}
 export interface VectorPart {
     readonly bytes: Uint8Array;
     readonly depth: number;
@@ -3230,6 +3260,7 @@ export interface VectorPart {
         row: number
     ];
     readonly areas: readonly Convex[] | null;
+    readonly without?: ReadonlySet<string>;
 }
 export declare class WireReader {
     #private;
@@ -3246,8 +3277,14 @@ export declare function cut(ground: readonly Convex[], shapes: readonly Convex[]
 export declare function eachField(bytes: Uint8Array, onField: (field: number, message: WireReader) => boolean): void;
 export declare function enlargeHeights(from: Uint32Array, sidePx: number, { depth, place }: TilePlace): Uint32Array<ArrayBuffer>;
 export declare function fillHeights(pixels: Uint32Array, sidePx: number): void;
+export declare function frameGround(manifest: Framed): readonly Convex[];
 export declare function joinVectorTiles(parts: readonly VectorPart[]): Uint8Array<ArrayBuffer>;
 export declare function layPixels(out: Uint32Array, from: Uint32Array, sidePx: number, areas: readonly Convex[] | null): void;
 export declare function meets(a: SquareBox, b: SquareBox): boolean;
 export declare function outsideOf(box: SquareBox, shapes: readonly Convex[]): readonly Convex[];
+export declare function sharesOf(frames: readonly (readonly Convex[])[], [z, x, y]: readonly [
+    z: number,
+    x: number,
+    y: number
+]): readonly TileShare[];
 ```

@@ -83,9 +83,9 @@ function tilesIn(frame: GridFrame, level: number, box: MetreBox) {
 }
 
 /**
- * Writes the cells of `source` that lie in `box` as the GeoTIFF `path`.
+ * Writes the cells of `source` that lie in `box` as the GeoTIFF `path`. `codeOf` gives another code for one
+ * of the land cover; without it every code stays.
  *
- * @param codeOf - Another code for one of the land cover; every code stays when it is left out.
  * @returns Whether there were any.
  */
 export async function gridRaster(

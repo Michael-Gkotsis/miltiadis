@@ -20,6 +20,7 @@ import {
   frameHashOf,
   ok,
   parsePackManifest,
+  storedPackManifest,
   type DataError,
   type PackLayer,
   type PackManifest,
@@ -49,6 +50,9 @@ export interface JoinedImagery {
     'title' | 'licence' | 'attribution' | 'fileSha256' | 'fileCount'
   >;
 }
+
+/** Other packs that a pack goes back to, or the large area that it is a part of. */
+export type PackOrigin = Partial<Pick<PackManifest, 'joinedFrom' | 'area'>>;
 
 /** The archives of a build. */
 export interface Archives {
@@ -224,6 +228,7 @@ function sourcesOf(
       verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
       nativeCellMm: validated.cellsMm[i] ?? null,
       difference: grid?.differences[i] ?? null,
+      isEstimate: false,
     }),
   );
   if (joinedPictures === null) return made;
@@ -240,6 +245,7 @@ function sourcesOf(
       verticalErrorBasis: null,
       nativeCellMm: sourceCellMm,
       difference: null,
+      isEstimate: false,
     },
   ];
 }
@@ -266,6 +272,7 @@ function analysisGridOf(
     })),
     surfaceClasses: config.grid?.classes ?? [],
     quantisation: 'floor(m*100+0.5)',
+    objects: null,
   };
 }
 
@@ -281,6 +288,7 @@ export async function writeManifest(
   magnetic: PackManifest['magnetic'],
   archives: Archives,
   times: readonly StepTime[],
+  origin: PackOrigin,
   outDir: string,
 ): Promise<Result<PackManifest, DataError>> {
   const layers = await layersOf(config, validated, archives);
@@ -288,7 +296,7 @@ export async function writeManifest(
   const analysisGrid = analysisGridOf(config, sources, archives.grid);
   const manifest: PackManifest = {
     kind: 'terrain-pack',
-    schemaVersion: 3,
+    schemaVersion: 4,
     id: config.id,
     name: config.name,
     description: config.description,
@@ -315,8 +323,10 @@ export async function writeManifest(
       ...file,
       sourceIx: sources.findIndex(({ id }) => id === of),
     })),
+    joinedFrom: origin.joinedFrom ?? [],
+    area: origin.area ?? null,
   };
-  const text = stableJson(manifest);
+  const text = stableJson(storedPackManifest(manifest));
   // The same door as the application's, so a pack that is built can be opened.
   const checked = parsePackManifest(new TextEncoder().encode(text));
   if (!checked.ok) return err(checked.error);

@@ -33,13 +33,13 @@ import {
   err,
   ok,
   PACK_MANIFEST_MAX_BYTES,
-  parsePackManifest,
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import type { PackErrorCode, ZipErrorCode } from '../../ipc-contract/errors.ts';
 import { listZip, readEntry, ZipEntryError, type ZipEntry } from '../storage/zip.ts';
 import { listedFiles } from './listed-files.ts';
+import { parseShownManifest } from './shown-manifest.ts';
 
 /** Why a zip was not unpacked. `cancelled` is the person's own wish. */
 export type UnpackFault = PackErrorCode | ZipErrorCode | 'cancelled';
@@ -127,7 +127,7 @@ export async function readZippedPack(
     if (error instanceof ZipEntryError) return err('zip.damaged');
     throw error;
   }
-  const parsed = parsePackManifest(text);
+  const parsed = parseShownManifest(text);
   if (!parsed.ok) {
     return err(parsed.error.code === 'pack.newer-schema' ? 'pack.newer-schema' : 'pack.invalid');
   }

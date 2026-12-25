@@ -5,7 +5,7 @@
  * Owns: the heights as a pack holds them, laying them onto the cells of a source, and the figures of the
  * comparison.
  * Does not own: making the heights (`../steps/grid.ts`) or what the manifest says of them
- * (`docs/formats/terrain-pack-manifest-v3.md`).
+ * (`docs/formats/terrain-pack-manifest-v4.md`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
  * The comparison stands on the cells of the source, not on those of the pack: only there is the height of

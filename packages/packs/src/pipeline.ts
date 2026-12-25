@@ -20,7 +20,7 @@ import { frame, type PackFraming } from './steps/frame.ts';
 import { grid, type BuiltGrid } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
-import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
+import { writeManifest, type Archives, type PackOrigin, type StepTime } from './steps/manifest.ts';
 import type { VectorArchive } from './steps/pmtiles-archive.ts';
 import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
@@ -49,6 +49,7 @@ export interface BuildContext {
   /** The geoid EGM96; that of the repository when left out. Only files above the ellipsoid need it. */
   readonly geoidFile?: string;
   readonly joined?: JoinedParts;
+  readonly origin?: PackOrigin;
   /** Told the name of each step as it starts. */
   readonly onStep?: (name: string) => void;
 }
@@ -190,7 +191,16 @@ export async function buildPack(
     originals: files,
   };
   const manifest = await step('manifest', () =>
-    writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),
+    writeManifest(
+      config,
+      validated.value,
+      framing.value,
+      north.value,
+      archives,
+      times,
+      context.origin ?? {},
+      outDir,
+    ),
   );
   if (!manifest.ok) return manifest;
   const checked = await step('verify', () => verifyPack(outDir, context.kernelsFile));

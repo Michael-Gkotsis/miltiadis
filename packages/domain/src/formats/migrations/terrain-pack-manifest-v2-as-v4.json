@@ -1,0 +1,178 @@
+{
+  "analysisGrid": {
+    "frame": {
+      "cellMm": 500,
+      "cols": 8192,
+      "frameHash": "764aac63edbf1ef6dc020a0d5589b0d6b8143f3357e588d93db8c218f70d7617",
+      "hemisphere": "N",
+      "levelCount": 5,
+      "originEastingMm": 761344000,
+      "originNorthingMm": 4208128000,
+      "rows": 8192,
+      "utmZone": 34
+    },
+    "layers": [
+      {
+        "acquiredOn": null,
+        "bytes": 795828,
+        "contentHash": "2b9369b2e9d249c77d6733ee5e15c65480fd997f3d7bc619bef136e8b0e78d70",
+        "file": "elevation.tgs",
+        "format": "gridstore",
+        "key": "elevation",
+        "nativeLevel": 2,
+        "planes": ["value", "max"],
+        "saturatedCells": 0,
+        "sourceIxs": [0],
+        "verticalErrorMm": 100
+      }
+    ],
+    "quantisation": "floor(m*100+0.5)",
+    "surfaceClasses": [],
+    "objects": null
+  },
+  "attribution": "Fictional data made by Miltiadis.",
+  "builder": {
+    "gdal": "3.13.4",
+    "proj": "9.9.1",
+    "version": "2"
+  },
+  "builtOn": "2026-12-23",
+  "contentHash": "15a3f8f46147b721e871e6a0a56f3c1194c753f7939dbfaf5332b991936800ea",
+  "description": "Synthetic terrain for tests: a plane, two hills, a lake, roads and places that do not exist.",
+  "extentE7": {
+    "maxLatE7": 380200512,
+    "maxLonE7": 240237595,
+    "minLatE7": 379819955,
+    "minLonE7": 239756668
+  },
+  "fictional": true,
+  "frame": {
+    "heightM": 4096,
+    "hemisphere": "N",
+    "originEastingM": 761344,
+    "originNorthingM": 4208128,
+    "utmZone": 34,
+    "widthM": 4096
+  },
+  "grid": {
+    "convergence": {
+      "c0": 1832342,
+      "cE": 7003,
+      "cN": 598,
+      "maxFitError": 12
+    },
+    "maxScaleErrorPpm": 468
+  },
+  "id": "fixture-tiny",
+  "inputsHash": "779d6abe004f9fc12e68cb380921b54d2e8a7deba677813ced007b2767b6d718",
+  "kind": "terrain-pack",
+  "layers": [
+    {
+      "acquiredOn": null,
+      "bytes": 21915,
+      "contentHash": "7af8eda4ecd5f57f255e0dea5832533e9092b1dedadf52b214fa06a76dfa3405",
+      "demStepInv": null,
+      "encoding": "mvt",
+      "fileSha256": "fa59e44781f75300d3a9dc42fcd4abd3824da51129592a594211bf8ef8f5609a",
+      "format": "pmtiles",
+      "key": "basemap",
+      "maxZoom": 15,
+      "minZoom": 8,
+      "noDataFilled": false,
+      "path": "basemap.pmtiles",
+      "sourceCellMm": null,
+      "tileCount": 48,
+      "tileSizePx": null,
+      "vectorLayers": ["boundary", "building", "landcover", "place", "road", "water", "waterway"],
+      "verticalErrorMm": null
+    },
+    {
+      "acquiredOn": null,
+      "bytes": 106929,
+      "contentHash": "951033555a09719c0eb36170266ce55abf77e8d5d93f797f3c6e4bdbc78f717a",
+      "demStepInv": null,
+      "encoding": "mvt",
+      "fileSha256": "e5a51fa3d9a8db59825f1384ae6fce27e1bb1514092713c86fc5380a5933c088",
+      "format": "pmtiles",
+      "key": "contours",
+      "maxZoom": 15,
+      "minZoom": 11,
+      "noDataFilled": false,
+      "path": "contours.pmtiles",
+      "sourceCellMm": null,
+      "tileCount": 44,
+      "tileSizePx": null,
+      "vectorLayers": ["contour_100", "contour_25", "contour_5"],
+      "verticalErrorMm": 100
+    },
+    {
+      "acquiredOn": null,
+      "bytes": 608439,
+      "contentHash": "3dd3bf6307d79465c9310f1d62ee9dfcf4ba0922c542b1f9d0979e2966055bb0",
+      "demStepInv": 64,
+      "encoding": "terrarium-png",
+      "fileSha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "format": "pmtiles",
+      "key": "elevation",
+      "maxZoom": 14,
+      "minZoom": 8,
+      "noDataFilled": false,
+      "path": "elevation.pmtiles",
+      "sourceCellMm": 2000,
+      "tileCount": 23,
+      "tileSizePx": 512,
+      "vectorLayers": [],
+      "verticalErrorMm": 100
+    }
+  ],
+  "licence": "CC0-1.0",
+  "magnetic": {
+    "annualChangeMicroDeg": 54588,
+    "declinationMicroDeg": 5192458,
+    "evaluatedOn": "2026-12-23",
+    "model": "WMM2025",
+    "validUntil": "2029-12-31"
+  },
+  "name": "Fixture tiny (fictional)",
+  "resolution": {
+    "finestCellMm": 2000
+  },
+  "schemaVersion": 4,
+  "sources": [
+    {
+      "acquiredOn": null,
+      "attribution": "Fictional data made by Miltiadis.",
+      "fileSha256": "e1f8d3a0997edb3257a621c7700e6c06a15c9e73b28762a71fe7c69b04048fbd",
+      "id": "elevation-1",
+      "licence": "CC0-1.0",
+      "nativeCellMm": 2000,
+      "role": "elevation",
+      "title": "Synthetic surface",
+      "verticalErrorBasis": "declared-by-user",
+      "verticalErrorMm": 100,
+      "fileCount": 1,
+      "difference": null,
+      "isEstimate": false
+    },
+    {
+      "acquiredOn": null,
+      "attribution": "Fictional data made by Miltiadis.",
+      "fileSha256": "52bfa3106bff38db9f9b78e1a4ad30578a545e823d1a871bad514514ff09f9bd",
+      "id": "vector",
+      "licence": "CC0-1.0",
+      "nativeCellMm": null,
+      "role": "vector",
+      "title": "Synthetic features",
+      "verticalErrorBasis": null,
+      "verticalErrorMm": null,
+      "fileCount": 1,
+      "difference": null,
+      "isEstimate": false
+    }
+  ],
+  "verticalDatum": "EPSG:3855",
+  "quality": null,
+  "originals": [],
+  "joinedFrom": [],
+  "area": null
+}

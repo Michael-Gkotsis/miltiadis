@@ -81,6 +81,7 @@ const KINDS = {
   contours: 'features',
   elevation: 'heights',
   imagery: 'photo',
+  objects: 'features',
   raised: 'heights',
 } as const satisfies Record<TileLayer, string>;
 const isLayer = (key: string): key is keyof typeof KINDS => Object.hasOwn(KINDS, key);

@@ -120,6 +120,7 @@ function sourceOf(layer: Archive, packs: readonly BasePack[]): SourceSpecificati
       return { type: 'raster', tileSize: layer.tileSizePx ?? 256, ...tiles };
     case 'basemap':
     case 'contours':
+    case 'objects':
       return { type: 'vector', ...tiles };
   }
 }
@@ -178,8 +179,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
         : coverSource(packs.flatMap((each) => tilePackOf(each).frame)),
   };
   for (const [key, layer] of archives) {
-    // The heights of the raised ground have a source of their own below.
-    if (key !== 'raised') sources[key] = sourceOf(layer, packs);
+    // The flat map shows neither the raised heights nor blocks; the raised one has a source of its own below.
+    if (key !== 'raised' && key !== 'objects') sources[key] = sourceOf(layer, packs);
   }
   const elevation = archives.get('elevation');
   const heights = raisedOf(archives);

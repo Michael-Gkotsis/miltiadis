@@ -535,8 +535,14 @@ export async function joinPacks(
   let isWhole = false;
   try {
     const kernels = await builtGridKernels(context.kernelsFile);
-    const kept = areAllKept(packs) ? await fromKeptFiles(wishes, packs, context) : null;
-    const built = kept ?? (await fromPacks(wishes, packs, framing.value, context, kernels));
+    const joinedFrom = packs.map(({ manifest: { id, name, contentHash } }) => ({
+      id,
+      name,
+      contentHash,
+    }));
+    const from: BuildContext = { ...context, origin: { joinedFrom } };
+    const kept = areAllKept(packs) ? await fromKeptFiles(wishes, packs, from) : null;
+    const built = kept ?? (await fromPacks(wishes, packs, framing.value, from, kernels));
     if (!built.ok) return built;
     const patched = await addPatches(packs, framing.value, context, kernels);
     if (!patched.ok) return patched;

@@ -23,7 +23,7 @@ import { sin } from '../det-math/trig.ts';
 import { InvariantError } from '../core/errors.ts';
 import { GeoStatus } from '../geo/transverse-mercator.ts';
 import { geodeticFromGridMm, packFrameOf } from '../geo/pack-frame.ts';
-import type { PackManifest } from '../schemas/pack-manifest-v3.ts';
+import type { PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { boxShape, cut, type Convex, type SquarePoint } from './convex.ts';
 import { TILE_MARGIN } from './join-vector.ts';
 
