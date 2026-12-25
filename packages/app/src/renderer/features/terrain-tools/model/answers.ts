@@ -106,7 +106,10 @@ export async function answerLine(
   const placeAt = between(frame, from, to);
   const blockedAt = part === null ? null : placeAt(part);
   const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
-  const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])], dropMm };
+  // Without the height of one end there is no line at all: every station then has the mark.
+  const stations = [...(profile?.lineMm ?? [])];
+  const lineMm = stations.some((mm) => mm < NO_HEIGHT_MM) ? null : stations;
+  const section = { lengthMm, cellMm, groundMm, lineMm, dropMm };
   const firstBlockDistMm = part === null ? null : part * lengthMm;
   return { kind: 'sight', section, sight: { ...fromA, firstBlockDistMm }, blockedAt, placeAt };
 }
