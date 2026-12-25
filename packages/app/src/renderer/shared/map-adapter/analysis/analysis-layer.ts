@@ -31,6 +31,7 @@ import type {
   AnalysisStyle,
   ClassPattern,
   RasterKind,
+  ShareOf,
 } from './analysis-raster.ts';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders.ts';
 
@@ -244,6 +245,7 @@ export function createAnalysisLayer(
   const staging = new Uint8Array(STAGING_BYTES);
   let shared: Shared | null = null;
   let isSmooth = false;
+  let shareOf: ShareOf | null = null;
   /** Objects of rasters that are gone, freed in the next frame. */
   const gone: Loaded[] = [];
 
@@ -267,6 +269,7 @@ export function createAnalysisLayer(
     { gl, uniforms }: Shared,
     kind: RasterKind,
     style: AnalysisStyle | undefined,
+    share: number,
   ): boolean => {
     if (style === undefined) return false;
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
@@ -277,7 +280,7 @@ export function createAnalysisLayer(
       .slice(0, CLASSES)
       .entries()) {
       const [red, green, blue, alpha] = color;
-      colors.set([red, green, blue, Math.min(1, alpha * strength)], i * 4);
+      colors.set([red, green, blue, Math.min(1, alpha * strength) * share], i * 4);
       patterns[i] = PATTERN[pattern];
     }
     const margins = new Int32Array(CLASSES);
@@ -351,17 +354,21 @@ export function createAnalysisLayer(
     gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, pixelRatio);
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let style: AnalysisStyle | undefined;
+    let itsShare = 1;
     let isStyled = false;
     const sorted = [...entries.values()].sort((a, b) => a.raster.order - b.raster.order);
     for (const entry of sorted) {
       const isSent = entry.loaded !== null && entry.loaded.sent >= entry.raster.rows;
       const shown = isSent ? entry : entry.before;
       if (shown?.loaded == null) continue;
-      const { kind, style: own } = shown.raster;
+      const { id, kind, style: own } = shown.raster;
+      const share = shareOf?.(id) ?? 1;
+      if (share <= 0) continue;
       const its = own ?? styles.get(kind);
-      if (its !== style || !isStyled) {
+      if (its !== style || share !== itsShare || !isStyled) {
         style = its;
-        isStyled = setLook(held, kind, its);
+        itsShare = share;
+        isStyled = setLook(held, kind, its, share);
       }
       if (isStyled) draw(held, shown.raster, shown.loaded, m);
     }
@@ -423,6 +430,7 @@ export function createAnalysisLayer(
       other.setSmooth(isSmooth);
       for (const [kind, style] of styles) other.setStyle(kind, style);
       for (const [kind, share] of strengths) other.setStrength(kind, share);
+      other.setShares(shareOf);
       for (const { raster } of entries.values()) {
         const copy = { ...raster, data: raster.data.slice() };
         delete copy.release;
@@ -459,6 +467,11 @@ export function createAnalysisLayer(
     },
     setStrength(kind, share) {
       strengths.set(kind, share);
+      if (entries.size > 0) touched();
+    },
+    setShares(next) {
+      if (next === null && shareOf === null) return;
+      shareOf = next;
       if (entries.size > 0) touched();
     },
     setStyle(kind, style) {

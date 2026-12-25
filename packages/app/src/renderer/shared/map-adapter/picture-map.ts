@@ -23,6 +23,8 @@ import {
 } from 'maplibre-gl';
 import type { CameraPose } from './camera.ts';
 import type { SvgNode } from '../lib/index.ts';
+import type { ShareOf } from './analysis/analysis-raster.ts';
+import type { AirLine } from './relief/air-layer.ts';
 import { drawnShapes, numbered, withPictures } from './shapes/drawn-shapes.ts';
 import { shapeNodes } from './shapes/shape-nodes.ts';
 import type { PaperLook } from './style/for-paper.ts';
@@ -75,6 +77,10 @@ export interface PictureShapes {
 export interface PictureMap {
   /** The data of an overlay in this map alone; the window keeps its own. */
   setData(overlayId: string, data: OverlayData): void;
+  /** How much of each analysis raster is there in this map alone, from the next drawing on. */
+  setShares(shareOf: ShareOf): void;
+  /** The lines in the air of this map alone, from the next drawing on; they are drawn on raised ground. */
+  setAir(lines: readonly AirLine[]): void;
   /**
    * Draws the view at `pose` in the middle of the picture. The canvas is used again by the next call.
    *
@@ -99,13 +105,23 @@ export interface PictureMap {
   destroy(): void;
 }
 
+/** The rasters and the lines in the air, which are no layers of the style. */
+export interface OwnLayers {
+  readonly setShares: (shareOf: ShareOf) => void;
+  readonly setAir: (lines: readonly AirLine[]) => void;
+  /** After the ground was raised or laid flat. */
+  readonly restore: () => void;
+  /** Whether every raster is on the graphics card. */
+  readonly isSent: () => boolean;
+}
+
 /** What `index.ts` puts on every new map. */
 export interface PictureParts {
   readonly style: StyleSpecification;
   /** UNITS: degrees from straight down. */
   readonly maxPitch: number;
-  /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
-  readonly addRasters: (map: MapLibreMap) => () => boolean;
+  /** Adds what the map draws by itself, once the style is loaded; `raisedBy` is null for flat ground. */
+  readonly addOwn: (map: MapLibreMap, raisedBy: () => number | null) => OwnLayers;
   /** The overlays by their ids, which are those of their sources. */
   readonly overlays: ReadonlyMap<string, OverlayData>;
   /** The picture that a layer names. */
@@ -222,7 +238,7 @@ function mapIn(host: HTMLElement, options: Omit<MapOptions, 'container'>): MapLi
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, maxPitch, overlays, pictureOf, addRasters }: PictureParts,
+  { style, maxPitch, overlays, pictureOf, addOwn }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -247,7 +263,9 @@ export function createPictureMap(
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
   let raisedBy = style.terrain?.exaggeration ?? null;
   /** Null until they are on the map. */
-  let areRastersSent: (() => boolean) | null = null;
+  let own: OwnLayers | null = null;
+  /** What was set before they are; undefined for what the window has. */
+  const wanted: { shareOf?: ShareOf; air?: readonly AirLine[] } = {};
   let wake: (() => void) | null = null;
   const fail = (error: Error): void => {
     seen.failure ??= error;
@@ -314,6 +332,7 @@ export function createPictureMap(
     if (terrain === undefined || times === raisedBy) return;
     raisedBy = times;
     map.setTerrain(times === null ? null : { ...terrain, exaggeration: times });
+    own?.restore();
   };
 
   /** Draws now, and so also in a window that is minimised. */
@@ -354,9 +373,14 @@ export function createPictureMap(
       const isAtRest = map.getCenterElevation() === heightBefore;
       if (isIdle && isAtRest) {
         if (isRough) return;
-        // With none to send, what is drawn is whole.
-        areRastersSent ??= addRasters(map);
-        if (areRastersSent()) return;
+        if (own === null) {
+          own = addOwn(map, () => raisedBy);
+          if (wanted.shareOf !== undefined) own.setShares(wanted.shareOf);
+          if (wanted.air !== undefined) own.setAir(wanted.air);
+          // Drawn once more, now with them.
+          continue;
+        }
+        if (own.isSent()) return;
       }
       // Rasters are sent a piece with each drawing, and nothing tells of them.
       if (!isIdle) await news();
@@ -386,6 +410,14 @@ export function createPictureMap(
     setData(overlayId, data) {
       shown.set(overlayId, data);
       setOverlayData(map.getSource(overlayId), numbered(data));
+    },
+    setShares(shareOf) {
+      wanted.shareOf = shareOf;
+      own?.setShares(shareOf);
+    },
+    setAir(lines) {
+      wanted.air = lines;
+      own?.setAir(lines);
     },
     draw,
     async drawShapes(pose, prefix, signal) {

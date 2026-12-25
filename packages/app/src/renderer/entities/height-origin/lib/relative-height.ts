@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the sign, and that what rounds to nothing has none.
- * Does not own: the unit and the words round it (`../ui/use-heights.ts`).
+ * Does not own: the unit and the words round it (`heights.ts`).
  * Runs in: Electron renderer.
  */
 import { formatMeasure } from '@/shared/lib/index.ts';

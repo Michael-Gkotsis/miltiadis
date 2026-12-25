@@ -44,6 +44,11 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `lib/section-picture.ts`, `lib/section-csv.ts`: the chart as a PNG with its figures and the pack's credits, and every
   station as CSV. The page hands bytes and a name to main (`export:saveFile`); main asks where to save.
 - `ui/use-direction.ts`: the bearing from A to B, from the chosen north, and the angle up or down to the target.
+- `model/things-on-map.ts`, `model/follow-tools.ts`, `lib/overlay.ts`, `lib/pieces.ts`: what the tools draw: the lines, the
+  places and what is kept, on raised ground also in the air (`lib/air.ts`). `app/` starts it once for a map, so it
+  is there on every page. While the studio shows a video, only what is kept and has a step is drawn, as far as the
+  moment says: a line up to a part of its length, the colours of a view by their share. `toolsAt(…)` gives the same for
+  one frame of a file, `thingsKept(…)` the list for the studio.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
 - The kind of ground along a line is asked of `entities/ground`; what heights count from where they are read is

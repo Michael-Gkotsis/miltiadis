@@ -11,6 +11,8 @@
  * Runs in: Electron renderer.
  */
 export { analysisOnMap, type AnalysisOnMap } from './model/analysis-words.ts';
+export type { KeptThing } from './model/things-on-map.ts';
+export { followTools, thingsKept, toolsAt } from './model/follow-tools.ts';
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';

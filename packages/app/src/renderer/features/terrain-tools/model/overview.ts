@@ -85,7 +85,9 @@ export interface OverviewDeps {
 
 /** As many as the service takes in one question. */
 export const MOST_VIEWS = 64;
-const RASTER = 'overview';
+/** Its raster; no step can name it, so it is in no video. */
+export const OVERVIEW_RASTER = 'overview';
+const RASTER = OVERVIEW_RASTER;
 /** The stream of its questions, apart from those of the viewsheds. */
 const STREAM = 4;
 const CLOSED: OverviewState = { open: null, answer: null, problem: null, isWorking: false };

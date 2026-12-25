@@ -21,7 +21,13 @@ import {
   type Moment,
   type PlaceOn,
 } from '@/entities/moment/index.ts';
-import { metresPerPixelAt, type MapAdapter, type OverlayData } from '@/shared/map-adapter/index.ts';
+import {
+  metresPerPixelAt,
+  type AirLine,
+  type MapAdapter,
+  type OverlayData,
+  type ShareOf,
+} from '@/shared/map-adapter/index.ts';
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type FrameWords } from '../lib/frame-marks.ts';
 import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
@@ -31,6 +37,13 @@ import type { OverlaysFor, PictureWish } from './take-picture.ts';
 export interface Scene {
   /** The overlays of what is drawn, by their ids, as they are at a moment and a scale. */
   readonly overlaysAt: (moment: Moment, metresPerPx: number) => ReadonlyMap<string, OverlayData>;
+  /** What stands in the air over raised ground, and how much of each analysis raster is there. */
+  readonly rastersAt: (moment: Moment) => {
+    readonly air: readonly AirLine[];
+    readonly shareOf: ShareOf;
+  };
+  /** Resolves once what the video shows is worked out. */
+  readonly settled: () => Promise<void>;
   readonly placeOn: PlaceOn;
   readonly gridFor: OverlaysFor;
 }
@@ -114,6 +127,11 @@ export function createFrames(
       if (isSame && isSameView) return canvas;
       const pose = poseOf(moment.view);
       const isScaled = before?.view.zoomMilli !== moment.view.zoomMilli || !isSameView;
+      if (!isSame || before?.view.is3d !== moment.view.is3d) {
+        const { air, shareOf } = scene.rastersAt(moment);
+        picture.setShares(shareOf);
+        picture.setAir(air);
+      }
       if (!isSame || isScaled) {
         put(scene.overlaysAt(moment, metresPerPixelAt(pose.center.latDeg, pose.zoom)));
       }

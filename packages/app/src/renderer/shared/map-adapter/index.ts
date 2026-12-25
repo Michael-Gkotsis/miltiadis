@@ -88,6 +88,7 @@ export type {
   ClassLook,
   ClassPattern,
   RasterKind,
+  ShareOf,
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
 export { GraphicsLimitError, ratioFor } from './picture-map.ts';
@@ -389,16 +390,17 @@ export function createMapAdapter({
   };
   const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded, palette);
 
+  /** Under the places of the tools and their names, over all that lies on the ground. */
+  const underTools = (on: MapLibreMap) => () =>
+    on.getLayersOrder().find((id) => {
+      const layer = on.getLayer(id);
+      return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
+    });
   const air = createAirLayer(
     map,
     palette,
     () => (hidden.has('analysis') ? null : relief.get()),
-    // Under the places of the tools and their names, over all that lies on the ground.
-    () =>
-      map.getLayersOrder().find((id) => {
-        const layer = map.getLayer(id);
-        return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
-      }),
+    underTools(map),
     () => isStyleLoaded,
   );
 
@@ -617,7 +619,7 @@ export function createMapAdapter({
           const picture = overlays.picture(name, pictureLook.palette);
           return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
         },
-        addRasters(on) {
+        addOwn(on, raisedBy) {
           const copy = createAnalysisLayer(
             on,
             overAnalysis(on),
@@ -626,7 +628,26 @@ export function createMapAdapter({
             Infinity,
           );
           if (hasGround) analysis.copyTo(copy);
-          return () => copy.isSent();
+          const lines = createAirLayer(
+            on,
+            () => pictureLook.palette,
+            () => (hidden.has('analysis') ? null : raisedBy()),
+            underTools(on),
+            () => true,
+          );
+          air.copyTo(lines);
+          return {
+            setShares: (shareOf) => {
+              copy.setShares(shareOf);
+            },
+            setAir: (next) => {
+              lines.setLines(next);
+            },
+            restore: () => {
+              lines.restore();
+            },
+            isSent: () => copy.isSent(),
+          };
         },
       });
     },

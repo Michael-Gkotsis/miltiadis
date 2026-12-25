@@ -94,12 +94,14 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
     return reply.value.saved;
   };
 
-  const run = (
+  const run = async (
     map: MapAdapter,
     video: SavedVideo,
     wish: SavingWish,
     signal: AbortSignal,
   ): Promise<boolean> => {
+    await scene.settled();
+    signal.throwIfAborted();
     const { name, format, heightPx } = wish;
     const makeFrames = () => createFrames(map, scene, video, heightPx, marksOf(video));
     const onShare = (share: number): void => {

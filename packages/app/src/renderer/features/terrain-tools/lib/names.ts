@@ -3,9 +3,10 @@
  *
  * @remarks
  * Owns: the usual names where none was typed.
- * Does not own: the words of a language, which the caller passes.
+ * Does not own: which language it is, which the caller says.
  * Runs in: Electron renderer.
  */
+import type { TFunction } from 'i18next';
 import type { Kept } from '../model/kept.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 
@@ -15,6 +16,19 @@ export interface NameWords {
   /** Such as "Line of sight 2". */
   readonly numbered: (kind: TerrainTool, number: number) => string;
 }
+
+export const nameWordsOf = (t: TFunction<'terrain-tools'>): NameWords => ({
+  observer: t('observer'),
+  numbered: (kind, number) => {
+    // A key is written out where it is used.
+    const names: Readonly<Record<TerrainTool, string>> = {
+      sight: t('kept.sight', { number }),
+      profile: t('kept.profile', { number }),
+      view: t('kept.view', { number }),
+    };
+    return names[kind];
+  },
+});
 
 export interface PlaceNames {
   readonly a: string;

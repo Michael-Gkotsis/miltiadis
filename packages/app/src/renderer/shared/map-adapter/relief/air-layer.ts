@@ -46,6 +46,8 @@ export interface AirLine {
   readonly color: AirColor;
   readonly isDashed: boolean;
   readonly widthPx: number;
+  /** 0 to 1; 1 when left out. */
+  readonly opacity?: number;
 }
 
 const VERTEX = `#version 300 es
@@ -129,7 +131,7 @@ const latitudeScale = (y: number): number => 1 / Math.cosh(Math.PI * (1 - 2 * y)
 function verticesOf(lines: readonly AirLine[], origin: WorldPoint, palette: MapPalette) {
   const walls: number[] = [];
   const strokes: number[] = [];
-  for (const { points, color, isDashed, widthPx } of lines) {
+  for (const { points, color, isDashed, widthPx, opacity = 1 } of lines) {
     const ink = inkOf(palette[color]);
     const places = points.map((p) => {
       const w = worldFromGeodetic(p.latDeg, p.lonDeg);
@@ -146,13 +148,13 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint, palette: MapP
       const lengthM = Math.hypot(q.x - p.x, q.y - p.y) * metres;
       for (const [end, side] of CORNERS) {
         strokes.push(p.x, p.y, p.heightM, q.x, q.y, q.heightM);
-        strokes.push(end, side, widthPx, isDashed ? alongM + end * lengthM : -1, ...ink, 1);
+        strokes.push(end, side, widthPx, isDashed ? alongM + end * lengthM : -1, ...ink, opacity);
       }
       alongM += lengthM;
       if (p.footM === null || q.footM === null) continue;
       const wall = (at: typeof p, z: number): void => {
         walls.push(at.x, at.y, z, at.x, at.y, z, 0, 0, 0, -1);
-        walls.push(...ink, WALL);
+        walls.push(...ink, WALL * opacity);
       };
       wall(p, p.footM);
       wall(q, q.footM);
@@ -181,7 +183,12 @@ export function createAirLayer(
   /** The layer under which the lines lie. */
   before: () => string | undefined,
   isStyleLoaded: () => boolean,
-): AirLayer & { restore(): void; lost(): void } {
+): AirLayer & {
+  restore(): void;
+  lost(): void;
+  /** Puts the lines of this map on another. */
+  copyTo(other: AirLayer): void;
+} {
   let lines: readonly AirLine[] = [];
   let origin: WorldPoint = { x: 0, y: 0 };
   let isStale = true;
@@ -292,6 +299,9 @@ export function createAirLayer(
   };
   return {
     restore,
+    copyTo(other) {
+      other.setLines(lines);
+    },
     lost() {
       held = null;
       isStale = true;
