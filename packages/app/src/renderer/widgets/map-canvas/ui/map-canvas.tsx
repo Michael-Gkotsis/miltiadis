@@ -36,9 +36,9 @@ function publishView(map: MapAdapter, region: HTMLElement): () => void {
 
 export function MapCanvas({ map, settings }: MapCanvasProps) {
   const region = useRef<HTMLDivElement>(null);
-  const { t, i18n } = useTranslation('map-canvas');
-  const label = t('label');
-  const keys = t('keys');
+  const { t, i18n } = useTranslation('shell');
+  const label = t('map.label');
+  const keys = t('map.keys');
   useEffect(() => {
     map?.setLabel(label, keys);
   }, [map, label, keys]);

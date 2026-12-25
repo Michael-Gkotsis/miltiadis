@@ -1,3 +1,4 @@
+import mapCanvas from './locales/en/map-canvas.json';
 import manageProjects from './locales/en/manage-projects.json';
 import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
@@ -13,6 +14,7 @@ import type { i18n as I18n } from 'i18next';
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
   'manage-projects': manageProjects,
+  'map-canvas': mapCanvas,
   drawing,
   exchange,
   measure,
