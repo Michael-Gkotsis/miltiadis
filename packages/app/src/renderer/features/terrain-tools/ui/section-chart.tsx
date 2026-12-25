@@ -1,15 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import type { PlaceNames } from '../lib/names.ts';
-import { MARGIN, paintSection } from '../lib/paint-section.ts';
+import { MARGIN, paintSection, type SectionMarks } from '../lib/paint-section.ts';
 import { stationAt, type Section } from '../lib/section.ts';
 import styles from './terrain-tools.module.css';
 
 interface SectionChartProps {
   readonly section: Section;
-  /** The names of its ends. */
-  readonly names: PlaceNames;
+  /** The names of its ends, or the points of a drawn line; the same object until one is another. */
+  readonly along: SectionMarks['along'];
   /** What the chart shows, in words. */
   readonly label: string;
   /** The station that is read, or null. */
@@ -20,11 +19,10 @@ interface SectionChartProps {
 const HEIGHT_PX = 150;
 
 /** The ground along the line, painted straight on a canvas; a press or a drag reads a station. */
-export function SectionChart({ section, names, label, cursor, onCursor }: SectionChartProps) {
+export function SectionChart({ section, along, label, cursor, onCursor }: SectionChartProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const ref = useRef<HTMLCanvasElement>(null);
   const locale = i18n.language;
-  const { a, b } = names;
 
   const paint = useRef<(() => void) | null>(null);
   // Before the frame is shown, so that the chart follows a dragged line without a frame in between.
@@ -41,11 +39,11 @@ export function SectionChart({ section, names, label, cursor, onCursor }: Sectio
       context.scale(ratio, ratio);
       paintSection(context, { width, height: HEIGHT_PX }, section, cursor, {
         metres: (metres) => t('metres', { value: formatMeasure(locale, metres) }),
-        ends: [a, b],
+        along,
       });
     };
     paint.current();
-  }, [section, cursor, t, locale, a, b]);
+  }, [section, cursor, t, locale, along]);
   useEffect(() => {
     if (ref.current === null) return;
     const watching = new ResizeObserver(() => paint.current?.());

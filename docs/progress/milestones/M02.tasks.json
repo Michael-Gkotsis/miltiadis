@@ -581,11 +581,16 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": [],
+      "status": "done",
+      "evidence": [
+        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "25 Dec 2026: `node ci/check.mjs --group static` ok; `--group unit`: one test over its 5 s limit by 23 ms on the busy machine (from-files.test.ts), passed alone (6 of 6); measure and terrain journeys passed by mouse and by touch.",
+        "Fault found and fixed: by touch a second drag right after a drop became a long press, because the new climb was written on the map under the finger. Climbs now wait until no pointer has been down for a second (`use-drawn-heights.ts`), and while a line is moved only its open card asks for heights. The measure journey by touch then passed 5 of 5 (before: 0 of 4)."
+      ],
       "notes": [
         "25 December 2026, 06:55 UTC: the owner accepted the proposal (profile of drawn lines and starting from a drawn point in M2, exposure in M5, nothing for rings). A mockup goes to the owner before it is built.",
-        "25 December 2026, 07:33 UTC, owner's card: \"Build it like this\" for the mockup of a drawn line with its heights."
+        "25 December 2026, 07:33 UTC, owner's card: \"Build it like this\" for the mockup of a drawn line with its heights.",
+        "Looked at on a real pack of 90 km: matches the mockup. The steepest part is the steepest stretch of 100 m, as the card says."
       ]
     },
     {

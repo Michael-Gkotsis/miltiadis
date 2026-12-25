@@ -44,7 +44,9 @@ function label(id: string, role: string, anchor: 'left' | 'center' | 'bottom'): 
       // In ems: a readout stays on one line.
       'text-max-width': 30,
       'text-anchor': anchor,
-      'text-offset': anchor === 'left' ? [0.8, -0.6] : [0, anchor === 'bottom' ? -0.2 : 0],
+      // Each line begins beside the point.
+      'text-justify': 'auto',
+      'text-offset': anchor === 'left' ? [1, -0.6] : [0, anchor === 'bottom' ? -0.2 : 0],
       'text-allow-overlap': true,
       'text-ignore-placement': true,
     },

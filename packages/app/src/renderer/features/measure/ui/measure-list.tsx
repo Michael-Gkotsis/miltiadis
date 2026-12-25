@@ -14,10 +14,15 @@ import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, List, ListRow } from '@/shared/ui/index.ts';
-import { figuresOf, nameOf, summaryOf, textOf, type Wording } from '../lib/readout.ts';
+import { figuresOf, nameOf, riseText, summaryOf, textOf, type Wording } from '../lib/readout.ts';
 import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
-import { measureSessionOf, type MeasureSession, type Target } from '../model/measure-session.ts';
+import {
+  measureSessionOf,
+  type MeasureSession,
+  type Rise,
+  type Target,
+} from '../model/measure-session.ts';
 import { MeasureEditor } from './measure-editor.tsx';
 import { useWording } from './use-wording.ts';
 import styles from './measure-list.module.css';
@@ -33,6 +38,7 @@ interface RowProps {
   readonly measurement: Measurement;
   readonly session: MeasureSession;
   readonly words: Wording;
+  readonly rise: Rise | undefined;
   /** Shown on the map: its legs are listed. */
   readonly isShown: boolean;
   /** What of it is chosen: it can then be changed here. */
@@ -87,7 +93,7 @@ function Legs(props: RowProps) {
 }
 
 function Row(props: RowProps) {
-  const { measurement, session, words, isShown, picked } = props;
+  const { measurement, session, words, rise, isShown, picked } = props;
   const { t } = useTranslation('measure');
   const { id } = measurement;
   const name = nameOf(words, measurement);
@@ -100,7 +106,9 @@ function Row(props: RowProps) {
   return (
     <ListRow
       label={name}
-      detail={figuresOf(words, measurement)}
+      detail={[figuresOf(words, measurement), riseText(words, rise)]
+        .filter((text) => text !== '')
+        .join(' · ')}
       {...rowActions(props, { id })}
       below={
         <div ref={below}>
@@ -130,6 +138,7 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
   const committed = useSyncExternalStore(subscribe, () => getState().committed);
   const shownId = useSyncExternalStore(subscribe, () => getState().shownId);
   const picked = useSyncExternalStore(subscribe, () => getState().picked);
+  const rises = useSyncExternalStore(subscribe, () => getState().rises);
 
   if (committed.length === 0) {
     return isAmongOthers ? null : <p className={styles['empty']}>{t('list.empty')}</p>;
@@ -142,6 +151,7 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
           measurement={measurement}
           session={session}
           words={words}
+          rise={rises.get(measurement.id)}
           isShown={measurement.id === shownId}
           picked={measurement.id === picked?.id ? picked : null}
         />

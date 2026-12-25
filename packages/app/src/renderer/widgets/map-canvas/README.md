@@ -8,12 +8,14 @@ The map region of a workspace and what stands on it (M1 plan 8).
 (`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, tilt, and the
 help with every shortcut) and `ScaleBar`, each given
 `MapPartProps` and placed by `pages/plan`. `ToolRail` is the measure tools
-(`features/measure`) and the menu of a place (right click, long press, context-menu key): first what
-can be done to the drawing there (`useMeasureMenu`: add or start a leg, move the chosen point, edit,
+(`features/measure`) and the menu of a place (right click, long press, context-menu key): first the
+heights of the drawn line there, then what
+can be done to the drawing (`useMeasureMenu`: add or start a leg, move the chosen point, edit,
 label, remove), then "Copy
 MGRS" (in the words of the chosen system, disabled with the reason where it has no reference),
 "Measure from here", "Range rings here" and "Centre here". What was copied is said in a short notice
-at the top of the map. Texts: namespace `map-canvas`.
+at the top of the map. `use-drawn-heights.ts` hands the drawn distances to `features/terrain-tools` and
+their climb and descent back to `features/measure`, since the two may not import each other. Texts: namespace `map-canvas`.
 
 ## Must not import
 `pages`, `app`, another widget; MapLibre (`shared/map-adapter` is its door).

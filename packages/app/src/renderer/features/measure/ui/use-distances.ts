@@ -1,0 +1,53 @@
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Geodetic } from '@miltiadis/domain';
+import { courseOf } from '../lib/course.ts';
+import { nameOf } from '../lib/readout.ts';
+import { shownOf, type MeasureSession, type MeasureState } from '../model/measure-session.ts';
+import type { Measurement } from '../model/measurement.ts';
+
+/** A distance as other features read it. */
+export interface DrawnDistance {
+  readonly id: number;
+  readonly name: string;
+  /** The course of each leg, of its own line first and then of each branch. */
+  readonly paths: readonly (readonly (readonly Geodetic[])[])[];
+  /** Another object once anything of the distance is another. */
+  readonly key: object;
+}
+
+/**
+ * Hands `give` every finished distance, at once and after each change; `isHeld` while a point or a leg
+ * of one is being moved, which is then where the pointer has it.
+ */
+export function useDistances(
+  { store }: MeasureSession,
+  give: (distances: readonly DrawnDistance[], isHeld: boolean) => void,
+): void {
+  const { t } = useTranslation('measure');
+  useEffect(() => {
+    let last: MeasureState | null = null;
+    const tell = (state: MeasureState): void => {
+      const isSame =
+        last?.committed === state.committed &&
+        last.moving === state.moving &&
+        last.bent === state.bent;
+      last = state;
+      if (isSame) return;
+      const isHeld = state.moving !== null || state.bent !== null;
+      const shown = isHeld ? shownOf(state) : undefined;
+      const now = (each: Measurement): Measurement => (each.id === shown?.id ? shown : each);
+      give(
+        state.committed
+          .filter(({ kind }) => kind === 'distance')
+          .map(now)
+          .map((each) => ({
+            ...{ id: each.id, name: nameOf({ t }, each), paths: courseOf(each), key: each },
+          })),
+        isHeld,
+      );
+    };
+    tell(store.getState());
+    return store.subscribe(tell);
+  }, [store, give, t]);
+}

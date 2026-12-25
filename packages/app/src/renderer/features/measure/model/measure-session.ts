@@ -48,6 +48,12 @@ import {
   type ToolState,
 } from './tool-machine.ts';
 
+/** How far a line goes up and down along its whole way. */
+export interface Rise {
+  readonly upM: number;
+  readonly downM: number;
+}
+
 /** A drawing, or one leg or point of it. */
 export interface Target {
   readonly id: number;
@@ -89,6 +95,8 @@ export interface MeasureState {
   readonly typingId: number | null;
   /** The rings that are put down next. */
   readonly nextRings: readonly Ring[];
+  /** What is known of the climb and the descent of distances, by their ids. */
+  readonly rises: ReadonlyMap<number, Rise>;
   /** Another tool of the map is in use: until one of these is chosen, they take no input. */
   readonly isSuspended: boolean;
   /** True while the tools are worked by key: the centre of the view is then marked. */
@@ -157,6 +165,10 @@ export interface MeasureSession {
   readonly chosenRings: () => Measurement | undefined;
   /** What can be seen under a place of the map: a point of a drawing, or its line. */
   readonly under: (at: Geodetic) => Target | null;
+  /** The line of a distance that runs under a place: its own (0) or a branch; null on a point of it. */
+  readonly wayUnder: (at: Geodetic) => { readonly id: number; readonly path: number } | null;
+  /** Says the climb and the descent of distances beside their lengths, instead of those said before. */
+  readonly setRises: (rises: ReadonlyMap<number, Rise>) => void;
   /** The point of a distance that a new leg near `at` starts from: the chosen one, else the nearest. */
   readonly startNear: (at: Geodetic) => PointOf | undefined;
   /** Takes the readout of a finished measurement off the screen, and lets go of what was chosen. */
@@ -239,6 +251,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     typingId: null,
     nextRings: withRadii([], mapSettings.store.getState().radiiM),
     isByKeys: false,
+    rises: new Map(),
     isSuspended: false,
   }));
   let lastId = 0;
@@ -399,6 +412,17 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   const roads = createRoadFollower(map, store);
 
+  const under = (at: Geodetic): Target | null => {
+    const { committed, shownId } = store.getState();
+    // The shown one first, so that of two in the same place it is the one that is meant.
+    const ordered = committed.filter(isSeen).sort((a, b) => {
+      return Number(b.id === shownId) - Number(a.id === shownId) || b.id - a.id;
+    });
+    return (
+      pointUnder(map.camera, ordered, at) ?? pickOf(drawingUnder(map.camera, ordered, at)) ?? null
+    );
+  };
+
   return {
     store,
     lines: map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS),
@@ -545,15 +569,20 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
         return each.kind === 'rings' && each.id === picked?.id && isSeen(each);
       });
     },
-    under(at) {
-      const { committed, shownId } = store.getState();
-      // The shown one first, so that of two in the same place it is the one that is meant.
-      const ordered = committed.filter(isSeen).sort((a, b) => {
-        return Number(b.id === shownId) - Number(a.id === shownId) || b.id - a.id;
-      });
-      return (
-        pointUnder(map.camera, ordered, at) ?? pickOf(drawingUnder(map.camera, ordered, at)) ?? null
+    under,
+    wayUnder(at) {
+      const target = under(at);
+      const found = store.getState().committed.find(({ id }) => id === target?.id);
+      if (found?.kind !== 'distance' || target?.at !== undefined) return null;
+      const leg = legUnder(map.camera, [found], at);
+      if (leg === undefined) return null;
+      const path = pathsOf(found).findIndex((points) =>
+        points.some((b, i) => b === leg.b && points[i - 1] === leg.a),
       );
+      return { id: found.id, path };
+    },
+    setRises(rises) {
+      store.setState({ rises });
     },
     startNear(at) {
       const { committed, shownId, picked } = store.getState();

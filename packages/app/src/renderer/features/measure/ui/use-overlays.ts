@@ -1,22 +1,26 @@
 import { useEffect } from 'react';
 import { measureFeatures, ringFeatures } from '../lib/features.ts';
-import { metresText, summaryOf, type Wording } from '../lib/readout.ts';
+import { metresText, riseText, summaryOf, type Wording } from '../lib/readout.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import type { Measurement } from '../model/measurement.ts';
 
-/** A label above the figures; either may be empty. */
-const linesOf = (label: string, figures: string): string =>
-  [label, figures].filter((text) => text !== '').join('\n');
+/** A label above the figures; any of them may be empty. */
+const linesOf = (...lines: readonly string[]): string =>
+  lines.filter((text) => text !== '').join('\n');
 
 /** Puts the finished measurements on the map, again when they or their words change. */
 export function useOverlays(session: MeasureSession, words: Wording): void {
   const { t, locale, reference, system, decimalYear } = words;
   useEffect(() => {
     const written: Wording = { t, locale, reference, system, decimalYear };
-    let { committed: shown } = session.store.getState();
+    let { committed: shown, rises: shownRises } = session.store.getState();
     const writeLines = (): void => {
       const textOf = (measurement: Measurement): string =>
-        linesOf(measurement.label, summaryOf(written, measurement)?.main ?? '');
+        linesOf(
+          measurement.label,
+          summaryOf(written, measurement)?.main ?? '',
+          riseText(written, shownRises.get(measurement.id)),
+        );
       session.lines.setData(measureFeatures(shown, textOf));
     };
     const writeRings = (): void => {
@@ -26,11 +30,12 @@ export function useOverlays(session: MeasureSession, words: Wording): void {
     };
     writeLines();
     writeRings();
-    return session.store.subscribe(({ committed }) => {
-      if (committed === shown) return;
-      shown = committed;
+    return session.store.subscribe(({ committed, rises }) => {
+      if (committed === shown && rises === shownRises) return;
+      const isOther = committed !== shown;
+      [shown, shownRises] = [committed, rises];
       writeLines();
-      writeRings();
+      if (isOther) writeRings();
     });
   }, [session, t, locale, reference, system, decimalYear]);
 }

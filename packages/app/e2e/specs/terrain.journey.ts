@@ -1,19 +1,27 @@
 /**
  * The terrain journey (M2 plan 10.5): a planner turns the slopes on, asks whether one place is seen from
- * another, reads the heights between them, and sees what is visible from a place, by pointer, by finger and
+ * another, reads the heights between them and along a line that was drawn, and sees what is visible from a place, by pointer, by finger and
  * by keys alone; then the same with the plain version of the kernels.
  *
  * @remarks
  * The places are the fixture's landmarks; the shares of what can be seen are held by the tests of the
  * terrain service, so here they only have to add up and to change with the place.
  */
+import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
 const LONG_PRESS_HELD_MS = 600;
+
+const middleOf = async (part: Locator): Promise<Point> => {
+  const box = await part.boundingBox();
+  if (box === null) throw new Error('e2e: it is not on the screen');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
 
 test('slopes, a sight line, its heights and what can be seen from a place @journey', async ({
   launch,
@@ -112,6 +120,38 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(profile.getByRole('row')).toHaveCount(22);
     await press(profile.getByRole('button', { name: 'Clear the line' }));
     await expect(profile).toHaveCount(0);
+  });
+
+  await test.step('a drawn line shows its heights, and a sight line starts on its point', async () => {
+    const menuAt = async (at: Point, name: string): Promise<void> => {
+      if (input === 'touch') await shell.touch().longPress(at, LONG_PRESS_HELD_MS);
+      else await page.mouse.click(at.x, at.y, { button: 'right' });
+      await press(page.getByRole('menuitem', { name }));
+    };
+    await page.keyboard.press('d');
+    await pressAt(gamma);
+    await pressAt(aside);
+    await page.keyboard.press('Enter');
+    const drawings = page.getByRole('list', { name: 'Measurements' });
+    await expect(drawings).toContainText(/≈ \d+ m up, ≈ \d+ m down/);
+    const middle = { x: (gamma.x + aside.x) / 2, y: (gamma.y + aside.y) / 2 };
+    await menuAt(middle, 'Elevation profile of this line');
+    const heights = card('Elevation profile · Distance 1');
+    await expect(heights).toContainText(/\d+ m · about \d+ m up, about \d+ m down/);
+    await expect(heights).toContainText(/Steepest: about \d+ % for \d+ m/);
+    await pressAt(await middleOf(heights.getByRole('img')));
+    await expect(heights).toContainText(/At \d+ m: [\d.]+ m high/);
+    await expectAccessible(page);
+    // A little beside the point: the sight line starts on it and takes the place of the card.
+    await menuAt({ x: aside.x + 6, y: aside.y + 6 }, 'Line of sight from here');
+    await expect(heights).toHaveCount(0);
+    const end = await middleOf(place('Place A'));
+    expect(Math.hypot(end.x - aside.x, end.y - aside.y)).toBeLessThan(2);
+    await pressAt(gamma);
+    await expect(sight).toContainText(/is (seen|hidden) from A/);
+    await press(sight.getByRole('button', { name: 'Clear the line' }));
+    await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
+    await expect(drawings).toHaveCount(0);
   });
 
   await test.step('what can be seen starts from the menu of a place and follows a drag', async () => {

@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the items of the place, what each does with the place it was opened at, why "copy" cannot be
  * used there, and the short notice of what was copied.
- * Does not own: the items of a measurement, which stand first (`features/measure`), telling the
+ * Does not own: the items of a drawn line and a measurement, which stand first (`features/terrain-tools`,
+ * `features/measure`), telling the
  * gesture apart (`shared/lib`), the look of the menu (`shared/ui`), the
  * text of a reference (`shared/lib`) or the clipboard (main, over `shared/api`).
  * Runs in: Electron renderer.
@@ -68,8 +69,12 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
     [map],
   );
 
-  const measuring = useMeasureMenu(measureSessionOf(map, api.settings), place?.at ?? null);
-  const looking = useTerrainMenu({ map, terrain, api }, place?.at ?? null);
+  const session = measureSessionOf(map, api.settings);
+  const measuring = useMeasureMenu(session, place?.at ?? null);
+  // On a point that was drawn, what looks from here starts exactly there.
+  const from = place === null ? null : (session.under(place.at)?.at ?? place.at);
+  const way = place === null ? null : session.wayUnder(place.at);
+  const looking = useTerrainMenu({ map, terrain, api }, from, way);
   const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (at: Geodetic): Promise<void> => {
@@ -102,14 +107,14 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
     place === null
       ? []
       : [
+          ...looking.ofLine,
           ...measuring,
           copyItem(place.at),
-          ...looking,
+          ...looking.ofPlace,
           {
             id: 'measure',
             label: t('menu.measure'),
             onAction: () => {
-              const session = measureSessionOf(map, api.settings);
               session.send({ type: 'choose', tool: 'distance' }, false);
               session.send({ type: 'tap', at: place.at }, false);
             },
@@ -118,7 +123,7 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
             id: 'rings',
             label: t('menu.rings'),
             onAction: () => {
-              measureSessionOf(map, api.settings).ringsAt(place.at);
+              session.ringsAt(place.at);
             },
           },
           {

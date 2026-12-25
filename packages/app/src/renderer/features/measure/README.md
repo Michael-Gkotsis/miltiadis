@@ -37,9 +37,12 @@ used; `model/road-follower.ts` asks it again after a change of the line or of th
 the next point goes to a step of 15 degrees from the north in use (`lib/fixed-angle.ts`); joining a point
 comes before that. A label and a text have a `LabelStyle`: size, bold, italic, outline, colour and turn.
 
+`useDistances` hands the finished distances to who asks (`widgets/map-canvas`, for their heights), and
+`setRises` takes their climb and descent, which the label and the list then say beside the length.
+
 ## Public interface
 `MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
-`useMeasureMenu(session, at)`.
+`useMeasureMenu(session, at)`, `useDistances(session, give)`.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

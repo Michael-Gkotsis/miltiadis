@@ -69,6 +69,11 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 2. With a line or a viewshed on the map, press `Tab` until a ring stands round a place. The arrow keys move
    it by one cell, with `Shift` by ten.
 
+3. Draw a way with **Distance** (`D`): a few points, then `Enter`. `U` makes it curved. Its label now says how
+   far it goes up and down. Right click on the line (or hold a finger) and choose **Elevation profile of this
+   line**. The steepest part is red in the chart and on the map, and a white dot follows your pointer.
+4. Right click on one of its points and choose **Line of sight from here**: it starts exactly there.
+
 ## Step 6: better heights for a part of the map
 
 `made-up-hill.tif` is invented. It holds the heights near A once more, with a hill added that does not

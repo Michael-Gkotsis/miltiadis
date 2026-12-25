@@ -2,15 +2,15 @@
  * The section along the line and, for a sight line, whether B is seen from A (M2 plan 8).
  *
  * @remarks
- * Owns: the words of the answer, the chart with its readout and the same figures as a table.
- * Does not own: painting (`../lib/paint-section.ts`) or the line on the map (`terrain-toolbar.tsx`).
+ * Owns: the words of the answer, and the chart with its readout.
+ * Does not own: painting (`../lib/paint-section.ts`), the same figures as a table (`section-table.tsx`) or
+ * the line on the map (`terrain-toolbar.tsx`).
  * Runs in: Electron renderer.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import { distanceMmAt, figuresOf, stationsOf, type Section } from '../lib/section.ts';
+import { distanceMmAt, figuresOf } from '../lib/section.ts';
 import { placeNames, type PlaceNames } from '../lib/names.ts';
 import type { LineAnswer } from '../model/answers.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
@@ -19,19 +19,11 @@ import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
 import { SectionChart } from './section-chart.tsx';
+import { SectionTable } from './section-table.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
-
-/** Rows of the table. */
-const TABLE_ROWS = 21;
-
-/** Lengths and heights in metres, in the words of the language. */
-function useMetres() {
-  const { t, i18n } = useTranslation('terrain-tools');
-  return (mm: number, digits = 0): string =>
-    t('metres', { value: formatMeasure(i18n.language, mm / 1000, digits) });
-}
 
 /** The answer in one line, and what it rests on in a second one. */
 function useSightWords(names: PlaceNames): (sight: NonNullable<LineAnswer['sight']>) => {
@@ -79,37 +71,6 @@ function useSightWords(names: PlaceNames): (sight: NonNullable<LineAnswer['sight
   };
 }
 
-function SectionTable({ section }: { readonly section: Section }) {
-  const { t } = useTranslation('terrain-tools');
-  const metres = useMetres();
-  return (
-    <div className={styles['tableBox']}>
-      <table className={styles['table']}>
-        <thead>
-          <tr>
-            <th scope="col">{t('table.distance')}</th>
-            <th scope="col">{t('table.ground')}</th>
-            {section.lineMm !== null && <th scope="col">{t('table.line')}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {stationsOf(section, TABLE_ROWS).map((station) => {
-            const ground = section.groundMm[station] ?? null;
-            const line = section.lineMm?.[station];
-            return (
-              <tr key={station}>
-                <th scope="row">{metres(distanceMmAt(section, station))}</th>
-                <td>{ground === null ? '—' : metres(ground, 1)}</td>
-                {line !== undefined && <td>{metres(line, 1)}</td>}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
@@ -117,6 +78,8 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const { tool, places, line, lineProblem, openLine, naming } = state;
   const kept = state.kept.find(({ id }) => id === openLine);
   const names = placeNames(kept, useNames());
+  const { a, b } = names;
+  const ends = useMemo(() => [a, b] as const, [a, b]);
   const { blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
@@ -222,7 +185,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           ) : (
             <SectionChart
               section={section}
-              names={names}
+              along={ends}
               label={summary}
               cursor={cursor}
               onCursor={(station) => {

@@ -13,6 +13,7 @@
   "squareKilometres": "{value} km²",
   "degrees": "{value}° {reference}",
   "mils": "{value} mils",
+  "rise": "≈ {up} up, ≈ {down} down",
   "onGrid": "{distance} on the grid",
   "onNamedGrid": "{distance} on the {system} grid",
   "noGrid": "no {system} grid here",

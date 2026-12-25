@@ -12,6 +12,10 @@ along a line, what can be seen from a place (viewshed), and slopes.
   the tools work on; a closed one keeps its own heights and is worked out anew when the pack or the way of
   reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is hidden)
   and leave dead ground out, so that several can be read together.
+- `model/drawn-lines.ts`, `lib/path.ts`: the heights along every distance that was drawn by measuring, all
+  its legs and branches, straight, curved or along roads. Stations stand one cell of the heights apart (at
+  most 8,000 on a line). The steepest part is the steepest stretch of 100 m; climb and descent are said
+  rounded, because the errors of the heights add up along a line, and not at all where heights are missing.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
@@ -20,7 +24,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
   chart along a line.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
-- `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the two cards, the switch of the
+- `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
@@ -33,8 +37,9 @@ A class is told by a pattern as well as by its colour. "Uncertain" is a gap with
 error that the pack states.
 
 ## Public interface
-`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
-`terrainToolsOf(map, terrain, settings)`.
+`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
+`useTerrainMenu(props, at, line)`: the items for a drawn line and for a place.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.

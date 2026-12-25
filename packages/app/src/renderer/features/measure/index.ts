@@ -7,7 +7,8 @@
  * Does not own: where they stand (`widgets/`) or the map (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
-export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
+export { measureSessionOf, type MeasureSession, type Rise } from './model/measure-session.ts';
 export { MeasureList, type MeasureListProps } from './ui/measure-list.tsx';
+export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
 export { MeasureTools, type MeasureToolsProps } from './ui/measure-tools.tsx';

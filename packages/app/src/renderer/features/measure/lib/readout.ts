@@ -17,8 +17,9 @@ import {
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
 import type { BearingReference } from '@/shared/config/index.ts';
-import { formatMeasure } from '@/shared/lib/index.ts';
+import { formatMeasure, roundedRise } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
+import type { Rise } from '../model/measure-session.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { bearingOf, distanceOf, distanceOfCourse, type Bearing } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
@@ -240,6 +241,14 @@ export function figuresOf(words: Wording, measurement: Measurement): string {
     return parts(measurement.rings.map(({ radiusM }) => metresText(words, radiusM)));
   }
   return textOf(summaryOf(words, measurement));
+}
+
+/** Climb and descent on one line; empty where they are not known. */
+export function riseText(words: Wording, rise: Rise | undefined): string {
+  if (rise === undefined) return '';
+  const { t } = words;
+  const [up, down] = [rise.upM, rise.downM].map((m) => metresText(words, roundedRise(m)));
+  return t('rise', { up: up ?? '', down: down ?? '' });
 }
 
 /** Both lines of a readout as one. */

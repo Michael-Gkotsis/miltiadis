@@ -23,6 +23,7 @@
     "view": "S"
   },
   "menu": {
+    "profile": "Elevation profile of this line",
     "sight": "Line of sight from here",
     "view": "Viewshed from here"
   },
@@ -45,6 +46,18 @@
     "figures": "{length} long, from {lowest} to {highest} high; {climb} up, {descent} down",
     "cells": "{length} · heights every {cell}",
     "cursor": "At {distance}: {ground} high"
+  },
+  "drawn": {
+    "title": "Elevation profile · {name}",
+    "main": "{length} · about {up} up, about {down} down",
+    "range": "From {lowest} to {highest} high.",
+    "steepest": "Steepest: about {percent} % for {length}, {start} from the start.",
+    "flat": "No steep part.",
+    "gaps": "Part of this line has no heights: it is left out, so climb and descent are of the rest.",
+    "outside": "This line lies outside the terrain pack.",
+    "working": "Working out the heights along the line.",
+    "approximate": "Approximate: heights every {cell}. Bridges, cuttings and small folds do not show.",
+    "close": "Close the elevation profile"
   },
   "sight": {
     "seen": "{b} is seen from {a}",

@@ -2,22 +2,43 @@ import type { Geodetic } from '@miltiadis/domain';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
+import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 
-/** What the terrain tools can do from `at`, for the menu of a place; nothing without heights. */
+/** What the terrain tools can do at a place, for its menu; nothing without heights. */
+export interface TerrainMenu {
+  /** For the drawn line that runs there, if one does. */
+  readonly ofLine: readonly ContextMenuItem[];
+  readonly ofPlace: readonly ContextMenuItem[];
+}
+
+/** `line` is what runs under `at`, of the lines that `drawnLinesOf` was given. */
 export function useTerrainMenu(
   { map, terrain, api }: TerrainToolsProps,
   at: Geodetic | null,
-): ContextMenuItem[] {
+  line: OpenPath | null,
+): TerrainMenu {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const isReady = useSyncExternalStore(
     terrain.store.subscribe,
     () => terrain.store.getState().status === 'ready',
   );
-  if (at === null || !isReady) return [];
-  return [
+  if (at === null || !isReady) return { ofLine: [], ofPlace: [] };
+  const ofLine =
+    line === null
+      ? []
+      : [
+          {
+            id: 'heights',
+            label: t('menu.profile'),
+            onAction: () => {
+              drawnLinesOf(terrain).open(line);
+            },
+          },
+        ];
+  const ofPlace = [
     {
       id: 'sight',
       label: t('menu.sight'),
@@ -33,4 +54,5 @@ export function useTerrainMenu(
       },
     },
   ];
+  return { ofLine, ofPlace };
 }
