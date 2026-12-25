@@ -1,0 +1,46 @@
+{
+  "sheet": {
+    "number": "Sheet {number} of {count}",
+    "neighbour": "Sheet {number}",
+    "scale": "Scale {scale}",
+    "centimetre": "1 cm on paper is {length} on the ground",
+    "metres": "{value} m",
+    "kilometres": "{value} km",
+    "ruler": "Check with a ruler: this line is 100 mm. If it is not, print again at 100 % (“Actual size”).",
+    "overview": "Overview",
+    "overviewNote": "The sheets are at {scale}; this page is smaller and not for measuring. Neighbouring sheets share {length}, so they can be laid over each other."
+  },
+  "north": {
+    "gridLetter": "GN",
+    "magneticLetter": "MN",
+    "title": "Grid north to magnetic north",
+    "angle": "{degrees}° ({mils} mils) {side, select, west {west} other {east}}, {date, date, ::yyyyMMMM}",
+    "change": "Changes by {degrees}° {side, select, west {west} other {east}} each year",
+    "true": "True north is {degrees}° {side, select, west {west} other {east}} of grid north",
+    "figure": "Angles in the figure are not to scale",
+    "old": "The model behind this angle is out of date"
+  },
+  "signs": {
+    "road": "Road",
+    "track": "Track",
+    "stream": "Stream",
+    "contour": "Contour",
+    "wood": "Woods",
+    "field": "Fields",
+    "scrub": "Scrub",
+    "built": "Built-up"
+  },
+  "facts": {
+    "grid": "Grid",
+    "utm": "{system}, UTM {zone}, MGRS",
+    "greek": "{system}, Greek Grid",
+    "lines": "Lines",
+    "linesEach": "each {length}",
+    "centre": "Centre",
+    "contours": "Contours",
+    "contoursEach": "every {metres} m",
+    "heights": "Heights",
+    "map": "Map",
+    "pack": "{name}, {date}"
+  }
+}

@@ -1,6 +1,7 @@
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
 import newPack from './locales/en/new-pack.json';
+import printMap from './locales/en/print-map.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainTools from './locales/en/terrain-tools.json';
 import type { i18n as I18n } from 'i18next';
@@ -10,6 +11,7 @@ export const EN_WORKSPACE = {
   measure,
   'add-heights': addHeights,
   'new-pack': newPack,
+  'print-map': printMap,
   'status-bar': statusBar,
   'terrain-tools': terrainTools,
 } as const;

@@ -24,7 +24,7 @@ Written 25 December 2026. Part of M2, tasks T140 to T145; `map-finish.md` sectio
 
 A sheet is a rectangle of the chosen grid: UTM of the zone of the middle, on WGS 84 or ED50, or the Greek Grid. All sheets of one map use one zone, so that they join. At 1:25 000 a kilometre of the grid is 40 mm. Against the ground this differs by the scale factor of the grid, at most 1 in 1,000 inside a zone.
 
-The map is drawn in Web Mercator, which stretches north and east differently (0.4 % at latitude 41). So the picture is fitted to the grid in both directions apart, and turned by the convergence. What is left is the change of scale across the sheet, about 0.3 mm on the 393 mm of an A3 at 1:50 000. At 1:250 000 it grows to more than a millimetre, so there the map is drawn in strips, each fitted alone.
+The map is drawn in Web Mercator, which stretches north and east differently (0.4 % at latitude 41). So the picture is fitted to the grid in both directions apart, and turned by the convergence. What is left is the change of scale across the sheet, about 0.3 mm on the 393 mm of an A3 at 1:50 000. At 1:250 000 it grows to more than a millimetre, so from 1:100 000 on the map is drawn in up to 16 pieces, each fitted alone. A name can be cut where two pieces meet.
 
 Grid, figures, drawings and texts are shapes, placed by calculation and not taken from the picture. Tolerance: a kilometre line lies within 0.5 mm of its place in the PDF at every scale.
 
@@ -54,7 +54,7 @@ At most twelve, and one journey: the sizes, the division, the lines and figures 
 | Task | What | After |
 |---|---|---|
 | T140 | Sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
-| T141 | The fit of the map picture to the grid, with the look for paper and the drawing in strips | T103, T140 |
+| T141 | The fit of the map picture to the grid, with the look for paper and the drawing in pieces | T103, T140 |
 | T142 | The sheet as SVG: margin, foot, overview, neighbours, drawings | T104, T141 |
 | T143 | First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems | T140 |
 | T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
