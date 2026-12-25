@@ -15,11 +15,12 @@ export const isOnMap = ({ pack, beside }: PackState, at: Geodetic): boolean =>
   pack === null || [pack, ...beside].some(({ manifest }) => isOnPack(manifest, at));
 
 /** The credits of everything that is drawn, those of the open pack first. */
-export function creditsOf({ pack, patches, beside }: PackState): readonly string[] {
+export function creditsOf({ pack, patches, beside, overview }: PackState): readonly string[] {
   const all = [
     pack?.manifest.attribution ?? '',
     ...patches.map(({ source }) => source.attribution),
     ...beside.map(({ manifest }) => manifest.attribution),
+    overview?.manifest.attribution ?? '',
   ];
   return [...new Set(all)].filter((each) => each !== '');
 }

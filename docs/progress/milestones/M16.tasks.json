@@ -108,8 +108,13 @@
         "M16-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/packs/src/overview/make-overview.ts` and the kind `overview-pack`, version 1, with a schema and format page of its own (`docs/formats/overview-pack-manifest-v1.md`) in place of a version 4 of the terrain pack: an overview has no grid, zone or frame, so no field of a terrain pack changes.",
+        "`bash packs/make.sh` with `isOverview`: an overview of 10.8 by 7.4 degrees is 20 MB, built in 78 s once its files are fetched; `pack verify` ok, one basemap tile of 1.4 MB warned about.",
+        "`open-pack.test.ts`: listed as an overview, mounted by `packs:openOverview`, refused by `packs:open` with `pack.overview`; `overview-manifest.test.ts` holds the format.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T08",
@@ -119,8 +124,13 @@
         "M16-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`region.test.ts` and `protocol.test.ts`: the overview is chosen, hidden by its eye, drawn where no pack lies, and left out of what is read for work.",
+        "Looked at in the packaged application with two packs and an overview between them, at zooms 5, 7, 9 and 12, flat and in 3D: no gap, no blank ground, no logged problem.",
+        "`pnpm exec tsc --build`, ESLint and the tests of `packages/app/src`, `packages/domain` (330 passed after three were mended) and `packages/packs` (32 passed).",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T09",

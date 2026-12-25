@@ -31,6 +31,8 @@ Add a row to [`areas.json`](areas.json), or to a file of your own given with `--
 - `photo` lays an aerial or satellite picture under the map: `files` (absolute paths, a later one on top), `title`, `licence`, `attribution` and `about`. `heights` takes files of heights in place of the Copernicus tiles, with the same fields and `verticalDatum` (such as `EPSG:3855`) and `verticalErrorMm`. Use only files whose licence allows it.
 - `about` opens the description that the application shows. The sources and limits are added to it.
 
+- `isOverview: true` makes an overview: a coarse map of a whole country or region, without a limit of 100 km and without `zone`. It holds water, main roads, towns and heights up to zoom 8, and lies under and between the packs. Nothing can be calculated in it. All of Greece is about 20 MB. Its heights are the Copernicus tiles of 90 m.
+
 After a change of a row whose zip exists, build it with `--again`.
 
 The repository is public. An area that says something about real plans or units stays in a file outside it.

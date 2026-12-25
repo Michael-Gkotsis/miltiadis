@@ -13,7 +13,7 @@
  */
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Result } from '@miltiadis/domain';
+import { ok, type ExtentE7, type Result } from '@miltiadis/domain';
 import { BASEMAP_ZOOMS, BOUNDARY_LAYER, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { utmEpsg, type Frame, type PackFraming } from './frame.ts';
@@ -38,6 +38,42 @@ function outline({ originEastingM: west, originNorthingM: south, widthM, heightM
   return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry }] };
 }
 
+/** Map features and what each layer selects from them. */
+export interface Selections extends Pick<PackBuildConfig['vector'], 'path' | 'layers'> {
+  /** Whether the features are in longitude and latitude. */
+  readonly isLonLat: boolean;
+}
+
+/** Writes the layers of `from`, cut to the box `extentE7`, into the new GeoPackage `layered`. */
+export async function selectLayers(
+  { path, layers, isLonLat }: Selections,
+  extentE7: ExtentE7,
+  layered: string,
+  runner: GdalRunner,
+): Promise<Result<void, PackError>> {
+  rmSync(layered, { force: true });
+  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = extentE7;
+  const box = [minLonE7, minLatE7, maxLonE7, maxLatE7].map((e7) => String(e7 / 1e7));
+  // `-spat` is in the input's own system (GDAL refuses `-spat_srs` with `-sql`), so it only saves
+  // reading for an input in longitude and latitude; `-clipdst` cuts every input to the pack.
+  const spat = isLonLat ? ['-spat', ...box] : [];
+  const sorted = Object.entries(layers).sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [i, [name, { sql }]] of sorted.entries()) {
+    const append = i === 0 ? [] : ['-update', '-append'];
+    const run = await runner.run(
+      'ogr2ogr',
+      ['-f', 'GPKG', ...append, layered, path, '-nln', name, '-dialect', 'SQLite'].concat(
+        ['-sql', sql, ...spat],
+        ['-t_srs', 'EPSG:4326', '-makevalid', '-clipdst', ...box],
+        // A clip leaves single and many-part shapes in one layer.
+        ['-nlt', 'PROMOTE_TO_MULTI'],
+      ),
+    );
+    if (!run.ok) return run;
+  }
+  return ok(undefined);
+}
+
 /** Writes `basemap.pmtiles` into `outDir`. */
 export async function basemap(
   config: PackBuildConfig,
@@ -49,36 +85,23 @@ export async function basemap(
 ): Promise<Result<VectorArchive, PackError>> {
   const layered = join(workDir, 'basemap.gpkg');
   const boundary = join(workDir, 'boundary.geojson');
-  rmSync(layered, { force: true });
   writeFileSync(boundary, JSON.stringify(outline(framing.frame)));
-  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = framing.extentE7;
-  const box = [minLonE7, minLatE7, maxLonE7, maxLatE7].map((e7) => String(e7 / 1e7));
-  // `-spat` is in the input's own system (GDAL refuses `-spat_srs` with `-sql`), so it only saves
-  // reading for an input in longitude and latitude; `-clipdst` cuts every input to the pack.
-  const spat = validated.isVectorLonLat ? ['-spat', ...box] : [];
-
   const layers = Object.entries(config.vector.layers).sort(([a], [b]) => (a < b ? -1 : 1));
-  const selections = layers.map(([name, { sql }]) =>
-    [config.vector.path, '-nln', name, '-dialect', 'SQLite', '-sql', sql].concat(
-      spat,
-      ['-t_srs', 'EPSG:4326', '-makevalid', '-clipdst', ...box],
-      // A clip leaves single and many-part shapes in one layer.
-      ['-nlt', 'PROMOTE_TO_MULTI'],
+  const selected = await selectLayers(
+    { ...config.vector, isLonLat: validated.isVectorLonLat },
+    framing.extentE7,
+    layered,
+    runner,
+  );
+  if (!selected.ok) return selected;
+  const outlined = await runner.run(
+    'ogr2ogr',
+    ['-f', 'GPKG', '-update', '-append', layered, boundary].concat(
+      ['-nln', BOUNDARY_LAYER, '-s_srs', utmEpsg(framing.frame)],
+      ['-segmentize', String(OUTLINE_STEP_M), '-t_srs', 'EPSG:4326'],
     ),
   );
-  selections.push(
-    [boundary, '-nln', BOUNDARY_LAYER, '-s_srs', utmEpsg(framing.frame)].concat(
-      '-segmentize',
-      String(OUTLINE_STEP_M),
-      '-t_srs',
-      'EPSG:4326',
-    ),
-  );
-  for (const [i, selection] of selections.entries()) {
-    const append = i === 0 ? [] : ['-update', '-append'];
-    const run = await runner.run('ogr2ogr', ['-f', 'GPKG', ...append, layered, ...selection]);
-    if (!run.ok) return run;
-  }
+  if (!outlined.ok) return outlined;
 
   return writeArchive(runner, layered, {
     path: join(outDir, 'basemap.pmtiles'),

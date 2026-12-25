@@ -22,7 +22,7 @@ import type { FileHandle } from 'node:fs/promises';
 import type { PackArchives } from '../protocol/pack-range.ts';
 import { PATCHES } from './patches.ts';
 
-/** How many packs can be mounted at once; the window opens at most 12 beside the open one. */
+/** How many packs can be mounted at once; the window opens at most 12 beside the open one, and an overview. */
 export const MAX_MOUNTS = 16;
 /** Of them, those that are not beside: the open pack and the one being switched to. */
 const MAX_OPEN = 2;

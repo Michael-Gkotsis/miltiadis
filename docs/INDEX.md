@@ -302,6 +302,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
 - [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
+- [Format: overview pack manifest (version 1)](formats/overview-pack-manifest-v1.md): A coarse map of a large region, drawn under and between the terrain packs of the library.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
 - [Format: project file (version 1)](formats/project-v1.md): Everything a planner made on a map, in one file: drawings, kept sight lines and views, the studio, and later the tactical plan.

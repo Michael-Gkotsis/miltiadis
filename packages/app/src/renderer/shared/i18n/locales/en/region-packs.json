@@ -16,5 +16,6 @@
   },
   "workIn": "Work in {name}",
   "joinWith": "Join with {name}…",
-  "join": "Join packs…"
+  "join": "Join packs…",
+  "overview": "for orientation"
 }

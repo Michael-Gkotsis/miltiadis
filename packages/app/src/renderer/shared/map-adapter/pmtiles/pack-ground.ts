@@ -10,7 +10,8 @@
  *
  * INVARIANT: a place belongs to the first pack whose frame holds it, for every layer: a later pack shows
  * nothing there, not even a layer that the first one does not have. So nothing is drawn twice, and heights,
- * roads and photo of one place come from one pack.
+ * roads and photo of one place come from one pack. A pack counts only at zooms at which it has tiles: further out
+ * an overview shows its ground too.
  *
  * UNITS: the square of the world, 0 to 1 eastward and southward, or that of one tile.
  */
@@ -25,6 +26,8 @@ export interface GroundPack {
   readonly layers: readonly PackLayer[];
   /** Joined from packs whose photos end at different zooms: where a photo tile is missing, a coarser one may be there. */
   readonly hasMixedPhotos: boolean;
+  /** Only for the eye: nothing is worked out from its tiles. */
+  readonly isOverview: boolean;
 }
 
 /**
@@ -58,9 +61,10 @@ export function partsOf<P extends GroundPack>(
   key: TileLayer,
   [z, x, y]: TilePart['at'],
 ): readonly TilePart<P>[] {
-  const frames = packs.map(({ frame }) => frame);
+  const drawn = packs.filter(({ layers }) => layers.some(({ minZoom }) => minZoom <= z));
+  const frames = drawn.map(({ frame }) => frame);
   return sharesOf(frames, [z, x, y]).flatMap(({ index, areas }): TilePart<P>[] => {
-    const pack = packs[index];
+    const pack = drawn[index];
     const layer = pack && layerOf(pack.layers, key);
     if (pack === undefined || layer === undefined || layer.minZoom > z) return [];
     const depth = Math.max(0, z - layer.maxZoom);

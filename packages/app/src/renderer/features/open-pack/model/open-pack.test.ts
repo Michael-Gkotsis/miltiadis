@@ -26,6 +26,7 @@ const aRow = (item: number, digit = item, change: Partial<PackDetail> = {}): Pac
     licence: 'CC0-1.0',
     bytes: 5_000_000,
     extent: extentE7,
+    isOverview: false,
     status: 'ok',
     modifiedAtMs: item,
     layers: [],
@@ -68,6 +69,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
       return Promise.resolve(code === undefined ? ok(mount(item)) : failure(code));
     },
     openBeside: () => Promise.resolve(failure('pack.missing')),
+    openOverview: () => Promise.resolve(failure('pack.missing')),
     openFolder: () => {
       const { folder } = answers;
       return Promise.resolve(

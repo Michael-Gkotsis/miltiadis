@@ -18,7 +18,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter, SeenGround } from '@/shared/map-adapter/index.ts';
-import { isDrawable, nearPacks, type RegionPack } from './near-packs.ts';
+import { isDrawable, nearPacks, overviewFor, type RegionPack } from './near-packs.ts';
 
 const EVERYWHERE = {
   minLonE7: -1_800_000_000,
@@ -31,6 +31,8 @@ const EVERYWHERE = {
 export interface RegionState {
   /** The packs of the library that can be drawn, by name. */
   readonly rows: readonly RegionPack[];
+  /** The overviews of the library, by name; one of them lies under the packs. */
+  readonly overviews: readonly RegionPack[];
   /** The ids of those that a person hid; the open pack is drawn all the same. */
   readonly hidden: ReadonlySet<string>;
   /** The one whose card shows. */
@@ -77,7 +79,12 @@ const HIDDEN = 'map.packs.hidden';
 const MOST_HIDDEN = 1000;
 
 function createRegion({ api, packs }: RegionDeps): Region {
-  const store = createStore<RegionState>()(() => ({ rows: [], hidden: new Set(), chosen: null }));
+  const store = createStore<RegionState>()(() => ({
+    rows: [],
+    overviews: [],
+    hidden: new Set(),
+    chosen: null,
+  }));
   let map: Parameters<Region['follow']>[0] | null = null;
   let without = new Set<ItemId>();
   let isWorking = false;
@@ -86,13 +93,23 @@ function createRegion({ api, packs }: RegionDeps): Region {
   let settled = Promise.resolve();
   const covered = new Set<readonly SeenGround[]>();
 
+  const viewsOf = (on: NonNullable<typeof map>): readonly SeenGround[] => [
+    on.camera.view(),
+    ...[...covered].flat(),
+  ];
+  const wantedOverview = (): RegionPack | null => {
+    if (packs.store.getState().pack === null || map === null) return null;
+    const { overviews, hidden } = store.getState();
+    const shown = overviews.filter(({ uid, item }) => !hidden.has(uid) && !without.has(item));
+    return overviewFor(shown, viewsOf(map));
+  };
   const wanted = (): readonly RegionPack[] => {
     const { pack, beside } = packs.store.getState();
     if (pack === null || map === null) return [];
     const { rows, hidden } = store.getState();
     return nearPacks({
       rows: rows.filter(({ uid }) => !hidden.has(uid)),
-      views: [map.camera.view(), ...[...covered].flat()],
+      views: viewsOf(map),
       without,
       working: pack.manifest,
       drawn: new Set(beside.map(({ item }) => item)),
@@ -117,7 +134,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
       return true;
     }
     const missing = rows.find(({ item }) => !beside.some((pack) => pack.item === item));
-    if (missing === undefined) return false;
+    if (missing === undefined) return stepOverview();
     const reply = await api.packs.openBeside(missing.item);
     if (!reply.ok) {
       without.add(missing.item);
@@ -128,6 +145,22 @@ function createRegion({ api, packs }: RegionDeps): Region {
     // The person opened this very pack, or closed all, while it was being opened here.
     if (now.pack === null) await api.packs.close(opened.mountId);
     else if (now.pack.mountId !== opened.mountId) draw([...now.beside, opened], wantedWith(opened));
+    return true;
+  }
+  /** The same for the overview, which comes last: the packs are what the person looks for. */
+  async function stepOverview(): Promise<boolean> {
+    const { overview } = packs.store.getState();
+    const next = wantedOverview();
+    if (overview?.item === next?.item) return false;
+    if (overview !== null) {
+      packs.send({ kind: 'overview', overview: null });
+      await api.packs.close(overview.mountId);
+    }
+    if (next === null) return true;
+    const reply = await api.packs.openOverview(next.item);
+    if (!reply.ok) without.add(next.item);
+    else if (packs.store.getState().pack === null) await api.packs.close(reply.value.mountId);
+    else packs.send({ kind: 'overview', overview: { item: next.item, ...reply.value } });
     return true;
   }
   /** What is wanted, with a pack that has just been opened: the view may have left it already. */
@@ -159,9 +192,11 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const found = await api.packs.intersecting(EVERYWHERE);
     if (!found.ok) return;
     without = new Set();
-    const rows = found.value.filter(isDrawable);
+    const drawable = found.value.filter(isDrawable);
+    const rows = drawable.filter(({ isOverview }) => !isOverview);
     store.setState(({ chosen }) => ({
       rows,
+      overviews: drawable.filter(({ isOverview }) => isOverview),
       chosen: rows.some(({ item }) => item === chosen) ? chosen : null,
     }));
     update();
@@ -243,7 +278,10 @@ function createRegion({ api, packs }: RegionDeps): Region {
       return () => joiners.delete(listener);
     },
     failed(mountId) {
-      const found = packs.store.getState().beside.find((pack) => pack.mountId === mountId);
+      const { beside, overview } = packs.store.getState();
+      const found = [...beside, ...(overview === null ? [] : [overview])].find(
+        (pack) => pack.mountId === mountId,
+      );
       if (found === undefined) return;
       without.add(found.item);
       update();

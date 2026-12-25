@@ -1,5 +1,5 @@
 /**
- * The terrain pack builder: a map pack from elevation, map features and pictures.
+ * The terrain pack builder: a map pack from elevation, map features and pictures, and the overview of a region.
  *
  * @remarks
  * Owns: the entry point of the package.
@@ -52,6 +52,11 @@ export {
   type JoinWishes,
 } from './join/join-packs.ts';
 export { estimateJoin, pictureOfPacks, type JoinEstimate } from './join/look.ts';
+export {
+  makeOverview,
+  type OverviewSource,
+  type OverviewWishes,
+} from './overview/make-overview.ts';
 export type { PackQuality } from './quality.ts';
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';

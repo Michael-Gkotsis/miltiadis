@@ -30,6 +30,7 @@ export function showPack(
 ): void {
   let shown: BasePack | null = null;
   let besideShown: PackState['beside'] = [];
+  let overviewShown: PackState['overview'] = null;
   // The map says it once for each opening.
   map.onPackReadFailure((error, mountId) => {
     report.error('map-pack-read', error);
@@ -37,19 +38,22 @@ export function showPack(
     else onBesideFailure(mountId);
   });
   const show = (): void => {
-    const { pack, beside } = store.getState();
+    const { pack, beside, overview } = store.getState();
     const labelLocale = i18n.language === 'el' ? 'el' : 'en';
     const isSame =
       (shown?.manifest ?? null) === (pack?.manifest ?? null) &&
       beside === besideShown &&
+      overview === overviewShown &&
       (shown === null || shown.labelLocale === labelLocale);
     if (isSame) return;
     const isOpening = pack !== null && pack.manifest !== shown?.manifest;
     shown = pack && { mountId: pack.mountId, manifest: pack.manifest, labelLocale };
     besideShown = beside;
+    overviewShown = overview;
     const drawn = map.setBasePack(
       shown,
       beside.map(({ mountId, manifest }) => ({ mountId, manifest, labelLocale })),
+      overview,
     );
     if (isOpening) void drawn.then(markPackDrawn);
   };

@@ -30,6 +30,7 @@ import {
   pixelMetres,
   RASTER_MIN_ZOOM,
   tileRange,
+  type TileRange,
 } from '../raster/mercator.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
 import { DEM_NO_DATA, demOf, type UtmDem } from './dem-utm.ts';
@@ -146,6 +147,41 @@ export async function elevation(
   return surface.ok ? ok({ ground: ground.value, surface: surface.value }) : surface;
 }
 
+/**
+ * Warps the rasters `from`, a later one over an earlier one, to the pixels of the tiles of `range`, as raw
+ * heights in the file `raw`; a pixel without a height gets `emptyM`.
+ */
+export function warpToTiles(
+  from: readonly string[],
+  range: TileRange,
+  how: 'bilinear' | 'average',
+  emptyM: number,
+  raw: string,
+  runner: GdalRunner,
+): ReturnType<GdalRunner['run']> {
+  const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
+  return runner.run('gdalwarp', [
+    '-q',
+    '-overwrite',
+    '-t_srs',
+    'EPSG:3857',
+    '-te',
+    ...mercatorBounds(range).map(String),
+    '-ts',
+    ...size.map((tiles) => String(tiles * ELEVATION_TILE_PX)),
+    '-r',
+    how,
+    '-ot',
+    'Float32',
+    '-dstnodata',
+    String(emptyM),
+    '-of',
+    'ENVI',
+    ...from,
+    raw,
+  ]);
+}
+
 /** Writes the heights of `dem` as the archive `key` into `outDir`. */
 async function archiveOf(
   key: 'elevation' | 'surface',
@@ -187,28 +223,16 @@ async function archiveOf(
     for (let zoom = RASTER_MIN_ZOOM; zoom <= zMax; zoom += 1) {
       const range = tileRange(extentE7, zoom);
       const raw = join(levels, `z${String(zoom)}.bin`);
-      const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
-      const run = await runner.run('gdalwarp', [
-        '-q',
-        '-overwrite',
-        '-t_srs',
-        'EPSG:3857',
-        '-te',
-        ...mercatorBounds(range).map(String),
-        '-ts',
-        ...size.map((tiles) => String(tiles * ELEVATION_TILE_PX)),
-        // Detail at the last zoom, the mean of the cells under a pixel below it.
-        '-r',
-        zoom === zMax ? 'bilinear' : 'average',
-        '-ot',
-        'Float32',
-        '-dstnodata',
-        String(source.value.emptyM),
-        '-of',
-        'ENVI',
-        source.value.path,
+      // Detail at the last zoom, the mean of the cells under a pixel below it.
+      const how = zoom === zMax ? 'bilinear' : 'average';
+      const run = await warpToTiles(
+        [source.value.path],
+        range,
+        how,
+        source.value.emptyM,
         raw,
-      ]);
+        runner,
+      );
       if (!run.ok) return run;
       await tileElevation(raw, range, config.demStepInv, writer, zlibDeflate);
     }

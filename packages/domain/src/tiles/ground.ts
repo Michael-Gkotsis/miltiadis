@@ -3,7 +3,7 @@
  * (M16 plan T03, T04, T10).
  *
  * @remarks
- * Owns: the frame as convex pieces in the square of the world, and the ground of a tile that is left to each
+ * Owns: the frame as convex pieces in the square of the world, the box of an overview pack there, and the ground of a tile that is left to each
  * pack by those before it.
  * Does not own: cutting ground (`convex.ts`), the order of the packs or their layers (the caller).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -23,6 +23,7 @@ import { sin } from '../det-math/trig.ts';
 import { InvariantError } from '../core/errors.ts';
 import { GeoStatus } from '../geo/transverse-mercator.ts';
 import { geodeticFromGridMm, packFrameOf } from '../geo/pack-frame.ts';
+import type { ExtentE7 } from '../ports/pack-catalogue.ts';
 import type { PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { boxShape, cut, type Convex, type SquarePoint } from './convex.ts';
 import { TILE_MARGIN } from './join-vector.ts';
@@ -35,6 +36,12 @@ const PI = 3.141592653589793;
 
 type Framed = Pick<PackManifest, 'frame'>;
 
+/** The place on the map of a longitude and latitude in degrees. */
+function onMap(lon: number, lat: number): SquarePoint {
+  const up = sin((lat * PI) / 180);
+  return [(lon + 180) / 360, 0.5 - log((1 + up) / (1 - up)) / (4 * PI)];
+}
+
 /** The place on the map of a point of the frame, given in shares of its width and height from the south-west. */
 function placer(manifest: Framed): (east: number, north: number) => SquarePoint {
   const frame = packFrameOf(manifest);
@@ -46,8 +53,7 @@ function placer(manifest: Framed): (east: number, north: number) => SquarePoint 
     if (geodeticFromGridMm(frame, xMm, yMm, at) !== GeoStatus.Ok) {
       throw new InvariantError('map.frame-corner');
     }
-    const up = sin(((at[0] ?? 0) * PI) / 180);
-    return [((at[1] ?? 0) + 180) / 360, 0.5 - log((1 + up) / (1 - up)) / (4 * PI)];
+    return onMap(at[1] ?? 0, at[0] ?? 0);
   };
 }
 
@@ -84,6 +90,13 @@ export function frameGround(manifest: Framed): readonly Convex[] {
     }
   }
   return pieces;
+}
+
+/** The box of an overview pack in the square of the world: its sides are straight on this map. */
+export function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): readonly Convex[] {
+  const [west, south] = onMap(minLonE7 / 1e7, minLatE7 / 1e7);
+  const [east, north] = onMap(maxLonE7 / 1e7, maxLatE7 / 1e7);
+  return [boxShape({ west, north, east, south })];
 }
 
 /** A tile with what is drawn over its edges. */

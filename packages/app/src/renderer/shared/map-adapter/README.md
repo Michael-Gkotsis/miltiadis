@@ -30,7 +30,8 @@ down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 
 ## Several packs as one map
 
-`setBasePack(pack, beside)` draws the packs `beside` round the open one. All share one set of sources, so what
+`setBasePack(pack, beside, overview)` draws the packs `beside` round the open one, and the `overview` under and
+between them. What is read for work (`pmtiles://packs/...`) never comes from the overview. All share one set of sources, so what
 the map keeps follows the screen and not the number of packs
 ([measurement](../../../../../../docs/performance/neighbouring-packs.md)). A source asks for
 `pmtiles://map/<layer>/{z}/{x}/{y}`, and `pmtiles/pack-ground.ts` says which pack has which part of that tile:

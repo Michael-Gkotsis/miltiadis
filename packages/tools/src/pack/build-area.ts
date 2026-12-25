@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the row of an area in an areas file and the build configuration made from it.
- * Does not own: fetching (`packs/fetch_areas.py`), zipping (`packs/make.sh`), the steps of a build and
+ * Does not own: the overview of a region (`build-overview.ts`), fetching (`packs/fetch_areas.py`), zipping (`packs/make.sh`), the steps of a build and
  * what changes in them for a large area (`@miltiadis/packs`).
  * Runs in: Node 24 and 26 only.
  *
@@ -23,6 +23,7 @@ import {
   frame,
   parsePackBuildConfig,
 } from '@miltiadis/packs';
+import { buildOverview } from './build-overview.ts';
 
 /** Files of the planner's own that an area takes, with what their licence asks for. */
 interface OwnFiles {
@@ -34,11 +35,13 @@ interface OwnFiles {
   /** What the description of the pack says about them. */
   readonly about: string;
 }
-interface Area {
+export interface Area {
   readonly name: string;
   readonly about: string;
   /** West, south, east, north in degrees. */
   readonly box: readonly [number, number, number, number];
+  /** A coarse overview of a region of any size in place of a pack (`build-overview.ts`). */
+  readonly isOverview?: boolean;
   /** The UTM zone of the working grid; that of the centre when left out. */
   readonly zone?: number;
   /** How much of the sources the pack keeps; smaller when left out. */
@@ -52,14 +55,14 @@ interface Area {
     readonly verticalErrorMm: number;
   };
 }
-interface Inputs {
+export interface Inputs {
   readonly release: string;
   readonly dem: readonly string[];
   readonly cover: readonly string[];
 }
 
 /** The configuration of the public sample pack. */
-const SAMPLE = join(import.meta.dirname, '../../../../packs/sample-public-01.json');
+export const SAMPLE = join(import.meta.dirname, '../../../../packs/sample-public-01.json');
 
 /** The release that the texts of the sample's configuration speak of, with its dates. */
 const SAMPLE_RELEASE = '2026-12-16.0';
@@ -114,7 +117,7 @@ function fail(message: string): never {
   throw new Error(`pack area: ${message}`);
 }
 
-const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 
 function areaOf(file: string, id: string): Area {
   const area = (readJson(file) as Partial<Record<string, Area>>)[id];
@@ -217,6 +220,10 @@ function parsed(id: string, area: Area, data: string, inputs: Inputs) {
 export function checkAreas(file: string, ids: readonly string[]): void {
   const dem = ['Copernicus_DSM_COG_10_N00_00_E000_00_DEM'];
   for (const id of ids) {
+    if (areaOf(file, id).isOverview === true) {
+      console.log(`${id}: an overview`);
+      continue;
+    }
     const inputs = { release: SAMPLE_RELEASE, dem, cover: [] };
     const { widthM, heightM, utmZone } = parsed(id, areaOf(file, id), '/', inputs).frame;
     console.log(
@@ -238,27 +245,20 @@ export interface AreaBuild {
   readonly out: string;
 }
 
-/** Builds the pack of one fetched area; throws when a step fails. */
-export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promise<void> {
-  const folder = join(data, id);
-  const inputs = readJson(join(folder, 'inputs.json')) as Inputs;
-  const { text, config } = parsed(id, areaOf(file, id), data, inputs);
-  writeFileSync(join(folder, 'config.json'), text);
-
+/** The programs of `bin` find what lies beside them. */
+export function gdalEnv(bin: string): NodeJS.ProcessEnv {
   const share = join(bin, '..', 'share');
-  const env = {
-    ...process.env,
-    PROJ_DATA: join(share, 'proj'),
-    GDAL_DATA: join(share, 'gdal'),
-  };
-  const cover = inputs.cover.map((tile) => join(data, 'cover', `${tile}.tif`));
-  if (cover.length > 0) {
-    execFileSync(join(bin, 'gdalbuildvrt'), ['-overwrite', '-q', coverFileOf(data, id), ...cover], {
-      env,
-      stdio: 'inherit',
-    });
-  }
-  rmSync(config.vector.path, { force: true });
+  return { ...process.env, PROJ_DATA: join(share, 'proj'), GDAL_DATA: join(share, 'gdal') };
+}
+
+/** Puts the features that were fetched into `folder` into the new GeoPackage `target`, as its table `osm`. */
+export function featuresInto(
+  target: string,
+  folder: string,
+  bin: string,
+  env: NodeJS.ProcessEnv,
+): void {
+  rmSync(target, { force: true });
   // In pieces of 60 MB: GDAL holds about 20 times the size of a GeoJSON file in memory.
   const pieces = join(folder, 'pieces');
   rmSync(pieces, { recursive: true, force: true });
@@ -279,15 +279,34 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
     const from = `GeoJSONSeq:${join(pieces, piece)}`;
     execFileSync(
       join(bin, 'ogr2ogr'),
-      [...how, config.vector.path, from, '-nln', 'osm', '-gt', '100000'].concat(
-        '-oo',
-        'NATIVE_DATA=NO',
-      ),
+      [...how, target, from, '-nln', 'osm', '-gt', '100000'].concat('-oo', 'NATIVE_DATA=NO'),
       { env, stdio: 'inherit' },
     );
   }
   rmSync(pieces, { recursive: true, force: true });
+}
 
+/** Builds the pack of one fetched area; throws when a step fails. */
+export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promise<void> {
+  const folder = join(data, id);
+  const area = areaOf(file, id);
+  if (area.isOverview === true) {
+    await buildOverview({ id, area, folder, demFolder: join(data, 'dem90'), bin, out });
+    return;
+  }
+  const inputs = readJson(join(folder, 'inputs.json')) as Inputs;
+  const { text, config } = parsed(id, area, data, inputs);
+  writeFileSync(join(folder, 'config.json'), text);
+
+  const env = gdalEnv(bin);
+  const cover = inputs.cover.map((tile) => join(data, 'cover', `${tile}.tif`));
+  if (cover.length > 0) {
+    execFileSync(join(bin, 'gdalbuildvrt'), ['-overwrite', '-q', coverFileOf(data, id), ...cover], {
+      env,
+      stdio: 'inherit',
+    });
+  }
+  featuresInto(config.vector.path, folder, bin, env);
   const workDir = join(folder, 'work');
   rmSync(workDir, { recursive: true, force: true });
   mkdirSync(workDir, { recursive: true });

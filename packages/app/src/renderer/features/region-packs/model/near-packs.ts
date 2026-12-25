@@ -27,7 +27,7 @@ export type RegionPack = PackSummary & {
   readonly contentHash: string;
 };
 
-/** Whether a row can be drawn on the map. */
+/** Whether a row can be drawn on the map, a pack or an overview. */
 export const isDrawable = (row: PackSummary): row is RegionPack =>
   row.status === 'ok' && row.uid !== null && row.extent !== null && row.contentHash !== null;
 
@@ -92,4 +92,20 @@ export function nearPacks({
   }
   const nearest = [...chosen].sort((a, b) => awayOf(a) - awayOf(b)).slice(0, MOST_BESIDE);
   return chosen.filter((row) => nearest.includes(row));
+}
+
+/** The overview to draw under the packs: the latest that has ground in one of the views; null without one. */
+export function overviewFor(
+  rows: readonly RegionPack[],
+  views: readonly SeenGround[],
+): RegionPack | null {
+  const isSeen = ({ extent }: RegionPack): boolean =>
+    views.some(
+      ({ west, south, east, north }) =>
+        extent.minLonE7 / 1e7 < east &&
+        extent.maxLonE7 / 1e7 > west &&
+        extent.minLatE7 / 1e7 < north &&
+        extent.maxLatE7 / 1e7 > south,
+    );
+  return rows.filter(isSeen).sort(byWorth)[0] ?? null;
 }

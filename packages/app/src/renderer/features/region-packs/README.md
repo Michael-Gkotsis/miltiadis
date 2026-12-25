@@ -23,6 +23,8 @@ Their texts are the namespace `region-packs`.
   a time and none further out than their archives reach (`model/near-packs.ts`).
 - Where packs overlap, the open one counts first, then the one with the finer heights, then the later one.
   One that lies wholly under another is not opened.
+- One overview lies under them all: the latest that has ground in the view (`overviewFor`). Its eye hides it
+  like a pack.
 - Main keeps a pack that is opened beside out of the recent packs. Calculations see the open pack only.
 
 It tells the store of `entities/terrain-pack` (`beside`); `app/map-host/show-pack.ts` gives that to the map.

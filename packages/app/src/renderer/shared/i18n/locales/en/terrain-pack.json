@@ -16,7 +16,8 @@
     "copy": "Same as the open pack",
     "missing": "Not found",
     "invalid": "Damaged",
-    "newer": "Newer version"
+    "newer": "Newer version",
+    "overview": "overview"
   },
   "reason": {
     "missing": "Its folder is not there. Connect its drive, or add the folder again.",

@@ -726,6 +726,80 @@ export interface MgrsSquareLabel {
     readonly latDeg: number;
     readonly lonDeg: number;
 }
+export declare const OVERVIEW_ZOOM_MAX = 8;
+export type OverviewManifest = z.infer<typeof OverviewManifestV1>;
+export declare const OverviewManifestV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"overview-pack">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    id: z.ZodMiniString<string>;
+    name: z.ZodMiniString<string>;
+    description: z.ZodMiniString<string>;
+    fictional: z.ZodMiniBoolean<boolean>;
+    contentHash: z.ZodMiniString<string>;
+    builtOn: z.ZodMiniString<string>;
+    builder: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        gdal: z.ZodMiniString<string>;
+        proj: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    extentE7: z.ZodMiniObject<{
+        minLonE7: z.ZodMiniNumber<number>;
+        minLatE7: z.ZodMiniNumber<number>;
+        maxLonE7: z.ZodMiniNumber<number>;
+        maxLatE7: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    sources: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        role: z.ZodMiniEnum<{
+            elevation: "elevation";
+            imagery: "imagery";
+            vector: "vector";
+        }>;
+        licence: z.ZodMiniString<string>;
+        attribution: z.ZodMiniString<string>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        fileSha256: z.ZodMiniString<string>;
+        fileCount: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
+    licence: z.ZodMiniString<string>;
+    attribution: z.ZodMiniString<string>;
+    layers: z.ZodMiniArray<z.ZodMiniObject<{
+        format: z.ZodMiniLiteral<"pmtiles">;
+        encoding: z.ZodMiniEnum<{
+            jpeg: "jpeg";
+            mvt: "mvt";
+            png: "png";
+            "terrarium-png": "terrarium-png";
+            webp: "webp";
+        }>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        fileSha256: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+            z.ZodMiniLiteral<256>,
+            z.ZodMiniLiteral<512>
+        ]>>;
+        tileCount: z.ZodMiniNumber<number>;
+        sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+        demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        noDataFilled: z.ZodMiniBoolean<boolean>;
+        verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            elevation: "elevation";
+        }>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
+    area: z.ZodMiniNullable<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        name: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export declare const PACK_ATTRIBUTION_MAX = 2000;
 export declare const PACK_MANIFEST_MAX_BYTES = 8388608;
 export declare const PACK_ORIGINALS_MAX = 10000;
@@ -1375,6 +1449,7 @@ export interface PackSummary {
     readonly licence: string | null;
     readonly bytes: number;
     readonly extent: ExtentE7 | null;
+    readonly isOverview: boolean;
     readonly status: PackStatus;
     readonly modifiedAtMs: number;
 }
@@ -2515,6 +2590,7 @@ export declare function packFieldsV4(manifest: PackManifest): PackFieldV4[];
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
+export declare function parseOverviewManifest(bytes: Uint8Array): Result<OverviewManifest, DataError> | null;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
 export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGroups, DataError>;
@@ -3271,6 +3347,7 @@ export declare class WireReader {
     skip(wire: number): void;
     take(length: number): Uint8Array;
 }
+export declare function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): readonly Convex[];
 export declare function boxOf(shape: Convex): SquareBox;
 export declare function boxShape({ west, north, east, south }: SquareBox): Convex;
 export declare function cut(ground: readonly Convex[], shapes: readonly Convex[]): Cut;

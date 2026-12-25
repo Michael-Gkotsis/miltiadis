@@ -88,7 +88,8 @@ type Known = Pick<
   | 'acquiredOn'
 >;
 
-async function layerOf(path: string, known: Known): Promise<PackLayer> {
+/** What the manifest says of the archive at `path`, which is read whole. */
+export async function layerOf(path: string, known: Known): Promise<PackLayer> {
   const facts = await readArchive(path, known.key);
   return {
     ...known,

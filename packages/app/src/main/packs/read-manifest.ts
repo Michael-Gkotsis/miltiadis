@@ -15,24 +15,25 @@
 import {
   DataError,
   err,
+  ok,
   PACK_MANIFEST_MAX_BYTES,
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import { readAt } from '../protocol/pack-range.ts';
 import { openPackFile, type OpenFile } from './pack-file.ts';
-import { parseShownManifest } from './shown-manifest.ts';
+import { isOverview, parseAnyManifest, type AnyManifest } from './shown-manifest.ts';
 
 const FILE = 'manifest.json';
 
 /**
- * The manifest of the pack in `realDir`, a folder whose symbolic links are resolved. The error codes
- * are `pack.missing`, `pack.invalid` and `pack.newer-schema`.
+ * The manifest of the pack in `realDir`, a folder whose symbolic links are resolved: of a terrain pack or of an
+ * overview. The error codes are `pack.missing`, `pack.invalid` and `pack.newer-schema`.
  */
-export async function readPackManifest(
+export async function readAnyManifest(
   realDir: string,
   openPath: OpenFile,
-): Promise<Result<PackManifest, DataError>> {
+): Promise<Result<AnyManifest, DataError>> {
   const file = await openPackFile(realDir, FILE, openPath);
   if (!file.ok) {
     const code = file.error === 'outside' ? 'pack.invalid' : 'pack.missing';
@@ -45,8 +46,19 @@ export async function readPackManifest(
     }
     const content = new Uint8Array(bytes);
     const length = await readAt(handle, content, 0);
-    return parseShownManifest(content.subarray(0, length));
+    return parseAnyManifest(content.subarray(0, length));
   } finally {
     await handle.close();
   }
+}
+
+/** The same for a pack to work in; an overview is refused with `pack.overview`. */
+export async function readPackManifest(
+  realDir: string,
+  openPath: OpenFile,
+): Promise<Result<PackManifest, DataError>> {
+  const read = await readAnyManifest(realDir, openPath);
+  if (!read.ok) return read;
+  const manifest = read.value;
+  return isOverview(manifest) ? err(new DataError('pack.overview', { file: FILE })) : ok(manifest);
 }

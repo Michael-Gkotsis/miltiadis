@@ -7,24 +7,32 @@
  * (`style/fragments/frame.ts`).
  * Runs in: Electron renderer. Pure.
  */
-import type { PackLayer, PackManifest } from '@miltiadis/domain';
-import { frameGround } from '@miltiadis/domain/tiles';
+import type { OverviewManifest, PackLayer, PackManifest } from '@miltiadis/domain';
+import { boxGround, frameGround } from '@miltiadis/domain/tiles';
 import { layerOf, type TileLayer } from './pmtiles/pack-ground.ts';
 import type { TilePack } from './pmtiles/protocol.ts';
-import type { BasePack } from './style/build-style.ts';
+import type { BaseOverview, BasePack } from './style/build-style.ts';
 
-const packs = new WeakMap<PackManifest, TilePack>();
+/** What gives the map its ground: the packs and, after them all, an overview. */
+export type GroundOnMap = BasePack | BaseOverview;
+
+const packs = new WeakMap<PackManifest | OverviewManifest, TilePack>();
 
 /** A pack as its tiles are read; the same for the same opening. */
-export function tilePackOf({ mountId, manifest }: BasePack): TilePack {
+export function tilePackOf({ mountId, manifest }: GroundOnMap): TilePack {
   const known = packs.get(manifest);
   if (known?.mountId === mountId) return known;
   const pack = {
     mountId,
     opening: manifest,
     layers: manifest.layers,
-    frame: frameGround(manifest),
-    hasMixedPhotos: manifest.joinedFrom.length > 0,
+    ...(manifest.kind === 'overview-pack'
+      ? { frame: boxGround(manifest.extentE7), hasMixedPhotos: false, isOverview: true }
+      : {
+          frame: frameGround(manifest),
+          hasMixedPhotos: manifest.joinedFrom.length > 0,
+          isOverview: false,
+        }),
   };
   packs.set(manifest, pack);
   return pack;
@@ -39,7 +47,7 @@ const isSurface = ({ key }: PackLayer): boolean => key === 'surface';
 const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'raised'] as const;
 
 /** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
-export function archivesOf(on: readonly BasePack[]): ReadonlyMap<TileLayer, Archive> {
+export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, Archive> {
   const found = new Map<TileLayer, Archive>();
   for (const key of KEYS) {
     const layers = on.flatMap(({ manifest }) => layerOf(manifest.layers, key) ?? []);

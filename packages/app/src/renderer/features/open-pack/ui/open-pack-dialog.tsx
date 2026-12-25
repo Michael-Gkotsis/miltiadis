@@ -39,6 +39,8 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
       return hasPack ? t('pack.invalidWhileOpen') : t('pack.invalid');
     case 'pack.newer-schema':
       return t('pack.newerSchema');
+    case 'pack.overview':
+      return t('pack.overview');
     case 'pack.file-missing':
       return t('pack.fileMissing');
     case 'pack.size-mismatch':
@@ -122,6 +124,7 @@ function ProblemRow({
 
 /** How a row stands to the pack on the map. */
 function relationOf(row: PackSummary, { pack }: PackState): PackRelation {
+  if (row.isOverview) return 'overview';
   if (pack === null) return null;
   if (row.item === pack.item) return 'open';
   return row.contentHash === pack.manifest.contentHash ? 'copy' : null;

@@ -86,6 +86,7 @@ test(
           licence: manifest.licence,
           bytes: listedFiles(manifest).reduce((sum, layer) => sum + layer.bytes, 0),
           extent: manifest.extentE7,
+          isOverview: false,
           status: 'ok',
           modifiedAtMs: seconds * 1000,
           layers: listedFiles(manifest).map((layer) => ({

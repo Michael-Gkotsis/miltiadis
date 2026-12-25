@@ -16,7 +16,7 @@
  * the layout of the directories changes a hash. Test: `raster.test.ts`.
  */
 import { createHash } from 'node:crypto';
-import type { PackLayer, PackManifest } from '@miltiadis/domain';
+import type { OverviewManifest, PackLayer, PackManifest } from '@miltiadis/domain';
 import { sortedJson } from './pmtiles/writer.ts';
 
 /** The content hash of one layer: `add` every tile in ascending tile id, then `digest`. */
@@ -43,6 +43,21 @@ export class LayerHash {
 /** What of a layer the hash of the pack holds. */
 type HashedLayer = Pick<PackLayer, 'key' | 'contentHash' | 'minZoom' | 'maxZoom'>;
 
+/** The layers as they are hashed, in the order of their keys. */
+const hashedLayers = (layers: readonly HashedLayer[]): HashedLayer[] =>
+  [...layers]
+    .sort((a, b) => (a.key < b.key ? -1 : 1))
+    .map(({ contentHash, key, maxZoom, minZoom }) => ({ contentHash, key, maxZoom, minZoom }));
+
+/** The content hash of an overview pack: its box, and for each layer the content hash and zooms. */
+export function overviewContentHash({
+  extentE7,
+  layers,
+}: Pick<OverviewManifest, 'extentE7' | 'layers'>): string {
+  const text = sortedJson({ extentE7, kind: 'overview-pack', layers: hashedLayers(layers) });
+  return createHash('sha256').update(text).digest('hex');
+}
+
 /**
  * The content hash of a pack: its frame, for each layer the content hash and zooms, and for each layer
  * of the analysis grid its content hash and stated error, with the classes of the land cover and what is
@@ -55,9 +70,6 @@ export function packContentHash(
   layers: readonly HashedLayer[],
   grid: PackManifest['analysisGrid'],
 ): string {
-  const sorted = [...layers]
-    .sort((a, b) => (a.key < b.key ? -1 : 1))
-    .map(({ contentHash, key, maxZoom, minZoom }) => ({ contentHash, key, maxZoom, minZoom }));
   const analysis = grid && {
     classes: grid.surfaceClasses.map(({ code, key }) => ({ code, key })),
     frameHash: grid.frame.frameHash,
@@ -67,7 +79,7 @@ export function packContentHash(
     // It decides whether an answer is dead ground or probably hidden.
     ...(grid.objects === null ? {} : { objects: grid.objects }),
   };
-  const hashed = { frame, layers: sorted, schemaVersion: 1 };
+  const hashed = { frame, layers: hashedLayers(layers), schemaVersion: 1 };
   const text = sortedJson(analysis === null ? hashed : { ...hashed, analysisGrid: analysis });
   return createHash('sha256').update(text).digest('hex');
 }

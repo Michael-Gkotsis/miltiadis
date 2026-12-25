@@ -16,7 +16,7 @@
  * `isUnreadable` stands from a failed read of the pack until the person dismisses it or a pack is
  * opened; an attempt that is under way or refused leaves it.
  */
-import type { ItemId, PackManifest, TerrainPatch } from '@miltiadis/domain';
+import type { ItemId, OverviewManifest, PackManifest, TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { IpcError } from '@/shared/api/index.ts';
 
@@ -30,6 +30,13 @@ export interface OpenPack {
   readonly manifest: PackManifest;
 }
 
+/** An overview pack that is drawn under the others. */
+export interface OpenOverview {
+  readonly item: ItemId;
+  readonly mountId: string;
+  readonly manifest: OverviewManifest;
+}
+
 export interface PackState {
   /** The last attempt: `open` and `none` say whether there is a pack and nothing is under way. */
   readonly status: 'none' | 'opening' | 'open' | 'failed';
@@ -39,6 +46,8 @@ export interface PackState {
    * ground (M16). Calculations know the open pack alone.
    */
   readonly beside: readonly OpenPack[];
+  /** The coarse map under and between them, for the eye alone. */
+  readonly overview: OpenOverview | null;
   /** The better heights that were added to the pack, in that order. They change while it is open. */
   readonly patches: readonly TerrainPatch[];
   /** Why the last attempt was refused, while `status` is `failed`. */
@@ -56,6 +65,7 @@ export type PackEvent =
     }
   /** Other packs are drawn beside the open one. */
   | { readonly kind: 'beside'; readonly packs: readonly OpenPack[] }
+  | { readonly kind: 'overview'; readonly overview: OpenOverview | null }
   /** Heights were added to the mount `mountId` or taken away from it. */
   | {
       readonly kind: 'patched';
@@ -91,6 +101,7 @@ const NO_PACK: PackState = {
   status: 'none',
   pack: null,
   beside: [],
+  overview: null,
   patches: [],
   failure: null,
   isUnreadable: false,
@@ -107,11 +118,14 @@ function next(state: PackState, event: PackEvent): PackState {
         patches: frozen(event.patches),
         failure: null,
         isUnreadable: false,
+        overview: state.overview,
         beside: state.beside.filter(({ mountId }) => mountId !== event.pack.mountId),
       };
     case 'beside':
       // Beside nothing there is nothing.
       return state.pack === null ? state : { ...state, beside: frozen(event.packs) };
+    case 'overview':
+      return state.pack === null ? state : { ...state, overview: frozen(event.overview) };
     case 'patched':
       // An answer about a pack that was replaced meanwhile is of no use.
       if (state.pack?.mountId !== event.mountId) return state;

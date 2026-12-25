@@ -14,7 +14,13 @@
  * its pack. One request has one, `packs:openDropped`: the preload asks Electron where the dropped file
  * lies and sends that, so the page neither chooses the path nor sees it.
  */
-import { PackManifestV1, PackManifestV4, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
+import {
+  OverviewManifestV1,
+  PackManifestV1,
+  PackManifestV4,
+  Sha256Hex,
+  TerrainPatchV1,
+} from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { MountId } from './mount-id.ts';
@@ -44,6 +50,7 @@ const Summary = z.strictObject({
   licence: z.nullable(z.string()),
   bytes: Count,
   extent: z.nullable(Extent),
+  isOverview: z.boolean(),
   status: z.enum(['ok', 'missing', 'invalid', 'newer_schema']),
   modifiedAtMs: Int,
 });
@@ -112,9 +119,16 @@ export const packsOpen = defineChannel({
   response: z.strictObject(mounted),
 });
 
+/** `packs:openOverview`: opens an overview pack, which is drawn under and between the others (M16). */
+export const packsOpenOverview = defineChannel({
+  name: CHANNEL_NAMES.packsOpenOverview,
+  request: z.strictObject({ item: ItemId }),
+  response: z.strictObject({ mountId: MountId, manifest: OverviewManifestV1 }),
+});
+
 /**
  * `packs:openFolder`: main asks for a pack folder, opens it and adds it to the library.
- * `user.cancelled` when the dialog is closed.
+ * `user.cancelled` when the dialog is closed; `pack.overview` for an overview, which is in the library then.
  */
 export const packsOpenFolder = defineChannel({
   name: CHANNEL_NAMES.packsOpenFolder,

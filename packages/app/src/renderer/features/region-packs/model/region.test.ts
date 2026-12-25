@@ -26,6 +26,7 @@ const aRow = (item: ItemId, extent: ExtentE7, change: Partial<PackSummary> = {})
   verticalDatum: 'EGM2008',
   licence: 'CC0-1.0',
   bytes: 5_000_000,
+  isOverview: false,
   status: 'ok',
   modifiedAtMs: item,
   ...change,
@@ -54,10 +55,14 @@ function aRegion(rows: readonly PackSummary[]) {
         Promise.resolve(
           refused.has(item) ? err({ code: 'pack.missing', message: 'refused' }) : ok(opened(item)),
         ),
+      openOverview: (item: ItemId) => {
+        const { mountId, manifest } = opened(item);
+        return Promise.resolve(ok({ mountId, manifest }));
+      },
       close: (mountId: string) => {
         // INVARIANT: off the map before its mount goes.
-        const { pack, beside } = packs.store.getState();
-        expect([pack, ...beside].map((each) => each?.mountId)).not.toContain(mountId);
+        const { pack, beside, overview } = packs.store.getState();
+        expect([pack, ...beside, overview].map((each) => each?.mountId)).not.toContain(mountId);
         mounted.delete(mountId);
         return Promise.resolve(ok({}));
       },
@@ -121,6 +126,11 @@ test(
       aRow(4, square(19), { finestCellMm: 5000 }),
       ...[aRow(5, square(19.2, 0.5)), aRow(6, square(40))],
       ...[aRow(7, square(20), { modifiedAtMs: 0 }), aRow(8, square(20.5), { status: 'missing' })],
+      // Two overviews; the later one is drawn.
+      ...[
+        aRow(9, square(10, 20), { isOverview: true }),
+        aRow(10, square(10, 20), { isOverview: true }),
+      ],
     ];
     const { region, refused, mounted, ...at } = aRegion(rows);
     await vi.waitFor(() => {
@@ -132,6 +142,18 @@ test(
     // 7 lies under the open pack; 3 is later than 2.
     at.work(1);
     await at.drawn(4, 3, 2);
+    // The overview comes after the packs, under them.
+    const isUnder = (item: ItemId | undefined) =>
+      vi.waitFor(() => {
+        expect(at.packs.store.getState().overview?.item).toBe(item);
+      });
+    await isUnder(10);
+    const [, later] = region.store.getState().overviews;
+    if (later === undefined) throw new Error('the region has two overviews');
+    region.setHidden(later, true);
+    await isUnder(9);
+    region.setHidden(later, false);
+    await isUnder(10);
     // To work in a neighbour: the earlier pack stays on the map in its place at once.
     at.work(2);
     expect(at.packs.store.getState().beside.map(({ item }) => item)).toEqual([4, 3, 1]);
@@ -140,6 +162,7 @@ test(
     // Far away, only what is there; the open pack stays mounted.
     at.see({ west: 40.2, east: 40.8 });
     await at.drawn(6);
+    await isUnder(undefined);
     await vi.waitFor(() => {
       expect(mounted.size).toBe(2);
     });

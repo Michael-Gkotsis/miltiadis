@@ -61,6 +61,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:sample': { label: 'after-wasm-reserve' },
   'probe:finish': { rendererPart: aRendererProbePart() },
   'packs:open': { item: 7, isBeside: false },
+  'packs:openOverview': { item: 7 },
   'packs:close': { mountId: '0123456789abcdef' },
   'packs:delete': { item: 7 },
   'packs:addHeights': HEIGHTS,
@@ -144,6 +145,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { ...HEIGHTS, folder: '/x' },
   ],
   'packs:removeHeights': [{ mountId: '0123456789abcdef', patchId: '../p0001' }, {}],
+  'packs:openOverview': [{ item: 0 }, { item: 7, folder: '/x' }, {}],
   'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
   'packs:delete': [{ item: 0 }, { item: '../x' }, { item: 7, folder: '/x' }, {}],
   'packs:list': [

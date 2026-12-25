@@ -39,14 +39,14 @@ import {
 import type { PackErrorCode, ZipErrorCode } from '../../ipc-contract/errors.ts';
 import { listZip, readEntry, ZipEntryError, type ZipEntry } from '../storage/zip.ts';
 import { listedFiles } from './listed-files.ts';
-import { parseShownManifest } from './shown-manifest.ts';
+import { isOverview, parseAnyManifest, type AnyManifest } from './shown-manifest.ts';
 
 /** Why a zip was not unpacked. `cancelled` is the person's own wish. */
 export type UnpackFault = PackErrorCode | ZipErrorCode | 'cancelled';
 
 /** What a zip holds, known before a byte of it is unpacked. */
 export interface ZippedPack {
-  readonly manifest: PackManifest;
+  readonly manifest: AnyManifest;
   /** Of all files that will be written. */
   readonly bytes: number;
   /** Writes the pack below `library` and gives its folder. */
@@ -78,11 +78,16 @@ function findPack(
   return folders.length === 1 ? ok(folder) : err('zip.several-packs');
 }
 
+/** The files that a pack kept; an overview keeps none. */
+const originalsOf = (manifest: AnyManifest): PackManifest['originals'] =>
+  isOverview(manifest) ? [] : manifest.originals;
+
 /**
  * A name that every system takes for a folder, from the name and the content of the pack. The content hash
  * leaves the kept files out, so the name tells the same pack with and without them apart.
  */
-export function folderNameOf({ name, contentHash, originals }: PackManifest): string {
+export function folderNameOf(manifest: AnyManifest): string {
+  const { name, contentHash } = manifest;
   const plain = name
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '-')
@@ -90,7 +95,7 @@ export function folderNameOf({ name, contentHash, originals }: PackManifest): st
     .slice(0, 60)
     // Half of a character that takes two units is no name.
     .toWellFormed();
-  const kept = originals.length > 0 ? '-files' : '';
+  const kept = originalsOf(manifest).length > 0 ? '-files' : '';
   return `${plain}-${contentHash.slice(0, 16)}${kept}.tpack`;
 }
 
@@ -127,7 +132,7 @@ export async function readZippedPack(
     if (error instanceof ZipEntryError) return err('zip.damaged');
     throw error;
   }
-  const parsed = parseShownManifest(text);
+  const parsed = parseAnyManifest(text);
   if (!parsed.ok) {
     return err(parsed.error.code === 'pack.newer-schema' ? 'pack.newer-schema' : 'pack.invalid');
   }
@@ -136,7 +141,7 @@ export async function readZippedPack(
   /** What is written: the path in the pack, its entry and the digest that the manifest states. */
   const wanted: { path: string; entry: ZipEntry; sha256: string | null }[] = [];
   const paths = new Set<string>();
-  const originals = manifest.originals.map((file) => ({ ...file, fileSha256: file.sha256 }));
+  const originals = originalsOf(manifest).map((file) => ({ ...file, fileSha256: file.sha256 }));
   for (const { path, bytes, fileSha256 } of [...listedFiles(manifest), ...originals]) {
     const entry = entries.get(path);
     if (entry === undefined) return err('pack.file-missing');

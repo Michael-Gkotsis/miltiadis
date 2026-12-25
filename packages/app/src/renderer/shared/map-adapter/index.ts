@@ -51,14 +51,15 @@ import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
-import { archivesOf, raisedOf, tilePackOf } from './frame-ground.ts';
-import { createPackProtocol, tileAt, tileUrlOf } from './pmtiles/protocol.ts';
+import { archivesOf, raisedOf, tilePackOf, type GroundOnMap } from './frame-ground.ts';
+import { createPackProtocol, tileAt, packTileUrlOf, tileUrlOf } from './pmtiles/protocol.ts';
 import type { WorldBox } from './pmtiles/read-ahead.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import {
   boundsOf,
   buildStyle,
   isPhotoShown,
+  type BaseOverview,
   type BasePack,
   type MapLook,
 } from './style/build-style.ts';
@@ -109,7 +110,7 @@ export type {
   PointTick,
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
-export type { BasePack, MapLook } from './style/build-style.ts';
+export type { BaseOverview, BasePack, MapLook } from './style/build-style.ts';
 export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
   GeoJsonOverlay,
@@ -194,9 +195,13 @@ export interface MapAdapter {
    *
    * `beside` are packs drawn beside it, in the order in which they count where they share ground; `pack` counts
    * before all. When they change, or when one of them becomes `pack`, the view stays, and so does what is on
-   * the screen until the new tiles are there.
+   * the screen until the new tiles are there. `overview` lies under them all.
    */
-  setBasePack(pack: BasePack | null, beside?: readonly BasePack[]): Promise<void>;
+  setBasePack(
+    pack: BasePack | null,
+    beside?: readonly BasePack[],
+    overview?: BaseOverview | null,
+  ): Promise<void>;
   /** Calls `listener` once other packs, or none, are on the map; returns the stop. */
   onBasePack(listener: () => void): () => void;
   /**
@@ -305,7 +310,10 @@ export function createMapAdapter({
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
   let beside: readonly BasePack[] = [];
+  let overview: BaseOverview | null = null;
   const packsOnMap = (): readonly BasePack[] => (shown === null ? [] : [shown, ...beside]);
+  const groundOnMap = (): readonly GroundOnMap[] =>
+    overview === null ? packsOnMap() : [...packsOnMap(), overview];
   const style = (
     pack = shown,
     { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
@@ -316,6 +324,7 @@ export function createMapAdapter({
       imageryOpacity,
       overlays: over,
       beside,
+      overview,
       ...relief.style(),
       relief: times,
     });
@@ -329,14 +338,14 @@ export function createMapAdapter({
       zoom: maxZoom,
       hasRoads: vectorLayers.includes('road'),
       async read(x, y, zoom = maxZoom) {
-        const url = tileAt(tileUrlOf('basemap'), zoom, x, y);
+        const url = tileAt(packTileUrlOf('basemap'), zoom, x, y);
         const { data } = await protocol.load({ url }, new AbortController());
         return data instanceof ArrayBuffer ? data : new ArrayBuffer(0);
       },
     };
   };
   /** The ground that a pack covers, as a box of the world. */
-  const worldBoxOf = ({ manifest }: BasePack): WorldBox => {
+  const worldBoxOf = ({ manifest }: GroundOnMap): WorldBox => {
     const [west, south, east, north] = boundsOf(manifest);
     const corner = MercatorCoordinate.fromLngLat([west, north]);
     const opposite = MercatorCoordinate.fromLngLat([east, south]);
@@ -344,8 +353,8 @@ export function createMapAdapter({
   };
   /** The layers of the packs on the map and the ground that they cover, for reading ahead. */
   const sourcesOnMap = (): Parameters<TileMemory['show']> => {
-    const boxes = packsOnMap().map(worldBoxOf);
-    const sources = [...archivesOf(packsOnMap()).values()].map((layer) => ({
+    const boxes = groundOnMap().map(worldBoxOf);
+    const sources = [...archivesOf(groundOnMap()).values()].map((layer) => ({
       layer,
       tileUrl: (z: number, x: number, y: number) => tileAt(tileUrlOf(layer.key), z, x, y),
     }));
@@ -361,10 +370,11 @@ export function createMapAdapter({
     ];
   };
   /** The ground that another pack gives than `before`. */
-  const changedGround = (before: readonly BasePack[]): readonly WorldBox[] => {
-    const after = packsOnMap();
-    const idsOf = (on: readonly BasePack[]): readonly string[] => on.map(({ mountId }) => mountId);
-    const isIn = (on: readonly BasePack[], { mountId }: BasePack): boolean =>
+  const changedGround = (before: readonly GroundOnMap[]): readonly WorldBox[] => {
+    const after = groundOnMap();
+    const idsOf = (on: readonly GroundOnMap[]): readonly string[] =>
+      on.map(({ mountId }) => mountId);
+    const isIn = (on: readonly GroundOnMap[], { mountId }: GroundOnMap): boolean =>
       idsOf(on).includes(mountId);
     const changed = [
       ...before.filter((pack) => !isIn(after, pack)),
@@ -391,7 +401,7 @@ export function createMapAdapter({
   };
   const relief = createRelief(
     protocol,
-    () => raisedOf(archivesOf(packsOnMap())),
+    () => raisedOf(archivesOf(groundOnMap())),
     () => {
       restyle();
     },
@@ -595,18 +605,20 @@ export function createMapAdapter({
     getZoomMilli() {
       return Math.round(map.getZoom() * 1000);
     },
-    setBasePack(pack, others = []) {
-      const before = packsOnMap();
+    setBasePack(pack, others = [], under = null) {
+      const before = groundOnMap();
       const isOpening = pack?.manifest !== shown?.manifest || pack?.mountId !== shown?.mountId;
       const isOther = pack !== null && pack.mountId !== shown?.mountId;
       // One that was drawn beside the earlier pack is on the map already.
       const isNew = isOpening && !(isOther && before.some((each) => each.mountId === pack.mountId));
       const isMoved = others.some((each, i) => each.manifest !== beside[i]?.manifest);
-      const isChange = isOpening || isMoved || others.length !== beside.length;
+      const isOtherUnder = under?.manifest !== overview?.manifest;
+      const isChange = isOpening || isMoved || isOtherUnder || others.length !== beside.length;
       shown = pack;
       beside = pack === null ? [] : others;
+      overview = pack === null ? null : under;
       if (isChange) {
-        protocol.show(packsOnMap().map(tilePackOf));
+        protocol.show(groundOnMap().map(tilePackOf));
         memory.show(...sourcesOnMap());
         if (isOpening) {
           relief.forgetHeights();

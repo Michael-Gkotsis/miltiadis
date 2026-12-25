@@ -36,11 +36,12 @@ import {
   packsOpen,
   packsOpenDropped,
   packsOpenFolder,
+  packsOpenOverview,
   packsOpenZip,
   packsRecent,
   type UnpackProgress,
 } from '../../../ipc-contract/packs.ts';
-import { openPack } from '../../packs/open-pack.ts';
+import { openOverview, openPack } from '../../packs/open-pack.ts';
 import type { PackMounts } from '../../packs/mounts.ts';
 import { isAbsent, type OpenFile } from '../../packs/pack-file.ts';
 import { readZippedPack } from '../../packs/unpack-pack.ts';
@@ -114,12 +115,26 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
     return ok(pack.value);
   });
 
+  register(packsOpenOverview, async ({ item }) => {
+    const place = await catalogue('packs.place', { item });
+    if (place === null) return failed('pack.missing');
+    if (place.damaged) return failed('pack.invalid');
+    const overview = await openOverview(place.folder, mounts, deps.open);
+    return overview.ok ? ok(overview.value) : failed(overview.error);
+  });
+
   /** Opens the pack folder at `folder` and adds it to the library. */
   const openFolder = async (folder: string): Promise<Result<OpenedItem, IpcError>> => {
     const startedMs = now();
     // Opened first, so a folder that is no pack is not added to the library.
     const pack = await openPack(folder, mounts, options);
-    if (!pack.ok) return failed(pack.error);
+    if (!pack.ok) {
+      // Nobody works in it, but in the library it lies under the other packs.
+      if (pack.error === 'pack.overview') {
+        await catalogue('library.addPack', { path: folder, nowMs: now() });
+      }
+      return failed(pack.error);
+    }
     const added = await (async () => {
       const { item } = await catalogue('library.addPack', { path: folder, nowMs: now() });
       return { item, place: await catalogue('packs.place', { item }) };

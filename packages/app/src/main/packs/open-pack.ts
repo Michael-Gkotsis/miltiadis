@@ -3,7 +3,7 @@
  * (M1 plan 2.5).
  *
  * @remarks
- * Owns: `openPack`, the order of the checks and their codes.
+ * Owns: `openPack` and `openOverview`, the order of the checks and their codes.
  * Does not own: which folder is opened (the `packs:*` handlers), reading the manifest
  * (`read-manifest.ts`), the rules of the mount table (`mounts.ts`) or the contents of the tiles,
  * which only the sandboxed renderer parses.
@@ -15,13 +15,22 @@
  * here: hashing gigabytes would hold up the map (M1 plan 3.7 leaves them to the library's indexer).
  */
 import { realpath, stat } from 'node:fs/promises';
-import { err, ok, type PackManifest, type Result, type TerrainPatch } from '@miltiadis/domain';
+import {
+  err,
+  ok,
+  type DataError,
+  type OverviewManifest,
+  type PackManifest,
+  type Result,
+  type TerrainPatch,
+} from '@miltiadis/domain';
 import type { PackErrorCode } from '../../ipc-contract/errors.ts';
 import { isAsListed, listedFiles } from './listed-files.ts';
 import { closeArchives, type PackMounts } from './mounts.ts';
 import { isAbsent, openFile, openPackFile, type OpenFile, type PackFile } from './pack-file.ts';
 import { openPatches, patchRoots } from './patches.ts';
-import { readPackManifest } from './read-manifest.ts';
+import { readAnyManifest, readPackManifest } from './read-manifest.ts';
+import { isOverview, type AnyManifest } from './shown-manifest.ts';
 
 /** An opened pack: the answer of `packs:open`. */
 export interface OpenedPack {
@@ -49,7 +58,7 @@ async function realFolder(folder: string): Promise<string | null> {
  */
 async function openArchives(
   realDir: string,
-  manifest: PackManifest,
+  manifest: AnyManifest,
   openPath: OpenFile,
   archives: Map<string, PackFile>,
 ): Promise<PackErrorCode | null> {
@@ -67,6 +76,13 @@ async function openArchives(
     }
   }
   return null;
+}
+
+/** The code for a manifest that was not read. */
+function refusalOf({ code }: DataError): PackErrorCode {
+  return code === 'pack.missing' || code === 'pack.newer-schema' || code === 'pack.overview'
+    ? code
+    : 'pack.invalid';
 }
 
 export interface OpenPackOptions {
@@ -90,8 +106,7 @@ export async function openPack(
   if (realDir === null) return err('pack.missing');
   const read = await readPackManifest(realDir, openPath);
   if (!read.ok) {
-    const { code } = read.error;
-    return err(code === 'pack.missing' || code === 'pack.newer-schema' ? code : 'pack.invalid');
+    return err(refusalOf(read.error));
   }
   const manifest = read.value;
   const mountId = manifest.contentHash.slice(0, 16);
@@ -110,6 +125,41 @@ export async function openPack(
     return mounted
       ? ok({ mountId, manifest, patches: added.map(({ patch }) => patch) })
       : err('pack.invalid');
+  } finally {
+    if (!held) await closeArchives(archives);
+  }
+}
+
+/** An opened overview: the answer of `packs:openOverview`. */
+export interface OpenedOverview {
+  readonly mountId: string;
+  readonly manifest: OverviewManifest;
+}
+
+/**
+ * Opens the overview pack in `folder` with the checks of a pack and mounts it beside the open one. A folder with
+ * a terrain pack is refused.
+ */
+export async function openOverview(
+  folder: string,
+  mounts: PackMounts,
+  openPath: OpenFile = openFile,
+): Promise<Result<OpenedOverview, PackErrorCode>> {
+  const realDir = await realFolder(folder);
+  if (realDir === null) return err('pack.missing');
+  const read = await readAnyManifest(realDir, openPath);
+  if (!read.ok) return err(refusalOf(read.error));
+  const manifest = read.value;
+  if (!isOverview(manifest)) return err('pack.invalid');
+  const mountId = manifest.contentHash.slice(0, 16);
+  const archives = new Map<string, PackFile>();
+  let held = false;
+  try {
+    const fault = await openArchives(realDir, manifest, openPath, archives);
+    if (fault !== null) return err(fault);
+    held = true;
+    const mounted = await mounts.add({ mountId, realDir, archives, isBeside: true });
+    return mounted ? ok({ mountId, manifest }) : err('pack.invalid');
   } finally {
     if (!held) await closeArchives(archives);
   }

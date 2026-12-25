@@ -33,6 +33,7 @@ import {
   packsOpen,
   packsOpenDropped,
   packsOpenFolder,
+  packsOpenOverview,
   packsOpenZip,
   packsRecent,
   packsRemoveHeights,
@@ -48,6 +49,8 @@ export interface Packs extends PackCatalogue {
   readonly open: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
   /** Opens a pack that is only drawn beside the open one; the recent packs stay as they are. */
   readonly openBeside: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
+  /** Opens an overview, which is drawn under the open pack and those beside it. */
+  readonly openOverview: (item: ItemId) => Promise<IpcReply<typeof packsOpenOverview>>;
   readonly openFolder: () => Promise<IpcReply<typeof packsOpenFolder>>;
   readonly openZip: () => Promise<IpcReply<typeof packsOpenZip>>;
   readonly openDropped: (file: File) => Promise<IpcReply<typeof packsOpenDropped>>;
@@ -106,6 +109,7 @@ export function createIpcPacks(bridge: Bridge): Packs {
     recent: (limit) => receive(packsRecent, () => bridge.packs.recent(limit)),
     open: (item) => receive(packsOpen, () => bridge.packs.open(item, false)),
     openBeside: (item) => receive(packsOpen, () => bridge.packs.open(item, true)),
+    openOverview: (item) => receive(packsOpenOverview, () => bridge.packs.openOverview(item)),
     openFolder: () => receive(packsOpenFolder, () => bridge.packs.openFolder()),
     openZip: () => receive(packsOpenZip, () => bridge.packs.openZip()),
     openDropped: (file) => receive(packsOpenDropped, () => bridge.packs.openDropped(file)),

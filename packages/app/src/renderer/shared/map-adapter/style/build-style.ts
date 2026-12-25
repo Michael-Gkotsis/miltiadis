@@ -18,10 +18,21 @@
  * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
  * belongs to no group and lies under the labels.
  */
-import { LAYER_GROUP_IDS, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
+import {
+  LAYER_GROUP_IDS,
+  type LayerGroupId,
+  type OverviewManifest,
+  type PackManifest,
+} from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
-import { archivesOf, raisedOf, tilePackOf, type Archive } from '../frame-ground.ts';
+import {
+  archivesOf,
+  raisedOf,
+  tilePackOf,
+  type Archive,
+  type GroundOnMap,
+} from '../frame-ground.ts';
 import { tileUrlOf } from '../pmtiles/protocol.ts';
 import { coverSource, frameLayers, frameSource } from './fragments/frame.ts';
 import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
@@ -33,6 +44,12 @@ import { isAsleep, isUpright, type StyleOverlay } from './overlay.ts';
 
 export type { LabelLocale };
 export type { MapLook };
+
+/** A mounted overview pack: a coarse map of a region, for the ground that no pack has (M16). */
+export interface BaseOverview {
+  readonly mountId: string;
+  readonly manifest: OverviewManifest;
+}
 
 /** A mounted pack, as the map draws it. */
 export interface BasePack {
@@ -48,6 +65,8 @@ export interface StyleOptions {
   readonly hidden: ReadonlySet<LayerGroupId>;
   /** Packs that lie on the map beside the open one, in the order in which they count after it. */
   readonly beside?: readonly BasePack[];
+  /** What lies under and between them; none without it. */
+  readonly overview?: BaseOverview | null;
   /** 0 to 1; opaque without it. */
   readonly imageryOpacity?: number;
   /** What is drawn over a pack. */
@@ -77,7 +96,9 @@ function standing(layer: LayerSpecification): LayerSpecification {
 }
 
 /** The box of the pack in degrees: west, south, east, north. */
-export function boundsOf({ extentE7 }: PackManifest): [number, number, number, number] {
+export function boundsOf({
+  extentE7,
+}: Pick<PackManifest, 'extentE7'>): [number, number, number, number] {
   return [
     extentE7.minLonE7 / 1e7,
     extentE7.minLatE7 / 1e7,
@@ -88,7 +109,7 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
 
 /** Whether a photo of the ground is drawn: one of the packs has one and its group is not hidden. */
 export const isPhotoShown = (
-  packs: readonly BasePack[],
+  packs: readonly GroundOnMap[],
   hidden: ReadonlySet<LayerGroupId>,
 ): boolean => !hidden.has('imagery') && archivesOf(packs).has('imagery');
 
@@ -96,7 +117,7 @@ export const isPhotoShown = (
 const EVERYWHERE = [-180, -85, 180, 85] as const;
 
 /** The source of a layer of `packs`. */
-function sourceOf(layer: Archive, packs: readonly BasePack[]): SourceSpecification {
+function sourceOf(layer: Archive, packs: readonly GroundOnMap[]): SourceSpecification {
   const [only] = packs;
   const tiles = {
     tiles: [tileUrlOf(layer.key)],
@@ -170,7 +191,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   if (pack === null) return groundStyle(background, options);
 
   const { manifest, labelLocale } = pack;
-  const packs = [pack, ...(options.beside ?? [])];
+  const { overview = null } = options;
+  const packs = [pack, ...(options.beside ?? []), ...(overview === null ? [] : [overview])];
   const archives = archivesOf(packs);
   const sources: Record<string, SourceSpecification> = {
     frame:

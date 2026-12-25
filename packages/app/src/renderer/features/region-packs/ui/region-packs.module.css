@@ -39,6 +39,12 @@
     background: var(--accent);
   }
 
+  /* As its lines on the map: there, but not to work in. */
+  .mark[data-overview] {
+    border-style: dashed;
+    border-color: var(--muted);
+  }
+
   .card {
     display: flex;
     flex-direction: column;

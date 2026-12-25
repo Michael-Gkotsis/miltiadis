@@ -75,7 +75,7 @@ const SHELF_BYTES = 8 * 1024 * 1024;
 /** Tiles that are read ahead at the same time. */
 const AHEAD_AT_ONCE = 4;
 
-const TILE_URL = /^pmtiles:\/\/map\/([a-z]+)\/(\d+)\/(\d+)\/(\d+)$/;
+const TILE_URL = /^pmtiles:\/\/(map|packs)\/([a-z]+)\/(\d+)\/(\d+)\/(\d+)$/;
 const KINDS = {
   basemap: 'features',
   contours: 'features',
@@ -88,6 +88,9 @@ const isLayer = (key: string): key is keyof typeof KINDS => Object.hasOwn(KINDS,
 
 /** The tile URL template of a layer, for a source of the style. */
 export const tileUrlOf = (key: TileLayer): string => `pmtiles://map/${key}/{z}/{x}/{y}`;
+
+/** The same without an overview: for reading what lies on the ground, such as its roads. */
+export const packTileUrlOf = (key: TileLayer): string => `pmtiles://packs/${key}/{z}/{x}/{y}`;
 
 /** The URL of one tile of a template. */
 export const tileAt = (template: string, z: number, x: number, y: number): string =>
@@ -153,17 +156,18 @@ export function createPackProtocol(
 
   /** One tile of the packs that are on the map now. */
   async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
-    const [, key = '', ...numbers] = TILE_URL.exec(url) ?? [];
-    if (!isLayer(key) || !packs.some((pack) => layerOf(pack.layers, key)))
+    const [, on = '', key = '', ...numbers] = TILE_URL.exec(url) ?? [];
+    const from = on === 'packs' ? packs.filter(({ isOverview }) => !isOverview) : packs;
+    if (!isLayer(key) || !from.some((pack) => layerOf(pack.layers, key)))
       throw new DataError('pack.tile-unknown');
     const [z = 0, x = 0, y = 0] = numbers.map(Number);
-    const [only] = packs;
-    if (packs.length === 1 && only?.hasMixedPhotos === false) {
+    const [only] = from;
+    if (from.length === 1 && only?.hasMixedPhotos === false) {
       const layer = layerOf(only.layers, key);
       if (layer === undefined) return null;
       return bytesOf({ pack: only, layer, at: [z, x, y], depth: 0, areas: null }, signal);
     }
-    const parts = partsOf(packs, key, [z, x, y]);
+    const parts = partsOf(from, key, [z, x, y]);
     const read = await Promise.all(parts.map((part) => heldOf(part, signal)));
     const held = parts.flatMap(({ areas }, i) => {
       const own = read[i] ?? null;

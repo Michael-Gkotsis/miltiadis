@@ -82,6 +82,7 @@ function pack(
     layers: layers as unknown as PackLayer[],
     frame: [boxShape({ west: west / 2, east: east / 2, north: 0, south: 1 })],
     hasMixedPhotos: false,
+    isOverview: false,
   };
 }
 const url = (key: string, at = '1/0/0'): string => `pmtiles://map/${key}/${at}`;
@@ -224,7 +225,7 @@ test(
 );
 
 test(
-  'on a map of several packs a tile inside one is its bytes, one on an edge is put together, the first pack counts',
+  'on a map of several packs a tile inside one is its bytes, one on an edge is put together, the first pack counts, and an overview gives the rest to the eye alone',
   { tags: ['hot:tiles'] },
   async () => {
     const [west, east] = [Uint8Array.of(1), Uint8Array.of(2)];
@@ -267,6 +268,17 @@ test(
     // Deeper than the archives go: the part of the tile above it.
     await load('3/3/1');
     expect(asked[1]?.parts).toMatchObject([{ bytes: east, depth: 2, place: [3, 1], areas: null }]);
+
+    // An overview gives the ground beside the packs to the eye; what is read for work comes from the packs alone.
+    const overview = { ...pack('0b', ['basemap'], [0, 2]), isOverview: true };
+    protocol.show([pack('0a', ['basemap'], [1.5, 2]), overview]);
+    expect(bytesOf(await load('1/0/0'))).toEqual(east);
+    const forWork = { url: 'pmtiles://packs/basemap/1/0/0' };
+    expect(bytesOf((await protocol.load(forWork, new AbortController())).data)).toEqual(west);
+    // Further out than the pack has tiles, it shows the ground of the pack too.
+    const fine = wide.layers.map((layer) => ({ ...layer, minZoom: 2 }));
+    protocol.show([{ ...wide, opening: {}, layers: fine }, overview]);
+    expect(bytesOf(await load('1/0/0'))).toEqual(east);
 
     // A pack that stays keeps its readers when another is put beside it.
     protocol.show([wide]);

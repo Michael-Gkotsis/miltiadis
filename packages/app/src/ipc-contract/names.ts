@@ -30,6 +30,7 @@ export const CHANNEL_NAMES = {
   packsGet: 'packs:get',
   packsRecent: 'packs:recent',
   packsOpen: 'packs:open',
+  packsOpenOverview: 'packs:openOverview',
   packsOpenFolder: 'packs:openFolder',
   packsOpenZip: 'packs:openZip',
   packsOpenDropped: 'packs:openDropped',
