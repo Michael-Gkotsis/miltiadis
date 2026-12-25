@@ -81,6 +81,17 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
    line**. The steepest part is red in the chart and on the map, and a white dot follows your pointer.
 4. Right click on one of its points and choose **Line of sight from here**: it starts exactly there.
 
+Then six small things:
+
+1. Press the reference at the bottom left, type a part of a place's name (Greek works without accents) and
+   press `Enter`: the map goes there. A reference or degrees work as before.
+2. Choose a drawn distance and press **By numbers** at the bottom. Type `60` and `1200` and press `Enter`: a leg
+   of 1200 m at 60 degrees from the north in use is added.
+3. In the list of drawings press the eye: the drawing is hidden, and shown again by a second press.
+4. Remove it, then press **Bring back**.
+5. Right click a place and choose **Copy latitude and longitude**.
+6. Move **Strength** under **Slope**, and in the card of a viewshed.
+
 ## Step 6: better heights for a part of the map
 
 `made-up-hill.tif` is invented. It holds the heights near A once more, with a hill added that does not

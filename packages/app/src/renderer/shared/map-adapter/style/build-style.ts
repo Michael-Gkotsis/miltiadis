@@ -48,6 +48,8 @@ export interface StyleOptions {
   /** The groups that are not shown. */
   readonly hidden: ReadonlySet<LayerGroupId>;
   readonly tileUrl: (mountId: string, file: string) => string;
+  /** 0 to 1; opaque without it. */
+  readonly imageryOpacity?: number;
   /** What is drawn over a pack. */
   readonly overlays?: Iterable<StyleOverlay>;
 }
@@ -138,7 +140,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
 
   const layers = [
     background,
-    ...(archives.has('imagery') ? imageryLayers() : []),
+    ...(archives.has('imagery') ? imageryLayers(options.imageryOpacity ?? 1) : []),
     ...landcoverLayers(palette),
     ...waterLayers(palette),
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),

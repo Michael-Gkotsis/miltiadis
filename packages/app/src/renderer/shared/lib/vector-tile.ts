@@ -38,6 +38,15 @@ export function tileUnitsOf({ latDeg, lonDeg }: Geodetic, zoom: number): TilePoi
   ];
 }
 
+/** The place at units of `tileUnitsOf`. */
+export function placeOfTileUnits([x, y]: TilePoint, zoom: number): Geodetic {
+  const world = 2 ** zoom * TILE_UNITS;
+  return {
+    latDeg: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / world))) * 180) / Math.PI,
+    lonDeg: (x / world) * 360 - 180,
+  };
+}
+
 /** A feature of a layer. */
 export interface TileFeature {
   readonly type: number;

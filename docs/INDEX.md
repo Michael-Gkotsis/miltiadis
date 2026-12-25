@@ -185,8 +185,10 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.
+- [M2: how the parts meet](progress/M2-structure.md): The structure that the parallel parts of M2 keep to, agreed before they are merged.
 - [M2: the application used as a planner would](progress/M2-use-test.md): 25 December 2026, on commit e4c63b3 and the fixes after it (M02-T35).
 - [Delivery status](progress/STATUS.md): Read at the start of every session (the SessionStart hook prints it).
 

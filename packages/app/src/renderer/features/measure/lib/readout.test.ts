@@ -9,6 +9,7 @@ const ALPHA: Geodetic = { latDeg: 38.00165228, lonDeg: 23.99349318 };
 const BRAVO: Geodetic = { latDeg: 38.00165173, lonDeg: 24.00487875 };
 /** About 3 km east of alpha, far enough for the grid to differ by more than 0.5 m. */
 const FAR: Geodetic = { latDeg: 38.00165, lonDeg: 24.02766 };
+const VERY_FAR: Geodetic = { latDeg: 38.00165, lonDeg: 24.25 };
 
 test(
   'a readout gives the length without a group separator and the bearing from the chosen north',
@@ -41,6 +42,10 @@ test(
     const long = readoutOf(words('true'), 'bearing', [ALPHA, FAR]);
     expect.soft(long?.main).toBe('090° true');
     expect.soft(long?.detail).toMatch(/mils · 3001 m · 3002 m on the grid$/);
+    // From ten kilometres on it reads in kilometres.
+    expect
+      .soft(readoutOf(words('true'), 'distance', [ALPHA, VERY_FAR])?.main)
+      .toMatch(/^22\.5 km · /);
     // With TM87 chosen, grid north and the grid's length are those of TM87, and both say so: here its
     // grid north lies 1.84 degrees (33 mils) west of that of zone 34, and its scale is below 1.
     const tm87 = (reference: BearingReference): Wording => ({

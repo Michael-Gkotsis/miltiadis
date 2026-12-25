@@ -20,6 +20,7 @@ import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
 import { NumberField } from './number-field.tsx';
+import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
@@ -202,6 +203,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               }}
             />
           </div>
+          <StrengthSlider settings={api.settings} of="viewshed" />
           <Switch
             label={t('view.showHidden')}
             isSelected={showDeadGround}
