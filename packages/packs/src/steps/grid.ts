@@ -85,6 +85,16 @@ function refuse(field: string, message: string): Result<never, DataError> {
   return err(new DataError('pack.grid-cell', { field }, { message: `${field}: ${message}` }));
 }
 
+/** Whether the page table has room for a grid with cells of `cell` on `at`. */
+const hasRoom = (at: ReturnType<typeof packFrameOf>, cell: Cell): boolean =>
+  tileCountOf(gridFrameOf(at, cell)) <= MAX_TILES;
+
+/** The smallest cell that the grid of a pack of this size can have, in millimetres. */
+export function leastGridCellMm(frame: Frame): Cell {
+  const at = packFrameOf({ frame });
+  return GRID_CELL_LADDER_MM.find((cell) => hasRoom(at, cell)) ?? 64_000;
+}
+
 /**
  * The grid of a frame for data with cells of `finestCellMm`, and the level that holds the data.
  *
@@ -98,9 +108,9 @@ export function gridPlan(
   wanted: Cell | 'auto',
 ): Result<{ readonly frame: GridFrame; readonly nativeLevel: number }, DataError> {
   const at = packFrameOf({ frame });
-  const fits = (cell: Cell): boolean => tileCountOf(gridFrameOf(at, cell)) <= MAX_TILES;
+  const fits = (cell: Cell): boolean => hasRoom(at, cell);
   const data = GRID_CELL_LADDER_MM.findLast((cell) => cell <= finestCellMm * CELL_TOLERANCE) ?? 250;
-  const least = GRID_CELL_LADDER_MM.find(fits) ?? 64_000;
+  const least = leastGridCellMm(frame);
   if (wanted === 'auto' && data < least) {
     return refuse(
       'elevation',

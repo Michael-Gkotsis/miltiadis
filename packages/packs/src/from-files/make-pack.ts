@@ -16,6 +16,8 @@ import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
+import { frame } from '../steps/frame.ts';
+import { leastGridCellMm } from '../steps/grid.ts';
 import type { PackError } from '../steps/validate.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, onePicture } from './gather-rasters.ts';
@@ -211,6 +213,12 @@ async function configOf(
     ),
   });
 
+  // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
+  const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
+  const framed = frame({ extent, utmZone: 'auto' });
+  if (!framed.ok) return framed;
+  const leastMm = leastGridCellMm(framed.value.frame);
+
   const config = {
     kind: 'pack-build-config',
     schemaVersion: 1,
@@ -225,7 +233,7 @@ async function configOf(
       .slice(0, 2000),
     fictional: false,
     builtOn: wishes.builtOn,
-    extent: { minLon: west, minLat: south, maxLon: east, maxLat: north },
+    extent,
     utmZone: 'auto',
     elevation,
     vector: { ...joined(featureFiles, 'No map features'), ...features.value },
@@ -237,6 +245,7 @@ async function configOf(
     grid: {
       verticalErrorMm: wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
+      ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
     },
     licence: together(
       files.map(({ source }) => source.licence),

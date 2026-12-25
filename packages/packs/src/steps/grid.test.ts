@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Frame } from './frame.ts';
-import { gridPlan } from './grid.ts';
+import { gridPlan, leastGridCellMm } from './grid.ts';
 
 /** A pack in zone 34 of `km` by `km` kilometres, rounded up to 512 m. */
 const square = (km: number): Frame => {
@@ -59,5 +59,9 @@ test(
         'take a smaller area, or set grid.frameCellMm to 2000',
     );
     expect(gridPlan(square(100), 30_000, 1000).ok).toBe(false);
+    // The cell that a pack from a planner's own files asks for instead of being refused.
+    expect([4, 20, 60, 100].map((km) => leastGridCellMm(square(km)))).toEqual([
+      250, 500, 2000, 2000,
+    ]);
   },
 );
