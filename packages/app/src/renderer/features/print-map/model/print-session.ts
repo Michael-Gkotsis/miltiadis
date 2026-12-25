@@ -51,6 +51,8 @@ export interface PrintState {
   readonly settings: PrintSettings | null;
   readonly job: PrintJob | null;
   readonly failure: PrintFailure | null;
+  /** UNITS: dots to an inch of the last pages, when the graphics card could not draw as many as wanted. */
+  readonly coarseDpi: number | null;
   /** The last fitting found no scale that holds the area. */
   readonly isTooLarge: boolean;
 }
@@ -121,6 +123,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     settings: null,
     job: null,
     failure: null,
+    coarseDpi: null,
     isTooLarge: false,
   }));
   /** The corners of what the map showed when the window opened. */
@@ -129,7 +132,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
 
   const system = (): ReferenceSystemId => mapSettings.store.getState().system;
   const keep = (settings: PrintSettings): void => {
-    store.setState({ settings, failure: null, isTooLarge: false });
+    store.setState({ settings, failure: null, coarseDpi: null, isTooLarge: false });
     document.note(PRINT_PART, () => settings);
   };
   const fitTo = (places: readonly Place[]): void => {
@@ -184,6 +187,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
           hrefs: (pictures) => pictures.map((_, i) => pictureName(page, i + 1)),
           signal,
         });
+        if (made.dpi < PRINT_DPI[0]) store.setState({ coarseDpi: made.dpi });
         const pictures = await Promise.all(made.pictures.map((blob) => blob.bytes()));
         signal.throwIfAborted();
         const added = await print.addPage({ job, page, svg: made.svg, pictures });
@@ -240,7 +244,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     },
     close() {
       stop();
-      store.setState({ settings: null, failure: null, isTooLarge: false });
+      store.setState({ settings: null, failure: null, coarseDpi: null, isTooLarge: false });
     },
     change(change) {
       const { settings, job } = store.getState();
@@ -271,7 +275,10 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       if (settings === null || plan === null || from === null || job !== null) return;
       const own = new AbortController();
       running = own;
-      store.setState({ job: { action, page: 1, pages: pageCountOf(plan) }, failure: null });
+      store.setState({
+        job: { action, page: 1, pages: pageCountOf(plan) },
+        ...{ failure: null, coarseDpi: null },
+      });
       let failure: PrintFailure | null;
       try {
         failure = await send(action, from, settings, plan, own.signal);

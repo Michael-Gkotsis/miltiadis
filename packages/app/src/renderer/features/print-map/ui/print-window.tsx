@@ -39,7 +39,11 @@ function Progress({ job, onStop }: { readonly job: PrintJob; readonly onStop: ()
     const before = document.activeElement;
     box.current?.querySelector('button')?.focus();
     return () => {
-      if (before instanceof HTMLElement) requestAnimationFrame(() => before.focus());
+      if (before instanceof HTMLElement) {
+        requestAnimationFrame(() => {
+          before.focus();
+        });
+      }
     };
   }, []);
   const { action, page, pages } = job;
@@ -84,7 +88,10 @@ interface ContentProps {
 
 function Content({ session, settings, map, mapSettings }: ContentProps) {
   const { t, i18n } = useTranslation('print-map');
-  const { job, failure } = useSyncExternalStore(session.store.subscribe, session.store.getState);
+  const { job, failure, coarseDpi } = useSyncExternalStore(
+    session.store.subscribe,
+    session.store.getState,
+  );
   const { system } = useSyncExternalStore(mapSettings.store.subscribe, mapSettings.store.getState);
   const plan = useMemo(() => planOf(settings, system), [settings, system]);
   const blank = useMemo(() => {
@@ -153,6 +160,13 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
           />
         )}
         {failure !== null && <Failure failure={failure} />}
+        {failure === null && job === null && coarseDpi !== null && (
+          <div className={styles['failure']}>
+            <Callout tone="warning" role="status">
+              {t('window.coarse', { dpi: coarseDpi })}
+            </Callout>
+          </div>
+        )}
         {job !== null && <Progress job={job} onStop={session.stop} />}
       </div>
     </>

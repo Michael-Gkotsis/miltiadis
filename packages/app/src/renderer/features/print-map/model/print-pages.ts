@@ -48,6 +48,8 @@ export interface PrintSource {
 export interface PrintedPage {
   readonly svg: SvgNode;
   readonly pictures: readonly Blob[];
+  /** UNITS: dots to an inch that the map was drawn with. */
+  readonly dpi: number;
 }
 
 export interface PageOptions {
@@ -111,11 +113,11 @@ async function drawnWith(
   dpi: readonly number[],
   signal: AbortSignal,
   draw: (dpi: number) => Promise<Drawn>,
-): Promise<Drawn> {
+): Promise<Drawn & { readonly dpi: number }> {
   let failure: unknown = new Error('print: no number of dots');
   for (const dots of dpi) {
     try {
-      return await draw(dots);
+      return { ...(await draw(dots)), dpi: dots };
     } catch (error) {
       signal.throwIfAborted();
       failure = error;
@@ -189,7 +191,13 @@ export async function makePage(
   const ownScale =
     sheet === undefined ? ((ground.eastMm - ground.westMm) * 1000) / rect.widthUm : scale;
   const prefix = `p${String(number)}-`;
-  const { placed, grounds, shapes, contourM } = await drawnWith(dpi, signal, (dots) =>
+  const {
+    placed,
+    grounds,
+    shapes,
+    contourM,
+    dpi: used,
+  } = await drawnWith(dpi, signal, (dots) =>
     drawAll(source, settings, sheetPictures(grid, shown, rect, ownScale, dots), signal, prefix),
   );
   const marks = picturesIn(shapes.flatMap((each) => each?.nodes ?? []));
@@ -206,9 +214,10 @@ export async function makePage(
     };
   });
   const map = { ...blank, contourM };
-  if (sheet !== undefined) return { svg: sheetPage(map, sheet, on), pictures };
+  if (sheet !== undefined) return { svg: sheetPage(map, sheet, on), pictures, dpi: used };
   return {
     svg: overviewPage(map, { ground, sheets, rect, sharedM: sharedMetres(scale) }, on),
     pictures,
+    dpi: used,
   };
 }
