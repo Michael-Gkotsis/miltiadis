@@ -30,6 +30,7 @@ import {
   MAP_PART,
   type NamedViews,
 } from '@/features/named-views/index.ts';
+import { createPictures, type Pictures } from '@/features/studio/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import {
   areasOf,
@@ -43,6 +44,8 @@ import {
 } from '@/features/terrain-tools/index.ts';
 import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
+import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
@@ -67,6 +70,8 @@ export interface WindowProject {
   /** What another pack than its own changed of its answers. */
   readonly answers: StoreApi<AnswerChanges>;
   readonly pack: PackOfProject;
+  /** Pictures of the map as files. */
+  readonly pictures: Pictures;
 }
 
 /** Makes the project for as long as the application runs, and opens the last one. */
@@ -129,5 +134,18 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
   windows.guardClosing();
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
-  return { windows, exchange, views, answers, pack };
+  const pictures = createPictures({
+    mapNow: () => host.store.getState().map,
+    gridFor: (map, size) =>
+      gridForPicture(map, size, mapSettingsOf(api.settings).store.getState().system),
+    creditsNow() {
+      const { pack: open, patches } = packs.store.getState();
+      return [
+        open?.manifest.attribution,
+        ...patches.map(({ source }) => source.attribution),
+      ].filter((each): each is string => each !== undefined && each !== '');
+    },
+    saves: api.export,
+  });
+  return { windows, exchange, views, answers, pack, pictures };
 }

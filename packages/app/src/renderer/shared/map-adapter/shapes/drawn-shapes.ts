@@ -12,6 +12,7 @@
  * gives way to another, as on the map.
  */
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import { dataAddressOf } from '../../lib/index.ts';
 import type { OverlayData, OverlayPicture } from '../style/overlay.ts';
 import type { Spot } from './offset-line.ts';
 import type { DrawnShape, ShapePicture, ShapeTools, TextFont } from './shape-nodes.ts';
@@ -152,15 +153,6 @@ function grownTo(picture: OverlayPicture, width: number, height: number): Offscr
   return canvas;
 }
 
-async function hrefOf(canvas: OffscreenCanvas): Promise<string> {
-  const bytes = new Uint8Array(
-    await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer(),
-  );
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return `data:image/png;base64,${btoa(text)}`;
-}
-
 /**
  * The tools with which `write` makes nodes. It is called twice: a picture can only be turned into text
  * between two calls, so the first call says which are needed.
@@ -197,7 +189,7 @@ export async function withPictures<Result>(
         };
         const canvas =
           size === undefined ? canvasOf(picture) : grownTo(picture, size.width, size.height);
-        return { href: await hrefOf(canvas), width, height };
+        return { href: await dataAddressOf(canvas, { type: 'image/png' }), width, height };
       });
       return made.get(key) ?? null;
     },

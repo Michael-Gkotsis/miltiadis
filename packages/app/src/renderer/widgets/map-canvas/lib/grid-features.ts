@@ -22,10 +22,19 @@ export interface GridScreen {
   readonly height: number;
   readonly metresPerPixel: number;
   readonly camera: Pick<MapAdapter['camera'], 'project' | 'unproject'>;
+  /** How far inside the edges the labels stand; by default as the window needs it. UNITS: CSS pixels. */
+  readonly inset?: Inset;
+}
+
+interface Inset {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 /** How far inside the edges the labels stand, in pixels: at the sides, clear of the tool rail and the map controls. */
-const INSET = { left: 76, top: 14, right: 76, bottom: 24 } as const;
+const INSET: Inset = { left: 76, top: 14, right: 76, bottom: 24 };
 /** The corner at the bottom right that the scale bar covers: a label there would peek from under it. */
 const SCALE_CORNER = { width: 200, height: 56 } as const;
 /** Two labels closer than this would lie on each other. */
@@ -111,8 +120,9 @@ function placeAt({ camera }: GridScreen, x: number, y: number): Place {
 
 /** The values of the lines along the edges: eastings along the top first, northings down the left. */
 function lineLabels(grid: MgrsGridBuffers, spacingM: number, screen: GridScreen): OverlayFeature[] {
-  const [left, right] = [INSET.left, screen.width - INSET.right];
-  const [top, bottom] = [INSET.top, screen.height - INSET.bottom];
+  const { inset = INSET } = screen;
+  const [left, right] = [inset.left, screen.width - inset.right];
+  const [top, bottom] = [inset.top, screen.height - inset.bottom];
   const [nw, ne] = [placeAt(screen, left, top), placeAt(screen, right, top)];
   const [sw, se] = [placeAt(screen, left, bottom), placeAt(screen, right, bottom)];
   const edges = {
@@ -157,14 +167,15 @@ function lineLabels(grid: MgrsGridBuffers, spacingM: number, screen: GridScreen)
 
 /** The name of each 100 km square in view, such as `34S GH`, towards the lower left of its part. */
 function squareLabels(system: ReferenceSystemId, screen: GridScreen): OverlayFeature[] {
+  const { inset = INSET } = screen;
   const found = new Map<string, { place: Place; rank: number }>();
   const along = (from: number, to: number, i: number): number =>
     from + ((to - from) * i) / (SAMPLES - 1);
   for (let column = 0; column < SAMPLES; column += 1) {
     for (let row = 0; row < SAMPLES; row += 1) {
       // Inside the rows of values along the edges, so that a name lies on none of them.
-      const x = along(INSET.left + CLEAR_PX, screen.width - INSET.right - CLEAR_PX, column);
-      const y = along(INSET.top + CLEAR_PX, screen.height - INSET.bottom - CLEAR_PX, row);
+      const x = along(inset.left + CLEAR_PX, screen.width - inset.right - CLEAR_PX, column);
+      const y = along(inset.top + CLEAR_PX, screen.height - inset.bottom - CLEAR_PX, row);
       const place = placeAt(screen, x, y);
       const name = referenceText(system, { lonDeg: place[0], latDeg: place[1] }, 0);
       if (!name.ok) continue;

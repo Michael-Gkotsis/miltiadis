@@ -9,6 +9,7 @@ import {
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
+import { SavePicture, usePictureItem, type Pictures } from '@/features/studio/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
@@ -18,6 +19,7 @@ import styles from './top-bar.module.css';
 export interface TopBarProps {
   readonly windows: ProjectWindows;
   readonly exchange: DrawingExchange;
+  readonly pictures: Pictures;
   readonly packs: PackStore;
   readonly api: Pick<Api, 'settings'>;
 }
@@ -109,7 +111,7 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 }
 
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
+export function TopBar({ windows, exchange, pictures, packs, api }: TopBarProps) {
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');
   const { canUndo, canRedo } = useSyncExternalStore(
@@ -120,10 +122,12 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
   const { t: tx } = useTranslation('exchange');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
-  const exports = useExportItems(exchange, settings, {
+  const about = {
     title: title.name === '' ? t('unnamed') : title.name,
     marking: title.marking,
-  });
+  };
+  const picture = usePictureItem(pictures);
+  const exports = [picture, ...useExportItems(exchange, settings, about)];
   const bringIn = { id: 'bring-in', label: tx('bringIn'), onAction: () => void exchange.open() };
   return (
     <section className={styles['bar']} aria-label={t('label')}>
@@ -153,6 +157,7 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       <SaveMark project={windows.project} />
       <ExportMenu items={exports} />
       <ProjectWindow windows={windows} />
+      <SavePicture pictures={pictures} about={about} />
       <BringInWindow
         exchange={exchange}
         settings={settings}
