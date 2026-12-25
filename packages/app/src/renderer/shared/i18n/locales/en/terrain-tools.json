@@ -296,5 +296,9 @@
     "close": "Close what is seen of the line",
     "brief": "{seen} of {length} seen",
     "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen"
+  },
+  "air": {
+    "hit": "Blocked at {height}\n{distance} from {place}",
+    "mast": "Seen from {height} above the ground"
   }
 }

@@ -2,7 +2,7 @@
  * What the map looks at, as plain numbers (M1 plan 7.2).
  *
  * @remarks
- * Owns: `ViewState` and reading it from the map.
+ * Owns: `ViewState` and reading it from the map, and the size of the world in metres and pixels.
  * Does not own: moving the view (`camera.ts`).
  * Runs in: Electron renderer.
  */
@@ -23,8 +23,8 @@ export interface ViewState {
 }
 
 /** The equator of WGS 84 in metres, and the pixels of the world at zoom 0. */
-const EQUATOR_M = 40_075_016.686;
-const WORLD_PX = 512;
+export const EQUATOR_M = 40_075_016.686;
+export const WORLD_PX = 512;
 
 export function viewOf(map: MapLibreMap): ViewState {
   const bounds = map.getBounds();

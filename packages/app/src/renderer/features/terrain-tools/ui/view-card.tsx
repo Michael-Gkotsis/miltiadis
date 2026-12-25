@@ -128,13 +128,18 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                 ].join(' · ');
   const title = along === null ? t('view.title') : t('along.title', { name: lineName });
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
+  const heldText =
+    places.held === 'observer' ? t('line.held', { end: placeNames(kept, words).a }) : null;
   return (
     <section className={styles['card']} data-folded={fold.isFolded || undefined} aria-label={title}>
       <CardHeader
         title={title}
         fold={fold}
         brief={
-          all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
+          heldText ??
+          (all === 0
+            ? status
+            : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`)
         }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
         doesClear={kept === undefined}
@@ -169,9 +174,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               isNaming={naming > 0}
             />
           )}
-          {places.held === 'observer' && (
-            <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
-          )}
+          {heldText !== null && <p className={styles['detail']}>{heldText}</p>}
           <p className={styles['detail']} role="status">
             {status}
           </p>
