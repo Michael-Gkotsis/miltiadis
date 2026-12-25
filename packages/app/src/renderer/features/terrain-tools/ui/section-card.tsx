@@ -243,12 +243,13 @@ export function SectionCard(props: SectionCardProps) {
               <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
             </>
           )}
-          {kind === 'sight' && (
-            <div className={styles['fields']}>
-              <HeightFields settings={tools.settings} />
-            </div>
-          )}
-          <div>
+          {/* In one row, so that the link does not make the card taller. */}
+          <div className={styles['foot']}>
+            {kind === 'sight' && (
+              <div className={styles['fields']}>
+                <HeightFields settings={tools.settings} />
+              </div>
+            )}
             <GuideLink to={kind === 'sight' ? 'sight' : 'profile'}>
               {guide('links.guide')}
             </GuideLink>

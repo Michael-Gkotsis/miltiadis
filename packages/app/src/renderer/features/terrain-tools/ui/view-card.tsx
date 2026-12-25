@@ -214,13 +214,17 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
             />
           </div>
           <StrengthSlider settings={api.settings} of="viewshed" />
-          <Switch
-            label={t('view.showHidden')}
-            isSelected={showDeadGround}
-            onChange={(isOn) => {
-              tools.settings.change({ showDeadGround: isOn });
-            }}
-          />
+          {/* In one row, so that the link does not make the card taller. */}
+          <div className={styles['foot']}>
+            <Switch
+              label={t('view.showHidden')}
+              isSelected={showDeadGround}
+              onChange={(isOn) => {
+                tools.settings.change({ showDeadGround: isOn });
+              }}
+            />
+            <GuideLink to="view">{guide('links.guide')}</GuideLink>
+          </div>
           {view !== null && along === null && (
             <Button
               variant="ghost"
@@ -232,9 +236,6 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               {t('view.several')}
             </Button>
           )}
-          <div>
-            <GuideLink to="view">{guide('links.guide')}</GuideLink>
-          </div>
         </>
       )}
     </section>
