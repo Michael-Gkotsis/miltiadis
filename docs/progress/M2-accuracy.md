@@ -72,7 +72,9 @@ A printed map was checked on 25 December 2026 with [`check_print.py`](../../pack
 
 A sharp pencil line is 0.2 mm wide, so nothing of this can be seen or measured by hand. It is the line of the drawing against the grid of the sheet; the ground under it is a picture, fitted to within 0.3 mm. What a printer adds is its own: the line of 100 mm shows it.
 
-Open: pictures of the 3D map, which were only compared by eye with the map in the window, paper from a real printer, and other places on the earth.
+Pictures of the 3D map were held against the map in the window on 25 December 2026, 1920 by 1080 against 896 by 724: a line of five corners, flat, raised, and turned with heights ×2. Half of its dots lie within 0.4 of a dot of the picture. What lies on the raised ground is blurred there, which does not move it.
+
+Open: paper from a real printer, and other places on the earth.
 
 A drone survey was checked on 25 December 2026, through an exact pack (heights of 0.10 m made into cells of 0.125 m; bare ground, and the surface with trees and buildings) against the survey's own two files, at four sets of random places:
 
