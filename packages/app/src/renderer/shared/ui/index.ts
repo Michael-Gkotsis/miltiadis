@@ -62,5 +62,5 @@ export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
 export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
 export { colorsOf, cssColor, type Colors } from './colors.ts';
 export { COLORS, TYPE } from './tokens.ts';
-export { watchSize } from './watch-size/watch-size.ts';
 export type { ColorToken } from './tokens.ts';
+export { watchSize } from './watch-size/watch-size.ts';
