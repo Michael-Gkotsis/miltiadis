@@ -37,18 +37,19 @@ export interface MapSheetLayer {
   readonly hidesMap: boolean;
 }
 
-const ASIDE = 'miltiadis:aside';
+/** Whether `part` is what `asideFrom` adds to a filter; no filter of the pack asks what lies within an area. */
+const isAside = (part: unknown): boolean =>
+  Array.isArray(part) && part[0] === '!' && Array.isArray(part[1]) && part[1][0] === 'within';
 
-/** What is drawn of a layer of names beside a sheet that hides the map, and where no sheet is. */
-export interface AsideFilters {
-  readonly beside: FilterSpecification;
-  readonly own: FilterSpecification | null;
-}
-
-/** The two filters of a layer that stands aside for a sheet; undefined for any other. */
-export function asideOf(layer: { readonly metadata?: unknown }): AsideFilters | undefined {
-  // SAFETY: `asideFrom` is the only writer of the key.
-  return (layer.metadata as Record<string, AsideFilters> | undefined)?.[ASIDE];
+/**
+ * The filter that a layer had before `asideFrom`, null for none; undefined when it stands aside for no sheet.
+ * It is read from the filter: MapLibre keeps the old metadata of a layer whose filter changes.
+ */
+export function filterBefore(filter: unknown): FilterSpecification | null | undefined {
+  if (isAside(filter)) return null;
+  if (!Array.isArray(filter) || filter[0] !== 'all' || !isAside(filter[2])) return undefined;
+  // SAFETY: `asideFrom` put the layer's own filter there.
+  return filter[1] as FilterSpecification;
 }
 
 /** The name of the layer that draws the sheet `key`. */
@@ -129,7 +130,6 @@ export function asideFrom(
     const own = layer.filter as ExpressionSpecification | undefined;
     const filter: FilterSpecification =
       own === undefined ? isOutside : (['all', own, isOutside] as FilterSpecification);
-    const metadata = { ...(layer.metadata ?? {}), [ASIDE]: { beside: filter, own: own ?? null } };
-    return { ...layer, filter, metadata };
+    return { ...layer, filter };
   });
 }

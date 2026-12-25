@@ -2821,6 +2821,7 @@ export type PlacedByPoints = Extract<PlacedSheet, {
 }>;
 export type PlacementError = FitError | 'outside-grid';
 export interface PointCheck {
+    readonly fit: SheetFit;
     readonly offM: readonly number[];
     readonly odd: {
         readonly id: number;
@@ -2841,6 +2842,7 @@ export type SheetModel = 'similarity' | 'affine' | 'projective' | 'poly2';
 export interface SheetPlacement {
     readonly fit: SheetFit;
     readonly grid: SheetGrid;
+    readonly isSouth: boolean | null;
     readonly points: readonly ControlPoint[];
     readonly check: PointCheck;
 }

@@ -40,7 +40,9 @@ function fakeMap() {
     ],
   );
   const paint = new Map<string, unknown>();
-  const filters = new Map<string, unknown>();
+  const filters = new Map<string, unknown>(
+    layers.map((layer) => [layer.id, 'filter' in layer ? layer.filter : undefined]),
+  );
   const restyle = (): void => {
     paint.clear();
     for (const [key, value] of layers.flatMap(({ id, paint: its }) =>
@@ -60,6 +62,7 @@ function fakeMap() {
     getPaintProperty: (id: string, name: string) => paint.get(`${id} ${name}`),
     setPaintProperty: (id: string, name: string, value: unknown) =>
       paint.set(`${id} ${name}`, value),
+    getFilter: (id: string) => filters.get(id),
     setFilter: (id: string, filter: unknown) => filters.set(id, filter),
   } as unknown as MapLibreMap;
   const shares = createGroupShares(

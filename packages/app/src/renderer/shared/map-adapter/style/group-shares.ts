@@ -9,8 +9,8 @@
  *
  * INVARIANT: a new style has the opacities as they were designed, so `again` must follow every one, once.
  */
-import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
-import { asideOf } from './fragments/sheets.ts';
+import type { FilterSpecification, LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
+import { filterBefore } from './fragments/sheets.ts';
 import { groupOf, type MapGroupId } from './group.ts';
 import { times } from './grown.ts';
 
@@ -78,12 +78,20 @@ export function createGroupShares(
       if (share === undefined) designed.delete(id);
     }
   };
-  /** Names stand aside for a sheet; while a video shows none, they stand where they always do. */
+  /** The filters of names that stand aside for a sheet, while a video shows none and they stand as ever. */
+  const aside = new Map<string, FilterSpecification>();
   const nameAll = (): void => {
-    const isBare = shares.get('sheets') === 0;
+    if (shares.get('sheets') !== 0) {
+      for (const [id, filter] of aside) if (map.getLayer(id)) map.setFilter(id, filter);
+      aside.clear();
+      return;
+    }
     for (const id of map.getLayersOrder()) {
-      const filters = asideOf(map.getLayer(id) ?? {});
-      if (filters !== undefined) map.setFilter(id, isBare ? filters.own : filters.beside);
+      const filter = map.getFilter(id);
+      const own = filterBefore(filter);
+      if (!filter || own === undefined) continue;
+      aside.set(id, filter);
+      map.setFilter(id, own);
     }
   };
   return {
@@ -97,6 +105,7 @@ export function createGroupShares(
     now: () => shares,
     again() {
       designed.clear();
+      aside.clear();
       apply(new Set(shares.keys()));
       if (shares.get('sheets') === 0) nameAll();
     },
