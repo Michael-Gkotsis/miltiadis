@@ -3,7 +3,7 @@
  * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
- * Owns: noting the view after each movement, and going back to the saved one once the pack of an opened
+ * Owns: noting the view after each movement and each change of the relief, and going back to the saved one once the pack of an opened
  * project is on the map.
  * Does not own: opening the pack (`app/project`) or the form in which a view is saved (`map-part.ts`).
  * Runs in: Electron renderer.
@@ -24,7 +24,7 @@ export interface PresentView {
 
 /** Keeps the view of `map` with `project` from now on; `packId` is the pack on the map. */
 export function keepPresentView(
-  map: Pick<MapAdapter, 'camera' | 'onMoveEnd'>,
+  map: Pick<MapAdapter, 'camera' | 'onMoveEnd' | 'relief'>,
   { document, store }: Pick<MapProject, 'document' | 'store'>,
   packId: () => PackId,
 ): PresentView {
@@ -44,14 +44,17 @@ export function keepPresentView(
     goBack();
   };
 
-  map.onMoveEnd(() => {
+  const note = (): void => {
     // Until then the map stands where another pack put it, which says nothing of this project.
     if (isWaiting) return;
     const view = savedView(map.camera.pose());
     document.note(MAP_PART, (state) =>
       state.view !== null && isSameView(state.view, view) ? state : { ...state, view },
     );
-  });
+  };
+  map.onMoveEnd(note);
+  // Raising the ground moves nothing.
+  map.relief.onChange(note);
   let { openings } = store.getState();
   store.subscribe((state) => {
     // Work on another pack makes that one the pack of the project.

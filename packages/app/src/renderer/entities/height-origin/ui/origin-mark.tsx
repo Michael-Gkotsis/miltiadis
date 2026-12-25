@@ -1,9 +1,9 @@
-import type { Geodetic } from '@miltiadis/domain';
+import type { Geodetic, Settings } from '@miltiadis/domain';
 import { useEffect, useSyncExternalStore } from 'react';
-import type { OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
+import type { MapAdapter, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { heightOriginOf } from '../model/height-origin.ts';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import { useHeights } from './use-heights.ts';
 
 const color = COLORS.dark;
@@ -37,11 +37,17 @@ const LAYERS: readonly OverlayLayerSpec[] = [
   },
 ];
 
+interface OriginMarkProps {
+  readonly map: MapAdapter;
+  readonly terrain: TerrainClient;
+  readonly settings: Settings;
+}
+
 /** The spot that heights count from, on the map, with the height that reads there. */
-export function OriginMark({ map, terrain, api }: TerrainToolsProps) {
-  const origin = heightOriginOf(api.settings);
+export function OriginMark({ map, terrain, settings }: OriginMarkProps) {
+  const origin = heightOriginOf(settings);
   const { choice, spot } = useSyncExternalStore(origin.store.subscribe, origin.store.getState);
-  const { from, short, zeroMm } = useHeights(api.settings);
+  const { from, short, zeroMm } = useHeights(settings);
   const at: Geodetic | null = choice === 'spot' && spot !== null ? spot.at : null;
   const name = zeroMm === null ? '' : `${from} · ${short(zeroMm)}`;
 

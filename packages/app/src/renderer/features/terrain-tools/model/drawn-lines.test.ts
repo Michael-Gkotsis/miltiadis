@@ -2,7 +2,7 @@ import { packFrameOf, type Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
-import { placeOf } from '../lib/places.ts';
+import { placeOf } from '@/shared/lib/index.ts';
 import { drawnLinesOf, risesOf, type DrawnLine } from './drawn-lines.ts';
 
 const frame = packFrameOf({

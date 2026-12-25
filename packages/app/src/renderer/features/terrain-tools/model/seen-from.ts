@@ -11,9 +11,8 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { newestOnly } from '@/shared/lib/index.ts';
+import { newestOnly, gridPointOf } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { gridPointOf } from '../lib/places.ts';
 import { seenClassOf, seenRunsOf, type SeenClass, type SeenRun } from '../lib/seen-runs.ts';
 import type { Problem } from './answers.ts';
 import type { DrawnLines, OpenPath, PathAnswer } from './drawn-lines.ts';

@@ -1,7 +1,9 @@
-import mapCanvas from './locales/en/map-canvas.json';
 import manageProjects from './locales/en/manage-projects.json';
 import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
+import ground from './locales/en/ground.json';
+import heightOrigin from './locales/en/height-origin.json';
+import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
 import namedViews from './locales/en/named-views.json';
@@ -14,9 +16,11 @@ import type { i18n as I18n } from 'i18next';
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
   'manage-projects': manageProjects,
-  'map-canvas': mapCanvas,
   drawing,
   exchange,
+  ground,
+  'height-origin': heightOrigin,
+  'map-canvas': mapCanvas,
   measure,
   'add-heights': addHeights,
   'named-views': namedViews,

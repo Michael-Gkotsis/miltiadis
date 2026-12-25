@@ -7,7 +7,7 @@ import { createNamedViews, isShown } from './named-views.ts';
 import { keepPresentView } from './present-view.ts';
 
 const pose = (lonDeg: number, bearingDeg = 0): CameraPose => ({
-  ...{ center: { latDeg: 38.25, lonDeg }, zoom: 12.5, bearingDeg, pitchDeg: 30 },
+  ...{ center: { latDeg: 38.25, lonDeg }, zoom: 12.5, bearingDeg, pitchDeg: 30, relief: null },
 });
 
 /** A map that stands where it is told, and an empty project. */
@@ -18,12 +18,14 @@ function setUp() {
     now = next;
     for (const tell of listeners) tell();
   };
+  const listen = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
   const map = {
     camera: { pose: () => now, jumpTo: stand },
-    onMoveEnd: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    onMoveEnd: listen,
+    relief: { onChange: listen },
   } as unknown as Parameters<typeof keepPresentView>[0];
   return { map, stand, where: () => now, document: createProjectDocument() };
 }
@@ -36,14 +38,14 @@ test(
     const views = createNamedViews(document, () => map);
     const names = () => views.list().map(({ id, name }) => `${String(id)} ${name}`);
 
-    stand(pose(24.1, -45));
+    stand({ ...pose(24.1, -45), relief: 2 });
     views.keep(' Ridge ');
     stand(pose(24.2));
     views.keep('Ford');
     expect.soft(names()).toEqual(['1 Ridge', '2 Ford']);
     expect.soft(views.list().map((each) => isShown(each, views.present()))).toEqual([false, true]);
     views.goTo(1);
-    expect.soft(where()).toEqual(pose(24.1, 315));
+    expect.soft(where()).toEqual({ ...pose(24.1, 315), relief: 2 });
     expect.soft(views.list().map((each) => isShown(each, views.present()))).toEqual([true, false]);
 
     views.move(2, -1);
@@ -63,7 +65,13 @@ test(
     expect.soft(read).toEqual({ ok: true, value: document.get(MAP_PART) });
 
     // A map that stands oddly is saved all the same.
-    stand({ center: { latDeg: 91, lonDeg: -181 }, zoom: -1, bearingDeg: 719.999_9, pitchDeg: 99 });
+    stand({
+      center: { latDeg: 91, lonDeg: -181 },
+      zoom: -1,
+      bearingDeg: 719.999_9,
+      pitchDeg: 99,
+      relief: 9,
+    });
     views.keep('z'.repeat(999));
     const odd = MAP_PART.write(document.get(MAP_PART));
     expect.soft(odd && MAP_PART.read(odd.data).ok).toBe(true);

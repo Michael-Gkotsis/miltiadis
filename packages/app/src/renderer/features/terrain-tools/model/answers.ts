@@ -11,7 +11,7 @@
 import { geodesicInverse, type Geodetic, type PackFrame } from '@miltiadis/domain';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
-import { gridPointOf, placeOf, type GridPlace } from '../lib/places.ts';
+import { gridPointOf, placeOf, type GridPlace } from '@/shared/lib/index.ts';
 import type { Section } from '../lib/section.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
 

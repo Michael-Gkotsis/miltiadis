@@ -10,6 +10,7 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHeights } from '@/entities/height-origin/index.ts';
 import { roundedRise } from '@/shared/lib/index.ts';
 import { distanceMmAt, figuresOf } from '../lib/section.ts';
 import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
@@ -20,7 +21,6 @@ import { SectionView } from './section-view.tsx';
 import styles from './terrain-tools.module.css';
 import type { SectionCardProps } from './terrain-toolbar.tsx';
 import { useFold } from './use-fold.ts';
-import { useHeights } from './use-heights.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useSectionView, type ShownSection } from './use-section-view.ts';
 import { useSectionWords } from './use-section-words.ts';
@@ -96,6 +96,7 @@ function Card({ open, ...props }: SectionCardProps & { readonly open: OpenPath }
       >
         {main !== null && (
           <SectionButtons
+            markingOf={props.markingOf}
             view={view}
             words={words}
             api={api}

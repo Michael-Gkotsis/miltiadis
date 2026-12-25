@@ -9,10 +9,11 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHeights } from '@/entities/height-origin/index.ts';
+import { useKindWord } from '@/entities/ground/index.ts';
 import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
 import { Button, COLORS, Slider } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
-import { kindWord } from '../lib/ground-words.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { titleOf } from '../lib/names.ts';
 import { seenFeaturesOf, seenLayers } from '../lib/seen-overlay.ts';
@@ -30,7 +31,6 @@ import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import { useFold } from './use-fold.ts';
-import { useHeights } from './use-heights.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
 
@@ -87,6 +87,7 @@ function Card({
   );
   const { answer, eye, problem } = state;
   const words = useNames();
+  const kindWord = useKindWord();
   const metres = useMetres();
   const heightOf = (mm: number): string => metres(mm, mm % 1000 === 0 ? 0 : 1);
   const lengthOf = useLength();
@@ -110,10 +111,10 @@ function Card({
       grades: null,
       part: null,
       runs: [],
-      kind: (kind: Parameters<typeof kindWord>[1]) => kindWord(t, kind),
+      kind: kindWord,
       seen: answer?.runs ?? [],
     }),
-    [answer, heights, t, locale],
+    [answer, heights, kindWord, t, locale],
   );
   // A key is written out where it is used.
   const labels: Readonly<Record<SeenClass, string>> = {
