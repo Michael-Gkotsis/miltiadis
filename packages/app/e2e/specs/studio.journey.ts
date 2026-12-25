@@ -121,7 +121,9 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
 
   await test.step('the map is as it was', async () => {
     await page.keyboard.press('F5');
-    await expect(page.getByRole('list', { name: 'Measurements' })).toContainText('1000 m');
+    await expect(page.getByRole('region', { name: 'Drawings', exact: true })).toContainText(
+      '1000 m',
+    );
     await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
     await page.screenshot({ path: info.outputPath('map.png') });
   });
