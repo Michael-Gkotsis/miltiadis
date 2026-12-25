@@ -18,6 +18,8 @@ export function hasOnlyBegun(
   draft: Draft,
 ): boolean {
   if (tool === null) return draft.points.length > 0 && !canFinish(draft);
-  // A place that was picked up waits for the tap that says where it goes.
-  return places.held !== null || (tool !== 'view' && places.line?.b === null);
+  // A place that was picked up waits for the tap that says where it goes. An end of a line stays picked up
+  // while another tool is in use, which has not begun by that.
+  if (tool === 'view') return places.held === 'observer';
+  return places.held !== null || places.line?.b === null;
 }

@@ -30,5 +30,7 @@ test(
     }
     expect.soft(hasOnlyBegun('view', none, idle)).toBe(false);
     expect.soft(hasOnlyBegun('view', { line: null, held: 'observer' }, idle)).toBe(true);
+    // An end of a line waits for its own tool, not for this one.
+    expect.soft(hasOnlyBegun('view', { line: { a: A, b: A }, held: 'b' }, idle)).toBe(false);
   },
 );
