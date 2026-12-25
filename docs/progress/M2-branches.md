@@ -24,7 +24,7 @@ or changes places here first, never by itself.
 | 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
 | 12 | The guide in the application: first pull request *in, 25 December*; the second, on the side panel, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
 | 13 | The upgraded shortcuts: first pull request *in, 25 December*; the second after parts 3, 4 and 5 | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
-| 14 | Packs without loss, or smaller, and drone output as map files (M2 plan, section 1.9). JPEG 2000 and point clouds are M18, the splitting of large areas is M16 | T180 to T189 | 0088, 0089 | its own |
+| 14 | *First half in, 25 December* (PR 34: exact packs, photos). Packs without loss, or smaller, and drone output as map files (M2 plan, section 1.9). JPEG 2000 and point clouds are M18, the splitting of large areas is M16 | T180 to T189 | 0088, 0089 | its own |
 | 15 | The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 10, 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
 | 16 | Close: the accuracy of every figure once more with all parts in (T65), the plans M3 to M18 adjusted to what M2 became, full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 

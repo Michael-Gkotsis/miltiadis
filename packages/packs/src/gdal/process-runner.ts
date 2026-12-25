@@ -55,8 +55,8 @@ const FIXED = {
 const UNUSED_FORMATS =
   'DOQ1,DOQ2,MFF,MFF2,GSC,FAST,LAN,CPG,NDF,EIR,LCP,GTX,LOSLAS,NTv2,ACE2,SNODAS,KRO,ROI_PAC,RRASTER,BYN,NOAA_B,NSIDCbin,CPHD,PAux,GenBin,ISCE,ISG';
 
-/** A warp or a tiling of a large area takes minutes; one that takes an hour is stuck. */
-const DEFAULT_TIMEOUT_MS = 3_600_000;
+/** A photo of tens of gigabytes takes hours to cut into tiles; a planner can stop a build at any time. */
+const DEFAULT_TIMEOUT_MS = 24 * 3_600_000;
 
 /** `gdalinfo -json` and `ogrinfo -json` of large inputs stay far below this. */
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;

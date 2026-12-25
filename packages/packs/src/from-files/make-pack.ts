@@ -17,10 +17,11 @@ import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
 import { frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
+import type { PackQuality } from '../quality.ts';
 import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
-import { coarsestFirst, heightsInMetres, onePicture } from './gather-rasters.ts';
+import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
 import {
   ELLIPSOID,
   type Box,
@@ -51,6 +52,8 @@ export interface PackWishes {
   readonly verticalDatum: string;
   readonly verticalErrorMm: number;
   readonly verticalErrorBasis: 'le90-converted' | 'declared-by-user';
+  /** How much of the files the pack keeps; smaller when left out. */
+  readonly quality?: PackQuality;
   /** The date of the build, `YYYY-MM-DD`. */
   readonly builtOn: string;
   readonly files: readonly PackFile[];
@@ -189,13 +192,14 @@ async function configOf(
   );
   if (!features.ok) return features;
   const pictures = of('picture');
-  const picture = await onePicture(
-    pictures.map(({ file }) => file satisfies PictureFile),
-    box,
+  const picture = await plainPictures(
+    coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile)),
     runner,
     workDir,
   );
   if (!picture.ok) return picture;
+  const under = picture.value.slice(0, -1);
+  const onTop = picture.value.at(-1);
   const joined = (entries: readonly PackFile[], none: string): SourceText => ({
     title:
       together(
@@ -232,15 +236,21 @@ async function configOf(
       .join(' ')
       .slice(0, 2000),
     fictional: false,
+    ...(wishes.quality === undefined ? {} : { quality: wishes.quality }),
     builtOn: wishes.builtOn,
     extent,
     utmZone: 'auto',
     elevation,
     vector: { ...joined(featureFiles, 'No map features'), ...features.value },
     imagery:
-      picture.value === null
+      onTop === undefined
         ? null
-        : { ...joined(pictures, ''), path: picture.value, format: 'webp' },
+        : {
+            ...joined(pictures, ''),
+            path: onTop,
+            format: 'webp',
+            ...(under.length > 0 ? { under } : {}),
+          },
     contours: contoursFor(finest.cellMm),
     grid: {
       verticalErrorMm: isToSea(finest)

@@ -7,14 +7,18 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import type { GdalProgram, GdalRunner } from '../gdal/runner.ts';
-import { gridLayerFacts } from '../grid/read-layer.ts';
+import { dumpGrid, gridLayerFacts } from '../grid/read-layer.ts';
+import { tileRange } from '../raster/mercator.ts';
+import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { makePatch } from '../patch/make-patch.ts';
 import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
+import { plainPictures } from './gather-rasters.ts';
 import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles } from './planner-files.ts';
@@ -405,5 +409,179 @@ test(
     const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');
     expect(geoid).toBe('db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d');
     expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);
+  },
+);
+
+/** The tile of zoom `z` in which a place lies. */
+function lonLatToTile(lon: number, lat: number, z: number): [number, number] {
+  const { minX, minY } = tileRange(
+    { minLonE7: lon * 1e7, maxLonE7: lon * 1e7, minLatE7: lat * 1e7, maxLatE7: lat * 1e7 },
+    z,
+  );
+  return [minX, minY];
+}
+
+/** A raster in UTM zone 34 as GDAL reads it: `bands` one after another, rows from the north. */
+function writeUtm(
+  folder: string,
+  name: string,
+  { west, north, cell }: { readonly west: number; readonly north: number; readonly cell: number },
+  bands: readonly (Uint8Array | Uint16Array | Float32Array)[],
+): string {
+  const side = Math.sqrt(bands[0]?.length ?? 0);
+  // The numbers that ENVI gives to its types.
+  const type = bands[0] instanceof Uint8Array ? 1 : bands[0] instanceof Uint16Array ? 12 : 4;
+  const place = ['UTM', 1, 1, west, north, cell, cell, 34, 'North', 'WGS-84'].join(', ');
+  const header = ['ENVI', `samples = ${String(side)}`, `lines = ${String(side)}`];
+  header.push(`bands = ${String(bands.length)}`, `data type = ${String(type)}`);
+  header.push('interleave = bsq', 'byte order = 0', `map info = {${place}}`, '');
+  writeFileSync(join(folder, `${name}.hdr`), header.join('\n'));
+  const path = join(folder, `${name}.bin`);
+  writeFileSync(path, Buffer.concat(bands.map((band) => new Uint8Array(band.buffer))));
+  return path;
+}
+
+test(
+  'an exact pack holds every pixel of a picture and every height on its grid',
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const { folder, runner, gdal, inspect } = bench(binDir);
+    const place = { west: 760_000, north: 4_211_000, cell: 2 };
+    // Rough ground of 1.2 km in whole centimetres, and a picture in which no two pixels are alike.
+    const heights = Float32Array.from({ length: 600 * 600 }, (_, i) => ((i * 7919) % 5000) / 100);
+    const colours = [0, 8, 16].map((shift) =>
+      Uint8Array.from({ length: 100 * 100 }, (_, i) => ((i * 397 + 1) >> shift) & 255),
+    );
+    const [ground, zone] = [join(folder, 'ground.tif'), 'EPSG:32634'];
+    await gdal(
+      'gdalwarp',
+      ...['-s_srs', zone, '-t_srs', zone],
+      writeUtm(folder, 'raw', place, [heights]),
+      ground,
+    );
+    // With a transparency band, as a drone's picture has: it must not count as one more colour.
+    const photo = join(folder, 'photo.tif');
+    await gdal(
+      'gdalwarp',
+      ...['-s_srs', zone, '-t_srs', zone, '-dstalpha'],
+      writeUtm(folder, 'pixels', { west: 760_400, north: 4_210_600, cell: 1.7 }, colours),
+      photo,
+    );
+    // A coarser picture over the same ground: the finer one lies on top.
+    const white = colours.map((band) => new Uint8Array(band.length).fill(255));
+    const coarse = writeUtm(folder, 'coarse', { ...place, cell: 6 }, white);
+    const paths = [ground, photo, coarse];
+    const files = Object.values(await inspect(...paths));
+    const outDir = join(folder, 'exact');
+    const wishes = {
+      ...({ name: 'exact', quality: 'exact', box: [23.963, 37.998, 23.971, 38.005] } as const),
+      ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
+      verticalErrorBasis: 'declared-by-user' as const,
+      files: files.map((file) => ({ file, source: sourceTextOf(file) })),
+    };
+    const built = await makePack(wishes, {
+      runner,
+      workDir: join(folder, 'work', 'exact'),
+      outDir,
+    });
+    if (!built.ok) throw built.error;
+    const { analysisGrid: grid } = built.value.manifest;
+    expect((grid?.frame.cellMm ?? 0) << (grid?.layers[0]?.nativeLevel ?? 0)).toBe(2000);
+
+    // The colours in the tiles of the last zoom under the finer picture, read back by GDAL.
+    const source = await NodeFileSource.open(join(outDir, 'imagery.pmtiles'));
+    const archive = new PMTiles(source);
+    const { maxZoom: z } = await archive.getHeader();
+    const [corner, far] = [lonLatToTile(23.9655, 38.0058, z), lonLatToTile(23.968, 38.0038, z)];
+    const found = new Set<number>();
+    for (let x = corner[0]; x <= far[0]; x += 1) {
+      for (let y = corner[1]; y <= far[1]; y += 1) {
+        const tile = await archive.getZxy(z, x, y);
+        if (tile === undefined) continue;
+        const [webp, raw] = [join(folder, 'tile.webp'), join(folder, 'tile.raw')];
+        writeFileSync(webp, new Uint8Array(tile.data));
+        const [from, to] = ['SRC_METHOD=NO_GEOTRANSFORM', 'DST_METHOD=NO_GEOTRANSFORM'];
+        const inPixels = ['-of', 'ENVI', '-to', from, '-to', to];
+        await gdal('gdalwarp', '-q', '-overwrite', ...inPixels, webp, raw);
+        const bytes = readFileSync(raw);
+        const size = 256 * 256;
+        for (let i = 0; i < size; i += 1) {
+          if (bytes[3 * size + i] === 0) continue;
+          const [red = 0, green = 0, blue = 0] = [0, 1, 2].map((band) => bytes[band * size + i]);
+          found.add(red | (green << 8) | (blue << 16));
+        }
+      }
+    }
+    await source.close();
+    const wanted = Array.from({ length: 100 * 100 }, (_, i) => i * 397 + 1);
+    expect(wanted.filter((colour) => !found.has(colour))).toEqual([]);
+    // The heights of the first tile, from its north edge, against those of the file.
+    const { originEastingMm = 0, originNorthingMm = 0 } = grid?.frame ?? {};
+    const rows = await dumpGrid(join(outDir, 'grid', 'elevation.tgs'), '1/0/0');
+    let [compared, wrong] = [0, 0];
+    rows.forEach((line, fromTop) => {
+      const north = originNorthingMm / 1000 + (512 - fromTop) * 2;
+      line.split(' ').forEach((cm, col) => {
+        const [x, y] = [originEastingMm / 1000 + col * 2 - place.west, place.north - north];
+        if (cm === '-' || x < 0 || y < 0 || x >= 1200 || y >= 1200) return;
+        compared += 1;
+        if (Number(cm) !== Math.floor((heights[(y / 2) * 600 + x / 2] ?? 0) * 100 + 0.5))
+          wrong += 1;
+      });
+    });
+    expect(wrong).toBe(0);
+    expect(compared).toBeGreaterThan(50_000);
+  },
+);
+
+test(
+  'a picture of 16 bits keeps its colours and its gaps, whatever its transparency counts to',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const { folder, runner, gdal, inspect } = bench(binDir);
+    // Colours of 16 bits with a transparency that counts to 255, as some programs write it; the left half is a gap.
+    const side = 100;
+    const place = { west: 760_000, north: 4_211_000, cell: 2 };
+    const bands = (gap: number, opacity: number[]) =>
+      [1, 1, 1, ...opacity].map((full, of) =>
+        Uint16Array.from({ length: side * side }, (_, i) => {
+          if (of === 3) return i % side < 50 ? 0 : full;
+          return i % side < 50 ? gap : 1000 + 20 * (i % side);
+        }),
+      );
+    const raw = writeUtm(folder, 'raw', place, bands(0, [255]));
+    const deep = join(folder, 'deep.tif');
+    const names = ['edit', '--color-interpretation', 'red,green,blue,alpha'];
+    await gdal('gdal', 'raster', 'pipeline', '-q', 'read', raw, '!', ...names, '!', 'write', deep);
+    // The same ground turned by 30 degrees, with a value for its gaps that is brighter than any ground.
+    const turned = writeUtm(folder, 'turned', place, bands(65_535, []));
+    const head = join(folder, 'turned.hdr');
+    const placed = readFileSync(head, 'utf8').replace('WGS-84}', 'WGS-84, rotation=30}');
+    writeFileSync(head, `${placed}data ignore value = 65535\n`);
+    const found = Object.values(await inspect(deep, turned));
+    const pictures = found.filter((file) => file.kind === 'picture');
+    expect(pictures.map(({ isStraight }) => isStraight)).toEqual([true, false]);
+    const made = await plainPictures(pictures, runner, folder);
+    if (!made.ok) throw made.error;
+    for (const path of made.value) {
+      const plain = join(folder, 'plain.raw');
+      const inPixels = ['SRC_METHOD', 'DST_METHOD'].flatMap((of) => [
+        '-to',
+        `${of}=NO_GEOTRANSFORM`,
+      ]);
+      const asItIs = ['-q', '-overwrite', '-nosrcalpha', '-of', 'ENVI', ...inPixels];
+      await gdal('gdalwarp', ...asItIs, path, plain);
+      const bytes = readFileSync(plain);
+      const at = (col: number) => [0, 3].map((of) => bytes[of * side * side + col]);
+      expect(at(10)[1]).toBe(0);
+      expect(at(50)).toEqual([1, 255]);
+      expect(at(99)).toEqual([255, 255]);
+      expect(at(75)[0]).toBeGreaterThan(110);
+      expect(at(75)[0]).toBeLessThan(150);
+    }
   },
 );
