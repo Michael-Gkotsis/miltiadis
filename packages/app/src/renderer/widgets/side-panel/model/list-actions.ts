@@ -41,6 +41,7 @@ type Keys = readonly string[];
 
 export interface ListActions {
   readonly groups: Groups;
+  /** To hide something ends `showOnly`, which goes before what is hidden by itself. */
   readonly hide: (keys: Keys, isHidden: boolean) => void;
   /** Has them on the map for certain: also a group that is hidden is shown, and what else was left off. */
   readonly reveal: (keys: Keys) => void;
@@ -125,10 +126,12 @@ export function createListActions(
   const showOnly: ListActions['showOnly'] = (keys) => {
     session.showOnly(keys === null ? null : idsOf(keys, 'drawing'));
     tools.showOnly(keys === null ? null : idsOf(keys, 'kept'));
+    if (keys !== null) tools.bringBack(idsOf(keys, 'kept'));
   };
+  const isOnly = (): boolean => session.store.getState().onlyIds !== null;
   const revealWith = (keys: Keys, its: readonly Group[]): void => {
     // Said only where it holds, as it chooses anew what is seen.
-    if (session.store.getState().onlyIds !== null) showOnly(null);
+    if (isOnly()) showOnly(null);
     document.inOneStep(() => {
       hide(keys, false);
       for (const { id, isHidden } of its) if (isHidden) session.setGroupHidden(id, false);
@@ -151,7 +154,10 @@ export function createListActions(
     },
     group,
     remove,
-    hide,
+    hide(keys, isHidden) {
+      if (isHidden && isOnly()) showOnly(null);
+      hide(keys, isHidden);
+    },
     lock(keys, isLocked) {
       arrange.lock(idsOf(keys, 'drawing'), isLocked);
     },

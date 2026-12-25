@@ -142,6 +142,8 @@ export function useMeasureMenu(
     label: t('menu.hide'),
     ...(isChosen(ids) ? { shortcut: keyOf('hide') } : {}),
     onAction: () => {
+      // What is shown alone goes before what is hidden by itself.
+      if (state.onlyIds !== null) showOnly(null);
       session.hide(ids, true);
     },
   });

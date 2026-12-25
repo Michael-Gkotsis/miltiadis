@@ -1392,7 +1392,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "entities/map-project/model/groups.ts and packages/domain/src/schemas/project-groups.ts (ADR-0090), within version 1; groups.test.ts and project.test.ts: groups through save, open and undo.",
+        "entities/map-project/model/groups.ts and packages/domain/src/schemas/project-groups.ts (ADR-0090); drawings.json and terrain.json are version 2 (owner's card, 25 December 2026, 18:30 UTC), and version 1 is read and upgraded (formats/named-groups.ts). groups.test.ts, map-project.test.ts and project.test.ts: groups through save, open and undo, and out of the first version. Tried with the code of 051cf958, which the test version was built from: its files open with their groups, and it answers project.newer-schema to ours.",
         "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386."
       ]
     },

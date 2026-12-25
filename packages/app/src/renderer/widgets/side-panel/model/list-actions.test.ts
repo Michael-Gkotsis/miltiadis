@@ -130,6 +130,12 @@ test(
     actions.reveal([TWO]);
     expect.soft(shown()).toEqual([2, 3]);
     actions.reveal([ONE]);
+    // To hide the one that is shown alone ends that, or its eye would seem to do nothing.
+    actions.showOnly([TWO]);
+    expect.soft(shown()).toEqual([2]);
+    actions.hide([TWO], true);
+    expect.soft(shown()).toEqual([1, 3]);
+    actions.reveal([TWO]);
 
     actions.lock([TWO, LINE], true);
     actions.removeGroup(id, [ONE, TWO, LINE]);

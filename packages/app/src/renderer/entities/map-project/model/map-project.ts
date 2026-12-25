@@ -271,7 +271,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     document.load(states);
     forget();
     const named = withNamedGroups(entries).filter((entry) => !entries.includes(entry));
-    owed = new Set(named.map(({ path }) => path));
+    // With the drawings, whose ids are those of these groups: neither goes without the other.
+    owed = new Set(named.length === 0 ? [] : ['drawings.json', ...named.map(({ path }) => path)]);
     store.setState({ ...NONE, ...state, openings: store.getState().openings + 1 });
   }
 

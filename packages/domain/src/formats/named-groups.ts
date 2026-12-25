@@ -17,44 +17,39 @@ type Fields = Readonly<Record<string, unknown>>;
 const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The items of the entry `json` under `key`; none when it is something else. */
-const itemsOf = (json: unknown, key: string): readonly unknown[] => {
-  const items = isFields(json) ? json[key] : undefined;
-  return Array.isArray(items) ? items : [];
-};
-
 /** The names of the groups in a `drawings.json` of version 1, in the order of their first drawings. */
 export function groupNamesOf(json: unknown): readonly string[] {
   if (!isFields(json) || json['schemaVersion'] !== 1) return [];
-  const names = itemsOf(json, 'drawings')
-    .map((item) => (isFields(item) ? item['group'] : null))
+  const items: unknown = json['drawings'];
+  const names = (Array.isArray(items) ? items : [])
+    .map((item: unknown) => (isFields(item) ? item['group'] : null))
     .filter((name) => typeof name === 'string');
   return [...new Set(names)];
 }
 
-/** The version 2 of `drawings.json`: a drawing names its group by the place of the name, from 1. */
-export function drawingsFromV1(json: unknown): unknown {
+/** `json` as version 2, with `change` made to each item under `key`. What is no list stays, to be refused. */
+function upgraded(json: unknown, key: string, change: (item: Fields) => Fields): unknown {
   if (!isFields(json)) return json;
-  const ids = new Map<unknown, number>(groupNamesOf(json).map((name, i) => [name, i + 1]));
+  const items = json[key];
   return {
     ...json,
     schemaVersion: 2,
-    drawings: itemsOf(json, 'drawings').map((item) => {
-      if (!isFields(item)) return item;
-      const { group, ...others } = item;
-      return { ...others, groupId: ids.get(group) ?? null };
-    }),
+    [key]: Array.isArray(items)
+      ? items.map((item: unknown) => (isFields(item) ? change(item) : item))
+      : items,
   };
+}
+
+/** The version 2 of `drawings.json`: a drawing names its group by the place of the name, from 1. */
+export function drawingsFromV1(json: unknown): unknown {
+  const ids = new Map<unknown, number>(groupNamesOf(json).map((name, i) => [name, i + 1]));
+  return upgraded(json, 'drawings', ({ group, ...others }) => ({
+    ...others,
+    // A group that is no name has no id, and the schema refuses the drawing.
+    groupId: group === null ? null : ids.get(group),
+  }));
 }
 
 /** The version 2 of `terrain.json`: nothing that was kept is in a group. */
 export const terrainFromV1 = (json: unknown): unknown =>
-  isFields(json)
-    ? {
-        ...json,
-        schemaVersion: 2,
-        kept: itemsOf(json, 'kept').map((item) =>
-          isFields(item) ? { ...item, groupId: null } : item,
-        ),
-      }
-    : json;
+  upgraded(json, 'kept', (item) => ({ ...item, groupId: null }));

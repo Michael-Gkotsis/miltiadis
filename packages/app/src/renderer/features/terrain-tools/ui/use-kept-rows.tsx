@@ -89,7 +89,7 @@ export interface KeptRow {
 export interface KeptRows {
   readonly tools: TerrainTools;
   /** In the order of the list. */
-  readonly items: readonly Pick<KeptRow, 'id' | 'groupId' | 'name' | 'isOff'>[];
+  readonly items: readonly Pick<KeptRow, 'id' | 'groupId' | 'name' | 'isOff' | 'isSelected'>[];
   /** The row of one of them, for those in sight. */
   readonly rowOf: (id: number) => KeptRow | null;
   /** Closes its card; it stays on the map. */
@@ -116,6 +116,7 @@ export function useKeptRows({ map, terrain, api }: TerrainToolsProps): KeptRows 
       groupId: each.groupId,
       name: titleOf(each, words),
       isOff: isOffMap(each),
+      isSelected: each.id === openLine || each.id === openView,
     })),
     rowOf(id) {
       const its = kept.find((each) => each.id === id);
