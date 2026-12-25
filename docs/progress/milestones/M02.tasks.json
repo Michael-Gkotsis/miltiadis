@@ -1078,6 +1078,59 @@
       "evidence": []
     },
     {
+      "id": "M02-T190",
+      "title": "The icon strip and the side panel that closes and widens, with the panels Layers, in groups, and Pack (`left-panel.md` sections 1 and 2)",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T191",
+      "title": "Groups in the project: schema, commands, hidden and locked groups on the map (`left-panel.md` section 3)",
+      "needs": [
+        "M02-T122",
+        "M02-T123"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T192",
+      "title": "The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4)",
+      "needs": [
+        "M02-T190",
+        "M02-T191"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T193",
+      "title": "The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them",
+      "needs": [
+        "M02-T129",
+        "M02-T192"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T194",
+      "title": "Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step",
+      "needs": [
+        "M02-T193"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1201,6 +1254,11 @@
         "M02-T186",
         "M02-T187",
         "M02-T188",
+        "M02-T190",
+        "M02-T191",
+        "M02-T192",
+        "M02-T193",
+        "M02-T194",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

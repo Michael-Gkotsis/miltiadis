@@ -165,6 +165,10 @@ The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the qu
 - **What a file is** can be said by the planner: ground, surface with trees and buildings, land cover, picture, roads and so on; and its coordinate system, when the file has none. A drone survey needs both.
 - **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The window needs a picture first.
 
+### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
+
+By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
+
 ---
 
 ## 2. Architecture
@@ -1441,6 +1445,11 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T186 | Ground and surface models together, land cover as a raster, and shapes that the planner names, from the file to the pack (ADR-0089) | T185 |
 | T187 | A smaller pack out of an exact one, from its kept originals | T182, T183, T185 |
 | T188 | A real drone survey (ground, surface, aerial picture) from the files to every tool of M2, in 2D and 3D; an exact and a smaller pack of one area for the owner to compare; new sample pack, journey, READMEs, guide texts | T184, T186, T187 |
+| T190 | The icon strip and the side panel that closes and widens, with the panels Layers, in groups, and Pack (`left-panel.md` sections 1 and 2) | T125 |
+| T191 | Groups in the project: schema, commands, hidden and locked groups on the map (`left-panel.md` section 3) | T122, T123 |
+| T192 | The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4) | T190, T191 |
+| T193 | The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them | T129, T192 |
+| T194 | Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step | T193 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
