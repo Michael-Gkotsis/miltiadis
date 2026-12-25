@@ -11,6 +11,10 @@ export declare class AbortError extends CodedError {
     readonly name: string;
     constructor(code?: string, details?: ErrorDetails);
 }
+export interface BegunStep<S extends TimelineStep> {
+    readonly step: S;
+    readonly share: number;
+}
 export declare const BenchResult: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"bench-result">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -1279,6 +1283,12 @@ export declare const SpikeReport: z.ZodMiniObject<{
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type SpikeReport = z.infer<typeof SpikeReport>;
+export type StepPace = 'even' | 'eased';
+export interface StepTime {
+    readonly startMs: number;
+    readonly lengthMs: number;
+    readonly pace: StepPace;
+}
 export declare const TERRAIN_PATCH_MAX_BYTES = 65536;
 export type TerrainPatch = z.infer<typeof TerrainPatchV1>;
 export declare const TerrainPatchV1: z.ZodMiniObject<{
@@ -1377,6 +1387,14 @@ export declare const TerrainSourceV2: z.ZodMiniObject<{
     }>>;
     nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
 }, z.core.$strict>;
+export interface TimelineState<S extends TimelineStep> {
+    readonly presence: number;
+    readonly by: S | null;
+    readonly changes: readonly BegunStep<S>[];
+}
+export interface TimelineStep extends StepTime {
+    readonly kind: 'appears' | 'changes' | 'leaves';
+}
 export interface TmGrid {
     readonly ellipsoid: Ellipsoid;
     readonly scale: number;
@@ -1395,6 +1413,7 @@ export interface UtmPoint {
     readonly northingM: number;
 }
 export type UtmZone = Brand<number, 'UtmZone'>;
+export declare const WHOLE_SHARE = 65536;
 export interface WmmAnswer {
     readonly declination: Declination;
     readonly annualChange: Declination;
@@ -1416,9 +1435,11 @@ export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
 export declare const floor: (x: number) => number;
+export declare const frameCountOf: (lengthMs: number, fps: number) => number;
 export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
 export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;
 export declare function frameHashOf(frame: GridFrame): string;
+export declare const frameTimeMs: (index: number, fps: number) => number;
 export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
 export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
@@ -1458,8 +1479,10 @@ export declare const sha256TsFactory: HasherFactory;
 export declare function sheetGrid(id: SheetGridId, utmZone?: UtmZone | null): SheetGrid;
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
+export declare function stepShareAt({ startMs, lengthMs, pace }: StepTime, atMs: number): number;
 export declare function tileCountOf(frame: GridFrame): number;
 export declare const tilesAtLevel: (cells: number, level: number) => number;
+export declare function timelineStateAt<S extends TimelineStep>(steps: readonly S[], atMs: number): TimelineState<S>;
 export declare function tmForward(lon0Deg: number, south: boolean, latDeg: number, lonDeg: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function tmInverse(lon0Deg: number, south: boolean, eastingM: number, northingM: number, out: Float64Array, grid?: TmGrid): GeoStatus;
 export declare function toHex(bytes: Uint8Array): string;
