@@ -8,6 +8,11 @@ open one (4.16, T22).
 `createNewPack({ api, now })`: the model. The files as main read them, the area and details with what is
 filled in beforehand (name, the finest heights as the area, where the heights are measured from, their
 error), the build and how it ended. A build belongs to the model: the dialog may be closed over it.
+It also holds what the person said of a file that does not say it (its coordinate system, what its shapes are, which
+heights are the ground and which the surface), exact or smaller, and whether the pack keeps the files.
+
+`SmallerCopyButton`: makes a smaller pack out of the files that the open exact pack kept, with its answers
+(`showSmaller` of the model; right after a build the dialog offers the same by `toSmaller`).
 
 `NewPack`: the dialog "New pack from files" in its three steps (files; area and details, with the sources of
 the files; build, with a problem or the finished pack), and a line in the panel Pack while a build runs
@@ -19,7 +24,8 @@ panel Pack with what lies over the pack, its outlines on the map and the dialog 
 texts are the namespace `add-heights`. What both share is in `model/files.ts`, `ui/steps.tsx`,
 `ui/heights-fields.tsx` and `ui/area-picture.tsx`.
 
-It asks `newPack`, `packs` and `library` of `shared/api` and names files by main's numbers, never by a path. The
+It asks `newPack`, `packs` and `library` of `shared/api` (`createIpcNewPack` is made by the panel Pack, so that the
+start of the application does not load it) and names files by main's numbers, never by a path. The
 estimate and the picture of the heights come from main; `model/area.ts` only places the frame on it.
 
 ## Must not import
