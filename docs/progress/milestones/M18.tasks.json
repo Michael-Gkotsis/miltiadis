@@ -3,7 +3,7 @@
   "title": "More kinds of source files for packs: technical plan",
   "plan": "docs/plans/M18-more-source-files.md",
   "branch": "milestone/m18",
-  "status": "not-started",
+  "status": "in-progress",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -14,8 +14,12 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026, spike outside the repository: hayro-jpeg2000 0.6.0 decodes one tile at a time when each tile is handed to it as a small picture of its own; two whole Sentinel-2 pictures (10980 by 10980, 8 and 16 bits, 121 tiles each) equal GDAL with OpenJPEG in all 482,241,600 samples, 168 MB at most (the file itself included), 0.33 s a tile; as WebAssembly 0.34 s and 35 MB for a tile",
+        "25 Dec 2026, spike: laz 0.14.0 reads 32,316,721 points of a drone survey (LAS 1.4, format 7) as a stream in 11.7 s with 13 MB; count, bounds and returns equal the header, and so do three public samples of format 1. 22,674 damaged point files and 301 damaged pictures: refused or read, no panic, no hang (0.58 s at most)",
+        "25 Dec 2026: supply-chain check in docs/security/audit-2026-12-11.md; the owner is asked on a card. Open: his answer"
+      ]
     },
     {
       "id": "M18-T02",
