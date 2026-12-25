@@ -766,6 +766,230 @@
       "evidence": []
     },
     {
+      "id": "M02-T120",
+      "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T121",
+      "title": "The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5)",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T122",
+      "title": "Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T123",
+      "title": "Undo and redo for all map work, and autosave on every change (section 4)",
+      "needs": [
+        "M02-T121",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T124",
+      "title": "The channels between the window and main; reading and writing the project file through the guarded zip reader",
+      "needs": [
+        "M02-T121"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T125",
+      "title": "The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them",
+      "needs": [
+        "M02-T123",
+        "M02-T124"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T126",
+      "title": "Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3)",
+      "needs": [
+        "M02-T122",
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T127",
+      "title": "The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps",
+      "needs": [
+        "M02-T125",
+        "M02-T126"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T62",
+      "title": "\"Seen from…\" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T63",
+      "title": "Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first",
+      "needs": [
+        "M02-T62"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T64",
+      "title": "What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project",
+      "needs": [
+        "M02-T63",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T128",
+      "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
+      "needs": [
+        "M02-T122",
+        "M02-T123",
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T129",
+      "title": "Named views in the project (`map-finish.md` section 4)",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T140",
+      "title": "The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T141",
+      "title": "The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio",
+      "needs": [
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T142",
+      "title": "The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings with their sizes and words on paper (`map-finish.md` section 5); after T104 of the studio",
+      "needs": [
+        "M02-T141"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T143",
+      "title": "First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5)",
+      "needs": [
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T144",
+      "title": "The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project",
+      "needs": [
+        "M02-T125",
+        "M02-T142",
+        "M02-T143"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T145",
+      "title": "The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler",
+      "needs": [
+        "M02-T144"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T150",
+      "title": "Night map style and day theme (`map-finish.md` section 6). Picture for the owner first",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T155",
+      "title": "Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2",
+      "needs": [
+        "M02-T64",
+        "M02-T127",
+        "M02-T128",
+        "M02-T129",
+        "M02-T145",
+        "M02-T150"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -863,6 +1087,27 @@
         "M02-T82",
         "M02-T83",
         "M02-T84",
+        "M02-T120",
+        "M02-T121",
+        "M02-T122",
+        "M02-T123",
+        "M02-T124",
+        "M02-T125",
+        "M02-T126",
+        "M02-T127",
+        "M02-T62",
+        "M02-T63",
+        "M02-T64",
+        "M02-T128",
+        "M02-T129",
+        "M02-T140",
+        "M02-T141",
+        "M02-T142",
+        "M02-T143",
+        "M02-T144",
+        "M02-T145",
+        "M02-T150",
+        "M02-T155",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -946,6 +1191,18 @@
     {
       "id": "M02-X12",
       "text": "The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X13",
+      "text": "Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X14",
+      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
       "passes": false,
       "evidence": []
     }

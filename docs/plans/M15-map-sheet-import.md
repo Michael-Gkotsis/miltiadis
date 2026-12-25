@@ -30,6 +30,8 @@ One branch `milestone/m15`, one pull request, then the owner's review. The task 
 | T08 | Import wizard; "Map sheets" section, display, opacity, order, basemap role, settings | M1 T14, T06, T07 |
 | T09 | `pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters | T02, T03 |
 | T10 | Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs | T06, T07, T08, T09 |
+| T11 | Ready-made map tiles and cut sheets (from M4 T28; owner's card, 25 December 2026): folders of XYZ and TMS tiles, MBTiles read in a utility process with SQLite's settings for untrusted files, PMTiles through `domain/pmtiles`; folders of equal images put together as one; written by the sheet store of T04 (IMPT-50, -51, -76). Hostile MBTiles and PMTiles are refused | T06, T08 |
+| T12 | Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; "Embed sheets" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82); a printed sheet brings its sources and marking onto the page. **Owner's yes** to the format before it is built | T08, T11, M2 T122 |
 
 ## 13. Risks, open questions and fallbacks
 
@@ -43,6 +45,7 @@ The foundation review (A14) advises dropping the second import path in `tools` a
 2. The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.
 3. On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.
 4. The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.
+5. A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing; a sheet that is printed brings its sources and marking (T11, T12). The texts of this milestone are there in English and Greek.
 
 **Demo script** (`docs/demos/M15-demo.md`).
 

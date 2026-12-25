@@ -189,8 +189,8 @@ A milestone may add up to its allowance of new tests (all layers) and journeys. 
 |---|---|---|---|
 | M0 Foundations | 120 | 3 | Security, IPC, hashing, lint rules |
 | M1 Offline map | 110 | 4 | `hot:tiles`, `hot:geo`, imports |
-| M2 Terrain analysis | 120 | 4 | `hot:los` |
-| M3 Scenario and forces | 80 | 3 | `hot:formats`, undo and redo model test |
+| M2 Terrain analysis | 145 | 5 | `hot:los`; saving of projects, with one journey and 25 tests moved from M3 (owner's card, 25 December 2026) |
+| M3 Scenario and forces | 55 | 2 | `hot:formats`, undo and redo model test |
 | M4 Graphics and courses of action | 70 | 3 | Geometry validity |
 | M5 Mobility and routes | 70 | 2 | `hot:route` |
 | M6 Planning workflow and products | 60 | 3 | State machine, order text |
