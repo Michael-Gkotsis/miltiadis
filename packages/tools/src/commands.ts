@@ -2,16 +2,16 @@
  * Command table of the development tools, loaded by `cli.ts`.
  *
  * @remarks
- * Owns: the command table. Each command lives in its own module and is added to the table by the
- * task that writes it (`supply-chain` by the audit of 11 Dec 2026,
- * `compiler-pair` by M00-T03, `lint-fixtures` by M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12,
- * `tokens` by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17,
- * `test:e2e` and `test:spikes` by M00-T18, `probe:report`
- * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25,
- * `offline` by M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29,
- * `geo:gen-wmm` by M01-T06, `pack` and `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02,
- * `kernel:captures`, `kernel:replay` and `kernel:triplets` by M02-T08,
- * `kernel:fuzz` by M02-T17, `kernel:agreement` by M02-T12, `terrain:los`, `terrain:profile` and `terrain:viewshed` by M02-T15).
+ * Owns: the command table. Each command lives in its own module and is added to the table by the task that
+ * writes it (`supply-chain` by the audit of 11 Dec 2026, `compiler-pair` by M00-T03, `lint-fixtures` by
+ * M00-T04, `docs:check` and `docs:index` by M00-T05, `kernels:build` by M00-T11, `spike` by M00-T12, `tokens`
+ * by M00-T31, `package`, `release:check-fuses` and `release:smoke` by M00-T17, `test:e2e` and `test:spikes` by
+ * M00-T18, `probe:report`
+ * by M00-T22, `bench`, `bench:gate`, `test-budget`, `fixtures:check` and `mutation` by M00-T25, `offline` by
+ * M00-T26, `licences` by M00-T27, `api-report` and `coverage` by M00-T29, `geo:gen-wmm` by M01-T06, `pack` and
+ * `golden:update` by M01-T11, `detmath:gen` by M02-T01, `layout:gen` by M02-T02, `kernel:captures`,
+ * `kernel:replay` and `kernel:triplets` by M02-T08, `kernel:fuzz` by M02-T17, `kernel:agreement` by M02-T12,
+ * `terrain:los`, `terrain:profile` and `terrain:viewshed` by M02-T15).
  * Does not own: what a command does.
  * Runs in: Node 24 and 26 only. Node runs this file as it is (type stripping), so imports of
  * relative files name the `.ts` extension.

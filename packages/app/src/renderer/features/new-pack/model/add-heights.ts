@@ -216,8 +216,12 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       filledFor = used;
       const mm = finest.verticalErrorMm ?? likelyErrorMm(finest.cellMm);
       set({
-        ...{ name: nameFrom(finest.name), datum: likelyDatum(finest), source: finest.source },
-        ...{ verticalError: String(mm / 1000), acquiredOn: '', picture: null },
+        name: nameFrom(finest.name),
+        datum: likelyDatum(finest),
+        source: finest.source,
+        verticalError: String(mm / 1000),
+        acquiredOn: '',
+        picture: null,
       });
       void draw();
     },

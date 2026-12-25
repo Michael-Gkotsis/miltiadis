@@ -55,7 +55,9 @@ test(
           { ...place, latDeg: 38.4 },
           { ...place, latDeg: 38.5 },
         ],
-        ...{ color: 'map-seen', isDashed: false, widthPx: 5 },
+        color: 'map-seen',
+        isDashed: false,
+        widthPx: 5,
       },
     ]);
     layer?.render(gl, args);

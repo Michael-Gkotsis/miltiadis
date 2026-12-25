@@ -50,7 +50,8 @@ export function GroundReadout({ map, terrain, settings }: GroundReadoutProps) {
           : from === ''
             ? t('elevation', { metres: formatMeasure(locale, heightMm / 1000) })
             : t('elevationFrom', {
-                ...{ height: short(heightMm), from },
+                height: short(heightMm),
+                from,
                 metres: formatMeasure(locale, heightMm / 1000),
               });
       slope.textContent = slopeText(band);

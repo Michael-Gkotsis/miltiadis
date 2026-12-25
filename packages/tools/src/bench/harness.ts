@@ -8,12 +8,12 @@
  * (`gate.ts`) or the files (`files.ts`).
  * Runs in: Node 24 and 26 only.
  *
- * `pnpm bench [filter]` runs, without a filter, every case that needs no reference machine (counters,
- * hash and geodesy rates); a filter runs the cases that have a budget id starting with it, and `m1`
- * or `m2` the cases that this milestone added for the reference machine. `--pack <folder>` names the
- * terrain pack that the application opens in them instead of the fixture pack. `--ref` runs all, on the reference machine only. `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each
- * half by that checkout's own code (`--half <file>` is that half), and writes the base's runs beside
- * the result file.
+ * `pnpm bench [filter]` runs, without a filter, every case that needs no reference machine (counters, hash and
+ * geodesy rates); a filter runs the cases that have a budget id starting with it, and `m1` or `m2` the cases
+ * that this milestone added for the reference machine. `--pack <folder>` names the terrain pack that the
+ * application opens in them instead of the fixture pack. `--ref` runs all, on the reference machine only.
+ * `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each half by that checkout's own code
+ * (`--half <file>` is that half), and writes the base's runs beside the result file.
  *
  * INVARIANT: a case that fails stops no other case. Its budgets have no row in the result file, so
  * the gate fails them; what went wrong is printed, written beside the result file as

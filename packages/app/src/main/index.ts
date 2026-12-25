@@ -2,13 +2,13 @@
  * Composition root of the Electron main process (STD-PAT-15).
  *
  * @remarks
- * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
- * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
- * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
- * hardware probe's system facts, the maker of packs, the printing, the IPC handlers and the window; when the library is scanned (at
- * start and when the window regains focus); on quit the end of a build and the clean close of the database
- * and of the open packs; which events each part logs; that the window hears of a serious fault; and that
- * one instance runs at a time.
+ * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line switches
+ * and the privileged scheme (before `ready`), then after `ready` the root registry, the `app://` handler, the
+ * lock-down, the database thread, the one read of the build manifest, the hardware probe's system facts, the
+ * maker of packs, the printing, the IPC handlers and the window; when the library is scanned (at start and
+ * when the window regains focus); on quit the end of a build and the clean close of the database and of the
+ * open packs; which events each part logs; that the window hears of a serious fault; and that one instance
+ * runs at a time.
  * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `pack-builder/`, `packs/`,
  * `print/`, `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.

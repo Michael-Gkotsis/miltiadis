@@ -65,8 +65,13 @@ function scaleBar(map: PrintedMap): SvgNode {
   const step = (stepM * 1000) / scale;
   const box = (x: number, width: number, isDark: boolean): SvgNode =>
     svg('rect', {
-      ...{ x, y: 9, width, height: 1.6 },
-      ...{ fill: isDark ? INK : PAPER, stroke: INK, 'stroke-width': 0.15 },
+      x,
+      y: 9,
+      width,
+      height: 1.6,
+      fill: isDark ? INK : PAPER,
+      stroke: INK,
+      'stroke-width': 0.15,
     });
   const figure = (i: number): SvgNode =>
     textAt(step * (i + 1), 7.9, i === count ? lengthText(map, i * stepM) : kmOrM(map, i * stepM), {
@@ -191,8 +196,13 @@ function signs({ t, groups, colors }: PrintedMap): SvgNode {
     });
   const area = (color: SignColor) => (y: number) =>
     svg('rect', {
-      ...{ x: 0, y: y - 1.3, width: 7, height: 2.6 },
-      ...{ fill: colors[color], stroke: '#777777', 'stroke-width': 0.1 },
+      x: 0,
+      y: y - 1.3,
+      width: 7,
+      height: 2.6,
+      fill: colors[color],
+      stroke: '#777777',
+      'stroke-width': 0.1,
     });
   const road = (y: number): SvgNode =>
     svg('g', {}, stroke('map-road-casing', 1.3)(y), stroke('map-road', 0.9)(y));

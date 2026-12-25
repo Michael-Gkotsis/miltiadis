@@ -125,9 +125,11 @@ function frameOf(ints: SeededInts): FrameSpec {
   };
   const relief = RELIEFS_CM[ints.below(RELIEFS_CM.length)] ?? 100;
   return {
-    ...{ cols, rows },
+    cols,
+    rows,
     ground: layer(ints, cols, rows, relief, ints.below(200_000) - 50_000),
-    ...{ surface: objects(), canopy: objects() },
+    surface: objects(),
+    canopy: objects(),
     ranks: [ints.below(16), ints.below(16), ints.below(16)],
   };
 }
@@ -225,8 +227,15 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
   });
   const sights = {
     ...pages,
-    ...{ cols, rows, margins, pairs, count, cellMm, out: HEAP },
-    ...{ outBytes: 2 * count * LOS_OUT.BYTES, flags: ints.below(4) },
+    cols,
+    rows,
+    margins,
+    pairs,
+    count,
+    cellMm,
+    out: HEAP,
+    outBytes: 2 * count * LOS_OUT.BYTES,
+    flags: ints.below(4),
   };
   const points = pairs;
   const [first = [0, 0, 0, 0]] = ends;
@@ -249,15 +258,30 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
   const targetMm = ints.below(3) === 0 ? 0xffff_ffff : heightMm();
   const view = {
     ...pages,
-    ...{ meanPage: pages.groundPage, cols, rows, cellMm, obsCol, obsRow },
-    ...{ winCol, winRow, winCols, winRows, blk: HEAP, obj, ranks, out },
-    ...{
-      eyeMm: heightMm(),
-      radiusCells: radius,
-      innerRadiusCells: ints.below(3) === 0 ? ints.below(radius) : 0,
-    },
-    ...{ limLx: limit(), limLy: limit(), limRx: limit(), limRy: limit() },
-    ...{ sectorsPerOctant: sectors, targetMm, margins },
+    meanPage: pages.groundPage,
+    cols,
+    rows,
+    cellMm,
+    obsCol,
+    obsRow,
+    winCol,
+    winRow,
+    winCols,
+    winRows,
+    blk: HEAP,
+    obj,
+    ranks,
+    out,
+    eyeMm: heightMm(),
+    radiusCells: radius,
+    innerRadiusCells: ints.below(3) === 0 ? ints.below(radius) : 0,
+    limLx: limit(),
+    limLy: limit(),
+    limRx: limit(),
+    limRy: limit(),
+    sectorsPerOctant: sectors,
+    targetMm,
+    margins,
   };
   const flags = isCurved + isLimited + isHighest;
   const all = { first: 0, end: winRows };
@@ -302,8 +326,14 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
     record('viewshedR3', VIEWSHED_PARAMS, { ...view, ...all, flags: isCurved + isLimited }) ??
     record('classify', CLASSIFY_PARAMS, { ...texels, targetMm: heightMm() }) ??
     record('slope', SLOPE_PARAMS, {
-      ...{ groundPage: pages.groundPage, cols, rows, cellMm },
-      ...{ tileCol: obsCol >> 9, tileRow: obsRow >> 9, dst: HEAP, result: params + 512 },
+      groundPage: pages.groundPage,
+      cols,
+      rows,
+      cellMm,
+      tileCol: obsCol >> 9,
+      tileRow: obsRow >> 9,
+      dst: HEAP,
+      result: params + 512,
     }) ??
     samples(points)
   );
@@ -317,7 +347,13 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
       u32At(memory, at, places.length).set(places);
     });
     const values = {
-      ...{ ...pages, points: at, count: asked, out: HEAP, cols, rows, cellMm },
+      ...pages,
+      points: at,
+      count: asked,
+      out: HEAP,
+      cols,
+      rows,
+      cellMm,
     };
     return (
       record('samplePoints', SAMPLE_PARAMS, values) ?? record('profile', SAMPLE_PARAMS, values)

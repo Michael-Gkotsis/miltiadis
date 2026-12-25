@@ -214,7 +214,9 @@ export function createAirLayer(
     const program = programOf(gl);
     const at = (name: Uniform) => gl.getUniformLocation(program, name);
     return {
-      ...{ program, vao, buffer },
+      program,
+      vao,
+      buffer,
       at: {
         u_matrix: at('u_matrix'),
         u_viewport: at('u_viewport'),

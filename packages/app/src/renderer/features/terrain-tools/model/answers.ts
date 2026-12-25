@@ -92,7 +92,12 @@ export async function answerLine(
   const { observerMm, targetMm, blockMode, isCurved } = question;
   const heights = { observerHeightMm: observerMm, targetHeightMm: targetMm };
   const found = await terrain.lineOfSight({
-    ...{ a, b, ...heights, blockMode, isCurved, hasProfile: true },
+    a,
+    b,
+    ...heights,
+    blockMode,
+    isCurved,
+    hasProfile: true,
   });
   if (!found.ok) return problemOf(found.error);
   const { from, to, lengthMm: gridMm, cellMm, dropMm, fromA, profile } = found.value;
@@ -101,7 +106,10 @@ export async function answerLine(
   const placeAt = between(frame, from, to);
   const blockedAt = part === null ? null : placeAt(part);
   const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
-  const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])], dropMm };
+  // Without the height of one end there is no line at all: every station then has the mark.
+  const stations = [...(profile?.lineMm ?? [])];
+  const lineMm = stations.some((mm) => mm < NO_HEIGHT_MM) ? null : stations;
+  const section = { lengthMm, cellMm, groundMm, lineMm, dropMm };
   const firstBlockDistMm = part === null ? null : part * lengthMm;
   return { kind: 'sight', section, sight: { ...fromA, firstBlockDistMm }, blockedAt, placeAt };
 }
@@ -125,7 +133,13 @@ export function rasterOf(
   reachMm: number,
 ): Omit<AnalysisRaster, 'id' | 'order' | 'release'> {
   return {
-    ...{ kind: 'view', frame, cellMm, originCol, originRow, cols, rows },
+    kind: 'view',
+    frame,
+    cellMm,
+    originCol,
+    originRow,
+    cols,
+    rows,
     data: new Uint8Array(engine.memory.buffer, offset, cols * rows * 4),
     ...(reachMm > 0 ? { hole: { ...place, radiusMm: reachMm } } : {}),
   };

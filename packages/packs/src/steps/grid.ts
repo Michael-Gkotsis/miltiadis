@@ -207,7 +207,12 @@ export async function grid(
     const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
     const box = [west, south, west + widthM, south + heightM] as const;
     const run = await warpRaw(runner, inputs, raw, {
-      ...{ crs: utmEpsg(frame), box, cols, rows, resampling, isExact },
+      crs: utmEpsg(frame),
+      box,
+      cols,
+      rows,
+      resampling,
+      isExact,
     });
     if (!run.ok) return run;
     const raster = new RawRaster(raw, cols, rows);

@@ -16,7 +16,7 @@ import { placeNames } from '../lib/names.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import type { PlaceName } from '../model/tool-points.ts';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 import { useNames } from './use-names.ts';
 
 /** Cells east and north for each arrow. */

@@ -50,7 +50,7 @@ none of it. Before M2 closes, all parts are read once more together.
 | `features/terrain-tools/model/terrain-tools.ts` is a second closure of some 460 lines, and `Kept` mixes what was asked with the answer | Saving: decision 12 |
 | `MeasureKind` is defined in the tool, and the data takes it from there | The drawings: decision 4 |
 | The radius of the earth and the size of the world in pixels are written twice in the map adapter | 3D |
-| `...{ a, b }` to keep lines short hides the shape of an object | The close; none is added |
+| `...{ a, b }` to keep lines short hides the shape of an object. *Mended 25 December in some 250 places* | None is added |
 | Few headers name their pattern (STD-PAT-00) | Each part, for the files it changes |
 
 ## Settled by saving

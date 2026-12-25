@@ -12,17 +12,9 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import type { MapPartProps } from '@/widgets/map-canvas/index.ts';
 import type { ProjectDeps, WindowProject } from './project/start-project.ts';
 import { ErrorBoundary } from './error-boundary.tsx';
-
-/** What every part round the map is given. */
-export interface WorkspaceProps {
-  readonly map: MapAdapter | null;
-  readonly packs: PackStore;
-  readonly terrain: TerrainClient;
-  readonly api: Api;
-}
 
 /** What the parts of the project are given. */
 interface ProjectProps {
@@ -61,14 +53,24 @@ const MessagesOfProject = part('MessagesOfProject');
 
 function Bar({ project, packs, api }: ProjectProps) {
   const { windows, exchange, print, pictures, studio } = use(project);
-  return <TopBar {...{ windows, exchange, print, pictures, studio, packs, api }} />;
+  return (
+    <TopBar
+      windows={windows}
+      exchange={exchange}
+      print={print}
+      pictures={pictures}
+      studio={studio}
+      packs={packs}
+      api={api}
+    />
+  );
 }
 
-function Panel({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+function Panel({ project, ...props }: MapPartProps & Pick<ProjectProps, 'project'>) {
   return <SidePanel {...props} views={use(project).views} />;
 }
 
-function Results({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+function Results({ project, ...props }: MapPartProps & Pick<ProjectProps, 'project'>) {
   return <TerrainResults {...props} markingOf={use(project).markingOf} />;
 }
 
@@ -137,7 +139,7 @@ export function Pages({ map, settings, project, children }: PagesProps) {
 }
 
 /** The parts of the Plan page's workspace, loaded once the shell is up. */
-export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowProject>): PlanSlots {
+export function workspaceSlots(props: MapPartProps, project: Promise<WindowProject>): PlanSlots {
   const ofProject = { project, packs: props.packs, api: props.api };
   return {
     topBar: slot(<Bar {...ofProject} />),

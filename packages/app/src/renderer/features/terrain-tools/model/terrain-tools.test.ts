@@ -14,8 +14,12 @@ import { terrainToolsOf } from './terrain-tools.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 4000, heightM: 4000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 4000,
+    heightM: 4000,
   },
 });
 const at = (eastM: number, northM: number): Geodetic => {
@@ -31,7 +35,9 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
 function setUp() {
   const ready = {
     status: 'ready',
-    ...{ frame, kernels: 'ts', marginsMm: [500] },
+    frame,
+    kernels: 'ts',
+    marginsMm: [500],
     // Heights of 2 m on cells of half a metre.
     manifest: {
       contentHash: PACK,
@@ -70,12 +76,22 @@ function setUp() {
         };
       });
       runs.push({
-        ...{ isPreviewOnly, end },
+        isPreviewOnly,
+        end,
         layer: (key, of) => {
           held.add(key);
           onLayer({
-            ...{ key, isPreview: false, band: 0, level: 0, cellMm: 2000, isCached: false },
-            ...{ originCol: 0, originRow: 0, cols: 64, rows: 64, offset: 0 },
+            key,
+            isPreview: false,
+            band: 0,
+            level: 0,
+            cellMm: 2000,
+            isCached: false,
+            originCol: 0,
+            originRow: 0,
+            cols: 64,
+            rows: 64,
+            offset: 0,
             counts: { seen: 3, marginal: 0, hidden: 1, unknown: 0 },
             release: () => held.delete(key),
             ...of,
@@ -192,7 +208,10 @@ test(
     expect.soft(tools.store.getState().places.line).toEqual(line);
     const section = tools.store.getState().line?.section;
     expect.soft(section && figuresOf(section)).toEqual({
-      ...{ lowestMm: 1000, highestMm: 5000, climbMm: 6000, descentMm: 0 },
+      lowestMm: 1000,
+      highestMm: 5000,
+      climbMm: 6000,
+      descentMm: 0,
     });
     expect.soft(section && stationsOf(section, 3)).toEqual([0, 2, 4]);
 
@@ -383,8 +402,11 @@ test(
     // Odd values are held at the end of what is saved, so that they are read again.
     const odd = saved().kept.map((each) => ({
       ...each,
-      ...{ label: `${'x'.repeat(399)}😀`, names: { a: '\ud800', b: 'y'.repeat(999) } },
-      ...{ a: { latDeg: 90.1, lonDeg: Number.NaN }, observerMm: -0.4, radiusM: 1e12 },
+      label: `${'x'.repeat(399)}😀`,
+      names: { a: '\ud800', b: 'y'.repeat(999) },
+      a: { latDeg: 90.1, lonDeg: Number.NaN },
+      observerMm: -0.4,
+      radiusM: 1e12,
     }));
     const oddEntry = KEPT_PART.write({ ...saved(), kept: odd });
     expect.soft(oddEntry && KEPT_PART.read(oddEntry.data).ok).toBe(true);

@@ -94,8 +94,11 @@ function next(state: PackState, event: PackEvent): PackState {
       return { ...state, status: 'opening', failure: null };
     case 'opened':
       return {
-        ...{ status: 'open', pack: frozen(event.pack), patches: frozen(event.patches) },
-        ...{ failure: null, isUnreadable: false },
+        status: 'open',
+        pack: frozen(event.pack),
+        patches: frozen(event.patches),
+        failure: null,
+        isUnreadable: false,
       };
     case 'patched':
       // An answer about a pack that was replaced meanwhile is of no use.

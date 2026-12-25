@@ -254,7 +254,8 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
   const cover = inputs.cover.map((tile) => join(data, 'cover', `${tile}.tif`));
   if (cover.length > 0) {
     execFileSync(join(bin, 'gdalbuildvrt'), ['-overwrite', '-q', coverFileOf(data, id), ...cover], {
-      ...{ env, stdio: 'inherit' },
+      env,
+      stdio: 'inherit',
     });
   }
   rmSync(config.vector.path, { force: true });

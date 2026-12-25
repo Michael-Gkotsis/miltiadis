@@ -196,7 +196,10 @@ export function analysisOnMap(
       if (view !== null) {
         const labels = viewLabels(t);
         const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
-          ...{ id, look: VIEW_SWATCHES[id], label: labels[id], count: view.counts[id] },
+          id,
+          look: VIEW_SWATCHES[id],
+          label: labels[id],
+          count: view.counts[id],
         }));
         const note = t('view.from', { metres: metres(view.cellMm) });
         found.push({ title: t('view.title'), note, isOfLine: false, rows: rowsOf(rows) });
@@ -217,7 +220,8 @@ export function analysisOnMap(
         const labels = lineLabels(t);
         const isThere = (each: SeenClass): boolean => answer.runs.some((run) => run.class === each);
         const rows = SEEN_CLASSES.filter(isThere).map((id) => ({
-          ...{ look: onPaper(id, LINE_LOOKS[id], 1), label: labels[id] },
+          look: onPaper(id, LINE_LOOKS[id], 1),
+          label: labels[id],
         }));
         found.push({ title: t('seenFrom.short'), note: null, isOfLine: true, rows });
       }
