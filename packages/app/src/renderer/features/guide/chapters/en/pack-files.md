@@ -72,7 +72,7 @@ A plain photograph has no place on the earth and cannot be used. A world file sa
 | Point cloud (`.las`, `.laz`) | Make a height grid from it, as GeoTIFF |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
 | Points of heights that do not stand in even rows | Make a height grid from them in a map program |
-| CAD drawings as `.dwg` or `.dgn` | Save them as `.dxf` or GeoPackage |
+| CAD drawing as `.dwg`, or a `.dgn` that is refused | Save it as `.dxf` or GeoPackage |
 | Excel | Save it as `.csv` |
 | PDF | Ask for the data behind it |
 | NetCDF, HDF | Save the height layer as GeoTIFF |

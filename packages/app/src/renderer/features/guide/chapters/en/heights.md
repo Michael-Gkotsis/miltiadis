@@ -11,7 +11,7 @@ Every answer of the terrain tools rests on the heights. Ten minutes spent here a
 | **Surface model**, DSM | The top of everything: roofs, tree tops, ground | What stands in the way of a sight line, and the 3D map |
 | **Ground model**, DTM | The bare ground, with buildings and trees taken off | Slopes, contours, ways on foot, and where an observer stands |
 
-**Give both if you have them.** Then each tool takes the right one: the observer stands on the ground, roofs and trees stand in the way, slopes and contours are those of the ground, and the 3D map shows the houses.
+**Give both if you have them.** Then each tool takes the right one: the observer stands on the ground, roofs and trees stand in the way, slopes and contours are those of the ground, and the 3D map shows the houses. Roofs and trees are kept in steps of 25 cm, up to 63.5 m above the ground.
 
 1. Drop both files together.
 2. In the list, check that one says {{new-pack:role.ground}} and the other {{new-pack:role.surface}}. Change it if it is the wrong way round.
@@ -23,7 +23,6 @@ If you have only one, it is read as the ground:
 | The surface model | Sight lines count roofs and trees, but an observer in a wood stands on the tree tops, and slopes show every house |
 | The ground model | Slopes and ways are right, but sight lines go through houses and trees |
 
-Roofs and trees are kept in steps of 25 cm, up to 63.5 m above the ground.
 
 ## How fine they should be {#cells}
 

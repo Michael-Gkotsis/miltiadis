@@ -21,7 +21,7 @@ Only heights are needed. Everything else is better with more.
 
 1. Put your files in one folder, or in one zip.
 2. Drop them on the map, all together. Or press {{open-pack:switcher.openLabel}}, then {{open-pack:newPack}}.
-3. In the list, check that each file says {{new-pack:files.used}}. Under {{new-pack:files.asking}}, [answer what the window asks](#pack/answers). If a file cannot be used, see [if a file is refused](#refused).
+3. Look through the list. Under {{new-pack:files.asking}}, [answer what the window asks](#pack/answers). Check that each file with heights is rightly called ground or surface. If a file stands under {{new-pack:files.unusable}}, see [if a file is refused](#refused).
 4. Press {{new-pack:files.next}}.
 5. Set the [area and the details](#pack/area), and [exact or smaller](#pack/quality). Then press {{new-pack:area.build}}.
 6. When it is ready, read [how close it came](#pack/result), and press {{new-pack:built.open}}.
@@ -42,7 +42,7 @@ The application finds out most things by itself. It asks when a file does not sa
 
 The system comes with the file, on the page or from the person who gave it to you. If you choose one that cannot be right for the numbers, the window goes on asking. But a wrong one that could be right is taken, and puts the file somewhere else, sometimes only 200 m away. Compare a road or a summit when the pack is open.
 
-A file whose name holds `dsm` or `surface` is taken for the surface by itself, when heights of the ground lie under it.
+A file whose name holds `dsm` or `surface` is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
 
 ## Set the area and the details {#area}
 
@@ -61,28 +61,27 @@ A file whose name holds `dsm` or `surface` is taken for the surface by itself, w
 | | {{new-pack:quality.exact}} | {{new-pack:quality.smaller}} |
 |---|---|---|
 | Pictures | Every pixel as in your file | Compressed |
-| Heights | As close as the grid allows | On coarser cells, less exact |
-| Finest cells | 12.5 cm | 1 m |
+| Heights | On finer cells than your file has, so that hardly anything is lost | On cells about as large as in your file, less exact |
 | Good for | Drone surveys, close looks, the pack that you keep | Large areas, a small disk, passing it on |
 
 The window says the size of both before you build. Take {{new-pack:quality.exact}} if you have the room.
 
 {{new-pack:quality.keep}} puts a copy of your files into the pack. Then you can make a smaller pack from it later without looking for the files. It makes the pack larger by the size of the files.
 
-To make the smaller one, open the exact pack and press {{new-pack:built.smaller}} in {{side-panel:pack}}. An exact pack cannot be made from a smaller one, because what was left out is gone.
+To make the smaller one, open the exact pack and press {{new-pack:built.smaller}} in {{side-panel:pack}}. The button is there only if the exact pack kept your files. The other way round there is no button: make the exact pack again from your files.
 
 ::: How much is lost
 - In mountains, 30 m heights came within 3 cm of the file in an exact pack, and within 1 m in a smaller one, as a typical difference.
-- An exact pack turns heights onto cells of a fifth of their own size: 30 m onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Heights of 1 m or finer keep their size. If the pack is [too large for that](#pack/size), it takes the finest cells that it has room for.
+- An exact pack turns heights onto cells of about a fifth of their own size, but not under 1 m: 30 m onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Heights of 1 m or finer keep about their size. Heights that already lie on the grid of the pack are not turned at all. If the pack is [too large for that](#pack/size), it takes the finest cells that it has room for.
 - A picture with more than 8 bits for each colour is cut to 8, which is what a screen shows.
-- An exact picture with pixels of 10 cm takes about 430 MB for each square kilometre.
+- An exact picture with pixels of 10 cm can take more than 400 MB for each square kilometre.
 :::
 
 ## How large it can be {#size}
 
 A pack can be up to 100 km long. Ask for about 94 km, because the edge is turned to the grid and rounded outward.
 
-The window says the size of the pack, the free space and the time before you build. Finer heights cost much more than a larger area: cells half as large make four times as many. The table is for an exact pack; a smaller one has no cells under 1 m.
+The window says the size of the pack, the free space and the time before you build. Finer heights cost much more than a larger area: cells half as large make four times as many.
 
 | Longest side of the pack | Finest cells for calculations |
 |---|---|

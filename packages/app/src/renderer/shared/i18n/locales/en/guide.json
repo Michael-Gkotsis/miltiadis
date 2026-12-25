@@ -23,7 +23,7 @@
   "start": {
     "tool": "Start this tool",
     "toolLabel": "Start this tool: {name}",
-    "notNow": "Not possible now. Go to the map first; most tools also need a map pack with heights.",
+    "notNow": "Not possible now. It needs the map in sight, and most tools need an open map pack with heights.",
     "overWindow": "Close the guide and the window under it first."
   },
   "noKey": "no key set",

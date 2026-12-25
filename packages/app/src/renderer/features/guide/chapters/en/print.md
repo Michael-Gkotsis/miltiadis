@@ -18,19 +18,19 @@ Your choices are saved with the project. {{print-map:window.back}} closes the wi
 
 | Scale | 1 cm is | Ground on a wide A4 | On a wide A3 |
 |---|---|---|---|
-| 1:5,000 | 50 m | 1.35 × 0.73 km | 1.97 × 1.17 km |
-| 1:10,000 | 100 m | 2.7 × 1.5 km | 3.9 × 2.3 km |
-| 1:25,000 | 250 m | 6.8 × 3.7 km | 9.8 × 5.8 km |
-| 1:50,000 | 500 m | 13.5 × 7.3 km | 19.7 × 11.7 km |
-| 1:100,000 | 1 km | 27 × 14.6 km | 39 × 23 km |
-| 1:250,000 | 2.5 km | 68 × 37 km | 98 × 58 km |
+| 1:5 000 | 50 m | 1.35 × 0.73 km | 1.97 × 1.17 km |
+| 1:10 000 | 100 m | 2.7 × 1.5 km | 3.9 × 2.3 km |
+| 1:25 000 | 250 m | 6.8 × 3.7 km | 9.8 × 5.8 km |
+| 1:50 000 | 500 m | 13.5 × 7.3 km | 19.7 × 11.7 km |
+| 1:100 000 | 1 km | 27 × 14.6 km | 39 × 23 km |
+| 1:250 000 | 2.5 km | 68 × 37 km | 98 × 58 km |
 
-You do not have to work it out. {{print-map:window.fitDrawings}} takes the largest scale that holds everything you drew. {{print-map:window.fitView}} does the same for what the map shows.
+You do not have to work it out. {{print-map:window.fitDrawings}} takes the largest scale that holds everything you drew. {{print-map:window.fitView}} does the same for what the map showed when you opened the window.
 
 ## Print a larger area on several sheets {#several}
 
 1. Under {{print-map:window.sheets}}, press {{print-map:window.several}}.
-2. Choose how many across and down, up to 5 by 5. Or press {{print-map:window.fitDrawings}}: it takes as few sheets as your scale allows.
+2. Choose how many across and down, up to 5 by 5. Or press {{print-map:window.fitDrawings}}: it takes as few sheets as your scale allows, and a smaller scale if 5 by 5 are not enough.
 3. Drag the map. All sheets move as one.
 4. Print. An overview comes first, then the sheets, each with its number and the numbers of its neighbours in the margin.
 5. Lay each sheet over its neighbour by the strip of 2 cm that both show.
@@ -62,7 +62,7 @@ Printers often make a page a little smaller to fit it on the paper. Then every d
 | {{print-map:window.lighterHills}} | {{print-map:window.lighterHillsFor}} |
 | {{print-map:window.signs}} | Shows what the signs of the map mean |
 
-[Layers](#move/layers) print as you switched them on the map. So before you print, switch off what makes the sheet too full. If slopes or a viewshed are shown, the sheet explains their colours.
+[Layers](#move/layers) print as you switched them on the map. So before you print, switch off what makes the sheet too full. If slopes or a viewshed are shown, the sheet explains their colours, as long as {{print-map:window.signs}} is on.
 
 A map in 3D prints flat, and is in 3D again when you close the window. The sheet always has the usual colours, also in the {{top-bar:display.looks.night.name}} look.
 
@@ -74,9 +74,9 @@ A map in 3D prints flat, and is in 3D again when you close the window. The sheet
 | {{print-map:refused.pageTooFull}} | Hide the track, or [make it lighter](#drawings/several) |
 | {{print-map:refused.noPrinter}} | Take the PDF to a computer with a printer |
 | It has fewer dots per inch | Nothing. The grid, the drawings and the scale stay exact |
-| The system does not reach this place | Choose {{status-bar:systems.wgs84.name}} in the status bar |
+| The system does not reach this place | Close the window, choose {{status-bar:systems.wgs84.name}} in the status bar, and open it again |
 
-Sheets can be printed only north of the equator.
+Sheets can be printed only north of the equator, whatever the system.
 
 ::: Technical details
 - A sheet is a rectangle of the chosen grid: UTM or the Greek Grid. All sheets of one map use one zone, so that they join.

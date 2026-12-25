@@ -93,7 +93,7 @@ Before you rely on them, compare them with something that you know.
 ## Build the pack {#build}
 
 1. Drop `dtm.tif`, `dsm.tif` and the picture on the map together, with roads and names if you have them.
-2. Check the list: `dtm.tif` is {{new-pack:role.ground}}, `dsm.tif` is {{new-pack:role.surface}}, and the picture stands under {{new-pack:files.pictureOnly}}. Press {{new-pack:files.next}}.
+2. Check the list: `dtm.tif` is {{new-pack:role.ground}}, `dsm.tif` is {{new-pack:role.surface}}, and the picture stands under {{new-pack:files.picture}}. Press {{new-pack:files.next}}.
 3. For {{new-pack:area.datum}}, choose what you found out. Raw GNSS heights are {{new-pack:datums.ellipsoid}}.
 4. For {{new-pack:area.error}}, type the difference that you saw at your check points. Without ground points, type a few metres.
 5. Under {{new-pack:quality.label}}, leave {{new-pack:quality.exact}}. It keeps every pixel of the picture. [More about this](#pack/quality).
@@ -101,7 +101,7 @@ Before you rely on them, compare them with something that you know.
 
 {{start:new-pack}}
 
-A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better). Added to a pack, its cells become 1 m or 2 m, and only one file of heights is taken, without the picture. A pack of the survey alone keeps cells of 12.5 cm.
+A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better). If you add it to a pack that you have, give only `dtm.tif`: there all heights count as the ground, and the picture is not taken. Its cells mostly become 1 m or 2 m. A pack of the survey alone keeps cells of 12.5 cm.
 
 ::: An example: 225 photographs of a quarry
 These files came from OpenDroneMap for an area of 630 by 620 m, without ground points, and were made into an exact pack.

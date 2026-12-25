@@ -29,7 +29,7 @@ One panel is open at a time. Press its button again to close it, and the map has
 - {{key:sidePanel}} closes the panel at the left, and brings it back.
 - Fold a card with the arrow in its corner. One line of it stays.
 - On a small screen, the card that opens folds the others by itself.
-- Close this guide with {{key:cancel}} while you are in it, or with {{guide:button}} in the bar.
+- Close this guide with {{key:cancel}} while you are in it, or with the cross in its corner.
 
 ## Bright day or dark night {#look}
 

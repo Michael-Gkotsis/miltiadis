@@ -25,7 +25,7 @@ The names of the map's sources always stand on the picture, because their licenc
 
 1. Draw on the map what the video should show.
 2. Press {{key:studio}}, or {{tool:studio}} in the bar at the top.
-3. Press {{studio:start.all}}. Every drawing that is shown on the map gets its turn, in the order of the list.
+3. Press {{studio:start.all}}. Every drawing that is shown on the map gets its turn, in the order in which you drew them. A marker on a line comes when the line reaches it.
 4. Press {{studio:time.play}} and watch.
 5. Press {{studio:bar.film}}, choose the size, and press {{studio:save.go}}.
 
@@ -33,7 +33,7 @@ The names of the map's sources always stand on the picture, because their licenc
 
 {{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several.
 
-> A video shows drawings, words and the movement of the map. Kept sight lines, profiles and viewsheds cannot be in a video yet. A picture of the map can hold them.
+> A video shows drawings, words and the movement of the map. Sight lines and profiles cannot be in a video yet, and a viewshed cannot come or go in it. The colours of a viewshed or of slopes that you left on the map stay in the whole video: switch them off first if you do not want them.
 
 ## What is where {#parts}
 
@@ -52,7 +52,7 @@ A **step** is one thing that happens: a line appears, a name changes, the view m
 1. Press its bar in the time line.
 2. Drag the bar to move it. Drag one of its ends to let it begin or end elsewhere.
 
-Bars stop at the ends of other bars and at the moment that is shown. Hold Alt to put one anywhere. Hold Shift while you move a bar, and every later step comes along.
+A bar catches at the ends of other bars and at the moment that is shown. Hold Alt to put one anywhere. Hold Shift while you move a bar, and every later step comes along.
 
 For exact times, type them in the card: {{studio:step.begins}} and {{studio:step.takes}}. {{studio:step.pace}} says whether it runs evenly or starts and ends softly.
 
@@ -87,7 +87,8 @@ A line that fills along its way can do more:
 1. Go to the moment when it should happen.
 2. Choose the thing.
 3. In the card, press {{studio:kinds.changes}} or {{studio:kinds.leaves}}.
-4. For a change, set what becomes different: colour, kind of line, width, fill, words, size, radius or place. What you leave alone stays as it is.
+4. If {{studio:parts.label}} is there, choose {{studio:parts.all}} to let the whole drawing change or leave. Else only the line, the fill or the label does.
+5. For a change, set what becomes different: colour, kind of line, width, fill, words, size, radius or place. What you leave alone stays as it is.
 
 This changes only the video. The drawing on the map stays as it was.
 
@@ -143,7 +144,7 @@ A slow computer needs longer, but the video is just as smooth. Try the smallest 
 
 ## Every key of the studio {#keys}
 
-In the studio the letters have work of their own. {{studio-key:help}} shows this list there. These keys cannot be changed. {{key:undo}}, {{key:redo}} and {{key:saveFile}} work as on the map, and {{key:studio}} goes back to it.
+In the studio the letters have work of their own. {{studio-key:help}} shows this list there. These keys cannot be changed, but the switch {{map-canvas:ownKeys.letters}} in [the list of keys](#keys/own) turns their letters off too. {{key:undo}}, {{key:redo}} and {{key:saveFile}} work as on the map, and {{key:studio}} goes back to it.
 
 ### Playing
 

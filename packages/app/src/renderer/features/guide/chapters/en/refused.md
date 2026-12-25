@@ -36,7 +36,7 @@ The answer counts for the whole file. If a file holds several kinds, split it in
 
 ## There is nothing in it {#empty}
 
-The file has no shapes that can be read. A table says this too when its columns for the coordinates have other names than `longitude` and `latitude`, or `x` and `y`: rename them. If the file should have shapes, look at it there: often the export was made for another area.
+The file has no shapes that can be read. A table says this too when the application does not know the names of its columns for the coordinates: call them `longitude` and `latitude`, or `x` and `y`. If the file should have shapes, look at it there: often the export was made for another area.
 
 ## Heights are taken for a picture {#as-picture}
 
