@@ -798,8 +798,11 @@
         "M02-T38"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6 in 1d8ba5b, 737ac5a and 59bbf17. The owner approved the set with its two pictures by card (25 December 2026, 12:02 UTC, \"Build all of it\").",
+        "Every line look, end, fill and marker looked at on the fixture pack, flat and on raised hills, on the version joined with the 3D map (ec42885d)."
+      ]
     },
     {
       "id": "M02-T81",
@@ -808,8 +811,12 @@
         "M02-T80"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6 in 1d8ba5b; the edge of corridors and wide arrows in 89e1e07, 59bbf17, 814b4b0 and 466c052.",
+        "Lengths, areas, radii and sides checked against GeographicLib, PROJ and GEOS on random shapes: docs/progress/M2-accuracy.md.",
+        "The drawings journey draws every kind, by mouse and by touch (466c052)."
+      ]
     },
     {
       "id": "M02-T82",
@@ -818,8 +825,10 @@
         "M02-T81"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6 in fa5425a and d730b51, mended in fd0d665, 89e1e07 and 466c052. In the drawings journey and in the unit tests of features/measure."
+      ]
     },
     {
       "id": "M02-T83",
@@ -828,8 +837,10 @@
         "M02-T82"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6 in 3673f7b. Official meanings stay empty in config/official-meanings.ts until the owner gives them (25 December 2026, 12:14 UTC). The meanings journey, by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T84",
@@ -838,8 +849,12 @@
         "M02-T83"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6 in 2c2c66e. \"Seen from\", \"several places\" and \"seen along\" are offered on lines, arrows and corridors, and on nothing that has no way along it.",
+        "Reviewed independently four times, the last at 814b4b0; the two faults it found are mended in 466c052.",
+        "At 9846fc53, joined with the 3D map: static group ok (22 of 31 steps), unit group ok (5), gates group ok (4), all 13 journeys by mouse. By touch: drawings, meanings and measure at 466c052."
+      ]
     },
     {
       "id": "M02-T120",
