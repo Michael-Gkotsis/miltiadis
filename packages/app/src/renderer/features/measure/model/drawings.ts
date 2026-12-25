@@ -64,8 +64,9 @@ const isSameList = (a: Drawings, b: Drawings): boolean =>
   a.every((one, i) => {
     const other = b[i];
     if (other === undefined || one === other) return other !== undefined;
+    // One of the two may lack a key that says something of the other, such as that it is hidden.
     // SAFETY: the keys of a drawing are those of its type.
-    const keys = Object.keys(one) as (keyof Measurement)[];
+    const keys = Object.keys({ ...one, ...other }) as (keyof Measurement)[];
     return keys.every((key) => key === 'ways' || one[key] === other[key]);
   });
 

@@ -33,8 +33,8 @@ every line lies over every area, and every label over both, since each is a laye
 
 ## How it is used
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
-tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
+(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
+tool, and `X` opens the card with the drawing tools; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
 `E` starts a leg at the point nearest to the pointer, or at the chosen one, `I` puts a point on the
 line under the pointer, and `Delete` removes
 what is lit up, else the chosen leg or the shown drawing. A drawing whose layer is off takes none of
@@ -56,6 +56,9 @@ comes before that. A label and a text have a `LabelStyle`: size, bold, italic, o
 
 `useDistances` hands the finished distances to who asks (`widgets/map-canvas`, for their heights), and
 `setRises` takes their climb and descent, which the label and the list then say beside the length.
+
+A drag from a chosen drawing takes along all that are chosen, and `Esc` leaves them where they were; `Ctrl` with a
+click, or "Choose several", chooses more than one; `Ctrl`+`D` makes copies.
 
 One drawing can be hidden in the list: it stays there, faded, and takes no press. `Ctrl`+`Z` undoes any change
 of the drawings, a removal too, and `Ctrl`+`Y` makes it again. "By numbers" gives the next leg as a bearing, from the north in use, and a length

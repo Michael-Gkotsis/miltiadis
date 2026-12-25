@@ -12,6 +12,7 @@ import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
 test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
   launch,
+  input,
 }, info) => {
   const shell = await launch();
   const { page, press, pressAt, drag } = shell;
@@ -38,7 +39,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
 
   await test.step('the card offers the tools, by its button and by its key', async () => {
     await page.keyboard.press('x');
-    await expect(page.getByRole('region', { name: 'Draw' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeFocused();
     await expectAccessible(page);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
@@ -125,7 +126,28 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await look('moved');
     await expect(undo).toBeEnabled();
     expect(await lengthOf()).toBe(before);
-    await press(page.getByRole('button', { name: 'Duplicate' }));
+    if (input === 'mouse') {
+      // Let go of by key it goes back, whatever the hand still does.
+      const heights = /Heights\d+ m to \d+ m/.exec((await arrow.textContent()) ?? '')?.[0] ?? '-';
+      await page.mouse.move(at(0.75, 0.7).x, at(0.75, 0.7).y);
+      await page.mouse.down();
+      await page.mouse.move(at(0.9, 0.9).x, at(0.9, 0.9).y, { steps: 4 });
+      await page.keyboard.press('Escape');
+      await page.mouse.move(at(1, 0.9).x, at(1, 0.9).y, { steps: 4 });
+      await page.mouse.up();
+      await pressAt(at(0.75, 0.7));
+      await expect(arrow).toContainText(heights);
+      await expect(tells).toContainText('Read every');
+    }
+    // Named by keys, one drawing keeps its field until the name is whole.
+    await press(arrow.getByRole('button', { name: 'More' }));
+    const name = arrow.getByRole('textbox', { name: 'Group name' });
+    await name.pressSequentially('Recce');
+    await name.press('Enter');
+    await expect(list.getByRole('list', { name: 'Recce' })).toContainText('Arrow 7');
+    await press(undo);
+    await expect(list.getByRole('list', { name: 'Recce' })).toBeHidden();
+    await press(arrow.getByRole('button', { name: 'Duplicate' }));
     await expect(row('Arrow 11')).toBeVisible();
     await page.keyboard.press('Control+z');
     await expect(row('Arrow 11')).toBeHidden();
@@ -140,7 +162,9 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await press(together.getByRole('button', { name: 'More' }));
     await expectAccessible(page);
     await look('several');
-    await together.getByRole('textbox', { name: 'Group name' }).fill('Crossing');
+    const group = together.getByRole('textbox', { name: 'Group name' });
+    await group.pressSequentially('Crossing');
+    await group.press('Enter');
     await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
     await press(together.getByRole('button', { name: 'Lock' }));
     await page.keyboard.press('Escape');

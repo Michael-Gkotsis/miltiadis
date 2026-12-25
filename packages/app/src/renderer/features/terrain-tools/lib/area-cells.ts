@@ -26,7 +26,7 @@ export interface AreaCells {
   readonly isCut: boolean;
 }
 
-/** So many cells are read at once in well under a second; of a larger area the next coarser level is read. */
+/** So many cells are read at once in well under a second; what holds more is read in the next coarser level. */
 export const MOST_CELLS = 20_000;
 
 type Point = readonly [x: number, y: number];
@@ -40,17 +40,6 @@ function onGrid(frame: PackFrame, edge: readonly Geodetic[], cellMm: number): Po
     points.push([(out[0] ?? 0) / cellMm, (out[1] ?? 0) / cellMm]);
   }
   return points;
-}
-
-/** The area inside a closed line, in its own units squared. */
-function sizeOf(points: readonly Point[]): number {
-  let twice = 0;
-  let before = points.at(-1);
-  for (const point of points) {
-    if (before !== undefined) twice += before[0] * point[1] - point[0] * before[1];
-    before = point;
-  }
-  return Math.abs(twice) / 2;
 }
 
 /**
@@ -83,38 +72,105 @@ function stretchesOf(points: readonly Point[], row: number): Point[] {
   return stretches;
 }
 
-/** Null where the area lies off the grid; an area smaller than a cell is read in the one it lies in. */
-export function cellsWithin(
-  frame: PackFrame,
-  edge: readonly Geodetic[],
-  { cellMm: finestMm, nativeLevel, levelCount }: AreaGrid,
-): AreaCells | null {
-  const points = onGrid(frame, edge, finestMm);
-  const [first] = points ?? [];
-  if (points === null || first === undefined) return null;
-  const size = sizeOf(points);
-  let level = nativeLevel;
-  while (size / 4 ** level > MOST_CELLS && level < levelCount - 1) level += 1;
-  const side = 2 ** level;
-  const scaled = points.map(([x, y]): Point => [x / side, y / side]);
-  const cellMm = finestMm * side;
-  const cols = Math.ceil((frame.widthM * 1000) / cellMm);
-  const rows = Math.ceil((frame.heightM * 1000) / cellMm);
-  const ys = scaled.map(([, y]) => y);
-  const [south, north] = [Math.floor(Math.min(...ys)), Math.ceil(Math.max(...ys))];
-  let isCut = south < 0 || north > rows;
-  const cells: (readonly [number, number])[] = [];
-  for (let row = Math.max(0, south); row < Math.min(rows, north); row += 1) {
-    for (const [from, to] of stretchesOf(scaled, row)) {
-      const [start, end] = [Math.ceil(from - 0.5), Math.ceil(to - 0.5)];
-      isCut ||= start < 0 || end > cols;
-      for (let col = Math.max(0, start); col < Math.min(cols, end); col += 1)
-        cells.push([col, row]);
+/** The columns and rows of a level, and the number that stands for a cell of it. */
+interface Level {
+  readonly cols: number;
+  readonly rows: number;
+}
+
+interface Found {
+  /** Each cell once, as `row * cols + col`. */
+  readonly inside: ReadonlySet<number>;
+  readonly isCut: boolean;
+}
+
+/** The cells whose middle lies in one of `edges`; null as soon as there are more than `most`. */
+function middlesIn(edges: readonly Point[][], { cols, rows }: Level, most: number): Found | null {
+  const inside = new Set<number>();
+  let isCut = false;
+  for (const points of edges) {
+    const [south, north] = points.reduce(
+      ([least, greatest], [, y]) => [Math.min(least, y), Math.max(greatest, y)],
+      [Infinity, -Infinity],
+    );
+    isCut ||= south < 0 || north > rows;
+    for (let row = Math.max(0, Math.floor(south)); row < Math.min(rows, north); row += 1) {
+      for (const [from, to] of stretchesOf(points, row)) {
+        const [start, end] = [Math.ceil(from - 0.5), Math.ceil(to - 0.5)];
+        isCut ||= start < 0 || end > cols;
+        for (let col = Math.max(0, start); col < Math.min(cols, end); col += 1) {
+          inside.add(row * cols + col);
+          if (inside.size > most) return null;
+        }
+      }
     }
   }
-  if (cells.length === 0 && !isCut) {
-    const cell = [Math.floor(first[0] / side), Math.floor(first[1] / side)] as const;
-    if (cell[0] >= 0 && cell[1] >= 0 && cell[0] < cols && cell[1] < rows) cells.push(cell);
+  return { inside, isCut };
+}
+
+/** The cells that `edges` themselves pass through; null as soon as there are more than `most`. */
+function cellsAlong(
+  edges: readonly Point[][],
+  { cols, rows }: Level,
+  most: number,
+): ReadonlySet<number> | null {
+  const along = new Set<number>();
+  for (const points of edges) {
+    let [x0, y0] = points.at(-1) ?? [0, 0];
+    for (const [x, y] of points) {
+      const steps = Math.max(1, Math.ceil(2 * Math.max(Math.abs(x - x0), Math.abs(y - y0))));
+      for (let i = 0; i <= steps; i += 1) {
+        const col = Math.floor(x0 + ((x - x0) * i) / steps);
+        const row = Math.floor(y0 + ((y - y0) * i) / steps);
+        if (col >= 0 && row >= 0 && col < cols && row < rows) along.add(row * cols + col);
+        if (along.size > most) return null;
+      }
+      [x0, y0] = [x, y];
+    }
   }
-  return cells.length === 0 ? null : { level, cellMm, cells, isCut };
+  return along;
+}
+
+/**
+ * The cells that lie in any of `edges`, each once, in the finest level that has few enough of them.
+ *
+ * @remarks
+ * What is narrower than a cell holds few of their middles, or none: it is read in the cells that its edge
+ * passes through as well.
+ *
+ * @returns Null where all of it lies off the grid.
+ */
+export function cellsWithin(
+  frame: PackFrame,
+  edges: readonly (readonly Geodetic[])[],
+  { cellMm: finestMm, nativeLevel, levelCount }: AreaGrid,
+): AreaCells | null {
+  const finest: Point[][] = [];
+  for (const edge of edges) {
+    const points = onGrid(frame, edge, finestMm);
+    if (points === null) return null;
+    if (points.length > 0) finest.push(points);
+  }
+  for (let level = nativeLevel; ; level += 1) {
+    const side = 2 ** level;
+    const cellMm = finestMm * side;
+    const size: Level = {
+      cols: Math.ceil((frame.widthM * 1000) / cellMm),
+      rows: Math.ceil((frame.heightM * 1000) / cellMm),
+    };
+    const most = level < levelCount - 1 ? MOST_CELLS : Infinity;
+    const scaled = finest.map((points) => points.map(([x, y]): Point => [x / side, y / side]));
+    const found = middlesIn(scaled, size, most);
+    const along = found === null ? null : cellsAlong(scaled, size, most);
+    if (found === null || along === null) continue;
+    const { inside, isCut } = found;
+    const isNarrow = 2 * inside.size < along.size;
+    const all = isNarrow ? new Set([...inside, ...along]) : inside;
+    if (all.size === 0) return null;
+    const cells = Array.from(
+      all,
+      (cell) => [cell % size.cols, Math.floor(cell / size.cols)] as const,
+    );
+    return { level, cellMm, cells, isCut };
+  }
 }

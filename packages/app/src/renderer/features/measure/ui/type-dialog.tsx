@@ -2,8 +2,8 @@
  * The dialog in which a planner makes a type of drawing or changes one (ADR-0074).
  *
  * @remarks
- * Owns: the fields and what a new type begins with: the look of the chosen drawing, else a plain line.
- * Does not own: keeping the type (`../model/measure-session.ts`).
+ * Owns: the fields and what a new type begins with: a plain line, or the look of the drawing it is made of.
+ * Does not own: keeping the type (`../model/type-keeping.ts`).
  * Runs in: Electron renderer.
  */
 import { useState, useSyncExternalStore } from 'react';
@@ -13,6 +13,7 @@ import { hasFill, type MeasureKind } from '../model/kinds.ts';
 import { firstLookOf } from '../model/look.ts';
 import { FIGURE_STYLE, FIRST_MARKER } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
+import type { MeasureState } from '../model/measure-state.ts';
 import { lookFrom, type OwnType } from '../model/own-types.ts';
 import { useDrawTools, type DrawKind } from './draw-tools.ts';
 import { LookEditor } from './look-editor.tsx';
@@ -32,11 +33,13 @@ const PLAIN: Draft = {
   marker: null,
 };
 
-function draftOf(session: MeasureSession, inHand: 'new' | number): Draft {
+type InHand = NonNullable<MeasureState['typeInHand']>;
+
+function draftOf(session: MeasureSession, inHand: InHand): Draft {
   const { committed, ownTypes, picked } = session.store.getState();
   const old = ownTypes.find(({ id }) => id === inHand);
   if (old !== undefined) return old;
-  const chosen = committed.find(({ id }) => id === picked?.id);
+  const chosen = inHand === 'of-chosen' ? committed.find(({ id }) => id === picked?.id) : undefined;
   // Range rings and words have no look that a type could give.
   if (chosen === undefined || ['rings', 'bearing', 'text', 'note'].includes(chosen.kind)) {
     return PLAIN;
@@ -52,13 +55,14 @@ function TypeFields({
   inHand,
 }: {
   readonly session: MeasureSession;
-  readonly inHand: 'new' | number;
+  readonly inHand: InHand;
 }) {
   const { t } = useTranslation('drawing');
   const [type, setType] = useState(() => draftOf(session, inHand));
   const [isMissing, setIsMissing] = useState(false);
   const tools = useDrawTools();
   const { name, meaning, kind, look, paint, marker } = type;
+  const isOld = typeof inHand === 'number';
   // SAFETY: the keys of the table are the kinds that it is typed by.
   const kinds = (Object.keys(tools) as DrawKind[]).filter(
     (each) => each !== 'text' && each !== 'note',
@@ -74,10 +78,10 @@ function TypeFields({
       setIsMissing(true);
       return;
     }
-    const isNew = inHand === 'new';
+    const kept = { ...type, name: name.trim() };
     const { picked } = session.store.getState();
-    const id = session.keepType({ ...type, name: name.trim() }, isNew ? undefined : inHand);
-    if (isNew && picked !== null) session.giveType(picked.id, id);
+    if (isOld) session.changeType({ ...kept, id: inHand });
+    else session.addType(kept, inHand === 'of-chosen' ? (picked?.id ?? null) : null);
     close();
   };
   return (
@@ -146,9 +150,9 @@ function TypeFields({
           }}
         />
       )}
-      {inHand !== 'new' && <p className={styles['help']}>{t('types.changes')}</p>}
+      {isOld && <p className={styles['help']}>{t('types.changes')}</p>}
       <span className={styles['buttons']}>
-        {inHand !== 'new' && (
+        {isOld && (
           <Button
             variant="danger"
             onPress={() => {

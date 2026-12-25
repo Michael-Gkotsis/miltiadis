@@ -2,6 +2,9 @@ import { SettingDefaults, type Geodetic, type Settings } from '@miltiadis/domain
 import { expect, test } from 'vitest';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { bearingOf } from '@/shared/lib/index.ts';
+import { sourced } from '../config/official-meanings.ts';
+import { firstLookOf } from './look.ts';
+import { FIGURE_STYLE } from './measurement.ts';
 import { measureSessionOf } from './measure-session.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
@@ -316,6 +319,17 @@ test(
     session.undo();
     expect(list().map(({ id }) => id)).toEqual([1, 2]);
 
+    // To hide one is a step too, the first time as well, and undoing something else does not show it.
+    const isHidden = () => list()[1]?.isHidden === true;
+    session.update(1, { label: 'way' });
+    session.setHidden(2, true);
+    session.undo();
+    expect([isHidden(), list()[0]?.label]).toEqual([false, 'way']);
+    session.redo();
+    expect(isHidden()).toBe(true);
+    session.undo();
+    session.undo();
+
     session.update(1, { isLocked: true });
     const before = list()[0];
     session.pickAll([1, 2]);
@@ -332,5 +346,92 @@ test(
     session.replaceAll({ committed: full, ownTypes: [] });
     session.undo();
     expect(list()).toEqual(full);
+  },
+);
+
+test(
+  'a type changes with its drawings, says nothing of what it cannot be, and no meaning is official without a source',
+  { tags: ['hot:view'] },
+  () => {
+    const session = setUp({ isOn: true });
+    const { store, arrange } = session;
+    const list = () => store.getState().committed;
+    const line = (...points: Geodetic[]): void => {
+      session.send({ type: 'choose', tool: 'line' });
+      for (const point of points) session.send({ type: 'tap', at: point });
+      session.send({ type: 'finish' });
+    };
+    line(A, B, C);
+    line(at(24, 39), at(24.01, 39));
+    const type = {
+      ...({ name: 'Way', meaning: '', kind: 'line', paint: 'red', marker: null } as const),
+      ...{ look: firstLookOf('line'), labelStyle: FIGURE_STYLE },
+    };
+    // Kept and given in one step.
+    session.addType(type, 1);
+    expect(list().map(({ typeId, paint }) => [typeId, paint])).toEqual([
+      [1, 'red'],
+      [null, 'black'],
+    ]);
+    session.undo();
+    expect([store.getState().ownTypes, list()[0]?.typeId]).toEqual([[], null]);
+    session.redo();
+    // Other words leave a look that was tuned; another look does not.
+    session.update(1, { paint: 'blue' });
+    session.changeType({ ...type, id: 1, meaning: 'A way we take.' });
+    expect(list()[0]?.paint).toBe('blue');
+    session.changeType({ ...type, id: 1, paint: 'green' });
+    expect(list()[0]?.paint).toBe('green');
+    arrange.convert([1], 'closed');
+    expect(list()[0]).toMatchObject({ kind: 'closed', typeId: null, paint: 'green' });
+    session.undo();
+    session.changeType({ ...type, id: 1, kind: 'marker' });
+    expect(list()[0]?.typeId).toBeNull();
+    session.undo();
+    session.removeType(1);
+    expect([store.getState().ownTypes, list()[0]?.typeId]).toEqual([[], null]);
+
+    const words = { meaning: 'A thing', source: 'A book', edition: '1' };
+    expect(sourced(words)).toBe(words);
+    expect([sourced({ ...words, source: ' ' }), sourced({ ...words, edition: '' })]).toEqual([
+      null,
+      null,
+    ]);
+  },
+);
+
+test(
+  'lines are parted, joined and marked, and of two in one place the upper one is taken',
+  { tags: ['hot:view'] },
+  () => {
+    const session = setUp({ isOn: true });
+    const { store, arrange } = session;
+    const ids = () => store.getState().committed.map(({ id }) => id);
+    const draw = (): void => {
+      session.send({ type: 'choose', tool: 'line' });
+      for (const point of [A, B, C]) session.send({ type: 'tap', at: point });
+      session.send({ type: 'finish' });
+      session.send({ type: 'choose', tool: 'select' });
+    };
+    draw();
+    expect(arrange.split(1, B)).toBe(true);
+    expect(ids()).toEqual([1, 2]);
+    expect(arrange.connect([1, 2])).toBe(true);
+    expect(store.getState().committed.map(({ points }) => points)).toEqual([[A, B, C]]);
+
+    draw();
+    session.dismiss();
+    const [upper] = ids().toReversed();
+    const middle = at(24.005);
+    expect(session.under(middle)?.id).toBe(upper);
+    arrange.order([1], 'front');
+    session.dismiss();
+    expect(session.under(middle)?.id).toBe(1);
+
+    arrange.markAlong(1, 500, { group: 'Along', labelOf: String });
+    const markers = store.getState().committed.filter(({ kind }) => kind === 'marker');
+    expect(markers.map(({ label }) => label)).toEqual(['500', '1000', '1500']);
+    session.undo();
+    expect(ids()).toHaveLength(2);
   },
 );

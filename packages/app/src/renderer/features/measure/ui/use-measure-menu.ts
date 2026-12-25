@@ -78,7 +78,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
     ]);
   }
   const target = session.under(at);
-  const chosenIds = session.chosenIds();
+  const chosenIds = session.chosenIds().filter(session.isShownOnMap);
   const history: ContextMenuItem[] = [
     ...(state.canUndo
       ? [

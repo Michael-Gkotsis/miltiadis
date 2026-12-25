@@ -14,6 +14,7 @@ import {
   carried,
   connected,
   converted,
+  factorWithin,
   middleOf,
   ordered,
   partedAt,
@@ -26,6 +27,7 @@ import type { Drawings } from './history.ts';
 import type { MeasureKind } from './kinds.ts';
 import { firstLookOf, type Look } from './look.ts';
 import { FIGURE_STYLE, FIRST_MARKER, type Measurement } from './measurement.ts';
+import { fitting } from './own-types.ts';
 import type { Desk } from './desk.ts';
 import type { Selecting } from './selecting.ts';
 
@@ -124,7 +126,10 @@ export function createArranging(
       about(ids, (each, centre) => turnedBy(each, centre, deg));
     },
     size(ids, factor) {
-      about(ids, (each, centre) => sizedBy(each, centre, factor));
+      const centre = middleOf(free(ids));
+      if (centre === undefined) return;
+      const within = factorWithin(free(ids), centre, factor);
+      alter(ids, (each) => sizedBy(each, centre, within));
     },
     moveTo(ids, to) {
       about(ids, (each, centre) => carried(each, centre, to));
@@ -157,7 +162,8 @@ export function createArranging(
       return true;
     },
     convert(ids, kind) {
-      alter(ids, (each) => converted(each, kind));
+      const { ownTypes } = store.getState();
+      alter(ids, (each) => fitting(converted(each, kind), ownTypes));
     },
     markAlong(id, everyM, { group, labelOf }) {
       const line = all().find((each) => each.id === id);

@@ -105,7 +105,6 @@
     "label": "Marker",
     "size": "Size",
     "number": "Number in it",
-    "icon": "{name}",
     "icons": {
       "dot": "Dot",
       "ring": "Ring",
@@ -123,11 +122,6 @@
     "middle": "In the middle",
     "along": "Along the line",
     "figures": "Show its figures on the map"
-  },
-  "edge": {
-    "label": "Edge",
-    "straight": "Straight",
-    "curved": "Smooth"
   },
   "change": {
     "label": "Change",
@@ -163,8 +157,7 @@
     "choose": "Choose several",
     "chooseHelp": "Tap one drawing after the other.",
     "all": "Choose all",
-    "none": "Let go",
-    "group": "{name}: {count} drawings"
+    "none": "Let go"
   },
   "history": {
     "label": "Undo and redo",
@@ -188,8 +181,7 @@
     "tool": "Drawn as",
     "keep": "Keep the type",
     "remove": "Remove the type",
-    "changes": "All its drawings that are not locked change with it.",
-    "draw": "{name}, {meaning}"
+    "changes": "All its drawings that are not locked change with it."
   },
   "meaning": {
     "title": "What it means",

@@ -5,7 +5,7 @@
  * Owns: which points the measurement being drawn has, what a drag moves and when a measurement is
  * finished.
  * Does not own: telling gestures apart (`shared/lib`), the figures of a measurement (`../lib`),
- * keeping the finished ones (`measure-session.ts`) or drawing.
+ * keeping the finished ones (`drafting.ts`) or drawing.
  * Runs in: Electron renderer, without the DOM.
  *
  * INVARIANT: `drag` is null or names a point of `points`; with no drag under way no two points in a

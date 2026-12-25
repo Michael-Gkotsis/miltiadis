@@ -91,7 +91,7 @@ export function createEditing(
     removeShown() {
       const { shownId, picked, hinted, several } = store.getState();
       if (hinted === null && several.length > 0) {
-        arrange.remove(several);
+        arrange.remove(several.filter(isShownOnMap));
         return;
       }
       const chosen = picked ?? (shownId === null ? null : { id: shownId });
@@ -106,12 +106,13 @@ export function createEditing(
       else change(id, (measurement) => ({ ...measurement, ...changes }), key);
     },
     setHidden(id, isHidden) {
-      const { committed, shownId, typingId } = store.getState();
+      const { committed, shownId, typingId, several } = store.getState();
       // A lock keeps a drawing as it is; to put it out of sight changes nothing of it.
       setList(
         committed.map((each) => (each.id === id ? { ...each, isHidden } : each)),
         {
           ...(isHidden && shownId === id ? NONE_CHOSEN : {}),
+          ...(isHidden ? { several: several.filter((each) => each !== id) } : {}),
           ...(isHidden && typingId === id ? { typingId: null } : {}),
         },
       );

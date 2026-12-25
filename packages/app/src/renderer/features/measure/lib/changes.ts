@@ -4,7 +4,7 @@
  * @remarks
  * Owns: how each of these leaves a drawing, as a new one.
  * Does not own: single points and legs (`shape.ts`), sizes that are typed (`figures.ts`) or the list and
- * its undo (`../model/measure-session.ts`).
+ * its undo (`../model/arranging.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
  * Distances and directions are kept on the ellipsoid, so a drawing that is moved far to the north has the
@@ -12,7 +12,6 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import { hasFill, isEdge, isPath, type MeasureKind } from '../model/kinds.ts';
-import { firstLookOf } from '../model/look.ts';
 import type { Extent, Measurement } from '../model/measurement.ts';
 import { coursePaths } from './course.ts';
 import { edgesOf, madeOf, off, polar } from './figures.ts';
@@ -91,6 +90,31 @@ function extentTimes(extent: Extent, factor: number): Extent {
   }
   const { widthM, headM } = extent;
   return { ...extent, widthM: widthM * factor, headM: headM === null ? null : headM * factor };
+}
+
+/** UNITS: metres. No size is typed or made smaller or larger than these. */
+const [LEAST_SIZE_M, MOST_SIZE_M] = [1, 1_000_000];
+
+const sizesOf = ({ extent, rings }: Measurement): readonly number[] => {
+  const radii = rings.map(({ radiusM }) => radiusM);
+  if (extent === null) return radii;
+  if (extent.kind === 'box') return [extent.lengthM, extent.widthM, ...radii];
+  return [extent.kind === 'sector' ? extent.farM : extent.widthM, ...radii];
+};
+
+/** `factor`, or as much of it as leaves every size of `measurements` and their distances within the limits. */
+export function factorWithin(
+  measurements: readonly Measurement[],
+  centre: Geodetic,
+  factor: number,
+): number {
+  const sizes = measurements.flatMap(sizesOf);
+  const reaches = measurements.flatMap((each) =>
+    pathsOf(each).flatMap((path) => path.map((at) => polar(centre, at).metres)),
+  );
+  const least = sizes.reduce((a, b) => Math.min(a, b), Infinity);
+  const most = [...sizes, ...reaches].reduce((a, b) => Math.max(a, b), LEAST_SIZE_M);
+  return Math.min(Math.max(factor, LEAST_SIZE_M / least), MOST_SIZE_M / most);
 }
 
 /** `measurement` made `factor` times as large on the ground, about `centre`. */
@@ -213,21 +237,18 @@ export function conversionsOf(measurement: Measurement): readonly MeasureKind[] 
 
 /** `measurement` as a drawing of `kind`, one of `conversionsOf`, with the same colour and label. */
 export function converted(measurement: Measurement, kind: MeasureKind): Measurement {
-  const { look, points, shape } = measurement;
+  const { points, shape } = measurement;
   const [edge = points] = edgesOf(measurement);
   const isFigure = kind === 'closed' && !isPath(measurement.kind);
   let places = points;
   if (isFigure || measurement.kind === 'wide-arrow') places = edge.slice(0, -1);
   if (kind === 'line' && isEdge(measurement.kind)) places = [...points, ...points.slice(0, 1)];
   const isDrawnThrough = places === points || kind === 'line';
-  const next = firstLookOf(kind);
-  const fill = hasFill(kind) ? { fill: look.fill === 'none' ? next.fill : look.fill } : {};
   return {
     ...measurement,
     kind,
     points: places,
     extent: madeOf(kind, places, 0).extent,
-    look: { ...look, ...fill },
     shape: isDrawnThrough && !(kind === 'closed' && shape === 'roads') ? shape : 'straight',
     bends: kind === 'closed' ? [] : measurement.bends,
   };
@@ -236,10 +257,17 @@ export function converted(measurement: Measurement, kind: MeasureKind): Measurem
 /** More markers along one line than are told apart. */
 const MOST_MARKERS = 200;
 
+const lengthOf = (course: Places): number =>
+  course.slice(1).reduce((sum, b, i) => sum + polar(course[i] ?? b, b).metres, 0);
+
+/** UNITS: metres. Markers that stand closer along the line than this would be too many. */
+export const leastApartOf = (measurement: Measurement): number =>
+  Math.max(1, Math.ceil(lengthOf(coursePaths(measurement)[0] ?? []) / MOST_MARKERS));
+
 /** The places every `everyM` metres along the first path of a line, without its start. */
 export function placesAlong(measurement: Measurement, everyM: number): Places {
   const [course = []] = coursePaths(measurement);
-  const lengthM = course.slice(1).reduce((sum, b, i) => sum + polar(course[i] ?? b, b).metres, 0);
+  const lengthM = lengthOf(course);
   const count = Math.min(MOST_MARKERS, Math.floor(lengthM / everyM + 1e-6));
   return Array.from({ length: count }, (_, i) => {
     return cutAt(course, Math.min(1, ((i + 1) * everyM) / lengthM)).at(-1);

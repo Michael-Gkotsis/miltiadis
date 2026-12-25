@@ -220,8 +220,20 @@ function stripEdge(course: Places, { widthM, headM }: Strip): Places {
   return [...edge, ...edge.slice(0, 1)];
 }
 
+type Covering = Line & Pick<Measurement, 'extent'>;
+const edges = new WeakMap<Covering, readonly Places[]>();
+
 /** The edges of what `measurement` covers, each closed; none for what covers nothing. */
-export function edgesOf(measurement: Line & Pick<Measurement, 'extent'>): readonly Places[] {
+export function edgesOf(measurement: Covering): readonly Places[] {
+  let found = edges.get(measurement);
+  if (found === undefined) {
+    found = edgesAt(measurement);
+    edges.set(measurement, found);
+  }
+  return found;
+}
+
+function edgesAt(measurement: Covering): readonly Places[] {
   const { kind, points, extent } = measurement;
   const [centre] = points;
   if (centre === undefined) return [];

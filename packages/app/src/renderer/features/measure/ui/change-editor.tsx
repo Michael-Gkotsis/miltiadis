@@ -9,7 +9,14 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, TextField } from '@/shared/ui/index.ts';
-import { canSimplify, conversionsOf, isPlainLine, reversed, simpler } from '../lib/changes.ts';
+import {
+  canSimplify,
+  conversionsOf,
+  isPlainLine,
+  leastApartOf,
+  reversed,
+  simpler,
+} from '../lib/changes.ts';
 import { metresText, nameOf, type Wording } from '../lib/readout.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
@@ -27,6 +34,41 @@ interface ChangeEditorProps {
 /** What shows least goes first: nothing that lies nearer to the line than this. */
 const SIMPLIFY_PX = 2;
 const ALONG_M = 1_000;
+
+interface GroupFieldProps {
+  readonly value: string;
+  readonly onChange: (name: string) => void;
+}
+
+/**
+ * The name of a group; it counts from `Enter`, or when the field is left. A letter that counted at once would
+ * move the drawing into another group of the list, and this field with it.
+ */
+function GroupField({ value, onChange }: GroupFieldProps) {
+  const { t } = useTranslation('drawing');
+  const [typed, setTyped] = useState<string | null>(null);
+  const set = (): void => {
+    if (typed === null) return;
+    setTyped(null);
+    if (typed.trim() !== value) onChange(typed.trim());
+  };
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        set();
+      }}
+      onBlur={set}
+    >
+      <TextField
+        label={t('change.group')}
+        description={t('change.groupHelp')}
+        value={typed ?? value}
+        onChange={setTyped}
+      />
+    </form>
+  );
+}
 
 function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
   const { t } = useTranslation('drawing');
@@ -122,7 +164,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         <NumberField
           label={t('change.along')}
           value={ALONG_M}
-          least={1}
+          least={leastApartOf(only)}
           most={1_000_000}
           isAsked
           onChange={(everyM) => {
@@ -133,9 +175,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
           }}
         />
       )}
-      <TextField
-        label={t('change.group')}
-        description={t('change.groupHelp')}
+      <GroupField
         value={groups.size === 1 ? (one?.group ?? '') : ''}
         onChange={(name) => {
           arrange.group(ids, name);

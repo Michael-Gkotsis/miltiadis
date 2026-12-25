@@ -61,7 +61,7 @@ export interface MeasureState extends DrawingsState {
   /** The type of what is drawn next with the tool in hand. */
   readonly nextTypeId: number | null;
   /** The dialog for a type is open: for a new one, or for the one with this number. */
-  readonly typeInHand: 'new' | number | null;
+  readonly typeInHand: 'new' | 'of-chosen' | number | null;
   /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
   readonly meaningOf: 'chosen' | 'map' | null;
   /** What "Copy look" took. */

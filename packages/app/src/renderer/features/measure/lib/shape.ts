@@ -4,7 +4,7 @@
  * @remarks
  * Owns: adding legs at any point, taking one out, putting a point into a leg or taking it out, moving a
  * point and finding the nearest one.
- * Does not own: keeping the drawings (`../model/measure-session.ts`) or what lies under the pointer in
+ * Does not own: keeping the drawings (`../model/drawings.ts`) or what lies under the pointer in
  * pixels (`under-pointer.ts`).
  * Runs in: Electron renderer, without the DOM.
  *

@@ -71,7 +71,7 @@ test(
   { tags: ['hot:geo'] },
   async () => {
     // Across the seam between two slope tiles, which lies 1,024 m east.
-    const found = await areaFiguresOf(setUp(), { kindsAt }, box(1000, 500, 1200, 800));
+    const found = await areaFiguresOf(setUp(), { kindsAt }, [box(1000, 500, 1200, 800)]);
     if (typeof found === 'string') throw new Error(found);
     // The lowest and the highest cell have their middles 1 m inside the edge.
     expect(found).toMatchObject({ lowestMm: 50_100, highestMm: 79_900, hasGaps: false });
@@ -86,18 +86,27 @@ test(
     expect(wood?.share).toBeCloseTo(0.25, 1);
 
     // Where heights are missing it says so, and off the pack it says nothing else.
-    const cut = await areaFiguresOf(setUp(), { kindsAt }, box(1000, 2900, 1200, 3100));
+    const cut = await areaFiguresOf(setUp(), { kindsAt }, [box(1000, 2900, 1200, 3100)]);
     expect(cut).toMatchObject({ hasGaps: true });
     const north = box(0, 0, 100, 100).map(({ latDeg, lonDeg }) => ({ latDeg: latDeg + 1, lonDeg }));
-    expect(await areaFiguresOf(setUp(), { kindsAt }, north)).toBe('outside');
+    expect(await areaFiguresOf(setUp(), { kindsAt }, [north])).toBe('outside');
 
     // A larger area is read in coarser cells, never in more; a tiny one in the cell it lies in; and what the
     // edge goes round twice counts once.
-    const large = cellsWithin(frame, box(0, 0, 3999, 3999), grid);
+    const large = cellsWithin(frame, [box(0, 0, 3999, 3999)], grid);
     expect(large?.cells.length).toBeLessThanOrEqual(MOST_CELLS);
     expect(large?.cellMm).toBe(32_000);
-    expect(cellsWithin(frame, box(10.2, 10.2, 10.8, 10.8), grid)?.cells).toEqual([[5, 5]]);
+    expect(cellsWithin(frame, [box(10.2, 10.2, 10.8, 10.8)], grid)?.cells).toEqual([[5, 5]]);
     const twice = [...box(100, 100, 200, 200), ...box(150, 100, 250, 200), at(100, 100)];
-    expect(cellsWithin(frame, twice, grid)?.cells.length).toBe(75 * 50);
+    expect(cellsWithin(frame, [twice], grid)?.cells.length).toBe(75 * 50);
+    const apart = [box(100, 100, 200, 200), box(150, 100, 250, 200).toReversed()];
+    expect(cellsWithin(frame, apart, grid)?.cells.length).toBe(75 * 50);
+    // The two halves of a figure of eight add up, and do not cancel each other.
+    const eight = [at(0, 0), at(3999, 3999), at(3999, 0), at(0, 3999), at(0, 0)];
+    const halves = cellsWithin(frame, [eight], grid);
+    expect(halves?.cellMm).toBe(32_000);
+    expect(halves?.cells.length).toBeGreaterThan(7_000);
+    // What is narrower than a cell is read all along, not in one cell.
+    expect(cellsWithin(frame, [box(100, 100.1, 700, 100.7)], grid)?.cells.length).toBe(301);
   },
 );
