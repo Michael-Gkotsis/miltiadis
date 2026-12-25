@@ -148,8 +148,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M1 Offline map: technical plan](plans/M01-offline-map.md): Written 10 December 2026.
 - [M2 Terrain analysis: technical plan](plans/M02-terrain-analysis.md): Written 10 December 2026.
 - [M3 Scenario and forces: technical plan](plans/M03-scenario-and-forces.md): Written 9 December 2026.
-- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Part (shared decisions 2.19, map-projects.md): tactical, except the exchange of drawings (GeoJSON, KML, GPX) and ready-made map tiles, which are the map part's.
-- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Part (shared decisions 2.19, map-projects.md): tactical, except scope 15, which parts of a drawn line can be seen from a place, which is the map part's.
+- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Part (shared decisions 2.19, map-projects.md): tactical, except map files read directly (T25 to T27 and T29), which are the map part's.
+- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Part (shared decisions 2.19, map-projects.md): tactical.
 - [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Part (shared decisions 2.19, map-projects.md): tactical, except the radio link check, which is the map part's.
 - [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Part (shared decisions 2.19, map-projects.md): tactical.
 - [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Part (shared decisions 2.19, map-projects.md): tactical.
@@ -163,6 +163,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 

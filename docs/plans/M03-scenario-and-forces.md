@@ -17,6 +17,10 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 - M3 builds the Tactical switch and the one module by which the tactical part joins, and "Save a copy without the tactical part".
 - The reconcile task T00 folds this into the sections, the work breakdown and the exit checklist.
 
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the day theme and the walker for clipped text, and the Greek of the map part with the glossary file and the check for missing keys.
+- T20 keeps Greek for the namespaces that M3 adds, and the doctrinal terms.
+- Tactical symbols and screens take their colours from the three themes that exist.
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal

@@ -121,6 +121,29 @@
       "evidence": []
     },
     {
+      "id": "M15-T11",
+      "title": "Ready-made map tiles and cut sheets (from M4 T28; owner's card, 25 December 2026): folders of XYZ and TMS tiles, MBTiles read in a utility process with SQLite's settings for untrusted files, PMTiles through `domain/pmtiles`; folders of equal images put together as one; written by the sheet store of T04 (IMPT-50, -51, -76). Hostile MBTiles and PMTiles are refused",
+      "needs": [
+        "M15-T06",
+        "M15-T08"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M15-T12",
+      "title": "Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; \"Embed sheets\" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82). Owner's yes to the format before it is built",
+      "needs": [
+        "M15-T08",
+        "M15-T11",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M15-Close",
       "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
       "needs": [
@@ -133,7 +156,9 @@
         "M15-T07",
         "M15-T08",
         "M15-T09",
-        "M15-T10"
+        "M15-T10",
+        "M15-T11",
+        "M15-T12"
       ],
       "kind": "owner-review",
       "status": "todo",
@@ -163,6 +188,12 @@
     {
       "id": "M15-X04",
       "text": "The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M15-X05",
+      "text": "A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing (T11, T12).",
       "passes": false,
       "evidence": []
     }

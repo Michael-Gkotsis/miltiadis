@@ -13,9 +13,9 @@ Written 25 December 2026. Binding on M2 to M14, as `weather-and-conditions.md` i
 | Packs, map sheets, neighbouring packs, buildings in towns (M1, M2, M15 to M17) | Units, order of battle, capability tables (M3) |
 | 2D and 3D, terrain tools, measuring, drawings and the planner's own types | Weather and its effects (M3 on) |
 | The studio: pictures and videos | Tactical graphics, phases, courses of action (M4) |
-| Which parts of a drawn line can be seen from a place (M5, scope 15) | Movement, time estimates, routes of units (M5) |
+| Which parts of a drawn line can be seen from a place, several observers, moving along a line (M2, `map-finish.md`) | Movement, time estimates, routes of units (M5) |
 | Radio link check (M6): it needs only heights and typed values | Planning steps, orders, plan products (M6) |
-| Drawings in and out as GeoJSON, KML and GPX; ready-made map tiles (M4) | Rehearsal, simulation, opposing force, review, batch runs, tactics library (M7 to M14) |
+| Drawings in and out as GeoJSON, KML and GPX, named views, the printed map (M2, `map-finish.md`); ready-made map tiles (M15) | Rehearsal, simulation, opposing force, review, batch runs, tactics library (M7 to M14) |
 | Projects, undo, language, themes, settings | |
 
 The milestone of a map feature is the one its plan names, until the owner moves it.
