@@ -24,8 +24,12 @@ Each figure was worked out a second time by programs that share no code with the
 | "Seen" and "hidden", cells of a viewshed | 4,533 cells | 99.7 % right | | wrong ones by 0.1 to 0.6 m in the middle, 2.1 m at most |
 | Place under the pointer on the 3D map, tilted up to 55°, heights ×1 and ×3 | 528 places | half of them within 0.5 m | 90 of 100 within 4 m | 8 m |
 | The same, tilted 70° and seen from far off | 142 places | half of them within 6 m, less than a pixel (15 m) | 90 of 100 within 16 m | one place 16 km off, behind a crest |
+| Course of a sight line in the air, 4 to 10 km | 7 lines | under 0.05 m | | 0.06 m |
+| Where it meets the ground that is drawn | the same 7 lines | 5 at the same step along the line | | 2 blocked close to A, where the line passes 1.8 and 3.4 m over the drawn ground |
 
 The 3D rows were worked out by following the line of sight of each pixel over the height tiles of the high mountains in a program of its own. They hold for the ground that is drawn as well, since the application reads the place from the drawn ground. A place on the far slope of a crest that is seen at a grazing angle may be read on the other side of it: look from higher up to choose such a place.
+
+The line in the air was read out of the running application and held against a straight line that sinks with the curve of the earth, and against the height tiles. The tools count with the heights of the pack's grid of metres, the ground is drawn from its picture tiles; on steep ground the two differ by some metres, which is why a line that only just touches may seem to pass over the ground a little.
 
 The same figures were then read off the screen for 25 places, 5 lines and 3 areas. Status bar, measured line, sight line and profile agreed with the references and with each other: positions within a metre, heights within 1.1 m, and lengths, bearings, angles and areas in every digit that is shown.
 

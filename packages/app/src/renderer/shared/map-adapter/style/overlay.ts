@@ -65,7 +65,22 @@ export interface StyleOverlay {
   /** Members of `group` that draw the source `id`. */
   readonly layers: readonly LayerSpecification[];
   data: OverlayData;
+  /** Whether it had something to draw since the style was last set. */
+  isUsed: boolean;
 }
+
+/** Whether a layer stands upright on raised ground instead of being painted onto it. */
+export const isUpright = ({ type }: { readonly type: string }): boolean =>
+  type === 'symbol' || type === 'circle';
+
+/**
+ * Whether a layer of `overlay` sleeps on raised ground: it has nothing to paint there, and would cost a
+ * texture for every tile of the ground.
+ */
+export const isAsleep = (
+  { isUsed }: Pick<StyleOverlay, 'isUsed'>,
+  layer: { readonly type: string },
+): boolean => !isUsed && !isUpright(layer);
 
 /** The layer as a member of the style: of the source `id`, and a text in the one font of the map. */
 function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
@@ -75,9 +90,13 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
 
 /**
  * The overlays of one map. `source` reads a source of the map as it is now, and `restyle` sets the
- * style anew when an overlay comes or goes.
+ * style anew when an overlay comes or goes. `wake` is told of an overlay that has its first feature.
  */
-export function createOverlays(source: (id: string) => unknown, restyle: () => void) {
+export function createOverlays(
+  source: (id: string) => unknown,
+  restyle: () => void,
+  wake: (overlay: StyleOverlay) => void = () => undefined,
+) {
   const all = new Set<StyleOverlay>();
   const draw = (overlay: StyleOverlay): void => {
     // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
@@ -88,6 +107,10 @@ export function createOverlays(source: (id: string) => unknown, restyle: () => v
   };
   return {
     all: all as ReadonlySet<StyleOverlay>,
+    /** A new style is about to be set: an overlay that has nothing to draw now is out of use. */
+    settle(): void {
+      for (const overlay of all) overlay.isUsed = overlay.data.features.length > 0;
+    },
     /** Gives a new style the data that was set while it loaded. */
     restore(): void {
       all.forEach(draw);
@@ -105,6 +128,7 @@ export function createOverlays(source: (id: string) => unknown, restyle: () => v
           layers.map((layer) => sourced(layer, id)),
         ),
         data: { type: 'FeatureCollection', features: [] },
+        isUsed: false,
       };
       all.add(overlay);
       restyle();
@@ -112,6 +136,10 @@ export function createOverlays(source: (id: string) => unknown, restyle: () => v
         setData(data) {
           overlay.data = data;
           draw(overlay);
+          // Once in use it stays so: on raised ground a change paints every tile of the ground anew.
+          if (overlay.isUsed || data.features.length === 0) return;
+          overlay.isUsed = true;
+          wake(overlay);
         },
         remove() {
           if (all.delete(overlay)) restyle();
