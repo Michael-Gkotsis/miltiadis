@@ -17,7 +17,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { DataError, err, ok, type Result, type UserError } from '@miltiadis/domain';
 import * as z from 'zod/mini';
-import { sortedJson } from '../../pmtiles/writer.ts';
+import { sortedJson } from '../pmtiles/writer.ts';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
 import {
   MIN_GDAL,

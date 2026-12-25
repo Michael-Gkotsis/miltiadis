@@ -5,7 +5,7 @@
  */
 import { sha256, toHex } from '@miltiadis/domain';
 import { createWasmHasherFactory } from '@miltiadis/sim';
-import { sha256NodeFactory } from '../../hash/sha256-node.ts';
+import { sha256NodeFactory } from '@miltiadis/packs';
 import type { TimedCase } from '../registry.ts';
 import { attachKernels, PATTERN_SHA256, shaPattern } from './kernels.ts';
 

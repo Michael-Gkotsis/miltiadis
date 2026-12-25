@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
-import { NodeFileSource } from '../pmtiles/node-file-source.ts';
+import { NodeFileSource } from './pmtiles/node-file-source.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
 import { buildPack } from './pipeline.ts';
@@ -23,7 +23,7 @@ import { aBuildConfig } from './testing.ts';
 function gdalBin(): string | undefined {
   const named = process.env['MILTIADIS_GDAL_BIN'];
   if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../../..', 'ci/gdal.sh');
+  const script = resolve(import.meta.dirname, '../../..', 'ci/gdal.sh');
   const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
   return pinned.status === 0 ? pinned.stdout.trim() : undefined;
 }

@@ -1,0 +1,30 @@
+# @miltiadis/packs
+The terrain pack builder: a `.tpack` folder from elevation rasters, vector data and optional pictures, by the programs of a GDAL of 3.8 or newer.
+
+## Runs in
+Node 24 and 26, and an Electron utility process; never in main or the renderer. GDAL programs are started one at a time, only through `gdal/runner.ts`, with no network.
+
+## Public interface
+- `@miltiadis/packs`: `src/index.ts`. `buildPack` runs every step, `buildGrid` only those of the analysis grid, `verifyPack` reads a finished pack again, `parsePackBuildConfig` reads a configuration, `forLargeAreas` changes the calls of GDAL for a pack of up to 100 by 100 km.
+- `@miltiadis/packs/testing`: what the tests start from.
+- Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`), `contours`, `basemap`, `elevation`, `imagery`, `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
+- GDAL 3.11 is needed for imagery and for elevation with holes.
+- The command line and the made-up inputs of the fixture packs are in `packages/tools/src/pack/`.
+
+The formats are [the configuration](../../docs/formats/pack-build-config-v1.md) and [the folder and its hashes](../../docs/formats/terrain-pack-layout-and-hashes.md).
+
+## Depends on / must not import
+- Imports `domain` (geodesy, the manifest and its parser, the PMTiles bytes), `terrain` (the grid file format and the tile kernels, built by `pnpm kernels:build`), `pmtiles` (the reader) and `zod/mini`. Never `sim`, `symbology`, `app` or `tools`.
+
+## Invariants
+- The same inputs and the same GDAL give the same bytes in every file but `build-report.json`.
+- The content hash is over decoded tiles (`content-hash.ts`), so it does not depend on a system's deflate.
+- `manifest.json` is written last, and removed when `verify` finds a fault: a folder without it is an unfinished build.
+- Display elevation is a picture. Its filled holes never reach `dem_utm.tif`, from which the grid is made.
+- A build never writes into a folder that holds a manifest.
+
+## Test
+`pnpm --filter @miltiadis/packs test`. The tests that run GDAL are skipped where there is none: run `bash ci/gdal.sh install` first.
+
+## Decisions
+- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application.

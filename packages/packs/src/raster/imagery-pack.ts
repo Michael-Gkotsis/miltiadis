@@ -10,7 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tileIdFromZxy } from '@miltiadis/domain/pmtiles';
-import type { PmtilesWriter } from '../../pmtiles/writer.ts';
+import type { PmtilesWriter } from '../pmtiles/writer.ts';
 
 /** A tile file of the folder. */
 export interface TileFile {

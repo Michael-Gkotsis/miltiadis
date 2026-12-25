@@ -9,7 +9,7 @@
  * `sk_sha256_compress`).
  * Does not own: the `Hasher` port (`hasher.ts`); the Wasm adapter, which passes its own compression
  * function to `createSha256` (`sim/src/digest/sha256-wasm.ts`); the Node `crypto` adapter
- * (`tools/src/hash/sha256-node.ts`, and the app's main process).
+ * (`packs/src/hash/sha256-node.ts`, and the app's main process).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * DETERMINISM: integer-only. Additions wrap by `(a + b) | 0` (every sum of up to five 32-bit words is

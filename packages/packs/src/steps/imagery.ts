@@ -16,7 +16,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DataError, err, ok, type Result } from '@miltiadis/domain';
-import { PmtilesWriter } from '../../pmtiles/writer.ts';
+import { PmtilesWriter } from '../pmtiles/writer.ts';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { packTiles, tileFiles } from '../raster/imagery-pack.ts';

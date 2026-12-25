@@ -13,8 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GeoStatus, InvariantError, tmInverse } from '@miltiadis/domain';
 import { ANALYTIC_PACK_CELLS, analyticPackCell } from '@miltiadis/terrain/testing/analytic';
-import type { PackBuildConfig } from './config.ts';
-import { stableJson } from './stable-json.ts';
+import { stableJson, type PackBuildConfig } from '@miltiadis/packs';
 
 const SIDE = ANALYTIC_PACK_CELLS;
 

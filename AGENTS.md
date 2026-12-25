@@ -38,7 +38,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Documentation checks: `pnpm tools docs:check`. After adding, renaming or retitling a document run `pnpm tools docs:index` and commit `docs/INDEX.md`. Lint rules have failing fixtures: `pnpm tools lint-fixtures`.
 - Export lists: `etc/<package>.api.md` of `domain`, `terrain`, `sim` and `symbology` is generated; after a change to what one exports run `pnpm exec tsc --build`, then `pnpm tools api-report`, and commit the report (`pnpm check` runs it with `--check`).
 - Renderer layers: `pnpm check` runs Steiger on `packages/app/src/renderer/` (`steiger.config.js`) after ESLint.
-- Terrain packs: `pnpm tools pack build|verify|info|synth-inputs` (`packages/tools/src/pack/README.md`; GDAL from `bash ci/gdal.sh install`, or a planner's own). Packs of any area from public data, fetched, built, checked and zipped: `bash packs/make.sh`; opened in the application, with pictures: `bash packs/look.sh` (`packs/README.md`, skill `map-packs`).
+- Terrain packs: `pnpm tools pack build|verify|info|synth-inputs` (`packages/tools/src/pack/README.md`; the builder is `packages/packs/`; GDAL from `bash ci/gdal.sh install`, or a planner's own). Packs of any area from public data, fetched, built, checked and zipped: `bash packs/make.sh`; opened in the application, with pictures: `bash packs/look.sh` (`packs/README.md`, skill `map-packs`).
 - Generated tables and layouts: `pnpm tools detmath:gen` (sine and CORDIC tables), `pnpm tools layout:gen` (shared memory layout: TypeScript, Rust and format page). Both take `--check`; unit tests compare them.
 - Format with `pnpm format` (Prettier; `.prettierignore` lists what it skips). Commit messages are Conventional Commits (commitlint; `ci/setup.sh` installs the commit-msg hook).
 - Licences: `pnpm tools licences` writes `packages/app/THIRD-PARTY-NOTICES.txt`, which the installers ship; commit it after a change of a shipped package or a font. `pnpm check` runs it with `--check`, which also holds every package and crate to the lists in `packages/tools/src/licences/`.
@@ -53,7 +53,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`; reference machine: `docs/runbooks/reference-machine.md`. Test budget `pnpm tools test-budget [--slowest]` (`tests/budget.json`), line coverage `pnpm tools coverage` (after `--group unit`, which holds the engine packages to 80 % of lines), fixtures `pnpm tools fixtures:check`, mutation testing `pnpm tools mutation`. A golden digest is a known answer in the tests. The golden files, today the fixture terrain pack in `packages/app/e2e/fixtures/packs/`, change only through `pnpm golden:update` (needs GDAL), and the pull request says why.
 
 ## Boundaries
-- Import direction: domain <- terrain <- sim; domain <- symbology; all four <- app; all but app <- tools.
+- Import direction: domain <- terrain <- sim; domain <- symbology; all four <- app; terrain <- packs; all but app <- tools.
 - Feature-Sliced Design applies only inside `packages/app/src/renderer/`.
 - `domain`, `terrain`, `sim` use integers, no `Date`, no `Intl`, and only `Math` through `det-math/exact.ts`.
 - Rust: `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`. No allocator, no statics.

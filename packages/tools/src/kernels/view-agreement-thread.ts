@@ -31,7 +31,7 @@ import {
   type KernelName,
 } from '@miltiadis/terrain/kernels';
 import { compileModule } from '../bench/cases/kernels.ts';
-import { GridFile } from '../pack/grid/grid-file.ts';
+import { GridFile } from '@miltiadis/packs';
 import {
   MODES,
   TARGETS_MM,

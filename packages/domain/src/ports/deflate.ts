@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the `DeflatePort` interface.
- * Does not own: an implementation. `tools` adapts Node's `zlib` (`packages/tools/src/pmtiles/zlib-deflate.ts`);
+ * Does not own: an implementation. `packs` adapts Node's `zlib` (`packages/packs/src/pmtiles/zlib-deflate.ts`);
  * the import window of map sheets adapts `CompressionStream` (M15), which is why both calls are
  * asynchronous.
  * Runs in: every runtime. No DOM, no Node imports.

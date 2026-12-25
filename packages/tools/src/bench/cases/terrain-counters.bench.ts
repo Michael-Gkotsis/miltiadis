@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { referenceGridLines, type MgrsGridBuffers } from '@miltiadis/domain';
 import { PMTiles } from 'pmtiles';
-import { NodeFileSource } from '../../pmtiles/node-file-source.ts';
+import { NodeFileSource } from '@miltiadis/packs';
 import type { CounterCase } from '../registry.ts';
 
 const PACK = fileURLToPath(

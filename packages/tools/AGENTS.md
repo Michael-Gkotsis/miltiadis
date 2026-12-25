@@ -22,7 +22,7 @@ Runs in: Node 24 and 26 only. Never shipped with the application.
 
 ## Boundaries
 - Never imports `app`. Node only. The lint plugin is plain JavaScript so the configuration loads without a build.
-- GDAL only through `GdalRunner` (`src/pack/gdal/`). No step assumes a container or the pinned GDAL.
+- GDAL only through `GdalRunner` (`packages/packs/src/gdal/`). No step assumes a container or the pinned GDAL.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator.
 
 ## Done means

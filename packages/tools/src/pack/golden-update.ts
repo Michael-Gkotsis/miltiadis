@@ -25,9 +25,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createProcessRunner } from './gdal/process-runner.ts';
-import { parsePackBuildConfig } from './config.ts';
-import { buildPack } from './pipeline.ts';
+import { buildPack, createProcessRunner, parsePackBuildConfig } from '@miltiadis/packs';
 import { synthInputs } from './synth-inputs.ts';
 
 /** Where the fixture packs lie, from the root of the repository. */

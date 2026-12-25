@@ -40,7 +40,7 @@ The repository is public. An area that says something about real plans or units 
 - Buildings are those of OpenStreetMap only, so many are missing. Military features are left out.
 - The fetch is slow because of the network. One call for several areas reads the shared blocks once. `WORKERS=4` lowers its memory.
 - Overture deletes a release after 60 days at most. An area fetched after that takes the newest one, and its data card names it. Keep the data folder: an area that is in it is built from the same data again, unless its box or the fetch scripts changed.
-- Roads and places start at a zoom for each class, which the build configuration cannot say; [`build-area.ts`](../packages/tools/src/pack/build-area.ts) explains how.
+- Roads and places start at a zoom for each class, which the build configuration cannot say; [`large-areas.ts`](../packages/packs/src/large-areas.ts) explains how.
 
 ## The other files
 

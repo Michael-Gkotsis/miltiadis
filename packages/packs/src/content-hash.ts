@@ -17,7 +17,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { PackLayer, PackManifest } from '@miltiadis/domain';
-import { sortedJson } from '../pmtiles/writer.ts';
+import { sortedJson } from './pmtiles/writer.ts';
 
 /** The content hash of one layer: `add` every tile in ascending tile id, then `digest`. */
 export class LayerHash {

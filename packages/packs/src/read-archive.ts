@@ -17,7 +17,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { DataError, type PackLayer } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache, tileIdToZxy, type Header } from 'pmtiles';
 import * as z from 'zod/mini';
-import { NodeFileSource } from '../pmtiles/node-file-source.ts';
+import { NodeFileSource } from './pmtiles/node-file-source.ts';
 import { LayerHash } from './content-hash.ts';
 import { decodePng } from './raster/png.ts';
 

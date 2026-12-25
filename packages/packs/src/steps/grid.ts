@@ -138,6 +138,7 @@ export async function grid(
   runner: GdalRunner,
   workDir: string,
   outDir: string,
+  kernelsFile?: string,
 ): Promise<Result<BuiltGrid | null, PackError>> {
   if (config.grid === null) return ok(null);
   const plan = gridPlan(frame, validated.finestCellMm, config.grid.frameCellMm);
@@ -145,7 +146,7 @@ export async function grid(
   const { frame: cells, nativeLevel } = plan.value;
   const cellMm = cells.cellMm << nativeLevel;
   const [cols, rows] = nativeSides(cells, nativeLevel);
-  const kernels = await builtGridKernels();
+  const kernels = await builtGridKernels(kernelsFile);
   const [work, out] = [join(workDir, 'grid'), join(outDir, GRID_FOLDER)];
   for (const folder of [work, out]) mkdirSync(folder, { recursive: true });
 

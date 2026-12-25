@@ -36,8 +36,7 @@ import {
 } from '@miltiadis/domain';
 import { exp } from '@miltiadis/domain/det-math';
 import { seededInts, type SeededInts } from '@miltiadis/domain/testing';
-import type { PackBuildConfig } from './config.ts';
-import { stableJson } from './stable-json.ts';
+import { stableJson, type PackBuildConfig } from '@miltiadis/packs';
 
 /** The frame that the extent of the configuration snaps to: 4,096 m square in zone 34. */
 const FRAME: PackManifest['frame'] = {

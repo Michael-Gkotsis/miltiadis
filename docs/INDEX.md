@@ -106,6 +106,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
 - [domain/src/geo: geodesy on WGS 84, with ED50 and the Greek Grid beside it](../packages/domain/src/geo/README.md): Projection, references and bearings for the map, the measuring tools and the pack builder.
+- [@miltiadis/packs: instructions for coding agents](../packages/packs/AGENTS.md): The terrain pack builder, used by the command line (packages/tools/src/pack/) and by the application.
+- [@miltiadis/packs](../packages/packs/README.md): The terrain pack builder: a .tpack folder from elevation rasters, vector data and optional pictures, by the programs of a GDAL of 3.8 or newer.
 - [@miltiadis/sim: instructions for coding agents](../packages/sim/AGENTS.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
 - [@miltiadis/sim](../packages/sim/README.md): The simulation engine: the Wasm-backed Hasher and the kernel probe loops at M0; the deterministic simulation from M8.
 - [API report: @miltiadis/sim](../packages/sim/etc/sim.api.md): Every name that @miltiadis/sim exports, with its declaration (STD-CMT-18).
@@ -121,7 +123,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 - [How the det-math vector files are made](../packages/tools/src/geo-data/gen-det-math-vectors.md): The files packages/domain/fixtures/det-math/<function>.vec hold inputs and correctly rounded outputs of the float functions of @miltiadis/domain/det-math (M1 plan 3.9, 4.1,...
 - [How the geodesy reference files are made](../packages/tools/src/geo-data/gen-geo-reference.md): The files packages/domain/fixtures/geo/<name>-reference.v1.csv hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the geo modules...
-- [Terrain pack builder](../packages/tools/src/pack/README.md): Builds a .tpack folder from elevation rasters, vector data and optional imagery, with a GDAL of 3.8 or newer: the pinned one of ci/gdal.sh, or a planner's own.
+- [Terrain pack commands](../packages/tools/src/pack/README.md): The command line of the terrain pack builder (packages/packs/) and the made-up inputs of the fixture packs.
 
 ## Plans
 

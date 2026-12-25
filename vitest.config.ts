@@ -240,6 +240,14 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          // The pack builder (M02-T26): Node only, like the tools that it came from.
+          name: 'packs',
+          include: ['packages/packs/src/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
           // Node-only tools (M00-T11 on): no engine set-up, since tools may use any Node API and `Math`.
           name: 'tools',
           include: ['packages/tools/src/**/*.test.ts'],

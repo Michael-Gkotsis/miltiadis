@@ -17,7 +17,7 @@ import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { endianness } from 'node:os';
 import { DataError, InvariantError, type DeflatePort } from '@miltiadis/domain';
 import { tileIdFromZxy } from '@miltiadis/domain/pmtiles';
-import type { PmtilesWriter } from '../../pmtiles/writer.ts';
+import type { PmtilesWriter } from '../pmtiles/writer.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
 import type { TileRange } from './mercator.ts';
 import { encodePng } from './png.ts';

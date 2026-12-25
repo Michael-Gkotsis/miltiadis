@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { tileIdFromZxy } from '@miltiadis/domain/pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
-import { PmtilesWriter } from '../pmtiles/writer.ts';
+import { PmtilesWriter } from './pmtiles/writer.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { RecordedRunner, type GdalCall } from './gdal/recorded-runner.ts';
 import { buildPack } from './pipeline.ts';

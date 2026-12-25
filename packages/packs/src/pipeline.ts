@@ -31,6 +31,8 @@ export interface BuildContext {
   readonly workDir: string;
   /** The `.tpack` folder. */
   readonly outDir: string;
+  /** The kernel module; that of the repository when left out. */
+  readonly kernelsFile?: string;
   /** Told the name of each step as it starts. */
   readonly onStep?: (name: string) => void;
 }
@@ -49,7 +51,7 @@ export interface PackBuild {
 /** Runs the steps that the analysis grid needs, and no other; the pack gets no manifest. */
 export async function buildGrid(
   config: PackBuildConfig,
-  { runner, workDir, outDir, onStep }: BuildContext,
+  { runner, workDir, outDir, kernelsFile, onStep }: BuildContext,
 ): Promise<Result<BuiltGrid | null, PackError>> {
   onStep?.('validate');
   const validated = await validate(config, runner);
@@ -62,7 +64,16 @@ export async function buildGrid(
   const dem = await demUtm(config, validated.value, framing.value.frame, runner, work);
   if (!dem.ok) return dem;
   onStep?.('grid');
-  return grid(config, validated.value, framing.value.frame, dem.value, runner, work, out);
+  return grid(
+    config,
+    validated.value,
+    framing.value.frame,
+    dem.value,
+    runner,
+    work,
+    out,
+    kernelsFile,
+  );
 }
 
 /** Runs the steps of one build; the first failure ends it. */
@@ -98,7 +109,16 @@ export async function buildPack(
   );
   if (!dem.ok) return dem;
   const analysis = await step('grid', () =>
-    grid(config, validated.value, framing.value.frame, dem.value, runner, workDir, outDir),
+    grid(
+      config,
+      validated.value,
+      framing.value.frame,
+      dem.value,
+      runner,
+      workDir,
+      outDir,
+      context.kernelsFile,
+    ),
   );
   if (!analysis.ok) return analysis;
   const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
@@ -129,7 +149,7 @@ export async function buildPack(
     writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),
   );
   if (!manifest.ok) return manifest;
-  const checked = await step('verify', () => verifyPack(outDir));
+  const checked = await step('verify', () => verifyPack(outDir, context.kernelsFile));
   if (checked.problems.length > 0) {
     // Without a manifest the folder is an unfinished build, which nothing opens.
     rmSync(manifestFile, { force: true });

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
-import { zlibDeflate } from '../pmtiles/zlib-deflate.ts';
+import { zlibDeflate } from './pmtiles/zlib-deflate.ts';
 import { LayerHash } from './content-hash.ts';
 import { maxZoomFor } from './raster/mercator.ts';
 import { decodePng, encodePng } from './raster/png.ts';

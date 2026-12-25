@@ -1,0 +1,26 @@
+/**
+ * The terrain pack builder: a map pack from elevation, map features and pictures.
+ *
+ * @remarks
+ * Owns: the entry point of the package.
+ * Does not own: the format of a pack (`@miltiadis/domain`), the grid files (`@miltiadis/terrain`) or the
+ * command line (`packages/tools/src/pack/`).
+ * Runs in: Node 24 and 26, and an Electron utility process; never in main or the renderer.
+ *
+ * @packageDocumentation
+ */
+export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
+export { datacard } from './datacard.ts';
+export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
+export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
+export { GridFile } from './grid/grid-file.ts';
+export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';
+export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/write-layer.ts';
+export { sha256NodeFactory } from './hash/sha256-node.ts';
+export { forLargeAreas } from './large-areas.ts';
+export { buildGrid, buildPack, type BuildContext, type PackBuild } from './pipeline.ts';
+export { NodeFileSource } from './pmtiles/node-file-source.ts';
+export { stableJson } from './stable-json.ts';
+export { frame, type PackFraming } from './steps/frame.ts';
+export type { PackError } from './steps/validate.ts';
+export { readManifestOf, verifyPack, type Verification } from './verify.ts';

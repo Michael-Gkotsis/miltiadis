@@ -26,7 +26,7 @@ import {
   type GridWriter,
 } from '@miltiadis/terrain';
 import { COMPRESSOR, PREDICTOR, type ChildTile, type TileCells } from '@miltiadis/terrain/kernels';
-import { sha256NodeFactory } from '../../hash/sha256-node.ts';
+import { sha256NodeFactory } from '../hash/sha256-node.ts';
 import type { GridKernels } from './kernels.ts';
 
 const deflate = promisify(deflateRaw);

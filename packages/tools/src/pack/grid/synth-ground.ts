@@ -19,8 +19,12 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { GRID_TILE_CELLS, gridFrameOf, packFrameOf } from '@miltiadis/domain';
 import { heightTile, NO_ABOVE_GROUND, NO_HEIGHT_CM } from '@miltiadis/terrain';
-import { builtGridKernels } from './read-layer.ts';
-import { writeGridLayer, type GridLayerFile, type NativeTile } from './write-layer.ts';
+import {
+  builtGridKernels,
+  writeGridLayer,
+  type GridLayerFile,
+  type NativeTile,
+} from '@miltiadis/packs';
 
 const N = GRID_TILE_CELLS;
 

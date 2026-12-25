@@ -8,12 +8,14 @@ import { join, resolve } from 'node:path';
 import { GRID_TILE_CELLS } from '@miltiadis/domain';
 import { analyticPackCell, type AnalyticCell } from '@miltiadis/terrain/testing/analytic';
 import { expect, onTestFinished, test } from 'vitest';
-import { parsePackBuildConfig } from './config.ts';
-import { createProcessRunner } from './gdal/process-runner.ts';
+import {
+  buildGrid,
+  builtGridKernels,
+  createProcessRunner,
+  GridFile,
+  parsePackBuildConfig,
+} from '@miltiadis/packs';
 import { gdalBin } from './golden-update.ts';
-import { GridFile } from './grid/grid-file.ts';
-import { builtGridKernels } from './grid/read-layer.ts';
-import { buildGrid } from './pipeline.ts';
 import { analyticInputs } from './synth-analytic.ts';
 
 /** Over decoded tiles, so they are the same with every GDAL and zlib. */

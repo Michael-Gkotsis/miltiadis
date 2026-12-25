@@ -6,9 +6,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
+import { verifyPack } from '@miltiadis/packs';
 import { runPack } from './cli.ts';
 import { FIXTURE_PACK } from './golden-update.ts';
-import { verifyPack } from './verify.ts';
 
 const FIXTURE = resolve(import.meta.dirname, '../../../..', FIXTURE_PACK);
 

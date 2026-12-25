@@ -3,6 +3,7 @@
   "references": [
     { "path": "packages/domain" },
     { "path": "packages/terrain" },
+    { "path": "packages/packs" },
     { "path": "packages/sim" },
     { "path": "packages/symbology" },
     { "path": "packages/app" },

@@ -23,7 +23,7 @@ import {
   type WasmMemory,
 } from '@miltiadis/terrain/kernels';
 import { compileModule } from '../bench/cases/kernels.ts';
-import { readManifestOf } from '../pack/verify.ts';
+import { readManifestOf } from '@miltiadis/packs';
 import { folderBytes } from './folder-bytes.ts';
 import type { OpenMessage, PoolThreadData } from './pool-thread.ts';
 

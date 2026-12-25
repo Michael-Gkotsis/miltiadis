@@ -11,19 +11,19 @@
  * SECURITY: a grid file comes from another person's machine. A damaged one is a `DataError`.
  */
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { GRID_TILE_CELLS, tileCountOf, tilesAtLevel } from '@miltiadis/domain';
 import { cellFacts, GridContentHash, PLANE, TILE_FLAG, tileOfKey } from '@miltiadis/terrain';
-import { sha256NodeFactory } from '../../hash/sha256-node.ts';
+import { sha256NodeFactory } from '../hash/sha256-node.ts';
 import { GridFile } from './grid-file.ts';
 import { GridKernels } from './kernels.ts';
 
-/** The kernel module that `pnpm kernels:build` writes. */
-const MODULE = new URL('../../../../terrain/dist/kernels/kernels.wasm', import.meta.url);
+/** The kernel module that `pnpm kernels:build` writes; an installed application has it elsewhere. */
+const BUILT_MODULE = join(import.meta.dirname, '../../../terrain/dist/kernels/kernels.wasm');
 
-/** The kernels of the built module, on a memory of their own. */
-export const builtGridKernels = (): Promise<GridKernels> =>
-  GridKernels.of(new Uint8Array(readFileSync(MODULE)));
+/** The kernels of the module `file`, on a memory of their own. */
+export const builtGridKernels = (file: string = BUILT_MODULE): Promise<GridKernels> =>
+  GridKernels.of(new Uint8Array(readFileSync(file)));
 
 /** What a grid file holds. */
 export interface GridLayerFacts {
@@ -39,9 +39,9 @@ export interface GridLayerFacts {
   readonly faults: readonly string[];
 }
 
-/** Reads every tile of the file at `path`. */
-export async function gridLayerFacts(path: string): Promise<GridLayerFacts> {
-  const kernels = await builtGridKernels();
+/** Reads every tile of the file at `path`, with the kernels of the module `kernelsFile`. */
+export async function gridLayerFacts(path: string, kernelsFile?: string): Promise<GridLayerFacts> {
+  const kernels = await builtGridKernels(kernelsFile);
   const file = GridFile.open(path);
   try {
     const { header, index } = file;

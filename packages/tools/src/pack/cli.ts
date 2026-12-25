@@ -17,17 +17,21 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DataError } from '@miltiadis/domain';
+import {
+  buildGrid,
+  buildPack,
+  createProcessRunner,
+  datacard,
+  dumpGrid,
+  parsePackBuildConfig,
+  readManifestOf,
+  verifyPack,
+  type GridLayerFile,
+} from '@miltiadis/packs';
 import { buildArea, checkAreas } from './build-area.ts';
-import { parsePackBuildConfig } from './config.ts';
-import { datacard } from './datacard.ts';
-import { createProcessRunner } from './gdal/process-runner.ts';
-import { dumpGrid } from './grid/read-layer.ts';
 import { synthGrid } from './grid/synth-ground.ts';
-import type { GridLayerFile } from './grid/write-layer.ts';
-import { buildGrid, buildPack } from './pipeline.ts';
 import { analyticInputs } from './synth-analytic.ts';
 import { synthInputs } from './synth-inputs.ts';
-import { readManifestOf, verifyPack } from './verify.ts';
 
 const USAGE = [
   'usage: pnpm tools pack build --config <file> --out <folder> [--work <dir>] [--keep-work] [--gdal-bin <dir>]',

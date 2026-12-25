@@ -83,6 +83,7 @@ async function verifyGridLayer(
   frameHash: string,
   layer: GridLayer,
   problems: string[],
+  kernelsFile: string | undefined,
 ): Promise<string | null> {
   const name = `${GRID_FOLDER}/${layer.file}`;
   const at = `grid ${layer.key}`;
@@ -92,7 +93,7 @@ async function verifyGridLayer(
     return null;
   }
   try {
-    const facts = await gridLayerFacts(path);
+    const facts = await gridLayerFacts(path, kernelsFile);
     const pairs: [string, unknown, unknown][] = [
       ['key', layer.key, facts.key],
       ['bytes', layer.bytes, facts.bytes],
@@ -113,8 +114,13 @@ async function verifyGridLayer(
   }
 }
 
-/** Reads the pack in `folder`, every tile of it. */
-export async function verifyPack(folder: string): Promise<Verification> {
+/**
+ * Reads the pack in `folder`, every tile of it.
+ *
+ * @param folder - The `.tpack` folder.
+ * @param kernelsFile - The kernel module; that of the repository when left out.
+ */
+export async function verifyPack(folder: string, kernelsFile?: string): Promise<Verification> {
   const manifest = readManifestOf(folder);
   if (typeof manifest === 'string') {
     return { problems: [manifest], warnings: [], manifest: null };
@@ -147,7 +153,13 @@ export async function verifyPack(folder: string): Promise<Verification> {
   const grid = manifest.analysisGrid;
   const gridLayers: GridLayer[] = [];
   for (const layer of grid?.layers ?? []) {
-    const found = await verifyGridLayer(folder, grid?.frame.frameHash ?? '', layer, problems);
+    const found = await verifyGridLayer(
+      folder,
+      grid?.frame.frameHash ?? '',
+      layer,
+      problems,
+      kernelsFile,
+    );
     if (found !== null) gridLayers.push({ ...layer, contentHash: found });
   }
   const readGrid = grid && { ...grid, layers: gridLayers };

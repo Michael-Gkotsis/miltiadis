@@ -3,28 +3,26 @@
  * runs it.
  *
  * @remarks
- * Owns: the row of an area in an areas file, the build configuration made from it, and the first zoom of
- * each class of road and place.
- * Does not own: fetching (`packs/fetch_areas.py`), zipping (`packs/make.sh`), the steps of a build
- * (`pipeline.ts`).
+ * Owns: the row of an area in an areas file and the build configuration made from it.
+ * Does not own: fetching (`packs/fetch_areas.py`), zipping (`packs/make.sh`), the steps of a build and
+ * what changes in them for a large area (`@miltiadis/packs`).
  * Runs in: Node 24 and 26 only.
  *
  * The configuration is that of `packs/sample-public-01.json` with the area's box, name, sources and
- * dates. Three things differ from `pnpm tools pack build`:
- * - the features are first put into a GeoPackage, from which SQLite answers the selections much faster;
- * - contours are cut into short lines (`inShortLines`), for speed on wide, flat ground;
- * - a class of road or place starts at its own zoom, or the low zooms of a 100 km pack would hold every
- *   footpath. A configuration has one first zoom for a layer, so the last call of `ogr2ogr` is changed
- *   on its way to GDAL (`inParts`).
+ * dates. Two things differ from `pnpm tools pack build`: the features are first put into a GeoPackage, from
+ * which SQLite answers the selections much faster, and the vector archives are written for a large area
+ * (`forLargeAreas`).
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePackBuildConfig } from './config.ts';
-import { createProcessRunner } from './gdal/process-runner.ts';
-import type { GdalRunner } from './gdal/runner.ts';
-import { buildPack } from './pipeline.ts';
-import { frame } from './steps/frame.ts';
+import {
+  buildPack,
+  createProcessRunner,
+  forLargeAreas,
+  frame,
+  parsePackBuildConfig,
+} from '@miltiadis/packs';
 
 interface Area {
   readonly name: string;
@@ -44,24 +42,6 @@ const SAMPLE = join(import.meta.dirname, '../../../../packs/sample-public-01.jso
 
 /** The release that the texts of the sample's configuration speak of, with its dates. */
 const SAMPLE_RELEASE = '2026-12-16.0';
-
-/** For a layer: its parts, each with a name, its first zoom and its classes. */
-const PARTS: Readonly<Record<string, readonly (readonly [string, number, string])[]>> = {
-  road: [
-    ['road_a', 8, "'motorway','primary'"],
-    ['road_b', 9, "'secondary'"],
-    ['road_c', 11, "'minor'"],
-    ['road_d', 12, "'track','path'"],
-  ],
-  place: [
-    ['place_a', 8, "'city','town'"],
-    ['place_b', 10, "'village'"],
-    ['place_c', 11, "'hamlet','peak'"],
-  ],
-};
-
-/** The most points of a contour line in the archive (`inShortLines`). */
-const LINE_POINTS = 256;
 
 /** A feature with a value of the right type in every property that `packs/fetch_areas.py` writes. */
 export const COLUMNS = {
@@ -148,83 +128,6 @@ function parsed(id: string, area: Area, data: string, inputs: Inputs) {
   const framing = frame(config.value);
   if (!framing.ok) return fail(`${id}: ${framing.error.message}`);
   return { text, config: config.value, frame: framing.value.frame };
-}
-
-/** The call that writes one archive of a pack: its source, its layers, and the call for others. */
-function archiveCall(args: readonly string[]) {
-  const at = args.findIndex((arg) => arg.startsWith('CONF='));
-  const [conf, source] = [args[at], args[3]];
-  if (conf === undefined || source === undefined) {
-    return fail('the builder calls ogr2ogr in another way than `forLargeAreas` expects');
-  }
-  const layers = JSON.parse(conf.slice('CONF='.length)) as Record<string, object>;
-  const withLayers = (changed: ReadonlyMap<string, object>): string[] => [
-    ...args.with(at, `CONF=${JSON.stringify(Object.fromEntries(changed))}`),
-    ...changed.keys(),
-  ];
-  return { source, layers: new Map(Object.entries(layers)), withLayers };
-}
-
-/** Writes the basemap with the layers of `PARTS` cut into their parts. */
-async function inParts(real: GdalRunner, args: readonly string[]): ReturnType<GdalRunner['run']> {
-  const { source, layers, withLayers } = archiveCall(args);
-  for (const [layer, parts] of Object.entries(PARTS)) {
-    for (const [name, minzoom, classes] of parts) {
-      const sql = `SELECT * FROM ${layer} WHERE class IN (${classes}) ORDER BY fid`;
-      const cut = ['-f', 'GPKG', '-update', '-append', source, source, '-nln', name];
-      const made = await real.run('ogr2ogr', [...cut, '-dialect', 'SQLite', '-sql', sql]);
-      if (!made.ok) return made;
-      layers.set(name, { target_name: layer, minzoom, maxzoom: 15 });
-    }
-    layers.delete(layer);
-  }
-  return real.run('ogr2ogr', withLayers(layers));
-}
-
-/**
- * Writes the contours with each line cut into pieces of at most `LINE_POINTS`. GDAL clips a whole line
- * again for every tile it meets, and a contour of flat ground has tens of thousands of points.
- */
-async function inShortLines(
-  real: GdalRunner,
-  args: readonly string[],
-): ReturnType<GdalRunner['run']> {
-  const { source, layers } = archiveCall(args);
-  const short = source.replace(/\.gpkg$/, '_short.gpkg');
-  for (const [i, layer] of [...layers.keys()].entries()) {
-    const sql = `SELECT elev_m, ST_Subdivide(geom, ${String(LINE_POINTS)}) AS geom FROM ${layer} ORDER BY fid`;
-    const append = i === 0 ? [] : ['-update', '-append'];
-    const made = await real.run(
-      'ogr2ogr',
-      [
-        '-f',
-        'GPKG',
-        ...append,
-        short,
-        source,
-        '-nln',
-        layer,
-        '-dialect',
-        'SQLite',
-        '-sql',
-        sql,
-      ].concat('-explodecollections', '-nlt', 'LINESTRING'),
-    );
-    if (!made.ok) return made;
-  }
-  return real.run('ogr2ogr', args.with(3, short));
-}
-
-/** `real`, with the calls that write the two vector archives changed for areas up to 100 km. */
-export function forLargeAreas(real: GdalRunner): GdalRunner {
-  return {
-    run(program, args) {
-      const archive = program === 'ogr2ogr' && args[1] === 'PMTiles' ? args[2] : undefined;
-      if (archive?.endsWith('basemap.pmtiles') === true) return inParts(real, args);
-      if (archive?.endsWith('contours.pmtiles') === true) return inShortLines(real, args);
-      return real.run(program, args);
-    },
-  };
 }
 
 /** Prints the size and zone of each area; throws for one that a pack cannot hold. */

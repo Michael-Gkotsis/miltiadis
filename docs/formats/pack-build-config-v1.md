@@ -1,7 +1,7 @@
 # Format: pack build configuration (version 1)
 
 The JSON file that `pnpm tools pack build --config <file>` reads: the area, the input files and their
-licences. The schema is `PackBuildConfig` in `packages/tools/src/pack/config.ts`; only `tools` reads it.
+licences. The schema is `PackBuildConfig` in `packages/packs/src/config.ts`; only the builder reads it.
 
 A whole example is [the sample pack's](../../packs/sample-public-01.json). `pnpm tools pack synth-inputs`
 writes another, with its inputs.
