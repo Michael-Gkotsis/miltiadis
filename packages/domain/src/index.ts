@@ -83,6 +83,20 @@ export {
 } from './schemas/pack-manifest-v2.ts';
 export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v2.ts';
 export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
+export type {
+  BegunStep,
+  StepPace,
+  StepTime,
+  TimelineState,
+  TimelineStep,
+} from './studio/timeline.ts';
+export {
+  frameCountOf,
+  frameTimeMs,
+  stepShareAt,
+  timelineStateAt,
+  WHOLE_SHARE,
+} from './studio/timeline.ts';
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';

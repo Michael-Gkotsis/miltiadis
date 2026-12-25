@@ -68,6 +68,7 @@ export const CHANNEL_NAMES = {
   printSavePdf: 'print:savePdf',
   printSend: 'print:send',
   printCancel: 'print:cancel',
+  exportVideo: 'export:video',
 } as const;
 
 /** The events main sends to the window. */

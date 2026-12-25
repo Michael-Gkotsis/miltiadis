@@ -46,14 +46,17 @@ import { createInstanceWriter, type InstanceWriter } from './points/instance-buf
 import { createMercatorGrid, type GridRect } from './points/mercator-grid.ts';
 import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
+import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
+import { grown } from './style/grown.ts';
 import {
   createOverlays,
+  setOverlayData,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPicture,
@@ -70,6 +73,8 @@ export type {
   RasterKind,
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
+export { ratioFor } from './picture-map.ts';
+export type { PictureMap, PictureOptions, PictureSize } from './picture-map.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
 export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
@@ -172,6 +177,11 @@ export interface MapAdapter {
     layers: readonly OverlayLayerSpec[],
     pictures?: (name: string) => OverlayPicture | null,
   ): GeoJsonOverlay;
+  /**
+   * Makes a second map, hidden and of a fixed size, with what is on this one now: the pack, the groups
+   * shown, the overlays with their data and the rasters. Destroy it as soon as the last picture is taken.
+   */
+  createPictureMap(options: PictureOptions): PictureMap;
   /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
   addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
   /** Writes ticks for a point path from places within `rect` of the grid of a pack's frame. */
@@ -221,8 +231,8 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = () =>
-    buildStyle(shown, {
+  const style = (pack = shown) =>
+    buildStyle(pack, {
       ...{ look, hidden, imageryOpacity },
       ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
     });
@@ -288,12 +298,10 @@ export function createMapAdapter({
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, look.palette, () => isStyleLoaded);
 
-  const analysis = createAnalysisLayer(
-    map,
-    // Under the contours, roads and names, which stay readable.
-    () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
-    () => isStyleLoaded,
-  );
+  // Under the contours, roads and names, which stay readable.
+  const overAnalysis = (on: MapLibreMap) => (): string | undefined =>
+    on.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
+  const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded);
 
   let hasLoaded = false;
   const probe = createFrameProbe();
@@ -450,6 +458,23 @@ export function createMapAdapter({
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
+    createPictureMap({ hasGround = true, without = [], grow = 1, ...size }) {
+      const { layers, ...rest } = style(hasGround ? shown : null);
+      const left = layers.filter(
+        ({ id }) => !without.includes(id) && (hasGround || id !== 'background'),
+      );
+      return createPictureMap(size, {
+        style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
+        addRasters(on) {
+          const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
+          if (hasGround) analysis.copyTo(copy);
+          return () => copy.isSent();
+        },
+        setData: (on, id, data) => {
+          setOverlayData(on.getSource(id), data);
+        },
+      });
+    },
     addPointPath: points.add,
     instanceWriter: (frame, rect) =>
       createInstanceWriter(createMercatorGrid(packFrameOf({ frame }), rect)),

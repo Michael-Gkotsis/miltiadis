@@ -1,12 +1,17 @@
 /**
- * Saving a file over the bridge (M2 plan, T60).
+ * Saving a file over the bridge (M2 plan, T60 and T102).
  *
  * @remarks
- * Owns: `createIpcExport`, the typed call of `export:saveFile`.
- * Does not own: the channel (`ipc-contract/`) or what is saved.
+ * Owns: `createIpcExport`, the typed calls of `export:saveFile` and `export:video`.
+ * Does not own: the channels (`ipc-contract/`) or what is saved.
  * Runs in: Electron renderer.
  */
-import { exportSaveFile, type ExportKind } from '../../../ipc-contract/export.ts';
+import {
+  exportSaveFile,
+  exportVideo,
+  type ExportKind,
+  type VideoSaveStep,
+} from '../../../ipc-contract/export.ts';
 import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
@@ -18,6 +23,8 @@ export interface FileExport {
     name: string,
     bytes: Uint8Array,
   ) => Promise<IpcReply<typeof exportSaveFile>>;
+  /** Does one step of saving a video; after an error the unfinished file is gone. */
+  readonly video: (step: VideoSaveStep) => Promise<IpcReply<typeof exportVideo>>;
 }
 
 /** Makes the export that talks to main through `bridge`. */
@@ -25,5 +32,6 @@ export function createIpcExport(bridge: Bridge): FileExport {
   return {
     saveFile: (kind, name, bytes) =>
       receive(exportSaveFile, () => bridge.export.saveFile(kind, name, bytes)),
+    video: (step) => receive(exportVideo, () => bridge.export.video(step)),
   };
 }

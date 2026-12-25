@@ -15,7 +15,7 @@ import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
 import { drawingsOpenFile } from './drawings.ts';
-import { exportSaveFile } from './export.ts';
+import { exportSaveFile, exportVideo } from './export.ts';
 import {
   libraryAddRoot,
   libraryListProblems,
@@ -91,6 +91,7 @@ export {
   diagnosticsLog,
   drawingsOpenFile,
   exportSaveFile,
+  exportVideo,
   getBuildInfo,
   libraryAddRoot,
   libraryListProblems,
@@ -193,4 +194,5 @@ export const ALL_CHANNELS = [
   printSavePdf,
   printSend,
   printCancel,
+  exportVideo,
 ] as const;

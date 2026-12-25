@@ -766,6 +766,114 @@
       "evidence": []
     },
     {
+      "id": "M02-T100",
+      "title": "The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`packages/domain/src/studio/timeline.ts`, integers only: frame count and times, the share of a step, what the steps of one thing say at a moment; `timeline.test.ts` (3 tests).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T101",
+      "title": "A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors",
+      "needs": [
+        "M02-T100"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`renderer/shared/video/`: writers for WebM and MP4 and the encoder; `video-files.test.ts` reads both files back (2 tests).",
+        "Tried with the real encoders in Electron 45.8.2 on Linux, read by ffprobe: WebM and MP4 at 1920x1080 and 3840x2160 with 30 frames a second, WebM at 1440x1080 with 25, MP4 at 1080x1080 with 60: frame counts, lengths and color marks right, a test color back within 2 of 255. 121 full HD frames in 1.9 to 2.9 s, without drawing the map. Not tried yet: Windows (T108).",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T102",
+      "title": "A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application",
+      "needs": [
+        "M02-T101"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`export:video` and `main/export/video-file.ts`: written to `<name>.part`, renamed at the end, removed after a stop, an error or the end of the application; `video-file.test.ts` (2 tests) and good and wrong messages in `ipc-contract.test.ts`.",
+        "The save dialog has not been used by hand yet: no screen calls it before T106.",
+        "Owner's card, 25 Dec 2026, 12:43 UTC: \"Everything in M2\"; the card names the new channel.",
+        "Written by claude-opus-5-6.",
+        "Commit d674942, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` (315 tests, second run) and `--group gates` ok. The first unit run had one timeout, at the 5 s limit, in `packs/from-files.test.ts`, which this work does not touch, and 42.5 s of unit tests against a ceiling of 40 s; the same tree passed both on the second run."
+      ]
+    },
+    {
+      "id": "M02-T103",
+      "title": "The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it",
+      "needs": [
+        "M02-T102"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "`shared/map-adapter/picture-map.ts` and `style/grown.ts`: the map at a size of its own; `picture-map.test.ts` (2 tests). Open: the 3D map in a picture, credits, and saving as PNG from the window, which wait for the parts before this one (`M2-branches.md`).",
+        "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143."
+      ]
+    },
+    {
+      "id": "M02-T104",
+      "title": "SVG in 2D: drawings, labels and grid as shapes with their names, over the map as a picture. The printed map uses it",
+      "needs": [
+        "M02-T103"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T105",
+      "title": "The studio's entry in the project file: its schema, looks and views and how two of them blend, \"Make from all drawings\", steps whose thing is gone",
+      "needs": [
+        "M02-T104"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T106",
+      "title": "The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, \"Take this view\", following a line, the save window; one journey by mouse and by touch that makes a short video",
+      "needs": [
+        "M02-T105"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T107",
+      "title": "Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts",
+      "needs": [
+        "M02-T106"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T108",
+      "title": "The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists",
+      "needs": [
+        "M02-T107"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T120",
       "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
       "needs": [
