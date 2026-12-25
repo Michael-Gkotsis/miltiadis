@@ -218,7 +218,8 @@ export function createPictureMap(
   const shown = new Map(overlays);
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
-  let areRastersSent = (): boolean => false;
+  /** Null until they are on the map. */
+  let areRastersSent: (() => boolean) | null = null;
   let wake: (() => void) | null = null;
   const fail = (error: Error): void => {
     seen.failure ??= error;
@@ -244,9 +245,6 @@ export function createPictureMap(
   });
   map.on('webglcontextlost', () => {
     fail(new Error('picture: the graphics card gave up'));
-  });
-  map.on('style.load', () => {
-    areRastersSent = addRasters(map);
   });
   map.on('idle', () => {
     seen.isIdle = true;
@@ -274,21 +272,38 @@ export function createPictureMap(
     return seen;
   };
 
-  const draw: PictureMap['draw'] = async ({ center, zoom, bearingDeg, pitchDeg }, signal) => {
+  /**
+   * Draws until all of the view at the pose is there. The rasters come last: without a graphics card each
+   * drawing with them takes seconds, and tiles and names need several.
+   */
+  const settle = async (
+    { center, zoom, bearingDeg, pitchDeg }: CameraPose,
+    hasRasters: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> => {
     map.jumpTo({
       center: [center.lonDeg, center.latDeg],
       zoom,
       bearing: bearingDeg,
       pitch: pitchDeg,
     });
+    let isAtOnce = false;
     for (;;) {
       signal?.throwIfAborted();
       const { failure, isIdle } = redrawn();
       if (failure !== null) throw failure;
-      if (isIdle && areRastersSent()) break;
-      // Rasters are sent a piece with each drawing, and nothing tells of them.
-      if (!isIdle) await news();
+      if (isIdle) {
+        if (!hasRasters || areRastersSent?.() === true) return;
+        areRastersSent ??= addRasters(map);
+      }
+      // With all tiles in, one more drawing is mostly all that is missing, as names take their places in it.
+      isAtOnce = !isAtOnce && map.areTilesLoaded();
+      if (!isIdle && !isAtOnce) await news();
     }
+  };
+
+  const draw: PictureMap['draw'] = async (pose, signal) => {
+    await settle(pose, true, signal);
     if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
       throw new Error(TOO_LARGE);
     }
@@ -310,7 +325,7 @@ export function createPictureMap(
     draw,
     async drawShapes(pose, prefix, signal) {
       if (pose.pitchDeg !== 0) throw new Error('picture: a tilted view has no shapes');
-      await draw(pose, signal);
+      await settle(pose, false, signal);
       const edge = [
         Math.floor((dots[0] - widthPx) / 2) / pixelRatio,
         Math.floor((dots[1] - heightPx) / 2) / pixelRatio,

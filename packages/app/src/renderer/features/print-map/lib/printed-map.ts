@@ -39,10 +39,12 @@ export interface PrintedPack {
   readonly credits: string;
 }
 
-/** Colours on the ground that a calculation gave, such as slopes or what can be seen. */
+/** Colours that a calculation gave, such as slopes or what can be seen. */
 export interface ExplainedColors {
   readonly title: string;
   readonly note: string | null;
+  /** They are on a drawn line and go with the drawings; else they lie on the ground. */
+  readonly isOfLine: boolean;
   readonly rows: readonly {
     readonly look: {
       readonly color: string;

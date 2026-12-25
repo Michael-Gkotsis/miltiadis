@@ -225,6 +225,8 @@ export function createAnalysisLayer(
   map: MapLibreMap,
   before: BeforeLayer,
   isStyleLoaded: () => boolean,
+  /** UNITS: bytes that are sent in one frame; a picture that nobody watches takes all at once. */
+  frameBytes = FRAME_BYTES,
 ): AnalysisLayer & {
   restore(): void;
   lost(): void;
@@ -320,7 +322,7 @@ export function createAnalysisLayer(
     shared ??= create(gl);
     const held = shared;
     gl.activeTexture(gl.TEXTURE0);
-    let budget = FRAME_BYTES;
+    let budget = frameBytes;
     let isWaiting = false;
     for (const entry of entries.values()) {
       entry.loaded ??= load(held, entry.raster);

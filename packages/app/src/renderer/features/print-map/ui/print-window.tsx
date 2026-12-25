@@ -1,5 +1,5 @@
 import { REFERENCE_SYSTEMS, sheetFormat, type PrintSettings } from '@miltiadis/domain';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Dialog } from 'react-aria-components/Dialog';
 import { Heading } from 'react-aria-components/Heading';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
@@ -33,12 +33,21 @@ const FILE = (
 /** How far the job is, over the preview, which it stands still for. */
 function Progress({ job, onStop }: { readonly job: PrintJob; readonly onStop: () => void }) {
   const { t } = useTranslation('print-map');
+  const box = useRef<HTMLDivElement>(null);
+  // The button that began the job is disabled now, and without a focus `Esc` would reach nothing.
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.querySelector('button')?.focus();
+    return () => {
+      if (before instanceof HTMLElement) requestAnimationFrame(() => before.focus());
+    };
+  }, []);
   const { action, page, pages } = job;
   const isMade = page > pages;
   const last = action === 'pdf' ? t('job.pdf') : t('job.printer');
   return (
     <div className={styles['cover']}>
-      <div className={styles['progress']}>
+      <div ref={box} className={styles['progress']}>
         <ProgressBar
           label={t('job.label')}
           value={((page - 1) / pages) * 100}

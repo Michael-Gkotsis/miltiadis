@@ -37,7 +37,9 @@ export interface PrintSource {
   readonly marking: string | null;
   /** The drawings by their overlay, for ground of `metresPerPx` under a pixel of their sizes. */
   readonly drawings: (metresPerPx: number) => Readonly<Record<string, OverlayData>>;
-  /** The colours of calculations on the ground. */
+  /** The notices of the pack and of the heights added to it. */
+  readonly credits: string;
+  /** The colours of calculations. */
   readonly analysis: readonly ExplainedColors[];
   readonly t: TFunction<'print-map'>;
   readonly locale: string;
@@ -129,9 +131,9 @@ function printedMap(
   contourM: number | null,
 ): PrintedMap {
   const { manifest } = source.pack;
-  const { t, locale, marking, system, map, analysis } = source;
+  const { t, locale, marking, system, map, credits } = source;
   return {
-    ...{ t, locale, marking, system, grid, contourM, analysis },
+    ...{ t, locale, marking, system, grid, contourM },
     date: new Date(),
     title: settings.title,
     format: plan.format,
@@ -141,8 +143,9 @@ function printedMap(
       name: manifest.name,
       builtOn: manifest.builtOn,
       heights: datumName(manifest.verticalDatum),
-      credits: manifest.attribution,
+      credits,
     },
+    analysis: source.analysis.filter(({ isOfLine }) => settings.drawings || !isOfLine),
     groups: new Set(LAYER_GROUP_IDS.filter((group) => map.isGroupVisible(group))),
     colors: COLORS.dark,
     hasSigns: settings.signs,

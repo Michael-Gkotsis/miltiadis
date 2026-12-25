@@ -119,6 +119,7 @@
     "took": "Worked out in {ms} ms",
     "cached": "Worked out earlier",
     "cells": "heights every {metres} m",
+    "from": "From heights every {metres} m",
     "workers": "{count, plural, one {# worker} other {# workers}}",
     "wasm": "WebAssembly kernels",
     "ts": "TypeScript kernels",
@@ -375,6 +376,7 @@
   "seenFrom": {
     "title": "{line}, seen from {place}",
     "untitled": "{line}, seen from…",
+    "short": "Line seen from a place",
     "place": "the chosen place",
     "eye": "Eye",
     "tap": "Click the place on the map, or a kept one.",

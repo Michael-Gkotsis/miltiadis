@@ -87,7 +87,7 @@ export interface PrintDeps {
   readonly mapNow: () => MapAdapter | null;
   /** The drawings of the project, as `PrintSource` has them. */
   readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
-  /** What calculations lie on the ground of the map, in colours. */
+  /** What calculations are on the map, in colours. */
   readonly analysis: (map: MapAdapter) => {
     readonly explained: (i18n: I18n) => readonly ExplainedColors[];
     readonly subscribe: (heard: () => void) => () => void;
@@ -145,9 +145,11 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
 
   const source = (i18n: I18n): PrintSource | null => {
     const map = mapNow();
-    const { pack } = packs.store.getState();
+    const { pack, patches } = packs.store.getState();
     if (map === null || pack === null) return null;
+    const notices = [pack.manifest.attribution, ...patches.map(({ source: s }) => s.attribution)];
     return {
+      credits: [...new Set(notices)].filter((notice) => notice !== '').join(' · '),
       ...{ map, pack, system: system() },
       marking: outputMarking(document.get(TITLE).marking),
       drawings: (metresPerPx) => drawings(i18n, metresPerPx),

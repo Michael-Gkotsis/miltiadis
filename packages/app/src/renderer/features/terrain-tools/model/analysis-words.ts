@@ -14,6 +14,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { SEEN_SWATCHES, SLOPE_CLASSES, VIEW_SWATCHES, type Swatch } from '../lib/looks.ts';
+import { SEEN_CLASSES, type SeenClass } from '../lib/seen-runs.ts';
 import type { SeenStep } from '../lib/seen-steps.ts';
 import { areasOf } from './areas.ts';
 import type { OverviewState } from './overview.ts';
@@ -90,6 +91,20 @@ export const viewLabels = (t: Words): Readonly<Record<keyof typeof VIEW_SWATCHES
   unknown: t('view.unknown'),
 });
 
+/** The parts of a drawn line that are seen from a place. */
+export const LINE_LOOKS = {
+  seen: VIEW_SWATCHES.seen,
+  uncertain: VIEW_SWATCHES.marginal,
+  hidden: VIEW_SWATCHES.hidden,
+  unknown: VIEW_SWATCHES.unknown,
+} as const satisfies Readonly<Record<SeenClass, Swatch>>;
+export const lineLabels = (t: Words): Readonly<Record<SeenClass, string>> => ({
+  seen: t('seenFrom.seen'),
+  uncertain: t('seenFrom.uncertain'),
+  hidden: t('seenFrom.hidden'),
+  unknown: t('seenFrom.unknown'),
+});
+
 /** The names of the drawn classes of slope, with their looks. */
 export const slopeRowsOf = (t: Words): readonly Omit<ClassRow, 'count'>[] =>
   SLOPE_CLASSES.map(({ id, fromDeg, toDeg, color }) => ({
@@ -106,12 +121,14 @@ export interface ExplainedAnalysis {
   readonly title: string;
   /** What it was worked out over; null when nothing need be said. */
   readonly note: string | null;
+  /** It colours a drawn line, not the ground. */
+  readonly isOfLine: boolean;
   readonly rows: readonly { readonly look: Swatch; readonly label: string }[];
 }
 
 /** Of the map, the terrain service and the settings of a window. */
 export interface AnalysisOnMap {
-  /** What lies on the ground now, from the lowest. */
+  /** What is on the map now, from the lowest. */
   readonly explained: (i18n: I18n) => readonly ExplainedAnalysis[];
   /** Hears when that may have changed. */
   readonly subscribe: (heard: () => void) => () => void;
@@ -128,7 +145,7 @@ export function analysisOnMap(
 ): AnalysisOnMap {
   const slopes = slopeLayerOf(map, terrain);
   const tools = terrainToolsOf(map, terrain, settings);
-  const { overview } = areasOf(map, terrain, settings);
+  const { overview, seenFrom } = areasOf(map, terrain, settings);
   return {
     explained(i18n) {
       const t = i18n.getFixedT(null, 'terrain-tools');
@@ -144,7 +161,7 @@ export function analysisOnMap(
       const { isOn, cellMm } = slopes.store.getState();
       if (isOn && cellMm !== null) {
         const note = t('slope.cells', { metres: metres(cellMm) });
-        found.push({ title: t('slope.label'), note, rows: slopeRowsOf(t) });
+        found.push({ title: t('slope.label'), note, isOfLine: false, rows: slopeRowsOf(t) });
       }
       const { view } = tools.store.getState();
       if (view !== null) {
@@ -152,8 +169,8 @@ export function analysisOnMap(
         const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
           ...{ id, look: VIEW_SWATCHES[id], label: labels[id], count: view.counts[id] },
         }));
-        const note = t('view.cells', { metres: metres(view.cellMm) });
-        found.push({ title: t('view.title'), note, rows: rowsOf(rows) });
+        const note = t('view.from', { metres: metres(view.cellMm) });
+        found.push({ title: t('view.title'), note, isOfLine: false, rows: rowsOf(rows) });
       }
       const state = overview.store.getState();
       if (state.answer !== null && state.open !== null) {
@@ -162,14 +179,24 @@ export function analysisOnMap(
           note: t('overview.cells', {
             metres: t('metres', { value: metres(state.answer.cellMm) }),
           }),
+          isOfLine: false,
           rows: rowsOf(overviewRowsOf(t, state)),
         });
+      }
+      const { answer } = seenFrom.store.getState();
+      if (answer !== null) {
+        const labels = lineLabels(t);
+        const isThere = (each: SeenClass): boolean => answer.runs.some((run) => run.class === each);
+        const rows = SEEN_CLASSES.filter(isThere).map((id) => ({
+          ...{ look: onPaper(id, LINE_LOOKS[id]), label: labels[id] },
+        }));
+        found.push({ title: t('seenFrom.short'), note: null, isOfLine: true, rows });
       }
       return found;
     },
     subscribe(heard) {
-      const stops = [slopes.store, tools.store, overview.store].map(({ subscribe }) =>
-        subscribe(heard),
+      const stops = [slopes.store, tools.store, overview.store, seenFrom.store].map(
+        ({ subscribe }) => subscribe(heard),
       );
       return () => {
         for (const stop of stops) stop();

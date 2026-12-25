@@ -473,7 +473,7 @@ export function createMapAdapter({
           return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
         },
         addRasters(on) {
-          const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
+          const copy = createAnalysisLayer(on, overAnalysis(on), () => true, Infinity);
           if (hasGround) analysis.copyTo(copy);
           return () => copy.isSent();
         },

@@ -13,13 +13,13 @@ import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
 import { Button, COLORS, Slider } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { kindWord } from '../lib/ground-words.ts';
-import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { titleOf } from '../lib/names.ts';
 import { seenFeaturesOf, seenLayers } from '../lib/seen-overlay.ts';
-import { SEEN_CLASSES, seenLengthsOf, type SeenClass } from '../lib/seen-runs.ts';
+import { SEEN_CLASSES, seenLengthsOf } from '../lib/seen-runs.ts';
 import { distanceMmAt, stationAt } from '../lib/section.ts';
 import { areasOf } from '../model/areas.ts';
 import type { OpenPath } from '../model/drawn-lines.ts';
+import { LINE_LOOKS, lineLabels } from '../model/analysis-words.ts';
 import type { SeenFromState } from '../model/seen-from.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { useLineName } from './along-controls.tsx';
@@ -33,13 +33,6 @@ import { useFold } from './use-fold.ts';
 import { useHeights } from './use-heights.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
-
-const LOOKS = {
-  seen: VIEW_SWATCHES.seen,
-  uncertain: VIEW_SWATCHES.marginal,
-  hidden: VIEW_SWATCHES.hidden,
-  unknown: VIEW_SWATCHES.unknown,
-} as const satisfies Readonly<Record<SeenClass, unknown>>;
 
 /** Lines and marks of the answer on the map, as long as the card is there. */
 function useMarks(
@@ -115,13 +108,7 @@ function Card({
     }),
     [answer, heights, t, locale],
   );
-  // A key is written out where it is used.
-  const labels: Readonly<Record<SeenClass, string>> = {
-    seen: t('seenFrom.seen'),
-    uncertain: t('seenFrom.uncertain'),
-    hidden: t('seenFrom.hidden'),
-    unknown: t('seenFrom.unknown'),
-  };
+  const labels = lineLabels(t);
   const lengths = seenLengthsOf(answer?.runs ?? [], section?.lengthMm ?? 0);
   const title =
     eye === null
@@ -214,7 +201,7 @@ function Card({
                 {SEEN_CLASSES.map((id) =>
                   id === 'unknown' && lengths[id] === 0 ? null : (
                     <li key={id}>
-                      <Swatch look={LOOKS[id]} />
+                      <Swatch look={LINE_LOOKS[id]} />
                       {t('seenFrom.of', { class: labels[id], length: lengthOf(lengths[id]) })}
                     </li>
                   ),
