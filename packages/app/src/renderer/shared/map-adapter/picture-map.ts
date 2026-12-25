@@ -111,6 +111,8 @@ const dotsOf = (css: number, pixelRatio: number): number => Math.round(css * pix
 const TRIES = 8;
 /** UNITS: ms. How long a frame waits for tiles before it is drawn again all the same. */
 const WAIT_MS = 1000;
+/** Dots to a CSS pixel while tiles come in. */
+const ROUGH_RATIO = 0.5;
 const TOO_LARGE = 'picture: too large for the graphics card';
 
 /**
@@ -279,14 +281,17 @@ export function createPictureMap(
   };
 
   /**
-   * Draws until all of the view at the pose is there. The rasters come last: without a graphics card each
-   * drawing with them takes seconds, and tiles and names need several.
+   * Draws until all of the view at the pose is there. Without a graphics card a drawing of every dot takes
+   * seconds, and tiles and names need several. So `rough` draws few dots and no rasters until the rest is there.
    */
   const settle = async (
     { center, zoom, bearingDeg, pitchDeg }: CameraPose,
-    hasRasters: boolean,
+    detail: 'rough' | 'whole',
     signal?: AbortSignal,
   ): Promise<void> => {
+    const isRough = detail === 'rough';
+    // The view, and with it the place of every name, is measured in CSS pixels and stays the same.
+    map.setPixelRatio(isRough ? Math.min(ROUGH_RATIO, pixelRatio) : pixelRatio);
     map.jumpTo({
       center: [center.lonDeg, center.latDeg],
       zoom,
@@ -299,7 +304,7 @@ export function createPictureMap(
       const { failure, isIdle } = redrawn();
       if (failure !== null) throw failure;
       if (isIdle) {
-        if (!hasRasters || areRastersSent?.() === true) return;
+        if (isRough || areRastersSent?.() === true) return;
         areRastersSent ??= addRasters(map);
       }
       // With all tiles in, one more drawing is mostly all that is missing, as names take their places in it.
@@ -308,8 +313,12 @@ export function createPictureMap(
     }
   };
 
+  let isFirst = true;
   const draw: PictureMap['draw'] = async (pose, signal) => {
-    await settle(pose, true, signal);
+    // The next frames of a video have most of what they need already.
+    if (isFirst) await settle(pose, 'rough', signal);
+    isFirst = false;
+    await settle(pose, 'whole', signal);
     if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
       throw new Error(TOO_LARGE);
     }
@@ -331,7 +340,8 @@ export function createPictureMap(
     draw,
     async drawShapes(pose, prefix, signal) {
       if (pose.pitchDeg !== 0) throw new Error('picture: a tilted view has no shapes');
-      await settle(pose, false, signal);
+      await settle(pose, 'rough', signal);
+      isFirst = false;
       const edge = [
         Math.floor((dots[0] - widthPx) / 2) / pixelRatio,
         Math.floor((dots[1] - heightPx) / 2) / pixelRatio,
