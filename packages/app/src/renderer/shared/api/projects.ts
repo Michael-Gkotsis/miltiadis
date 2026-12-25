@@ -52,8 +52,13 @@ export interface Projects {
   readonly openVersion: (n: number, name: string) => Promise<IpcReply<typeof projectsOpenVersion>>;
 }
 
-/** Makes the projects that talk to main through `bridge`. */
-export function createIpcProjects({ projects }: Bridge): Projects {
+/**
+ * Makes the projects that talk to main through `bridge`; without one it reads the window's. They are no part
+ * of `createApi`, so that their schemas load with the project and not with the page.
+ */
+export function createIpcProjects(
+  { projects }: Pick<Bridge, 'projects'> = window.bridge,
+): Projects {
   return {
     list: () => receive(projectsList, () => projects.list()),
     create: ({ head, entries }) => receive(projectsCreate, () => projects.create(head, entries)),

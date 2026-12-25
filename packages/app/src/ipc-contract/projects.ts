@@ -73,6 +73,8 @@ export type OpenedProject = z.infer<typeof Opened>;
 const Row = z.strictObject({
   uid: Uid,
   savedAtMs: Count,
+  /** How many versions are kept. */
+  versions: Count,
   /** Null for a project whose present state cannot be read as it is. */
   about: z.nullable(z.strictObject({ name: Name, pack: Manifest.pack, items: Items })),
 });

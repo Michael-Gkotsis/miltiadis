@@ -1,10 +1,10 @@
 @layer components {
-  /* The Map workspace: the panel, the map and the status bar under both. */
+  /* The Map workspace: the bar, the panels with the map between them, and the status bar under all. */
   .page {
     position: relative;
     display: grid;
-    grid-template-rows: minmax(0, 1fr) var(--size-statusbar);
-    grid-template-columns: var(--size-layers-panel) minmax(0, 1fr);
+    grid-template-rows: var(--size-topbar) minmax(0, 1fr) var(--size-statusbar);
+    grid-template-columns: var(--size-layers-panel) minmax(0, 1fr) auto;
     width: 100%;
     height: 100%;
   }
@@ -27,8 +27,14 @@
     min-height: 0;
   }
 
-  .panel {
+  .topBar {
     grid-row: 1;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .panel {
+    grid-row: 2;
     grid-column: 1;
     min-height: 0;
   }
@@ -43,15 +49,21 @@
     display: grid;
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-row: 1;
+    grid-row: 2;
     grid-column: 2;
     align-items: start;
     min-width: 0;
     min-height: 0;
   }
 
-  .statusBar {
+  .side {
     grid-row: 2;
+    grid-column: 3;
+    min-height: 0;
+  }
+
+  .statusBar {
+    grid-row: 3;
     grid-column: 1 / -1;
     min-width: 0;
   }

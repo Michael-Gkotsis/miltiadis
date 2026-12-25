@@ -3,7 +3,7 @@
  * the `PackCatalogue` adapter (M0 plan 7.5; M1 plan 2.4; STD-FSD-07).
  *
  * @remarks
- * Owns: the one read of `window.bridge`, and `createApi`, which parses every reply.
+ * Owns: `createApi`, which parses every reply.
  * Does not own: the channels (`ipc-contract/`), the bridge (`preload/`) or what a caller does with a
  * result.
  * Runs in: Electron renderer.
@@ -29,7 +29,6 @@ import { createIpcExport, type FileExport } from './export.ts';
 import { createIpcLibrary, type Library } from './library.ts';
 import { createIpcNewPack, type NewPack } from './new-pack.ts';
 import { createIpcPacks, type Packs } from './packs.ts';
-import { createIpcProjects, type Projects } from './projects.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
 
@@ -47,7 +46,7 @@ export type {
   NewPackFile,
 } from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
-export type { Projects } from './projects.ts';
+export { createIpcProjects, type Projects } from './projects.ts';
 export type {
   OpenedProject,
   ProjectChange,
@@ -73,7 +72,6 @@ export interface Api {
   readonly library: Library;
   readonly clipboard: Clipboard;
   readonly export: FileExport;
-  readonly projects: Projects;
   readonly app: {
     readonly getBuildInfo: () => Promise<IpcReply<typeof getBuildInfo>>;
     /** Quits the application and starts it again. */
@@ -111,7 +109,6 @@ export function createApi(bridge: Bridge = window.bridge): Api {
     library: createIpcLibrary(bridge),
     clipboard: createIpcClipboard(bridge),
     export: createIpcExport(bridge),
-    projects: createIpcProjects(bridge),
     app: {
       getBuildInfo: () => receive(getBuildInfo, () => bridge.app.getBuildInfo()),
       restart: () => receive(appRestart, () => bridge.app.restart()),

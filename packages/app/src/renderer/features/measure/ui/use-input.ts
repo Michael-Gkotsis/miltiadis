@@ -248,6 +248,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         onEnter(event);
         return;
       case 'undoPoint':
+      case 'undo':
         if (!isDrawing) return;
         event.preventDefault();
         session.send({ type: 'back' });
@@ -293,12 +294,16 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'view':
       case 'wholeMap':
       case 'help':
+      case 'redo':
+      case 'saveFile':
+      case 'projects':
       case null:
     }
   };
-  window.addEventListener('keydown', onKey);
+  // On the document, so that what is being drawn takes a key before the listeners of the window do.
+  document.addEventListener('keydown', onKey);
   return () => {
-    window.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', onKey);
   };
 }
 

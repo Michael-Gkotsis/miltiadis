@@ -35,6 +35,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Performance overlay | M0 | approved 10 Dec 2026 (`s_diag.py`) |
 | No-graphics message | M0 | approved 10 Dec 2026, with the software-graphics warning (`s_nogfx.py`) |
 | Open-pack dialog at first start | M1 | compose from components |
+| Top bar, projects, versions, a changed pack | M2 | approved by the owner on 25 Dec 2026 from a picture that is not in the repository (it shows a terrain pack of the owner). Built beside it: the menu under the name of the project, naming and deleting a version, deleting a project. Not built: the note "recovered after a crash", because every project is saved after each change and none needs recovering |
 | "New pack from files" | M2 | mockup needed |
 | Neighbouring packs as one map, with an overview of a region | M2 | mockup needed, for the decision at M02 Stop B |
 | Tool keys in `s_main.py` and `s_diag.py` (Bearing `B`, Range rings `R`) | M1 | old since 24 Dec 2026: `keys.md` holds the keys; changed when the mockups are next generated |

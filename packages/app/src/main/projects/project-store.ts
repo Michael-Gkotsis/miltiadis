@@ -59,6 +59,7 @@ export interface ProjectListing {
   readonly savedAtMs: number;
   /** Null when its present state cannot be read as it is; opening it says why, or mends it. */
   readonly manifest: ProjectManifest | null;
+  readonly versions: number;
 }
 
 /** A project that was opened. */
@@ -469,6 +470,7 @@ export function createProjectStore({
             uid,
             savedAtMs: state.ok ? state.value.savedAtMs : 0,
             manifest: read?.ok === true ? read.value.manifest : null,
+            versions: (await versionNumbers(folder)).length,
           });
         }
         return found.sort((a, b) => b.savedAtMs - a.savedAtMs || (a.uid < b.uid ? -1 : 1));

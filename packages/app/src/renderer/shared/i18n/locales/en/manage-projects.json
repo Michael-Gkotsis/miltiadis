@@ -1,0 +1,133 @@
+{
+  "unnamed": "Not named yet",
+  "close": "Close",
+  "cancel": "Cancel",
+  "dismiss": "Dismiss",
+  "retry": "Try again",
+  "day": {
+    "today": "Today {time}",
+    "yesterday": "Yesterday {time}"
+  },
+  "items": {
+    "drawings": "{count, plural, one {1 drawing} other {{count} drawings}}",
+    "terrain": "{count, plural, one {1 terrain result} other {{count} terrain results}}",
+    "views": "{count, plural, one {1 view} other {{count} views}}",
+    "videos": "{count, plural, one {1 video} other {{count} videos}}",
+    "versions": "{count, plural, one {1 version} other {{count} versions}}",
+    "empty": "Empty"
+  },
+  "menu": {
+    "open": "Project: {name}",
+    "label": "Project",
+    "projects": "Projects…",
+    "new": "New project",
+    "details": "Name and marking…",
+    "versions": "Versions",
+    "hideVersions": "Hide versions",
+    "save": "Save to a file",
+    "saveTo": "Save to “{file}”",
+    "saveAs": "Save to another file…",
+    "ctrlS": "Ctrl+S",
+    "ctrlO": "Ctrl+O"
+  },
+  "saved": {
+    "saving": "Saving…",
+    "saved": "Saved",
+    "failed": "Not saved",
+    "failedLabel": "Not saved. Try again now"
+  },
+  "projects": {
+    "title": "Projects",
+    "find": "Find a project",
+    "loading": "Reading the projects…",
+    "failed": "The projects could not be read.",
+    "none": "There is no project yet. A project begins with the first thing you draw or keep, and every change is saved as you work.",
+    "noneFound": "No project has this name.",
+    "noPack": "Without a map pack",
+    "count": "{count, plural, one {1 project} other {{count} projects}}",
+    "countHere": "{count, plural, one {1 project on this map pack} other {{count} projects on this map pack}}",
+    "isOpen": "Open now",
+    "damaged": "Its last state is damaged. Opening it brings back the state before.",
+    "new": "New project",
+    "openFile": "Open a file…",
+    "remove": "Delete…",
+    "duplicate": "Duplicate",
+    "copyName": "{name}, copy",
+    "open": "Open"
+  },
+  "details": {
+    "title": "Name and marking",
+    "name": "Name",
+    "marking": "Marking",
+    "markingHelp": "Printed on every picture, video and page that leaves the application. Empty for none.",
+    "apply": "Apply"
+  },
+  "removeProject": {
+    "title": "Delete “{name}”?",
+    "text": "It goes to the recycle bin as a project file. Its versions are deleted.",
+    "file": "A file that you saved it to stays where it is.",
+    "confirm": "Delete"
+  },
+  "versions": {
+    "title": "Versions",
+    "hide": "Hide the versions",
+    "now": "Now",
+    "nowText": "Every change is kept as you work",
+    "loading": "Reading the versions…",
+    "failed": "The versions could not be read.",
+    "none": "The application keeps a version every 30 minutes of work and when a project is closed.",
+    "named": "Named by you · {when}",
+    "automatic": "Automatic · {items}",
+    "damaged": "Automatic · damaged",
+    "kept": "kept",
+    "goBack": "Go back to “{name}”",
+    "openAsNew": "Open it as a new project",
+    "newName": "{project}, {version}",
+    "keep": "Name a version now…",
+    "rename": "Name it…",
+    "remove": "Delete it…",
+    "help": "Going back keeps today’s work as a version, so nothing is lost."
+  },
+  "nameVersion": {
+    "now": "Name a version",
+    "other": "Name this version",
+    "name": "Name",
+    "text": "A version with a name is kept until you delete it.",
+    "apply": "Keep"
+  },
+  "removeVersion": {
+    "title": "Delete the version “{name}”?",
+    "text": "This cannot be undone. The project itself stays as it is.",
+    "confirm": "Delete"
+  },
+  "foreignFile": {
+    "title": "The file was changed elsewhere",
+    "text": "“{file}” is not as this project last left it. Someone may have saved it on another computer, or it was moved.",
+    "replace": "Replace it",
+    "elsewhere": "Save to another file…"
+  },
+  "notSaved": {
+    "title": "The last changes are not saved",
+    "close": "Close without them"
+  },
+  "opened": {
+    "older": "An older state was opened",
+    "olderText": "The last state of this project was damaged. This is the one before it.",
+    "replaced": "The file held another state",
+    "replacedText": "The project now shows what the file holds. What you had here is kept as a version.",
+    "showVersions": "Show the versions"
+  },
+  "otherPack": {
+    "title": "This project was made with another map pack",
+    "text": "Made with “{made}”. The map shows “{shown}”. The drawings are in the same places."
+  },
+  "refused": {
+    "title": "That did not work",
+    "missing": "The project is not there any more.",
+    "invalid": "The file is damaged or is not a project of Miltiadis. Nothing was changed.",
+    "newerSchema": "It was made by a later version of Miltiadis. Update the application to open it.",
+    "noSpace": "There is not enough free space on the disk.",
+    "notSaved": "The disk refused the file. Check that the drive is connected and that you may write there.",
+    "other": "Something went wrong. Try again."
+  }
+}

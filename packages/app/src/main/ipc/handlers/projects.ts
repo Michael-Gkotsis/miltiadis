@@ -77,9 +77,10 @@ export function registerProjectHandlers(
 ): void {
   register(projectsList, async () =>
     ok({
-      rows: (await projects.list()).map(({ uid, savedAtMs, manifest }) => ({
+      rows: (await projects.list()).map(({ uid, savedAtMs, manifest, versions }) => ({
         uid,
         savedAtMs,
+        versions,
         about: manifest && {
           name: manifest.name,
           pack: manifest.pack,

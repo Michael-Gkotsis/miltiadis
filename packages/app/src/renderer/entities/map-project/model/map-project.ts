@@ -40,14 +40,6 @@ export const TITLE: ProjectPart<ProjectTitle> = {
   read: () => ok(TITLE.empty),
 };
 
-/** The pack as a part of the document; opening another one is no step. */
-const PACK: ProjectPart<ProjectPack> = {
-  path: 'manifest.json#pack',
-  empty: null,
-  write: () => null,
-  read: () => ok(null),
-};
-
 /** How the last change stands. */
 export type SaveState =
   | { readonly kind: 'nothing' }
@@ -60,6 +52,10 @@ export type SaveState =
 export interface MapProjectState {
   /** Null while nothing was drawn or kept yet. */
   readonly uid: string | null;
+  /** Rises when another content was opened, and not when a new project got its uid. */
+  readonly openings: number;
+  /** The pack of the last work; looking at the project on another pack does not change it. */
+  readonly pack: ProjectPack;
   readonly save: SaveState;
   /** The project file; null for none. What it says of being current is of the last opening or saving. */
   readonly file: ProjectFileFacts;
@@ -75,8 +71,7 @@ type Reply<T> = Result<T, IpcError>;
 export interface MapProject {
   readonly store: StoreApi<MapProjectState>;
   readonly document: ProjectDocument;
-  readonly pack: () => ProjectPack;
-  /** Notes the pack that is on the map. */
+  /** Tells which pack is on the map: the next work is saved with it. */
   readonly setPack: (pack: ProjectPack) => void;
   /** Whether a change is not on the disk yet. */
   readonly isBehind: () => boolean;
@@ -103,6 +98,8 @@ const TRY_AGAIN_MS = 5000;
 
 const NONE: MapProjectState = {
   uid: null,
+  openings: 0,
+  pack: null,
   save: { kind: 'nothing' },
   file: null,
   isOlder: false,
@@ -122,6 +119,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     saved = { states, work };
   };
   forget();
+  let onMap: ProjectPack = null;
   let timer: number | undefined;
   let underWay: Promise<Reply<null>> | null = null;
 
@@ -151,14 +149,16 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       if (entry !== null) entries.push(entry);
       else if (uid !== null) removed.push(part.path);
     }
-    const head = { ...document.get(TITLE), pack: document.get(PACK) };
+    const isWork = uid === null || work !== saved.work;
+    const pack = (isWork ? onMap : null) ?? store.getState().pack;
+    const head = { ...document.get(TITLE), pack };
     // SAFETY: an entry is written by its part into memory of its own, never into shared memory.
     const sent = entries as (ProjectEntry & { data: Uint8Array<ArrayBuffer> })[];
     store.setState({ save: { kind: 'saving' } });
     const reply =
       uid === null
         ? await projects.create({ head, entries: sent })
-        : await projects.autosave({ head, entries: sent, removed, isWork: work !== saved.work });
+        : await projects.autosave({ head, entries: sent, removed, isWork });
     if (!reply.ok) {
       store.setState({ save: { kind: 'failed', code: reply.error.code } });
       later(TRY_AGAIN_MS);
@@ -168,6 +168,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     const { file } = store.getState();
     store.setState({
       ...('uid' in reply.value ? { uid: reply.value.uid } : {}),
+      pack,
       save: { kind: 'saved', atMs: Date.now() },
       file: file && { ...file, isCurrent: false },
     });
@@ -205,11 +206,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
 
   /** The states in `entries`; an entry of a part that is not known here stays with main. */
   function statesOf({ head, entries }: Pick<OpenedProject, 'head' | 'entries'>): Reply<PartStates> {
-    const { name, marking, pack } = head;
-    const states = new Map<string, unknown>([
-      [TITLE.path, { name, marking }],
-      [PACK.path, pack],
-    ]);
+    const { name, marking } = head;
+    const states = new Map<string, unknown>([[TITLE.path, { name, marking }]]);
     for (const part of all) {
       const entry = entries.find(({ path }) => path === part.path);
       if (entry === undefined) continue;
@@ -224,7 +222,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     // First the content: whoever hears of the other project finds what it holds.
     document.load(states);
     forget();
-    store.setState({ ...NONE, ...state });
+    store.setState({ ...NONE, ...state, openings: store.getState().openings + 1 });
   }
 
   /** Leaves the present project once it is saved, for the one that `ask` gives. */
@@ -234,9 +232,10 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       if (!reply.ok) return reply;
       const states = statesOf(reply.value);
       if (!states.ok) return states;
-      const { uid, savedAtMs, file, isOlder, hasReplaced } = reply.value;
+      const { uid, head, savedAtMs, file, isOlder, hasReplaced } = reply.value;
       show(states.value, {
         uid,
+        pack: head.pack,
         save: { kind: 'saved', atMs: savedAtMs },
         file,
         isOlder,
@@ -248,16 +247,14 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   return {
     store,
     document,
-    pack: () => document.get(PACK),
     setPack(pack) {
-      const now = document.get(PACK);
-      if (JSON.stringify(now) !== JSON.stringify(pack)) document.note(PACK, () => pack);
+      onMap = pack;
     },
     isBehind,
     flush: save,
     startNew: () =>
       leave(() => {
-        show(new Map([[PACK.path, document.get(PACK)]]), {});
+        show(new Map(), {});
         return Promise.resolve(ok(null));
       }),
     open: (uid) => become(() => projects.open(uid)),
@@ -272,6 +269,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         const { uid, file } = store.getState();
         show(states.value, {
           uid,
+          pack: reply.value.head.pack,
           save: { kind: 'saved', atMs: Date.now() },
           file: file && { ...file, isCurrent: false },
         });

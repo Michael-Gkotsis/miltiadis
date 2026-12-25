@@ -57,8 +57,10 @@ The first that applies takes it, and nothing below sees it:
 | `F1`, `?` | List of shortcuts | M1 |
 | `F2` | Renames or edits what has the focus | M3, M4 |
 | Menu key, `Shift+F10` | Menu at the focus | M1 |
-| `Ctrl+Z` | Takes the last point back while drawing, else undoes the last change | M1; M3 |
-| `Ctrl+Y`, `Ctrl+Shift+Z` | Redoes | M3 |
+| `Ctrl+Z` | Takes the last point back while drawing, else undoes the last change | M1; M2 |
+| `Ctrl+Y`, `Ctrl+Shift+Z` | Redoes | M2; was planned for M3 |
+| `Ctrl+S` | Saves the project to its file | M2 |
+| `Ctrl+O` | List of projects | M2 |
 | `Ctrl+D` | Duplicates | M3 |
 | `Alt+1` to `Alt+4` | Whose picture is shown | M9 |
 | `Alt` + arrows | Moves a unit or a rule in its list | M3, M11 |
