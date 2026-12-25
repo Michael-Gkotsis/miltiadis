@@ -40,7 +40,7 @@ The same figures were then read off the screen for 25 places, 5 lines and 3 area
 
 Saving a project, opening it again, and sending drawings out and in keep what they hold: a place moves by less than 1 mm, a length by at most 1.5 mm, an area by at most a millimetre along its edge, and a file of another program loses nothing more (200 shapes, `exchange.test.ts` of the drawings). Heights are not saved to be shown: they are worked out again from the pack at that place, and kept heights above the ground are whole millimetres.
 
-A saved picture of the map was checked on 25 December 2026 with [`check_picture.py`](../../packages/tools/src/accuracy/check_picture.py): two views of the pack of hills at 1920 by 1080, one with north up and one turned by 33°, with PROJ and the places of the drawings from their GeoJSON file.
+A saved picture of the map was checked on 25 December 2026, and again after its grid no longer came from the window, with [`check_picture.py`](../../packages/tools/src/accuracy/check_picture.py): two views of the pack of hills at 1920 by 1080, one with north up and one turned by 33°, with PROJ and the places of the drawings from their GeoJSON file.
 
 | In a saved picture, 2D | Checked at | Worst |
 |---|---|---|
@@ -50,8 +50,9 @@ A saved picture of the map was checked on 25 December 2026 with [`check_picture.
 | Grid lines, PNG | 1,109 places | 1.1 dots; typical 0.4 |
 | Scale bar, across the middle | 2 views | 0.14 % |
 | North arrow | 2 views | under 0.01° |
+| Frames of a video against the picture of the same moment, 1280 by 720, MP4 and WebM | the last frame of each | not moved by a single dot; the colours differ by what the video format loses (35 dB) |
 
-Open: pictures of the 3D map, other places on the earth, and frames of a video.
+Open: pictures of the 3D map, which were only compared by eye with the map in the window, and other places on the earth.
 
 ## What was wrong, and is mended
 

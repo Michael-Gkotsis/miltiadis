@@ -86,18 +86,14 @@
     pointer-events: none;
   }
 
+  /* A line that takes no room: the name of the row stands on a grid of whole lanes, and a bar fills one. */
   .row {
-    border-top: var(--size-border) solid var(--line-subtle);
+    box-shadow: inset 0 var(--size-border) var(--line-subtle);
   }
 
   .lane {
     position: relative;
     height: var(--size-control);
-  }
-
-  /* The name of the row stands on a grid of whole lanes, the border inside the first of them. */
-  .lane:first-child {
-    height: calc(var(--size-control) - var(--size-border));
   }
 
   .bar {

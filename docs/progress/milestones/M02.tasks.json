@@ -843,10 +843,12 @@
         "M02-T102"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`shared/map-adapter/picture-map.ts` and `style/grown.ts`: the map at a size of its own; `picture-map.test.ts` (2 tests). Open: the 3D map in a picture, credits, and saving as PNG from the window, which wait for the parts before this one (`M2-branches.md`).",
-        "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143."
+        "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143.",
+        "The credits, the scale and north stand on every picture; a picture of a view in 3D has the raised ground and its tilt (compared by eye with the window on one tilted view). `studio.journey.ts` counts the dots of a line in two saved pictures. Windows: T108.",
+        "Written by claude-opus-5-6."
       ]
     },
     {
@@ -856,11 +858,13 @@
         "M02-T103"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`shared/map-adapter/shapes/` and `drawShapes` of a picture map: overlays as SVG nodes over the ground as a picture; `shape-nodes.test.ts` (2 tests). Saved from the window: `features/studio`, the entry `Map as a picture…` of the Export menu.",
         "Compared by eye with the map on one 2D view of a real pack, Linux without a graphics card, 1600x1000: lines, dashes, ticks, fills, circles, grid, labels, texts along a line and round double edges look the same. Known difference: the paper behind a note is about 3 px narrower on each side. Not compared: range rings, kept sight lines, other programs that open SVG. `pnpm check` static group ok, unit group 375 passed.",
-        "Tried in the application on Linux without a graphics card with a real pack: PNG, clear PNG and SVG at 1920x1080 in 5, 2 and 9 s, PNG at 3840x2160 in 8 s (8.5 MB). Places, grid values, scale and north checked against PROJ on two views (`M2-accuracy.md`). The limit of `export:saveFile` is 64 MB instead of 16 MB for the 4K pictures. Open: the 3D map, Windows, SVG in other programs."
+        "Tried in the application on Linux without a graphics card with a real pack: PNG, clear PNG and SVG at 1920x1080 in 5, 2 and 9 s, PNG at 3840x2160 in 8 s (8.5 MB). Places, grid values, scale and north checked against PROJ on two views (`M2-accuracy.md`). The limit of `export:saveFile` is 64 MB instead of 16 MB for the 4K pictures. Open: the 3D map, Windows, SVG in other programs.",
+        "Measured again with `check_picture.py` after the grid was made from the view instead of the window: 14 points, 51 grid lines and 44 values on two views, none wrong (`M2-accuracy.md`). SVG is for a view from straight above. Windows and other programs that open SVG: T108.",
+        "Written by claude-opus-5-6."
       ]
     },
     {
@@ -874,7 +878,9 @@
       "evidence": [
         "`studio.json` is an entry of the project: its schema (`packages/domain/src/schemas/studio.ts`), its page in `docs/formats/project-v1.md`, and its part in the application, so undo, saving by itself and versions hold videos too. `entities/moment` says what a video shows at one moment, from the time alone; `features/studio/model/videos.ts` changes videos, brings what the entry would refuse to its limits, and makes a video from all drawings.",
         "The drawings and range rings are painted at any moment (`features/measure/lib/at-moment.ts`): a line runs on, a shape or a ring grows, letters come one by one, and a look runs to another. Four tests: a video saved, read back and undone; a view that turns the shorter way and zooms about one place; a drawing whose steps are done is the same as without a video; and two changes together do not jump.",
-        "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106)."
+        "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106).",
+        "Steps whose thing is gone say so in the time line and stay. Still open: kept sight lines, profiles and views and the layers of the map at a moment (second pull request).",
+        "Written by claude-opus-5-6."
       ]
     },
     {
@@ -884,8 +890,14 @@
         "M02-T105"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The studio as in the owner's pictures (`features/studio`, `pages/studio`): list, time line with bars that are dragged, step card, playing from any moment, taking a view, following a line, words, undo, and the save window for a video (WebM, MP4), a picture of the moment and one picture per step in a ZIP file. Its keys are those of `docs/design/keys.md`, listed on `F1`; `F5` opens it and goes back.",
+        "`studio.journey.ts`, one journey: draws a line, makes a video, counts the dots of the line in the pictures of two moments (half of it, all of it), takes a step back, saves a WebM file and goes back to the map. 25.3 s by mouse and 25.9 s by touch on Linux without a graphics card, limit 30 s.",
+        "Used by hand on Linux with a real pack: colour change, dragging, words, a drawing that is not in the video stays hidden, MP4 and WebM read back by ffprobe. Without a graphics card a frame of 1280x720 takes 0.4 to 1.5 s. Open for T108: Windows, the laptop, Greek texts.",
+        "Owner's card, 25 Dec 2026, 12:43 UTC: screens, journey and MP4 approved; keys by card, 14:20 UTC.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T107",
@@ -894,8 +906,11 @@
         "M02-T106"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Pictures and videos of a view in 3D have raised ground, its tilt and grid lines (`picture-map.ts`): an MP4 of 16 frames of a tilted view, looked at. Open: the height of the centre frozen, 2D to 3D as a step, lines in the air, the time said before a long video.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T108",

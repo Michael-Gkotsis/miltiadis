@@ -103,6 +103,8 @@ const dotsOf = (css: number, pixelRatio: number): number => Math.round(css * pix
 const TRIES = 8;
 /** UNITS: ms. How long a frame waits for tiles before it is drawn again all the same. */
 const WAIT_MS = 1000;
+/** UNITS: ms. The same once every tile is in: then only names wait for their places, and nothing tells of them. */
+const SHORT_WAIT_MS = 20;
 const TOO_LARGE = 'picture: too large for the graphics card';
 
 /**
@@ -266,7 +268,7 @@ export function createPictureMap(
   /** Until every tile is in, or a while has passed. */
   const news = (): Promise<void> =>
     new Promise((resolve) => {
-      const timer = setTimeout(resolve, WAIT_MS);
+      const timer = setTimeout(resolve, map.areTilesLoaded() ? SHORT_WAIT_MS : WAIT_MS);
       wake = () => {
         wake = null;
         clearTimeout(timer);

@@ -99,12 +99,12 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await expect(label).toHaveCount(0);
     await press(page.getByRole('button', { name: /^Distance 1, Line/ }));
     await card.getByLabel('Begins at (s)').fill('0');
-    await card.getByLabel('Takes (s)').fill('0.2');
+    await card.getByLabel('Takes (s)').fill('0.1');
     await page.keyboard.press('Tab');
     await press(page.getByRole('button', { name: 'Video…', exact: true }));
-    await page.getByLabel('Length in seconds').fill('0.2');
+    await page.getByLabel('Length in seconds').fill('0.1');
     await page.keyboard.press('Escape');
-    await expect(page.getByText(/ of 0:00\.2$/)).toBeVisible();
+    await expect(page.getByText(/ of 0:00\.1$/)).toBeVisible();
   });
 
   await test.step('it is saved as a video', async () => {

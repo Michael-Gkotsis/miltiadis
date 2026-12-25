@@ -256,7 +256,7 @@ export function TimeLine({ studio, video, zoom }: TimeLineProps) {
                       step={step}
                       scale={scale}
                       color={colorOf(row, things)}
-                      name={[thingName(step, video), partName(step)].filter(Boolean).join(', ')}
+                      name={thingName(step, video)}
                       word={[partName(step), stepWord(step, zoomBefore(step))]
                         .filter(Boolean)
                         .join(': ')}

@@ -72,7 +72,7 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{key:redo}} | Does it again |
 | {{key:saveFile}} | Saves the project to a file |
 | {{key:projects}} | Shows your projects |
-| {{key:studio}} | Shows your projects |
+| {{key:studio}} | Opens the studio for videos and pictures, and goes back to the map |
 | {{key:help}} | Shows the list of keys |
 | {{key:diagnostics}} | About and diagnostics |
 | {{key:overlay}} | Shows how fast the application runs |
