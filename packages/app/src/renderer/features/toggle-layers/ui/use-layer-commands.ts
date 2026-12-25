@@ -1,8 +1,8 @@
 import type { ReferenceSystemId } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
 import { useCommands } from '@/shared/lib/index.ts';
+import { textsOf, type SwitchedGroup } from '../lib/names.ts';
 import { LAYER_SECTIONS, type LayerStore } from '../model/layer-store.ts';
-import { useTexts, type SwitchedGroup } from './layer-switch.tsx';
 
 interface LayerCommandsProps {
   readonly layers: LayerStore;
@@ -14,7 +14,7 @@ interface LayerCommandsProps {
 /** The keys of the layers: each shows a layer or hides it, and says which, also with the panel closed. */
 export function useLayerCommands({ layers, system, hasImagery }: LayerCommandsProps): void {
   const { t } = useTranslation('toggle-layers');
-  const texts = useTexts(system);
+  const texts = textsOf(t, system);
   const toggle = (group: SwitchedGroup) => (): string | undefined => {
     const { visible, hiddenSections } = layers.store.getState();
     if (visible === null) return undefined;

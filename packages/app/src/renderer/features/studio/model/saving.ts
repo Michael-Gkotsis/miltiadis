@@ -9,7 +9,7 @@
  */
 import type { SavedMapView, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { poseOf } from '@/entities/map-project/index.ts';
+import { heldPoseOf } from '@/entities/map-project/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { writableFormats, type VideoFormat } from '@/shared/video/index.ts';
@@ -29,6 +29,8 @@ export interface SavingState {
   readonly phase: 'choosing' | 'working' | 'saved' | 'failed';
   /** UNITS: 0 to 1. */
   readonly share: number;
+  /** UNITS: ms. How long a video still takes; null while that is not known. */
+  readonly leftMs: number | null;
 }
 
 export interface SavingWish {
@@ -63,7 +65,13 @@ export interface Saving {
   readonly formatsAt: (heightPx: VideoHeight) => Promise<readonly VideoFormat[]>;
 }
 
-const CLOSED: SavingState = { isOpen: false, what: 'film', phase: 'choosing', share: 0 };
+const CLOSED: SavingState = {
+  isOpen: false,
+  what: 'film',
+  phase: 'choosing',
+  share: 0,
+  leftMs: null,
+};
 
 export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Saving {
   const { marksOf } = studio;
@@ -86,7 +94,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       heightPx: size.heightPx,
       marks: { ...marksOf(video), words: wordsAt(video, moment) },
     };
-    const seen = { pose: poseOf(moment.view), size: STAGE[video.shape] };
+    const seen = { pose: heldPoseOf(moment.view), size: STAGE[video.shape] };
     const bytes = await takePicture(map, scene.gridFor, wish, signal, seen);
     signal.throwIfAborted();
     const reply = await saves.saveFile(file === 'svg' ? 'svg' : 'png', name, bytes);
@@ -94,26 +102,28 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
     return reply.value.saved;
   };
 
-  const run = (
+  const run = async (
     map: MapAdapter,
     video: SavedVideo,
     wish: SavingWish,
     signal: AbortSignal,
   ): Promise<boolean> => {
+    await scene.settled();
+    signal.throwIfAborted();
     const { name, format, heightPx } = wish;
     const makeFrames = () => createFrames(map, scene, video, heightPx, marksOf(video));
-    const onShare = (share: number): void => {
-      if (!signal.aborted) store.setState({ share });
+    const onProgress = (share: number, leftMs: number | null = null): void => {
+      if (!signal.aborted) store.setState({ share, leftMs });
     };
     switch (store.getState().what) {
       case 'moment':
         return saveMoment(map, video, wish, signal);
       case 'steps':
-        return saveStepPictures(video, name, makeFrames, saves, signal, onShare);
+        return saveStepPictures(video, name, makeFrames, saves, signal, onProgress);
       case 'film': {
         const { widthPx } = dotsOf(video.shape, heightPx);
         const asked = { format, name, lengthMs: video.lengthMs, widthPx, heightPx };
-        return film(asked, makeFrames, saves, signal, onShare);
+        return film(asked, makeFrames, saves, signal, onProgress);
       }
     }
   };
@@ -139,14 +149,14 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
     },
     stop() {
       giveUp();
-      store.setState({ phase: 'choosing', share: 0 });
+      store.setState({ phase: 'choosing', share: 0, leftMs: null });
     },
     async save(wish) {
       const [map, video] = [mapNow(), studio.video()];
       if (map === null || video === null || work !== null) return;
       const mine = new AbortController();
       work = mine;
-      store.setState({ phase: 'working', share: 0 });
+      store.setState({ phase: 'working', share: 0, leftMs: null });
       const outcome = await run(map, video, wish, mine.signal).then(
         (isSaved) => (isSaved ? 'saved' : 'choosing'),
         () => 'failed' as const,

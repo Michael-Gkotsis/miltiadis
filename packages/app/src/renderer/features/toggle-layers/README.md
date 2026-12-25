@@ -14,7 +14,11 @@ keeps its own choice. After `setHasPhoto(true)`, for a pack with a photo of the 
 map itself draws the photo over land cover, water, shading and buildings.
 `followStrengths(map, settings)` draws slopes, viewsheds and imagery
 as strongly as the setting `map.strengths` says; `ImageryStrength` is the slider of the last.
+`textsOf(t, system)` has the name of each layer. In a video, `VIDEO_LAYERS` can have steps: `layersAt(moment)`
+says how much of each is there, and `followLayersOfVideo(map)` shows that on the map of the window. A layer
+without a step stays as it is on the map.
 
 ## Must not import
 
-`widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible`).
+`widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible` and
+`setGroupShares`).

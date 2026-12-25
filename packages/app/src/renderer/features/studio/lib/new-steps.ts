@@ -30,6 +30,7 @@ const END_MS = 2000;
 const LINE_MS = 3000;
 const SHORT_MS = 500;
 const RING_MS = 800;
+const SPREAD_MS = 1500;
 
 /** A thing that fades in. */
 export const STEP: Omit<NewStep, 'thing' | 'startMs'> = {
@@ -57,8 +58,8 @@ export function stepsOf(thing: SceneThing, startMs: number): readonly NewStep[] 
         ...STEP,
         thing: { of, id },
         startMs,
-        way: isAlong ? 'along' : 'fade',
-        lengthMs: isAlong ? LINE_MS : SHORT_MS,
+        way: isAlong ? 'along' : 'grow',
+        lengthMs: isAlong ? LINE_MS : SPREAD_MS,
       },
     ];
   }

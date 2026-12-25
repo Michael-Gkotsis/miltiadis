@@ -59,6 +59,14 @@ export interface Kept {
   readonly problem: Problem | null;
 }
 
+/** The raster of a band of a closed view. */
+const rasterIdOf = (id: number, band: number): string => `kept-${String(id)}-${String(band)}`;
+/** The kept view that a raster is of; null for a raster of something else. */
+export function keptIdOf(rasterId: string): number | null {
+  const id = /^kept-(\d+)-\d+$/.exec(rasterId)?.[1];
+  return id === undefined ? null : Number(id);
+}
+
 export const isOffMap = ({ isAway, isLeftOut }: Kept): boolean => isAway || isLeftOut;
 
 /** The copies of closed views take no more than this; the oldest go first. */
@@ -82,6 +90,8 @@ export interface KeptWork {
   readonly drop: (id: number) => void;
   /** Takes the rasters of all views off the map while something else shows what they see together. */
   readonly setAside: (isAside: boolean) => void;
+  /** Resolves once nothing is being worked out. */
+  readonly settled: () => Promise<void>;
 }
 
 /** Whether two states of one ask the same question and lie on the map alike. */
@@ -96,7 +106,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
   const due = new Set<number>();
   /** The rasters of each view, oldest view first. */
   const shown = new Map<number, { readonly ids: readonly string[]; readonly bytes: number }>();
-  let isBusy = false;
+  let underWay: Promise<void> | null = null;
   let areAside = false;
 
   const drop = (id: number): void => {
@@ -122,7 +132,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     // Dead ground is left out: it would cover what another view shows as seen.
     const looks = viewLooks(false);
     const style = { looks, targetMm: kept.targetMm, marginsMm: state.marginsMm };
-    const ids = parts.map((_, band) => `kept-${String(kept.id)}-${String(band)}`);
+    const ids = parts.map((_, band) => rasterIdOf(kept.id, band));
     for (const [band, part] of parts.entries()) {
       map.analysis.upsert({ ...part, id: ids[band] ?? '', order: 0.5, style });
     }
@@ -190,23 +200,26 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
   };
 
   const go = async (): Promise<void> => {
-    if (isBusy) return;
-    isBusy = true;
+    // A set hands out what is added to it on the way, too.
     try {
-      // A set hands out what is added to it on the way, too.
       for (const id of due) {
         due.delete(id);
         await workOut(id);
       }
     } finally {
-      isBusy = false;
+      // Here, not once the promise is seen to be done: what is asked for in between would wait for the next time.
+      underWay = null;
     }
   };
 
   return {
     refresh(ids) {
       for (const id of ids) due.add(id);
-      void go();
+      if (due.size === 0) return;
+      underWay ??= go();
+    },
+    async settled() {
+      await underWay;
     },
     drop,
     setAside(isAside) {

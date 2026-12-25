@@ -23,7 +23,8 @@ menu, and the studio, in which everything that is drawn appears, changes and lea
   units of the frame; `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be
   left out.
 
-What is drawn, the grid and whose data it is are given by `app` (`Scene`, `things`, `marksOf`).
+What is drawn, the layers of the map, the grid and whose data it is are given by `app` (`Scene`, `things`,
+`layers`, `marksOf`).
 
 ## Public interface
 `createPictures(deps)`, `SavePicture`, `usePictureItem`; `createStudio(deps)`, `createSaving(deps)`,

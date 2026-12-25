@@ -105,7 +105,8 @@ until its `release` is called, which the adapter does when the raster is replace
 stays on the map until the next is sent, 16 MB a frame. Classes of a viewshed are worked out on the graphics
 card from the target height that a cell needs, so that another target height sends nothing. `setSmooth`
 draws the edges between classes smooth or as the cells are; a raster with a `margin` holds cells of its
-neighbours, so that the edges run on from one to the next.
+neighbours, so that the edges run on from one to the next. `setShares` says how much of each raster a video
+shows: its opacity, and how far one with an `eye` has spread from it.
 
 ## Pictures of the map
 `createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a
@@ -115,6 +116,11 @@ overlay there alone. `hasGround: false` leaves the drawings on a clear ground, `
 by id, and `grow` makes lines and letters larger for a view closer than its scale (`style/grown.ts`). It
 shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture, which also empties the canvas that `draw` gave. A
 size above what the graphics card draws is refused before anything is made.
+
+For a video, `setData`, `setShares` (analysis rasters), `setGroupShares` (layer groups, `style/group-shares.ts`)
+and `setAir` (lines in the air) say what this map alone shows from the next `draw` on. A pose with
+`isHeightHeld` keeps the middle of the view at `centerHeightM`, so that a flight over hills does not go up and
+down with them.
 
 `drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all
 overlays as SVG nodes over it (`shapes/`). It asks MapLibre what it drew and with which values, so the

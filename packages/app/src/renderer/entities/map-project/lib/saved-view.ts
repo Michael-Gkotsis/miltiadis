@@ -2,7 +2,7 @@
  * A view of the map between its saved form and the one of the camera.
  *
  * @remarks
- * Owns: `savedView` and `poseOf`, for all that a project keeps of views: the present one, those with a name,
+ * Owns: `savedView`, `poseOf` and `heldPoseOf`, for all that a project keeps of views: the present one, those with a name,
  * and those of a video.
  * Does not own: the shape of a saved view (`@miltiadis/domain`) or moving the map (`shared/map-adapter`).
  * Runs in: Electron renderer, without the DOM.
@@ -18,6 +18,8 @@ import type { CameraPose } from '@/shared/map-adapter/index.ts';
 
 const MILLI = 1000;
 const TURN = 360 * MILLI;
+/** The highest and the lowest that a saved view may say. */
+const MOST_MM = 12_000 * MILLI;
 
 export function savedView({
   center,
@@ -25,6 +27,7 @@ export function savedView({
   bearingDeg,
   pitchDeg,
   relief,
+  centerHeightM = null,
 }: CameraPose): SavedMapView {
   const [latE8, lonE8] = savedPlace(center);
   return {
@@ -35,7 +38,8 @@ export function savedView({
     pitchMilliDeg: heldWhole(pitchDeg * MILLI, 0, 90 * MILLI),
     is3d: relief !== null,
     heightScaleMilli: heldWhole((relief ?? 1) * MILLI, MILLI, 3 * MILLI),
-    centreHeightMm: null,
+    centreHeightMm:
+      centerHeightM === null ? null : heldWhole(centerHeightM * MILLI, -MOST_MM, MOST_MM),
   };
 }
 
@@ -45,6 +49,13 @@ export const poseOf = (view: SavedMapView): CameraPose => ({
   bearingDeg: view.bearingMilliDeg / MILLI,
   pitchDeg: view.pitchMilliDeg / MILLI,
   relief: view.is3d ? view.heightScaleMilli / MILLI : null,
+});
+
+/** `poseOf` with the middle held at its height, for one view after the other. */
+export const heldPoseOf = (view: SavedMapView): CameraPose => ({
+  ...poseOf(view),
+  centerHeightM: view.centreHeightMm === null ? null : view.centreHeightMm / MILLI,
+  isHeightHeld: true,
 });
 
 /** About a metre: what the map makes of a place on its way to pixels and back is far less. */

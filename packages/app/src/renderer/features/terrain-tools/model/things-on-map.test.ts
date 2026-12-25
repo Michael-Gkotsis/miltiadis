@@ -1,0 +1,138 @@
+import type { SavedStep } from '@miltiadis/domain';
+import { expect, test } from 'vitest';
+import { momentOf, type Moment } from '@/entities/moment/index.ts';
+import type { ShareOf } from '@/shared/map-adapter/index.ts';
+import { featuresOf } from '../lib/overlay.ts';
+import type { LineAnswer } from './answers.ts';
+import type { Kept } from './kept.ts';
+import { drawnAt, shareAt, type ToolsOnMap } from './things-on-map.ts';
+
+const A = { latDeg: 40, lonDeg: 22 };
+const B = { latDeg: 40, lonDeg: 23 };
+/** A line of 1 km with something in the way at 400 m. */
+const BLOCKED = {
+  kind: 'sight',
+  section: { lengthMm: 1_000_000 },
+  sight: { class: 'hidden', firstBlockDistMm: 400_000 },
+  blockedAt: { latDeg: 40, lonDeg: 22.4 },
+} as unknown as LineAnswer;
+
+const kept = (id: number, to: Partial<Kept>): Kept => ({
+  id,
+  kind: 'sight',
+  number: id,
+  label: '',
+  names: { a: '', b: '' },
+  a: A,
+  b: B,
+  observerMm: 2000,
+  targetMm: 1000,
+  radiusM: 800,
+  groupId: null,
+  isHidden: false,
+  isAway: false,
+  isLeftOut: false,
+  line: null,
+  counts: null,
+  problem: null,
+  ...to,
+});
+const STATE: ToolsOnMap = {
+  places: { line: null, observer: null, held: null, drag: null },
+  loose: null,
+  line: null,
+  kept: [
+    kept(1, { line: BLOCKED, label: 'To the hill' }),
+    kept(2, { kind: 'view', b: null }),
+    kept(3, { line: BLOCKED }),
+    kept(4, { kind: 'view', b: null }),
+  ],
+  openLine: null,
+  openView: 4,
+};
+const step = (id: number, to: Partial<SavedStep>): SavedStep => ({
+  id,
+  thing: { of: 'kept', id },
+  kind: 'appears',
+  startMs: 0,
+  lengthMs: 1000,
+  pace: 'even',
+  way: 'along',
+  fromShare: 0,
+  toShare: 65_536,
+  isBackwards: false,
+  hasRest: false,
+  hasLength: true,
+  change: null,
+  view: null,
+  follows: null,
+  ...to,
+});
+const at = (ms: number, steps: readonly SavedStep[]): Moment =>
+  momentOf({ view: {} as Moment['view'], steps: [...steps] }, ms);
+
+test(
+  'a kept line fills up and says how far it is, turns where it is blocked, and has its end and its label once it is whole',
+  { tags: ['hot:view'] },
+  () => {
+    const shown = (ms: number) => {
+      const drawn = drawnAt(
+        STATE,
+        { observer: 'Eye' },
+        at(ms, [step(1, {})]),
+        (mm) => `${String(mm / 1000)} m`,
+      );
+      return featuresOf(drawn).features.map(({ geometry: { coordinates }, properties }) => [
+        properties['name'] ?? properties['label'] ?? properties['part'] ?? properties['role'],
+        coordinates,
+      ]);
+    };
+    const [a, blocked, b] = [22, 22.4, 23].map((lon) => [lon, 40]);
+    // The third one has no step, so it is not in the video.
+    expect(shown(0)).toEqual([]);
+    expect(shown(250)).toEqual([
+      ['open', [a, [22.25, 40]]],
+      ['250 m', [22.25, 40]],
+      ['A', a],
+    ]);
+    expect(shown(750)).toEqual([
+      ['open', [a, blocked]],
+      ['blocked', [blocked, [expect.closeTo(22.75), 40]]],
+      ['mark', blocked],
+      ['750 m', [expect.closeTo(22.75), 40]],
+      ['A', a],
+    ]);
+    expect(shown(1000)).toEqual([
+      ['open', [a, blocked]],
+      ['blocked', [blocked, b]],
+      ['mark', blocked],
+      ['To the hill', [a, b]],
+      ['B', b],
+      ['A', a],
+    ]);
+  },
+);
+
+test(
+  'the colours of a view follow its steps, also while the tools work on it, and those of no step are not there',
+  { tags: ['hot:view'] },
+  () => {
+    const halfway = at(500, [step(2, { way: 'fade' })]);
+    const rasters = [
+      'kept-2-0',
+      'kept-2-1',
+      'kept-4-0',
+      'view',
+      'view-1',
+      'overview',
+      'slope-3-1-2',
+    ];
+    const opacities = (shareOf: ShareOf) => rasters.map((id) => shareOf(id).opacity);
+    expect(opacities(shareAt(STATE, halfway))).toEqual([0.5, 0.5, 0, 0, 0, 0, 1]);
+    const isOpen = { ...STATE, openView: 2 };
+    expect(opacities(shareAt(isOpen, halfway))).toEqual([0.5, 0.5, 0, 0.5, 0.5, 0, 1]);
+    // One that spreads out is there as far as a quarter of its 800 m.
+    const spreading = shareAt(STATE, at(250, [step(2, { way: 'grow' })]));
+    expect(spreading('kept-2-1')).toEqual({ opacity: 1, reachMm: 200_000 });
+  },
+);
