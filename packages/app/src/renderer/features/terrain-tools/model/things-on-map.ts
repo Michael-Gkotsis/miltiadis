@@ -127,6 +127,8 @@ export interface ProfileShown {
   /** The part of the line that is there, 0 to 1. */
   readonly from: number;
   readonly to: number;
+  /** Where the line has come to, while it runs. */
+  readonly tip: number | null;
   readonly hasRest: boolean;
   readonly opacity: number;
 }
@@ -140,11 +142,12 @@ export function profileAt(
   for (const each of kept.toReversed()) {
     const thing = { of: 'kept', id: each.id } as const;
     if (each.kind !== 'profile' || isOffMap(each) || !moment.shown.has(keyOf(thing))) continue;
-    const { opacity, from, to, hasRest } = shownOf(moment, thing);
+    const { opacity, from, to, tip, hasRest } = shownOf(moment, thing);
     const answer = each.id === openLine && line !== null ? line : each.line;
     if (opacity <= 0 || answer === null) continue;
     const { groundMm, lengthMm } = answer.section;
-    return { name: titleOf(each, words), groundMm, lengthMm, from, to, hasRest, opacity };
+    if (groundMm.every((mm) => mm === null)) continue;
+    return { name: titleOf(each, words), groundMm, lengthMm, from, to, tip, hasRest, opacity };
   }
   return null;
 }

@@ -30,13 +30,15 @@ export interface FrameChart {
   /** The part of the line that is there, 0 to 1. */
   readonly from: number;
   readonly to: number;
+  /** Where the line on the map has come to, while it runs. */
+  readonly tip: number | null;
   /** Whether the rest of the ground is shown faintly. */
   readonly hasRest: boolean;
   /** How much of the panel is there, 0 to 1. */
   readonly opacity: number;
 }
 
-export const CHART_HEIGHT = 220;
+const CHART_HEIGHT = 220;
 const PADDING = 14;
 const NAME_PX = 20;
 const TEXT_PX = 16;
@@ -48,8 +50,6 @@ const ACCENT = '#f2b441';
 const FILL_STRENGTH = 0.35;
 const REST_STRENGTH = 0.35;
 const TIP = 5;
-/** More places than this would not be seen apart. */
-const MOST_PLACES = 600;
 /** Flat ground stays flat: at least this much height is shown. */
 const LEAST_SPAN_MM = 10_000;
 
@@ -60,16 +60,14 @@ function piecesOf(
   to: number,
 ): (readonly [part: number, mm: number])[][] {
   const last = groundMm.length - 1;
+  if (to <= from) return [];
   const heightAt = (part: number): number | null => {
     const at = part * last;
     const [a, b] = [groundMm[Math.floor(at)] ?? null, groundMm[Math.ceil(at)] ?? null];
     return a === null || b === null ? null : a + (b - a) * (at - Math.floor(at));
   };
-  // The places are the same whatever part is there, so that the ground does not tremble as it comes.
-  const places = Math.min(last, MOST_PLACES);
-  const inside = Array.from({ length: places + 1 }, (_, i) => i / places).filter(
-    (part) => part > from && part < to,
-  );
+  // Every station, so that no top is lower than its height says and no gap is drawn over.
+  const inside = groundMm.map((_, i) => i / last).filter((part) => part > from && part < to);
   const pieces: (readonly [number, number])[][] = [[]];
   for (const part of [from, ...inside, to]) {
     const mm = heightAt(part);
@@ -85,7 +83,7 @@ export function chartMarks(
   { left, top, width }: { readonly left: number; readonly top: number; readonly width: number },
   measure: Measure,
 ): readonly Mark[] {
-  const { name, groundMm, heightText, length, from, to, hasRest, opacity } = chart;
+  const { name, groundMm, heightText, length, from, to, tip, hasRest, opacity } = chart;
   let [low, high] = [Infinity, -Infinity];
   for (const mm of groundMm) {
     if (mm === null) continue;
@@ -137,8 +135,8 @@ export function chartMarks(
     base - ((mm - low) / span) * (base - ceiling),
   ];
   const [, highest] = at([0, high]);
-  // On flat ground the two would lie over each other, and say the same.
-  if (base - highest >= TEXT_PX) text(left + PADDING, highest, highText);
+  // On flat ground the upper one makes room for the lower one.
+  if (highText !== lowText) text(left + PADDING, Math.min(highest, base - TEXT_PX - 2), highText);
   text(left + PADDING, base, lowText);
   text(left + width - PADDING - widthOf(length), top + CHART_HEIGHT - FEET / 2 - 2, length);
 
@@ -156,7 +154,6 @@ export function chartMarks(
   if (hasRest) {
     for (const piece of piecesOf(chart, 0, 1)) line(piece.map(at), LIGHT, REST_STRENGTH * opacity);
   }
-  if (to <= from) return marks;
   const there = piecesOf(chart, from, to);
   for (const piece of there) {
     const points = piece.map(at);
@@ -169,9 +166,9 @@ export function chartMarks(
     });
     line(points, ACCENT, opacity);
   }
-  // Where the line on the map has come to; it can run from its end too.
-  const end = to < 1 ? there.at(-1)?.at(-1) : from > 0 ? there[0]?.[0] : undefined;
-  if (end !== undefined && end[0] === (to < 1 ? to : from)) {
+  // It runs at the one end of what is there or at the other; over ground without a height it has no place.
+  const end = [there[0]?.[0], there.at(-1)?.at(-1)].find((each) => each?.[0] === tip);
+  if (end !== undefined) {
     const [x, y] = at(end);
     const around = Array.from({ length: 12 }, (_, i): Point => {
       const turn = (i * Math.PI) / 6;

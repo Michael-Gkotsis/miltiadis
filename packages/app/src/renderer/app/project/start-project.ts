@@ -278,6 +278,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
         : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d)),
     }),
     chartAt: (moment) => tools && profileBesideAt(tools, api.settings, i18n, moment),
+    onChart: (heard) => tools?.store.subscribe(heard) ?? (() => undefined),
     settled: async () => {
       await tools?.settled();
     },

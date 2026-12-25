@@ -47,6 +47,8 @@ export interface Scene {
   };
   /** The height profile that stands beside the map; null for none. */
   readonly chartAt: (moment: Moment) => FrameChart | null;
+  /** Calls `heard` whenever a profile may have changed; the result ends it. */
+  readonly onChart: (heard: () => void) => () => void;
   /** Resolves once what the video shows is worked out. */
   readonly settled: () => Promise<void>;
   readonly placeOn: PlaceOn;

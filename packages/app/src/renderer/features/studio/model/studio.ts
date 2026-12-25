@@ -80,8 +80,7 @@ export interface Studio
   readonly document: ProjectDocument;
   /** The height profile beside the map at a moment. */
   readonly chartAt: Scene['chartAt'];
-  /** Resolves once what the videos show is worked out. */
-  readonly settled: Scene['settled'];
+  readonly onChart: Scene['onChart'];
   readonly videos: Videos;
   readonly things: () => readonly StudioThing[];
   readonly open: () => void;
@@ -226,7 +225,7 @@ export function createStudio(deps: StudioDeps): Studio {
     paints,
     marksOf,
     chartAt: scene.chartAt,
-    settled: scene.settled,
+    onChart: scene.onChart,
     videos,
     things,
     layers,

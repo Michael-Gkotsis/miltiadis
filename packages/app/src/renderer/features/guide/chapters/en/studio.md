@@ -82,7 +82,7 @@ A line that fills along its way can do more:
 
 {{studio:parts.label}} lets the line, the fill, the label or each ring have a step of its own. So a name can come after its area.
 
-A profile that you kept also stands beside the map, at the lower left of the picture. The ground there fills as its line runs, with the lowest and the highest height of the whole line. If several are there at one moment, the one that you kept last is shown.
+A profile that you kept also stands beside the map, at the upper right of the picture. The ground there fills as its line runs, with the lowest and the highest height of the whole line. If several are there at one moment, the one that you kept last is shown.
 
 ## Let it change or leave {#change}
 

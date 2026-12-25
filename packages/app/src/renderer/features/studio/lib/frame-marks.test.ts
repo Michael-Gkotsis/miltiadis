@@ -23,6 +23,7 @@ const HILL: FrameChart = {
   length: '4 km',
   from: 0,
   to: 1,
+  tip: null,
   hasRest: false,
   opacity: 1,
 };
@@ -89,7 +90,7 @@ test('the scale bar is as long as it says, in every size', { tags: ['format'] },
 
 test('a profile rises to scale, as far as the line has come', { tags: ['format'] }, () => {
   const groundAt = (to: number) =>
-    frameMarks({ ...FRAME, chart: { ...HILL, to } }, measure).flatMap((mark) =>
+    frameMarks({ ...FRAME, chart: { ...HILL, to, tip: to } }, measure).flatMap((mark) =>
       mark.kind === 'line' && mark.color !== '#ffffff' ? [mark.points] : [],
     );
   const [rise = [], ...others] = groundAt(1);

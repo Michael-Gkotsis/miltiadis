@@ -28,6 +28,8 @@ export interface Shown {
   /** The part of a line that is there, of its length. */
   readonly from: number;
   readonly to: number;
+  /** Where along its length a line has come to, while it runs; null when it stands. */
+  readonly tip: number | null;
   /** Whether the rest of the line is shown faintly, and the length so far at its tip. */
   readonly hasRest: boolean;
   readonly hasLength: boolean;
@@ -62,6 +64,7 @@ const isSameShown = (a: Shown, b: Shown | undefined): boolean =>
   a.opacity === b?.opacity &&
   a.from === b.from &&
   a.to === b.to &&
+  a.tip === b.tip &&
   a.hasRest === b.hasRest &&
   a.hasLength === b.hasLength &&
   a.grown === b.grown &&
@@ -102,6 +105,7 @@ export const WHOLE: Shown = {
   opacity: 1,
   from: 0,
   to: 1,
+  tip: null,
   hasRest: false,
   hasLength: false,
   grown: 1,
@@ -143,24 +147,27 @@ function shownAt(steps: readonly SavedStep[], atMs: number): Shown {
       const [from, to] = [by.fromShare / WHOLE_SHARE, by.toShare / WHOLE_SHARE];
       const come = (to - from) * done;
       const opacity = done > 0 ? 1 : 0;
+      const isUnderWay = done > 0 && done < 1;
       if (by.kind === 'leaves') {
         // Back the way it came, or from its start on.
-        return isBackwards
-          ? { ...all, opacity, from: to - come, to }
-          : { ...all, opacity, from, to: from + come };
+        const tip = isBackwards ? to - come : from + come;
+        const line = { ...all, opacity, tip: isUnderWay ? tip : null };
+        return isBackwards ? { ...line, from: tip, to } : { ...line, from, to: tip };
       }
       const start = startOfLine(steps, by) / WHOLE_SHARE;
       const isRunning = done < 1;
+      const tip = isBackwards ? 1 - from - come : from + come;
       const line = {
         ...all,
         // One that goes on is there up to where it had come.
         opacity: start < from ? 1 : opacity,
+        tip: isUnderWay ? tip : null,
         hasRest: by.hasRest && isRunning,
         hasLength: by.hasLength && isRunning,
       };
       return isBackwards
-        ? { ...line, from: 1 - from - come, to: 1 - start }
-        : { ...line, from: start, to: from + come };
+        ? { ...line, from: tip, to: 1 - start }
+        : { ...line, from: start, to: tip };
     }
   }
 }

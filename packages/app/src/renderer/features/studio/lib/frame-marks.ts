@@ -16,7 +16,7 @@
  * leave them out.
  */
 import { scaleLengthOf } from '@/shared/lib/index.ts';
-import { CHART_HEIGHT, chartMarks, type FrameChart } from './chart-marks.ts';
+import { chartMarks, type FrameChart } from './chart-marks.ts';
 import {
   cut,
   DARK,
@@ -41,7 +41,7 @@ const WORDS_LINE = 1.4;
 const LONGEST_BAR = 220;
 const TICK = 10;
 const NORTH_WIDTH = 44;
-const CHART_WIDTH = 720;
+const CHART_WIDTH = 640;
 const LIGHT_STRENGTH = 0.8;
 
 export interface Frame {
@@ -60,7 +60,7 @@ export interface Frame {
   readonly credits: readonly string[];
   /** Words of a video, each round its middle. */
   readonly words?: readonly FrameWords[];
-  /** The height profile of a video, at the lower left. */
+  /** The height profile of a video, at the upper right. */
   readonly chart?: FrameChart | null;
 }
 
@@ -167,17 +167,19 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     text(width / 2, h / 2 + FOOT * TEXT_PX, words, { isStrong: true, isMiddle: true });
     top = h + EDGE / 2;
   }
+  // Words of a video usually stand at the foot, so the profile stands at the top.
+  const chart = { left: width - EDGE - CHART_WIDTH, top, width: CHART_WIDTH };
   if (frame.title !== null) {
     const words = cut(frame.title, width - 2 * EDGE - 2 * PADDING, (part) =>
       measure(part, TITLE_PX, true),
     );
     const h = TITLE_PX * BOX_LINE;
-    box(EDGE, top, measure(words, TITLE_PX, true) + 2 * PADDING, h);
+    const w = measure(words, TITLE_PX, true) + 2 * PADDING;
+    box(EDGE, top, w, h);
+    if (EDGE + w > chart.left - EDGE / 2) chart.top += h + EDGE / 2;
     const y = top + h / 2 + FOOT * TITLE_PX;
     text(EDGE + PADDING, y, words, { size: TITLE_PX, isStrong: true });
   }
-  /** What the scale leaves free at the foot. */
-  let free = width - 2 * EDGE;
   if (frame.scale !== null) {
     const { metresPerDot, bearingDeg, lengthText, north } = frame.scale;
     const { metres, widthPx: bar } = scaleLengthOf(metresPerDot * unit, LONGEST_BAR);
@@ -186,7 +188,6 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     const w = Math.max(bar, measure(words, TEXT_PX, false)) + NORTH_WIDTH + 3 * PADDING;
     const [left, y] = [width - EDGE - w, creditsTop - EDGE / 2 - h];
     box(left, y, w, h);
-    free -= w + EDGE / 2;
     const [from, foot] = [left + PADDING, y + h - PADDING];
     text(from + bar / 2, foot - TICK - 6, words, { isMiddle: true });
     marks.push({
@@ -216,10 +217,6 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     const [nx, ny] = turned(0, -17);
     text(nx, ny + FOOT * TEXT_PX, north, { isStrong: true, isMiddle: true });
   }
-  if (frame.chart != null) {
-    const chartTop = creditsTop - EDGE / 2 - CHART_HEIGHT;
-    const place = { left: EDGE, top: chartTop, width: Math.min(CHART_WIDTH, free) };
-    marks.push(...chartMarks(frame.chart, place, measure));
-  }
+  if (frame.chart != null) marks.push(...chartMarks(frame.chart, chart, measure));
   return marks;
 }

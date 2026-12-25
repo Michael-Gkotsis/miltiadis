@@ -37,18 +37,13 @@ function useMarks(studio: Studio) {
       paintMarks(context, frameMarks(frame, measureText(context)), dotsToUnit(frame));
     };
     let asked = 0;
-    let isGone = false;
     const ask = (): void => {
-      if (isGone) return;
       cancelAnimationFrame(asked);
       asked = requestAnimationFrame(paint);
     };
-    const stops = [momentOnMapOf(map).subscribe(ask), map.onMoveEnd(ask)];
+    const stops = [momentOnMapOf(map).subscribe(ask), map.onMoveEnd(ask), studio.onChart(ask)];
     ask();
-    // A profile that is still being worked out comes later.
-    void studio.settled().then(ask);
     return () => {
-      isGone = true;
       cancelAnimationFrame(asked);
       for (const stop of stops) stop();
     };
