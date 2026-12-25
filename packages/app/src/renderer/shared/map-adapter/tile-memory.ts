@@ -3,18 +3,20 @@
  * left the screen, what is read before it comes into view, and what is given back when nobody looks.
  *
  * @remarks
- * Owns: the limit on kept tiles, keeping the coarse ones that fill in for a tile that is still loading,
+ * Owns: the limit on kept tiles, reading some of them again (`renewTiles`), keeping the coarse ones that fill in for a tile that is still loading,
  * when the margin is read, and giving memory back while the window is hidden.
  * Does not own: which tiles lie in the margin (`pmtiles/read-ahead.ts`), their bytes
  * (`pmtiles/tile-shelf.ts`) or the tiles on the screen, which are MapLibre's.
  * Runs in: Electron renderer.
  *
  * MapLibre keeps the tiles that left the view, the last ones to leave longest, and offers no call for what
- * is done here with them. So this file alone uses `TileManager._outOfViewCache`, which its types declare; a
+ * is done here with them. So this file alone uses `TileManager._outOfViewCache`, `_inViewTiles` and
+ * `_reloadTile`, which its types declare; a
  * new version of MapLibre is held to that by the type check and by the test beside this file.
  */
 import { MercatorCoordinate, type Map as MapLibreMap } from 'maplibre-gl';
-import type { PackLayer } from '@miltiadis/domain';
+import { meets } from '@miltiadis/domain/tiles';
+import type { Archive } from './frame-ground.ts';
 import { tilesAhead, type TileAt, type WorldBox } from './pmtiles/read-ahead.ts';
 
 /**
@@ -51,9 +53,9 @@ export function keepCoarse(
   kept.order = [...kept.order.filter((key) => !last.has(key)), ...coarse];
 }
 
-/** An archive of the pack on the map: the name of its source, and the address of a tile. */
+/** A layer of the packs on the map: the name of its source, and the address of a tile. */
 export interface AheadSource {
-  readonly layer: Pick<PackLayer, 'key' | 'minZoom' | 'maxZoom' | 'tileSizePx'>;
+  readonly layer: Archive;
   readonly tileUrl: (z: number, x: number, y: number) => string;
 }
 
@@ -61,6 +63,26 @@ export interface TileMemory {
   /** Another pack, or none, is on the map: its archives and the ground that they cover. */
   readonly show: (sources: readonly AheadSource[], ground: WorldBox) => void;
   readonly destroy: () => void;
+}
+
+/**
+ * Reads the tiles of the source `id` that meet `boxes` again; what is on the screen stays until the new ones
+ * are there. Kept tiles there are given up.
+ */
+export function renewTiles(map: MapLibreMap, id: string, boxes: readonly WorldBox[]): void {
+  const manager = map.style.tileManagers[id];
+  if (manager === undefined) return;
+  const isIn = ({ z, x, y }: TileAt): boolean => {
+    const n = 2 ** z;
+    const tile = { west: x / n, north: y / n, east: (x + 1) / n, south: (y + 1) / n };
+    return boxes.some((box) => meets(box, tile));
+  };
+  manager._outOfViewCache.filter(({ tileID }) => !isIn(tileID.canonical));
+  const { _inViewTiles: inView } = manager;
+  for (const key of inView.getAllIds()) {
+    const tile = inView.getTileById(key);
+    if (tile !== undefined && isIn(tile.tileID.canonical)) void manager._reloadTile(key, 'expired');
+  }
 }
 
 /** What the adapter gives. */

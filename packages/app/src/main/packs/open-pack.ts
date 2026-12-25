@@ -73,6 +73,8 @@ export interface OpenPackOptions {
   /** The folder of the application for heights that were added to packs which cannot be written. */
   readonly patchesFolder: string;
   readonly openPath?: OpenFile | undefined;
+  /** It is only drawn beside the open pack (`mounts.ts`); left out, it is that pack. */
+  readonly isBeside?: boolean;
 }
 
 /**
@@ -82,7 +84,7 @@ export interface OpenPackOptions {
 export async function openPack(
   folder: string,
   mounts: PackMounts,
-  { openPath = openFile, patchesFolder }: OpenPackOptions,
+  { openPath = openFile, patchesFolder, isBeside = false }: OpenPackOptions,
 ): Promise<Result<OpenedPack, PackErrorCode>> {
   const realDir = await realFolder(folder);
   if (realDir === null) return err('pack.missing');
@@ -103,7 +105,7 @@ export async function openPack(
     const added = await openPatches(roots, manifest, openPath);
     for (const { path, file } of added) archives.set(path, file);
     held = true;
-    const mounted = await mounts.add({ mountId, realDir, archives });
+    const mounted = await mounts.add({ mountId, realDir, archives, isBeside });
     // Refused: another folder holds this id (`mounts.ts`).
     return mounted
       ? ok({ mountId, manifest, patches: added.map(({ patch }) => patch) })

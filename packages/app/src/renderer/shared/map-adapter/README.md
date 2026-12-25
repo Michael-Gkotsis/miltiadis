@@ -1,7 +1,7 @@
 # shared/map-adapter
 
 The one door to MapLibre and `pmtiles` (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the
-style of the mounted terrain pack and the `pmtiles://` protocol, which reads ranges of the pack's
+style of the mounted terrain packs and the `pmtiles://` protocol, which reads ranges of the pack's
 archives from `app://bundle/~pack/`. The application makes no network request: the style names no
 glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 
@@ -11,8 +11,8 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 `onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
 between `holdMotion` and its release, where a scripted camera or animation never pauses and every
 interval counts), `frameCount`, `repaint`,
-`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of the shown pack that fails,
-once for each opening; not an aborted read, nor one of a pack that was replaced), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of a shown pack that fails, with its
+mount, once for each opening; not an aborted read, nor one of a pack that was taken off), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
 `setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
@@ -27,6 +27,22 @@ so that MapLibre stays a chunk of its own.
 On the canvas: drag, a drag of the middle button or with `Space` held (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
+
+## Several packs as one map
+
+`setBasePack(pack, beside)` draws the packs `beside` round the open one. All share one set of sources, so what
+the map keeps follows the screen and not the number of packs
+([measurement](../../../../../../docs/performance/neighbouring-packs.md)). A source asks for
+`pmtiles://map/<layer>/{z}/{x}/{y}`, and `pmtiles/pack-ground.ts` says which pack has which part of that tile:
+the first in the order given whose frame holds the ground, for every layer alike.
+
+- A tile that lies in one pack passes through as it is. One that a frame edge crosses is put together by
+  `tile-join.worker.ts` with `@miltiadis/domain/tiles`: lines and areas are cut at the edge, pictures and
+  heights taken by the pixel. A pack whose archive is coarser than its neighbour's is enlarged for that tile.
+- `frame-ground.ts` has the ground of a frame as convex strips, since its sides are curved on the map.
+- When the packs change, `fit-sources.ts` alters the sources in place and only the tiles over changed ground
+  are read again. Working in another pack that is on the map already changes no style and moves no view,
+  unless that pack is out of view.
 
 ## 3D
 

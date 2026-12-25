@@ -57,7 +57,7 @@ export interface Bridge {
     readonly list: (sort: string, after: unknown, limit: number) => Promise<unknown>;
     readonly get: (item: number) => Promise<unknown>;
     readonly recent: (limit: number) => Promise<unknown>;
-    readonly open: (item: number) => Promise<unknown>;
+    readonly open: (item: number, isBeside: boolean) => Promise<unknown>;
     readonly openFolder: () => Promise<unknown>;
     readonly openZip: () => Promise<unknown>;
     /** Opens what the person dropped; the page passes the file and never learns where it lies. */
@@ -187,7 +187,8 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
         ipc.invoke(CHANNEL_NAMES.packsList, { sort, after, limit }),
       get: (item: number) => ipc.invoke(CHANNEL_NAMES.packsGet, { item }),
       recent: (limit: number) => ipc.invoke(CHANNEL_NAMES.packsRecent, { limit }),
-      open: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpen, { item }),
+      open: (item: number, isBeside: boolean) =>
+        ipc.invoke(CHANNEL_NAMES.packsOpen, { item, isBeside }),
       openFolder: () => ipc.invoke(CHANNEL_NAMES.packsOpenFolder, {}),
       openZip: () => ipc.invoke(CHANNEL_NAMES.packsOpenZip, {}),
       openDropped: (file: File) =>

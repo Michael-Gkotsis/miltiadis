@@ -52,7 +52,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:begin': {},
   'probe:sample': { label: 'after-wasm-reserve' },
   'probe:finish': { rendererPart: aRendererProbePart() },
-  'packs:open': { item: 7 },
+  'packs:open': { item: 7, isBeside: false },
   'packs:close': { mountId: '0123456789abcdef' },
   'packs:delete': { item: 7 },
   'packs:addHeights': HEIGHTS,
@@ -117,7 +117,14 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { level: 'error', event: 'csp.violation', data: { directive: 'img-src', file: 'alpha' } },
   ],
   'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
-  'packs:open': [{ item: 0 }, { item: 1.5 }, { item: '7' }, { item: 7, folder: '/x' }, {}],
+  'packs:open': [
+    ...[
+      { item: 0, isBeside: false },
+      { item: 1.5, isBeside: false },
+      { item: '7', isBeside: true },
+    ],
+    ...[{ item: 7, isBeside: false, folder: '/x' }, { item: 7 }, {}],
+  ],
   'packs:addHeights': [
     { ...HEIGHTS, files: [] },
     { ...HEIGHTS, files: ['/x'] },

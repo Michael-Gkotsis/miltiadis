@@ -4,8 +4,8 @@
  *
  * @remarks
  * Owns: the states of `PackState`, their transitions and the one frozen manifest of the open pack.
- * Does not own: opening or closing a mount (`features/open-pack`) or drawing the pack (the map
- * adapter).
+ * Does not own: opening or closing a mount (`features/open-pack`), which packs lie beside it
+ * (`features/region-packs`) or drawing them (the map adapter).
  * Runs in: Electron renderer.
  *
  * `pack` is what belongs on the map, and its reference changes only when a pack has been opened: a
@@ -34,6 +34,11 @@ export interface PackState {
   /** The last attempt: `open` and `none` say whether there is a pack and nothing is under way. */
   readonly status: 'none' | 'opening' | 'open' | 'failed';
   readonly pack: OpenPack | null;
+  /**
+   * Packs of the library that are only drawn beside it, in the order in which they count where they share
+   * ground (M16). Calculations know the open pack alone.
+   */
+  readonly beside: readonly OpenPack[];
   /** The better heights that were added to the pack, in that order. They change while it is open. */
   readonly patches: readonly TerrainPatch[];
   /** Why the last attempt was refused, while `status` is `failed`. */
@@ -49,6 +54,8 @@ export type PackEvent =
       readonly pack: OpenPack;
       readonly patches: readonly TerrainPatch[];
     }
+  /** Other packs are drawn beside the open one. */
+  | { readonly kind: 'beside'; readonly packs: readonly OpenPack[] }
   /** Heights were added to the mount `mountId` or taken away from it. */
   | {
       readonly kind: 'patched';
@@ -83,6 +90,7 @@ function frozen<T>(value: T): T {
 const NO_PACK: PackState = {
   status: 'none',
   pack: null,
+  beside: [],
   patches: [],
   failure: null,
   isUnreadable: false,
@@ -96,7 +104,11 @@ function next(state: PackState, event: PackEvent): PackState {
       return {
         ...{ status: 'open', pack: frozen(event.pack), patches: frozen(event.patches) },
         ...{ failure: null, isUnreadable: false },
+        beside: state.beside.filter(({ mountId }) => mountId !== event.pack.mountId),
       };
+    case 'beside':
+      // Beside nothing there is nothing.
+      return state.pack === null ? state : { ...state, beside: frozen(event.packs) };
     case 'patched':
       // An answer about a pack that was replaced meanwhile is of no use.
       if (state.pack?.mountId !== event.mountId) return state;

@@ -38,7 +38,7 @@ export interface GroundArchive {
     x: number,
     y: number,
     abort: AbortController,
-  ) => Promise<ArrayBuffer | null>;
+  ) => Promise<ArrayBuffer | ImageBitmap | null>;
 }
 
 /** Pixels between two places that are asked for: the ground is drawn with no more corners. */
@@ -212,11 +212,17 @@ async function improve(
   return true;
 }
 
-const pictureOf = async (bytes: ArrayBuffer, size: number): Promise<Uint8ClampedArray> => {
-  const bitmap = await createImageBitmap(new Blob([bytes]), {
-    colorSpaceConversion: 'none',
-    premultiplyAlpha: 'none',
-  });
+const pictureOf = async (
+  tile: ArrayBuffer | ImageBitmap,
+  size: number,
+): Promise<Uint8ClampedArray> => {
+  const bitmap =
+    tile instanceof ImageBitmap
+      ? tile
+      : await createImageBitmap(new Blob([tile]), {
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
   const context = new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true });
   if (context === null) throw new DataError('pack.tile-unknown');
   context.drawImage(bitmap, 0, 0);

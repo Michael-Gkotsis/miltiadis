@@ -1,0 +1,150 @@
+import { err, ok, type ExtentE7, type ItemId, type PackSummary } from '@miltiadis/domain';
+import { aPackManifest } from '@miltiadis/domain/testing';
+import { expect, test, vi } from 'vitest';
+import { createPackStore } from '@/entities/terrain-pack/index.ts';
+import type { Api } from '@/shared/api/index.ts';
+import type { ViewState } from '@/shared/map-adapter/index.ts';
+import { MOST_BESIDE } from './near-packs.ts';
+import { followRegion, type RegionDeps } from './region.ts';
+
+/** One degree square whose south-west corner is at `lon` and 40 degrees north. */
+const square = (lon: number, size = 1): ExtentE7 => ({
+  ...{ minLonE7: lon * 1e7, maxLonE7: (lon + size) * 1e7 },
+  ...{ minLatE7: 40e7, maxLatE7: (40 + size) * 1e7 },
+});
+
+const aRow = (item: ItemId, extent: ExtentE7, change: Partial<PackSummary> = {}): PackSummary => ({
+  ...{ item, uid: `pack-${String(item)}`, name: `Pack ${String(item)}`, extent },
+  contentHash: item.toString(16).padStart(2, '0').repeat(32),
+  ...{ utmZone: 34, finestCellMm: 30_000, verticalDatum: 'EGM2008', licence: 'CC0-1.0' },
+  ...{ bytes: 5_000_000, status: 'ok', modifiedAtMs: item },
+  ...change,
+});
+
+/** The region over `rows`, seen at a longitude; main keeps what is mounted. */
+function aRegion(rows: readonly PackSummary[]) {
+  const mounted = new Set<string>();
+  const refused = new Set<ItemId>();
+  const packs = createPackStore();
+  let look: Partial<ViewState> = { west: 20.2, east: 20.8, south: 40.2, north: 40.8, zoom: 10 };
+  let [moved, changed]: (() => void)[] = [];
+  const opened = (item: ItemId) => {
+    const row = rows.find((each) => each.item === item);
+    const contentHash = row?.contentHash ?? '';
+    const manifest = aPackManifest({ contentHash, extentE7: row?.extent ?? square(0) });
+    const mountId = contentHash.slice(0, 16);
+    mounted.add(mountId);
+    return { mountId, manifest, patches: [] };
+  };
+  const api = {
+    packs: {
+      intersecting: () => Promise.resolve(ok(rows)),
+      openBeside: (item: ItemId) =>
+        Promise.resolve(
+          refused.has(item) ? err({ code: 'pack.missing', message: 'refused' }) : ok(opened(item)),
+        ),
+      close: (mountId: string) => {
+        // INVARIANT: off the map before its mount goes.
+        const { pack, beside } = packs.store.getState();
+        expect([pack, ...beside].map((each) => each?.mountId)).not.toContain(mountId);
+        mounted.delete(mountId);
+        return Promise.resolve(ok({}));
+      },
+    },
+    library: {
+      subscribe: (listener: () => void) => {
+        changed = listener;
+        return () => undefined;
+      },
+    },
+  } as unknown as Pick<Api, 'packs' | 'library'>;
+  const map = {
+    camera: { view: () => look },
+    onMoveEnd: (listener: () => void) => {
+      moved = listener;
+      return () => undefined;
+    },
+  } as unknown as RegionDeps['map'];
+  const region = followRegion({ api, packs, map });
+  return {
+    ...{ region, refused, mounted, packs },
+    /** Opens a pack to work in, as the dialog does. */
+    work(item: ItemId) {
+      const { patches, ...pack } = opened(item);
+      packs.send({ kind: 'opened', pack: { item, ...pack }, patches });
+    },
+    see(change: Partial<ViewState>) {
+      look = { ...look, ...change };
+      moved?.();
+    },
+    changeLibrary: () => {
+      changed?.();
+    },
+    /** Resolves once exactly `items` are drawn beside the open pack, in that order. */
+    drawn: (...items: ItemId[]) =>
+      vi.waitFor(() => {
+        expect(packs.store.getState().beside.map(({ item }) => item)).toEqual(items);
+      }),
+  };
+}
+
+test(
+  'packs near the view are drawn beside the open one in the order in which they count, distant ones are closed, and a switch keeps the map',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const rows = [
+      ...[aRow(1, square(20)), aRow(2, square(21)), aRow(3, square(20.9))],
+      // Finer than its neighbours, so it counts before them; then one under it, and one far away.
+      aRow(4, square(19), { finestCellMm: 5000 }),
+      ...[aRow(5, square(19.2, 0.5)), aRow(6, square(40))],
+      ...[aRow(7, square(20), { modifiedAtMs: 0 }), aRow(8, square(20.5), { status: 'missing' })],
+    ];
+    const { region, refused, mounted, ...at } = aRegion(rows);
+    await vi.waitFor(() => {
+      expect(region.store.getState().rows).toHaveLength(7);
+    });
+    // Without an open pack nothing is drawn.
+    expect(mounted.size).toBe(0);
+
+    // 7 lies under the open pack; 3 is later than 2.
+    at.work(1);
+    await at.drawn(4, 3, 2);
+    // To work in a neighbour: the earlier pack stays on the map in its place at once.
+    at.work(2);
+    expect(at.packs.store.getState().beside.map(({ item }) => item)).toEqual([4, 3, 1]);
+    await at.drawn(4, 3, 1);
+
+    // Far away, only what is there; the open pack stays mounted.
+    at.see({ west: 40.2, east: 40.8 });
+    await at.drawn(6);
+    await vi.waitFor(() => {
+      expect(mounted.size).toBe(2);
+    });
+    // So far out that no archive has a tile.
+    at.see({ zoom: 6 });
+    await at.drawn();
+
+    // One that does not open is asked for once, and again after the library changed.
+    refused.add(6);
+    at.see({ zoom: 10 });
+    await at.drawn();
+    refused.clear();
+    at.changeLibrary();
+    await at.drawn(6);
+    region.failed(rows[5]?.contentHash?.slice(0, 16) ?? '');
+    await at.drawn();
+  },
+);
+
+test(
+  'a crowded view opens no more packs than the core holds',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => aRow(i + 1, square(20 + i / 100, 0.005)));
+    const at = aRegion(rows);
+    at.work(1);
+    await vi.waitFor(() => {
+      expect(at.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
+    });
+  },
+);

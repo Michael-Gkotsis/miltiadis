@@ -101,15 +101,15 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
   });
   register(packsRecent, async ({ limit }) => ok(await catalogue('packs.recent', { limit })));
 
-  register(packsOpen, async ({ item }) => {
+  register(packsOpen, async ({ item, isBeside }) => {
     const startedMs = now();
     const place = await catalogue('packs.place', { item });
     if (place === null) return failed('pack.missing');
     // What `openPack` cannot see: an archive whose digest the library found wrong.
     if (place.damaged) return failed('pack.invalid');
-    const pack = await openPack(place.folder, mounts, options);
+    const pack = await openPack(place.folder, mounts, { ...options, isBeside });
     if (!pack.ok) return failed(pack.error);
-    await opened(item, pack.value.manifest, startedMs);
+    if (!isBeside) await opened(item, pack.value.manifest, startedMs);
     return ok(pack.value);
   });
 

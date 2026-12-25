@@ -26,6 +26,9 @@ It asks `packs` and `library` of `shared/api` and tells the store of `entities/t
 of catalogue items, never a path: main's own dialogs choose, and of a dropped file it passes the `File`,
 whose place only the preload and main learn.
 
+Opening a pack that is drawn beside the open one leaves both on the map: the mount before is closed only when
+it is not drawn any more (`features/region-packs`).
+
 ## Must not import
 
 `widgets`, `pages`, `app`; MapLibre or `pmtiles`. Where the section stands is `widgets/side-panel`.

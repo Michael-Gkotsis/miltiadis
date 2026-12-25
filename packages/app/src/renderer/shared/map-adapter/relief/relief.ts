@@ -10,8 +10,9 @@
  * Runs in: Electron renderer.
  */
 import { addProtocol, removeProtocol, type GetResourceResponse } from 'maplibre-gl';
-import type { PackProtocol } from '../pmtiles/protocol.ts';
-import type { BasePack, StyleGround } from '../style/build-style.ts';
+import type { Archive } from '../frame-ground.ts';
+import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
+import type { StyleGround } from '../style/build-style.ts';
 import {
   createGroundTiles,
   deepestZoom,
@@ -45,29 +46,49 @@ export interface ReliefControl extends Relief {
   style(): { readonly relief: number | null; readonly ground: StyleGround | null };
   /** Another pack is about to be drawn: the better heights of the earlier one are of no use. */
   forgetHeights(): void;
+  /** Other packs lie beside the shown one, so the tiles under the better heights changed. */
+  renew(): void;
   /** Tells the listeners, once that pack is on the map. */
   tell(): void;
   destroy(): void;
 }
 
-/** Makes the part; `redraw` puts the style of now on the map. */
+/** Makes the part; `archive` has the heights of the packs on the map, `redraw` puts the style of now on it. */
 export function createRelief(
-  protocol: Pick<PackProtocol, 'load' | 'tileUrl'>,
-  shown: () => BasePack | null,
+  protocol: Pick<PackProtocol, 'load'>,
+  archive: () => Archive | undefined,
   redraw: () => void,
 ): ReliefControl {
   const listeners = new Set<() => void>();
   let wanted: number | null = null;
   let ground: StyleGround | null = null;
   let tiles: ReturnType<typeof createGroundTiles> | null = null;
+  let heights: GroundHeights | null = null;
   /** Names the source of each set of better heights, so that no tile of an earlier one is taken for it. */
   let count = 0;
 
-  const archive = () => shown()?.manifest.layers.find(({ key }) => key === 'elevation');
   const get = (): number | null => (archive() === undefined ? null : wanted);
   const forgetHeights = (): void => {
     ground = null;
     tiles = null;
+    heights = null;
+  };
+  /** Makes the tiles of `better` over the archive of now, under the name `id`. */
+  const lay = (
+    better: GroundHeights,
+    { minZoom, maxZoom, tileSizePx }: Archive,
+    id: string,
+  ): void => {
+    const read: GroundArchive['read'] = async (z, x, y, abort) => {
+      const url = tileAt(tileUrlOf('elevation'), z, x, y);
+      return (await protocol.load({ url, type: 'image' }, abort)).data;
+    };
+    tiles = createGroundTiles({ tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read }, better);
+    heights = better;
+    ground = {
+      ...{ id: `ground-${id}`, tileUrl: `ground://${id}/{z}/{x}/{y}` },
+      maxZoom: deepestZoom(maxZoom, better),
+    };
   };
   const tell = (): void => {
     for (const listener of listeners) listener();
@@ -84,6 +105,10 @@ export function createRelief(
     get,
     forgetHeights,
     tell,
+    renew() {
+      const layer = archive();
+      if (heights !== null && layer !== undefined) lay(heights, layer, String(count));
+    },
     canRaise: () => archive() !== undefined,
     style: () => ({ relief: get(), ground }),
     set(times) {
@@ -94,30 +119,12 @@ export function createRelief(
     },
     setHeights(better) {
       const layer = archive();
-      const pack = shown();
-      if (better === null || pack === null || layer === undefined) {
+      if (better === null || layer === undefined) {
         if (ground === null) return;
         forgetHeights();
       } else {
-        const { path, minZoom, maxZoom, tileSizePx } = layer;
-        const url = protocol.tileUrl(pack.mountId, path);
-        const read: GroundArchive['read'] = async (z, x, y, abort) => {
-          const at = url
-            .replace('{z}', String(z))
-            .replace('{x}', String(x))
-            .replace('{y}', String(y));
-          return (await protocol.load({ url: at, type: 'image' }, abort)).data;
-        };
-        tiles = createGroundTiles(
-          { tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read },
-          better,
-        );
         count += 1;
-        ground = {
-          id: `ground-${String(count)}`,
-          tileUrl: `ground://${String(count)}/{z}/{x}/{y}`,
-          maxZoom: deepestZoom(maxZoom, better),
-        };
+        lay(better, layer, String(count));
       }
       if (get() !== null) redraw();
     },

@@ -67,6 +67,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
       const code = answers.refused.get(item);
       return Promise.resolve(code === undefined ? ok(mount(item)) : failure(code));
     },
+    openBeside: () => Promise.resolve(failure('pack.missing')),
     openFolder: () => {
       const { folder } = answers;
       return Promise.resolve(

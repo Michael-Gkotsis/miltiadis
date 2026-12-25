@@ -104,10 +104,13 @@ const Patches = z.array(TerrainPatchV1).check(z.maxLength(64));
 /** A mounted pack. */
 const mounted = { mountId: MountId, manifest: PackManifestV2, patches: Patches };
 
-/** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
+/**
+ * `packs:open`. A refused pack is a reply with one of the `pack.*` codes. With `isBeside` it is only drawn
+ * beside the open pack (M16): it is not remembered as opened, and it makes way when there are too many.
+ */
 export const packsOpen = defineChannel({
   name: CHANNEL_NAMES.packsOpen,
-  request: z.strictObject({ item: ItemId }),
+  request: z.strictObject({ item: ItemId, isBeside: z.boolean() }),
   response: z.strictObject(mounted),
 });
 

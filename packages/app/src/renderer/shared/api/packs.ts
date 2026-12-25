@@ -46,6 +46,8 @@ import { receive } from './receive.ts';
 export interface Packs extends PackCatalogue {
   readonly recent: (limit: number) => Promise<IpcReply<typeof packsRecent>>;
   readonly open: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
+  /** Opens a pack that is only drawn beside the open one; the recent packs stay as they are. */
+  readonly openBeside: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
   readonly openFolder: () => Promise<IpcReply<typeof packsOpenFolder>>;
   readonly openZip: () => Promise<IpcReply<typeof packsOpenZip>>;
   readonly openDropped: (file: File) => Promise<IpcReply<typeof packsOpenDropped>>;
@@ -102,7 +104,8 @@ export function createIpcPacks(bridge: Bridge): Packs {
       return ok(found);
     },
     recent: (limit) => receive(packsRecent, () => bridge.packs.recent(limit)),
-    open: (item) => receive(packsOpen, () => bridge.packs.open(item)),
+    open: (item) => receive(packsOpen, () => bridge.packs.open(item, false)),
+    openBeside: (item) => receive(packsOpen, () => bridge.packs.open(item, true)),
     openFolder: () => receive(packsOpenFolder, () => bridge.packs.openFolder()),
     openZip: () => receive(packsOpenZip, () => bridge.packs.openZip()),
     openDropped: (file) => receive(packsOpenDropped, () => bridge.packs.openDropped(file)),

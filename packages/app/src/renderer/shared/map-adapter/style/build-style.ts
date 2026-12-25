@@ -18,15 +18,12 @@
  * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
  * belongs to no group and lies under the labels.
  */
-import {
-  LAYER_GROUP_IDS,
-  type LayerGroupId,
-  type PackLayer,
-  type PackManifest,
-} from '@miltiadis/domain';
+import { LAYER_GROUP_IDS, type LayerGroupId, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
-import { frameLayers, frameSource } from './fragments/frame.ts';
+import { archivesOf, tilePackOf, type Archive } from '../frame-ground.ts';
+import { tileUrlOf } from '../pmtiles/protocol.ts';
+import { coverSource, frameLayers, frameSource } from './fragments/frame.ts';
 import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
 import { labelLayers, type LabelLocale } from './fragments/labels.ts';
 import { contourLayers, hillshadeLayers } from './fragments/relief.ts';
@@ -49,7 +46,8 @@ export interface StyleOptions {
   readonly look: MapLook;
   /** The groups that are not shown. */
   readonly hidden: ReadonlySet<LayerGroupId>;
-  readonly tileUrl: (mountId: string, file: string) => string;
+  /** Packs that lie on the map beside the open one, in the order in which they count after it. */
+  readonly beside?: readonly BasePack[];
   /** 0 to 1; opaque without it. */
   readonly imageryOpacity?: number;
   /** What is drawn over a pack. */
@@ -88,18 +86,26 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
   ];
 }
 
-/** Whether a photo of the ground is drawn: the pack has one and its group is not hidden. */
+/** Whether a photo of the ground is drawn: one of the packs has one and its group is not hidden. */
 export const isPhotoShown = (
-  { layers }: PackManifest,
+  packs: readonly BasePack[],
   hidden: ReadonlySet<LayerGroupId>,
-): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
+): boolean => !hidden.has('imagery') && archivesOf(packs).has('imagery');
 
-function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
+/** All ground: beside several packs, so that no source changes its bounds when one more is opened. */
+const EVERYWHERE = [-180, -85, 180, 85] as const;
+
+/** The source of a layer of `packs`. */
+function sourceOf(layer: Archive, packs: readonly BasePack[]): SourceSpecification {
+  const [only] = packs;
   const tiles = {
-    tiles: [options.tileUrl(pack.mountId, layer.path)],
+    tiles: [tileUrlOf(layer.key)],
     minzoom: layer.minZoom,
     maxzoom: layer.maxZoom,
-    bounds: boundsOf(pack.manifest),
+    bounds:
+      packs.length === 1 && only !== undefined
+        ? boundsOf(only.manifest)
+        : ([...EVERYWHERE] as [number, number, number, number]),
   };
   switch (layer.key) {
     case 'elevation':
@@ -162,16 +168,22 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   if (pack === null) return groundStyle(background, options);
 
   const { manifest, labelLocale } = pack;
-  const archives = new Map(manifest.layers.map((layer) => [layer.key, layer]));
-  const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
-  for (const [key, layer] of archives) sources[key] = sourceOf(layer, pack, options);
+  const packs = [pack, ...(options.beside ?? [])];
+  const archives = archivesOf(packs);
+  const sources: Record<string, SourceSpecification> = {
+    frame:
+      packs.length === 1
+        ? frameSource(manifest)
+        : coverSource(packs.flatMap((each) => tilePackOf(each).frame)),
+  };
+  for (const [key, layer] of archives) sources[key] = sourceOf(layer, packs);
   const elevation = archives.get('elevation');
   const { relief = null, ground = null } = options;
   const isRaised = relief !== null && elevation !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
   if (isRaised) {
-    const own = sourceOf(elevation, pack, options);
+    const own = sourceOf(elevation, packs);
     sources[terrain] =
       ground === null || own.type !== 'raster-dem'
         ? own
@@ -198,7 +210,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
       : []),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),
-    ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
+    ...roadLayers(palette, isPhotoShown(packs, options.hidden)),
     ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),

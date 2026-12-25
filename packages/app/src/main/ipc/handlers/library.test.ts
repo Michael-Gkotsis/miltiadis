@@ -114,10 +114,12 @@ test(
 
       expect(await value('packs:get', { item: good.item })).toMatchObject({ name: 'maps/good' });
       expect(await code('packs:get', { item: 99 })).toBe('pack.missing');
-      expect(await code('packs:open', { item: 99 })).toBe('pack.missing');
+      expect(await code('packs:open', { item: 99, isBeside: false })).toBe('pack.missing');
       // Its archives have the right sizes and headers: only the library knows it is damaged.
-      expect(await code('packs:open', { item: damaged.item })).toBe('pack.invalid');
-      expect(await value('packs:open', { item: good.item })).toMatchObject({
+      expect(await code('packs:open', { item: damaged.item, isBeside: false })).toBe(
+        'pack.invalid',
+      );
+      expect(await value('packs:open', { item: good.item, isBeside: false })).toMatchObject({
         mountId: 'a'.repeat(16),
       });
       expect(await recent()).toEqual(['maps/good']);
@@ -273,7 +275,7 @@ test(
       const items = new Map((await listed()).map((row) => [row.name, row.item]));
       const remove = (name: string) => call('packs:delete', { item: items.get(name) });
       expect(await names()).toEqual(['a', 'b', 'c', 'd']);
-      await call('packs:open', { item: items.get('b') });
+      await call('packs:open', { item: items.get('b'), isBeside: false });
 
       bin.refuses = true;
       expect(await remove('b')).toMatchObject({ error: { code: 'pack.not-deleted' } });
@@ -281,7 +283,7 @@ test(
       expect(await names()).toEqual(['a', 'b', 'c', 'd']);
       bin.refuses = false;
 
-      await call('packs:open', { item: items.get('b') });
+      await call('packs:open', { item: items.get('b'), isBeside: false });
       expect(await remove('b')).toMatchObject({ value: { outcome: 'recycled' } });
       expect(mounts.find('b'.repeat(16))).toBeUndefined();
       // One that was opened by itself takes its place in the library with it.

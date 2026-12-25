@@ -12,17 +12,20 @@
  * opening does not check that claim against the archives. So while an id is mounted it is bound to
  * its folder: the same folder may be mounted again, which takes fresh handles, and another folder
  * with the same id is refused until the first is closed. A second pack can then never take the place
- * of the one on the screen under its address.
+ * of the one on the screen under its address. One that is only drawn beside it (M16) has no such right: a
+ * copy of it that a person opens takes its place.
  *
- * INVARIANT: at most `MAX_MOUNTS` packs are mounted, the one on the screen and the one being
- * switched to, so a window that forgets to close cannot gather handles.
+ * INVARIANT: at most `MAX_MOUNTS` packs are mounted: the open one, the one being switched to and those drawn
+ * beside it, so a window that forgets to close cannot gather handles. Those beside make way first.
  */
 import type { FileHandle } from 'node:fs/promises';
 import type { PackArchives } from '../protocol/pack-range.ts';
 import { PATCHES } from './patches.ts';
 
-/** How many packs can be mounted at once. */
-export const MAX_MOUNTS = 2;
+/** How many packs can be mounted at once; the window opens at most 12 beside the open one. */
+export const MAX_MOUNTS = 16;
+/** Of them, those that are not beside: the open pack and the one being switched to. */
+const MAX_OPEN = 2;
 
 /** One mounted pack. */
 export interface PackMount {
@@ -31,6 +34,8 @@ export interface PackMount {
   readonly realDir: string;
   /** The archives the manifest lists, by file name. */
   readonly archives: ReadonlyMap<string, { readonly handle: FileHandle; readonly bytes: number }>;
+  /** It is only drawn beside the open pack. */
+  readonly isBeside?: boolean;
 }
 
 /** The mount table. */
@@ -94,14 +99,26 @@ export function createPackMounts(): PackMounts {
     },
     async add(mount) {
       const held = table.get(mount.mountId);
-      if (closed || (held !== undefined && held.realDir !== mount.realDir)) {
+      const isTaken =
+        held !== undefined &&
+        held.realDir !== mount.realDir &&
+        (held.isBeside !== true || mount.isBeside === true);
+      if (closed || isTaken) {
         await closeArchives(mount.archives);
         return false;
       }
       // The table is changed before anything is awaited, so two opens cannot interleave here.
       const replaced = close(mount.mountId);
       table.set(mount.mountId, mount);
-      const oldest = [...table.keys()].slice(0, Math.max(0, table.size - MAX_MOUNTS));
+      const idsOf = (isBeside: boolean): string[] =>
+        [...table.values()]
+          .filter((each) => (each.isBeside ?? false) === isBeside)
+          .map(({ mountId }) => mountId);
+      const [open, beside] = [idsOf(false), idsOf(true)];
+      const oldest = [
+        ...open.slice(0, Math.max(0, open.length - MAX_OPEN)),
+        ...beside.slice(0, Math.max(0, beside.length + MAX_OPEN - MAX_MOUNTS)),
+      ];
       await Promise.all([replaced, ...oldest.map(close)]);
       return true;
     },
