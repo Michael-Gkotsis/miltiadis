@@ -11,7 +11,7 @@
     // One alias: an import that leaves its slice is written from here (STD-FSD-11, import-locality).
     "paths": { "@/*": ["./*"] }
   },
-  "include": [".", "shared/i18n/locales/**/*.json"],
+  "include": [".", "shared/i18n/locales/**/*.json", "features/measure/config/*.json"],
   "references": [
     { "path": "../../../domain" },
     { "path": "../common" },

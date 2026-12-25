@@ -14,16 +14,25 @@ import {
   REFERENCE_SYSTEMS,
   referenceGridLeg,
   type Geodetic,
+  type PolygonMeasures,
   type ReferenceSystemId,
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
-import type { BearingReference } from '@/shared/config/index.ts';
-import { bearingOf, formatMeasure, isLong, roundedRise, type Bearing } from '@/shared/lib/index.ts';
-import type { MeasureKind } from '../model/tool-machine.ts';
-import type { Rise } from '../model/measure-session.ts';
-import type { Measurement } from '../model/measurement.ts';
+import type { BearingReference, MapSettings } from '@/shared/config/index.ts';
+import {
+  bearingOf,
+  decimalYearOf,
+  formatMeasure,
+  isLong,
+  roundedRise,
+  type Bearing,
+} from '@/shared/lib/index.ts';
+import type { Rise } from '../model/measure-state.ts';
+import type { Measurement, Strip } from '../model/measurement.ts';
+import { isEdge, isOfOne, isPath, type MeasureKind } from '../model/kinds.ts';
 import { distanceOf, distanceOfCourse } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
+import { edgesOf, openingOf } from './figures.ts';
 import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';
 
 export interface Wording {
@@ -34,6 +43,20 @@ export interface Wording {
   readonly system: ReferenceSystemId;
   readonly decimalYear: number;
 }
+
+/** What a readout is written with now: the language, the north and the date. */
+export const wordingOf = (
+  t: Wording['t'],
+  locale: string,
+  { bearing, system }: Pick<MapSettings, 'bearing' | 'system'>,
+): Wording => ({
+  t,
+  locale,
+  reference: bearing,
+  system,
+  // To a few days, which the model does not tell apart, so that nothing is redone at each render.
+  decimalYear: Math.round(decimalYearOf(new Date()) * 100) / 100,
+});
 
 export interface Readout {
   readonly main: string;
@@ -105,6 +128,33 @@ function notes(words: Wording, gridM: number | null, shownM: number, bearing: Be
   ];
 }
 
+const measures = new WeakMap<readonly Geodetic[], PolygonMeasures | null>();
+
+/** The measures of what a closed line goes round; worked out once for each, since a smooth one is long. */
+function measuredOf(edge: readonly Geodetic[]): PolygonMeasures | null {
+  let found = measures.get(edge);
+  if (found === undefined) {
+    const area = polygonArea(edge.slice(0, -1));
+    found = area.ok ? area.value : null;
+    measures.set(edge, found);
+  }
+  return found;
+}
+
+function areaReadout(
+  words: Wording,
+  { areaM2, perimeterM, selfIntersecting }: PolygonMeasures,
+): Readout {
+  const { t } = words;
+  return {
+    main: areaText(words, areaM2),
+    detail: parts([
+      t('perimeter', { distance: metresText(words, perimeterM) }),
+      selfIntersecting ? t('crossing') : null,
+    ]),
+  };
+}
+
 /** The readout of the points of a measurement, a finished one or one still being drawn. */
 export function readoutOf(
   words: Wording,
@@ -113,19 +163,11 @@ export function readoutOf(
 ): Readout | null {
   const { t, system } = words;
   const [a, b] = points.slice(-2);
-  if (kind === 'rings' || kind === 'text' || a === undefined || b === undefined) return null;
+  if (isOfOne(kind) || kind === 'note' || a === undefined || b === undefined) return null;
   const { geodesicM, gridM } = distanceOf([points], system);
-  if (kind === 'area' && points.length >= 3) {
+  if (isEdge(kind) && points.length >= 3) {
     const area = polygonArea(points);
-    if (!area.ok) return null;
-    const { areaM2, perimeterM, selfIntersecting } = area.value;
-    return {
-      main: areaText(words, areaM2),
-      detail: parts([
-        t('perimeter', { distance: metresText(words, perimeterM) }),
-        selfIntersecting ? t('crossing') : null,
-      ]),
-    };
+    return area.ok ? areaReadout(words, area.value) : null;
   }
   const bearing = bearingOf(a, b, words);
   const length = metresText(words, geodesicM);
@@ -211,6 +253,79 @@ export function shapedReadoutOf(
   };
 }
 
+const wholeDegrees = (deg: number): string => String(Math.round(deg) % 360).padStart(3, '0');
+
+/** The square metres that a figure covers; null for one whose edge has to be measured. */
+function exactM2({ kind, extent }: Measurement): number | null {
+  // The edge of what is round is drawn with corners, which leave a little of its ground out.
+  if (extent?.kind === 'box' && kind !== 'rectangle') {
+    return (Math.PI * extent.lengthM * extent.widthM) / 4;
+  }
+  if (extent?.kind !== 'sector') return null;
+  return (openingOf(extent) / 360) * Math.PI * (extent.farM ** 2 - extent.nearM ** 2);
+}
+
+/** How much ground a figure covers, or that its edges cross; `null` where neither can be said. */
+function coveredText(words: Wording, measurement: Measurement): string | null {
+  const { t } = words;
+  const [edge = []] = edgesOf(measurement);
+  const exact = exactM2(measurement);
+  const area = exact === null ? measuredOf(edge) : null;
+  // Where it lies over itself the ground would count twice, or not at all.
+  if (area?.selfIntersecting === true) return t('crossing');
+  const squareMetres = exact ?? area?.areaM2;
+  return squareMetres === undefined
+    ? null
+    : t('figures.area', { area: areaText(words, squareMetres) });
+}
+
+/** The size of a circle, a rectangle, an ellipse or a sector, as it was typed or drawn. */
+function sizedReadoutOf(words: Wording, measurement: Measurement): Readout | null {
+  const { t } = words;
+  const { kind, extent } = measurement;
+  const metres = (value: number): string => metresText(words, value);
+  const area = coveredText(words, measurement);
+  if (extent?.kind === 'sector') {
+    const { fromDeg, toDeg, nearM, farM } = extent;
+    const degrees = String(Math.round(openingOf(extent)));
+    return {
+      main: t('figures.opening', { degrees, distance: metres(farM) }),
+      detail: parts([
+        t('figures.between', { from: wholeDegrees(fromDeg), to: wholeDegrees(toDeg) }),
+        nearM === 0 ? null : t('figures.from', { distance: metres(nearM) }),
+        area,
+      ]),
+    };
+  }
+  if (extent?.kind !== 'box') return null;
+  const { lengthM, widthM, turnDeg } = extent;
+  if (kind === 'circle') {
+    return { main: t('figures.radius', { distance: metres(lengthM / 2) }), detail: area ?? '' };
+  }
+  return {
+    main: t('figures.sides', { length: metres(lengthM), width: metres(widthM) }),
+    detail: parts([
+      area,
+      wholeDegrees(turnDeg) === '000'
+        ? null
+        : t('figures.turned', { degrees: wholeDegrees(turnDeg) }),
+    ]),
+  };
+}
+
+/** The length of a corridor or a wide arrow, and how wide it is. */
+function stripReadoutOf(
+  words: Wording,
+  measurement: Measurement,
+  { widthM }: Strip,
+): Readout | null {
+  const line = lineReadoutOf(words, measurement, null);
+  if (line === null) return null;
+  const wide = words.t('figures.wide', { width: metresText(words, widthM) });
+  const area = measurement.branches.length > 0 ? null : coveredText(words, measurement);
+  return { main: parts([line.main, wide]), detail: parts([area, line.detail || null]) };
+}
+
 /**
  * The readout of a finished measurement, or of its leg number `leg`. A distance of several legs has no
  * one bearing: it says how many legs it has, and each leg says its own.
@@ -220,7 +335,21 @@ export function summaryOf(
   measurement: Measurement,
   leg: number | null = null,
 ): Readout | null {
-  if (measurement.kind === 'distance' && isShaped(measurement)) {
+  const { kind, extent } = measurement;
+  if (extent?.kind === 'box' || extent?.kind === 'sector')
+    return sizedReadoutOf(words, measurement);
+  if (extent?.kind === 'strip' && leg === null) return stripReadoutOf(words, measurement, extent);
+  if (isEdge(kind)) {
+    const [edge] = edgesOf(measurement);
+    if (edge === undefined || edge.length < 4) return readoutOf(words, kind, measurement.points);
+    const area = measuredOf(edge);
+    return area === null ? null : areaReadout(words, area);
+  }
+  return lineReadoutOf(words, measurement, leg);
+}
+
+function lineReadoutOf(words: Wording, measurement: Measurement, leg: number | null) {
+  if (isPath(measurement.kind) && isShaped(measurement)) {
     return shapedReadoutOf(words, measurement, leg);
   }
   const legs = legsOf(measurement);
@@ -244,6 +373,19 @@ export function nameOf({ t }: Pick<Wording, 't'>, { kind, id, label }: Measureme
     area: t('list.area', { number }),
     rings: t('list.rings', { number }),
     text: t('list.text', { number }),
+    line: t('list.line', { number }),
+    freehand: t('list.freehand', { number }),
+    arrow: t('list.arrow', { number }),
+    corridor: t('list.corridor', { number }),
+    closed: t('list.closed', { number }),
+    'free-area': t('list.freeArea', { number }),
+    rectangle: t('list.rectangle', { number }),
+    circle: t('list.circle', { number }),
+    ellipse: t('list.ellipse', { number }),
+    sector: t('list.sector', { number }),
+    'wide-arrow': t('list.wideArrow', { number }),
+    marker: t('list.marker', { number }),
+    note: t('list.note', { number }),
   };
   return names[kind];
 }

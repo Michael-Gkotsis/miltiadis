@@ -75,6 +75,14 @@
     "bend": "Bend legs: pull one",
     "angles": "Keep to fixed angles, 15° apart",
     "noJoin": "Do not join points",
+    "draw": "Drawing tools",
+    "freehand": "Freehand",
+    "marker": "Marker",
+    "undo": "Undo the last change of a drawing",
+    "redo": "Do it again",
+    "duplicate": "Duplicate what is chosen",
+    "chooseSeveral": "Choose several drawings",
+    "moveWhole": "Move a chosen drawing by its line",
     "northUp": "North up",
     "tilt": "Next tilt",
     "borrow": "Borrow a tool: let go, and the one before is back"
@@ -96,6 +104,7 @@
     "altHeld": "Hold Alt",
     "drag": "Drag it",
     "wheelOver": "Wheel over it",
+    "ctrlClick": "Ctrl + click",
     "spaceHeld": "Hold Space and drag",
     "toolHeld": "Hold its key"
   },

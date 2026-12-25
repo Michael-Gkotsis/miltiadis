@@ -12,6 +12,7 @@
  */
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
+export { DrawnFigures } from './ui/drawn-figures.tsx';
 export { KeptList, useHasKept } from './ui/kept-list.tsx';
 export { OverviewCard } from './ui/overview-card.tsx';
 export { PathCard } from './ui/path-card.tsx';

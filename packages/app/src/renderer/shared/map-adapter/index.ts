@@ -58,7 +58,12 @@ import {
 } from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
-import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
+import {
+  createOverlays,
+  type GeoJsonOverlay,
+  type OverlayLayerSpec,
+  type OverlayPicture,
+} from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
 import { viewOf, type ViewState } from './view.ts';
@@ -90,6 +95,7 @@ export type {
   OverlayData,
   OverlayFeature,
   OverlayLayerSpec,
+  OverlayPicture,
 } from './style/overlay.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
@@ -173,12 +179,14 @@ export interface MapAdapter {
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
-   * on the map. The data and the group's visibility last through every later style.
+   * on the map. The data and the group's visibility last through every later style. `pictures` makes
+   * the pictures that the layers name, each when it is first drawn.
    */
   createGeoJsonOverlay(
     id: string,
     group: LayerGroupId,
     layers: readonly OverlayLayerSpec[],
+    pictures?: (name: string) => OverlayPicture | null,
   ): GeoJsonOverlay;
   /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
   addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
@@ -359,6 +367,20 @@ export function createMapAdapter({
     points.restore();
     analysis.restore();
     air.restore();
+  });
+  // A new style has none of the pictures of the one before, and asks again.
+  map.setMissingStyleImageResolver((id) => {
+    const picture = overlays.picture(id);
+    if (picture === null || map.hasImage(id)) return;
+    const { width, height, data, pixelRatio, stretch } = picture;
+    const stretched =
+      stretch === undefined
+        ? {}
+        : {
+            stretchX: [[...stretch.x]] as [number, number][],
+            stretchY: [[...stretch.y]] as [number, number][],
+          };
+    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
   });
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {

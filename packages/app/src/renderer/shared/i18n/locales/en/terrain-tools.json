@@ -231,6 +231,38 @@
     "saved": "Saved.",
     "failed": "Could not be saved."
   },
+  "tells": {
+    "title": "What it tells you",
+    "working": "Reading the ground…",
+    "outside": "It lies outside the terrain pack.",
+    "heights": "Heights",
+    "range": "{lowest} to {highest}",
+    "mean": "On average",
+    "climb": "Climb",
+    "upAndDown": "≈ {up} up, ≈ {down} down",
+    "steepest": "Steepest",
+    "steepFor": "about {percent} % for {length}",
+    "noSteep": "no steep part",
+    "slope": "Slopes",
+    "slopes": {
+      "flat": "under 6°",
+      "gentle": "6–13°",
+      "steep": "13–24°",
+      "verySteep": "over 24°"
+    },
+    "ground": "Ground",
+    "share": "{name} {share}",
+    "percent": "{value} %",
+    "underOne": "under 1 %",
+    "notKnown": "not known",
+    "other": "other",
+    "approximate": "Read every {cell}.",
+    "gaps": "Part of it has no heights and is left out.",
+    "profile": "Elevation profile",
+    "seenFromPlace": "What can be seen from it",
+    "seenFromStart": "What can be seen from its start",
+    "seenFromMiddle": "What can be seen from its middle"
+  },
   "several": {
     "title": "Seen by several",
     "places": "Places",
