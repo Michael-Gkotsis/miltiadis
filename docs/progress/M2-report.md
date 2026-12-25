@@ -1,0 +1,25 @@
+# M2 report: terrain analysis
+
+For the close of M2. The results of the checks are in `milestones/M02.tasks.json`, the differences from the plan in [M2-reconcile.md](M2-reconcile.md), the figures in [terrain-M2.md](../performance/terrain-M2.md) and the demo in [M2-demo.md](../demos/M2-demo.md).
+
+## What the plan had not verified (section 13.2)
+
+| Point | Answer |
+|---|---|
+| Horn's method as GDAL's default slope operator | It is: `gdaldem slope` uses Horn unless `-alg` says otherwise. Our bands are compared with values worked out separately in Python, not with GDAL |
+| The signature of MapLibre's custom layer | Used as MapLibre 6.21 types it (`shared/map-adapter/analysis/`); drawn in `terrain.journey` |
+| WebGL uploads from views on shared memory | Refused by WebGL. Rows are copied through a buffer of our own (ADR-0067) |
+| A validator that restricts the features of a module | None is pinned, and Node's takes relaxed SIMD. A parser of our own holds the module to the allowed set (`packages/tools/src/kernels/check-module.ts`) |
+| How Windows charges a large shared memory | At once, when it is reserved. The memory class is one lower there. Not tried on real Windows |
+| `cargo test` natively on Windows | Not run: there is no hosted CI and no Windows here (ADR-0043) |
+| `geotiff` 3.0.5 | Not used. GDAL ships in the application and reads every format (Q8) |
+| A Zstandard decoder without an allocator | None found. The one looked at needs an allocator, so grid tiles stay DEFLATE (ADR-0059) |
+| The time and frame figures of section 5.3 | Taken on the build machine. The reference machine is open |
+
+## What stays open
+
+- The reference machine: every wall-clock budget. `terrain.viewshed.r2-2km` is the one at risk.
+- Real Windows: the owner tries the installer.
+- Five nights of fuzzing: nothing runs at night without hosted CI. `kernel:fuzz` runs by command.
+- Kernel captures written by the application: the setting has no effect yet.
+- The questions Q1 to Q6 and Q9 of section 13.4.

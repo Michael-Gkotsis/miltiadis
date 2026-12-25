@@ -182,6 +182,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
+- [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.
 - [Delivery status](progress/STATUS.md): Read at the start of every session (the SessionStart hook prints it).
 
 ## Reviews
