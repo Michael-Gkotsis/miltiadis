@@ -90,7 +90,7 @@ export function roadLayers(palette: MapPalette): LayerSpecification[] {
       type: 'line',
       filter: ['all', CARRIAGEWAY, ['to-boolean', ['get', 'bridge']]],
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': palette['paper-ink'], 'line-width': byClass(13, 11, 9.5, 7.5) },
+      paint: { 'line-color': palette['map-ink'], 'line-width': byClass(13, 11, 9.5, 7.5) },
     },
     {
       ...road,
