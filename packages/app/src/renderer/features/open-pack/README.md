@@ -28,4 +28,4 @@ whose place only the preload and main learn.
 
 ## Must not import
 
-`widgets`, `pages`, `app`; MapLibre or `pmtiles`. Where the section stands is `widgets/layers-panel`.
+`widgets`, `pages`, `app`; MapLibre or `pmtiles`. Where the section stands is `widgets/side-panel`.

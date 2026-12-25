@@ -47,7 +47,7 @@
     "noPosition": "The file does not say where on the earth it lies. For a Shapefile, add its .prj file too, best all together in a zip.",
     "unknownFeatures": "It holds shapes, but nothing says which are roads, water or buildings.",
     "empty": "There is nothing in this file.",
-    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Layers panel."
+    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel."
   },
   "readFailure": {
     "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",

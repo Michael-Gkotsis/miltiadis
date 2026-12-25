@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the rows of heights, climb, slopes and kinds of ground, and starting a profile or a view from it.
- * Does not own: the drawing (`features/measure`; `widgets/layers-panel` joins the two) or the figures
+ * Does not own: the drawing (`features/measure`; `widgets/side-panel` joins the two) or the figures
  * (`../model/area-figures.ts`, `../model/drawn-lines.ts`).
  * Runs in: Electron renderer.
  *

@@ -1,0 +1,83 @@
+/*
+ * A thin edge over the end of what it belongs to. It lies on the free margin beside it, so that it covers
+ * no control; a grip of the least target size stands at its foot. Only these two take the pointer.
+ */
+@layer components {
+  .beside {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    z-index: 1;
+    width: var(--size-target-min);
+    outline: none;
+    pointer-events: none;
+    touch-action: none;
+  }
+
+  .beside::before,
+  .beside::after {
+    position: absolute;
+    left: 0;
+    pointer-events: auto;
+    cursor: col-resize;
+    content: '';
+  }
+
+  .beside::before {
+    top: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    width: var(--space-10);
+    border-left: var(--space-3) solid transparent;
+  }
+
+  .beside:focus-visible::before,
+  .beside:active::before {
+    border-color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .beside:hover::before {
+      border-color: var(--accent);
+    }
+  }
+
+  .beside::after {
+    bottom: var(--space-20);
+    width: var(--size-target-min);
+    height: var(--size-target-min);
+    background: linear-gradient(var(--line-control), var(--line-control)) var(--space-6) center /
+      var(--space-4) 100% no-repeat;
+  }
+
+  /*
+   * A handle over the top of what lies under it. The next in line reaches up into it, so that it takes no
+   * more room than its bar: what is a control there lets the pointer through beside itself.
+   */
+  .below {
+    display: grid;
+    flex-shrink: 0;
+    justify-content: center;
+    box-sizing: border-box;
+    height: var(--size-target-min);
+    margin-bottom: calc(var(--space-20) - var(--size-target-min));
+    padding-top: var(--space-8);
+    outline: none;
+    cursor: row-resize;
+    touch-action: none;
+  }
+
+  .below::before {
+    width: var(--size-target-min);
+    height: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--line-control);
+    content: '';
+  }
+
+  .below:focus-visible::before,
+  .below:active::before {
+    background: var(--accent);
+  }
+}

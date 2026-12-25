@@ -141,18 +141,14 @@
     "toCorridor": "Make it a corridor",
     "along": "Markers every, in metres",
     "alongGroup": "Along {name}",
-    "group": "Group name",
-    "groupHelp": "Enter keeps it. Drawings with the same group name are listed and chosen together.",
+    "group": "Group",
+    "noGroup": "Not in a group",
+    "differentGroups": "In different groups",
     "locked": "Locked: nothing changes it until it is unlocked.",
     "remove": "Remove"
   },
   "several": {
-    "count": "{count} drawings chosen",
-    "label": "Drawings chosen together",
-    "choose": "Choose several",
-    "chooseHelp": "Tap one drawing after the other.",
-    "all": "Choose all",
-    "none": "Let go"
+    "label": "Drawings chosen together"
   },
   "history": {
     "label": "Undo and redo",

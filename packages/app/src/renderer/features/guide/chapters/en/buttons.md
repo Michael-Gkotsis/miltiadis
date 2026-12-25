@@ -24,7 +24,6 @@
 | {{map-canvas:controls.resetNorth}} | North up. Drag it sideways to turn the map |
 | {{map-canvas:controls.relief}} | [Raises the hills](#relief). {{map-canvas:controls.times}} shows them higher |
 | {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
-| {{named-views:button}} | [Keeps a view of the map](#move/views), and goes back to it |
 | {{map-canvas:shortcuts.button}} | The list of keys, where you can [change them](#keys/own) |
 
 ## Project bar, across the top {#bar}
@@ -46,10 +45,25 @@
 | The height | [Count heights from another place](#move/origin) |
 | {{status-bar:bearings.button}} | [Choose north](#move/north) |
 
-## Map pack, under the layers {#pack}
+## The Drawings panel, at the left edge {#list}
 
 | Button | What it is for |
 |---|---|
-| {{open-pack:switcher.open}} | Opens another pack, or [makes one](#pack/make) |
+| {{side-panel:list.newGroup}} | [A group](#drawings/groups) for drawings |
+| {{side-panel:list.choose}} | Ticks several rows, to do one thing to all of them |
+| {{side-panel:list.foldAll}} | Shows only the names of the groups |
+| The eye | Takes a drawing or a group off the map, and brings it back |
+
+## The Views panel, at the left edge {#views}
+
+| Button | What it is for |
+|---|---|
+| {{named-views:keep}} | [Keeps a view of the map](#move/views). Press a view to go back to it |
+
+## The Pack panel, at the left edge {#pack}
+
+| Button | What it is for |
+|---|---|
+| {{open-pack:switcher.openLabel}} | Opens another pack, or [makes one](#pack/make) |
 | {{open-pack:switcher.sources}} | Who made the data, and what the heights are measured from |
 | {{add-heights:list.add}} | [Finer heights for a part of the map](#heights/better) |

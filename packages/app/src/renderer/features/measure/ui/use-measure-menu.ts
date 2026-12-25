@@ -19,9 +19,14 @@ export interface MeasureMenu {
 
 /**
  * What can be done to the drawing under way, or to what was measured last, for the menu that opens
- * at `at`: beside the pointer, so that no hand has to go to the readout in the corner.
+ * at `at`: beside the pointer, so that no hand has to go to the readout in the corner. `showOnly` shows these
+ * drawings and nothing else that is drawn or kept, or all of it again.
  */
-export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): MeasureMenu {
+export function useMeasureMenu(
+  session: MeasureSession,
+  at: Geodetic | null,
+  showOnly: (ids: readonly number[] | null) => void,
+): MeasureMenu {
   const { t } = useTranslation('measure');
   const { t: drawingT } = useTranslation('drawing');
   const keyOf = useKeyOf();
@@ -82,6 +87,17 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
   const target = session.under(at);
   const chosenIds = session.chosenIds().filter(session.isShownOnMap);
   const history: ContextMenuItem[] = [
+    ...(state.onlyIds === null
+      ? []
+      : [
+          {
+            id: 'rest',
+            label: t('menu.rest'),
+            onAction: () => {
+              showOnly(null);
+            },
+          },
+        ]),
     ...(state.canUndo
       ? [
           {
@@ -119,9 +135,31 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
       session.arrange.moveTo(chosenIds, at);
     },
   };
+  // A key acts on what is chosen, so only its items name one.
+  const isChosen = (ids: readonly number[]): boolean => ids.every((id) => chosenIds.includes(id));
+  const hideItem = (ids: readonly number[]): ContextMenuItem => ({
+    id: 'hide',
+    label: t('menu.hide'),
+    ...(isChosen(ids) ? { shortcut: keyOf('hide') } : {}),
+    onAction: () => {
+      // What is shown alone goes before what is hidden by itself.
+      if (state.onlyIds !== null) showOnly(null);
+      session.hide(ids, true);
+    },
+  });
+  const onlyItem = (ids: readonly number[]): ContextMenuItem => ({
+    id: 'only',
+    label: t('menu.only'),
+    ...(isChosen(ids) ? { shortcut: keyOf('showOnly') } : {}),
+    onAction: () => {
+      showOnly(ids);
+    },
+  });
   if (state.several.length > 0) {
     return ofDrawing([
       moveHere,
+      hideItem(chosenIds),
+      onlyItem(chosenIds),
       {
         id: 'duplicate',
         label: drawingT('change.duplicate'),
@@ -190,18 +228,17 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
   }
   if (found === undefined) return { ofDrawing: [...items, ...history], ofMap: [meaning] };
   const { id } = found;
-  if (found.isLocked) {
-    return ofDrawing([
-      {
-        id: 'unlock',
-        label: drawingT('change.unlock'),
-        onAction: () => {
-          session.arrange.lock([id], false);
-        },
+  if (session.isLocked(id)) {
+    const unlock: ContextMenuItem = {
+      id: 'unlock',
+      label: drawingT('change.unlock'),
+      onAction: () => {
+        session.arrange.lock([id], false);
       },
-      ...history,
-      meaning,
-    ]);
+    };
+    // Held by its group alone, it is let go of there.
+    const own = found.isLocked ? [unlock] : [];
+    return ofDrawing([...own, hideItem([id]), onlyItem([id]), ...history, meaning]);
   }
   if (isOnPoint && partedAt(found, target.at) !== null) {
     const place = target.at;
@@ -223,6 +260,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
       label: t('menu.edit'),
       onAction: () => {
         session.pick(target ?? { id });
+        session.store.setState({ isEditAsked: true });
       },
     },
     {
@@ -230,6 +268,23 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
       label: isWords(found.kind) ? t('menu.text') : t('menu.label'),
       onAction: () => {
         session.type(id);
+      },
+    },
+    hideItem([id]),
+    onlyItem([id]),
+    {
+      id: 'duplicate',
+      label: drawingT('change.duplicate'),
+      ...(isChosen([id]) ? { shortcut: keyOf('duplicate') } : {}),
+      onAction: () => {
+        session.arrange.duplicate([id]);
+      },
+    },
+    {
+      id: 'lock',
+      label: drawingT('change.lock'),
+      onAction: () => {
+        session.arrange.lock([id], true);
       },
     },
     {

@@ -174,11 +174,11 @@ export interface Measurement {
   readonly ways: readonly Way[];
   /** Empty for the other kinds. */
   readonly rings: readonly Ring[];
-  /** The name of the group that it is listed and chosen with; `null` for none. */
-  readonly group: string | null;
+  /** The group that it is listed and hidden with, by its id in the project; `null` for none. */
+  readonly groupId: number | null;
   /** The planner's own type that it is of (`own-types.ts`); its look can differ from that of the type. */
   readonly typeId: number | null;
-  /** Nothing but its lock can be changed, and no drag takes it along. */
+  /** Nothing but its lock can be changed, and no drag takes it along; its group can say so too. */
   readonly isLocked: boolean;
   /** Taken off the map by its row in the list, where it stays. */
   readonly isHidden?: boolean;

@@ -1,13 +1,10 @@
 {
   "title": "Views",
-  "button": "Views with a name",
-  "buttonWords": "Views",
   "empty": "A view keeps the place, the scale and the tilt of the map, so that one press brings them back.",
   "flat": "2D, 1:{denominator}",
   "raised": "3D, 1:{denominator}",
   "keep": "Keep this view…",
   "more": "More for {name}",
-  "moreWords": "More",
   "rename": "Rename…",
   "put": "Put the present view here",
   "up": "Move up",

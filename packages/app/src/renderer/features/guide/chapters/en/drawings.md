@@ -29,7 +29,7 @@ A corridor and a wide arrow have a width in metres, so they keep their true size
 ## Change how it looks {#look}
 
 1. Press {{key:select}}, then the drawing.
-2. In the list of {{layers-panel:title}}, its card opens. Set what you want.
+2. In {{side-panel:drawings}}, its card opens under the list. Set what you want.
 
 | Set | What it changes |
 |---|---|
@@ -61,10 +61,30 @@ From then on it stands on the {{tool:draw}} card, under {{drawing:types.title}}.
 
 {{drawing:meaning.open}} shows the meaning of the chosen drawing. Press {{drawing:meaning.signs}} there for the signs of the map itself, such as contours and tracks. Official meanings of signs are not in the application yet.
 
+## Put them into groups {#groups}
+
+A group holds drawings and kept sight lines, profiles and viewsheds that belong together, so that you can show, hide or lock them as one.
+
+1. In {{side-panel:drawings}}, press {{side-panel:list.choose}} and tick what belongs together. Or hold Ctrl and press the drawings on the map.
+2. Press {{side-panel:chosen.makeGroup}}, or {{key:group}}.
+3. Type a name.
+
+| To do this | How |
+|---|---|
+| Put another one in, or take one out | Drag its row, or choose {{side-panel:menu.move}} in its menu |
+| Hide or show the group | The eye beside its name |
+| Protect all of it from a slip | {{side-panel:menu.lock}} in its menu |
+| See nothing else | {{side-panel:menu.onlyGroup}} in its menu |
+| Draw into it | {{side-panel:menu.next}} in its menu. What you draw next goes into it |
+| Fold it | Press its name |
+| Give it up and keep the drawings | {{side-panel:menu.apart}} in its menu |
+
+What is in no group stands at the end of the list. Groups are saved with [the project](#projects).
+
 ## Work on several at once {#several}
 
 1. Press the first drawing with {{key:select}}.
-2. Hold Ctrl and press the others. By touch, press {{drawing:several.choose}} and tap one after the other.
+2. Hold Ctrl and press the others. By touch, press {{side-panel:list.choose}} in {{side-panel:drawings}} and tap one after the other.
 3. Change them together: colour, look, place. A drag of one moves them all.
 
 Most of these stand behind {{drawing:change.more}} in the card.
@@ -72,7 +92,7 @@ Most of these stand behind {{drawing:change.more}} in the card.
 | To do this | How |
 |---|---|
 | Make copies | {{key:duplicate}}, or {{drawing:change.duplicate}} |
-| Keep them together | Type a {{drawing:change.group}}. Then a press on that name in the list chooses them all |
+| Keep them together | [Make a group](#drawings/groups) of them |
 | Protect them from a slip | {{drawing:change.lock}} |
 | Put one over the others | {{drawing:change.front}} |
 | Turn or resize them | {{drawing:change.turn}}, {{drawing:change.size}} |
@@ -100,7 +120,7 @@ Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: low
 | {{exchange:export.geojson}} | QGIS and web maps |
 | {{exchange:export.gpx}} | Hand-held GPS devices. An area becomes a closed track |
 
-Drawings that you hid with the eye are left out. Those that are only switched off in {{layers-panel:title}} are still in the file. Sight lines and viewsheds are never in it.
+Drawings that you hid with the eye are left out. Those that are only switched off in {{side-panel:layers}} are still in the file. Sight lines and viewsheds are never in it.
 
 > The file says where you work, and carries your names and notes, the meanings of your types and the [marking](#projects/name) of the project. Think about who gets it.
 

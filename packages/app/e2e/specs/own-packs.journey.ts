@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { zipOf } from '../../src/main/packs/zip.testing.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { answerFolder, PACK, PACK_NAME } from '../fixtures/pack.ts';
+import { answerFolder, PACK, PACK_NAME, showPanel } from '../fixtures/pack.ts';
 
 test('own-packs: a zipped pack opens from the dialog and dropped on the window @journey @touch', async ({
   launch,
@@ -42,6 +42,8 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
     }
     await session.detach();
   };
+
+  await showPanel(shell, 'Pack');
 
   await test.step('a file that is no pack says so, and nothing is left of it', async () => {
     const letter = join(place, 'letter.zip');

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import { titleOf } from '../lib/names.ts';
@@ -9,45 +9,29 @@ import { useNames } from './use-names.ts';
 interface KeptMenuProps {
   readonly kept: Kept;
   readonly tools: TerrainTools;
-  /** In its own card, where it is open already. */
-  readonly isInCard?: boolean;
   /** Shows what this view and the other kept ones see together; left out for a line. */
   readonly onSeveral?: () => void;
 }
 
-/** What can be done with a kept line or view: open, rename, hide, delete. */
-export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuProps) {
+/** What can be done with a kept line or view in its own card; in the list, `widgets/side-panel` has the menu. */
+export function KeptMenu({ kept, tools, onSeveral }: KeptMenuProps) {
   const { t } = useTranslation('terrain-tools');
   const words = useNames();
   const box = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
-  const { id, kind } = kept;
+  const { id } = kept;
   const isHidden = isOffMap(kept);
+  /** Not by its own word, so there is nothing to take back here. */
+  const isAwayWithOthers = kept.isAway && !kept.isHidden;
+  const isLocked = useSyncExternalStore(tools.store.subscribe, () => tools.isLocked(id));
   const items: ContextMenuItem[] = [
-    ...(isInCard
-      ? []
-      : [
-          {
-            id: 'open',
-            label: kind === 'view' ? t('kept.openView') : t('kept.openLine'),
-            onAction: () => {
-              tools.open(id);
-            },
-          },
-          {
-            id: 'rename',
-            label: t('kept.rename'),
-            onAction: () => {
-              tools.open(id, true);
-            },
-          },
-        ]),
     ...(onSeveral === undefined
       ? []
       : [{ id: 'several', label: t('several.menu'), onAction: onSeveral }]),
     {
       id: 'hide',
       label: isHidden ? t('kept.show') : t('kept.hide'),
+      ...(isAwayWithOthers ? { isDisabled: true, description: t('kept.awayWithOthers') } : {}),
       onAction: () => {
         tools.setHidden(id, !isHidden);
       },
@@ -55,6 +39,7 @@ export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuP
     {
       id: 'delete',
       label: t('kept.delete'),
+      ...(isLocked ? { isDisabled: true, description: t('kept.groupLocked') } : {}),
       onAction: () => {
         tools.remove(id);
       },
