@@ -39,22 +39,24 @@ export function CardHeader({
       ) : (
         children
       )}
-      <IconButton
-        label={isFolded ? t('fold.open', { name: title }) : t('fold.close', { name: title })}
-        words={isFolded ? t('fold.openWords') : t('fold.closeWords')}
-        icon={
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={isFolded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
-          </svg>
-        }
-        onPress={toggle}
-      />
-      <IconButton
-        label={closeLabel}
-        words={doesClear ? t('fold.clear') : t('fold.away')}
-        icon={CLOSE_GLYPH}
-        onPress={onClose}
-      />
+      <div className={styles['headerEnd']}>
+        <IconButton
+          label={isFolded ? t('fold.open', { name: title }) : t('fold.close', { name: title })}
+          words={isFolded ? t('fold.openWords') : t('fold.closeWords')}
+          icon={
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={isFolded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+            </svg>
+          }
+          onPress={toggle}
+        />
+        <IconButton
+          label={closeLabel}
+          words={doesClear ? t('fold.clear') : t('fold.away')}
+          icon={CLOSE_GLYPH}
+          onPress={onClose}
+        />
+      </div>
     </header>
   );
 }

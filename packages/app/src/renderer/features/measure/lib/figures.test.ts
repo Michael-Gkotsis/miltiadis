@@ -6,6 +6,7 @@ import type { MeasureKind } from '../model/kinds.ts';
 import { drawingFeatures } from './features.ts';
 import { PALETTE } from './paints.ts';
 import { edgesOf, gripsOf, madeOf, movedAt } from './figures.ts';
+import { coursePaths } from './course.ts';
 import { cutAt } from './marks.ts';
 import { simplified } from './stroke.ts';
 
@@ -122,6 +123,65 @@ test(
         }),
       );
     for (const place of edge) expect(Math.abs(nearest(place) - 50)).toBeLessThan(1);
+    // Turned gently or sharply, straight or smooth, it covers its length times its width, and no more.
+    for (const deg of [2, 5, 30, 90, 140]) {
+      const turn = (deg * Math.PI) / 180;
+      const bent = [
+        at(0, 0),
+        at(1_000, 0),
+        at(1_000 + 1_000 * Math.cos(turn), 1_000 * Math.sin(turn)),
+      ];
+      for (const shape of ['straight', 'curved'] as const) {
+        const strip = {
+          ...drawing('corridor', bent, { kind: 'strip', widthM: 100, headM: null }),
+          shape,
+        };
+        const area = polygonArea(edgesOf(strip)[0]?.slice(0, -1) ?? []);
+        if (!area.ok) throw new Error(area.error.code);
+        const [course = []] = coursePaths(strip);
+        const lengthM = course.slice(1).reduce((sum, b, i) => sum + metres(course[i], b), 0);
+        expect.soft(area.value.selfIntersecting, `${shape} ${String(deg)}`).toBe(false);
+        // Sharply turned, its two halves share the ground inside the turn.
+        const shared = 2_500 * (Math.tan(turn / 2) - turn / 2);
+        const share = (area.value.areaM2 + (shape === 'straight' ? shared : 0)) / (lengthM * 100);
+        expect.soft(Math.abs(share - 1), `${shape} ${String(deg)}`).toBeLessThan(0.015);
+      }
+    }
+    // A short leg into a sharp turn, and points in a row on a smooth line, leave it whole and without a crossing.
+    const strips = [
+      {
+        corners: [at(0, 0), at(900, 0), at(906, 13), at(24, 187)],
+        shape: 'straight',
+        least: 0.7,
+      },
+      {
+        corners: [at(0, 0), at(300, 200), at(600, 400), at(900, 600)],
+        shape: 'curved',
+        least: 0.99,
+      },
+      { corners: [at(0, 0), at(500, 0), at(500, 0), at(974, 160)], shape: 'straight', least: 0.99 },
+    ] as const;
+    for (const { corners, shape, least } of strips) {
+      const strip = {
+        ...drawing('corridor', corners, { kind: 'strip', widthM: 100, headM: null }),
+        shape,
+      };
+      const area = polygonArea(edgesOf(strip)[0]?.slice(0, -1) ?? []);
+      if (!area.ok) throw new Error(area.error.code);
+      const [course = []] = coursePaths(strip);
+      const lengthM = course.slice(1).reduce((sum, b, i) => sum + metres(course[i], b), 0);
+      expect.soft(area.value.selfIntersecting).toBe(false);
+      expect.soft(area.value.areaM2 / (lengthM * 100)).toBeGreaterThan(least);
+      expect.soft(area.value.areaM2 / (lengthM * 100)).toBeLessThan(1.01);
+    }
+    // Wound up on itself it says so, and is no larger than what can be drawn.
+    const coil = Array.from({ length: 1_000 }, (_, i) =>
+      at(40 * Math.cos(i / 53), 40 * Math.sin(i / 53)),
+    );
+    const [wound = []] = edgesOf(
+      drawing('corridor', coil, { kind: 'strip', widthM: 100, headM: null }),
+    );
+    expect(wound.length).toBeLessThan(10_000);
     // The tip of a wide arrow is where the line ends.
     const arrow = drawing('wide-arrow', line.slice(0, 2), {
       kind: 'strip',

@@ -1653,6 +1653,9 @@ export declare const SettingDefaults: {
         readonly viewshed: 60;
         readonly imagery: 100;
     };
+    readonly 'keys.singleLetters': true;
+    readonly 'keys.onButtons': true;
+    readonly 'keys.own': {};
     readonly 'terrain.kernelSet': 'auto';
     readonly 'terrain.memoryClass': 'auto';
     readonly 'analysis.heights': {
@@ -1726,6 +1729,9 @@ export declare const SettingSchemas: {
         viewshed: z.ZodMiniNumber<number>;
         imagery: z.ZodMiniNumber<number>;
     }, z.core.$strict>;
+    readonly 'keys.singleLetters': z.ZodMiniBoolean<boolean>;
+    readonly 'keys.onButtons': z.ZodMiniBoolean<boolean>;
+    readonly 'keys.own': z.ZodMiniRecord<z.ZodMiniString<string>, z.ZodMiniString<string>>;
     readonly 'terrain.kernelSet': z.ZodMiniEnum<{
         auto: "auto";
         ts: "ts";

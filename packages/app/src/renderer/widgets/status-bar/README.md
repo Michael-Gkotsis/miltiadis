@@ -21,7 +21,9 @@ what heights count from (`OriginChoice` of `entities/height-origin`); from anoth
 elevation stands beside the height.
 
 ## Public interface
+
 `StatusBar({ map, packs, terrain, api })`.
 
 ## Must not import
+
 `pages`, `app`, another widget; MapLibre.

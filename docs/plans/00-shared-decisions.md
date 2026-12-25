@@ -58,7 +58,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 15. **How map tools behave** (24 December 2026, the owner's requests while trying the M1 build; built in M1). They hold for every later tool that draws on the map (M2, M4, M5, M6, M12): section 6.3.
 16. **What M1 means for the later milestones** (24 December 2026, the owner's three cards; findings in `docs/reviews/2026-12-24-m1-effects-on-later-plans.md`).
    - *Map drawings are saved with the scenario from M3* (distances, bearings, areas, range rings and texts, with their labels and colours): `drawings.json` of bundle v1. In M4 the planner can turn one into a tactical graphic. Until M3 they end with the session.
-   - *Keys.* The later tools take the letters their plans gave them: line of sight `L` (M2), route `R` (M5), bookmark `B` (M12). M1 gives them up before it closes: add leg is `E`, range rings `C`, bearing `N` (the owner, the same day: no key may conflict with a later milestone). All keys: `docs/design/keys.md`.
+   - *Keys.* The later tools take the letters their plans gave them: line of sight `L` (M2), route `R` (M5), bookmark `B` (M12). M1 gives them up before it closes: add leg is `E`, range rings `C`, bearing `N` (the owner, the same day: no key may conflict with a later milestone). On 25 December 2026 the owner approved families of keys and the line of sight on `W` (ADR-0087). All keys: `docs/design/keys.md`.
    - *The chosen coordinate system* (WGS 84, ED50 or Greek Grid; ADR-0053) *is used everywhere a position is read, typed or printed*, in every later milestone, and is named beside it. Files and digests keep WGS 84.
 17. **Detail follows the screen** (24 December 2026, the owner's message: "Increase the detail and focus on what is visible and a bit outside"; "we want that to be perfect and not regress the user's experience and to free up resources dynamically").
    - The map is in full detail on the screen and in a margin around it. Elsewhere it is coarser or not loaded, and its memory is given back.
@@ -212,12 +212,12 @@ Plans describe software only. Model content for engagement outcomes is supplied 
   - Nothing stands over the ground being drawn on: readouts, hints and buttons of a tool stand at an edge of the map.
   - Every action of a tool is on a key and in the menu at the pointer (right click, long press), so nobody has to reach for a button. The actions on what is being drawn come first in that menu.
   - Each click or tap adds a point; `Enter`, a double click or double tap, or "Done" ends; `Backspace` or `Ctrl+Z` takes the last point back; `Esc` cancels.
-  - The middle button, held and dragged, moves the map in every tool.
+  - The middle button, held and dragged, moves the map in every tool; so does a drag while `Space` is held (ADR-0087).
   - What a panel lists is lit up on the map while it is pointed at, and is edited from the panel.
   - An icon button has a tooltip with its use and its key.
-  - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no letter is given twice.
-  - Single letters can be switched off in the settings, from M3 (M03-T19), because they answer wherever the focus is (WCAG 2.1.4).
-  - A key is a row of `packages/app/src/renderer/shared/lib/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
+  - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no key does two things on one screen. The studio has plain letters of its own (ADR-0087).
+  - Single letters can be switched off in the list of keys, and every key on a letter changed (M02-T170; before: M03-T19), because they answer wherever the focus is (WCAG 2.1.4).
+  - A key is a row of `packages/app/src/renderer/shared/lib/keys/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
 - **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
 
 ### 6.4 Test fixtures (review A12)

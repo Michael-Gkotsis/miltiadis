@@ -112,9 +112,13 @@ export function factorWithin(
   const reaches = measurements.flatMap((each) =>
     pathsOf(each).flatMap((path) => path.map((at) => polar(centre, at).metres)),
   );
-  const least = sizes.reduce((a, b) => Math.min(a, b), Infinity);
-  const most = [...sizes, ...reaches].reduce((a, b) => Math.max(a, b), LEAST_SIZE_M);
-  return Math.min(Math.max(factor, LEAST_SIZE_M / least), MOST_SIZE_M / most);
+  const farthest = reaches.reduce((a, b) => Math.max(a, b), 0);
+  const least = sizes.reduce((a, b) => Math.min(a, b), farthest > 0 ? farthest : Infinity);
+  const most = sizes.reduce((a, b) => Math.max(a, b), farthest);
+  // What is beyond a limit already stays as it is, and does not go the other way.
+  const smallest = Math.min(1, LEAST_SIZE_M / least);
+  const largest = most === 0 ? factor : Math.max(1, MOST_SIZE_M / most);
+  return Math.min(Math.max(factor, smallest), largest);
 }
 
 /** `measurement` made `factor` times as large on the ground, about `centre`. */

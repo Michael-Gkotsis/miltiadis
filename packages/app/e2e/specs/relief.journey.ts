@@ -29,7 +29,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
 
   await closeGraphicsNotice(shell);
   await expect(button(/^Viewshed \(/)).toBeEnabled();
-  await page.keyboard.press('l');
+  await page.keyboard.press('w');
   await pressAt(await pointOf(map, gamma));
   await pressAt(await pointOf(map, alpha));
   await expect(sight).toContainText('B is hidden from A');
