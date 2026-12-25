@@ -14,7 +14,7 @@ import { drawingOf, savedOf } from '../model/drawings-part.ts';
 import { firstLookOf } from '../model/look.ts';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { drawingFrom, featuresOf, MOST_POINTS_IN } from './exchange.ts';
-import { PALETTE } from './paints.ts';
+import { FILES } from './paints.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
 const [A, B, C] = [at(24.1), at(24.2), at(24.15, 38.1)];
@@ -47,9 +47,9 @@ const DRAWN = [
   drawing(5, { kind: 'marker', points: [B], marker: { icon: 'flag', sizePx: 28, number: 1 } }),
   drawing(6, { kind: 'text', points: [C], label: 'Γέφυρα' }),
 ];
-const LOOK = { palette: PALETTE, nameOf: ({ label }: Measurement) => label, noteOf: () => 'note' };
+const LOOK = { palette: FILES, nameOf: ({ label }: Measurement) => label, noteOf: () => 'note' };
 const from = (features: readonly MapFeature[]) =>
-  features.flatMap((feature, i) => drawingFrom(feature, i + 1, PALETTE) ?? []);
+  features.flatMap((feature, i) => drawingFrom(feature, i + 1, FILES) ?? []);
 
 test(
   'a drawing of every form goes out as a plain shape and comes back as it was, by each format',

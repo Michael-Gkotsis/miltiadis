@@ -74,7 +74,7 @@ All of M2, unless the row says otherwise.
 | `Shift+I`, `H`, `C`, `L`, `S` | Imagery, hillshade, contours, land cover, slopes |
 | `Shift+R`, `W`, `B`, `P`, `G` | Roads, water, buildings, place names, grid |
 | `Shift+M`, `Shift+O` | Drawings, range rings |
-| `Shift+Y`, `Shift+E` | Day or night colours, what it means |
+| `Shift+Y`, `Shift+E` | Day, Dark or Night, one after the other; what it means |
 | `Shift+J` | Follows the latest event in the inspector (M9; was `W`) |
 
 ## `Ctrl`: the project and the drawings
@@ -144,7 +144,8 @@ While a bar is dragged, `Alt` keeps it from snapping and `Shift` moves every lat
 | `+` and `-` | Zoom | M1 |
 | `[` and `]` | Previous and next event | M12 |
 | `1` to `8` | Choose an outcome, only in the adjudication panel | M10 |
-| `F1`, `?` | List of shortcuts; `F1` opens the guide once M2 has it | M1 |
+| `F1` | The guide, open and closed | M2; was the list of shortcuts |
+| `?` | List of shortcuts, where a planner changes them | M1 |
 | `F5` | Opens the studio, and goes back to the map | M2, the studio |
 | `F11` | Full screen | M2 |
 | `F2` | Renames or edits what has the focus | M3, M4 |

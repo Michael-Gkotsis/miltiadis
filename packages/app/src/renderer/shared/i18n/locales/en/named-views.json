@@ -17,5 +17,10 @@
   "save": "Keep",
   "apply": "Rename",
   "cancel": "Cancel",
-  "close": "Close"
+  "close": "Close",
+  "said": {
+    "none": "No view is kept yet",
+    "noSuch": "There is no view {number}",
+    "full": "No more views can be kept"
+  }
 }

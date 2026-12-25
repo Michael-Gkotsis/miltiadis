@@ -77,7 +77,11 @@ test(
   () => {
     const { map, layers, frame, repaints } = aMap();
     const first = aContext();
-    const paths = createPointPaths(map, PALETTE, () => true);
+    const paths = createPointPaths(
+      map,
+      () => PALETTE,
+      () => true,
+    );
     const path = paths.add('instanced', { origin: { x: 0.5, y: 0.4 }, capacity: 1000 });
     const tick = { buffer: new ArrayBuffer(24_000), count: 1000, tickId: 1 };
 

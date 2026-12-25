@@ -34,6 +34,7 @@ const ScaleBar = part('ScaleBar');
 const StatusBar = part('StatusBar');
 const TerrainResults = part('TerrainResults');
 const WorkspaceMessages = part('WorkspaceMessages');
+const MapOverlays = part('MapOverlays');
 const ToolRail = part('ToolRail');
 
 /**
@@ -95,6 +96,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     panel: slot(<Panel {...props} project={project} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<MapControls {...props} />),
+    over: slot(<MapOverlays {...props} />),
     results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),

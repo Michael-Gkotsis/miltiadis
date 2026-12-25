@@ -76,10 +76,12 @@ interface FoundPlacesProps {
   readonly map: MapAdapter;
   readonly found: readonly NamedPlace[];
   readonly onChoose: (place: NamedPlace) => void;
+  /** False where something else stands first in the list, which `Enter` takes. */
+  readonly isFirst?: boolean;
 }
 
 /** The arrow keys move between the rows and the field above them; `Enter` in the field takes the first. */
-export function FoundPlaces({ map, found, onChoose }: FoundPlacesProps) {
+export function FoundPlaces({ map, found, onChoose, isFirst = true }: FoundPlacesProps) {
   const { t, i18n } = useTranslation('ground');
   const locale = i18n.language;
   const from = centreOf(map);
@@ -101,7 +103,7 @@ export function FoundPlaces({ map, found, onChoose }: FoundPlacesProps) {
           <button
             type="button"
             className={styles['place']}
-            data-first={i === 0 || undefined}
+            data-first={(isFirst && i === 0) || undefined}
             onClick={() => {
               onChoose(place);
             }}

@@ -19,7 +19,7 @@ import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
-import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
 import { isOffMap } from '../model/kept.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { areasOf } from '../model/areas.ts';
@@ -27,6 +27,7 @@ import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useNames } from './use-names.ts';
+import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
 
@@ -79,7 +80,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const unready = useUnready(terrain);
   const isReady = unready === null;
   const words = useNames();
-  useToolsInput(map, tools);
+  useToolsInput(map, tools, unready);
+  useSlopeCommand(map, terrain);
   const offers = useMemo(
     () =>
       Object.fromEntries(
@@ -96,7 +98,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   useGuideOffers(offers);
 
   useEffect(() => {
-    const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
+    const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', toolLayers);
     /** How far along its line the eye is; null while it is on none. */
     const eyeOnLine = (): string | null => {
       const { open } = overview.store.getState();

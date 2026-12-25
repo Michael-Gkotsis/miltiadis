@@ -8,8 +8,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-
-import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
 /** Longer than the press that opens the menu of a place. */
 const LONG_PRESS_HELD_MS = 600;
@@ -28,7 +27,9 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   const more = async (name: string, item: string): Promise<void> => {
     await press(list.getByRole('button', { name: `More for ${name}`, exact: true }));
     // A key that does the same is part of the name.
-    await press(page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Delete).*)?$`) }));
+    await press(
+      page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Alt|Delete).*)?$`) }),
+    );
   };
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const alpha = await pointOf(map, LANDMARKS.alpha);
@@ -53,8 +54,14 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('x');
     await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeFocused();
     await expectAccessible(page);
-    await page.keyboard.press('Escape');
+    // The letter in its corner takes a tool: `L` here is the line, whatever `L` does on the map.
+    await page.keyboard.press('l');
     await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Draw (X)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.keyboard.press('v');
   });
 
   await test.step('figures are drawn by one drag and have their size at once', async () => {
@@ -255,6 +262,23 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect(row('Arrow 7')).not.toContainText('not shown');
     await look('keys');
 
+    // Copied, pasted and cut by key; a key that can do nothing says why.
+    const wayIn = inGroup('Way in').getByRole('listitem');
+    const said = page.locator('[data-said]');
+    await pressAt(at(0.75, 0.7));
+    await expect(chosen).toContainText('Arrow 7');
+    await page.keyboard.press('Control+c');
+    await expect(said).toHaveText('1 drawing copied');
+    await page.keyboard.press('Control+v');
+    await expect(wayIn).toHaveCount(2);
+    await page.keyboard.press('Control+x');
+    await expect(wayIn).toHaveCount(1);
+    await page.keyboard.press('Alt+c');
+    await expect(said).toHaveText('Choose a drawing first');
+    await page.keyboard.press('Control+z');
+    await expect(wayIn).toHaveCount(2);
+    await page.keyboard.press('Control+z');
+
     await page.keyboard.press('Control+2');
     await expect(list).toBeHidden();
     await page.keyboard.press('Control+Shift+f');
@@ -262,6 +286,29 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.type('sector');
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expectAccessible(page);
+  });
+
+  await test.step('the map and the drawings on it follow the look, and come back as they were', async () => {
+    const spot = ({ x, y }: { x: number; y: number }) =>
+      drawn(() => page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } }));
+    const [ground, marker] = [at(-0.15, 0.1), at(-0.3, 0.1)];
+    const choose = async (name: string): Promise<void> => {
+      await press(page.getByRole('button', { name: 'Display' }));
+      await press(page.getByText(name, { exact: true }));
+      await expect(page.getByRole('radio', { name })).toBeChecked();
+      await page.keyboard.press('Escape');
+    };
+    const before = [await spot(ground), await spot(marker)] as const;
+    await choose('Night');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(false);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(false);
+    await expectAccessible(page);
+    await look('night');
+    // By key the next look comes: Day after Night, then Dark.
+    await page.keyboard.press('Shift+Y');
+    await page.keyboard.press('Shift+Y');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(true);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

@@ -191,7 +191,10 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),
     // A photo lies over what it shows itself, so that the map goes on where the photo ends or is transparent.
     ...(hasPhoto
-      ? [...buildingLayers(palette), ...imageryLayers(options.imageryOpacity ?? 1)]
+      ? [
+          ...buildingLayers(palette),
+          ...imageryLayers(options.imageryOpacity ?? 1, look.imageryLight),
+        ]
       : []),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),

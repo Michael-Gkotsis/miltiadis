@@ -1,5 +1,5 @@
 import { MARKER_PATHS } from '../lib/marker-pictures.ts';
-import { colorOf, edgeOf, PALETTE } from '../lib/paints.ts';
+import { colorOf, edgeOf, PAGE } from '../lib/paints.ts';
 import type { MarkerIcon, Paint } from '../model/measurement.ts';
 import styles from './look.module.css';
 
@@ -15,8 +15,8 @@ export function MarkerPicture({
     <svg className={styles['marker']} viewBox="0 0 24 24">
       <path
         d={MARKER_PATHS[icon]}
-        fill={colorOf(paint, PALETTE)}
-        stroke={edgeOf(paint, PALETTE)}
+        fill={colorOf(paint, PAGE)}
+        stroke={edgeOf(paint, PAGE)}
         strokeWidth={1}
       />
     </svg>

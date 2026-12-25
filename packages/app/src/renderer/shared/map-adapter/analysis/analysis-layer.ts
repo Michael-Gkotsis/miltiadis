@@ -24,6 +24,7 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import { createMercatorGrid, type WorldPoint } from '../points/mercator-grid.ts';
+import { inColors, type MapPalette } from '../style/look.ts';
 import type {
   AnalysisLayer,
   AnalysisRaster,
@@ -225,6 +226,7 @@ export function createAnalysisLayer(
   map: MapLibreMap,
   before: BeforeLayer,
   isStyleLoaded: () => boolean,
+  palette: () => MapPalette,
 ): AnalysisLayer & { restore(): void; lost(): void } {
   const entries = new Map<string, Entry>();
   const styles = new Map<RasterKind, AnalysisStyle>();
@@ -262,7 +264,9 @@ export function createAnalysisLayer(
     const colors = new Float32Array(CLASSES * 4);
     const patterns = new Int32Array(CLASSES);
     const strength = strengths.get(style.strengthOf ?? kind) ?? 1;
-    for (const [i, { color, pattern }] of style.looks.slice(0, CLASSES).entries()) {
+    for (const [i, { color, pattern }] of inColors(style.looks, palette())
+      .slice(0, CLASSES)
+      .entries()) {
       const [red, green, blue, alpha] = color;
       colors.set([red, green, blue, Math.min(1, alpha * strength)], i * 4);
       patterns[i] = PATTERN[pattern];

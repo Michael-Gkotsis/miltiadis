@@ -36,6 +36,8 @@ export interface MapCamera {
   flyTo(p: Geodetic, zoom?: number): void;
   /** Shows the whole terrain pack, north up; nothing without one. */
   fitFrame(): void;
+  /** Shows all of a box in degrees, turned and tilted as the map is; a small one from no nearer than usual. */
+  fitBox(box: { west: number; south: number; east: number; north: number }): void;
   /**
    * Stands at `pose` at once. With `isUnderWay` the call is one step of a longer movement, as a step
    * of a drag is, and no listener of `onMoveEnd` hears of it.
@@ -67,6 +69,10 @@ const NEAR = 0.05;
 /** The pixels between two places at which a line on the raised ground is looked up. */
 const STEP_PX = 12;
 const MOST_STEPS = 64;
+/** The room round a box that is shown whole: the tools and the cards stand along the edges. */
+const FIT_PADDING_PX = 90;
+/** About 1:6,000: a marker alone is shown with the ground round it. */
+const FIT_ZOOM = 15;
 
 /** The camera of `map`; `frame` gives the box of the terrain pack on it, or null, and `relief` its ground. */
 export function createCamera(
@@ -115,6 +121,15 @@ export function createCamera(
       if (box === null) return;
       const pitch = map.getTerrain() === null ? 0 : map.getPitch();
       map.fitBounds(box, { bearing: 0, pitch, linear: true });
+    },
+    fitBox({ west, south, east, north }) {
+      map.fitBounds([west, south, east, north], {
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+        padding: FIT_PADDING_PX,
+        maxZoom: Math.max(FIT_ZOOM, map.getZoom()),
+        linear: true,
+      });
     },
     pose() {
       const { lng, lat } = map.getCenter().wrap();

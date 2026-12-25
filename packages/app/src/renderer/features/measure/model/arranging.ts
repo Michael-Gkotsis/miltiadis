@@ -54,6 +54,8 @@ export interface Arranging {
   readonly lock: (ids: Ids, isOn: boolean) => void;
   /** Puts copies beside `ids` and chooses them. */
   readonly duplicate: (ids: Ids) => void;
+  /** Puts copies of `drawings` so that their common middle is at `to`, and chooses them. */
+  readonly paste: (drawings: Drawings, to: Geodetic) => void;
   /** Turns them about their common middle, clockwise in degrees. */
   readonly turn: (ids: Ids, deg: number) => void;
   /** Makes them `factor` times as large about their common middle. */
@@ -97,6 +99,19 @@ export function createArranging(
     if (centre !== undefined) alter(ids, (each) => to(each, centre));
   };
 
+  /** Puts `drawings`, copies of others, on the map and chooses them. */
+  const add = (drawings: Drawings): void => {
+    const copies = drawings.map((each) => ({
+      ...each,
+      id: newId(),
+      isLocked: false,
+      isHidden: false,
+      groupId: openGroup(groups.list(), each.groupId),
+    }));
+    setList([...all(), ...copies]);
+    pickAll(copies.map(({ id }) => id));
+  };
+
   return {
     alter,
     look(ids, parts) {
@@ -137,21 +152,20 @@ export function createArranging(
     },
     duplicate(ids) {
       const metres = COPY_PX * metresPerPx();
-      const copies = all()
-        .filter(({ id }) => ids.includes(id))
-        .map((each) => {
-          const [from] = each.points;
-          const moved =
-            from === undefined ? each : carried(each, from, off(from, TO_THE_SOUTH_EAST, metres));
-          return {
-            ...moved,
-            id: newId(),
-            isLocked: false,
-            groupId: openGroup(groups.list(), each.groupId),
-          };
-        });
-      setList([...all(), ...copies]);
-      pickAll(copies.map(({ id }) => id));
+      add(
+        all()
+          .filter(({ id }) => ids.includes(id))
+          .map((each) => {
+            const [from] = each.points;
+            return from === undefined
+              ? each
+              : carried(each, from, off(from, TO_THE_SOUTH_EAST, metres));
+          }),
+      );
+    },
+    paste(drawings, to) {
+      const centre = middleOf(drawings);
+      if (centre !== undefined) add(drawings.map((each) => carried(each, centre, to)));
     },
     turn(ids, deg) {
       about(ids, (each, centre) => turnedBy(each, centre, deg));

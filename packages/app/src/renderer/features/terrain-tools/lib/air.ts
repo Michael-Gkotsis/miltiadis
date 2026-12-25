@@ -43,7 +43,7 @@ export function airLinesOf({ line, answer }: Drawn): AirLine[] {
     ).flat();
   };
   const block = answer.sight?.firstBlockDistMm ?? null;
-  const seen = { color: 'success', isDashed: false, widthPx: 5 } as const;
+  const seen = { color: 'map-seen', isDashed: false, widthPx: 5 } as const;
   if (block === null || lengthMm === 0) return [{ points: stretch(0, 1, true), ...seen }];
   const blockedAt = Math.min(1, block / lengthMm);
   const footM = (groundMm[last] ?? 0) / 1000;
@@ -51,10 +51,10 @@ export function airLinesOf({ line, answer }: Drawn): AirLine[] {
   return [
     {
       points: [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
-      ...{ color: 'accent', isDashed: false, widthPx: 3 },
+      ...{ color: 'map-drawing', isDashed: false, widthPx: 3 },
     },
     { points: stretch(0, blockedAt, true), ...seen },
-    { points: stretch(blockedAt, 1, false), color: 'danger', isDashed: true, widthPx: 4 },
+    { points: stretch(blockedAt, 1, false), color: 'map-blocked', isDashed: true, widthPx: 4 },
   ];
 }
 

@@ -32,21 +32,26 @@
     "description": "Τόποι, κορυφές και δρόμοι"
   },
   "mgrsGrid": {
-    "label": "Πλέγμα MGRS",
+    "label": "Τετραγωνισμός MGRS",
     "description": "WGS 84, ανά 100 m έως 100 km"
   },
   "ed50Grid": {
-    "label": "Πλέγμα MGRS",
+    "label": "Τετραγωνισμός MGRS",
     "description": "ED50, ανά 100 m έως 100 km"
   },
   "greekGrid": {
-    "label": "Γραμμές Ελληνικού Πλέγματος",
-    "description": "ΕΓΣΑ87, ανά 100 m έως 100 km"
+    "label": "Τετραγωνισμός ΕΓΣΑ87",
+    "description": "Ανά 100 m έως 100 km"
   },
   "measure": {
     "label": "Μετρήσεις"
   },
   "rangeRings": {
     "label": "Κύκλοι αποστάσεων"
+  },
+  "said": {
+    "on": "{name}: εμφανίζεται",
+    "off": "{name}: κρυμμένο",
+    "noImagery": "Αυτό το πακέτο εδάφους δεν έχει αεροφωτογραφίες"
   }
 }

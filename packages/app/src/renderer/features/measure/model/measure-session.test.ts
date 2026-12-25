@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { createProjectDocument } from '@/entities/map-project/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { bearingOf } from '@/shared/lib/index.ts';
+import { createClipboard } from './clipboard.ts';
 import { DRAWINGS_PART } from './drawings-part.ts';
 import { sourced } from '../config/official-meanings.ts';
 import { firstLookOf } from './look.ts';
@@ -357,6 +358,27 @@ test(
     expect([session.chosenIds(), store.getState().canUndo]).toEqual([[], false]);
     draw('line', A, C);
     expect(list().at(-1)?.id).toBe(5);
+
+    // What is copied is pasted with its middle where it is asked for, in one step and as it was. It keeps
+    // its group in the same project, and not one of the same name and number in another.
+    const clipboard = createClipboard();
+    const group = arrange.newGroup([1, 2], 'Way in');
+    clipboard.hold(list().slice(0, 2), store.getState());
+    const groupsAfterPaste = () => {
+      arrange.paste(clipboard.heldFor(store.getState()), at(25));
+      return list()
+        .slice(-2)
+        .map(({ groupId }) => groupId);
+    };
+    expect(groupsAfterPaste()).toEqual([group, group]);
+    expect(list().at(-1)?.label).toBe('ford');
+    session.undo();
+    expect(list()).toHaveLength(5);
+    document.load(new Map([[DRAWINGS_PART.path, DRAWINGS_PART.empty]]));
+    expect(arrange.newGroup([], 'Way in')).toBe(group);
+    expect(groupsAfterPaste()).toEqual([null, null]);
+    const lons = list().flatMap(({ points }) => points.map(({ lonDeg }) => lonDeg));
+    expect((Math.min(...lons) + Math.max(...lons)) / 2).toBeCloseTo(25, 6);
   },
 );
 

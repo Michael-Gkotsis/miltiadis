@@ -9,7 +9,7 @@
 import type { OverlayPicture } from '@/shared/map-adapter/index.ts';
 import { PAINTS, type Paint } from '../model/measurement.ts';
 import type { Fill } from '../model/look.ts';
-import { colorOf, PALETTE } from './paints.ts';
+import { colorOf, type Palette } from './paints.ts';
 
 type Pattern = Exclude<Fill, 'none' | 'even'>;
 
@@ -43,12 +43,12 @@ function shareOf(pattern: Pattern, x: number, y: number): number {
 }
 
 /** The picture of that name, or `null` where it is none of these. */
-export function fillPicture(name: string): OverlayPicture | null {
+export function fillPicture(name: string, palette: Palette): OverlayPicture | null {
   const [head, pattern, paintName] = name.split('/');
   if (head !== NAME) return null;
   if (pattern !== 'stripes' && pattern !== 'crossed' && pattern !== 'dots') return null;
   const paint = PAINTS.find((each) => each === paintName) ?? null;
-  const color = colorOf(paint, PALETTE);
+  const color = colorOf(paint, palette);
   const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
   const data = new Uint8Array(SIDE_PX * SIDE_PX * 4);
   for (let y = 0; y < SIDE_PX; y += 1) {

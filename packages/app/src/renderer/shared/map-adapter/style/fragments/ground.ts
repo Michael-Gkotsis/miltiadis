@@ -16,10 +16,13 @@ import type { MapPalette } from '../look.ts';
 
 export const IMAGERY_LAYER = 'imagery';
 
-/** `opacity` from 0 to 1: the ground below shows through. */
-export const imageryLayers = (opacity: number): LayerSpecification[] =>
+/** `opacity` and `light` from 0 to 1: how little the ground below shows through, and how bright white is. */
+export const imageryLayers = (opacity: number, light = 1): LayerSpecification[] =>
   inGroup('imagery', [
-    { id: IMAGERY_LAYER, type: 'raster', source: 'imagery', paint: { 'raster-opacity': opacity } },
+    {
+      ...{ id: IMAGERY_LAYER, type: 'raster', source: 'imagery' },
+      paint: { 'raster-opacity': opacity, 'raster-brightness-max': light },
+    },
   ]);
 
 export function landcoverLayers(palette: MapPalette): LayerSpecification[] {

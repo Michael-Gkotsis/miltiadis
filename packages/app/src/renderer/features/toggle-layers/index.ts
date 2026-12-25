@@ -10,5 +10,6 @@
  */
 export { createLayerStore, LAYER_SECTIONS, type LayerStore } from './model/layer-store.ts';
 export { LayerSwitch, type SwitchedGroup } from './ui/layer-switch.tsx';
+export { useLayerCommands } from './ui/use-layer-commands.ts';
 export { followStrengths } from './model/follow-strengths.ts';
 export { ImageryStrength } from './ui/imagery-strength.tsx';

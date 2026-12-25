@@ -18,7 +18,7 @@ import type {
   SymbolLayerSpecification,
 } from 'maplibre-gl';
 import { inGroup } from './group.ts';
-import { MAP_FONT } from './look.ts';
+import { inColors, MAP_FONT, type InColors, type MapPalette } from './look.ts';
 
 /** `Layer` without what the overlay itself gives it. */
 type Unsourced<Layer> = Layer extends unknown ? Omit<Layer, 'source' | 'metadata'> : never;
@@ -73,6 +73,9 @@ export interface GeoJsonOverlay {
   remove(): void;
 }
 
+/** Makes the picture of a name in the colours of the map; `null` for a name that it does not know. */
+export type OverlayPictures = (name: string, palette: MapPalette) => OverlayPicture | null;
+
 /** An overlay as the style takes it. */
 export interface StyleOverlay {
   readonly id: string;
@@ -80,7 +83,7 @@ export interface StyleOverlay {
   /** Members of `group` that draw the source `id`. */
   readonly layers: readonly LayerSpecification[];
   /** Makes the picture of a name that its layers use; `null` for a name of another overlay. */
-  readonly pictures?: ((name: string) => OverlayPicture | null) | undefined;
+  readonly pictures?: OverlayPictures | undefined;
   data: OverlayData;
   /** Whether it had something to draw since the style was last set. */
   isUsed: boolean;
@@ -106,11 +109,15 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
 }
 
 /**
- * The overlays of one map. `source` reads a source of the map as it is now, and `restyle` sets the
- * style anew when an overlay comes or goes. `wake` is told of an overlay that has its first feature.
+/**
+ * The overlays of one map. `source` reads a source of the map as it is now, `palette` its colours, and
+ * `restyle` sets the style anew when an overlay comes or goes. `wake` is told of an overlay that has its
+ * first feature. The layers are read with the style, so a style that is made after a change of the colours
+ * has them.
  */
 export function createOverlays(
   source: (id: string) => unknown,
+  palette: () => MapPalette,
   restyle: () => void,
   wake: (overlay: StyleOverlay) => void = () => undefined,
 ) {
@@ -135,7 +142,7 @@ export function createOverlays(
     /** The picture that an overlay has for `name`. */
     picture(name: string): OverlayPicture | null {
       for (const { pictures } of all) {
-        const found = pictures?.(name);
+        const found = pictures?.(name, palette());
         if (found != null) return found;
       }
       return null;
@@ -143,16 +150,19 @@ export function createOverlays(
     createGeoJsonOverlay: (
       id: string,
       group: LayerGroupId,
-      layers: readonly OverlayLayerSpec[],
+      layers: InColors<readonly OverlayLayerSpec[]>,
       pictures?: StyleOverlay['pictures'],
     ): GeoJsonOverlay => {
       const overlay: StyleOverlay = {
         id,
         group,
-        layers: inGroup(
-          group,
-          layers.map((layer) => sourced(layer, id)),
-        ),
+        get layers() {
+          const made = inColors(layers, palette());
+          return inGroup(
+            group,
+            made.map((layer) => sourced(layer, id)),
+          );
+        },
         pictures,
         data: { type: 'FeatureCollection', features: [] },
         isUsed: false,

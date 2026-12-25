@@ -11,7 +11,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { SLOPE_LOOKS } from '../lib/looks.ts';
+import { slopeLooks } from '../lib/looks.ts';
 import { boxInView, type GridBox } from '../lib/places.ts';
 import { slopeViewOf, TILE_CELLS, WIDE_CELLS, withMargin } from './slope-tiles.ts';
 
@@ -54,7 +54,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       map.analysis.remove(id);
     }
   };
-  map.analysis.setStyle('classes', { looks: SLOPE_LOOKS });
+  map.analysis.setStyle('classes', { looks: slopeLooks });
 
   const update = newestOnly(async () => {
     const state = terrain.store.getState();

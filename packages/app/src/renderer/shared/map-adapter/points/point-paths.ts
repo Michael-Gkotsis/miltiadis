@@ -20,7 +20,7 @@ export type PointPathKind = 'geojson' | 'instanced';
 /** The point paths of `map`; `isStyleLoaded` says whether its style takes sources and layers now. */
 export function createPointPaths(
   map: MapLibreMap,
-  palette: MapPalette,
+  palette: () => MapPalette,
   isStyleLoaded: () => boolean,
 ) {
   const all = new Set<AttachedPointPath>();
@@ -38,7 +38,7 @@ export function createPointPaths(
     add: (kind: PointPathKind, options: PointPathOptions): PointPath => {
       made += 1;
       const create = kind === 'geojson' ? createGeoJsonPath : createInstancedPath;
-      const path = create(map, `point-path-${String(made)}`, palette, options);
+      const path = create(map, `point-path-${String(made)}`, palette(), options);
       all.add(path);
       restore();
       return {

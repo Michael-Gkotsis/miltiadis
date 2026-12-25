@@ -113,7 +113,7 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
       case 'pack':
         return <PackPart {...{ map, packs, terrain, api, isOpen }} onWork={showPack} />;
       case 'views':
-        return isOpen && <ViewsPart views={views} />;
+        return <ViewsPart views={views} isOpen={isOpen} />;
     }
   };
 
