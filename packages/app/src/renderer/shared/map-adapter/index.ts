@@ -60,6 +60,7 @@ import {
 } from './style/build-style.ts';
 import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
+import { isSheetLayer, sheetLayerId, type MapSheetLayer } from './style/fragments/sheets.ts';
 import { forPaper } from './style/for-paper.ts';
 import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
@@ -103,6 +104,7 @@ export type {
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
+export type { MapSheetLayer } from './style/fragments/sheets.ts';
 export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
   GeoJsonOverlay,
@@ -185,6 +187,11 @@ export interface MapAdapter {
    * other than the one on the map is brought into view. Call it before the earlier mount is closed.
    */
   setBasePack(pack: BasePack | null): Promise<void>;
+  /**
+   * Lays `sheets` over the pack of the mount `mountId`, the lowest first, in place of those of before. They
+   * are shown while that mount is on the map.
+   */
+  setSheets(mountId: string, sheets: readonly MapSheetLayer[]): void;
   /** Calls `listener` once another pack, or none, is on the map; returns the stop. */
   onBasePack(listener: () => void): () => void;
   /** The vector tiles of the pack on the map, or `null` if it has none; new at each opening. */
@@ -286,12 +293,16 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
+  let laid: { readonly mountId: string; readonly sheets: readonly MapSheetLayer[] } | null = null;
+  /** The sheets of the pack that is shown. */
+  const sheetsShown = (): readonly MapSheetLayer[] =>
+    laid !== null && laid.mountId === shown?.mountId ? laid.sheets : [];
   const style = (
     pack = shown,
     { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
   ) =>
     buildStyle(pack, {
-      ...{ look: inLook, hidden, imageryOpacity },
+      ...{ look: inLook, hidden, imageryOpacity, sheets: sheetsShown() },
       ...{ tileUrl: protocol.tileUrl, overlays: over },
       ...relief.style(),
       relief: times,
@@ -374,16 +385,21 @@ export function createMapAdapter({
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   holdGround(map);
   const pointer = createPointer(map);
-  const sharpGround = createSharpGround(map, 'imagery');
+  const sharpGround = createSharpGround(map, () => [
+    'imagery',
+    ...sheetsShown().map(({ key }) => sheetLayerId(key)),
+  ]);
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
   // Under the contours, roads and names, which stay readable, and over a photo, which has the buildings
-  // under it.
+  // under it. Over a map sheet, which would hide it.
   const overAnalysis = (on: MapLibreMap) => (): string | undefined => {
     const order = on.getLayersOrder();
+    const sheet = order.findLastIndex(isSheetLayer);
+    if (sheet !== -1) return order[sheet + 1];
     const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
     return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
   };
@@ -540,6 +556,7 @@ export function createMapAdapter({
         const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
         if (pack === null) protocol.clear();
         else protocol.show(pack.mountId, files);
+        if (pack !== null) protocol.showBeside(pack.mountId, sheetsShown());
         tiles = pack === null ? null : tilesOf(pack);
         memory.show(...sourcesOf(pack));
         for (const listener of packListeners) listener();
@@ -555,6 +572,27 @@ export function createMapAdapter({
         });
         map.triggerRepaint(); // so that `idle` comes when the style did not change
       });
+    },
+    setSheets(mountId, sheets) {
+      const before = sheetsShown();
+      laid = { mountId, sheets };
+      const now = sheetsShown();
+      if (shown === null || (before.length === 0 && now.length === 0)) return;
+      const isOnlyFainter =
+        isStyleLoaded &&
+        before.length === now.length &&
+        now.every(
+          (sheet, i) =>
+            JSON.stringify(sheet) === JSON.stringify({ ...before[i], strength: sheet.strength }),
+        );
+      if (!isOnlyFainter) {
+        protocol.showBeside(shown.mountId, now);
+        restyle();
+        return;
+      }
+      for (const { key, strength } of now) {
+        map.setPaintProperty(sheetLayerId(key), 'raster-opacity', strength);
+      }
     },
     onBasePack(listener) {
       packListeners.add(listener);

@@ -51,6 +51,16 @@ export type {
   Shapes,
 } from '../../../ipc-contract/new-pack.ts';
 export { createIpcNewPack, type NewPack } from './new-pack.ts';
+export { createIpcSheets, type SheetOrigin, type Sheets } from './sheets.ts';
+export { SHEET_VIEW_TILE_PX, sheetTileUrl } from '../../../ipc-contract/sheets.ts';
+export type {
+  ChosenSheet,
+  PreparedSheet,
+  RefusedSheet,
+  SheetDrawing,
+  SheetFault,
+  SheetPage,
+} from '../../../ipc-contract/sheets.ts';
 export { createIpcDrawings, type DrawingFiles } from './drawings.ts';
 export { createIpcProjects, type Projects } from './projects.ts';
 export type {

@@ -198,7 +198,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
   /** One attempt to open a pack; true when it is now the open one. */
   async function attempt(
     what: Opening,
-    call: () => Promise<Result<OpenPack & Pick<PackState, 'patches'>, IpcError>>,
+    call: () => Promise<Result<OpenPack & Pick<PackState, 'patches' | 'sheets'>, IpcError>>,
   ): Promise<boolean> {
     const { status, pack: previous } = packs.store.getState();
     if (status === 'opening') return false;
@@ -212,8 +212,8 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       return false;
     }
     // The subscribers have the new pack when `send` returns, so the old mount can go.
-    const { patches, ...opened } = reply.value;
-    packs.send({ kind: 'opened', pack: opened, patches });
+    const { patches, sheets, ...opened } = reply.value;
+    packs.send({ kind: 'opened', pack: opened, patches, sheets });
     const { mountId, manifest } = opened;
     // The same pack opened again keeps its id: closing it would take the new mount away.
     if (previous !== null && previous.mountId !== mountId) await api.packs.close(previous.mountId);
