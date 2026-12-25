@@ -21,9 +21,9 @@ A dark, dense interface for planning, rehearsing, simulating and reviewing plato
 
 ## Visual foundations
 
-**Color.** One dark theme. Grounds step up in lightness: `bg` (app) → `chrome` (top and status bars) → `surface` (panels, menus, dialogs) → `surface-raised` (insets) → `control` (buttons) → `selected` (on states). Text is `ink`, then `ink-2`, `muted`, `faint`. `accent` (amber) is the only brand hue: primary action, active tab, focus, decision points, warnings. Blue (`info`, `info-ink`) speaks for the friendly side and for "on" toggles of views; red (`danger`, `hostile-ink`) for the hostile side and errors; `success` for saved and validated; `fire` for direct fire. Charts use `chart-1` and `chart-2`.
+**Color.** The dark theme is the base; Day (light panels, the same map) and Night (dimmed panels and map) lie over it and hold only what differs. Grounds step up in lightness: `bg` (app) → `chrome` (top and status bars) → `surface` (panels, menus, dialogs) → `surface-raised` (insets) → `control` (buttons) → `selected` (on states). Text is `ink`, then `ink-2`, `muted`, `faint`. `accent` (amber) is the only brand hue: primary action, active tab, focus, decision points, warnings. Blue (`info`, `info-ink`) speaks for the friendly side and for "on" toggles of views; red (`danger`, `hostile-ink`) for the hostile side and errors; `success` for saved and validated; `fire` for direct fire. Charts use `chart-1` and `chart-2`.
 
-**The map is a different world.** Map colours are not chrome colours: friendly control measures `map-friendly`, hostile `map-hostile` with labels in `map-hostile-ink`, grid `map-grid`, key terrain `map-key-terrain`, avenues `map-avenue`, dead ground `map-dead-ground`, visible area `map-viewshed`, danger areas `map-hazard`, every label with a 3px white halo (`map-halo`). Frame fills follow MIL-STD-2525 (`frame-friend`, `frame-hostile`, `frame-neutral`, `frame-unknown`) and come from mil-sym-ts.
+**The map is a different world.** Map colours are not chrome colours: friendly control measures `map-friendly`, hostile `map-hostile` with labels in `map-hostile-ink`, grid `map-grid`, key terrain `map-key-terrain`, avenues `map-avenue`, dead ground `map-dead-ground`, visible area `map-viewshed`, danger areas `map-hazard`, every label with a 3px halo (`map-halo`, white, near black in Night). Frame fills follow MIL-STD-2525 (`frame-friend`, `frame-hostile`, `frame-neutral`, `frame-unknown`) and come from mil-sym-ts.
 
 **Paper.** Exported and printed products are on `paper` with `paper-ink`, with the ExportBanner top and bottom. The dark theme is never printed.
 
@@ -59,6 +59,6 @@ The 20 approved screens live on the [Miltiadis UI mockups canvas](https://claude
 ## Accessibility
 
 - Target WCAG 2.2 AA, plus the stricter 44px target size. Text pairs in the token notes meet 4.5:1; `accent`, `info`, `success` and `danger` meet 3:1 as marks on every surface.
-- Contrast fixes (owner decision, 10 Dec 2026): `faint` is used only on grounds where it meets 4.5:1 (bg, chrome, surface, surface-raised); on `control`, `selected`, `row-selected` and tinted fills use `muted`. `line-control` is #68788d (3.2:1 or better on every ground it borders). The off switch uses `switch-off` (#68788d, 3.8:1 on surface) with an `ink` thumb.
+- Contrast fixes (owner decision, 10 Dec 2026): `faint` is used only on grounds where it meets 4.5:1 (bg, chrome, surface, surface-raised); on `control`, `selected`, `row-selected` and tinted fills use `muted`. `line-control` is #68788d (3.2:1 or better on every ground it borders). The off switch uses `switch-off` (#68788d, 3.8:1 on surface) with a `switch-off-thumb` thumb.
 - `mockups/contrast-check.js` renders every screen and fails any text below 4.5:1 (3:1 for large text) against its ground. Keep it at zero findings.
 - `success` and `danger` differ mainly in hue; they always come with an icon or a word.
