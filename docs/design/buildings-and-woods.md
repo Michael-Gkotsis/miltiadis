@@ -91,7 +91,7 @@ A pack with a measured surface in one part and estimates in another gives "Proba
 - Where the pack has a measured surface, the map is raised to it and no block is drawn. The switch covers both.
 - "Buildings and trees in 3D" in the left panel switches the blocks. They change no answer; the other switch does that.
 - A roof in the photo beside a block stays flat on the ground when outline and photo do not match. That is not mended.
-- Drawing speed: in software, without a graphics card, a frame of a dense city, a mountain town and a wooded slope took as long with the blocks as without them, within what two runs differ, since drawing the ground takes nearly all of it. On a graphics card it is not measured yet, so the switch gives no figure and says what to do when the map moves slowly. Blocks are read from zoom 14 on, so only what is near by is drawn.
+- Drawing speed: in software, without a graphics card, a frame of a mountain town and of a wooded slope took as long with the blocks as without them, within what two runs differ, since drawing the ground takes nearly all of it. On a graphics card it is not measured yet, so the switch gives no figure and says what to do when the map moves slowly. Blocks are read from zoom 14 on, so only what is near by is drawn.
 
 ## Nothing looks measured that is guessed
 
@@ -122,7 +122,7 @@ Everything is free of charge and needs no account: the five places of the measur
 
 ## Tests
 
-Eight, and no new journey; steps go into the journey of the 3D map.
+Eight were allowed, and no new journey. Seven are written: the viewshed against a program that shares no code is a part of the [measurement](../progress/M17-measurement.md#again-with-the-finished-application), and the test of the service holds each cell against the answers of two measured packs. The steps with a house of unknown height went into the journey "New pack from files", which builds its pack with the programs of the package.
 
 | Test | Holds |
 |---|---|
@@ -130,7 +130,7 @@ Eight, and no new journey; steps go into the journey of the 3D map.
 | Synthetic town, no estimate where a surface is measured | The order of sources at a border |
 | Manifest | The new fields, and the step from the version before |
 | Service, sight line | The rows of the table of answers, and the margin of the ground alone |
-| Service, viewshed | The same, cell by cell, against the independent oracle |
+| Service, viewshed | The same, cell by cell |
 | Service, open country | With and without an empty object layer, the same bytes on the same cells |
 | Words of the cards | Every outlet that shows the class says "estimated" |
 | Style of the map | Blocks only in 3D, never over a measured surface |

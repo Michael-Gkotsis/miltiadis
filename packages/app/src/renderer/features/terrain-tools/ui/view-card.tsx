@@ -217,7 +217,12 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               }}
             />
           </div>
-          <BlockSwitch terrain={terrain} settings={tools.settings} doesWarn={view !== null} />
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfArea
+            doesWarn={view !== null}
+          />
           <StrengthSlider settings={api.settings} of="viewshed" />
           {/* In one row, so that the link does not make the card taller. */}
           <div className={styles['foot']}>

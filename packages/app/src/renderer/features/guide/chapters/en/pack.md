@@ -128,6 +128,7 @@ Check first that the licences of your files allow it. They stand in the pack, in
 | `contours.pmtiles` | Contours: every 5 m for cells up to 6 m, every 10 m up to 15 m, else every 20 m |
 | `elevation.pmtiles` | Heights for the look of the hills |
 | `surface.pmtiles` | Heights with roofs and trees, for the 3D map, if you gave them |
+| `objects.pmtiles` | Buildings and woods of estimated height as blocks, for the 3D map |
 | `imagery.pmtiles` | The picture of the ground, if there is one |
 | `grid/elevation.tgs` | Heights for calculations |
 | `originals` | Your own files, if you kept them |

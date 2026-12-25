@@ -51,6 +51,29 @@ const ROAD = JSON.stringify({
   ],
 });
 
+/** A house of some 100 m, of which nobody says how high it is. */
+const HOUSE = JSON.stringify({
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: { building: 'yes' },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [24.02, 38.02],
+            [24.021, 38.02],
+            [24.021, 38.021],
+            [24.02, 38.021],
+            [24.02, 38.02],
+          ],
+        ],
+      },
+    },
+  ],
+});
+
 const WGS_84 =
   'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]';
 
@@ -63,13 +86,14 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
   const files = [
     ['invented_hills.asc', heights([24, 38], 0.0003)],
     ['roads.geojson', ROAD],
+    ['houses.geojson', HOUSE],
     ['letter.xyz', 'no map file'],
     ['mound_survey.asc', heights([24.01, 38.01], 0.00005)],
   ].map(([name = '', text = '']) => {
     writeFileSync(join(place, name), text);
     return join(place, name);
   });
-  const [survey = ''] = files.splice(3);
+  const [survey = ''] = files.splice(4);
   // A text grid does not say where it lies: the file beside it does.
   for (const name of ['invented_hills.prj', 'mound_survey.prj']) {
     writeFileSync(join(place, name), WGS_84);
@@ -86,7 +110,7 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
 
   await test.step('the dropped files are sorted, and one that is no map is left out', async () => {
     await drop(files);
-    await expect(dialog).toContainText('2 of 3 files will be used');
+    await expect(dialog).toContainText('3 of 4 files will be used');
     await expect(dialog.getByRole('list', { name: 'Heights' })).toContainText('invented_hills.asc');
     await expect(dialog.getByRole('list', { name: 'Cannot be used' })).toContainText('letter.xyz');
     await expectAccessible(page);
@@ -123,6 +147,21 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
       'invented hills',
     );
     await drawn(() => page.getByRole('application', { name: 'Map' }).screenshot());
+  });
+
+  await test.step('the house stands up in 3D, and the map says that its height is an estimate', async () => {
+    const note = page.getByText('Buildings and trees: estimated heights');
+    await expect(note).toHaveCount(0);
+    const relief = page.getByRole('button', { name: /^3D map/ });
+    await press(relief);
+    await expect(note).toBeVisible();
+    const layers = page.getByRole('button', { name: 'Layers', exact: true });
+    await press(layers);
+    await expect(page.getByRole('switch', { name: 'Buildings and trees in 3D' })).toBeChecked();
+    await expectAccessible(page);
+    await press(page.getByRole('button', { name: 'Pack', exact: true }));
+    await press(relief);
+    await expect(note).toHaveCount(0);
   });
 
   await test.step('better heights are added to the open pack and taken away again', async () => {
