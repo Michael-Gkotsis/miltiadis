@@ -942,7 +942,8 @@
       "id": "M02-T150",
       "title": "Night map style and day theme (`map-finish.md` section 6). Picture for the owner first",
       "needs": [
-        "M02-T61"
+        "M02-T61",
+        "Night values of map-seen-few to map-seen-most: the steps are at least 10.6 apart for every kind of vision (today 8.0). This figure stands; the message of commit dfbe88a says 11."
       ],
       "kind": "task",
       "status": "doing",
