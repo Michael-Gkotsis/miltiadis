@@ -69,7 +69,7 @@ export interface ProjectWindows {
   readonly saveFile: (isElsewhere?: boolean, mayReplace?: boolean) => Promise<void>;
   /** Closes the application although the last change is not saved. */
   readonly closeAnyway: () => void;
-  /** Holds the closing of the application until the last change is saved. Returns the stop. */
+  /** Holds the closing of the application until the last change is saved, and keeps its page. Returns the stop. */
   readonly guardClosing: () => () => void;
 }
 
@@ -156,7 +156,7 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
     async openLast() {
       const reply = await projects.list();
       const last = reply.ok ? reply.value.rows[0] : undefined;
-      if (last === undefined || project.isBehind()) return;
+      if (last === undefined || project.isWorkBehind()) return;
       if (await act(() => project.open(last.uid))) return;
       // Something was drawn meanwhile: that is the project now, and the last one is in the list.
       if (store.getState().refusal !== null) {
@@ -222,7 +222,12 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
     },
     guardClosing() {
       const hold = (event: BeforeUnloadEvent): void => {
-        if (mayClose || !project.isBehind()) return;
+        if (mayClose) return;
+        if (!project.isWorkBehind()) {
+          // Where the map stands is sent on the way out; main saves it before it ends.
+          void project.flush();
+          return;
+        }
         // Electron shows no question of its own: the window simply stays.
         event.preventDefault();
         const stay = (refusal: Code): void => {
@@ -238,9 +243,19 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
           },
         );
       };
+      /**
+       * The keys by which a browser loads its page again. Here that would take the undo away, and with work
+       * that is not saved yet it could not be told from closing.
+       */
+      const stayOnPage = (event: KeyboardEvent): void => {
+        const isReload = (event.ctrlKey || event.metaKey) && event.code === 'KeyR';
+        if (isReload || event.code === 'F5') event.preventDefault();
+      };
       window.addEventListener('beforeunload', hold);
+      window.addEventListener('keydown', stayOnPage);
       return () => {
         window.removeEventListener('beforeunload', hold);
+        window.removeEventListener('keydown', stayOnPage);
       };
     },
   };
