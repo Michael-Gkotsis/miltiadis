@@ -44,6 +44,7 @@ import {
   packsRecent,
 } from './packs.ts';
 import { perfMark } from './perf.ts';
+import { printBegin, printCancel, printPage, printSavePdf, printSend } from './print.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
 import { settingsGet, settingsSet } from './settings.ts';
 
@@ -89,6 +90,11 @@ export {
   packsOpenZip,
   packsRecent,
   perfMark,
+  printBegin,
+  printCancel,
+  printPage,
+  printSavePdf,
+  printSend,
   probeBegin,
   probeFinish,
   probeSample,
@@ -132,4 +138,9 @@ export const ALL_CHANNELS = [
   libraryListProblems,
   clipboardWriteText,
   exportSaveFile,
+  printBegin,
+  printPage,
+  printSavePdf,
+  printSend,
+  printCancel,
 ] as const;

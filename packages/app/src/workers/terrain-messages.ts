@@ -14,6 +14,8 @@
  */
 import type { PackManifest, Result, TerrainPatch } from '@miltiadis/domain';
 import type {
+  ExposureLayer,
+  ExposureRequest,
   HeightSamples,
   GridPoint,
   LosRequest,
@@ -22,6 +24,8 @@ import type {
   ProfileRequest,
   ProfileResult,
   RequestOptions,
+  SightsRequest,
+  SightsResult,
   SlopeTileRef,
   TerrainError,
   ViewshedLayer,
@@ -58,6 +62,9 @@ export interface TerrainEngine {
 /** A finished layer as the window gets it: `id` is what `release` takes. */
 export type LayerMessage = Omit<ViewshedLayer, 'release'> & { readonly id: number };
 
+/** By how many places the cells of an area are seen, as the window gets it. */
+export type ExposureMessage = Omit<ExposureLayer, 'release'> & { readonly id: number };
+
 /** What the workers have done, for the performance overlay. */
 export interface TerrainWork {
   /** Tiles of heights read and unpacked since the workers started. */
@@ -76,6 +83,7 @@ export interface TerrainAnswers {
     TerrainError
   >;
   readonly sight: Result<LosResult, TerrainError>;
+  readonly sights: Result<SightsResult, TerrainError>;
   readonly profile: Result<ProfileResult, TerrainError>;
   readonly heights: Result<HeightSamples, TerrainError>;
   readonly slope: Result<Uint8Array<ArrayBuffer>[], TerrainError>;
@@ -84,6 +92,7 @@ export interface TerrainAnswers {
   readonly viewshed: number;
   /** The next layer, or null after the last. */
   readonly 'next-layer': Result<LayerMessage | null, TerrainError>;
+  readonly exposure: Result<ExposureMessage, TerrainError>;
   readonly progress: { readonly done: number; readonly count: number } | null;
   readonly release: null;
   readonly 'cancel-stream': null;
@@ -105,6 +114,7 @@ export type TerrainQuestion =
       readonly patches: readonly TerrainPatch[];
     }
   | { readonly kind: 'sight'; readonly request: LosRequest; readonly options: RequestOptions }
+  | { readonly kind: 'sights'; readonly request: SightsRequest; readonly options: RequestOptions }
   | { readonly kind: 'profile'; readonly request: ProfileRequest; readonly options: RequestOptions }
   | {
       readonly kind: 'heights';
@@ -119,6 +129,11 @@ export type TerrainQuestion =
   | {
       readonly kind: 'viewshed';
       readonly request: ViewshedRequest;
+      readonly options: RequestOptions;
+    }
+  | {
+      readonly kind: 'exposure';
+      readonly request: ExposureRequest;
       readonly options: RequestOptions;
     }
   | { readonly kind: 'next-layer'; readonly run: number }

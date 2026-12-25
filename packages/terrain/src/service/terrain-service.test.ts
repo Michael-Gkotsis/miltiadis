@@ -12,13 +12,14 @@ import { createGridWriter } from '../gridstore/writer.ts';
 import { attachKernels } from '../kernels/fallback.ts';
 import { COUNTERS } from '@miltiadis/domain/layout';
 import { createTerrainMemory } from '../memory/create-memory.ts';
-import { u32At } from '../memory/views.ts';
+import { u32At, u8At } from '../memory/views.ts';
 import type { ByteSource } from '../ports/byte-source.ts';
 import { analyticGround, type GroundCm } from '../testing/analytic.ts';
 import { builtKernels } from '../testing/index.ts';
 import { createInlinePool } from './inline-pool.ts';
 import type { PackDescriptor } from './pack.ts';
 import type { ViewshedLayer, ViewshedRequest } from './requests.ts';
+import { exposureArea } from './exposure-area.ts';
 import { createTerrainService } from './terrain-service.ts';
 
 const COLS = GRID_TILE_CELLS;
@@ -208,6 +209,36 @@ test(
 );
 
 test(
+  'many places looked at from one in one question have the classes of a sight line to each',
+  { tags: ['hot:los', 'slow'] },
+  async () => {
+    const { service } = await serviceOf('ridge', 3600);
+    const heights = { observerHeightMm: 2000, targetHeightMm: 1500 };
+    const rules = { ...heights, blockMode: 'bare', isCurved: false } as const;
+    // Beside the observer, before the crest and behind it; more of them than one chunk takes.
+    const targets = Array.from({ length: 300 }, (_, i) => at(420 + i, 300 + (i >> 3)));
+    const found = await service.sightsFrom({ ...rules, observer: at(420, 300), targets });
+    if (!found.ok) throw new Error(found.error.code);
+    expect(found.value).toMatchObject({ level: 0, cellMm: 1000 });
+    const { classes } = found.value;
+    expect(classes.slice(0, 2)).toEqual(['visible', 'visible']);
+    const some = [2, 40, 75, 127, 128, 129, 200, 299];
+    const single = await Promise.all(
+      some.map((i) =>
+        service.lineOfSight({ ...rules, a: at(420, 300), b: targets[i] ?? at(0, 0) }),
+      ),
+    );
+    expect(some.map((i) => classes[i])).toEqual(
+      single.map((one) => one.ok && one.value.fromA.class),
+    );
+    expect(new Set(classes).size).toBeGreaterThan(2);
+    const outside = { ...rules, observer: at(420, 300), targets: [at(5000, 0)] };
+    expect(await service.sightsFrom(outside)).toMatchObject({ error: { code: 'terrain.outside' } });
+    await service.dispose();
+  },
+);
+
+test(
   'a viewshed comes as a preview, then exactly; the same request again runs no ray, and its bytes stay while they are held',
   { tags: ['hot:view', 'slow'] },
   async () => {
@@ -271,6 +302,86 @@ test(
     expect(service.ledger().find(({ id }) => id === 'terrain.layers')?.usedBytes).toBe(0);
     const [, holed] = await ask({ ...VIEW, observer: at(150, 205), radiusMm: 100_000 });
     expect(holed?.counts.unknown).toBeGreaterThan(100);
+    await service.dispose();
+  },
+);
+
+test(
+  'a count of several places holds the classes of each viewshed by itself, and one more place costs one viewshed',
+  { tags: ['hot:view', 'slow'] },
+  async () => {
+    const { service } = await serviceOf();
+    const { observer: west, observerHeightMm, radiusMm, ...given } = VIEW;
+    const rest = { ...given, steps: [1, 2, 3] };
+    // On either side of the ridge, and on its crest.
+    const views = [west, at(580, 500), at(500, 620)].map((place) => ({
+      observer: place,
+      observerHeightMm,
+      radiusMm,
+    }));
+    const two = await service.exposure({ ...rest, views: views.slice(0, 2) });
+    const rays = service.counters().r2Samples;
+    const three = await service.exposure({ ...rest, views });
+    if (!two.ok || !three.ok) throw new Error('no answer');
+    const once = service.counters().r2Samples;
+    const run = service.viewshed({ ...VIEW, observer: at(500, 620) }, (layer) => {
+      layer.release();
+    });
+    await run.done;
+    // The preview of that viewshed is new, its cells are the ones that were counted.
+    expect(service.counters().r2Samples - once).toBeLessThan((once - rays) / 4);
+
+    const { cols, rows, originCol, originRow, offset, counts, byView, level } = three.value;
+    expect([level, originCol, originRow, cols, rows]).toEqual([0, 220, 300, 561, 521]);
+    // Each cell is counted once for every viewshed that sees it, whatever the others say.
+    const [single = 0, twice = 0, thrice = 0] = counts;
+    expect(single + 2 * twice + 3 * thrice).toBe(byView.reduce((sum, { seen }) => sum + seen, 0));
+    expect(thrice).toBeGreaterThan(0);
+    // One more place never takes a cell away from what is seen.
+    const seenOf = ([one = 0, by2 = 0, by3 = 0]: readonly number[]): number => one + by2 + by3;
+    expect(seenOf(counts)).toBeGreaterThanOrEqual(seenOf(two.value.counts));
+    // One place alone has the classes of its viewshed.
+    const alone = await service.exposure({ ...rest, views: views.slice(0, 1) });
+    if (!alone.ok) throw new Error(alone.error.code);
+    const [{ seen, marginal, hidden, unknown } = {}] = alone.value.byView;
+    expect(alone.value.counts).toEqual([seen, 0, 0, marginal, hidden, unknown]);
+    expect(hidden).toBeGreaterThan(20_000);
+    alone.value.release();
+    const classes = u8At(service.memory, offset, cols * rows);
+    const drawn = counts.map((_, at) =>
+      classes.reduce((sum, one) => sum + (one === at ? 1 : 0), 0),
+    );
+    expect(drawn).toEqual(counts);
+    // The ridge stands between the first two.
+    expect(two.value.counts[1]).toBeLessThan((two.value.counts[0] ?? 0) / 4);
+
+    for (const { value } of [two, three]) value.release();
+    // The finest level on which no radius has more than 2,048 cells and the area fits; else none.
+    const levelFor = (radii: readonly number[], apart = 0): number | undefined => {
+      const viewsAt = (level: number) =>
+        radii.map((radius, i) => ({
+          cols: 65_536 >> level,
+          rows: 65_536 >> level,
+          obsCol: (20_000 + i * apart) >> level,
+          obsRow: 20_000 >> level,
+          radiusCells: radius >> level,
+        }));
+      return exposureArea(viewsAt, 0, 3)?.level;
+    };
+    expect([levelFor([2048]), levelFor([2050]), levelFor([20_000])]).toEqual([0, 1, undefined]);
+    expect([levelFor([1000, 1000], 2000), levelFor([1000, 1000], 9000)]).toEqual([0, 1]);
+
+    const refused = [
+      { ...rest, views: [] },
+      { ...rest, views: [{ observer: at(2000, 0), observerHeightMm, radiusMm }] },
+    ];
+    expect(await Promise.all(refused.map((request) => service.exposure(request)))).toEqual([
+      { ok: false, error: { code: 'terrain.request' } },
+      { ok: false, error: { code: 'terrain.outside' } },
+    ]);
+    // Nothing stays held: another pack gives all of it back.
+    await service.openPack(packOf('flat'));
+    expect(service.ledger().find(({ id }) => id === 'terrain.heap')?.usedBytes).toBe(0);
     await service.dispose();
   },
 );

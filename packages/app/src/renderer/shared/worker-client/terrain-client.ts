@@ -24,6 +24,7 @@ import {
   type TerrainPatch,
 } from '@miltiadis/domain';
 import type {
+  ExposureRequest,
   GridPoint,
   HeightSamples,
   LosRequest,
@@ -31,12 +32,15 @@ import type {
   ProfileRequest,
   ProfileResult,
   RequestOptions,
+  SightsRequest,
+  SightsResult,
   SlopeTileRef,
   TerrainError,
   ViewshedRequest,
 } from '@miltiadis/terrain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type {
+  ExposureMessage,
   LayerMessage,
   TerrainAnswers,
   TerrainEngine,
@@ -68,6 +72,9 @@ export type TerrainState =
 /** A finished part of a viewshed. `release` ends the hold on its bytes; call it once. */
 export type TerrainLayer = Omit<LayerMessage, 'id'> & { readonly release: () => void };
 
+/** By how many places the cells of an area are seen. `release` ends the hold on its bytes; call it once. */
+export type TerrainExposure = Omit<ExposureMessage, 'id'> & { readonly release: () => void };
+
 /** A viewshed that is being answered. */
 export interface ClientViewshed {
   readonly done: Promise<Result<void, TerrainError>>;
@@ -91,6 +98,11 @@ export interface TerrainClient {
     request: LosRequest,
     options?: RequestOptions,
   ): Promise<Result<LosResult, TerrainError>>;
+  /** The class of each target as it is seen from one place. */
+  sightsFrom(
+    request: SightsRequest,
+    options?: RequestOptions,
+  ): Promise<Result<SightsResult, TerrainError>>;
   profile(
     request: ProfileRequest,
     options?: RequestOptions,
@@ -114,6 +126,11 @@ export interface TerrainClient {
     onLayer: (layer: TerrainLayer) => void,
     options?: RequestOptions,
   ): ClientViewshed;
+  /** From how many of its places each cell round them is seen. */
+  exposure(
+    request: ExposureRequest,
+    options?: RequestOptions,
+  ): Promise<Result<TerrainExposure, TerrainError>>;
   cancelStream(stream: number): void;
   /** Who holds how much of the shared memory; null while no worker runs. */
   usage(): Promise<TerrainAnswers['usage'] | null>;
@@ -198,6 +215,15 @@ export function createTerrainClient({
     }
   };
 
+  /** A layer whose hold ends with its `release`. */
+  const withRelease = <T extends { readonly id: number }>({
+    id,
+    ...layer
+  }: T): Omit<T, 'id'> & { readonly release: () => void } => ({
+    ...layer,
+    release: () => void ask({ kind: 'release', layer: id }, null),
+  });
+
   const open = async (mine: number, { mountId, manifest, patches }: PackToOpen): Promise<void> => {
     if (mine !== epoch) return;
     const { analysisGrid, sources } = manifest;
@@ -244,6 +270,7 @@ export function createTerrainClient({
       return opening;
     },
     lineOfSight: (request, options = {}) => ask({ kind: 'sight', request, options }, CANCELLED),
+    sightsFrom: (request, options = {}) => ask({ kind: 'sights', request, options }, CANCELLED),
     profile: (request, options = {}) => ask({ kind: 'profile', request, options }, CANCELLED),
     heightsAt: (points, options = {}) => ask({ kind: 'heights', points, options }, CANCELLED),
     slopeTiles: (tiles, options = {}) => ask({ kind: 'slope', tiles, options }, CANCELLED),
@@ -257,8 +284,7 @@ export function createTerrainClient({
           const next = await ask({ kind: 'next-layer', run: number }, CANCELLED);
           if (!next.ok) return next;
           if (next.value === null) return { ok: true, value: undefined };
-          const { id, ...layer } = next.value;
-          onLayer({ ...layer, release: () => void ask({ kind: 'release', layer: id }, null) });
+          onLayer(withRelease(next.value));
         }
       };
       return {
@@ -268,6 +294,10 @@ export function createTerrainClient({
           return number === null ? null : ask({ kind: 'progress', run: number }, null);
         },
       };
+    },
+    async exposure(request, options = {}) {
+      const found = await ask({ kind: 'exposure', request, options }, CANCELLED);
+      return found.ok ? { ok: true, value: withRelease(found.value) } : found;
     },
     cancelStream(stream) {
       void ask({ kind: 'cancel-stream', stream }, null);

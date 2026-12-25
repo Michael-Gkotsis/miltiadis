@@ -161,6 +161,7 @@ export function SectionCard(props: SectionCardProps) {
         fold={fold}
         brief={brief}
         closeLabel={kept === undefined ? t('line.close') : t('kept.close')}
+        doesClear={kept === undefined}
         onClose={() => {
           tools.clearLine();
           if (isInUse) tools.choose(null);
