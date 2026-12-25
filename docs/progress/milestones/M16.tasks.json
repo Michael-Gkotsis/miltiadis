@@ -70,7 +70,7 @@
     },
     {
       "id": "M16-T07",
-      "title": "The overview pack: manifest version 3, its format page, `packs/make.sh`, refused for calculations",
+      "title": "The overview pack: manifest version 4, its format page, `packs/make.sh`, refused for calculations",
       "needs": [
         "M16-T02"
       ],
@@ -91,9 +91,10 @@
     },
     {
       "id": "M16-T09",
-      "title": "Joining heights: copy bit for bit in one grid, resample otherwise, added heights taken in; the stated error",
+      "title": "Joining heights: from the kept original files where the parts have them; else copy bit for bit in one grid, resample otherwise, added heights taken in; the stated error",
       "needs": [
-        "M02-T26"
+        "M02-T26",
+        "M02-T188"
       ],
       "kind": "task",
       "status": "todo",
