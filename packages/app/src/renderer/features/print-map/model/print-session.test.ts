@@ -77,7 +77,10 @@ function started() {
     },
   });
   return {
-    ...{ session, did, i18n, packs },
+    session,
+    did,
+    i18n,
+    packs,
     finishSlopes: () => {
       areSlopesDone();
     },

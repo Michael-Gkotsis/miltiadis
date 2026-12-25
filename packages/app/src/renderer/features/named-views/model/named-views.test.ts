@@ -7,7 +7,11 @@ import { createNamedViews, isShown } from './named-views.ts';
 import { keepPresentView } from './present-view.ts';
 
 const pose = (lonDeg: number, bearingDeg = 0): CameraPose => ({
-  ...{ center: { latDeg: 38.25, lonDeg }, zoom: 12.5, bearingDeg, pitchDeg: 30, relief: null },
+  center: { latDeg: 38.25, lonDeg },
+  zoom: 12.5,
+  bearingDeg,
+  pitchDeg: 30,
+  relief: null,
 });
 
 /** A map that stands where it is told, and an empty project. */

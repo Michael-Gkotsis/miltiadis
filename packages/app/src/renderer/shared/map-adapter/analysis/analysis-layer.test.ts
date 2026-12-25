@@ -54,13 +54,25 @@ test(
     const released: string[] = [];
     const frame = packFrameOf({
       frame: {
-        ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-        ...{ widthM: 20_480, heightM: 20_480 },
+        utmZone: 35,
+        hemisphere: 'N',
+        originEastingM: 500_000,
+        originNorthingM: 4_200_000,
+        widthM: 20_480,
+        heightM: 20_480,
       },
     });
     const raster = (name: string, side: number): AnalysisRaster => ({
-      ...{ id: 'view', order: 1, kind: 'view', frame, cellMm: 2000, originCol: 0, originRow: 0 },
-      ...{ cols: side, rows: side, data: new Uint8Array(side * side * 4) },
+      id: 'view',
+      order: 1,
+      kind: 'view',
+      frame,
+      cellMm: 2000,
+      originCol: 0,
+      originRow: 0,
+      cols: side,
+      rows: side,
+      data: new Uint8Array(side * side * 4),
       release: () => released.push(name),
     });
     const first = aContext();

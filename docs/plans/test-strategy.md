@@ -191,7 +191,7 @@ A milestone may add up to its allowance of new tests (all layers) and journeys. 
 |---|---|---|---|
 | M0 Foundations | 120 | 3 | Security, IPC, hashing, lint rules |
 | M1 Offline map | 110 | 4 | `hot:tiles`, `hot:geo`, imports |
-| M2 Terrain analysis | 299 | 13 | `hot:los`; saving of projects, with one journey and 25 tests moved from M3; 80 tests from the reserve and 20 more for exact packs and the left panel, "if they make sense" (14:36 UTC), and journeys for printing, the 3D map, the drawings, their meanings and the studio, for the map tool; 54 tests and 4 journeys for map sheets (22 and 1), neighbouring packs (16 and 2) and more source files (16 and 1) (owner's cards, 25 December 2026) |
+| M2 Terrain analysis | 307 | 13 | `hot:los`; saving of projects, with one journey and 25 tests moved from M3; 80 tests from the reserve and 20 more for exact packs and the left panel, "if they make sense" (14:36 UTC), and journeys for printing, the 3D map, the drawings, their meanings and the studio, for the map tool; 54 tests and 4 journeys for map sheets (22 and 1), neighbouring packs (16 and 2) and more source files (16 and 1), and 8 tests for buildings and woods (owner's cards, 25 December 2026) |
 | M3 Scenario and forces | 55 | 2 | `hot:formats`, undo and redo model test |
 | M4 Graphics and courses of action | 70 | 3 | Geometry validity |
 | M5 Mobility and routes | 70 | 2 | `hot:route` |
@@ -204,7 +204,7 @@ A milestone may add up to its allowance of new tests (all layers) and journeys. 
 | M12 Replay and review | 60 | 3 | `hot:replay` |
 | M13 Batch and analytics | 60 | 2 | `hot:batch` |
 | M14 Library, packaging, hardening | 40 | 3 | Install offline, apply a tactic |
-| **Total** | **1,304**: 54 over the 1,250, for the parts that came into M2 | **48** | The cap stays 40 journeys: M3 to M14 give eight back, or the owner raises it, settled at the start of each |
+| **Total** | **1,312**: 62 over the 1,250, for the parts that came into M2 | **48** | The cap stays 40 journeys: M3 to M14 give eight back, or the owner raises it, settled at the start of each |
 
 Beyond the 40: one journey for the studio in M2 (Michael, by card, 25 December 2026, 12:43 UTC; M2 plan section 1.11).
 

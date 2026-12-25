@@ -183,7 +183,9 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
 
   const mapSettings = mapSettingsOf(api.settings);
   const print = createPrintSession({
-    ...{ document: project.document, packs, settings: mapSettings },
+    document: project.document,
+    packs,
+    settings: mapSettings,
     print: createIpcPrint(),
     mapNow: () => host.store.getState().map,
     drawings: (i18n, metresPerPx) =>

@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: which drawing, point or leg a press means, and where the next leg starts.
- * Does not own: how near counts as under (`../lib/under-pointer.ts`) or what is done with it (`selecting.ts`, `editing.ts`).
+ * Does not own: how near counts as under (`../lib/under-pointer.ts`) or what is done with it (`selecting.ts`,
+ * `editing.ts`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';

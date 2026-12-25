@@ -97,8 +97,14 @@ export function answerRowTs(
       continue;
     }
     const pair = {
-      ...{ ax: obsCol, ay: obsRow, bx: col, by: row },
-      ...{ eyeAMm: view.eyeMm, tgtBMm: targetMm ?? 0, eyeBMm: -1, tgtAMm: 0 },
+      ax: obsCol,
+      ay: obsRow,
+      bx: col,
+      by: row,
+      eyeAMm: view.eyeMm,
+      tgtBMm: targetMm ?? 0,
+      eyeBMm: -1,
+      tgtAMm: 0,
     };
     const [sight] = sightTs(heights, pair, rules);
     const isUnknown = (sight.flags & LOS_FLAG.unknown) !== 0;

@@ -51,7 +51,9 @@ export function SectionButtons(props: SectionButtonsProps) {
     const state = terrain.store.getState();
     const marking = outputMarking(markingOf());
     return sectionPicture({
-      ...{ title, legend: words.legend, section: shown.section },
+      title,
+      legend: words.legend,
+      section: shown.section,
       isTrueScale: view.isTrueScale,
       lines: [...lines, ...(words.part === null ? [] : [words.part.main])],
       marks: { ...marks, cursor },

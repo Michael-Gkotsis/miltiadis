@@ -18,8 +18,12 @@ import {
 
 const THREADS = 4;
 const JOB = {
-  ...{ observers: 200, radius: 800, everyRow: 32 },
-  ...{ bandRadius: 5000, bandObservers: 20, bandCells: 2000 },
+  observers: 200,
+  radius: 800,
+  everyRow: 32,
+  bandRadius: 5000,
+  bandObservers: 20,
+  bandCells: 2000,
 };
 /** Classes that say "seen": for certain and within the margin. */
 const isSeen = (c: number): boolean => c === 1 || c === 2;

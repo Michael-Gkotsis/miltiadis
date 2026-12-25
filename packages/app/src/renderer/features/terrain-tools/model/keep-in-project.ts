@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: which changes of the kept lines and views are one step of the undo, putting back what an undo or
- * another project brings, telling the tools which groups are hidden, noting the last answers, and telling which of them another pack changed.
+ * another project brings, telling the tools which groups are hidden, noting the last answers, and telling
+ * which of them another pack changed.
  * Does not own: the tools (`terrain-tools.ts`), the form in which it is saved (`kept-part.ts`) or the
  * project (`entities/map-project`).
  * Runs in: Electron renderer.

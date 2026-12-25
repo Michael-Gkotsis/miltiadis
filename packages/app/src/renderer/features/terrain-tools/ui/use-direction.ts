@@ -36,7 +36,9 @@ export function useDirection(
       bearing === null
         ? null
         : t('sight.bearing', {
-            ...{ a, b, north: norths[reference] },
+            a,
+            b,
+            north: norths[reference],
             degrees: String(bearing.degrees).padStart(3, '0'),
             mils: formatMeasure(locale, bearing.mils),
           }),

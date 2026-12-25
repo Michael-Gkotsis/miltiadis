@@ -3,8 +3,8 @@
  * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
- * Owns: noting the view after each movement and each change of the relief, and going back to the saved one once the pack of an opened
- * project is on the map.
+ * Owns: noting the view after each movement and each change of the relief, and going back to the saved one
+ * once the pack of an opened project is on the map.
  * Does not own: opening the pack (`app/project`) or the form in which a view is saved (`map-part.ts`).
  * Runs in: Electron renderer.
  *

@@ -9,8 +9,8 @@
  * Runs in: Node 24 and 26 only.
  *
  * Imagery is a picture, not data: a lossy format is allowed (M1 plan 3.4). An exact pack holds every pixel of
- * it unchanged at its last zoom instead: the nearest pixel, at a zoom that skips none, without loss. Ground that the input does
- * not cover is transparent in PNG and WebP and black in JPEG.
+ * it unchanged at its last zoom instead: the nearest pixel, at a zoom that skips none, without loss. Ground
+ * that the input does not cover is transparent in PNG and WebP and black in JPEG.
  *
  * DETERMINISM: the number of threads changes no tile, and our writer takes the tiles in a fixed order.
  */

@@ -3,9 +3,9 @@
  * (`docs/plans/map-projects.md`).
  *
  * @remarks
- * Owns: the public API of the `map-project` slice: `createMapProject` with its document (`createProjectDocument` alone is for the tests of a part), and `ProjectPart`,
- * by which a feature brings what it wants saved and undone; and the groups, which the members of more than
- * one feature are sorted into.
+ * Owns: the public API of the `map-project` slice: `createMapProject` with its document
+ * (`createProjectDocument` alone is for the tests of a part), and `ProjectPart`, by which a feature brings
+ * what it wants saved and undone; and the groups, which the members of more than one feature are sorted into.
  * Does not own: the windows for projects and versions, or what each part holds.
  * Runs in: Electron renderer.
  *

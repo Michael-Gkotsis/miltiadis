@@ -57,8 +57,10 @@ const FIGURE_COLOR = '#1c2f52';
 const CORNER = 3;
 
 const boxOf = ({ xUm, yUm, widthUm, heightUm }: PaperRect) => ({
-  ...{ x: mmOf(xUm), y: mmOf(yUm) },
-  ...{ width: mmOf(widthUm), height: mmOf(heightUm) },
+  x: mmOf(xUm),
+  y: mmOf(yUm),
+  width: mmOf(widthUm),
+  height: mmOf(heightUm),
 });
 
 /** A window on the page through which `inside` is seen, in the same millimetres. */
@@ -99,16 +101,22 @@ function head(map: PrintedMap, page: string, scale: number | null): SvgNode {
     mark === null
       ? null
       : textAt(mmOf(format.widthUm) / 2, HEAD.marking, mark.text, {
-          ...{ size: mark.size, weight: 700, anchor: 'middle' },
+          size: mark.size,
+          weight: 700,
+          anchor: 'middle',
         }),
     textAt(left, HEAD.title, name.text, { size: name.size, weight: 700 }),
     textAt(scale === null ? right : right - SCALE_WIDTH, HEAD.title, `${dateText(map)} · ${page}`, {
-      ...{ size: 2.7, anchor: 'end', fill: '#444444' },
+      size: 2.7,
+      anchor: 'end',
+      fill: '#444444',
     }),
     scale === null
       ? null
       : textAt(right, HEAD.title, scaleText(scale), {
-          ...{ size: LETTER.title, weight: 700, anchor: 'end' },
+          size: LETTER.title,
+          weight: 700,
+          anchor: 'end',
         }),
   );
 }
@@ -127,8 +135,12 @@ function figure(
   return svg(
     'text',
     {
-      ...{ x, y, 'text-anchor': anchor, fill: FIGURE_COLOR },
-      ...{ 'font-size': LETTER.figure, 'font-weight': 600 },
+      x,
+      y,
+      'text-anchor': anchor,
+      fill: FIGURE_COLOR,
+      'font-size': LETTER.figure,
+      'font-weight': 600,
     },
     raised(small),
     svg('tspan', { dy: small === '' ? undefined : 1 }, { text: main }),
@@ -185,7 +197,10 @@ function neighbours({ t, format }: PrintedMap, sheet: Sheet): SvgNode {
     number === null
       ? null
       : textAt(atX, atY, t('sheet.neighbour', { number }), {
-          ...{ size: LETTER.small, weight: 600, anchor: 'middle', turnDeg },
+          size: LETTER.small,
+          weight: 600,
+          anchor: 'middle',
+          turnDeg,
         });
   return svg(
     'g',
@@ -217,7 +232,8 @@ const page = ({ format }: PrintedMap, ...inside: readonly SvgNode[]): SvgNode =>
     {
       xmlns: 'http://www.w3.org/2000/svg',
       viewBox: `0 0 ${String(width)} ${String(height)}`,
-      ...{ 'font-family': 'Inter', fill: INK },
+      'font-family': 'Inter',
+      fill: INK,
     },
     svg('rect', { width, height, fill: PAPER }),
     inside,
@@ -295,7 +311,10 @@ export function overviewPage(
       frame(box, 0.35),
       svg('circle', { cx: x + width / 2, cy: y + height / 2, r: 4, fill: INK }),
       textAt(x + width / 2, y + height / 2 + 1.4, String(number), {
-        ...{ size: 4, weight: 700, anchor: 'middle', fill: PAPER },
+        size: 4,
+        weight: 700,
+        anchor: 'middle',
+        fill: PAPER,
       }),
     );
   };

@@ -2,9 +2,10 @@
  * The files of a repository tree, as the documentation checks see them.
  *
  * @remarks
- * Owns: the `Tree` view of a set of files (the disk, or a map in a self-test); listing the files that git tracks or that are new and not ignored (the command
- * `git ls-files -co --exclude-standard`), so a file counts from the moment it exists and an ignored build output never
- * does; reading a file with LF line ends; the forward-slash paths all checks use.
+ * Owns: the `Tree` view of a set of files (the disk, or a map in a self-test); listing the files that git
+ * tracks or that are new and not ignored (the command `git ls-files -co --exclude-standard`), so a file counts
+ * from the moment it exists and an ignored build output never does; reading a file with LF line ends; the
+ * forward-slash paths all checks use.
  * Does not own: deciding which files matter (each check does).
  * Runs in: Node 24 and 26 only.
  *

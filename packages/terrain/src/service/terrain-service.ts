@@ -409,7 +409,10 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     const line = lineLevel(pack, request, request.blockMode, (steps) => steps <= MAX_STEPS);
     const { level, cellMm, from, to, tiles } = line;
     const pair: LosPair = {
-      ...{ ax: from[0], ay: from[1], bx: to[0], by: to[1] },
+      ax: from[0],
+      ay: from[1],
+      bx: to[0],
+      by: to[1],
       eyeAMm: request.observerHeightMm,
       tgtBMm: request.targetHeightMm,
       eyeBMm: request.isBothWays === true ? request.observerHeightMm : -1,
@@ -434,8 +437,15 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
           u32At(memory, margins, 16).set(pack.margins);
           writeRecord(memory, pairs, LOS_PAIR, { ...pair });
           writeRecord(memory, at, LOS_PARAMS, {
-            ...{ pairs, count: 1, out, outBytes, margins, cellMm },
-            ...{ cols: line.cols, rows: line.rows, ...line.pages },
+            pairs,
+            count: 1,
+            out,
+            outBytes,
+            margins,
+            cellMm,
+            cols: line.cols,
+            rows: line.rows,
+            ...line.pages,
             flags: request.isCurved ? 1 : 0,
           });
           setWords(at, { list: offset, tiles: tiles.length, count: samples });
@@ -473,7 +483,11 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
           return mm === NO_HEIGHT ? mm : mm - bulgeMm(drop, step, steps);
         });
       return ok({
-        ...{ level, cellMm, lengthMm, from: centre(from), to: centre(to) },
+        level,
+        cellMm,
+        lengthMm,
+        from: centre(from),
+        to: centre(to),
         dropMm: floor(drop / 1000),
         fromA: answer(out),
         fromB: request.isBothWays === true ? answer(out + LOS_OUT.BYTES) : null,
@@ -587,7 +601,13 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             points.flatMap(({ xMm, yMm }) => [xMm, yMm]),
           );
           writeRecord(memory, at, SAMPLE_PARAMS, {
-            ...{ points: at + JOB_AT.input, count, out, cols, rows, cellMm, ...pages },
+            points: at + JOB_AT.input,
+            count,
+            out,
+            cols,
+            rows,
+            cellMm,
+            ...pages,
           });
           setWords(at, { list: offset, tiles: tiles.length });
         },
@@ -602,7 +622,8 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
           return isUnknown ? null : (words[i * stride + field / 4] ?? 0);
         });
       return ok({
-        ...{ level, cellMm },
+        level,
+        cellMm,
         groundMm: read(SAMPLE_OUT.groundMm, SAMPLE_FLAG.noGround),
         objectMm: read(SAMPLE_OUT.objectMm, SAMPLE_FLAG.noObject),
       });
@@ -707,10 +728,26 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       (request.limits === undefined ? 0 : VIEW_CALL.limited) +
       (isHighest ? VIEW_CALL.highest : 0);
     const fields = {
-      ...{ ...layer.pages, meanPage: layer.meanPage, cols, rows, cellMm, flags, obsCol, obsRow },
-      ...{ eyeMm: request.observerHeightMm, radiusCells, innerRadiusCells },
-      ...{ limLx: 0, limLy: 0, limRx: 0, limRy: 0, ...limitsOf(request.limits) },
-      ...{ winCol, winRow, winCols, winRows },
+      ...layer.pages,
+      meanPage: layer.meanPage,
+      cols,
+      rows,
+      cellMm,
+      flags,
+      obsCol,
+      obsRow,
+      eyeMm: request.observerHeightMm,
+      radiusCells,
+      innerRadiusCells,
+      limLx: 0,
+      limLy: 0,
+      limRx: 0,
+      limRy: 0,
+      ...limitsOf(request.limits),
+      winCol,
+      winRow,
+      winCols,
+      winRows,
     };
     // The exact answers hold the class of each cell, so the target and the margins count too.
     const more = isExact ? [request.targetHeightMm, ...pack.margins] : [];
@@ -753,8 +790,14 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             const margins = at + JOB_AT.margins;
             u32At(memory, margins, 16).set(pack.margins);
             writeRecord(memory, at, VIEWSHED_PARAMS, {
-              ...{ ...fields, blk, obj, ranks: obj + under, out: texels.offset },
-              ...{ sectorsPerOctant, margins, targetMm: request.targetHeightMm },
+              ...fields,
+              blk,
+              obj,
+              ranks: obj + under,
+              out: texels.offset,
+              sectorsPerOctant,
+              margins,
+              targetMm: request.targetHeightMm,
             });
             setWords(at, { list: offset, tiles: tiles.length, step, count });
             setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
@@ -854,9 +897,18 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       }
       let isHeld = true;
       onLayer({
-        ...{ key, isPreview, band: number, level: place.level, cellMm: fields.cellMm, offset },
-        ...{ originCol: fields.winCol, originRow: fields.winRow },
-        ...{ cols: fields.winCols, rows: fields.winRows, counts: counts.value, isCached },
+        key,
+        isPreview,
+        band: number,
+        level: place.level,
+        cellMm: fields.cellMm,
+        offset,
+        originCol: fields.winCol,
+        originRow: fields.winRow,
+        cols: fields.winCols,
+        rows: fields.winRows,
+        counts: counts.value,
+        isCached,
         release() {
           if (!isHeld) throw new InvariantError('layers.hold');
           isHeld = false;
