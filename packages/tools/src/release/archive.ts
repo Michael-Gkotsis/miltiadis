@@ -103,6 +103,7 @@ const ALLOWED: readonly RegExp[] = [
   /^build-manifest\.json$/,
   /^gdal-files\.json$/,
   /^out\/main\/[\w-]+\.js$/,
+  /^out\/main\/egm96-15\.tif$/,
   /^out\/preload\/index\.cjs$/,
   /^out\/renderer\/index\.html$/,
   /^out\/renderer\/kernels\.wasm$/,
@@ -118,6 +119,7 @@ const REQUIRED: readonly string[] = [
   'out/preload/index.cjs',
   'out/main/utility-entry.js',
   'out/main/pack-builder-entry.js',
+  'out/main/egm96-15.tif',
   'out/renderer/index.html',
   KERNELS_PATH,
 ];

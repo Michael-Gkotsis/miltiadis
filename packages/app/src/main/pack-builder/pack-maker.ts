@@ -51,6 +51,8 @@ export interface PackMakerDeps {
   /** The folder of the GDAL programs, `null` for those on `PATH`; rejects when they may not be started. */
   readonly gdal: () => Promise<string | null>;
   readonly kernelsFile: string;
+  /** The geoid EGM96, for heights that count from the ellipsoid. */
+  readonly geoidFile: string;
   /** The application's own library folder. */
   readonly packsFolder: string;
   /** The folder in it for what is read of the files. */
@@ -244,6 +246,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
+          geoidFile: deps.geoidFile,
           packDir,
           wishes: {
             ...{ patchId, name, source, acquiredOn, verticalDatum, verticalErrorMm, files: used },
@@ -302,6 +305,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
+          geoidFile: deps.geoidFile,
           wishes: {
             name,
             box: area,

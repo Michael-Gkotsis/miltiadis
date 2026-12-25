@@ -11,6 +11,10 @@ folder resources/gdal. Their notices and licence texts are in resources/gdal/lic
 GEOS, is under the GNU Lesser General Public License 2.1: you may put your own build of it in place
 of the file libgeos_c. Its exact source is handed over beside each download of the application.
 
+New packs use the geoid EGM96 for heights that count from the ellipsoid. The National
+Geospatial-Intelligence Agency (NGA) of the United States published it as public domain. The file is
+us_nga_egm96_15.tif of PROJ-data (https://github.com/OSGeo/PROJ-data).
+
 - @formatjs/fast-memoize 3.1.8: MIT
 - @formatjs/icu-messageformat-parser 3.5.23: MIT
 - @formatjs/icu-skeleton-parser 2.1.13: MIT

@@ -33,6 +33,8 @@ export interface BuildContext {
   readonly outDir: string;
   /** The kernel module; that of the repository when left out. */
   readonly kernelsFile?: string;
+  /** The geoid EGM96; that of the repository when left out. Only files above the ellipsoid need it. */
+  readonly geoidFile?: string;
   /** Told the name of each step as it starts. */
   readonly onStep?: (name: string) => void;
 }

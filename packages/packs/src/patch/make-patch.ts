@@ -31,8 +31,9 @@ import {
 } from '@miltiadis/domain';
 import { heightTile, TERRAIN_MODEL_VERSION } from '@miltiadis/terrain';
 import { coarsestFirst, heightsInMetres } from '../from-files/gather-rasters.ts';
-import type { Box, HeightsFile } from '../from-files/inspect.ts';
-import { packDatum, type SourceText } from '../from-files/make-pack.ts';
+import { convertedErrorMm } from '../from-files/above-sea.ts';
+import { ELLIPSOID, type Box, type HeightsFile } from '../from-files/inspect.ts';
+import type { SourceText } from '../from-files/make-pack.ts';
 import { GridFile } from '../grid/grid-file.ts';
 import { GroundHeight } from '../grid/ground-height.ts';
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
@@ -133,8 +134,9 @@ async function sourceHash(files: readonly HeightsFile[]): Promise<string> {
 async function build(
   packDir: string,
   wishes: PatchWishes,
-  { runner, workDir, outDir, kernelsFile, onStep }: BuildContext,
+  context: BuildContext,
 ): Promise<Result<TerrainPatch, PackError>> {
+  const { runner, workDir, outDir, kernelsFile, onStep } = context;
   const manifest = readManifestOf(packDir);
   if (typeof manifest === 'string') return refuse('patch.no-pack', manifest);
   const grid = manifest.analysisGrid;
@@ -144,9 +146,12 @@ async function build(
   const finest = files.at(-1);
   if (finest === undefined) return refuse('pack.input-invalid', 'no heights');
   // The heights of the pack stand beside those of the files, so they have to agree on what zero is.
-  const base = { ...finest, cellMm: 0, verticalDatum: manifest.verticalDatum };
-  if (packDatum([...files, base], wishes.verticalDatum) === null) {
-    const message = 'heights above the ellipsoid and heights above the sea do not fit together';
+  // Heights above the ellipsoid are converted to the sea; no pack made from files needs the other way.
+  const isOnEllipsoid = (file: HeightsFile): boolean =>
+    (file.verticalDatum ?? wishes.verticalDatum) === ELLIPSOID;
+  const isPackOnEllipsoid = manifest.verticalDatum === ELLIPSOID;
+  if (isPackOnEllipsoid && !files.every(isOnEllipsoid)) {
+    const message = 'the pack counts heights from the ellipsoid and the files from the sea';
     return refuse('pack.datums-apart', message);
   }
 
@@ -164,7 +169,8 @@ async function build(
   onStep?.('gather');
   const paths: string[] = [];
   for (const [i, file] of files.entries()) {
-    const path = await heightsInMetres(file, `heights-${String(i)}`, runner, workDir);
+    const isToSea = !isPackOnEllipsoid && isOnEllipsoid(file);
+    const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea, context);
     if (!path.ok) return path;
     paths.push(path.value);
   }
@@ -208,6 +214,10 @@ async function build(
     raster.close();
   });
 
+  const verticalErrorMm =
+    !isPackOnEllipsoid && isOnEllipsoid(finest)
+      ? convertedErrorMm(wishes.verticalErrorMm)
+      : wishes.verticalErrorMm;
   const steps = 2 ** level;
   const cut = (from: number, count: number, all: number): [number, number] => {
     const start = from * steps;
@@ -228,7 +238,7 @@ async function build(
       role: 'elevation',
       acquiredOn: wishes.acquiredOn,
       fileSha256: await sourceHash(files),
-      verticalErrorMm: wishes.verticalErrorMm,
+      verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       nativeCellMm: finest.cellMm,
     },
@@ -243,7 +253,7 @@ async function build(
       {
         ...{ key: 'elevation', format: 'gridstore', file: 'elevation.tgs' },
         ...{ bytes: written.bytes, contentHash: written.contentHash, nativeLevel: level },
-        ...{ planes: written.planes, sourceIxs: [0], verticalErrorMm: wishes.verticalErrorMm },
+        ...{ planes: written.planes, sourceIxs: [0], verticalErrorMm },
         ...{ acquiredOn: wishes.acquiredOn, saturatedCells: 0 },
       },
     ],

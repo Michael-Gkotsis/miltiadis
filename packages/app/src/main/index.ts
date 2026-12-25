@@ -101,6 +101,8 @@ const mainDir = dirname(fileURLToPath(import.meta.url));
 const bundleDir = join(mainDir, '..', 'renderer');
 /** The kernel module, which the build puts beside the pages: workers fetch it from `app://bundle`. */
 const kernelsFile = join(bundleDir, 'kernels.wasm');
+/** The geoid with which the pack builder turns heights above the ellipsoid into heights above the sea. */
+const geoidFile = join(mainDir, 'egm96-15.tif');
 /** The entry of the probe utility process, a file of its own in the build. */
 const utilityEntry = join(mainDir, 'utility-entry.js');
 /** The entry of the pack builder process. */
@@ -267,6 +269,7 @@ function startPackMakers(
     // Compared once in a run, before the first start.
     gdal: () => (gdal ??= gdalFolder()),
     kernelsFile,
+    geoidFile,
     packsFolder,
     folderOf: (rootId: number) => catalogue('library.path', { rootId }),
     addPack: async (folder: string) => {

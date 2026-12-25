@@ -120,12 +120,12 @@ function useFailure(code: BuildFailureCode, state: NewPackState): string {
     }
     case 'no-heights':
       return t('failed.noHeights');
-    case 'datums-apart':
-      return t('failed.datumsApart');
     case 'too-large':
       return t('failed.tooLarge');
     case 'tools-missing':
       return t('failed.toolsMissing');
+    // Only better heights over a finished pack can be refused for where they count from.
+    case 'datums-apart':
     case 'failed':
       return t('failed.failed');
   }

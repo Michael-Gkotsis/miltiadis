@@ -404,9 +404,9 @@
         "Main, bridge and window: `main/packs/patches.ts` and `handlers/added-heights.ts` (a patch of another pack, frame or datum, one with another number and one whose folder leads out are left out; no handle left after adding, removing and closing: `added-heights.test.ts`); the dialog, the list in the layers panel and the outlines (`add-heights.test.ts`).",
         "`new-pack.journey.ts` by mouse and by touch: a finer survey is dropped on the dialog, added with the report of its edge, shown on the map and removed; axe-core without findings, network log without a request.",
         "Tried on a pack of 92 by 87 km with 8.5 by 11.2 km of invented heights at 1 m: 10.5 s; along the edge 0.04 m on average, 0.48 m rms, 2.68 m at most.",
-        "Open: the owner's answers on the two channels and on the sea-level grid (cards of 25 Dec 2026).",
         "Written by claude-opus-5-6.",
-        "Owner's cards, 25 Dec 2026: \"Allow them\" for the two channels (06:16 UTC); \"Add it\" for the sea-level grid EGM96 (06:19 UTC)."
+        "Owner's cards, 25 Dec 2026: \"Allow them\" for the two channels (06:16 UTC); \"Add it\" for the sea-level grid EGM96 (06:19 UTC).",
+        "Sea-level grid, 25 Dec 2026: `us_nga_egm96_15.tif` of PROJ-data (public domain, NGA; SHA-256 db493027…, held by a test) ships in the archive as `out/main/egm96-15.tif`. `packs/src/from-files/above-sea.ts` converts heights above the ellipsoid for new packs and for better heights; 1 m is added to the stated error by squares. Tried with the shipped GDAL and the full one on projected, geographic, rotated and south-up files with cells without a height: both give the same figures, and PROJ's cs2cs gives the same offset at 38.003 N, 24.003 E (39.150 m). Read out of the packaged archive with Electron: the same SHA-256. Static and unit groups green; journeys new-pack and own-packs green by mouse and touch."
       ]
     },
     {
@@ -529,7 +529,8 @@
         "`docs/design/neighbouring-packs.md`: the four ways with cost, memory, disk, changed formats, overlaps and zones; tile sizes read from three packs of public data.",
         "Mockup of three screens, made for the owner's own packs and so kept out of the repository; shown on the card of Stop B on 25 December 2026.",
         "Open: `pnpm check` with the gates group on this commit.",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Owner's card at Stop B, 25 Dec 2026, 06:18 UTC: one map, plus joining packs. Written as `docs/plans/M16-neighbouring-packs.md`, 12 tasks between M2 and M3."
       ]
     },
     {

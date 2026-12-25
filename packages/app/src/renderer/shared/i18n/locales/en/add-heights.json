@@ -54,7 +54,7 @@
   "failed": {
     "title": "The heights were not added",
     "noSpace": "The disk is full. Free some space and try again.",
-    "datumsApart": "The files and the pack measure heights from different surfaces, one from the ellipsoid and the other from the sea. They cannot be put together.",
+    "datumsApart": "The pack counts heights from the ellipsoid and the files from the sea. They cannot be put together.",
     "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",
     "failed": "One of the steps stopped with an error.",
     "kept": "Your files and answers are kept, and the pack is as it was.",

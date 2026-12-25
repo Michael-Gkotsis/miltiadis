@@ -34,6 +34,7 @@ const BUILT = [
   'out/main/index.js',
   'out/main/utility-entry.js',
   'out/main/pack-builder-entry.js',
+  'out/main/egm96-15.tif',
   'out/main/worker-BUdpvp2l.js',
   'out/preload/index.cjs',
   'out/renderer/index.html',

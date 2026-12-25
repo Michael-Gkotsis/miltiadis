@@ -13,12 +13,12 @@ import { mkdirSync, rmSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DataError, err, UserError, type Result } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
-import type { GdalRunner } from '../gdal/runner.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
 import { frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
 import type { PackError } from '../steps/validate.ts';
+import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, onePicture } from './gather-rasters.ts';
 import {
@@ -58,7 +58,8 @@ export interface PackWishes {
 
 /**
  * The vertical reference of a pack: that of its finest heights, or the planner's answer when they state
- * none. `null` for heights above the ellipsoid beside heights above the sea, which lie tens of metres apart.
+ * none. Heights above the ellipsoid are converted, so they count as heights above EGM96. `null` without
+ * heights.
  *
  * Heights above the sea are taken together although their zeros differ by up to about a metre
  * (EGM2008, EGM96, a national tide gauge): the coarser file only fills the ground around the finer one, and
@@ -67,9 +68,8 @@ export interface PackWishes {
 export function packDatum(files: readonly InspectedFile[], answer: string): string | null {
   const heights = coarsestFirst(files.filter((file) => file.kind === 'heights'));
   const datums = heights.map(({ verticalDatum }) => verticalDatum ?? answer);
-  const own = datums.at(-1);
-  if (own === undefined) return null;
-  return datums.every((datum) => (datum === ELLIPSOID) === (own === ELLIPSOID)) ? own : null;
+  const own = datums.at(-1) ?? null;
+  return own === ELLIPSOID ? EGM96 : own;
 }
 
 /** The first text for the sources of `file`; the planner can change it. */
@@ -135,9 +135,9 @@ export function hasRoom(folder: string, bytes: number): boolean {
 /** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
 async function configOf(
   wishes: PackWishes,
-  runner: GdalRunner,
-  workDir: string,
+  context: BuildContext,
 ): Promise<Result<PackBuildConfig, PackError>> {
+  const { runner, workDir } = context;
   const { files, box, name } = wishes;
   const of = <K extends InspectedFile['kind']>(kind: K) =>
     files.filter(
@@ -161,17 +161,16 @@ async function configOf(
     const message = 'no file has heights in the area';
     return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
   }
-  const verticalDatum = packDatum(heights, wishes.verticalDatum);
-  if (verticalDatum === null) {
-    const message = 'heights above the ellipsoid and heights above the sea do not fit together';
-    return err(new DataError('pack.datums-apart', { field: 'elevation' }, { message }));
-  }
+  const verticalDatum = packDatum(heights, wishes.verticalDatum) ?? wishes.verticalDatum;
+  const isToSea = (file: HeightsFile): boolean =>
+    (file.verticalDatum ?? wishes.verticalDatum) === ELLIPSOID;
   const others = heights.filter(
-    (file) => file.verticalDatum !== null && file.verticalDatum !== verticalDatum,
+    (file) =>
+      isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
   const elevation: PackBuildConfig['elevation'] = [];
   for (const [i, file] of heights.entries()) {
-    const path = await heightsInMetres(file, `heights-${String(i)}`, runner, workDir);
+    const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea(file), context);
     if (!path.ok) return path;
     elevation.push({
       ...textOf(file),
@@ -225,9 +224,10 @@ async function configOf(
     id: idOf(name),
     name,
     description: others
-      .map(
-        ({ shownName, verticalDatum: own }) =>
-          `Heights of ${shownName} are measured from ${own ?? ''}, not from ${verticalDatum}.`,
+      .map((file) =>
+        isToSea(file)
+          ? `Heights of ${file.shownName} were converted from the WGS 84 ellipsoid to the sea with EGM96.`
+          : `Heights of ${file.shownName} are measured from ${file.verticalDatum ?? ''}, not from ${verticalDatum}.`,
       )
       .join(' ')
       .slice(0, 2000),
@@ -243,7 +243,9 @@ async function configOf(
         : { ...joined(pictures, ''), path: picture.value, format: 'webp' },
     contours: contoursFor(finest.cellMm),
     grid: {
-      verticalErrorMm: wishes.verticalErrorMm,
+      verticalErrorMm: isToSea(finest)
+        ? convertedErrorMm(wishes.verticalErrorMm)
+        : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
     },
@@ -270,7 +272,7 @@ export async function makePack(
   context.onStep?.('gather');
   let isWhole = false;
   try {
-    const config = await configOf(wishes, runner, workDir);
+    const config = await configOf(wishes, context);
     if (!config.ok) return config;
     const built = await buildPack(config.value, {
       ...context,

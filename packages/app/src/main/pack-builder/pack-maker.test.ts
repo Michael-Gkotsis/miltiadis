@@ -63,6 +63,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
     },
     gdal: () => Promise.resolve(null),
     kernelsFile: '',
+    geoidFile: '',
     packsFolder,
     filesFolder: join(packsFolder, '.new-pack-files'),
     folderOf: () => Promise.resolve(null),

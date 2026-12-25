@@ -155,6 +155,10 @@ function render(components: readonly Component[]): string {
     'GEOS, is under the GNU Lesser General Public License 2.1: you may put your own build of it in place',
     'of the file libgeos_c. Its exact source is handed over beside each download of the application.',
     '',
+    'New packs use the geoid EGM96 for heights that count from the ellipsoid. The National',
+    'Geospatial-Intelligence Agency (NGA) of the United States published it as public domain. The file is',
+    'us_nga_egm96_15.tif of PROJ-data (https://github.com/OSGeo/PROJ-data).',
+    '',
     ...components.map(({ title, licence }) => `- ${title}: ${licence}`),
   ];
   for (const [text, titles] of blocks) {

@@ -2,6 +2,7 @@
  * Packs from a planner's own files, with a real GDAL. Skipped, with a note, where no GDAL is installed.
  */
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -12,6 +13,7 @@ import type { GdalProgram, GdalRunner } from '../gdal/runner.ts';
 import { gridLayerFacts } from '../grid/read-layer.ts';
 import { makePatch } from '../patch/make-patch.ts';
 import { verifyPack } from '../verify.ts';
+import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
@@ -317,15 +319,25 @@ test(
       nativeLevel: layers[0]?.nativeLevel,
     });
 
+    // The same numbers above the ellipsoid: EGM96 lies 39.16 m above it here (PROJ's cs2cs says so too).
     const ellipsoid = { ...wishes, verticalDatum: ELLIPSOID };
-    expect(await makePatch(packDir, ellipsoid, context)).toMatchObject({
-      error: { code: 'pack.datums-apart' },
-    });
-    expect(existsSync(outDir)).toBe(false);
+    const converted = await makePatch(packDir, ellipsoid, context);
+    if (!converted.ok) throw converted.error;
+    expect(converted.value.source.verticalErrorMm).toBe(1044);
+    const offsetMm = converted.value.seam.meanOffsetMm - seam.meanOffsetMm;
+    expect(Math.abs(offsetMm + 39_160)).toBeLessThan(30);
+    expect(converted.value.noDataCells).toBe(noDataCells);
     const beside = { ...file, box: [25, 38, 25.01, 38.01] as const };
     expect(await makePatch(packDir, { ...wishes, files: [beside] }, context)).toMatchObject({
       error: { code: 'patch.outside' },
     });
+    const manifestPath = join(packDir, 'manifest.json');
+    const onEllipsoid = readFileSync(manifestPath, 'utf8').replaceAll('EPSG:5716', ELLIPSOID);
+    writeFileSync(manifestPath, onEllipsoid);
+    expect(await makePatch(packDir, wishes, context)).toMatchObject({
+      error: { code: 'pack.datums-apart' },
+    });
+    expect(existsSync(outDir)).toBe(false);
   },
 );
 
@@ -359,7 +371,7 @@ test(
 );
 
 test(
-  'the finest heights give the vertical reference, and heights above the ellipsoid stand alone',
+  'the finest heights give the vertical reference, and heights above the ellipsoid are converted',
   { tags: ['format'] },
   () => {
     const heights = (cellMm: number, verticalDatum: string | null): InspectedFile => ({
@@ -379,7 +391,9 @@ test(
     const [fine, coarse] = [heights(1000, null), heights(30_000, 'EPSG:3855')];
     expect(packDatum([fine, coarse], 'EPSG:5716')).toBe('EPSG:5716');
     expect(packDatum([coarse], 'EPSG:5716')).toBe('EPSG:3855');
-    expect(packDatum([fine, coarse], 'WGS84-ellipsoid')).toBeNull();
+    expect(packDatum([fine, coarse], ELLIPSOID)).toBe('EPSG:5773');
+    const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');
+    expect(geoid).toBe('db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d');
     expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);
   },
 );

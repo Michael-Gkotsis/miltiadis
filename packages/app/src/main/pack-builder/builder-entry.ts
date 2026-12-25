@@ -84,13 +84,14 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       return { kind: 'preview', size, picture: drawn.value };
     }
     case 'build': {
-      const { wishes, outDir, kernelsFile } = request;
-      const built = await makePack(wishes, { runner, workDir, outDir, kernelsFile, onStep });
+      const { wishes, outDir, kernelsFile, geoidFile } = request;
+      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const built = await makePack(wishes, context);
       return built.ok ? { kind: 'build' } : refused(built.error);
     }
     case 'patch': {
-      const { packDir, wishes, outDir, kernelsFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, onStep };
+      const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;
+      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
       const made = await makePatch(packDir, wishes, context);
       return made.ok ? { kind: 'patch' } : refused(made.error);
     }

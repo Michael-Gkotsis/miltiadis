@@ -143,7 +143,6 @@
     "noSpace": "The disk is full. The pack needs about {need} while it is built, and {free} are free.",
     "noSpaceShort": "The disk is full.",
     "noHeights": "None of your files has heights in this area.",
-    "datumsApart": "Some files measure heights from the ellipsoid and others from the sea. They do not fit together: leave one kind out.",
     "tooLarge": "A pack can be at most 100 km long.",
     "toolsMissing": "The programs that make packs are missing or were changed. Install the application again.",
     "failed": "One of the steps stopped with an error.",

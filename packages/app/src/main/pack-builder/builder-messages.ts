@@ -48,6 +48,7 @@ export type BuilderRequest = Common &
         readonly wishes: PackWishes;
         readonly outDir: string;
         readonly kernelsFile: string;
+        readonly geoidFile: string;
       }
     | {
         readonly kind: 'patch';
@@ -55,6 +56,7 @@ export type BuilderRequest = Common &
         readonly wishes: PatchWishes;
         readonly outDir: string;
         readonly kernelsFile: string;
+        readonly geoidFile: string;
       }
   );
 

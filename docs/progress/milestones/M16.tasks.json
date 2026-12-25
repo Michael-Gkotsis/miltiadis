@@ -1,0 +1,200 @@
+{
+  "milestone": "M16",
+  "title": "Neighbouring packs as one map: technical plan",
+  "plan": "docs/plans/M16-neighbouring-packs.md",
+  "branch": "milestone/m16",
+  "status": "not-started",
+  "approvedBy": null,
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M16-T01",
+      "title": "Measure memory and frame times with 1, 3 and 8 packs open as they are drawn today and with one set of sources; report and go or no-go",
+      "needs": [
+        "M02-T30"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T02",
+      "title": "Mockups for the owner: outlines and switching, the overview, joining on the area screen, a calculation that is cut off",
+      "needs": [
+        "M16-T01"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T03",
+      "title": "One set of map sources: the tile protocol asks the pack that covers a tile; packs near the screen open, distant ones closed; the mount limit",
+      "needs": [
+        "M16-T01"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T04",
+      "title": "Tiles that a frame edge crosses: pixels by pack, features cut at the edge; the order of packs that overlap",
+      "needs": [
+        "M16-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T05",
+      "title": "The working pack: outlines, switching by mouse and by touch, a drawing that lies over several packs, coordinates by the zone under the pointer",
+      "needs": [
+        "M16-T02",
+        "M16-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T06",
+      "title": "Calculations at the edge of the working pack: marked as cut off, with the way on",
+      "needs": [
+        "M16-T05"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T07",
+      "title": "The overview pack: manifest version 3, its format page, `packs/make.sh`, refused for calculations",
+      "needs": [
+        "M16-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T08",
+      "title": "The overview on the map, under and between the packs",
+      "needs": [
+        "M16-T04",
+        "M16-T07"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T09",
+      "title": "Joining heights: copy bit for bit in one grid, resample otherwise, added heights taken in; the stated error",
+      "needs": [
+        "M02-T26"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T10",
+      "title": "Joining roads, names, contours and pictures by the rule of T04",
+      "needs": [
+        "M16-T04",
+        "M16-T09"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T11",
+      "title": "\"Join packs\" in the window: packs as files of the area screen, blank ground shown before building",
+      "needs": [
+        "M16-T02",
+        "M16-T09",
+        "M16-T10"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T12",
+      "title": "Journeys, budgets with 8 packs, decision records, READMEs, demo script",
+      "needs": [
+        "M16-T05",
+        "M16-T06",
+        "M16-T08",
+        "M16-T11"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M16-T01",
+        "M16-T02",
+        "M16-T03",
+        "M16-T04",
+        "M16-T05",
+        "M16-T06",
+        "M16-T07",
+        "M16-T08",
+        "M16-T09",
+        "M16-T10",
+        "M16-T11",
+        "M16-T12"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    }
+  ],
+  "exit": [
+    {
+      "id": "M16-X01",
+      "text": "Around a former border, sight lines, viewsheds, slopes and profiles in a pack joined from parts of one grid equal, byte for byte, those of a pack built over the same ground at once.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X02",
+      "text": "A join of parts with other cells or of two zones states a larger error, and its heights lie within that error of the parts.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X03",
+      "text": "With 8 packs open, memory stays within the limits of M02-T30 and `map.pan-zoom.base-layers` stays within its budget.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X04",
+      "text": "No feature is drawn twice and no gap shows where two packs overlap or touch.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X05",
+      "text": "A calculation that the edge of the working pack cuts off says so.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X06",
+      "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}
