@@ -35,9 +35,15 @@ Needs two places, an antenna height above the ground for each, and the frequency
 - **Code:** ported to TypeScript in `packages/terrain/src/radio/`. No library and no kernel: one link is one short calculation. The model is floating point, as the light data of M6 is: doubles with `+ − × ÷`, `sqrt` and `det-math` alone; powers and logarithms to base 10 are built from its `exp` and `log`, and complex numbers from pairs. The loss leaves the module as an integer in 0.01 dB. A `DETERMINISM:` comment says so.
 - **Reference:** the example set that comes with the source (`p2p.csv` with `pfls.csv`), to 0.1 dB. The set is small, so T27 also compares the port once with the original C++ on 1,000 random profiles, outside `pnpm check`, and reports the result.
 - **What the planner types:** frequency, antenna height at both ends, power, antenna gain, and the weakest signal that the receiver needs. Without power, gain or the needed signal there is a loss in decibels and no answer in words, and the card says which one is missing. A field without a value is "not given", never a default.
-- **What the model fixes:** climate, refractivity of the air, polarisation (vertical), the two electrical figures of the ground, the mode of variability, and time, location and situation at 50 %. T27 picks them with their sources before the paths of section 4 are split; the measurement uses the same ones, and the card lists them.
+- **What the model fixes:** climate, refractivity of the air, polarisation (vertical), the two electrical figures of the ground, the mode of variability, the spacing of the profile, and time, location and situation at 50 %. T27 picks them with their sources before the paths of section 4 are split; the measurement uses the same ones, and the card lists them.
 - **From loss to words:** `spare = power + gains − loss − needed signal`, power in dBm (10 · log10 of the power in mW), gains and loss in dB, needed signal in dBm. "Likely works" when the spare signal is above the upper edge of the uncertain band, "likely blocked" when it is below the lower edge, else "uncertain". The band comes from section 4.
-- **Words only where it was tested.** Outside the frequencies, distances and antenna heights that the passed measurement covered, the card shows the loss in decibels and says that it is untested there. Named assumption: `RADIO-SIGNAL-V1`.
+- **Words only where it was tested.** Named assumption: `RADIO-SIGNAL-V1`.
+
+| The link lies | The card shows |
+|---|---|
+| In the range of a group that passed (section 4) | The loss in decibels, and one of the three answers |
+| In the range of a group that was tested and failed | Step 1 alone |
+| In no tested range | The loss in decibels, marked "not tested here", and no answer in words |
 
 ## 4. The test that decides whether step 2 ships
 
@@ -49,8 +55,9 @@ Radios are not tried in the field, so published measurements are the only eviden
    - The paths are split in two halves by transmitter site, by a rule that is written down first.
    - The needed signal is no part of the measurements, so each path is judged at five or more values of allowed loss that together cover the measured range.
    - The band is the 5th to the 95th percentile of measured minus calculated loss in the first half, one band for all frequencies.
-   - Frequency groups: below 100 MHz, 100 to 300 MHz, above 300 MHz.
-4. **It passes for a group** when, in the second half, at least 90 % of the "likely works" answers were right, at least 90 % of the "likely blocked" ones were right, and no more than half of all answers are "uncertain". A group with fewer than 20 answers of either kind does not count as passed. A group that did not pass gets step 1 alone. The second half is used once.
+   - An answer is right when "likely works" meets a measured loss at or below the allowed loss, or "likely blocked" one above it. The owner sees the chosen values of allowed loss, since very high and very low ones are easy to get right.
+   - Frequency groups: below 100 MHz, 100 to 300 MHz, above 300 MHz. The range of a group runs from half its lowest to twice its highest measured frequency, cut at the limits of the group, and from the lowest to the highest distance and antenna height in its second half.
+4. **It passes for a group** when, in the second half, at least 90 % of the "likely works" answers were right, at least 90 % of the "likely blocked" ones were right, and no more than half of all answers are "uncertain". A group with fewer than 20 different paths behind either kind of answer counts as not tested. The second half is used once.
 5. **If no group passes,** or if the data cannot be used, step 2 is not built into the application. Step 1 stays, and the owner is told with the figures.
 
 All figures of points 3 and 4 are proposals until the owner confirms them, and they are not changed after the test.
