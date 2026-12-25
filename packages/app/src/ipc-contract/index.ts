@@ -45,6 +45,7 @@ import {
   packsRecent,
 } from './packs.ts';
 import { perfMark } from './perf.ts';
+import { printBegin, printCancel, printPage, printSavePdf, printSend } from './print.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
 import {
   projectsAutosave,
@@ -114,6 +115,11 @@ export {
   packsOpenZip,
   packsRecent,
   perfMark,
+  printBegin,
+  printCancel,
+  printPage,
+  printSavePdf,
+  printSend,
   probeBegin,
   probeFinish,
   probeSample,
@@ -182,4 +188,9 @@ export const ALL_CHANNELS = [
   projectsChangeVersion,
   projectsGoBack,
   projectsOpenVersion,
+  printBegin,
+  printPage,
+  printSavePdf,
+  printSend,
+  printCancel,
 ] as const;

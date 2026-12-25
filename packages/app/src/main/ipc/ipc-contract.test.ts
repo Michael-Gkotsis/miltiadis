@@ -7,6 +7,7 @@ import { aRendererProbePart } from '../probe/renderer-part.testing.ts';
 import { createRegisterChannel, type Rejection } from './register.ts';
 import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
 
+const JOB = '0123456789abcdef0123456789abcdef';
 const HEIGHTS = {
   mountId: '0123456789abcdef',
   files: [1],
@@ -87,6 +88,11 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'projects:changeVersion': { n: 3, change: { kind: 'name', name: 'Second idea' } },
   'projects:goBack': { n: 3 },
   'projects:openVersion': { n: 3, name: 'Ridge, second idea' },
+  'print:begin': { paper: 'a3', turn: 'wide', title: '', language: 'el' },
+  'print:page': { job: JOB, page: 1, svg: '<svg xmlns="x"/>', pictures: [new Uint8Array(1)] },
+  'print:savePdf': { job: JOB, name: 'Map' },
+  'print:send': { job: JOB },
+  'print:cancel': { job: JOB },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -126,6 +132,19 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { kind: 'csv', name: 'Profile', bytes: 'text' },
     { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1), path: '/x' },
   ],
+  'print:begin': [{ paper: 'a2', turn: 'wide', title: '', language: 'el' }],
+  'print:page': [
+    { job: JOB, page: 27, svg: '<svg />', pictures: [] },
+    { job: JOB, page: 1, svg: '<html>', pictures: [] },
+    { job: JOB, page: 1, svg: '<svg />', pictures: ['/x.jpg'] },
+    { job: JOB, page: 1, svg: '<svg />', pictures: Array(17).fill(new Uint8Array(1)) },
+  ],
+  'print:savePdf': [
+    { job: JOB, name: 'Map', path: '/x' },
+    { job: '../x', name: 'Map' },
+  ],
+  'print:send': [{ job: JOB, deviceName: 'x' }, {}],
+  'print:cancel': [{}],
   'packs:recent': [{ limit: 21 }, {}],
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],

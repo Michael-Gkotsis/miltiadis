@@ -1,5 +1,6 @@
 /**
  * The headers of every `app://` response and the content security policy (M0 plan 4.6; STD-SEC-02, -03).
+ * The pages of the hidden window for printing have a stricter policy (`print/print-document.ts`).
  *
  * @remarks
  * Owns: the isolation headers, `X-Content-Type-Options` and the policy text, in one place.

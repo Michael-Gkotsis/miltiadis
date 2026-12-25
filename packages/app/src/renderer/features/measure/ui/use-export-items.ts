@@ -1,3 +1,4 @@
+import { outputMarking } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
@@ -28,7 +29,9 @@ export function useExportItems(
     description: whatFor,
     isDisabled: isBusy,
     onAction: () => {
-      void exchange.send(format, { ...about, nameOf: (each) => nameOf(words, each), noteOf });
+      const marking = outputMarking(about.marking) ?? '';
+      const nameOfEach = (each: Measurement): string => nameOf(words, each);
+      void exchange.send(format, { ...about, marking, nameOf: nameOfEach, noteOf });
     },
   });
   return [
