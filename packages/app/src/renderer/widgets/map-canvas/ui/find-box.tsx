@@ -107,11 +107,13 @@ export function FindBox({ map, packs, api, onClose }: FindBoxProps) {
   }, [onClose]);
 
   const goTo = (position: Geodetic, zoom?: number): void => {
+    passOverHeldEnter();
     onClose();
     map?.camera.flyTo(position, zoom);
   };
   const run = (shortcut: Shortcut): void => {
     // First, so that a command which opens a window or a field has the last word on the keyboard.
+    passOverHeldEnter();
     onClose();
     noteCommand(shortcut);
     runCommand(shortcut);
@@ -172,7 +174,6 @@ export function FindBox({ map, packs, api, onClose }: FindBoxProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          passOverHeldEnter();
           box.current?.querySelector<HTMLElement>('ul button[data-first]')?.click();
         }}
       >

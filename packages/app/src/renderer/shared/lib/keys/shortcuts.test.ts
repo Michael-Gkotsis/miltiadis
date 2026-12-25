@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  closesOrReloads,
   defaultKeyOf,
   holderOf,
   isChangeable,
@@ -108,6 +109,15 @@ test(
       { ...held, ctrlKey: true, code: 'KeyW' },
     ];
     expect(refused.map(ownKeyOf)).toEqual([null, null, null, null]);
+    // What closes a window goes by the letter: Greek has the place of `W`, French has `W` elsewhere.
+    const closes = (code: string, key: string) =>
+      closesOrReloads({ ...held, ctrlKey: true, code, key });
+    expect(['w', 'W', 'ς'].map((key) => closes('KeyW', key))).toEqual([true, true, true]);
+    expect([closes('KeyZ', 'w'), closes('KeyW', 'z'), closes('Enter', 'Enter')]).toEqual([
+      true,
+      false,
+      false,
+    ]);
     // Undo keeps its key: who asks for it is told whose it is.
     expect(holderOf({}, 'distance', 'Ctrl+KeyZ')).toBe('undo');
     expect(isChangeable('undo')).toBe(false);

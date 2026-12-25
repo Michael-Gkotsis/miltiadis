@@ -24,7 +24,7 @@ import {
 } from '../lib/changes.ts';
 import { centreOf, pointerOf } from '../lib/places.ts';
 import { createClipboard } from '../model/clipboard.ts';
-import type { MeasureKind } from '../model/kinds.ts';
+import { hasFill, isEdge, isPath, type MeasureKind } from '../model/kinds.ts';
 import type { MeasureState } from '../model/measure-state.ts';
 import type { Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
@@ -37,6 +37,12 @@ export const SIMPLIFY_PX = 2;
 const clipboard = createClipboard();
 
 const NONE: Commands = {};
+
+/** Whether a drawing of `kind` is what `wanted` would make of it: an area, a corridor or a line of any kind. */
+const isLike = (kind: MeasureKind, wanted: MeasureKind): boolean =>
+  kind === wanted ||
+  (wanted === 'closed' && isEdge(kind)) ||
+  (wanted === 'line' && isPath(kind) && !hasFill(kind));
 
 type Chosen = readonly Measurement[];
 type Words = string | undefined;
@@ -78,7 +84,7 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
   };
   const convert = (kind: MeasureKind) =>
     on((chosen) => {
-      if (chosen.every((each) => each.kind === kind)) return t('said.isAlready');
+      if (chosen.every((each) => isLike(each.kind, kind))) return t('said.isAlready');
       if (!chosen.every((each) => conversionsOf(each).includes(kind))) return t('said.cannotBe');
       arrange.convert(idsOf(chosen), kind);
       return undefined;
@@ -99,11 +105,16 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
   const shape = (its: 'curved' | 'roads') =>
     ofLine(() => {
       if (session.toggleShape(its)) return undefined;
-      if (isDrawing()) return t('said.cannotBe');
+      const noRoads = its === 'roads' && session.hasNoRoads();
+      if (isDrawing()) {
+        return noRoads && isPath(store.getState().draft.tool)
+          ? t('said.noRoads')
+          : t('said.cannotBe');
+      }
       const [one, other] = chosenOf(session);
       if (other !== undefined) return t('said.one');
       if (one !== undefined && session.isLocked(one.id)) return t('said.locked');
-      return its === 'roads' && session.hasNoRoads() ? t('said.noRoads') : t('said.noLine');
+      return noRoads ? t('said.noRoads') : t('said.noLine');
     });
 
   // In the search box too, `undo` means what its key does at that moment (`use-input.ts`).

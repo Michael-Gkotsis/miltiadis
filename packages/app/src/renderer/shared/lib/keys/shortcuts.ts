@@ -193,6 +193,20 @@ export const isChangeable = (shortcut: Shortcut): boolean =>
 const KEPT_FREE: readonly string[] = ['Ctrl+KeyQ', 'Ctrl+KeyR', 'Ctrl+KeyW'];
 
 /**
+ * Whether the window would close or reload by `event`: it goes by the letter that the layout gives the key, and
+ * by its place where that is no Latin one.
+ */
+export function closesOrReloads({
+  ctrlKey,
+  metaKey,
+  code,
+  key,
+}: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'code' | 'key'>): boolean {
+  const place = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : code;
+  return (ctrlKey || metaKey) && KEPT_FREE.includes(`${CTRL}${place}`);
+}
+
+/**
  * The key that `event` presses, as `keys.own` holds it; null for one that cannot be chosen: what is no
  * letter, `Ctrl` with `Alt` (AltGr on many keyboards), and `Alt` with `Shift`, by which Windows changes
  * the language that is typed.

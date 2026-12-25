@@ -28,6 +28,7 @@ export {
 } from './keys/commands.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {
+  closesOrReloads,
   defaultKeyOf,
   holderOf,
   isChangeable,
