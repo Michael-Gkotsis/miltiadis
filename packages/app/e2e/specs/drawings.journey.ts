@@ -27,7 +27,9 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   const more = async (name: string, item: string): Promise<void> => {
     await press(list.getByRole('button', { name: `More for ${name}`, exact: true }));
     // A key that does the same is part of the name.
-    await press(page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Delete).*)?$`) }));
+    await press(
+      page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Alt|Delete).*)?$`) }),
+    );
   };
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const alpha = await pointOf(map, LANDMARKS.alpha);
@@ -52,8 +54,14 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('x');
     await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeFocused();
     await expectAccessible(page);
-    await page.keyboard.press('Escape');
+    // The letter in its corner takes a tool: `L` here is the line, whatever `L` does on the map.
+    await page.keyboard.press('l');
     await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Draw (X)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.keyboard.press('v');
   });
 
   await test.step('figures are drawn by one drag and have their size at once', async () => {
@@ -253,6 +261,23 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('Control+Shift+h');
     await expect(row('Arrow 7')).not.toContainText('not shown');
     await look('keys');
+
+    // Copied, pasted and cut by key; a key that can do nothing says why.
+    const wayIn = inGroup('Way in').getByRole('listitem');
+    const said = page.locator('[data-said]');
+    await pressAt(at(0.75, 0.7));
+    await expect(chosen).toContainText('Arrow 7');
+    await page.keyboard.press('Control+c');
+    await expect(said).toHaveText('1 drawing copied');
+    await page.keyboard.press('Control+v');
+    await expect(wayIn).toHaveCount(2);
+    await page.keyboard.press('Control+x');
+    await expect(wayIn).toHaveCount(1);
+    await page.keyboard.press('Alt+c');
+    await expect(said).toHaveText('Choose a drawing first');
+    await page.keyboard.press('Control+z');
+    await expect(wayIn).toHaveCount(2);
+    await page.keyboard.press('Control+z');
 
     await page.keyboard.press('Control+2');
     await expect(list).toBeHidden();

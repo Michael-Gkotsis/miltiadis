@@ -48,5 +48,10 @@
   },
   "rangeRings": {
     "label": "Range rings"
+  },
+  "said": {
+    "on": "{name}: on",
+    "off": "{name}: off",
+    "noImagery": "This terrain pack has no aerial imagery"
   }
 }

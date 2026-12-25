@@ -1,6 +1,6 @@
 # Every key
 
-The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}} shows a list at any time, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them.
+The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}} shows the list of all keys at any time, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them.
 
 ## Choose a tool {#tools}
 
@@ -18,6 +18,8 @@ The letters work whenever you are not typing in a field. They are the places of 
 | {{key:sight}} | {{tool:sight}} |
 | {{key:profile}} | {{tool:profile}} |
 | {{key:view}} | {{tool:view}} |
+
+With the card of {{tool:draw}} open, the letter in the corner of a tool takes it: two keys, and you draw.
 
 ### Borrow a tool
 
@@ -41,10 +43,21 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 
 | Key | What it does |
 |---|---|
+| {{key:chooseAll}} | Chooses all that is shown |
+| {{key:letGo}} | Lets go of what is chosen |
 | {{key:addLeg}} | Starts a leg from the point nearest the pointer |
 | {{key:addPoint}} | Adds a point on the line under the pointer |
 | {{key:bend}} | Bends legs: pull one |
 | {{key:duplicate}} | Makes copies of what is chosen |
+| {{key:copy}} | Copies what is chosen |
+| {{key:cut}} | Copies it and takes it away |
+| {{key:paste}} | Puts the copy where the pointer is, also in another project |
+| {{key:copyLook}} | Copies how a drawing looks |
+| {{key:useLook}} | Gives that look to what is chosen |
+| {{key:giveType}} | Gives a drawing a type of your own |
+| {{key:lock}} | Locks what is chosen, or unlocks it |
+| {{key:toFront}} | Brings it to the front |
+| {{key:toBack}} | Sends it to the back |
 | {{press:ctrlClick}} | Chooses several |
 | {{key:group}} | Makes [a group](#drawings/groups) of what is chosen |
 | {{key:hide}} | Hides what is chosen |
@@ -53,6 +66,23 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{key:remove}} | Removes the chosen leg or drawing |
 | {{press:wheelOver}} | Resizes a ring |
 | {{press:arrows}} | Moves a place that Tab went to by one cell, with Shift by ten |
+
+## Change its shape {#shape}
+
+| Key | What it does |
+|---|---|
+| {{key:toLine}} | Makes it a line |
+| {{key:toArea}} | Makes it an area |
+| {{key:toCorridor}} | Makes it a corridor |
+| {{key:join}} | Makes one line of two |
+| {{key:split}} | Parts a line at the chosen point |
+| {{key:reverse}} | Turns the direction of a line round |
+| {{key:simplify}} | Takes out the points that show least |
+| {{key:turn}} | Turns it by degrees |
+| {{key:resize}} | Resizes it in percent |
+| {{key:markAlong}} | Puts markers along a line |
+
+Each of these can be taken back with {{key:undo}}. A key that cannot do its work says why at the foot of the map.
 
 ## Move the map {#map}
 
@@ -67,6 +97,27 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{press:shiftUpDown}} | Tilts |
 | {{key:northUp}} | Puts north up |
 | {{key:tilt}} | Goes to the next tilt |
+| {{key:heights}} | In 3D, raises the hills once, twice or three times |
+| {{key:chosenWhole}} | Shows the chosen drawing whole |
+| {{key:keepView}} | Keeps this view with a name |
+| {{key:goToView}} | Goes to the first kept view, and the digits after it to the next ones |
+
+## Switch the layers {#layers}
+
+| Key | Switches on and off |
+|---|---|
+| {{key:imageryLayer}} | {{map-canvas:shortcuts.imagery}} |
+| {{key:hillshadeLayer}} | {{map-canvas:shortcuts.hillshade}} |
+| {{key:contoursLayer}} | {{map-canvas:shortcuts.contours}} |
+| {{key:landcoverLayer}} | {{map-canvas:shortcuts.landcover}} |
+| {{key:slopesLayer}} | {{map-canvas:shortcuts.slopes}} |
+| {{key:roadsLayer}} | {{map-canvas:shortcuts.roadsLayer}} |
+| {{key:waterLayer}} | {{map-canvas:shortcuts.water}} |
+| {{key:buildingsLayer}} | {{map-canvas:shortcuts.buildings}} |
+| {{key:namesLayer}} | {{map-canvas:shortcuts.placeNames}} |
+| {{key:gridLayer}} | {{map-canvas:shortcuts.grid}} |
+| {{key:drawingsLayer}} | {{map-canvas:shortcuts.drawingsLayer}} |
+| {{key:ringsLayer}} | {{map-canvas:shortcuts.ringsLayer}} |
 
 ## Panels at the left {#panels}
 
@@ -83,12 +134,22 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 
 | Key | What it does |
 |---|---|
+| {{key:find}} | Finds a command, a place or a position |
 | {{key:undo}} | Undoes the last change |
 | {{key:redo}} | Does it again |
 | {{key:saveFile}} | Saves the project to a file |
 | {{key:print}} | Puts the map on paper or into a PDF, true to scale |
+| {{key:saveVersion}} | Keeps a version with a name |
 | {{key:projects}} | Shows your projects |
 | {{key:studio}} | Opens the studio for videos and pictures, and goes back to the map |
+| {{key:newProject}} | Starts a new project |
+| {{key:openPack}} | Opens a terrain pack |
+| {{key:newPack}} | Makes a terrain pack |
+| {{key:export}} | Shows what can be exported |
+| {{key:bringIn}} | Brings in drawings from a file |
+| {{key:meaning}} | Shows what the signs mean |
+| {{press:fullScreen}} | Full screen, on and off |
+| {{key:guide}} | Opens this guide, and closes it |
 | {{key:help}} | Shows the list of keys |
 | {{key:diagnostics}} | About and diagnostics |
 | {{key:overlay}} | Shows how fast the application runs |
@@ -113,6 +174,7 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 
 - Keep one hand on the keys and one on the mouse. {{key:distance}}, draw, {{key:finish}}, {{key:view}}, press: a way, and what is seen from its end.
 - Hold {{key:distance}} for one quick measurement in the middle of other work: let go, and you have your tool back.
+- Do not look for a button: {{key:find}}, the first letters of what you want, {{key:finish}}. The box also shows the key, for the next time.
 - {{key:cancel}} always goes one step back: first the drawing, then the tool.
 - The menu of a place, by right click or a held finger, has what fits what lies there.
 - Hold the pointer still over a button to read what it does.

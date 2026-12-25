@@ -50,7 +50,7 @@ const hasMarks = ({ look }: Measurement): boolean =>
 
 type Shown = Pick<MeasureState, 'committed' | 'rises' | 'groups' | 'onlyIds'>;
 
-/** Neither hidden by itself nor with its group. */
+/** The drawings that are on the map. */
 const drawn = (state: Shown): readonly Measurement[] =>
   state.committed.filter((each) => !isOff(state, each));
 

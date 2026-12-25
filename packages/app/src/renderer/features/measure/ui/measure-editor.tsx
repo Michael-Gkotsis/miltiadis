@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, RadioGroup, Switch, TextField } from '@/shared/ui/index.ts';
 import { nameOf, type Wording } from '../lib/readout.ts';
 import { hasFill, isEdge, isPath, isWords } from '../model/kinds.ts';
+import { canHaveType } from '../model/own-types.ts';
 import { SHAPES, type LineShape, type Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { ChangeEditor } from './change-editor.tsx';
@@ -97,7 +98,6 @@ export function MeasureEditor({
     measurement;
   const { t: drawingT } = useTranslation('drawing');
   const hasLine = kind !== 'rings' && kind !== 'text' && kind !== 'marker' && kind !== 'note';
-  const canHaveType = kind !== 'rings' && kind !== 'bearing' && !isWords(kind);
   const name = nameOf(words, measurement);
   const changes = (
     <>
@@ -115,7 +115,7 @@ export function MeasureEditor({
           session.update(id, { label: text });
         }}
       />
-      {canHaveType && <TypeChoice measurement={measurement} session={session} />}
+      {canHaveType(kind) && <TypeChoice measurement={measurement} session={session} />}
       {(isPath(kind) || isEdge(kind)) && (
         <ShapeEditor measurement={measurement} session={session} />
       )}

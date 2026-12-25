@@ -8,8 +8,9 @@
  * words (the help, `widgets/map-canvas/ui/shortcuts-help.tsx`).
  * Runs in: Electron renderer.
  *
- * A listener asks `shortcutOf` of `keymap.ts` and never looks at the event's key itself. So a new
- * shortcut needs a row here, and the help does not compile until it has words for it.
+ * A slice offers what a shortcut does with `useCommands` of `commands.ts`; a listener of its own asks
+ * `shortcutOf` of `keymap.ts` and never looks at the event's key itself. So a new shortcut needs a row
+ * here, and the help does not compile until it has words for it.
  *
  * `docs/design/keys.md` lists every key of the whole product, with those that later milestones take: a
  * new one is written there first, by the rule for new keys that stands there.
@@ -24,6 +25,9 @@ export type Press = {
   readonly shift?: true;
   readonly anyShift?: true;
 } & ({ readonly code: string } | { readonly key: string });
+
+/** The first nine views that were kept. */
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
 const SHORTCUTS = {
   select: [{ code: 'KeyV' }],
@@ -71,7 +75,56 @@ const SHORTCUTS = {
   viewsPanel: [{ code: 'Digit4', ctrl: true }],
   sidePanel: [{ code: 'KeyB', ctrl: true }],
   findDrawing: [{ code: 'KeyF', ctrl: true, shift: true }],
-  help: [{ key: 'F1' }, { key: '?', anyShift: true }],
+  find: [
+    { code: 'KeyK', ctrl: true },
+    { code: 'KeyF', ctrl: true },
+  ],
+  saveVersion: [{ code: 'KeyS', ctrl: true, shift: true }],
+  newProject: [{ code: 'KeyN', ctrl: true }],
+  openPack: [{ code: 'KeyO', ctrl: true, shift: true }],
+  newPack: [{ code: 'KeyN', ctrl: true, shift: true }],
+  export: [{ code: 'KeyE', ctrl: true }],
+  bringIn: [{ code: 'KeyI', ctrl: true }],
+  chooseAll: [{ code: 'KeyA', ctrl: true }],
+  letGo: [{ code: 'KeyA', ctrl: true, shift: true }],
+  cut: [{ code: 'KeyX', ctrl: true }],
+  copy: [{ code: 'KeyC', ctrl: true }],
+  paste: [{ code: 'KeyV', ctrl: true }],
+  copyLook: [{ code: 'KeyC', ctrl: true, shift: true }],
+  useLook: [{ code: 'KeyV', ctrl: true, shift: true }],
+  lock: [{ code: 'KeyL', ctrl: true }],
+  join: [{ code: 'KeyJ', ctrl: true }],
+  giveType: [{ code: 'KeyT', ctrl: true }],
+  toBack: [{ code: 'BracketLeft', ctrl: true }],
+  toFront: [{ code: 'BracketRight', ctrl: true }],
+  toLine: [{ code: 'KeyL', alt: true }],
+  toArea: [{ code: 'KeyA', alt: true }],
+  toCorridor: [{ code: 'KeyC', alt: true }],
+  split: [{ code: 'KeyS', alt: true }],
+  reverse: [{ code: 'KeyD', alt: true }],
+  simplify: [{ code: 'KeyF', alt: true }],
+  turn: [{ code: 'KeyT', alt: true }],
+  resize: [{ code: 'KeyB', alt: true }],
+  markAlong: [{ code: 'KeyM', alt: true }],
+  chosenWhole: [{ code: 'KeyF', shift: true }],
+  heights: [{ code: 'KeyZ', shift: true }],
+  keepView: [{ code: 'KeyV', shift: true }],
+  goToView: DIGITS.map((digit) => ({ code: `Digit${digit}` })),
+  meaning: [{ code: 'KeyE', shift: true }],
+  imageryLayer: [{ code: 'KeyI', shift: true }],
+  hillshadeLayer: [{ code: 'KeyH', shift: true }],
+  contoursLayer: [{ code: 'KeyC', shift: true }],
+  landcoverLayer: [{ code: 'KeyL', shift: true }],
+  slopesLayer: [{ code: 'KeyS', shift: true }],
+  roadsLayer: [{ code: 'KeyR', shift: true }],
+  waterLayer: [{ code: 'KeyW', shift: true }],
+  buildingsLayer: [{ code: 'KeyB', shift: true }],
+  namesLayer: [{ code: 'KeyP', shift: true }],
+  gridLayer: [{ code: 'KeyG', shift: true }],
+  drawingsLayer: [{ code: 'KeyM', shift: true }],
+  ringsLayer: [{ code: 'KeyO', shift: true }],
+  guide: [{ key: 'F1' }],
+  help: [{ key: '?', anyShift: true }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
 export type Shortcut = keyof typeof SHORTCUTS;
@@ -127,8 +180,8 @@ const pressOf = (own: string): Press => ({
 });
 
 const defaultOf = (shortcut: Shortcut): string | undefined => {
-  const [first] = SHORTCUTS[shortcut];
-  return ownTextOf(first);
+  const [first]: readonly Press[] = SHORTCUTS[shortcut];
+  return first === undefined ? undefined : ownTextOf(first);
 };
 
 /** The same in every application, so that a slip can always be taken back. */
@@ -140,6 +193,20 @@ export const isChangeable = (shortcut: Shortcut): boolean =>
 
 /** Close and reload in other applications: kept free, so that a slip or a habit does no harm. */
 const KEPT_FREE: readonly string[] = ['Ctrl+KeyQ', 'Ctrl+KeyR', 'Ctrl+KeyW'];
+
+/**
+ * Whether the window would close or reload by `event`: it goes by the letter that the layout gives the key, and
+ * by its place where that is no Latin one.
+ */
+export function closesOrReloads({
+  ctrlKey,
+  metaKey,
+  code,
+  key,
+}: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'code' | 'key'>): boolean {
+  const place = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : code;
+  return (ctrlKey || metaKey) && KEPT_FREE.includes(`${CTRL}${place}`);
+}
 
 /**
  * The key that `event` presses, as `keys.own` holds it; null for one that cannot be chosen: what is no
@@ -155,11 +222,12 @@ export function ownKeyOf(event: Pick<KeyboardEvent, ModifierName | 'code'>): str
 type ModifierName = 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey';
 
 /** What no planner's key may be: those kept free, and those of shortcuts that cannot be changed. */
-const isFixed = (own: string): boolean =>
-  KEPT_FREE.includes(own) ||
-  NAMES.some(
-    (name) => !isChangeable(name) && SHORTCUTS[name].some((press) => ownTextOf(press) === own),
-  );
+const FIXED: ReadonlySet<string | undefined> = new Set([
+  ...KEPT_FREE,
+  ...NAMES.filter((name) => !isChangeable(name)).flatMap((name) =>
+    SHORTCUTS[name].map((press) => ownTextOf(press)),
+  ),
+]);
 
 /**
  * The keys of every shortcut with `own` in the place of the ones it names, all of them or without the
@@ -174,7 +242,7 @@ export function pressesOf(own: OwnKeys, hasLetters = true): Presses {
   for (const name of NAMES) {
     const mine = own[name];
     if (mine === undefined || mine === NO_KEY || !isChangeable(name)) continue;
-    if (!chosen.has(mine) && !isFixed(mine)) chosen.set(mine, name);
+    if (!chosen.has(mine) && !FIXED.has(mine)) chosen.set(mine, name);
   }
   const presses = NAMES.map((name): [Shortcut, readonly Press[]] => {
     const mine = own[name];
@@ -241,10 +309,8 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 
 /** A key as it stands on the keyboard, the same in every language: `D`, `Shift + D`, `Ctrl + Z`. */
 export function textOfPress(press: Press): string {
-  const name =
-    'code' in press
-      ? (KEY_NAMES[press.code] ?? press.code.replace(/^(Key|Digit)/, ''))
-      : (KEY_NAMES[press.key] ?? press.key);
+  const place = 'code' in press ? press.code.replace(/^(Key|Digit)/, '') : press.key;
+  const name = KEY_NAMES[place] ?? place;
   const held = [
     ...(press.ctrl === true ? ['Ctrl'] : []),
     ...(press.alt === true ? ['Alt'] : []),
@@ -257,6 +323,9 @@ export const textOfOwnKey = (own: string): string => textOfPress(pressOf(own));
 /** What has the keyboard to itself while it has focus; a switch takes no letters. */
 const TAKEN =
   'input:not([type="checkbox"]), textarea, [contenteditable], [role="dialog"], [role="menu"]';
+
+/** The guide, in which only its own key goes on: it closes it, also from its search field. */
+const GUIDE = '[data-guide]';
 
 const isPress = (event: KeyboardEvent, press: Press): boolean =>
   event.ctrlKey === (press.ctrl ?? false) &&
@@ -271,8 +340,10 @@ export function shortcutIn<Name extends string>(
 ): Name | null {
   const { target } = event;
   if (event.defaultPrevented || event.metaKey) return null;
-  if (!(target instanceof Element) || target.closest(TAKEN) !== null) return null;
+  if (!(target instanceof Element)) return null;
   // SAFETY: the keys of the table are the names of its type.
   const names = Object.keys(presses) as Name[];
-  return names.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
+  const found = names.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
+  const isFree = target.closest(TAKEN) === null;
+  return isFree || (found === 'guide' && target.closest(GUIDE) !== null) ? found : null;
 }

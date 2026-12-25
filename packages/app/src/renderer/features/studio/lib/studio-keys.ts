@@ -56,7 +56,7 @@ export const STUDIO_KEYS = {
   mapNorth: [{ key: 'ArrowUp', ctrl: true }],
   mapSouth: [{ key: 'ArrowDown', ctrl: true }],
   letGo: [{ key: 'Escape' }],
-  help: [{ key: 'F1' }, { key: '?', anyShift: true }],
+  help: [{ key: '?', anyShift: true }, { key: 'F1' }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
 export type StudioKey = keyof typeof STUDIO_KEYS;

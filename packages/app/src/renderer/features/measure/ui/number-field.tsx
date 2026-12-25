@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '@/shared/ui/index.ts';
 
@@ -10,6 +10,9 @@ interface NumberFieldProps {
   readonly onChange: (value: number) => void;
   /** `value` is only offered: it counts when `Enter` is pressed, also as it stands. */
   readonly isAsked?: boolean;
+  /** A key asked for this field: it takes the keyboard, with its number marked, and tells `onTaken`. */
+  readonly isWanted?: boolean;
+  readonly onTaken?: () => void;
 }
 
 /** A number with a point or a comma, as it is typed in Greek and in English. */
@@ -20,13 +23,23 @@ const read = (text: string): number =>
 
 /** A number that is typed; it counts from `Enter`, or when the field is left; `Esc` takes it back. */
 export function NumberField(all: NumberFieldProps) {
-  const { label, value, least, most, onChange, isAsked = false } = all;
+  const { label, value, least, most, onChange, isAsked = false, isWanted = false, onTaken } = all;
   const { t } = useTranslation('drawing');
   // `null` while the field follows the drawing.
   const [typed, setTyped] = useState<string | null>(null);
   const [isWrong, setIsWrong] = useState(false);
   /** `Esc` was pressed: the field is left at once, and that does not count. */
   const isTakenBack = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const take = useEffectEvent(() => {
+    const input = form.current?.querySelector('input');
+    input?.focus();
+    input?.select();
+    onTaken?.();
+  });
+  useEffect(() => {
+    if (isWanted) take();
+  }, [isWanted]);
   const set = (): void => {
     if (typed === null && !isAsked) return;
     const next = typed === null ? value : read(typed);
@@ -42,6 +55,7 @@ export function NumberField(all: NumberFieldProps) {
   };
   return (
     <form
+      ref={form}
       onSubmit={(event) => {
         event.preventDefault();
         set();

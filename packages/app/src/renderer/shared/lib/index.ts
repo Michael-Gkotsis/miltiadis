@@ -10,7 +10,7 @@
  */
 export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from './bearing.ts';
 export { gridPointOf, placeOf, type GridPlace } from './grid-place.ts';
-export { foldText } from '../../../common/text-fold.ts';
+export { foldText, textFit } from '../../../common/text-fold.ts';
 export { dataAddressOf } from './svg/data-address.ts';
 export { formatCount, formatMeasure, isLong } from './number/format-number.ts';
 export { roundedRise } from './number/rise.ts';
@@ -19,8 +19,18 @@ export { newestOnly } from './newest-only.ts';
 export { denominatorOf, scaleLengthOf } from './number/scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { svg, type SvgNode } from './svg/svg.ts';
+export {
+  offerCommands,
+  offeredCommands,
+  runCommand,
+  said,
+  say,
+  useCommands,
+  type Commands,
+} from './keys/commands.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {
+  closesOrReloads,
   defaultKeyOf,
   holderOf,
   isChangeable,

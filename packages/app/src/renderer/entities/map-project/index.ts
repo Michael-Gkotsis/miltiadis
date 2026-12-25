@@ -19,8 +19,8 @@ export type {
   ProjectPart,
 } from './model/document.ts';
 export { createProjectDocument } from './model/document.ts';
-export { createGroups, GROUPS_PART, type Group, type Groups } from './model/groups.ts';
 export { isSameView, poseOf, savedView } from './lib/saved-view.ts';
+export { createGroups, GROUPS_PART, type Group, type Groups } from './model/groups.ts';
 export { createMapProject, TITLE } from './model/map-project.ts';
 export type {
   MapProject,

@@ -4,8 +4,12 @@
   "unnamed": "Miltiadis drawings",
   "undo": "Undo",
   "redo": "Redo",
-  "ctrlZ": "Ctrl+Z",
-  "ctrlY": "Ctrl+Y",
+  "said": {
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
+    "newProject": "New project. The one before is under Projects.",
+    "noPack": "Open a terrain pack first."
+  },
   "display": {
     "button": "Display",
     "look": "Look",

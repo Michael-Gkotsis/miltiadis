@@ -24,6 +24,7 @@ import type { Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import styles from './measure-editor.module.css';
 import { NumberField } from './number-field.tsx';
+import { SIMPLIFY_PX } from './use-drawing-commands.ts';
 
 interface ChangeEditorProps {
   readonly session: MeasureSession;
@@ -32,8 +33,6 @@ interface ChangeEditorProps {
   readonly chosen: readonly Measurement[];
 }
 
-/** What shows least goes first: nothing that lies nearer to the line than this. */
-const SIMPLIFY_PX = 2;
 const ALONG_M = 1_000;
 
 const NO_GROUP = 'none';
@@ -70,6 +69,15 @@ function GroupChoice({ session, chosen }: Pick<ChangeEditorProps, 'session' | 'c
 function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
   const { t } = useTranslation('drawing');
   const { arrange } = session;
+  const { subscribe, getState, setState } = session.store;
+  const askedField = useSyncExternalStore(subscribe, () => getState().askedField);
+  /** For the field that a key asked for. */
+  const wanted = (field: typeof askedField) => ({
+    isWanted: askedField === field,
+    onTaken: () => {
+      setState({ askedField: null });
+    },
+  });
   const ids = chosen.map(({ id }) => id);
   const [one] = chosen;
   const only = chosen.length === 1 ? one : undefined;
@@ -139,6 +147,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         ))}
       </span>
       <NumberField
+        {...wanted('turn')}
         label={t('change.turn')}
         value={0}
         least={-360}
@@ -148,6 +157,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         }}
       />
       <NumberField
+        {...wanted('size')}
         label={t('change.size')}
         value={100}
         least={1}
@@ -159,6 +169,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
       {only !== undefined && lines.length === 1 && (
         <NumberField
           key={only.id}
+          {...wanted('along')}
           label={t('change.along')}
           value={ALONG_M}
           least={leastApartOf(only)}
@@ -184,6 +195,12 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
     session.store.subscribe,
     () => session.store.getState().copiedLook,
   );
+  const askedField = useSyncExternalStore(
+    session.store.subscribe,
+    () => session.store.getState().askedField,
+  );
+  // A key asks for a field that stands under "More".
+  if (askedField !== null && askedField !== 'type' && !isMore) setIsMore(true);
   const { arrange } = session;
   const ids = chosen.map(({ id }) => id);
   const [one] = chosen;

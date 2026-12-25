@@ -1,9 +1,9 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
-import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
+import { shortcutOf } from '@/shared/lib/index.ts';
 import type { MapAdapter, MapGesture } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
-import { centreOf, pointerOf } from '../lib/places.ts';
+import { centreOf } from '../lib/places.ts';
 import { ringAround, turned } from '../lib/radii.ts';
 import { JOIN_PX } from '../lib/join.ts';
 import { isSamePlace, type Leg } from '../lib/shape.ts';
@@ -207,32 +207,12 @@ function followWheel(map: MapAdapter, session: MeasureSession): () => void {
   });
 }
 
-/** Whether a key chooses one of these tools, which it does whatever is in use. */
-const isTool = (shortcut: Shortcut | null): boolean =>
-  shortcut !== null &&
-  ['select', 'distance', 'bearing', 'area', 'rings', 'text', 'freehand', 'marker', 'draw'].includes(
-    shortcut,
-  );
-
-/** Starts a leg at the point nearest to the pointer; who draws by key goes on at the last one. */
-function addLeg(map: MapAdapter, session: MeasureSession): void {
-  const { draft, isByKeys } = session.store.getState();
-  const at = isByKeys && draft.tool !== 'select' ? null : pointerOf(map);
-  if (at === null) {
-    session.extend();
-    return;
-  }
-  session.extend(session.startNear(at));
-  session.store.setState({ isByKeys: false });
-}
-
 /**
- * The keys of the tools: a letter chooses one; `Enter` finishes what the pointer draws; `Backspace`
- * or `Ctrl`+`Z` takes the last point, and with nothing under way `Ctrl`+`Z` and `Ctrl`+`Y` are left to the project; `E` draws a leg from the point nearest to the pointer, or from
- * the chosen one; `I` puts a point on the line under the pointer; `U` curves a distance and `H` leads it along roads, or make it straight again; `K`
- * starts and ends the bending of legs; `Delete` removes what is lit up, else the chosen leg or the shown drawing;
- * `Esc` lets go of what is drawn, then of the readout, then of the tool. Who draws by key puts a point at the centre of the map with `Enter`, and finishes with a
- * second `Enter` at the same place or with `Shift`+`Enter`.
+ * The keys of what is being drawn; the others are commands (`use-drawing-commands.ts`). `Enter` finishes
+ * what the pointer draws; `Backspace` or `Ctrl`+`Z` takes the last point, and with nothing under way
+ * `Ctrl`+`Z` and `Ctrl`+`Y` are left to the project. `Esc` lets go of what is drawn, then of the readout,
+ * then of the tool. Who draws by key puts a point at the centre of the map with `Enter`, and finishes with
+ * a second `Enter` at the same place or with `Shift`+`Enter`.
  */
 function followKeys(map: MapAdapter, session: MeasureSession): () => void {
   /** Where the centre was when `Enter` put the last point, which may have joined one beside it. */
@@ -244,6 +224,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
     const isOnMap = target === document.body || target instanceof HTMLCanvasElement;
     if (!isOnMap || draft.tool === 'select') return;
     event.preventDefault();
+    // Held down it is one press: that which chose the tool in the search box, or put the last point.
+    if (event.repeat) return;
     const at = centreOf(map);
     const last = draft.points.at(-1);
     const isAtLast =
@@ -255,119 +237,29 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       put = { centre: at, point: session.store.getState().draft.points.at(-1) };
     }
   };
+  const cancel = (): void => {
+    const { draft, shownId, ...state } = session.store.getState();
+    if (state.isPaletteOpen) {
+      session.store.setState({ isPaletteOpen: false });
+      map.focus();
+    } else if (state.isBending) session.setBending(false);
+    else if (state.carrying !== null) session.endCarry(false);
+    else if (state.isChoosingSeveral) session.store.setState({ isChoosingSeveral: false });
+    else if (draft.points.length > 0) session.send({ type: 'cancel' });
+    else if (shownId !== null || session.chosenIds().length > 0) session.dismiss();
+    else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
+  };
   const onKey = (event: KeyboardEvent): void => {
-    const shortcut = shortcutOf(event);
-    const { draft, shownId, isSuspended } = session.store.getState();
-    if (isSuspended && !isTool(shortcut)) return;
+    const { draft, isSuspended } = session.store.getState();
+    if (isSuspended) return;
     const isDrawing = draft.points.length > 0;
-    switch (shortcut) {
-      case 'select':
-      case 'distance':
-      case 'bearing':
-      case 'area':
-      case 'rings':
-      case 'text':
-      case 'freehand':
-      case 'marker':
-        event.preventDefault();
-        session.send({ type: 'choose', tool: shortcut }, true);
-        map.focus();
-        return;
-      case 'draw': {
-        event.preventDefault();
-        const { isPaletteOpen } = session.store.getState();
-        session.store.setState({ isPaletteOpen: !isPaletteOpen });
-        if (isPaletteOpen) map.focus();
-        return;
-      }
-      case 'finish':
-        onEnter(event);
-        return;
-      case 'undoPoint':
-      case 'undo':
-        if (!isDrawing) return;
-        event.preventDefault();
-        session.send({ type: 'back' });
-        return;
-      // With nothing under way both are the project's (`widgets/top-bar`).
-      case 'redo':
-        if (isDrawing) event.preventDefault();
-        return;
-      case 'duplicate': {
-        const ids = session.chosenIds().filter(session.isShownOnMap);
-        event.preventDefault();
-        if (!isDrawing && ids.length > 0 && !event.repeat) session.arrange.duplicate(ids);
-        return;
-      }
-      case 'addLeg':
-        if (session.nextLeg() === undefined) return;
-        event.preventDefault();
-        addLeg(map, session);
-        map.focus();
-        return;
-      case 'addPoint': {
-        const at = pointerOf(map) ?? centreOf(map);
-        if (event.repeat || !session.addPoint(at)) return;
-        event.preventDefault();
-        map.focus();
-        return;
-      }
-      case 'remove':
-        // While several are chosen the list may hold more than drawings, so it removes them.
-        if (session.store.getState().isChoosingSeveral) return;
-        // Held down it would go on from the leg to the whole distance.
-        if (isDrawing || event.repeat) return;
-        event.preventDefault();
-        session.removeShown();
-        return;
-      case 'curved':
-      case 'roads':
-        if (event.repeat) return;
-        event.preventDefault();
-        session.toggleShape(shortcut);
-        return;
-      case 'bend':
-        if (event.repeat) return;
-        event.preventDefault();
-        session.setBending(!session.store.getState().isBending);
-        return;
-      case 'cancel':
-        if (session.store.getState().isPaletteOpen) {
-          session.store.setState({ isPaletteOpen: false });
-          map.focus();
-        } else if (session.store.getState().isBending) session.setBending(false);
-        else if (session.store.getState().carrying !== null) session.endCarry(false);
-        else if (session.store.getState().isChoosingSeveral) {
-          session.store.setState({ isChoosingSeveral: false });
-        } else if (isDrawing) session.send({ type: 'cancel' });
-        else if (shownId !== null || session.chosenIds().length > 0) session.dismiss();
-        else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
-        return;
-      case 'sight':
-      case 'profile':
-      case 'view':
-      case 'wholeMap':
-      case 'relief':
-      case 'northUp':
-      case 'tilt':
-      case 'help':
-      case 'saveFile':
-      case 'projects':
-      case 'studio':
-      case 'print':
-      // The side panel's.
-      case 'drawingsPanel':
-      case 'layersPanel':
-      case 'packPanel':
-      case 'viewsPanel':
-      case 'sidePanel':
-      case 'findDrawing':
-      case 'group':
-      case 'hide':
-      case 'showOnly':
-      case 'showAll':
-      case null:
-    }
+    const shortcut = shortcutOf(event);
+    if (shortcut === 'finish') onEnter(event);
+    else if (shortcut === 'cancel') cancel();
+    else if (isDrawing && (shortcut === 'undoPoint' || shortcut === 'undo')) {
+      event.preventDefault();
+      session.send({ type: 'back' });
+    } else if (isDrawing && shortcut === 'redo') event.preventDefault();
   };
   // On the document, so that what is being drawn takes a key before the listeners of the window do.
   document.addEventListener('keydown', onKey);

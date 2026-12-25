@@ -23,14 +23,17 @@ interface OneCardProps {
   /** The lock of its group holds it, which its own cannot take off. */
   readonly isLockedByGroup: boolean;
   readonly onLock: () => void;
+  /** A key asked for a field in it, so it cannot stay folded. */
+  readonly isAsked: boolean;
   readonly children: ReactNode;
 }
 
 /** The card of the one chosen drawing. */
 export function OneCard(props: OneCardProps) {
-  const { name, detail, picture, isLocked, isLockedByGroup, onLock, children } = props;
+  const { name, detail, picture, isLocked, isLockedByGroup, onLock, isAsked, children } = props;
   const { t } = useTranslation('side-panel');
   const [isFolded, setIsFolded] = useState(false);
+  if (isAsked && isFolded) setIsFolded(false);
   return (
     <FootCard
       label={t('chosen.label')}
@@ -77,15 +80,18 @@ interface SeveralCardProps {
   readonly onLock: () => void;
   readonly onRemove: () => void;
   readonly onDone: () => void;
+  /** A key asked for one of the fields for the look. */
+  readonly isAsked: boolean;
   /** The fields for the look of the drawings. */
   readonly look: ReactNode;
 }
 
 /** The card of several that are chosen together: what suits all of them. */
 export function SeveralCard(props: SeveralCardProps) {
-  const { count, hasDrawings, isLocked, look } = props;
+  const { count, hasDrawings, isLocked, isAsked, look } = props;
   const { t } = useTranslation('side-panel');
   const [isLookOpen, setIsLookOpen] = useState(false);
+  if (isAsked && !isLookOpen) setIsLookOpen(true);
   const buttons = useRef<HTMLDivElement>(null);
   const isNone = count === 0;
   return (

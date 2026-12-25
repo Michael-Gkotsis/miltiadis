@@ -174,6 +174,8 @@ export function useStudioKeys(props: KeysProps): void {
     };
     const onKey = (event: KeyboardEvent): void => {
       const { target } = event;
+      // Alone it would open the hidden menu bar of the window, which takes the next key.
+      if (event.key === 'Alt') event.preventDefault();
       // Behind the window "Save" nothing changes.
       if (saving().store.getState().isOpen) return;
       if (!(target instanceof Element) || target.closest(CHOICES) !== null) return;

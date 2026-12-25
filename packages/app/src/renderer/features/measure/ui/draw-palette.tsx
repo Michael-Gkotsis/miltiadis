@@ -6,7 +6,7 @@
  * Does not own: the names of the tools (`draw-tools.ts`), what a tool does (`../model`) or the measuring tools (`measure-tools.tsx`).
  * Runs in: Electron renderer.
  */
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'react-aria-components/Button';
 import { useKeyOf } from '@/shared/lib/index.ts';
@@ -16,7 +16,7 @@ import { hasFill, MEASURE_KINDS } from '../model/kinds.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import type { OwnType } from '../model/own-types.ts';
 import styles from './draw-palette.module.css';
-import { useDrawTools, type DrawKind } from './draw-tools.ts';
+import { kindOnKey, useDrawTools, type DrawKind } from './draw-tools.ts';
 import { FillPicture, LinePicture } from './look-picture.tsx';
 import { MarkerPicture } from './marker-picture.tsx';
 import { GLYPHS, PENCIL } from './tool-glyphs.tsx';
@@ -84,14 +84,32 @@ function OpenPalette({ map, session }: DrawPaletteProps) {
     },
     { title: t('palette.places'), kinds: ['marker', 'text', 'note'] },
   ];
+  const choose = (kind: DrawKind): void => {
+    session.store.setState({ isPaletteOpen: false });
+    session.send({ type: 'choose', tool: kind }, false);
+    map.focus();
+  };
+  /** The second letter, after the one that opened the card. */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.repeat) return;
+    const kind = kindOnKey(event.code);
+    if (kind === undefined || tools[kind].letter === undefined) return;
+    event.preventDefault();
+    choose(kind);
+  };
   return (
-    <section ref={card} className={styles['palette']} aria-label={t('palette.label')}>
+    <section
+      ref={card}
+      className={styles['palette']}
+      aria-label={t('palette.label')}
+      onKeyDown={onKeyDown}
+    >
       {groups.map(({ title, kinds }) => (
         <div key={title} role="group" aria-label={title}>
           <h3 className={styles['title']}>{title}</h3>
           <div className={styles['tools']}>
             {kinds.map((kind) => {
-              const { label, hint, shortcut } = tools[kind];
+              const { label, hint, shortcut, ownKey, letter } = tools[kind];
               return (
                 <Tooltip
                   key={kind}
@@ -101,14 +119,13 @@ function OpenPalette({ map, session }: DrawPaletteProps) {
                 >
                   {(describedBy) => (
                     <Button
-                      aria-label={shortcut === undefined ? label : `${label} (${shortcut})`}
+                      aria-label={ownKey === undefined ? label : `${label} (${ownKey})`}
+                      {...(letter === undefined ? {} : { 'data-key': letter })}
                       {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
                       aria-current={chosen === kind}
                       className={styles['tool'] ?? ''}
                       onPress={() => {
-                        session.store.setState({ isPaletteOpen: false });
-                        session.send({ type: 'choose', tool: kind }, false);
-                        map.focus();
+                        choose(kind);
                       }}
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -26,9 +26,7 @@
     "hideVersions": "Hide versions",
     "save": "Save to a file",
     "saveTo": "Save to “{file}”",
-    "saveAs": "Save to another file…",
-    "ctrlS": "Ctrl+S",
-    "ctrlO": "Ctrl+O"
+    "saveAs": "Save to another file…"
   },
   "saved": {
     "saving": "Saving…",

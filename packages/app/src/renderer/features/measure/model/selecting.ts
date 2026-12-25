@@ -7,12 +7,14 @@
  * Runs in: Electron renderer.
  */
 import type { Desk } from './desk.ts';
-import { NONE_CHOSEN, type Target } from './measure-state.ts';
+import { idOfChosen, NONE_CHOSEN, type Target } from './measure-state.ts';
 import { withoutBlanks } from './drawings-part.ts';
 
 export interface Selecting {
   /** What is chosen: one drawing, several or none. */
   readonly chosenIds: () => readonly number[];
+  /** What a key acts on: what is chosen, else the drawing whose card shows. */
+  readonly inHand: () => readonly number[];
   /** Chooses a drawing or a part of it. */
   readonly pick: (target: Target) => void;
   /** Adds a drawing to those that are chosen, or takes it out. */
@@ -43,6 +45,11 @@ export function createSelecting({ store, tidy }: Desk): Selecting {
   return {
     pickAll,
     chosenIds,
+    inHand() {
+      const chosen = chosenIds();
+      const shown = idOfChosen(store.getState());
+      return chosen.length > 0 || shown === null ? chosen : [shown];
+    },
     pick(target) {
       tidy({ shownId: target.id, picked: target, moving: null, several: [] }, target.id);
     },
