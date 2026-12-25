@@ -76,6 +76,10 @@ const tags = [
     name: 'exit:M01-X06',
     description: 'guard tag: exit item M01-X06 (the figures of the reference machine are taken)',
   },
+  {
+    name: 'exit:M02-X11',
+    description: 'guard tag: exit item M02-X11 (a pack made in the application from files)',
+  },
 ];
 
 /** Engine packages run every test with the throwing-`Math` guard installed (M0 plan 4.3). */

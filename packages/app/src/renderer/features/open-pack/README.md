@@ -13,6 +13,10 @@ the setting `library.lastPack` and opened again at the next start. Its texts are
 `openPackOf(api, packs)`: the one model behind it. The message over the map about a pack whose files
 stopped answering (`app/notices`) calls its `reopen` and `show`.
 
+The dialog also leads to a new pack (`onNewPack`). Of what is dropped on the window, one folder or one zip
+is tried as a pack; anything else, and a zip or folder without a pack in it, goes to `onMapFiles`. While a
+new pack is put together (`isMakingPack`) everything dropped belongs to it.
+
 It asks `packs` and `library` of `shared/api` and tells the store of `entities/terrain-pack`. It sends ids
 of catalogue items, never a path: main's own dialogs choose, and of a dropped file it passes the `File`,
 whose place only the preload and main learn.

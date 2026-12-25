@@ -95,6 +95,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing with mils, area, range rings and text; what was drawn is changed on the...
+- [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): Making a terrain pack from a planner's own files (M2 plan 1.6, T26).
 - [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).

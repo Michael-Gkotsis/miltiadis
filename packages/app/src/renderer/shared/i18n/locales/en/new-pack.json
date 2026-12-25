@@ -1,0 +1,161 @@
+{
+  "title": "New pack from files",
+  "close": "Close",
+  "bytes": "{value} {unit, select, gb {GB} mb {MB} other {kB}}",
+  "steps": {
+    "label": "Steps",
+    "files": "Files",
+    "area": "Area and details",
+    "build": "Build",
+    "done": "{step}, done"
+  },
+  "files": {
+    "drop": "Drop your map files here, all together.",
+    "stays": "Everything stays on this computer.",
+    "choose": "Choose files…",
+    "reading": "Reading the files…",
+    "readingOf": "Reading file {done} of {total}…",
+    "heights": "Heights",
+    "features": "Roads, water, buildings, names",
+    "picture": "Picture of the ground (optional)",
+    "unusable": "Cannot be used",
+    "used": "Will be used",
+    "leftOut": "Left out",
+    "remove": "Remove {name}",
+    "count": "{used} of {count, plural, one {# file} other {# files}} will be used",
+    "needHeights": "A pack needs at least one file with heights.",
+    "cancel": "Cancel",
+    "next": "Next"
+  },
+  "detail": {
+    "heights": "{crs} · cells of {cell} m · {min} to {max} m",
+    "picture": "{crs} · pixels of {cell} m",
+    "osm": "OpenStreetMap · {holds}"
+  },
+  "holds": {
+    "road": "roads",
+    "water": "water",
+    "waterway": "rivers",
+    "building": "buildings",
+    "landcover": "land cover",
+    "place": "names"
+  },
+  "reason": {
+    "unreadable": "This file cannot be read. Save it as GeoTIFF, GeoPackage or Shapefile and add it again.",
+    "noPosition": "The file does not say where on the earth it lies. For a Shapefile, add its .prj file too, best all together in a zip.",
+    "unknownFeatures": "It holds shapes, but nothing says which are roads, water or buildings.",
+    "empty": "There is nothing in this file."
+  },
+  "readFailure": {
+    "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",
+    "failed": "The files could not be read. Try them one by one."
+  },
+  "area": {
+    "picture": "The heights of your files, seen from above",
+    "hint": "Pull the blue corners to set the area, or move them with the arrow keys. The dashed lines show how far each file reaches; the {cell} m heights are shaded.",
+    "corner": {
+      "northWest": "North-west corner",
+      "northEast": "North-east corner",
+      "southEast": "South-east corner",
+      "southWest": "South-west corner"
+    },
+    "finest": "Whole of the {cell} m heights",
+    "everything": "Everything",
+    "name": "Name",
+    "nameMissing": "Give the pack a name.",
+    "datum": "Heights are measured from",
+    "ask": "{names} {count, plural, one {does} other {do}} not say this. Check it with whoever gave you the {count, plural, one {file} other {files}}: a wrong choice shifts every height.",
+    "error": "Error of the heights, in metres",
+    "errorPublished": "Stated by the publisher of {name}.",
+    "errorLikely": "Usual for cells of {cell} m. Change it if you know better.",
+    "errorInvalid": "A number above 0 and up to 100.",
+    "fact": {
+      "area": "Area",
+      "cell": "Finest cell",
+      "zone": "Grid zone",
+      "size": "Pack size",
+      "free": "Free on disk",
+      "time": "Time"
+    },
+    "ground": "{width} × {height} km",
+    "metres": "{value} m",
+    "zone": "UTM {zone}",
+    "about": "about {size}",
+    "minutes": "{count, plural, =1 {about a minute} other {about # minutes}}",
+    "moment": "less than a minute",
+    "tooLarge": "A pack can be at most 100 km long. Make the area smaller.",
+    "noHeights": "None of your files has heights in this area.",
+    "sources": "Sources and licences",
+    "toCheck": "{count} to check",
+    "sourceCount": "{count, plural, one {# file} other {# files}}",
+    "savedOwn": "Saved in the library of the application",
+    "saved": "Saved in {folder}",
+    "folder": "Change folder…",
+    "back": "Back",
+    "build": "Build pack"
+  },
+  "datums": {
+    "msl": "Mean sea level",
+    "piraeus": "Mean sea level, Greece",
+    "egm2008": "EGM2008 geoid",
+    "egm96": "EGM96 geoid",
+    "evrf": "European heights, EVRF2007",
+    "ellipsoid": "WGS 84 ellipsoid (GNSS heights)"
+  },
+  "sources": {
+    "intro": "What is written here goes into the pack and is credited with its map.",
+    "name": "Title",
+    "licence": "Licence",
+    "attribution": "Credit line",
+    "done": "Done"
+  },
+  "build": {
+    "title": "Building {name}",
+    "minutesLeft": "{count, plural, =1 {About a minute left.} other {About # minutes left.}}",
+    "secondsLeft": "Less than a minute left.",
+    "longer": "This takes a little longer than expected.",
+    "goesOn": "You can close this window and keep planning; the pack goes on building.",
+    "list": "Steps of the build",
+    "step": {
+      "files": "Files checked",
+      "heights": "Heights brought into one grid",
+      "grid": "Heights for calculations",
+      "contours": "Contours",
+      "features": "Roads, water and buildings",
+      "map": "Map pictures",
+      "check": "Finished pack checked"
+    },
+    "running": "under way",
+    "seconds": "{value} s",
+    "minutes": "{minutes} min {seconds} s",
+    "stop": "Stop building",
+    "close": "Close"
+  },
+  "built": {
+    "title": "{name} is ready",
+    "text": "It is in your library.",
+    "open": "Open pack"
+  },
+  "failed": {
+    "title": "The pack was not finished",
+    "noSpace": "The disk is full. The pack needs about {need} while it is built, and {free} are free.",
+    "noSpaceShort": "The disk is full.",
+    "noHeights": "None of your files has heights in this area.",
+    "datumsApart": "Some files measure heights from the ellipsoid and others from the sea. They do not fit together: leave one kind out.",
+    "tooLarge": "A pack can be at most 100 km long.",
+    "toolsMissing": "The programs that make packs are missing or were changed. Install the application again.",
+    "failed": "One of the steps stopped with an error.",
+    "space": "Free some space or choose another folder.",
+    "kept": "Your files and answers are kept, and nothing half-finished is left behind.",
+    "details": "Technical details, to copy",
+    "back": "Back",
+    "retry": "Try again"
+  },
+  "status": {
+    "label": "New pack",
+    "building": "Building {name}…",
+    "ready": "{name} is ready",
+    "failed": "{name} was not finished",
+    "show": "Show"
+  }
+}

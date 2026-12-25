@@ -2,7 +2,8 @@ import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { MeasureList } from '@/features/measure/index.ts';
-import { OpenPack, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { createNewPack, NewPack, type NewPackDeps } from '@/features/new-pack/index.ts';
+import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
 import {
   createLayerStore,
   LayerSwitch,
@@ -20,8 +21,10 @@ export interface LayersPanelProps {
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
-  readonly api: Pick<Api, 'settings'> & OpenPackProps['api'];
+  readonly api: Pick<Api, 'settings'> & OpenPackProps['api'] & NewPackDeps['api'];
 }
+
+const now = (): number => performance.now();
 
 /** The rows of "Base terrain", from the mock-up's order. */
 const BASE: readonly SwitchedGroup[] = [
@@ -46,6 +49,11 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
+  const [newPack] = useState(() => createNewPack({ api, now }));
+  const isMakingPack = useSyncExternalStore(
+    newPack.store.subscribe,
+    () => newPack.store.getState().isOpen,
+  );
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
@@ -93,7 +101,20 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
         {map !== null && <MeasureList map={map} api={api} />}
       </div>
       <div className={styles['pack']}>
-        <OpenPack api={api} packs={packs} />
+        <NewPack
+          model={newPack}
+          now={now}
+          onOpenPack={(item) => {
+            void openPackOf(api, packs).open(item);
+          }}
+        />
+        <OpenPack
+          api={api}
+          packs={packs}
+          onNewPack={newPack.show}
+          onMapFiles={newPack.takeDropped}
+          isMakingPack={isMakingPack}
+        />
       </div>
     </section>
   );

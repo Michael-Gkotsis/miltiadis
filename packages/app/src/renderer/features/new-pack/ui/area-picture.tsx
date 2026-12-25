@@ -1,0 +1,168 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { CORNERS, pulled, VIEW_RATIO, type Box, type Corner } from '../model/area.ts';
+import type { Picture, UsableFile } from '../model/new-pack.ts';
+import styles from './new-pack.module.css';
+
+/** The units of the drawing: about the CSS pixels it is shown at. */
+const WIDTH = 560;
+const HEIGHT = WIDTH / VIEW_RATIO;
+/** The radius of the part of a corner that takes a finger: over 44 px across at the least width. */
+const REACH = 26;
+const HANDLE = 8;
+/** How many steps of an arrow key cross the picture; with Shift ten at once. */
+const KEY_STEPS = 200;
+
+interface AreaPictureProps {
+  readonly view: Box;
+  readonly area: Box;
+  readonly picture: Picture | null;
+  readonly files: readonly UsableFile[];
+  readonly finestCellMm: number;
+  readonly onArea: (area: Box, isDone: boolean) => void;
+}
+
+/** A box in the units of the drawing. */
+function rectOf([west, south, east, north]: Box, view: Box) {
+  const [left, bottom, right, top] = view;
+  const across = WIDTH / (right - left);
+  const down = HEIGHT / (top - bottom);
+  return {
+    x: (west - left) * across,
+    y: (top - north) * down,
+    width: (east - west) * across,
+    height: (north - south) * down,
+  };
+}
+
+const STEPS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+
+/** The heights of the files from above with the frame of the pack, whose corners can be moved. */
+export function AreaPicture(props: AreaPictureProps) {
+  const { view, area, picture, files, finestCellMm, onArea } = props;
+  const { t } = useTranslation('new-pack');
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef<SVGSVGElement>(null);
+  const [held, setHeld] = useState<Corner | null>(null);
+
+  useEffect(() => {
+    const context = canvas.current?.getContext('2d');
+    if (canvas.current === null || context === null || context === undefined) return;
+    if (picture === null) {
+      context.clearRect(0, 0, canvas.current.width, canvas.current.height);
+      return;
+    }
+    const { width, height, rgba } = picture;
+    canvas.current.width = width;
+    canvas.current.height = height;
+    context.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  }, [picture]);
+
+  const labels: Readonly<Record<Corner, string>> = {
+    'north-west': t('area.corner.northWest'),
+    'north-east': t('area.corner.northEast'),
+    'south-east': t('area.corner.southEast'),
+    'south-west': t('area.corner.southWest'),
+  };
+  const [left, bottom, right, top] = view;
+
+  /** The area with the corner under the pointer. */
+  const under = (corner: Corner, event: React.PointerEvent): Box => {
+    const box = drawing.current?.getBoundingClientRect();
+    if (box === undefined) return area;
+    const lon = left + ((event.clientX - box.left) / box.width) * (right - left);
+    const lat = top - ((event.clientY - box.top) / box.height) * (top - bottom);
+    return pulled(area, corner, lon, lat, view);
+  };
+
+  const frame = rectOf(area, view);
+  const places = CORNERS.map((corner) => ({
+    corner,
+    x: frame.x + (corner.endsWith('west') ? 0 : frame.width),
+    y: frame.y + (corner.startsWith('north') ? 0 : frame.height),
+  }));
+  /** The corner next to the pointer: on a small frame the reaches of two corners overlap. */
+  const nearest = (event: React.PointerEvent): Corner | null => {
+    const box = drawing.current?.getBoundingClientRect();
+    if (box === undefined) return null;
+    const x = ((event.clientX - box.left) / box.width) * WIDTH;
+    const y = ((event.clientY - box.top) / box.height) * HEIGHT;
+    let found: Corner | null = null;
+    let least = REACH;
+    for (const place of places) {
+      const distance = Math.hypot(place.x - x, place.y - y);
+      if (distance <= least) [found, least] = [place.corner, distance];
+    }
+    return found;
+  };
+  return (
+    <div className={styles['picture']}>
+      <canvas ref={canvas} className={styles['ground']} role="img" aria-label={t('area.picture')} />
+      <svg
+        ref={drawing}
+        className={styles['drawing']}
+        viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
+        onPointerDown={(event) => {
+          const corner = nearest(event);
+          if (corner === null) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setHeld(corner);
+        }}
+        onPointerMove={(event) => {
+          if (held !== null) onArea(under(held, event), false);
+        }}
+        onPointerUp={(event) => {
+          if (held === null) return;
+          setHeld(null);
+          onArea(under(held, event), true);
+        }}
+        onPointerCancel={() => {
+          if (held === null) return;
+          setHeld(null);
+          onArea(area, true);
+        }}
+      >
+        {files.map((file) => (
+          <rect
+            key={file.id}
+            {...rectOf(file.box, view)}
+            className={
+              file.kind === 'heights' && file.cellMm === finestCellMm
+                ? styles['finest']
+                : styles['reach']
+            }
+          />
+        ))}
+        <rect {...frame} className={styles['frame']} />
+        {places.map(({ corner, x, y }) => {
+          return (
+            <g
+              key={corner}
+              role="button"
+              tabIndex={0}
+              aria-label={labels[corner]}
+              className={styles['corner']}
+              onKeyDown={(event) => {
+                const step = STEPS[event.key];
+                if (step === undefined) return;
+                event.preventDefault();
+                const by = ((right - left) / KEY_STEPS) * (event.shiftKey ? 10 : 1);
+                const lon = area[corner.endsWith('west') ? 0 : 2] + step[0] * by;
+                const lat = area[corner.startsWith('south') ? 1 : 3] + step[1] * by;
+                onArea(pulled(area, corner, lon, lat, view), true);
+              }}
+            >
+              <circle cx={x} cy={y} r={REACH} className={styles['touch']} />
+              <circle cx={x} cy={y} r={HANDLE} className={styles['handle']} />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

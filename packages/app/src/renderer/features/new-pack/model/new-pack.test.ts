@@ -1,0 +1,174 @@
+import { err, ok } from '@miltiadis/domain';
+import { expect, test, vi } from 'vitest';
+import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
+import { canBuild, createNewPack, errorMm, unstatedOf } from './new-pack.ts';
+
+type Heights = Extract<NewPackFile, { kind: 'heights' }>;
+
+const heights = (id: number, change: Partial<Heights> = {}): Heights => ({
+  kind: 'heights',
+  id,
+  name: `kria_north_${String(id)}.zip › dem.tif`,
+  box: [26, 41, 26.2, 41.2],
+  source: { title: 'dem', licence: 'Not stated', attribution: '' },
+  crs: 'GGRS87 / Greek Grid',
+  cellMm: 1000,
+  minM: 0,
+  maxM: 100,
+  verticalDatum: null,
+  verticalErrorMm: null,
+  ...change,
+});
+const wide = heights(2, {
+  box: [26, 41, 27, 42],
+  cellMm: 30_000,
+  crs: 'WGS 84',
+  verticalDatum: 'EPSG:3855',
+  verticalErrorMm: 2430,
+});
+const letter: NewPackFile = { kind: 'unusable', id: 3, name: 'letter.txt', reason: 'unreadable' };
+const failure = (code: IpcError['code']) => err<IpcError>({ code, message: 'refused' });
+type Built = Awaited<ReturnType<NewPack['build']>>;
+
+/** Main as the model sees it: it gives `files`, and its builds end when `end` says so. */
+function aWorld(files: NewPackFile[]) {
+  let tell: Parameters<NewPack['onProgress']>[0] = () => undefined;
+  let end: (reply: Built) => void = () => undefined;
+  const size = {
+    utmZone: 35,
+    widthM: 1,
+    heightM: 1,
+    packBytes: 1,
+    workBytes: 2,
+    seconds: 60,
+  };
+  const newPack = {
+    chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
+    addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
+    preview: vi.fn<NewPack['preview']>(() =>
+      Promise.resolve(ok({ size, freeBytes: 9, picture: null })),
+    ),
+    build: vi.fn<NewPack['build']>(
+      () =>
+        new Promise((resolve) => {
+          end = resolve;
+        }),
+    ),
+    cancel: vi.fn(() => {
+      end(failure('user.cancelled'));
+      return Promise.resolve(ok({}));
+    }),
+    onProgress: (listener) => {
+      tell = listener;
+      return () => undefined;
+    },
+  } satisfies NewPack;
+  const root = { id: 7, kind: 'library', label: 'usb/terrain', status: 'ok' } as const;
+  const library: Pick<Library, 'addRoot'> = { addRoot: () => Promise.resolve(ok({ root })) };
+  let time = 0;
+  // SAFETY: the model asks the library only for `addRoot`.
+  const api = { newPack, library: library as Library };
+  const model = createNewPack({ api, now: () => (time += 1000) });
+  model.connect();
+  return {
+    model,
+    newPack,
+    get: model.store.getState,
+    tell: (step: 'files' | 'heights') => {
+      tell({ kind: 'building', step });
+    },
+    end: (reply: Built) => {
+      end(reply);
+    },
+  };
+}
+
+test(
+  'the finest heights fill in the area, name and error, and the build gets the answers',
+  { tags: ['exit:M02-X11'] },
+  async () => {
+    const { model, newPack, get } = aWorld([wide, letter, heights(1)]);
+    await model.chooseFiles();
+    expect(unstatedOf(get().files).map(({ id }) => id)).toEqual([2, 1]);
+    model.toArea();
+    expect(get()).toMatchObject({
+      step: 'area',
+      name: 'kria north 1',
+      area: [26, 41, 26.2, 41.2],
+      datum: 'EPSG:5716',
+      verticalError: '0.5',
+    });
+    expect(canBuild(get())).toBe(false);
+    await vi.waitFor(() => {
+      expect(canBuild(get())).toBe(true);
+    });
+
+    // Going back and on again keeps what was answered; another set of files fills in anew.
+    model.setName('Kria');
+    model.back();
+    model.toArea();
+    expect(get().name).toBe('Kria');
+    model.setVerticalError('1,25');
+    await model.chooseFolder();
+    void model.build();
+    expect(newPack.build).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        name: 'Kria',
+        files: [wide, heights(1)].map(({ id, source }) => ({ id, source })),
+        verticalDatum: 'EPSG:5716',
+        verticalErrorMm: 1250,
+        isPublishedError: false,
+        rootId: 7,
+      }),
+    );
+    expect(['', '0', 'x', '1.2.3', '101', '.5'].map(errorMm)).toEqual([
+      ...[null, null, null, null, null],
+      500,
+    ]);
+  },
+);
+
+test(
+  'a build goes on behind the closed dialog; a stop and a failure keep the answers',
+  { tags: ['exit:M02-X11'] },
+  async () => {
+    const { model, newPack, get, tell, end } = aWorld([wide]);
+    model.takeDropped([]);
+    await vi.waitFor(() => {
+      expect(get().files).toHaveLength(1);
+    });
+    model.toArea();
+    await vi.waitFor(() => {
+      expect(canBuild(get())).toBe(true);
+    });
+
+    const stopped = model.build();
+    await model.stop();
+    await stopped;
+    expect(get()).toMatchObject({ step: 'area', build: null, name: 'kria north 2' });
+
+    const failed = model.build();
+    end(ok({ outcome: 'failed', code: 'no-space', details: 'x' }));
+    await failed;
+    expect(get().build).toEqual({ kind: 'failed', code: 'no-space', details: 'x' });
+
+    const built = model.build();
+    model.hide();
+    tell('files');
+    tell('heights');
+    const { build, isOpen } = get();
+    expect(isOpen).toBe(false);
+    expect(build?.kind === 'running' && build.steps.map(({ step }) => step)).toEqual([
+      'files',
+      'heights',
+    ]);
+    end(ok({ outcome: 'built', item: 5 }));
+    await built;
+    expect(get().build).toEqual({ kind: 'built', item: 5 });
+    model.show();
+    // Closing over a finished pack ends the matter: main forgets the files.
+    model.hide();
+    expect(get()).toMatchObject({ isOpen: false, step: 'files', files: [], build: null });
+    expect(newPack.cancel).toHaveBeenLastCalledWith(true);
+  },
+);

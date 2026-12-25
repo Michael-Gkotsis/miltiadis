@@ -85,8 +85,12 @@ export interface OpenPackModel {
   readonly openFolder: () => Promise<void>;
   /** Asks main for a zipped pack, which is unpacked once and opened. */
   readonly openZip: () => Promise<void>;
-  /** Opens a pack folder or a zipped pack that was dropped on the window; shows the dialog meanwhile. */
-  readonly openDropped: (file: File) => Promise<void>;
+  /**
+   * Opens a pack folder or a zipped pack that was dropped on the window; shows the dialog meanwhile.
+   * Resolves to true when it holds no pack: the dialog is closed again, and the caller may take what was
+   * dropped for map files.
+   */
+  readonly openDropped: (file: File) => Promise<boolean>;
   /** Stops the unpacking; nothing of it stays. */
   readonly cancelUnpack: () => void;
   /** Asks main for a folder of packs and adds it to the library. */
@@ -259,14 +263,18 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       if (opened) store.setState({ isOpen: false });
     },
     async openDropped(file) {
-      if (packs.store.getState().status === 'opening') return;
+      if (packs.store.getState().status === 'opening') return false;
       if (!store.getState().isOpen) reveal(null);
       const opened = await attempt('zip', async () => {
         const reply = await api.packs.openDropped(file);
         markPackRequest();
         return reply;
       });
-      if (opened) store.setState({ isOpen: false });
+      const why = packs.store.getState().failure;
+      const isNoPack = !opened && (why === 'zip.no-pack' || why === 'pack.missing');
+      if (isNoPack) packs.send({ kind: 'settled' });
+      if (opened || isNoPack) store.setState({ isOpen: false });
+      return isNoPack;
     },
     cancelUnpack() {
       void api.packs.cancelUnpack();

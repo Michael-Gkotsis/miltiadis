@@ -80,7 +80,7 @@ const NewPackFile = z.discriminatedUnion('kind', [
 /** What the window learns of one file. */
 export type NewPackFile = z.infer<typeof NewPackFile>;
 
-/** The files that were added now; those of before stay as they are. */
+/** The files that were added now; one that was there before comes with the number it has. */
 const AddedFiles = z.strictObject({ files: z.array(NewPackFile).check(z.maxLength(MAX_FILES)) });
 
 /** `newPack:chooseFiles`: main asks for files and reads what they hold. */

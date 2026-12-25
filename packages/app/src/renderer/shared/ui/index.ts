@@ -27,6 +27,8 @@ export { RadioGroup } from './radio-group/radio-group.tsx';
 export type { RadioGroupProps, RadioOption } from './radio-group/radio-group.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';
 export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
+export { Select } from './select/select.tsx';
+export type { SelectOption, SelectProps } from './select/select.tsx';
 export { Slider } from './slider/slider.tsx';
 export type { SliderProps } from './slider/slider.tsx';
 export { Switch } from './switch/switch.tsx';

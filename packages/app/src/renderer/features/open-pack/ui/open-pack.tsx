@@ -7,13 +7,27 @@ import { PackSection } from './pack-section.tsx';
 export interface OpenPackProps {
   readonly api: OpenPackDeps['api'];
   readonly packs: PackStore;
+  /** Starts a new pack from the planner's own files. */
+  readonly onNewPack: () => void;
+  /** Takes what was dropped on the window and is no pack: map files for a new one. */
+  readonly onMapFiles: (files: readonly File[]) => void;
+  /** A new pack is being put together: whatever is dropped belongs to it. */
+  readonly isMakingPack: boolean;
+}
+
+/** Whether what was dropped may be a pack: one folder or one zip. */
+function mayBePack({ files, items }: DataTransfer): boolean {
+  const [file] = files;
+  if (files.length !== 1 || file === undefined) return false;
+  return /\.zip$/i.test(file.name) || items[0]?.webkitGetAsEntry()?.isDirectory === true;
 }
 
 /**
  * The open pack's section of the layers panel and the dialog that opens another. It opens the last
  * pack when it first appears, or shows the dialog.
  */
-export function OpenPack({ api, packs }: OpenPackProps) {
+export function OpenPack(props: OpenPackProps) {
+  const { api, packs, onNewPack, onMapFiles, isMakingPack } = props;
   const [model] = useState(() => openPackOf(api, packs));
   const pack = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
@@ -32,10 +46,20 @@ export function OpenPack({ api, packs }: OpenPackProps) {
       event.dataTransfer.dropEffect = 'copy';
     };
     const drop = (event: DragEvent): void => {
-      const file = event.dataTransfer?.files[0];
-      if (file === undefined) return;
+      const { dataTransfer } = event;
+      // Read now: the event gives nothing any more once this function has returned.
+      const files = [...(dataTransfer?.files ?? [])];
+      const [file] = files;
+      if (dataTransfer === null || file === undefined) return;
       event.preventDefault();
-      void model.openDropped(file);
+      if (isMakingPack || !mayBePack(dataTransfer)) {
+        model.hide();
+        onMapFiles(files);
+        return;
+      }
+      void model.openDropped(file).then((isNoPack) => {
+        if (isNoPack) onMapFiles(files);
+      });
     };
     document.addEventListener('dragover', over);
     document.addEventListener('drop', drop);
@@ -43,12 +67,12 @@ export function OpenPack({ api, packs }: OpenPackProps) {
       document.removeEventListener('dragover', over);
       document.removeEventListener('drop', drop);
     };
-  }, [model]);
+  }, [model, isMakingPack, onMapFiles]);
 
   return (
     <>
       <PackSection pack={pack} onOpen={model.show} />
-      <OpenPackDialog model={model} state={state} pack={pack} />
+      <OpenPackDialog model={model} state={state} pack={pack} onNewPack={onNewPack} />
     </>
   );
 }

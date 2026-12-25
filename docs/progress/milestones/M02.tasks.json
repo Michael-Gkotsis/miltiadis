@@ -519,8 +519,14 @@
         "M02-StopA"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "`packages/packs/src/from-files/` (what a file is, features by names and tags, cutting, estimate, picture, `makePack`), commits 2e1b1ee and c906509; `main/pack-builder/`: one utility process for each request, GDAL without a shell and with a reduced environment, digests of the GDAL files held before each start (`libgeos_c` may be replaced), nothing left behind by a stop, a failure or a full disk (`pack-maker.test.ts`, `gdal-files.test.ts`, `from-files.test.ts`).",
+        "Screens as in the mockup approved on 24 Dec 2026 (`features/new-pack`, English and Greek). Added to it: a field for the vertical error, a seventh step in the list of the build, and a line in the layers panel while the dialog is closed over a build.",
+        "`new-pack.journey.ts` by mouse and by touch, in the packaged application with the GDAL inside it: files dropped, one left out, a corner pulled and moved by key, the pack built behind the closed dialog and opened; axe-core without findings, network log without a request.",
+        "`node ci/check.mjs --group static` and `--group unit` green on 25 Dec 2026. Open: the owner's answers on the shared builder package and on the `newPack:*` channels (cards of 25 Dec 2026, 00:03 UTC), the lint rule that follows from the first, the gates group.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T28",

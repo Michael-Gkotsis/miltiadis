@@ -45,6 +45,8 @@
     "datum": "Vertical datum: {datum}"
   },
   "drop": "Drop a pack here, as a folder or as a zip.",
+  "dropFiles": "You can also drop map files, such as heights in GeoTIFF, to make a new pack.",
+  "newPack": "New pack from files…",
   "zip": {
     "title": "Unpacking {file}",
     "progress": "{done, number} of {total, number} MB",

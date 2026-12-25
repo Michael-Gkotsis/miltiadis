@@ -289,11 +289,11 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           if (reply.value.kind !== 'inspect') return err('failed');
           const added: NewPackFile[] = [];
           for (const { file, source } of reply.value.files) {
-            // The same file twice is one file.
-            if ([...files.values()].some((known) => known.file.path === file.path)) continue;
-            lastId += 1;
-            files.set(lastId, { file, source });
-            added.push(describe(lastId, file, source));
+            // The same file twice is one file and keeps its number.
+            const known = [...files].find(([, entry]) => entry.file.path === file.path)?.[0];
+            const id = known ?? (lastId += 1);
+            files.set(id, { file, source });
+            added.push(describe(id, file, source));
           }
           return ok(added);
         })(),

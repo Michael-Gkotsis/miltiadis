@@ -79,6 +79,8 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 8: `features/line-of-sight`, `features/viewshed`, `features/slope` | They share places, settings, looks and one tool in use, and features may not import each other | One slice, `features/terrain-tools` (T20, T21) |
 | Section 8: a tool of the measure session for each analysis | The analysis tools have other places and nothing to keep | The measure session is suspended while one of them is in use (`tool-rail.tsx`, T20) |
 | Section 8: a layer group for each analysis | The rasters lie under the contours, the line and the places over the map | The group `analysis` holds the line and the places; the rasters are one custom layer (T19, T20) |
+| T26 comes after T22 to T25 in the plan's order | T22 uses the reading of files and GDAL of T26, and the owner waits for the second test version | T28 and T26 first, then T22 |
+| Mockup of "New pack from files": three steps without a vertical error | The manifest of a pack states one, and no tool can guess it from the file | A field in step 2, filled in with the publisher's figure or a usual one for the cell size (T26) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

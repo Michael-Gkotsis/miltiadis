@@ -234,7 +234,9 @@ export async function writeManifest(
     verticalDatum: config.elevation[0]?.verticalDatum ?? '',
     sources,
     licence: config.licence,
-    attribution: [...new Set(sources.map((source) => source.attribution))].join('; '),
+    attribution: [...new Set(sources.map((source) => source.attribution))]
+      .filter((text) => text !== '')
+      .join('; '),
     layers,
     analysisGrid,
   };

@@ -26,6 +26,7 @@ import { probeBegin, probeFinish, probeSample } from '../../../ipc-contract/prob
 import type { Bridge } from '../../../preload/bridge.ts';
 import { createIpcClipboard, type Clipboard } from './clipboard.ts';
 import { createIpcLibrary, type Library } from './library.ts';
+import { createIpcNewPack, type NewPack } from './new-pack.ts';
 import { createIpcPacks, type Packs } from './packs.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
@@ -35,6 +36,9 @@ export type { Clipboard } from './clipboard.ts';
 export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
 export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
+export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
+export type { BuildFailureCode, BuildStep, NewPackFile } from '../../../ipc-contract/new-pack.ts';
+export type { NewPack } from './new-pack.ts';
 export type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 
 declare global {
@@ -48,6 +52,7 @@ declare global {
 export interface Api {
   readonly settings: Settings;
   readonly packs: Packs;
+  readonly newPack: NewPack;
   readonly library: Library;
   readonly clipboard: Clipboard;
   readonly app: {
@@ -83,6 +88,7 @@ export function createApi(bridge: Bridge = window.bridge): Api {
   return {
     settings: createIpcSettings(bridge),
     packs: createIpcPacks(bridge),
+    newPack: createIpcNewPack(bridge),
     library: createIpcLibrary(bridge),
     clipboard: createIpcClipboard(bridge),
     app: {

@@ -44,7 +44,7 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
   };
 
   await test.step('a file that is no pack says so, and nothing is left of it', async () => {
-    const letter = join(place, 'letter.txt');
+    const letter = join(place, 'letter.zip');
     writeFileSync(letter, 'no pack');
     await drop(letter);
     await expect(page.getByRole('alert')).toContainText('The zip is damaged or incomplete.');

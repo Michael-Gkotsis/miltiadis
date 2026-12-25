@@ -336,8 +336,8 @@ function UnpackDialog({
 }
 
 /** The "Open terrain pack" dialog. */
-export function OpenPackDialog(props: OpenPackDialogProps) {
-  const { model, state, pack } = props;
+export function OpenPackDialog(props: OpenPackDialogProps & { readonly onNewPack: () => void }) {
+  const { model, state, pack, onNewPack } = props;
   const { t } = useTranslation('open-pack');
   if (state.unpacking !== null) {
     return <UnpackDialog model={model} isOpen={state.isOpen} progress={state.unpacking} />;
@@ -354,6 +354,17 @@ export function OpenPackDialog(props: OpenPackDialogProps) {
       closeLabel={t('close')}
       footer={
         <>
+          <span className={styles['lead']}>
+            <Button
+              variant="primary"
+              onPress={() => {
+                model.hide();
+                onNewPack();
+              }}
+            >
+              {t('newPack')}
+            </Button>
+          </span>
           <Button
             isDisabled={isBusy}
             onPress={() => {
@@ -382,8 +393,12 @@ export function OpenPackDialog(props: OpenPackDialogProps) {
       }
     >
       <Messages state={state} pack={pack} />
-      <p className={styles['drop']}>{t('drop')}</p>
-      <Library {...props} />
+      <p className={styles['drop']}>
+        {t('drop')}
+        <br />
+        <span className={styles['muted']}>{t('dropFiles')}</span>
+      </p>
+      <Library model={model} state={state} pack={pack} />
     </Dialog>
   );
 }
