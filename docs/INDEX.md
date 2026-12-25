@@ -303,6 +303,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: a cell of a viewshed (version 1)](formats/viewshed-texel.md): The 32-bit word that the viewshed kernels write for each cell, that the layer cache keeps, and that the shader of the map reads.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
+- [Neighbouring packs on one map: memory and frame times (M16-T01)](performance/neighbouring-packs.md): Measured on 25 December 2026 with a trial that is not in the application, to decide whether M16 is built as designed (the design).
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Terrain analysis: measurements of M2](performance/terrain-M2.md): The figures behind the decisions of M2.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.

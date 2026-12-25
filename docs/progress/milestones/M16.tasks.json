@@ -3,7 +3,7 @@
   "title": "Neighbouring packs as one map: technical plan",
   "plan": "docs/plans/M16-neighbouring-packs.md",
   "branch": "milestone/m16",
-  "status": "not-started",
+  "status": "in-progress",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -14,8 +14,16 @@
         "M02-T30"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`docs/performance/neighbouring-packs.md`: go, with one set of map sources. Four more open packs cost 0 to 24 MB (three runs each, 4 against 8 packs, the runs differing by up to 44 MB); the tiles kept are as many with 8 packs as with 4.",
+        "Own sources, as packs are drawn today, are two to three times slower where packs meet.",
+        "Beside 1, 3 and 8 packs also 4 packs against one pack over the same ground, without which the ground on the screen and the number of packs could not be told apart.",
+        "The trial is not in the application. Its patch, the raw figures, the scripts and the nine packs are kept in the project's folder, `neighbouring-packs/measurement/`.",
+        "`node ci/check.mjs --group static`: ok, 22 of 31 steps. The unit and gate groups were not run: only documents changed.",
+        "Open: the figures of the reference machine.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T02",
@@ -24,8 +32,10 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Drawn on 25 December 2026, with the area screen of a split area (T15) beside them; they wait for the owner's answer."
+      ]
     },
     {
       "id": "M16-T03",
