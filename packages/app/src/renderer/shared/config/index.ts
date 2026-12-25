@@ -8,6 +8,8 @@
  */
 export { createOverlaySetting } from './overlay-setting.ts';
 export type { OverlaySetting } from './overlay-setting.ts';
+export { followKeysOnButtons, keymapSettingsOf } from './keymap-settings.ts';
+export type { KeymapSettings } from './keymap-settings.ts';
 export { mapSettingsOf } from './map-settings.ts';
 export { LEAST_STRENGTH, strengthsOf } from './strengths.ts';
 export type { Strengths, StrengthStore } from './strengths.ts';

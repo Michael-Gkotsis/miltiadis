@@ -5,6 +5,7 @@ bearing with mils, area, range rings and text; lines, arrows, areas, figures, ma
 look of its own; and the planner's own types with what they mean.
 
 ## How it is put together
+
 - `model/drawings.ts` holds the document: the drawings and the types, one way to change them (`apply`), the
   undo and the numbers it gives out. It knows nothing of tools, the map or the page.
 - `model/measure-session.ts` holds what a person is doing with it on one map, put together from its parts:
@@ -32,8 +33,9 @@ Drawings of one list lie over each other in its order, area over area and line o
 every line lies over every area, and every label over both, since each is a layer of the map.
 
 ## How it is used
+
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
+(two fingers, the middle button, `Space` with a drag, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
 tool, and `X` opens the card with the drawing tools; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
 `E` starts a leg at the point nearest to the pointer, or at the chosen one, `I` puts a point on the
 line under the pointer, and `Delete` removes
@@ -66,9 +68,11 @@ of the drawings, a removal too, and `Ctrl`+`Y` makes it again. "By numbers" give
 kilometres from ten on.
 
 ## Public interface
+
 `MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n)`,
 `useMeasureMenu(session, at)`, `useDistances(session, give)`.
 
 ## Must not import
+
 `widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

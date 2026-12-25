@@ -352,6 +352,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'view':
       case 'wholeMap':
       case 'relief':
+      case 'northUp':
+      case 'tilt':
       case 'help':
       case null:
     }

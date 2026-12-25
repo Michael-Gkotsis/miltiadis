@@ -66,7 +66,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   const aside = { x: alpha.x - 20, y: alpha.y - 90 };
 
   await test.step('a key takes the tool up, also after a switch was used', async () => {
-    await page.keyboard.press('l');
+    await page.keyboard.press('w');
     await expect(sight).toContainText('Click the first place');
     await pressAt(gamma);
     await pressAt(alpha);
@@ -111,7 +111,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await press(page.getByRole('menuitem', { name: 'Delete' }));
     await expect(kept).toHaveCount(0);
     await expect(sight).toHaveCount(0);
-    await page.keyboard.press('l');
+    await page.keyboard.press('w');
     await pressAt(gamma);
     await pressAt(aside);
     await expect(sight).toContainText('B is seen from A');

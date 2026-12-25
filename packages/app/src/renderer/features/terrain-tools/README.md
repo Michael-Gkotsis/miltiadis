@@ -54,7 +54,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
 `terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
 tool calls it off (`model/picking.ts`).
 
-Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
+Keys: `W` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
@@ -68,10 +68,12 @@ names are read from the map tiles at the first search, `model/pack-places.ts`). 
 setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
+
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place.
 `DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
 
 ## Must not import
+
 `widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.

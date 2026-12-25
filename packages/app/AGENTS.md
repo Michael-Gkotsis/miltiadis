@@ -22,7 +22,7 @@ Runs in: Electron main, preload, renderer, Web Workers and the utility process, 
 - What a package holds is an allow-list (`packages/tools/src/release/archive.ts`); a new kind of build output is added there on purpose. No source maps.
 - Spike code lives only in files that a `--mode spike` build adds; `import.meta.env.MODE === 'spike'` is removed from the production bundle (check with grep after a change).
 - The entry chunk has a byte budget (`app.bundle.entry-chunk`): what the shell does not need for its first paint is loaded with `lazy` or a dynamic import. A part round the map goes into `app/workspace-chrome.ts`.
-- A keyboard shortcut is a row of `shared/lib/shortcuts.ts`, and a listener asks `shortcutOf`. The help (`widgets/map-canvas/ui/shortcuts-help.tsx`) does not compile until it lists the new one.
+- A keyboard shortcut is a row of `shared/lib/keys/shortcuts.ts`, and a listener asks `shortcutOf`. The help (`widgets/map-canvas/ui/shortcuts-help.tsx`) does not compile until it lists the new one.
 - A map layer belongs to a layer group (`shared/map-adapter/README.md`); a switch is added only with the layers it switches.
 - A page that shows a base component holds `<template id="react-aria-pressable-style">` in its head; without it React Aria adds a `<style>` element, which the policy refuses.
 - Every response of `app://bundle`, errors included, carries the cross-origin isolation headers and the content security policy; a change to them is an owner decision.
