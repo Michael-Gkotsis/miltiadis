@@ -32,8 +32,9 @@ function MapUnder({ session, map, plan, ground, box, isHidden }: MapUnderProps) 
     const giveBack = map.mount(place.current);
     return () => {
       giveBack();
-      // Another project or pack that has arrived brought its own view.
-      if (session.mayGiveViewBack()) map.camera.jumpTo(before);
+      const back = session.givesBack();
+      if (back === 'view') map.camera.jumpTo(before);
+      else if (back === 'relief') map.relief.set(before.relief);
       // It lost the focus with its place, and the keys of the map with that.
       map.focus();
     };

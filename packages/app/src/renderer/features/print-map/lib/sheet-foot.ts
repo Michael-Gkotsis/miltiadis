@@ -273,7 +273,7 @@ const at = (x: number, y: number, inside: readonly SvgNode[] | SvgNode): SvgNode
 
 /**
  * The notice of the sources, above the edge that printers leave blank. It is never cut: a long one gets
- * smaller letters, so that it stays in the room of two lines.
+ * smaller letters, which keeps up to about 1,600 letters in the room of two lines.
  */
 export function creditLines({ format, pack }: PrintedMap): SvgNode {
   const width = mmOf(format.map.widthUm);

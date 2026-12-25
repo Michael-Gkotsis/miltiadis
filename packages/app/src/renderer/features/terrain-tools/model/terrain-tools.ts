@@ -90,6 +90,8 @@ export interface ToolsState {
 export interface TerrainTools {
   readonly store: StoreApi<ToolsState>;
   readonly settings: AnalysisSettingsStore;
+  /** Resolves once nothing is being worked out. */
+  readonly settled: () => Promise<void>;
   /** Takes a tool up, or puts the one in use down. What it made stays. */
   readonly choose: (tool: TerrainTool | null) => void;
   /** Another tool of the map was taken up, which has set the pointer already. */
@@ -568,6 +570,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
   return {
     store,
     settings,
+    async settled() {
+      await Promise.all([askLine.idle(), askView.idle()]);
+    },
     choose(tool) {
       if (tool === null) {
         putPicked(null);

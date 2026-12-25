@@ -1277,7 +1277,7 @@
         "Commits c37bcdb3 to eb3eccdb. The journey covers the window by mouse and by touch, the settings kept in the project and the PDF. `print-session.test.ts`: a job waits for the slopes of its ground; another project or pack ends the job and closes the window without a trace.",
         "Tried by hand in the end-to-end package with scripts that are not kept, the screens looked at: arrow keys and dragging with four sheets; a pack dropped on the window while a job ran; cancelling a job; with the map in 3D the sheet is flat and the view comes back as it was.",
         "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
-        "Independent review (2026-12-25): merge after fixes, nothing wrong with scale, escaping, policy or channels; its findings are mended in eb3eccdb."
+        "Independent review (2026-12-25): merge after fixes, nothing wrong with scale, escaping, policy or channels; its findings are mended in eb3eccdb, but for the 16 million letters that a page may have, which very long tracks can still pass. A second review of the mended code found one more gap (better heights that arrive during a job), mended in the commit after 74b10c9f."
       ],
       "notes": [
         "claude-opus-5-6"
@@ -1297,7 +1297,7 @@
         "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs."
       ],
       "notes": [
-        "Open: a print of the owner checked with a ruler, and the part of the guide on printing (T160 on). claude-opus-5-6"
+        "Open: a print of the owner checked with a ruler, and the part of the guide on printing (T162). claude-opus-5-6"
       ]
     },
     {

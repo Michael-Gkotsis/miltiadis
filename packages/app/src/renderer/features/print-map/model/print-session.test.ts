@@ -96,7 +96,7 @@ test(
 
     openOther();
     expect(session.store.getState().settings).toBeNull();
-    expect(session.mayGiveViewBack()).toBe(false);
+    expect(session.givesBack()).toBe('nothing');
     await job;
     expect(session.store.getState()).toMatchObject({ job: null, failure: null });
     expect(did).toContain('forget');
@@ -104,9 +104,15 @@ test(
     expect(did).not.toContain('note');
 
     session.open();
-    expect(session.mayGiveViewBack()).toBe(true);
+    expect(session.givesBack()).toBe('view');
+    // Better heights for the same pack: the sheets of before and after would not fit together.
+    packs.setState({ patches: [] });
+    expect(session.store.getState().settings).toBeNull();
+    expect(session.givesBack()).toBe('view');
+
+    session.open();
     packs.setState({ pack: packNamed('South') });
     expect(session.store.getState().settings).toBeNull();
-    expect(session.mayGiveViewBack()).toBe(false);
+    expect(session.givesBack()).toBe('relief');
   },
 );

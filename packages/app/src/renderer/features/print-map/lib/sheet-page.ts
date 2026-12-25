@@ -91,8 +91,8 @@ function head(map: PrintedMap, page: string, scale: number | null): SvgNode {
   const left = mmOf(format.map.xUm);
   const right = mmOf(format.widthUm) - left;
   const name = fitted(title, right - left - HEAD_WIDTH, LETTER.title, LETTER.strong);
-  // However long: a marking is never cut.
-  const mark = marking === null ? null : fitted(marking, right - left, LETTER.strong, 0);
+  // However long: a marking is never cut. Bold letters are wider than `fitted` reckons.
+  const mark = marking === null ? null : fitted(marking, 0.9 * (right - left), LETTER.strong, 0);
   return svg(
     'g',
     {},

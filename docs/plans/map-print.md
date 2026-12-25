@@ -61,7 +61,7 @@ SECURITY: titles and labels are the planner's or come from a project of another 
 
 ## 6. Tests
 
-At most twelve, and one journey: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the job from its first page to the file (three tests, `print.test.ts`). One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file. The marking is on every sheet and on the overview, in English and Greek: read in the document that is printed.
+At most twelve, and one journey: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the job from its first page to the file (three tests, `print.test.ts`). One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file. The marking is on every sheet and on the overview: read in the pages that are handed to the printed document. Another project, pack or better heights end a job (`print-session.test.ts`).
 
 ## 7. Tasks
 

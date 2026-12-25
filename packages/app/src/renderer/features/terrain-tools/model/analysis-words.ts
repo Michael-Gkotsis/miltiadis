@@ -133,7 +133,7 @@ export interface AnalysisOnMap {
   readonly explained: (i18n: I18n) => readonly ExplainedAnalysis[];
   /** Hears when that may have changed. */
   readonly subscribe: (heard: () => void) => () => void;
-  /** Resolves once the colours that follow the view are those of the view as it is now. */
+  /** Resolves once nothing is being worked out: slopes for the view as it is now, and the answers. */
   readonly settled: () => Promise<void>;
 }
 
@@ -226,6 +226,8 @@ export function analysisOnMap(
         for (const stop of stops) stop();
       };
     },
-    settled: slopes.settled,
+    async settled() {
+      await Promise.all([slopes, tools, overview, seenFrom].map(({ settled }) => settled()));
+    },
   };
 }

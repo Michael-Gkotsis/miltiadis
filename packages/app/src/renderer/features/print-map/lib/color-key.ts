@@ -19,6 +19,8 @@ const LINE = 4;
 const SAMPLE = { width: 6, height: 2.8 };
 const TEXT_AT = SAMPLE.width + 1.6;
 const MOST_WIDTH = 62;
+/** Of the strength of a class: what the map gives the ground behind its pattern (`analysis/shaders.ts`). */
+const GROUND = { solid: 1, stripes: 0.25, dots: 0.35 };
 
 type Look = ExplainedColors['rows'][number]['look'];
 
@@ -41,7 +43,7 @@ function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
     {},
     svg('rect', {
       ...{ x: 0, y, width, height, fill: color },
-      'fill-opacity': pattern === 'solid' ? opacity : 0.2,
+      'fill-opacity': opacity * GROUND[pattern],
     }),
     pattern === 'stripes' ? strokes : null,
     pattern === 'dots' ? dots : null,
