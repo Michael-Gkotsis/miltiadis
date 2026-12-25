@@ -1158,7 +1158,7 @@
         "M02-T61"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026, the colours only; the switch and the readers of the colours follow after the 3D map and the drawings. The owner approved the looks on pictures (cards of 13:14 and 13:28 UTC: dimmed night panels too). An independent review confirmed that every value on today's screen is the same as before.",
         "Colour-blind readers: in Night the nine kinds of ground are at least 3.3 apart (CIEDE2000 on Machado simulations) with normal, protan, deutan and tritan vision; today's map has 1.2. The six colours of drawings are at least 5.4 apart; today's 3.5.",
@@ -1168,7 +1168,8 @@
         "25 Dec 2026, on the saving branch: all 13 journeys by mouse pass, gates ok (entry chunk 449,546 of 450,000 bytes, after the words of the layers panel moved to its own chunk).",
         "Independent review (claude-opus-5-6, 25 Dec 2026, 0915826): 2 high, 2 medium, 4 low. Mended: the graph of heights in Day has the accent of the panels and edged slope lines; the name of a snow field at Night; the README of the map adapter; ADR-0084 on moving points; the picture of height files at Night. The drawings and terrain journeys now change the look; without the rewriting of the drawings the first fails. Left: a look that cannot be stored says nothing, as with every setting of the map.",
         "25 Dec 2026, with the 3D map, saving, the drawings and the shortcuts joined in: the line in the air has the colours of the flat line and follows the look; ground, sky and heights stay raised when the look changes, seen in the packaged application on a real pack in all three looks. On 0d27eed: `pnpm check` static, unit (384 tests) and gates ok (entry chunk 447,640 of 450,000 bytes), all 14 journeys by mouse pass.",
-        "Second independent review (claude-opus-5-6, 25 Dec 2026, 0d27eed, what is new since the first): merge; 0 high, 1 medium, 2 low, all mended: the 3D journey now compares bare ground, not a picture that holds the cards too."
+        "Second independent review (claude-opus-5-6, 25 Dec 2026, 0d27eed, what is new since the first): merge; 0 high, 1 medium, 2 low, all mended: the 3D journey now compares bare ground, not a picture that holds the cards too.",
+        "25 Dec 2026, d2a86eb, with milestone/m2 at 051cf95 merged in: `pnpm check` static, unit (384 tests) and gates ok (entry chunk 447,640 of 450,000 bytes), all 14 journeys by mouse pass. All nine paints as lines, areas and markers were looked at by day and by night, flat and in 3D: each can be told from the ground and from the others; black is drawn grey at night, as its token says."
       ]
     },
     {
