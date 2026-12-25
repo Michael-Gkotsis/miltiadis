@@ -222,9 +222,7 @@ function seenThrough(
     if (!('source' in layer) || !overlays.has(layer.source)) return [];
     if (!(layer.type in OPACITIES)) return [];
     return OPACITIES[layer.type as keyof typeof OPACITIES].map((property) => {
-      // SAFETY: every opacity of the style specification is a number or an expression that gives one.
-      const now = map.getPaintProperty(layer.id, property) as
-        DataDrivenPropertyValueSpecification<number> | undefined;
+      const now = map.getPaintProperty<Opacity>(layer.id, property);
       return [layer.id, property, now ?? 1] as const;
     });
   });
