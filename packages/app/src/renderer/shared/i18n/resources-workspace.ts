@@ -1,4 +1,5 @@
 import manageProjects from './locales/en/manage-projects.json';
+import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
@@ -12,6 +13,7 @@ import type { i18n as I18n } from 'i18next';
 export const EN_WORKSPACE = {
   'manage-projects': manageProjects,
   drawing,
+  exchange,
   measure,
   'add-heights': addHeights,
   'new-pack': newPack,

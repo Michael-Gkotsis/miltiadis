@@ -1,11 +1,10 @@
 import { lazy, Suspense, use, type ReactNode } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import type { ProjectWindows } from '@/features/manage-projects/index.ts';
 import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import type { ProjectDeps } from './project/start-project.ts';
+import type { ProjectDeps, WindowProject } from './project/start-project.ts';
 import { ErrorBoundary } from './error-boundary.tsx';
 
 /** What every part round the map is given. */
@@ -19,7 +18,8 @@ export interface WorkspaceProps {
 /** What the parts of the project are given. */
 interface ProjectProps {
   readonly packs: PackStore;
-  readonly project: Promise<ProjectWindows>;
+  readonly api: Api;
+  readonly project: Promise<WindowProject>;
 }
 
 const chrome = () => import('./workspace-chrome.ts');
@@ -37,7 +37,7 @@ const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRai
  * The project of the window. It comes with the parts round the map, so that what it needs stays out of the
  * entry chunk; call it once.
  */
-export const loadProject = (deps: ProjectDeps): Promise<ProjectWindows> =>
+export const loadProject = (deps: ProjectDeps): Promise<WindowProject> =>
   chrome().then((loaded) => loaded.startProject(deps));
 
 const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
@@ -46,16 +46,16 @@ const ProjectMessages = lazy(() =>
   chrome().then((loaded) => ({ default: loaded.ProjectMessages })),
 );
 
-function Bar({ project }: ProjectProps) {
-  return <TopBar windows={use(project)} />;
+function Bar({ project, packs, api }: ProjectProps) {
+  return <TopBar {...use(project)} packs={packs} api={api} />;
 }
 
 function Versions({ project }: ProjectProps) {
-  return <VersionsPanel windows={use(project)} />;
+  return <VersionsPanel windows={use(project).windows} />;
 }
 
 function Messages({ project, packs }: ProjectProps) {
-  return <ProjectMessages windows={use(project)} packs={packs} />;
+  return <ProjectMessages windows={use(project).windows} packs={packs} />;
 }
 
 /** One part with a boundary of its own, so that its failure leaves the map and the other parts. */
@@ -70,8 +70,8 @@ function slot(part: ReactNode): ReactNode {
 }
 
 /** The parts of the Plan page's workspace, loaded once the shell is up. */
-export function workspaceSlots(props: WorkspaceProps, project: Promise<ProjectWindows>): PlanSlots {
-  const ofProject = { project, packs: props.packs };
+export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowProject>): PlanSlots {
+  const ofProject = { project, packs: props.packs, api: props.api };
   return {
     topBar: slot(<Bar {...ofProject} />),
     side: slot(<Versions {...ofProject} />),

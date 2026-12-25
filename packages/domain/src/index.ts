@@ -97,6 +97,7 @@ export {
   parseProjectManifest,
   parseProjectState,
   parseProjectTerrain,
+  savedDrawingOf,
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectEntryFacts,

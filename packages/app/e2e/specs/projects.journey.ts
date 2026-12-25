@@ -1,13 +1,28 @@
 /**
  * The journey of a map project (`docs/plans/map-projects.md` section 6): a planner draws, keeps a sight
  * line, takes a step back and makes it again, and finds all of it after the application was ended by force;
- * names a version, changes the map, goes back, and saves the project to a file.
+ * names a version, changes the map, goes back, saves the project to a file, and exchanges drawings with
+ * another map program.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test, type Shell } from '../fixtures/app.ts';
-import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { answerFolder, LANDMARKS, openPack, pointOf, type Place } from '../fixtures/pack.ts';
+
+const { alpha: from, bravo: to } = LANDMARKS;
+const place = ({ lonDeg, latDeg }: Place): string => `${String(lonDeg)},${String(latDeg)}`;
+const point = (name: string, at: Place): string =>
+  `<Placemark><name>${name}</name><Point><coordinates>${place(at)}</coordinates></Point></Placemark>`;
+
+/** What another map program may write: a line, a place here, one far away, and a picture on the ground. */
+const WALK = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+<Placemark><name>Way up</name><Style><LineStyle><color>ff0000ff</color></LineStyle></Style>
+<LineString><coordinates>${place(from)} ${place({ ...to, latDeg: to.latDeg - 0.004 })}</coordinates></LineString></Placemark>
+${point('Spring', to)}${point('Hut', { lonDeg: 10, latDeg: 50 })}
+<GroundOverlay><name>Aerial photo</name><Icon><href>photo.png</href></Icon></GroundOverlay>
+</Document></kml>`;
 
 /** The parts of the window that this journey looks at. */
 function partsOf({ page, press }: Shell) {
@@ -74,7 +89,7 @@ test('projects: work is there after a crash, and a version brings back what was 
 
   const shell = await launch({ reopensPack: true });
   const { page, press } = shell;
-  const { bar, fromMenu, lines, kept, versions } = partsOf(shell);
+  const { bar, fromMenu, lines, kept, versions, undo, redo } = partsOf(shell);
 
   await test.step('everything is there again', async () => {
     await expect(lines).toHaveCount(1);
@@ -114,6 +129,37 @@ test('projects: work is there after a crash, and a version brings back what was 
     await expect(projects).toContainText('1 drawing');
     await page.screenshot({ path: info.outputPath('projects.png') });
     await page.keyboard.press('Escape');
+  });
+
+  await test.step('drawings of another program are looked at, brought in as one step and sent out', async () => {
+    const walk = join(shell.userData, '..', 'walk.kml');
+    writeFileSync(walk, WALK);
+    await answerFolder(shell, walk);
+    await fromMenu('Bring in drawings…');
+    const window = page.getByRole('dialog', { name: 'Bring in drawings' });
+    await expect(window).toContainText('walk.kml · 3 of 4 things can be drawn');
+    await expect(window.getByRole('listitem').filter({ hasText: 'Hut' })).toContainText(
+      'outside this map',
+    );
+    await expectAccessible(page);
+    await page.screenshot({ path: info.outputPath('bring-in.png') });
+    await press(window.getByText('Hut'));
+    await press(window.getByRole('button', { name: 'Bring in 2 drawings' }));
+    await expect(lines).toHaveCount(3);
+    await press(undo);
+    await expect(lines).toHaveCount(1);
+    await press(redo);
+    await expect(lines).toHaveCount(3);
+
+    const target = join(shell.userData, '..', 'crossing.geojson');
+    await shell.app.evaluate(({ dialog: system }, filePath) => {
+      system.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+    }, target);
+    await press(bar.getByRole('button', { name: 'Export' }));
+    await page.screenshot({ path: info.outputPath('export.png') });
+    await press(page.getByRole('menuitem', { name: /GeoJSON/ }));
+    await expect.poll(() => existsSync(target)).toBe(true);
+    expect(readFileSync(target, 'utf8')).toContain('"Way up"');
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

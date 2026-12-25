@@ -5,8 +5,13 @@ bearing with mils, area, range rings and text; lines, arrows, areas, figures, ma
 look of its own; and the planner's own types with what they mean.
 
 ## How it is put together
-- `model/drawings.ts` holds the document: the drawings and the types, one way to change them (`apply`), the
-  undo and the numbers it gives out. It knows nothing of tools, the map or the page.
+- `model/drawings.ts` is the way to the drawings and the types, which are a part of the open project
+  (`entities/map-project`): one way to change them (`apply`), which changes are one step, and the numbers it
+  gives out. The undo is the project's. `model/drawings-part.ts` says how they are saved. Neither knows
+  anything of tools, the map or the page.
+- `model/exchange.ts` brings drawings in from a KML, GeoJSON or GPX file, after a preview
+  (`ui/bring-in-window.tsx`), and sends them out; `lib/exchange.ts` says what another program sees of a
+  drawing, and what a shape of another program becomes. A worker reads and writes the files.
 - `model/measure-session.ts` holds what a person is doing with it on one map, put together from its parts:
   `drafting.ts` (something new), `pick.ts` (what lies under the pointer), `joining.ts` (where a point goes),
   `selecting.ts`, `holding.ts` (what a drag holds), `editing.ts` (one drawing), `arranging.ts` (whole

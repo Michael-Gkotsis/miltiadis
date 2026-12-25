@@ -3,7 +3,8 @@
  * (`docs/plans/map-projects.md` section 2; ADR-0074).
  *
  * @remarks
- * Owns: `DRAWINGS_PART`, and how a drawing becomes whole numbers and back.
+ * Owns: `DRAWINGS_PART`, and how a drawing becomes whole numbers and back (`savedOf`, `drawingOf`), also
+ * for the files of other map programs.
  * Does not own: the shape of the entry (`@miltiadis/domain`), or changing the drawings (`drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
@@ -145,7 +146,8 @@ function extentOf({ box, sector, strip }: SavedDrawing): Extent | null {
   };
 }
 
-const saved = (drawing: Measurement, waysPack: string | null): SavedDrawing => ({
+/** A drawing in whole numbers; `waysPack` is the pack whose roads its ways follow. */
+export const savedOf = (drawing: Measurement, waysPack: string | null): SavedDrawing => ({
   id: drawing.id,
   kind: drawing.kind,
   label: words(drawing.label, 20_000),
@@ -181,7 +183,8 @@ const saved = (drawing: Measurement, waysPack: string | null): SavedDrawing => (
   isHidden: drawing.isHidden === true,
 });
 
-const drawingOf = (drawing: SavedDrawing): Measurement => ({
+/** The drawing that `savedOf` made these numbers of. */
+export const drawingOf = (drawing: SavedDrawing): Measurement => ({
   id: drawing.id,
   kind: drawing.kind,
   label: drawing.label,
@@ -238,7 +241,7 @@ export const DRAWINGS_PART: ProjectPart<DrawnInProject> = {
           kind: 'project-drawings',
           schemaVersion: 1,
           lastId,
-          drawings: withoutBlanks(committed).map((each) => saved(each, waysPack)),
+          drawings: withoutBlanks(committed).map((each) => savedOf(each, waysPack)),
           lastTypeId,
           types: ownTypes.map(savedType),
         }),

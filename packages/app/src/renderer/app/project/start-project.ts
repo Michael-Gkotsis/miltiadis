@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: the list of the parts that a project saves, telling the project which pack is on the map, bringing
- * the pack of a project that was opened, and opening the last project at the start.
+ * the pack of a project that was opened, opening the last project at the start, and
+ * the exchange of its drawings with files of other map programs.
  * Does not own: the project (`entities/map-project`), the windows (`features/manage-projects`) or opening a
  * pack (`features/open-pack`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
@@ -16,11 +17,17 @@ import {
 } from '@/entities/map-project/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
-import { DRAWINGS_PART, measureSessionOf } from '@/features/measure/index.ts';
+import {
+  createDrawingExchange,
+  DRAWINGS_PART,
+  measureSessionOf,
+  type DrawingExchange,
+  type MeasureSession,
+} from '@/features/measure/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import { keepInProject, KEPT_PART, terrainToolsOf } from '@/features/terrain-tools/index.ts';
-import { createIpcProjects, type Api } from '@/shared/api/index.ts';
-import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
+import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
@@ -34,8 +41,15 @@ export interface ProjectDeps {
   readonly host: Pick<MapHost, 'store'>;
 }
 
+/** The project and what is done with it as a whole. */
+export interface WindowProject {
+  readonly windows: ProjectWindows;
+  /** Its drawings, for and from other map programs. */
+  readonly exchange: DrawingExchange;
+}
+
 /** Makes the project for as long as the application runs, and opens the last one. */
-export function startProject({ api, packs, terrain, host }: ProjectDeps): ProjectWindows {
+export function startProject({ api, packs, terrain, host }: ProjectDeps): WindowProject {
   const projects = createIpcProjects();
   const project = createMapProject(projects, PARTS);
   const windows = createProjectWindows(projects, project);
@@ -58,13 +72,13 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Projec
   followPack();
 
   /** Joins what works on the map to the project, once there is a map. */
-  let isJoined = false;
+  let session: MeasureSession | null = null;
   const join = (): void => {
     const { map } = host.store.getState();
-    if (isJoined || map === null) return;
-    isJoined = true;
+    if (session !== null || map === null) return;
     // First of all: the drawings of a session that was made without the project would not be saved.
-    const { drawings } = measureSessionOf(map, api.settings, project.document);
+    session = measureSessionOf(map, api.settings, project.document);
+    const { drawings } = session;
     const sayPack = (): void => {
       const { pack } = packs.store.getState();
       if (pack !== null) drawings.setPack(pack.manifest.contentHash);
@@ -75,6 +89,13 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Projec
   };
   host.store.subscribe(join);
   join();
+
+  const exchange = createDrawingExchange({
+    drawingsOf: () => session?.drawings ?? null,
+    files: createIpcDrawings(),
+    saves: api.export,
+    worker: { read: readInWorker, write: writeInWorker },
+  });
 
   let { openings } = project.store.getState();
   project.store.subscribe((state) => {
@@ -90,5 +111,5 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Projec
 
   windows.guardClosing();
   void windows.openLast();
-  return windows;
+  return { windows, exchange };
 }

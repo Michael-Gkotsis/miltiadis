@@ -21,3 +21,5 @@ export type {
   TerrainState,
 } from './terrain-client.ts';
 export { createTerrainClient } from './terrain-client.ts';
+export type { ExchangeFormat } from '../../../workers/exchange-messages.ts';
+export { readInWorker, writeInWorker } from './exchange-client.ts';

@@ -61,8 +61,11 @@ export interface DrawingsStore {
   readonly setPack: (contentHash: string) => void;
   /** Lets `restoring` change something else at the moment when a set from elsewhere is put in. */
   readonly onRestore: (restoring: Restoring) => void;
-  /** The number of a new drawing: never given twice, also not after an undo. */
-  readonly newId: () => number;
+  /**
+   * The number of a new drawing, or the first of `count` in a row: never given twice, also not after an
+   * undo.
+   */
+  readonly newId: (count?: number) => number;
   /** The types count for themselves, so that the first drawing is still number 1. */
   readonly newTypeId: () => number;
 }
@@ -147,11 +150,11 @@ export function createDrawings(document: ProjectDocument): DrawingsStore {
     return key === null ? undefined : `drawings.${key}.${String(gestures.count)}`;
   };
 
-  const count = (which: 'lastId' | 'lastTypeId'): number => {
+  const count = (which: 'lastId' | 'lastTypeId', by = 1): number => {
     write(() => {
-      document.note(DRAWINGS_PART, (state) => ({ ...state, [which]: state[which] + 1 }));
+      document.note(DRAWINGS_PART, (state) => ({ ...state, [which]: state[which] + by }));
     });
-    return document.get(DRAWINGS_PART)[which];
+    return document.get(DRAWINGS_PART)[which] - by + 1;
   };
 
   return {
@@ -189,7 +192,7 @@ export function createDrawings(document: ProjectDocument): DrawingsStore {
     onRestore(next) {
       restoring = next;
     },
-    newId: () => count('lastId'),
+    newId: (by) => count('lastId', by),
     newTypeId: () => count('lastTypeId'),
   };
 }

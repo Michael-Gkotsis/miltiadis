@@ -245,6 +245,11 @@ const areIds = (items: readonly { readonly id: number }[], last: number): boolea
   new Set(items.map((item) => item.id)).size === items.length &&
   items.every((item) => item.id <= last);
 
+/** One drawing, whole: with the points and the size of its kind. */
+export const SavedDrawingV1 = DrawingV1.check(
+  z.refine(isWhole, { error: 'A drawing has the points and the size of its kind.' }),
+);
+
 /** The entry `drawings.json`, version 1. */
 export const ProjectDrawingsV1 = z
   .strictObject({
@@ -256,11 +261,7 @@ export const ProjectDrawingsV1 = z
       z.describe('The highest id that a drawing has had; no id is used again.'),
     ),
     drawings: z
-      .array(
-        DrawingV1.check(
-          z.refine(isWhole, { error: 'A drawing has the points and the size of its kind.' }),
-        ),
-      )
+      .array(SavedDrawingV1)
       .check(z.maxLength(100_000), z.describe('The drawings, the lowest on the map first.')),
     lastTypeId: whole(0, 1_000_000_000).check(
       z.describe('The highest id that a type has had; no id is used again.'),

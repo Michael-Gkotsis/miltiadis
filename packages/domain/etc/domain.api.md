@@ -1897,6 +1897,7 @@ export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic,
 export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
+export declare function savedDrawingOf(fields: unknown): SavedDrawing | null;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
 export declare function sheetGrid(id: SheetGridId, utmZone?: UtmZone | null): SheetGrid;

@@ -1,0 +1,72 @@
+/* A row of the minimum target size with a box, as the owner's picture of 25 December 2026 shows it. */
+@layer components {
+  .row {
+    /* Its hidden input stays with it: else it hangs on the page, which could then scroll. */
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-14);
+    min-height: var(--size-target-min);
+    min-width: var(--size-target-min);
+    color: var(--ink);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+    cursor: pointer;
+  }
+
+  .row[data-disabled] {
+    cursor: default;
+  }
+
+  .name {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .description {
+    display: block;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .box {
+    display: grid;
+    flex-shrink: 0;
+    width: var(--space-20);
+    height: var(--space-20);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+  }
+
+  .box svg {
+    visibility: hidden;
+    fill: none;
+    stroke: var(--on-accent);
+    stroke-width: 3;
+  }
+
+  .row[data-selected] .box {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  /* The tick shows the state, not only the colour. */
+  .row[data-selected] .box svg {
+    visibility: visible;
+  }
+
+  .row[data-focus-visible] .box {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: var(--size-focus-offset);
+  }
+
+  .picture {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    /* As wide as the picture of a line, so that the names stand under each other. */
+    width: calc(var(--size-target-min) + var(--space-12));
+  }
+}
