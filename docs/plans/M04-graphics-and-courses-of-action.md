@@ -1,5 +1,13 @@
 # M4 Tactical graphics and courses of action: technical plan
 
+**Part** (shared decisions 2.20, `map-projects.md`): tactical, except map files read directly (T25 to T27 and T29), which are the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the exchange of drawings; M15 takes ready-made map tiles and map sheets in the project.
+- T17 is done by M2. Of T18 M4 keeps the tactical share: a namespaced key of its own for graphics, their types and fields on the readers and writers that exist, the rendered mode, and the mapping of what is read to graphics when the switch is on. The map part's key and its meaning do not change.
+- T28 and T30 are M15's T11 and T12. T29 keeps no owner stop for an overlay format, since M15 has settled it.
+- T25 to T27 and T29 stay, and T25 uses the tokenizer of M2.
+- Budgets, tests and exit items of the moved work go with it. The reconcile task T00 folds this into the sections, the work breakdown and the exit checklist.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M4). It reuses the names, paths and formats of the M0, M1 and M3 plans: the scenario bundle and its canonical writers, the command store, the symbology worker, the map adapter and the `domain/geo` helpers. It describes software only. Every plan, graphic, task and decision point that ships with this milestone is a fictional fixture, flagged as such. No engagement model and no capability value is introduced.
 
 Abbreviations used: COA (course of action), DP (decision point), PIR (priority intelligence requirement, a question the planner needs answered), SIDC (symbol identification code of MIL-STD-2525E), TRP (target reference point), SBF (support-by-fire position), PL (phase line), LD (line of departure), FSD (Feature-Sliced Design), IPC (inter-process communication), CPF-1 (the pretty canonical JSON form of M3), KML and KMZ (Keyhole Markup Language and its zipped form), GPX (GPS Exchange Format), XML (Extensible Markup Language), DTD (document type definition), MGRS (Military Grid Reference System), UTM (Universal Transverse Mercator), E8 (integer units of 10^-8 degree, WGS 84), LRU (least recently used), ADR (architecture decision record), ICU (International Components for Unicode message format). Evidence labels follow the research files: [F] sourced fact, [A] arithmetic shown, [E] estimate to be confirmed by benchmark, [P] probe from a research file, [U] unverified.

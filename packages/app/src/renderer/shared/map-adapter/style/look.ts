@@ -39,8 +39,11 @@ export type MapColor =
   | 'map-label'
   | 'map-label-relief'
   | 'map-halo'
-  | 'paper-ink'
-  | 'workspace'
+  | 'map-ink'
+  | 'map-relief-light'
+  | 'map-relief-shade'
+  | 'map-relief-accent'
+  | 'map-outside'
   | 'success'
   | 'accent'
   | 'danger';

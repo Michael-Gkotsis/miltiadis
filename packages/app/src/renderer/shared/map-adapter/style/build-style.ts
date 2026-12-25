@@ -195,9 +195,9 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
           terrain: { source: terrain, exaggeration: relief },
           sky: {
             // The same as the ground outside the pack, so that nothing looks like land where there is none.
-            'sky-color': palette.workspace,
-            'horizon-color': palette.workspace,
-            'fog-color': palette.workspace,
+            'sky-color': palette['map-outside'],
+            'horizon-color': palette['map-outside'],
+            'fog-color': palette['map-outside'],
             'fog-ground-blend': 1,
           },
         }

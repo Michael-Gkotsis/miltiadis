@@ -16,8 +16,11 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
-import { placeNames } from '../lib/names.ts';
+import { placeNames, titleOf } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { lengthText } from '../lib/length-text.ts';
+import { areasOf } from '../model/areas.ts';
+import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useHeights } from './use-heights.ts';
@@ -60,6 +63,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const heights = useHeights(api.settings);
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
   const unready = useUnready(terrain);
   const isReady = unready === null;
@@ -68,6 +72,15 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
 
   useEffect(() => {
     const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
+    /** How far along its line the eye is; null while it is on none. */
+    const eyeOnLine = (): string | null => {
+      const { open } = overview.store.getState();
+      if (open?.kind !== 'along' || open.isWhole) return null;
+      const { id, path } = open.line;
+      const found = drawnLinesOf(terrain).store.getState().answers.get(id)?.[path];
+      if (typeof found !== 'object') return null;
+      return lengthText(t, i18n.language, (found.section.lengthMm * open.part) / 1000);
+    };
     const metres = (mm: number): string =>
       t('metres', { value: formatMeasure(i18n.language, mm / 1000) });
     /** On the raised ground the height at which a line meets it is written beside the place. */
@@ -86,11 +99,14 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
     };
     const draw = (): void => {
       const { places, loose, line, kept, openLine, openView } = tools.store.getState();
+      const areSeveral = overview.store.getState().open?.kind === 'several';
       const drawn = kept
         .filter(({ id, isHidden }) => !isHidden && id !== openLine && id !== openView)
         .map((each): Drawn => {
-          const { a, b } = placeNames(each, words);
           const isView = each.kind === 'view';
+          // The card of several names its places by their titles, so the map must too.
+          const usual = areSeveral ? { observer: titleOf(each, words) } : words;
+          const { a, b } = placeNames(each, usual);
           return {
             line: isView ? null : { a: each.a, b: each.b },
             ...{ answer: each.line, observer: isView ? each.a : null, held: null },
@@ -106,7 +122,10 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
         ...{ answer: line, observer, held },
         names: {
           ...placeNames(lineOpen, words),
-          observer: viewOpen === undefined ? words.observer : placeNames(viewOpen, words).a,
+          observer:
+            viewOpen === undefined
+              ? (eyeOnLine() ?? words.observer)
+              : placeNames(viewOpen, words).a,
         },
         ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
       };
@@ -117,15 +136,19 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       map.air.setLines(isRaised ? all.flatMap((each) => airLinesOf(each, isCurved)) : []);
     };
     draw();
-    const stop = tools.store.subscribe(draw);
-    const stopRelief = map.relief.onChange(draw);
+    const stops = [
+      tools.store.subscribe(draw),
+      overview.store.subscribe(({ open }, before) => {
+        if (open?.kind !== before.open?.kind) draw();
+      }),
+      map.relief.onChange(draw),
+    ];
     return () => {
-      stop();
-      stopRelief();
+      for (const stop of stops) stop();
       overlay.remove();
       map.air.setLines([]);
     };
-  }, [map, tools, words, heights, t, i18n.language]);
+  }, [map, terrain, tools, overview, words, heights, t, i18n]);
 
   // A key is written out where it is used.
   const names: Readonly<Record<TerrainTool, string>> = {

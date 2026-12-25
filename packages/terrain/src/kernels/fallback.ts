@@ -143,6 +143,7 @@ export function attachKernels(
     slope: call('slope'),
     profile: call('profile'),
     samplePoints: call('samplePoints'),
+    exposure: call('exposure'),
   };
   return ok({ workerIndex, ctx, counters, memory, set });
 }

@@ -1,5 +1,6 @@
 /**
- * The options of the one `BrowserWindow` (STD-SEC-01; M0 plan 4.5, 11.1).
+ * The options of the application's window, the only one that is shown (STD-SEC-01; M0 plan 4.5, 11.1). The
+ * hidden one for printing has its own (`print/print-window-options.ts`; ADR-0083).
  *
  * @remarks
  * Owns: the options object, so a unit test can read it and assert each value.

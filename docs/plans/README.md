@@ -23,6 +23,7 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `M15-map-sheet-import.md` | Map sheet import, built between M2 and M3 (split from M1 on 23 December 2026) | Opus |
 | `M16-neighbouring-packs.md` | Neighbouring packs as one map and joined packs, built between M2 and M3 (Stop B of M2, 25 December 2026) | Opus |
 | `M17-buildings-in-towns.md` | Buildings in the heights of towns, built between M2 and M3 (25 December 2026) | Opus |
+| `map-projects.md`, `map-finish.md` | Saving of map work and the two parts; what moved from M3 to M6 into M2 and M15 (25 December 2026). Binding | Opus |
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports, with georeferencing (10 December 2026); applied as "Addition A1" in M1 and M4, cross-referenced in M2, M6 and M14, binding part in shared decisions 3.10 | Opus |
@@ -62,4 +63,4 @@ Each plan lists its own under heading 13 (about 85 in total). The ones that bloc
 **Raised by the reconcile pass of 10 December 2026 (points 1 to 3):**
 - **Branch run id.** M8's `RUNID-V1` (folded from M9) gives branches a random suffix; M12 3.6 defines a deterministic `BRANCHID-V1` with its own test vector, and says it yields to an M9 rule if one exists. Retire `BRANCHID-V1` (and move its vector to a `RUNID-V1` branch case), or keep it for branches and narrow `RUNID-V1` to `app` and scripted CLI runs? Both texts are left as written until the owner decides.
 - **`SimHost` port (point 7).** M9 now defines a `SimHost` port (M9 2.4, 7.2, task T03) that M11's utility-process host implements: a new agreed interface for the owner to accept (M9 13.3 question 7).
-- **Kernel ABI at M7.** M7 adds the export `sk_store_checksum` to `abi.json` but states no ABI version; M5 is ABI 3 and M8 is ABI 4. Does M7 raise the ABI to 4 (then M8 is 5 and M10 is 6), or does it ride on ABI 3?
+- **Kernel ABI at M7.** M7 adds the export `sk_store_checksum` to `abi.json` but states no ABI version; M5 is ABI 4 and M8 is ABI 5 (each one higher since M2 took 3 for T63). Does M7 raise the ABI to 5 (then M8 is 6 and M10 is 7), or does it ride on ABI 4?

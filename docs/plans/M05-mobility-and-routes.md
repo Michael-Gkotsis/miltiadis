@@ -1,5 +1,12 @@
 # M5 Mobility and routes: technical plan
 
+**Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds scope 15 (exposure of a drawn line) and the map share of scope 9 (several observers), with `tk_exposure_accumulate`, its twin and its vectors.
+- T12 keeps exposure seconds, the least-exposure variant and the exposure gate on the reference machine. T13 keeps observers and conditions that a scenario stores, and the route tool.
+- M5 uses the observers, colours and words of M2. A set of observers that a route is worked out against becomes a content entry of M5, copied from the map part's set, because the result depends on it. Exit item 11 is M2's.
+- The first task of M5 folds this into the sections, the work breakdown and the exit checklist, and checks the kernel ABI number.
+
 Written 9 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M5). It describes software only. Every movement, cover and concealment value in it is a placeholder or a public, cited reference; model content for engagement outcomes is the owner's and is out of scope.
 
 Evidence labels, as in the research files: **[F]** sourced fact, **[P]** probe result from R2 or R4 (4-core cloud VM, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `GPU-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.
@@ -428,7 +435,7 @@ Every key field has a test that flips it and expects a miss (IMP-07). A stored r
 | Scenario | `schemaVersion` 3 | A migration function |
 | Mobility model | `mobilityModelVersion` 1: the `MOB-*` assumptions of section 4.1 | `inputsHash` of every route changes; stored routes show "out of date"; goldens need a written reason |
 | Slope tables | `version` per function (section 3.2) | Regenerate, new table hash |
-| Kernel ABI | `abi_version()` 3 (M2 is 2) | `abi.json` and the generated TypeScript change together |
+| Kernel ABI | `abi_version()` 4 (M2 is 3) | `abi.json` and the generated TypeScript change together |
 | Memory layout | `layoutVersion` 3: table region gains the mobility block; counter slots 32 to 47 (version history and final table: M8 section 3.8) | Attach refused on mismatch; nothing persisted |
 | Route kernel | `kernel.version` 1 in `RouteResultV3` | Part of `inputsHash` |
 | Catalogue | No migration; scenario indexer 3 | DB-41 |
@@ -525,6 +532,8 @@ Worked values [A] (Tobler v1, 1 m cells, flat pace 7,148 tu): flat axis edge = 7
 - **Time range** (`domain/src/mobility/time-range.ts`, `MOB-TIME-RANGE-V1`): nominal seconds = `divRound(timeTu, 10,000)`; e = `time_error.route` if the leg is at least `time_error.short_leg` long, else `time_error.section`; min = `divFloor(nominal × (10^6 − e), 10^6)`, max = `divCeil(nominal × (10^6 + e), 10^6)`, where e is the row's M3 `valueScaled` (unit `%`, scale 4, so 26 % is 260,000); every product stays below 2^53. The whole route applies the route value to the summed nominal time, not the sum of leg ranges, because the study's route error already includes cancellation between sections. The function id, version and citation are shown beside every time (build plan verification).
 
 ### 4.8 Exposure from N observers (`exposure-job.ts`, `tk_exposure_accumulate`)
+
+**Built in M2 (T63, ADR-0081):** the kernel and `TerrainService.exposure`, which counts up to 64 viewsheds on one level. M5 adds what routes need of it.
 
 1. Each observer becomes an M2 `ViewshedRequest` (eye height, range, arc limits as integer vectors from `sinQ15`/`cosQ15`, blocking `surface`, curvature on, R2). Cached viewsheds are reused (IMP-07), so moving one observer recomputes one viewshed.
 2. Missing viewsheds run as **one job whose sector chunks are listed observer by observer**. With N ≥ workers each worker stays mostly on its own observer (the build plan's "one viewshed per worker"); with fewer observers the sectors of one viewshed are shared. Results are identical either way (M2 ownership rule).
@@ -695,7 +704,7 @@ export type RouteLegResult =
 
 `RouteFailCode` is `START_BLOCKED | GOAL_BLOCKED | DISCONNECTED | CORRIDOR_EXHAUSTED | COST_CAP | LEASE_FULL`. Engines return codes and integers; the interface formats them (STD-I18N-05).
 
-### 7.3 Kernel set and Wasm exports (ABI version 3)
+### 7.3 Kernel set and Wasm exports (ABI version 4)
 
 `KernelSet` (M2 section 7.2) gains: `classTile(ctx, params)`, `lcSummary(ctx, params)`, `routeBlocks(ctx, params, block0, block1)`, `astarRun(ctx, params, maxExpansions)`, `routeMeasure(ctx, params)`, `exposureAccumulate(ctx, params, row0, row1)`. `KernelStatus` gains 7 `MORE`, 8 `NO_PATH`, 9 `STALE_TABLES`, 10 `COST_CAP`.
 
@@ -926,7 +935,7 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 |---|---|---|---|
 | T1 | Mobility table schemas, defaults, compile, slope-table generator, `MOB-*` declarations | M3 | 3 |
 | T2 | Scenario v3 schemas, `v2-to-v3`, commands, indexer v3 | T1, M4 | 3 |
-| T3 | Layout v3: table blocks, derived kinds, counters, ABI 3, generated files | T1, M2 | 1.5 |
+| T3 | Layout v3: table blocks, derived kinds, counters, ABI 4, generated files | T1, M2 | 1.5 |
 | T4 | `tk_class_tile` and twin; obstacle raster; derived-tile integration and stamps | T3 | 3 |
 | T5 | Mobility, cover and concealment layers in the panel (CPU display path) | T4 | 2 |
 | T6 | Land-cover summary kernel, sweep job, coarse tier | T3 | 2.5 |

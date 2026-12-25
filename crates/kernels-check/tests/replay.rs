@@ -7,6 +7,7 @@
 use kernels_check::kcap::{self, Capture};
 use std::path::{Path, PathBuf};
 use tk_core::classify::classify;
+use tk_core::exposure;
 use tk_core::layout_gen::{PAGE_BASE, PAGE_SHIFT, PAGE_SOURCE_RANK, PAGE_TABLE};
 use tk_core::los::{self, Pair, Rules, Sight};
 use tk_core::pyramid::{self, Child, Reduced, Rule};
@@ -447,6 +448,36 @@ fn classes(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
     vec![out, words.iter().flat_map(|word| word.to_le_bytes()).collect()]
 }
 
+/// `tk_exposure_accumulate`.
+fn count_observers(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
+    let words = |offset: u32, count: u32| -> Vec<u32> {
+        let bytes = call.input(offset, 4 * count as usize).expect("words of the call");
+        bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|four| u32::from_le_bytes(*four))
+            .collect()
+    };
+    let (cols, first, end) = (p[3], p[5], p[6]);
+    let mut out = vec![0u32; ((end - first) * cols) as usize];
+    for view in words(p[0], 5 * p[1]).as_chunks::<5>().0 {
+        let [texels, across, high, col, row] = *view;
+        let (texels, row) = (words(texels, across * high), row as i32);
+        for (to, at) in out.chunks_mut(cols as usize).zip(first as i32 - row..) {
+            if (0..high as i32).contains(&at) {
+                let west = at as usize * across as usize;
+                let part = exposure::ViewRow {
+                    texels: &texels[west..][..across as usize],
+                    col: col as i32,
+                };
+                exposure::add_row(part, p[7] as i32, &margins_of(call, p[8]), to);
+            }
+        }
+    }
+    vec![out.iter().flat_map(|word| word.to_le_bytes()).collect()]
+}
+
 /// `tk_slope_band_tile`.
 fn slope_bands(call: &Capture, p: &[u32]) -> Vec<Vec<u8>> {
     let tile_count = p[1].div_ceil(512) * p[2].div_ceil(512);
@@ -524,6 +555,7 @@ fn replay(file: &Path) {
         16 => slope_bands(&call, &p),
         17 => points(&call, &p, true),
         18 => points(&call, &p, false),
+        19 => count_observers(&call, &p),
         other => panic!("{name}: export {other} has no native replay"),
     };
     let expected: Vec<&[u8]> = call.outputs.iter().map(|region| &region.data[..]).collect();
@@ -541,6 +573,6 @@ fn captured_calls_replay_to_the_same_bytes() {
         .expect("vectors/captures")
         .map(|entry| entry.expect("a file").path())
         .collect();
-    assert_eq!(files.len(), 13, "one capture for each kernel that works on tiles");
+    assert_eq!(files.len(), 14, "one capture for each kernel that works on tiles");
     files.iter().for_each(|file| replay(file));
 }

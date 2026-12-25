@@ -30,7 +30,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Use mil-sym-ts for unit symbols and multipoint tactical graphics, emitting GeoJSON for MapLibre](decisions/0007-mil-sym-ts-for-symbols-and-tactical-graphics.md): The tool needs unit symbols and multipoint tactical graphics in a military symbol standard.
 - [Use Electron as the desktop shell, with every non-local request blocked and a strict content security policy](decisions/0008-electron-desktop-shell.md): The tool is an offline desktop application for Windows and Linux with a map-heavy interface.
 - [Build the app with React and Feature-Sliced Design, on a document store where every edit is a command](decisions/0009-react-feature-sliced-design-and-command-store.md): The map application needs a structure for its panels, editors and pages, and a way to change the scenario that supports undo and redo, feeds the tactics recorder, and becomes...
-- [Store a scenario as a folder or zip bundle of JSON, GeoJSON and CSV with a schema version and forward migrations](decisions/0010-scenario-as-a-folder-or-zip-bundle.md): A scenario must be saved, reopened, compared and shared, and must survive changes of the tool.
+- [Store a scenario as a folder or zip bundle of JSON, GeoJSON and CSV with a schema version and forward migrations](decisions/0010-scenario-as-a-folder-or-zip-bundle.md): Being replaced in part by ADR-0075 (25 December 2026): one project file for map and tactical work.
 - [Make every model a named, versioned module that reads its parameters from tables](decisions/0011-versioned-models-reading-parameter-tables.md): A simulated outcome is always a model run under a named, hashed set of assumptions, never a forecast.
 - [Use one adjudication interface with three resolvers: manual umpire, stochastic and batch](decisions/0012-one-adjudication-interface-three-resolvers.md): Outcomes of engagements can be decided by a person (an umpire), by a random draw, or by many random draws over many seeds.
 - [Model a unit hierarchy in which any unit is simulated either as entities or as an aggregate](decisions/0013-unit-hierarchy-entities-or-aggregate.md): A platoon run needs soldiers and vehicles as individual entities.
@@ -94,6 +94,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep one pack builder for the tools and the application](decisions/0071-one-pack-builder-for-the-tools-and-the-application.md): The steps that make a terrain pack were part of tools.
 - [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
 - [Show the ground in 3D in the one map, from the heights of the pack](decisions/0073-the-ground-in-3d-by-the-one-map.md): The owner wants the same tools on a flat map and on real hills, and above all to see where a sight line passes over a hill or meets it.
+- [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
+- [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
+- [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
+- [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
+- [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 
 ## Decision sources
 
@@ -147,21 +152,24 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M1 Offline map: technical plan](plans/M01-offline-map.md): Written 10 December 2026.
 - [M2 Terrain analysis: technical plan](plans/M02-terrain-analysis.md): Written 10 December 2026.
 - [M3 Scenario and forces: technical plan](plans/M03-scenario-and-forces.md): Written 9 December 2026.
-- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Written 10 December 2026.
-- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Written 9 December 2026.
-- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Written 9 December 2026.
-- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Written 9 December 2026; headings 1 to 3 reconciled on 10 December 2026 with the finished M0 to M6 plans, whose names, paths and formats are used throughout.
-- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Written 10 December 2026.
-- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): Written 10 December 2026.
-- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): Written 10 December 2026.
-- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): Written 10 December 2026.
-- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Written 10 December 2026.
-- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Written 10 December 2026.
-- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Written 10 December 2026.
+- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Part (shared decisions 2.20, map-projects.md): tactical, except map files read directly (T25 to T27 and T29), which are the map part's.
+- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Part (shared decisions 2.20, map-projects.md): tactical, except the radio link check, which is the map part's.
+- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Part (shared decisions 2.20, map-projects.md): tactical; clips reuse the exporter of the studio, which is the map part's.
+- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Part (shared decisions 2.20, map-projects.md): tactical, except packaging and hardening, which concern both.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
+- [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
+- [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 
 ## Research
@@ -246,6 +254,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: kernel capture (version 1)](formats/kernel-capture-v1.md): One call of a kernel in a file, <name>.kcap: its parameters, every byte it read and every byte it should have written.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.

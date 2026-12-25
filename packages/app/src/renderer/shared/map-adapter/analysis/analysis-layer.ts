@@ -46,6 +46,7 @@ const UNIFORMS = [
   'u_matrix',
   'u_raster',
   'u_is_view',
+  'u_is_unordered',
   'u_target_mm',
   'u_margins_mm',
   'u_colors',
@@ -260,14 +261,16 @@ export function createAnalysisLayer(
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
     const colors = new Float32Array(CLASSES * 4);
     const patterns = new Int32Array(CLASSES);
+    const strength = strengths.get(style.strengthOf ?? kind) ?? 1;
     for (const [i, { color, pattern }] of style.looks.slice(0, CLASSES).entries()) {
       const [red, green, blue, alpha] = color;
-      colors.set([red, green, blue, Math.min(1, alpha * (strengths.get(kind) ?? 1))], i * 4);
+      colors.set([red, green, blue, Math.min(1, alpha * strength)], i * 4);
       patterns[i] = PATTERN[pattern];
     }
     const margins = new Int32Array(CLASSES);
     margins.set((style.marginsMm ?? []).slice(0, CLASSES));
     gl.uniform1i(of('u_is_view'), kind === 'view' ? 1 : 0);
+    gl.uniform1i(of('u_is_unordered'), kind === 'view' || style.isUnordered === true ? 1 : 0);
     gl.uniform1i(of('u_target_mm'), style.targetMm ?? 0);
     gl.uniform1iv(of('u_margins_mm'), margins);
     gl.uniform4fv(of('u_colors'), colors);

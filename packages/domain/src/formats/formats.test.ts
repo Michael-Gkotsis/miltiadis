@@ -6,6 +6,7 @@ import { BuildManifest } from '../schemas/build-manifest.ts';
 import { DiagnosticRecord } from '../schemas/diagnostics.ts';
 import { HardwareProfile } from '../schemas/hardware-profile.ts';
 import { PackManifestV2 } from '../schemas/pack-manifest-v2.ts';
+import { PrintSettings } from '../schemas/print.ts';
 import { SpikeReport } from '../schemas/spike-report.ts';
 
 /** A copy of `value` without the named keys, to leave out the fields that have defaults. */
@@ -63,13 +64,29 @@ const spikeReport = {
   ],
 } as const;
 
-/** The six versioned formats, each with a valid sample (the diagnostics record is a log line). */
+const mapPrint = {
+  kind: 'map-print',
+  schemaVersion: 1,
+  paper: 'a4',
+  turn: 'wide',
+  scale: 25_000,
+  across: 2,
+  down: 2,
+  centre: { latE8: 3_900_000_000, lonE8: 2_200_000_000 },
+  title: 'Example',
+  drawings: true,
+  lighterHills: false,
+  signs: true,
+} as const;
+
+/** The seven versioned formats, each with a valid sample (the diagnostics record is a log line). */
 const versioned = [
   ['hardware-profile', HardwareProfile, aHardwareProfile()],
   ['perf-budgets', BudgetFile, budgetFile],
   ['bench-result', BenchResult, aBenchResult()],
   ['build-manifest', BuildManifest, buildManifest],
   ['spike-report', SpikeReport, spikeReport],
+  ['map-print', PrintSettings, mapPrint],
   ['terrain-pack', PackManifestV2, aPackManifest()],
 ] as const;
 

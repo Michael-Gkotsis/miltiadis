@@ -65,6 +65,11 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
     // Only making a pack gives these.
     case 'new-pack.tools-missing':
     case 'new-pack.failed':
+    // Only printing gives these.
+    case 'print.no-job':
+    case 'print.busy':
+    case 'print.no-printer':
+    case 'print.failed':
       return t('pack.other');
   }
 }

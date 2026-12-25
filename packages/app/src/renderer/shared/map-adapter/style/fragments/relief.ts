@@ -32,9 +32,9 @@ export function hillshadeLayers(palette: MapPalette): LayerSpecification[] {
         'hillshade-illumination-anchor': 'map',
         'hillshade-illumination-direction': HILLSHADE_SUN_AZIMUTH_DEG,
         'hillshade-exaggeration': 0.5,
-        'hillshade-shadow-color': palette['paper-ink'],
-        'hillshade-highlight-color': palette['map-halo'],
-        'hillshade-accent-color': palette['map-contour-ink'],
+        'hillshade-shadow-color': palette['map-relief-shade'],
+        'hillshade-highlight-color': palette['map-relief-light'],
+        'hillshade-accent-color': palette['map-relief-accent'],
       },
     },
   ]);

@@ -1,5 +1,7 @@
 # M10 Adjudication machinery: technical plan
 
+**Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section "M10 Engagements and adjudication"). The build plan states the goal as "deliver the adjudication machinery and the module slots; the model content is the owner's", and lists model forms and real values as out of scope. This plan therefore describes generic software only: schemas, a module contract and its test kit, resolvers, logging, bookkeeping, user interface, tools and gates. Every module shipped by this milestone is a trivially fictional placeholder (it returns a constant or echoes a value from a table flagged as placeholder) that exists only to exercise the framework. Wherever the build plan says "the approved list of effects", this plan says "the owner's list of effect slots" and treats each slot as an opaque named module.
 
 Evidence labels: **[F]** sourced fact, **[P]** probe result quoted from the research files (4-core cloud VM, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[U]** unverified. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.
@@ -87,7 +89,7 @@ Effect on size: the build plan calls M10 L. Items 6 and 7 add about 10 % [E]; it
 | `sim` | `adjudication/` (triggers, input providers, input builder, pending table, proposal call, resolvers, ruling sources, effect application, counters, flags, states, areas, invalidation, checks); four schedule rows; placeholder modules; full contract kit, broken modules, vector runner core | Changed (most of M10) |
 | `crates/tk-core` | LOS walker reads an optional overlay height tile | Changed (one branch per tile crossing) |
 | `crates/sk-core` | `vis/dirty.rs`: mark pair rows whose segment crosses changed rectangles | Changed |
-| `crates/kernels-wasm` | Export `sk_vis_dirty_rects`; `VisParams` overlay fields; ABI 5 | Changed |
+| `crates/kernels-wasm` | Export `sk_vis_dirty_rects`; `VisParams` overlay fields; ABI 6 | Changed |
 | `tools` | `adj:vectors`, `modules:pack`, `modules:kit` (full), `validation:append`, `sim:run --rulings`, `sim:step-study` adjudication measures, fixtures | Changed |
 | `app` | Slices below; migration `0007_review`; validation indexer; run indexer v2 | Changed |
 
@@ -427,7 +429,7 @@ CREATE INDEX validation_subject ON validation_entry(subject_kind, subject_ref, r
 | `SNP1` | 2 | v1 readable; frozen fixtures of both |
 | Layout | v6 (hash; M8 3.8) | Attach refuses a mismatch |
 | Assumption document | 3 | v2 kept for M8 runs |
-| Kernel ABI | 5 | Attach refuses a mismatch |
+| Kernel ABI | 6 | Attach refuses a mismatch |
 | Catalogue | `0007_review` | Forward-only (DB-39) |
 
 ---
@@ -638,7 +640,7 @@ export function manualEqualsStochastic(fx: SmallScenario, seed: bigint): Promise
 
 `PendingRequestDto`: `{ req, tick, slot, actor: { id, label, side }, subjects: { id, label }[], inputs: { name, provider, unit, value, source: 'engine' | 'state' | 'param', status?: 'placeholder' | 'sourced' | 'validated' }[], params: { table, row, col, unit, valueScaled, scale, status }[], candidates: { code, weight, ops: EffectOpV1[] }[], kind, modelPick, module: { id, version, status, fictional } }`. Values are integers and codes; the panel formats them (STD-I18N-05).
 
-### 7.2 Wasm exports (ABI 5)
+### 7.2 Wasm exports (ABI 6)
 
 | Export | Arguments | Note |
 |---|---|---|

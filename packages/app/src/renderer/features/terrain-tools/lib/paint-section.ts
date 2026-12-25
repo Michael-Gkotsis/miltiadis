@@ -12,8 +12,9 @@ import { COLORS } from '@/shared/ui/index.ts';
 import { gradeClassOf, type GradeClass } from './grade.ts';
 import type { GroundKind } from './ground-kinds.ts';
 import { groundFill, type GroundRun } from './ground-runs.ts';
-import { SLOPE_CLASSES } from './looks.ts';
+import { SLOPE_CLASSES, VIEW_SWATCHES } from './looks.ts';
 import type { Steepest } from './path.ts';
+import type { SeenClass, SeenRun } from './seen-runs.ts';
 import { MARGIN, type SectionLayout } from './section-layout.ts';
 import type { Section } from './section.ts';
 
@@ -71,6 +72,8 @@ export interface SectionMarks {
   readonly part: readonly [number, number] | null;
   readonly runs: readonly GroundRun[];
   readonly kind: (kind: GroundKind) => string;
+  /** What is seen of the line from a place; left out where nobody looks at it. */
+  readonly seen?: readonly SeenRun[];
   /** The station that is read. */
   readonly cursor: number | null;
 }
@@ -81,7 +84,7 @@ export function paintSection(
   context: Context,
   layout: SectionLayout,
   { groundMm, lineMm, lengthMm }: Section,
-  { heights, metres, along, grades, part, runs, kind, cursor }: SectionMarks,
+  { heights, metres, along, grades, part, runs, kind, seen, cursor }: SectionMarks,
 ): void {
   const { width, foot, y, lowMm: low, highMm: high } = layout;
   const last = groundMm.length - 1;
@@ -128,6 +131,7 @@ export function paintSection(
     context.lineTo(x(from), foot);
     context.fillStyle = color.control;
     context.fill();
+    if (seen !== undefined) paintSeen(context, layout, seen);
   }
 
   if (part !== null) {
@@ -214,6 +218,50 @@ export function paintSection(
       context.fill();
     }
   }
+}
+
+const SEEN_LOOKS: Readonly<Record<SeenClass, keyof typeof VIEW_SWATCHES>> = {
+  seen: 'seen',
+  uncertain: 'marginal',
+  hidden: 'hidden',
+  unknown: 'unknown',
+};
+
+/** Fills the shape that was drawn last with what is seen of it: solid, dots or stripes. */
+function paintSeen(context: Context, { x, foot }: SectionLayout, seen: readonly SeenRun[]): void {
+  context.save();
+  context.clip();
+  for (const { from, to, class: of } of seen) {
+    const { color: fill, pattern } = VIEW_SWATCHES[SEEN_LOOKS[of]];
+    const [left, right] = [x(from), x(to)];
+    context.fillStyle = fill;
+    context.globalAlpha = pattern === 'solid' ? 1 : 0.25;
+    context.fillRect(left, 0, right - left, foot);
+    context.globalAlpha = 1;
+    if (pattern === 'solid') continue;
+    context.save();
+    context.beginPath();
+    context.rect(left, 0, right - left, foot);
+    context.clip();
+    context.beginPath();
+    if (pattern === 'stripes') {
+      // From a fixed corner, so that the stripes of one part go on in the next.
+      for (let at = Math.floor(left / 7) * 7; at < right + foot; at += 7) {
+        context.moveTo(at, 0);
+        context.lineTo(at - foot, foot);
+      }
+      context.strokeStyle = fill;
+      context.lineWidth = 2;
+      context.stroke();
+    } else {
+      for (let across = Math.floor(left / 6) * 6; across < right + 6; across += 6) {
+        for (let down = 0; down < foot; down += 6) context.rect(across, down, 3, 3);
+      }
+      context.fill();
+    }
+    context.restore();
+  }
+  context.restore();
 }
 
 const GRADE_COLORS = new Map<GradeClass, string>(
