@@ -42,8 +42,8 @@ export const loadProject = (deps: ProjectDeps): Promise<WindowProject> =>
 
 const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
 const VersionsPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.VersionsPanel })));
-const ProjectMessages = lazy(() =>
-  chrome().then((loaded) => ({ default: loaded.ProjectMessages })),
+const MessagesOfProject = lazy(() =>
+  chrome().then((loaded) => ({ default: loaded.MessagesOfProject })),
 );
 
 function Bar({ project, packs, api }: ProjectProps) {
@@ -60,7 +60,7 @@ function Versions({ project }: ProjectProps) {
 }
 
 function Messages({ project, packs }: ProjectProps) {
-  return <ProjectMessages windows={use(project).windows} packs={packs} />;
+  return <MessagesOfProject project={use(project)} packs={packs} />;
 }
 
 /** One part with a boundary of its own, so that its failure leaves the map and the other parts. */

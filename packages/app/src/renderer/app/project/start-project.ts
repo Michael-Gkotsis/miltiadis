@@ -3,13 +3,13 @@
  * (`docs/plans/map-projects.md`; `docs/progress/M2-structure.md` decision 3).
  *
  * @remarks
- * Owns: the list of the parts that a project saves, telling the project which pack is on the map, bringing
- * the pack of a project that was opened, opening the last project at the start, and
- * the exchange of its drawings with files of other map programs.
- * Does not own: the project (`entities/map-project`), the windows (`features/manage-projects`) or opening a
- * pack (`features/open-pack`).
+ * Owns: the list of the parts that a project saves, telling the project which pack is on the map, joining
+ * what works on the map to it, opening the last project at the start, and the exchange of its drawings with files of other map programs.
+ * Does not own: the project (`entities/map-project`), the windows (`features/manage-projects`) or bringing
+ * the pack of a project (`pack-of-project.ts`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
  */
+import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
   type AnyProjectPart,
@@ -33,15 +33,18 @@ import {
 import { openPackOf } from '@/features/open-pack/index.ts';
 import {
   areasOf,
+  createAnswerChanges,
   drawnLinesOf,
   keepInProject,
   keepQuestions,
   KEPT_PART,
   terrainToolsOf,
+  type AnswerChanges,
 } from '@/features/terrain-tools/index.ts';
 import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
+import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
 const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
@@ -61,6 +64,9 @@ export interface WindowProject {
   readonly exchange: DrawingExchange;
   /** Views of its map with a name. */
   readonly views: NamedViews;
+  /** What another pack than its own changed of its answers. */
+  readonly answers: StoreApi<AnswerChanges>;
+  readonly pack: PackOfProject;
 }
 
 /** Makes the project for as long as the application runs, and opens the last one. */
@@ -86,6 +92,7 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
   packs.store.subscribe(followPack);
   followPack();
 
+  const answers = createAnswerChanges();
   /** Joins what works on the map to the project, once there is a map. */
   let session: MeasureSession | null = null;
   const join = (): void => {
@@ -101,7 +108,7 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     packs.store.subscribe(sayPack);
     sayPack();
     const tools = terrainToolsOf(map, terrain, api.settings);
-    keepInProject(tools, terrain, project, packOnMap);
+    keepInProject(tools, terrain, project, packOnMap, answers);
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
     const { packChanged } = keepPresentView(map, project, () => packOnMap()?.id ?? null);
@@ -118,20 +125,9 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     worker: { read: readInWorker, write: writeInWorker },
   });
 
-  let { openings } = project.store.getState();
-  project.store.subscribe((state) => {
-    if (state.openings === openings) return;
-    ({ openings } = state);
-    const { pack } = state;
-    // One that is not in the library leaves the map as it is, and a message says so.
-    if (pack !== null) {
-      const { id: uid, contentHash } = pack;
-      void openPackOf(api, packs).openKnown({ uid, contentHash });
-    }
-  });
-
+  const pack = followProject(project, openPackOf(api, packs));
   windows.guardClosing();
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
-  return { windows, exchange, views };
+  return { windows, exchange, views, answers, pack };
 }

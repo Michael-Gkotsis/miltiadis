@@ -8,6 +8,7 @@
  * Does not own: the drawings (`../model`) or their figures (`../lib`).
  * Runs in: Electron renderer.
  */
+import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
@@ -30,6 +31,8 @@ export interface MeasureListProps {
   readonly api: Pick<Api, 'settings'>;
   /** Something else is in the list around it, which is then not said to be empty. */
   readonly isAmongOthers?: boolean;
+  /** Whether a place is on the pack that is on the map. */
+  readonly isOnMap: (at: Geodetic) => boolean;
   /** What others know of the ground under the chosen drawing, shown in its card. */
   readonly tells?: ((ground: DrawnGround) => ReactNode) | undefined;
 }
@@ -46,6 +49,7 @@ interface RowProps {
   /** What of it is chosen: it can then be changed here. */
   readonly picked: Target | null;
   readonly tells: MeasureListProps['tells'];
+  readonly isOnMap: MeasureListProps['isOnMap'];
 }
 
 /** What the row and its button do with `target`. */
@@ -99,7 +103,7 @@ function Legs(props: RowProps) {
 }
 
 function Row(props: RowProps) {
-  const { measurement, session, words, rise, isShown, picked, tells } = props;
+  const { measurement, session, words, rise, isShown, picked, tells, isOnMap } = props;
   const { t } = useTranslation('measure');
   const { id, isHidden = false } = measurement;
   const name = nameOf(words, measurement);
@@ -116,6 +120,7 @@ function Row(props: RowProps) {
       detail={[
         figuresOf(words, measurement),
         riseText(words, rise),
+        measurement.points.some(isOnMap) ? '' : t('list.outside'),
         isHidden ? t('list.notShown') : '',
       ]
         .filter((text) => text !== '')
@@ -174,7 +179,7 @@ function inGroups(committed: readonly Measurement[]): readonly Listed[] {
   return Array.from(listed.values(), (members) => ({ name: members[0]?.group ?? null, members }));
 }
 
-export function MeasureList({ map, api, isAmongOthers = false, tells }: MeasureListProps) {
+export function MeasureList({ map, api, isAmongOthers = false, isOnMap, tells }: MeasureListProps) {
   const { t } = useTranslation('measure');
   const [session] = useState(() => measureSessionOf(map, api.settings));
   const words = useWording(mapSettingsOf(api.settings));
@@ -207,6 +212,7 @@ export function MeasureList({ map, api, isAmongOthers = false, tells }: MeasureL
       isShown={measurement.id === shownId}
       picked={measurement.id === picked?.id ? picked : null}
       tells={tells}
+      isOnMap={isOnMap}
     />
   );
   return (

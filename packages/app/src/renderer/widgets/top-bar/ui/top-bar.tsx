@@ -1,8 +1,7 @@
-import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   ProjectMenu,
   ProjectWindow,
@@ -77,17 +76,6 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
     };
   }, [project, show, saveFile]);
 }
-
-/** Whether a place lies on the pack that is on the map; without a pack nothing is outside. */
-const isOn =
-  (packs: PackStore) =>
-  ({ latDeg, lonDeg }: Geodetic): boolean => {
-    const { pack } = packs.store.getState();
-    if (pack === null) return true;
-    const { minLatE7, maxLatE7, minLonE7, maxLonE7 } = pack.manifest.extentE7;
-    const [latE7, lonE7] = [latDeg * 1e7, lonDeg * 1e7];
-    return latE7 >= minLatE7 && latE7 <= maxLatE7 && lonE7 >= minLonE7 && lonE7 <= maxLonE7;
-  };
 
 /** The first entry takes the focus, so that the arrows go on from there. */
 const BY_KEY = 'keyboard';
@@ -165,7 +153,15 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       <SaveMark project={windows.project} />
       <ExportMenu items={exports} />
       <ProjectWindow windows={windows} />
-      <BringInWindow exchange={exchange} settings={settings} isOnMap={isOn(packs)} />
+      <BringInWindow
+        exchange={exchange}
+        settings={settings}
+        isOnMap={(at) => {
+          const { pack } = packs.store.getState();
+          // Without a pack nothing is outside.
+          return pack === null || isOnPack(pack.manifest, at);
+        }}
+      />
     </section>
   );
 }

@@ -7,10 +7,11 @@
  * Does not own: where they stand (`pages/plan`) or the parts themselves (`widgets/`).
  * Runs in: Electron renderer.
  */
-export { ProjectMessages, VersionsPanel } from '@/features/manage-projects/index.ts';
+export { VersionsPanel } from '@/features/manage-projects/index.ts';
 export { LayersPanel } from '@/widgets/layers-panel/index.ts';
 export { MapControls, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-canvas/index.ts';
 export { StatusBar } from '@/widgets/status-bar/index.ts';
 export { TopBar } from '@/widgets/top-bar/index.ts';
+export { MessagesOfProject } from './project/messages-of-project.tsx';
 export { startProject } from './project/start-project.ts';
 export { WorkspaceMessages } from './workspace-messages.tsx';

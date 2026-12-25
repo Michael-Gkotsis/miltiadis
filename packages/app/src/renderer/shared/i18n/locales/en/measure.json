@@ -121,7 +121,8 @@
     "note": "Note {number}",
     "hide": "Hide {name}",
     "show": "Show {name}",
-    "notShown": "not shown"
+    "notShown": "not shown",
+    "outside": "outside this map"
   },
   "hints": {
     "select": "Choose a drawing, or drag one of its points",

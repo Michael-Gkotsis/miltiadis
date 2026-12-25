@@ -56,6 +56,8 @@ export interface MapProjectState {
   readonly openings: number;
   /** The pack of the last work; looking at the project on another pack does not change it. */
   readonly pack: ProjectPack;
+  /** The pack that it named when it was opened; null for a new project. */
+  readonly openedWith: ProjectPack;
   readonly save: SaveState;
   /** The project file; null for none. What it says of being current is of the last opening or saving. */
   readonly file: ProjectFileFacts;
@@ -100,6 +102,7 @@ const NONE: MapProjectState = {
   uid: null,
   openings: 0,
   pack: null,
+  openedWith: null,
   save: { kind: 'nothing' },
   file: null,
   isOlder: false,
@@ -244,6 +247,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       show(states.value, {
         uid,
         pack: head.pack,
+        openedWith: head.pack,
         save: { kind: 'saved', atMs: savedAtMs },
         file,
         isOlder,

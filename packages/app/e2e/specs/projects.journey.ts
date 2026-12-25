@@ -1,10 +1,12 @@
 /**
  * The journey of a map project (`docs/plans/map-projects.md` section 6): a planner draws, keeps a sight
- * line, takes a step back and makes it again, keeps a view, and finds all of it after the application was ended by force;
+ * line, takes a step back and makes it again, keeps a view, and finds all of it after the application was ended by force,
+ * with what another map pack changed;
  * names a version, changes the map, goes back, saves the project to a file, and exchanges drawings with
  * another map program.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test, type Shell } from '../fixtures/app.ts';
@@ -23,6 +25,36 @@ const WALK = `<?xml version="1.0" encoding="UTF-8"?>
 ${point('Spring', to)}${point('Hut', { lonDeg: 10, latDeg: 50 })}
 <GroundOverlay><name>Aerial photo</name><Icon><href>photo.png</href></Icon></GroundOverlay>
 </Document></kml>`;
+
+/**
+ * Makes the saved project one that was made with another map pack, on which the sight line was clear: its
+ * objects are named by their digests, so each that changes is written anew.
+ */
+function madeElsewhere(userData: string): void {
+  const [uid = ''] = readdirSync(join(userData, 'projects'));
+  const at = (...path: string[]): string => join(userData, 'projects', uid, ...path);
+  const read = (digest: string): string => readFileSync(at('objects', digest), 'utf8');
+  const write = (text: string): string => {
+    const digest = createHash('sha256').update(text).digest('hex');
+    writeFileSync(at('objects', digest), text);
+    return digest;
+  };
+  const head = JSON.parse(readFileSync(at('head.json'), 'utf8')) as { manifest: string };
+  const manifest = JSON.parse(read(head.manifest)) as {
+    pack: { name: string; contentHash: string };
+    entries: { path: string; sha256: string; bytes: number }[];
+  };
+  const { contentHash } = manifest.pack;
+  manifest.pack = { ...manifest.pack, name: 'Older survey', contentHash: 'c'.repeat(64) };
+  const terrain = manifest.entries.find(({ path }) => path === 'terrain.json');
+  if (terrain === undefined) throw new Error('nothing was kept');
+  const kept = read(terrain.sha256)
+    .replace(contentHash, manifest.pack.contentHash)
+    .replace('"sees":"hidden"', '"sees":"visible"');
+  Object.assign(terrain, { sha256: write(kept), bytes: Buffer.byteLength(kept) });
+  head.manifest = write(JSON.stringify(manifest));
+  writeFileSync(at('head.json'), JSON.stringify(head));
+}
 
 /** The parts of the window that this journey looks at. */
 function partsOf({ page, press }: Shell) {
@@ -107,6 +139,7 @@ test('projects: work is there after a crash, and a version brings back what was 
 
   await test.step('the process is ended without a word', async () => {
     await first.crash();
+    madeElsewhere(first.userData);
   });
 
   const shell = await launch({ reopensPack: true });
@@ -118,6 +151,17 @@ test('projects: work is there after a crash, and a version brings back what was 
     await expect(lines).toHaveCount(1);
     await expect(lines).toContainText('1000 m');
     await expect(kept).toContainText('hidden');
+    const other = page.getByRole('status').filter({ hasText: 'Made with “Older survey”' });
+    await expect(other).toContainText(
+      '1 kept line or view was worked out again; 1 has a different answer.',
+    );
+    await page.screenshot({ path: info.outputPath('other-pack.png') });
+    await press(other.getByRole('button', { name: 'Show what changed' }));
+    const changed = page.getByRole('dialog', { name: 'What changed' });
+    await expect(changed.getByRole('listitem')).toContainText('Was: seen. Now: hidden.');
+    await expectAccessible(page);
+    await page.keyboard.press('Escape');
+    await press(other.getByRole('button', { name: 'Dismiss' }));
     await expect(scale).toHaveText(near);
     await page.screenshot({ path: info.outputPath('reopened.png') });
     await press(page.getByRole('button', { name: /^Whole map/ }));
@@ -188,8 +232,8 @@ test('projects: work is there after a crash, and a version brings back what was 
     await press(bar.getByRole('button', { name: 'Export' }));
     await page.screenshot({ path: info.outputPath('export.png') });
     await press(page.getByRole('menuitem', { name: /GeoJSON/ }));
-    await expect.poll(() => existsSync(target)).toBe(true);
-    expect(readFileSync(target, 'utf8')).toContain('"Way up"');
+    const written = (): string => (existsSync(target) ? readFileSync(target, 'utf8') : '');
+    await expect.poll(written).toContain('"Way up"');
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

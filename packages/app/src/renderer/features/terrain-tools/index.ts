@@ -9,6 +9,7 @@
  * Runs in: Electron renderer.
  */
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
+export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';
 export { areasOf } from './model/areas.ts';
 export { keepQuestions } from './model/keep-questions.ts';
@@ -28,6 +29,7 @@ export { SectionCard } from './ui/section-card.tsx';
 export { SeenFromCard } from './ui/seen-from-card.tsx';
 export { SlopeSwitch } from './ui/slope-switch.tsx';
 export { TerrainToolbar, type TerrainToolsProps } from './ui/terrain-toolbar.tsx';
+export { useChangedAnswers, type ChangedWords } from './ui/use-changed-answers.ts';
 export { useHeights, type Heights } from './ui/use-heights.ts';
 export { useTerrainMenu } from './ui/use-terrain-menu.ts';
 export { ViewCard } from './ui/view-card.tsx';
