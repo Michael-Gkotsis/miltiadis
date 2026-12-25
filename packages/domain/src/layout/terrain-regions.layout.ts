@@ -635,6 +635,38 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
       ],
     },
     {
+      name: 'ExposureView',
+      bytes: 20,
+      doc: 'One viewshed of a count: its texels and where they lie in the counted area.',
+      fields: [
+        { name: 'texels', type: 'u32', doc: 'Offset of the texels, a `u32` each, row by row' },
+        { name: 'cols', type: 'u32', doc: 'Texels in a row' },
+        { name: 'rows', type: 'u32', doc: 'Rows of texels' },
+        { name: 'col', type: 'i32', doc: 'Column of the area in which the first texel lies' },
+        { name: 'row', type: 'i32', doc: 'Row of the area in which the first texel lies' },
+      ],
+    },
+    {
+      name: 'ExposureParams',
+      bytes: 36,
+      doc: 'Parameters of the count of the observers that see each cell of an area.',
+      fields: [
+        { name: 'views', type: 'u32', doc: 'Offset of the `ExposureView` records' },
+        { name: 'viewCount', type: 'u32', doc: 'How many there are, at most 64' },
+        {
+          name: 'out',
+          type: 'u32',
+          doc: 'Offset of a `u32` for each cell of the area: how many see it, are uncertain, do not see it, do not know, a byte each from the lowest',
+        },
+        { name: 'cols', type: 'u32', doc: 'Cells in a row of the area' },
+        { name: 'rows', type: 'u32', doc: 'Rows of the area' },
+        { name: 'first', type: 'u32', doc: 'First row that this call counts' },
+        { name: 'end', type: 'u32', doc: 'One beyond its last row' },
+        { name: 'targetMm', type: 'u32', doc: 'Top of the target above the ground' },
+        { name: 'margins', type: 'u32', doc: 'Offset of 16 words: the margin of each source rank' },
+      ],
+    },
+    {
       name: 'SlopeParams',
       bytes: 32,
       doc: 'Parameters of the slope bands of one tile.',
@@ -723,6 +755,7 @@ export const TERRAIN_LAYOUT: LayoutSpec = {
     virtualTiles: 24,
     pyramidCells: 25,
     kernelCalls: 26,
+    exposureCells: 27,
   },
   numbers: {
     workerCapacity: { value: 8, doc: 'Worker blocks' },

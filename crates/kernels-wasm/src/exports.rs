@@ -1,4 +1,4 @@
-//! The module's exports: the ABI of M2 plan 7.3 (ABI version 2), listed in `../abi.json`.
+//! The module's exports: the ABI of M2 plan 7.3 (ABI version 3), listed in `../abi.json`.
 //!
 //! Owns: the export functions, their argument checks and their counters. Each export is thin: it
 //! checks offsets and counts through `mem.rs`, calls the kernel in `tk-core`, `sk-core` or
@@ -15,18 +15,20 @@
 use crate::mem::{self, Ctx, NO_PAGE, PinnedTiles, SharedWords, Status};
 use crate::selftest;
 use tk_core::layout_gen::{
-    self, ClassifyParams, ClassifyResult, LosOut, LosPair, LosParams, PyramidParams, PyramidResult,
-    SampleOut, SampleParams, SlopeParams, SlopeResult, TileCodecParams, UpsampleParams, ViewshedParams,
+    self, ClassifyParams, ClassifyResult, ExposureParams, ExposureView, LosOut, LosPair, LosParams,
+    PyramidParams, PyramidResult, SampleOut, SampleParams, SlopeParams, SlopeResult, TileCodecParams,
+    UpsampleParams, ViewshedParams,
 };
 use tk_core::tile_cursor::{TILE_AREA, TILE_LOG2, TileCursor};
 use tk_core::upsample::{self, Source};
 use tk_core::{
-    classify, crc32, inflate, los, predictor, pyramid, sample, slope, viewshed_r2, viewshed_r3, window,
+    classify, crc32, exposure, inflate, los, predictor, pyramid, sample, slope, viewshed_r2, viewshed_r3,
+    window,
 };
 
 /// ABI version of the export list; the loader refuses a module whose version differs from
 /// `abi.generated.ts` (M0 plan 4.4).
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 
 /// Most blocks per `sk_sha256_compress` call: 1,023 blocks and the 32-byte state are 64 KiB (M0 plan 4.1).
 pub const MAX_SHA256_BLOCKS: u32 = 1023;
@@ -1249,6 +1251,98 @@ pub extern "C" fn tk_sample_points(ctx: u32, params: u32) -> u32 {
     };
     match sample_points(ctx, params, false) {
         Ok(()) => ctx.finish(Status::Ok),
+        Err(s) => ctx.finish(s),
+    }
+}
+
+/// Furthest that a viewshed may lie from the area in which it is counted.
+const MAX_AWAY: u32 = 65_536;
+
+/// The viewsheds of a count, each checked: its texels lie in the memory and touch nothing that is written.
+fn exposure_views(
+    p: &ExposureParams,
+    out: (u32, u32),
+) -> Result<[Option<ExposureView>; exposure::MAX_VIEWS], Status> {
+    mem::words_range(p.views, p.view_count * size_of::<ExposureView>() as u32)?;
+    let mut views = [const { None }; exposure::MAX_VIEWS];
+    for (i, to) in views.iter_mut().take(p.view_count as usize).enumerate() {
+        let view: ExposureView = mem::params(p.views + i as u32 * size_of::<ExposureView>() as u32)?;
+        let side = 1..=2 * viewshed_r2::MAX_RADIUS + 1;
+        if !side.contains(&view.cols) || !side.contains(&view.rows) {
+            return Err(Status::CountAboveLimit);
+        }
+        if view.col.unsigned_abs() > MAX_AWAY || view.row.unsigned_abs() > MAX_AWAY {
+            return Err(Status::BadParams);
+        }
+        let texels = (view.texels, 4 * view.cols * view.rows);
+        apart(&[texels, out])?;
+        mem::words_range(texels.0, texels.1)?;
+        *to = Some(view);
+    }
+    Ok(views)
+}
+
+fn exposure_accumulate(ctx: Ctx, params: u32) -> Result<u32, Status> {
+    let p: ExposureParams = mem::params(params)?;
+    if p.view_count > exposure::MAX_VIEWS as u32 || u64::from(p.cols) * u64::from(p.rows) > MAX_TEXELS.into()
+    {
+        return Err(Status::CountAboveLimit);
+    }
+    if p.first > p.end || p.end > p.rows || p.target_mm > los::MAX_ABOVE_MM as u32 {
+        return Err(Status::BadParams);
+    }
+    // All of the area, although this call writes only its own rows: other workers write the rest.
+    let out = (p.out, 4 * p.cols * p.rows);
+    for part in [
+        (p.views, p.view_count * size_of::<ExposureView>() as u32),
+        (p.margins, MARGIN_BYTES),
+        (params, size_of::<ExposureParams>() as u32),
+        (ctx.offset(), mem::CTX_BYTES),
+        (layout_gen::REGION_TABLES, layout_gen::REGION_TABLES_BYTES),
+    ] {
+        apart(&[part, out])?;
+    }
+    let margins = margins_at(p.margins)?;
+    mem::words_range(out.0, out.1)?;
+    let views = exposure_views(&p, out)?;
+    let mut read = 0;
+    for row in p.first..p.end {
+        // SAFETY: the area touches nothing that is read, as checked above. THREAD: the caller gives each row to
+        // one call only.
+        let to = unsafe { mem::words_u32_mut(p.out + 4 * row * p.cols, p.cols)? };
+        to.fill(0);
+        for view in views.iter().flatten() {
+            let within = i64::from(row) - i64::from(view.row);
+            let Some(at) = u32::try_from(within).ok().filter(|&at| at < view.rows) else {
+                continue;
+            };
+            // SAFETY: the texels lie in the memory, and nobody writes them any more.
+            let texels = unsafe { mem::words_u32(view.texels + 4 * at * view.cols, view.cols)? };
+            let part = exposure::ViewRow {
+                texels,
+                col: view.col,
+            };
+            read += exposure::add_row(part, p.target_mm as i32, &margins, to) as u32;
+        }
+    }
+    Ok(read)
+}
+
+/// Counts for each cell of an area by how many observers it is seen, from their viewsheds (M5 plan 4.8).
+/// `params` is an `ExposureParams`; the call writes the rows `first` to `end` alone.
+///
+/// Returns a status. Adds to the counter `exposureCells`.
+// SAFETY: no other item of the module or its imports is named `tk_exposure_accumulate`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tk_exposure_accumulate(ctx: u32, params: u32) -> u32 {
+    let Ok(ctx) = mem::ctx(ctx) else {
+        return Status::Range as u32;
+    };
+    match exposure_accumulate(ctx, params) {
+        Ok(cells) => {
+            ctx.add_counter(layout_gen::COUNTER_EXPOSURE_CELLS, cells);
+            ctx.finish(Status::Ok)
+        }
         Err(s) => ctx.finish(s),
     }
 }

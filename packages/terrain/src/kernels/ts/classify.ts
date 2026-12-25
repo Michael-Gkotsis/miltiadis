@@ -3,7 +3,7 @@
  * `crates/tk-core/src/classify.rs` (M2 plan 4.6).
  *
  * @remarks
- * Owns: `CLEARANCE_CLASS`; `classifyTs`, which reads the classes off the texels of a viewshed;
+ * Owns: `CLEARANCE_CLASS`; `classOf` and `classifyTs`, which read the classes off the texels of a viewshed;
  * `classOfSight`.
  * Does not own: the texels (`viewshed-r2.ts`, `viewshed-r3.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -45,7 +45,8 @@ export const classOfSight = (flags: number): number =>
     ? CLEARANCE_CLASS.unknown
     : classFor((flags & LOS_FLAG.visible) !== 0, (flags & LOS_FLAG.marginal) !== 0);
 
-function classOf(texel: number, targetMm: number, margins: ArrayLike<number>): number {
+/** The class of a texel for a target `targetMm` above the ground. */
+export function classOf(texel: number, targetMm: number, margins: ArrayLike<number>): number {
   const required = (texel << 16) >> 16;
   if (required === REQUIRED_CM.notComputed) return CLEARANCE_CLASS.notComputed;
   if (required === REQUIRED_CM.unknown) return CLEARANCE_CLASS.unknown;

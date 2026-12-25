@@ -1,9 +1,11 @@
 import type { FC } from 'react';
 import {
   OriginMark,
+  OverviewCard,
   PathCard,
   PlaceHandles,
   SectionCard,
+  SeenFromCard,
   ViewCard,
 } from '@/features/terrain-tools/index.ts';
 import styles from './terrain-results.module.css';
@@ -17,6 +19,8 @@ export const TerrainResults: FC<MapPartProps> = ({ map, terrain, api }) =>
       <OriginMark map={map} terrain={terrain} api={api} />
       <PathCard map={map} terrain={terrain} api={api} />
       <SectionCard map={map} terrain={terrain} api={api} />
+      <SeenFromCard map={map} terrain={terrain} api={api} />
       <ViewCard map={map} terrain={terrain} api={api} />
+      <OverviewCard map={map} terrain={terrain} api={api} />
     </div>
   );

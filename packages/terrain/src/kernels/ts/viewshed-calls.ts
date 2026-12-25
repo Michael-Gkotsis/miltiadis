@@ -2,8 +2,9 @@
  * The viewshed exports in TypeScript: a record in, a window and its texels out (M2 plan 4.7, 4.10).
  *
  * @remarks
- * Owns: `windowBuildCall`, `viewshedR2Call`, `viewshedR3Call` and `classifyCall`: reading `ViewshedParams`, the same refusals as the exports
- * of `crates/kernels-wasm/src/exports.rs`, and the counters.
+ * Owns: `windowBuildCall`, `viewshedR2Call`, `viewshedR3Call` and `classifyCall`: reading `ViewshedParams`,
+ * the same refusals as the exports of `crates/kernels-wasm/src/exports.rs`, and the counters; the checks that
+ * `exposure-call.ts` shares.
  * Does not own: the window (`window.ts`) and the walk (`viewshed-r2.ts`); the tiles (`pinned-tiles.ts`);
  * the frame of every call (`kernel-set.ts`).
  * Runs in: every runtime that runs kernels. No DOM, no Node imports.
@@ -53,9 +54,11 @@ export const VIEW_CALL = { curved: 1, limited: 2, highest: 4 } as const;
 const MAX_FRAME_CELLS = 65_536;
 const MAX_CELL_MM = 1_024_000;
 const MAX_RADIUS_MM = 30_000_000;
-const MAX_EYE_MM = 1_000_000;
+/** Highest eye or target above the ground. */
+export const MAX_EYE_MM = 1_000_000;
 const MAX_SECTORS = 64;
-const MAX_TEXELS = (2 * MAX_RADIUS + 1) * (2 * MAX_RADIUS + 1);
+/** Most cells of a viewshed or of an area. */
+export const MAX_TEXELS: number = (2 * MAX_RADIUS + 1) * (2 * MAX_RADIUS + 1);
 const MAX_MARGIN_MM = 10_000_000;
 const TILE_BITS = 9;
 
@@ -69,7 +72,8 @@ interface Call {
   readonly isHighest: boolean;
 }
 
-const touch = (a: Region, b: Region): boolean =>
+/** Whether two ranges share a byte. */
+export const touch = (a: Region, b: Region): boolean =>
   a.bytes > 0 && b.bytes > 0 && a.offset < b.offset + b.bytes && b.offset < a.offset + a.bytes;
 
 /** The checked call, or the status that refuses it. The chunk and the pages are checked by the caller. */
@@ -254,11 +258,12 @@ export const viewshedR2Call =
     ];
   };
 
-const isIn = (memory: WasmMemory, { offset, bytes }: Region): boolean =>
+/** Whether a range lies in the part of the memory that calls may name. */
+export const isIn = (memory: WasmMemory, { offset, bytes }: Region): boolean =>
   bytes === 0 || (offset >= PARTS.header.offset && offset + bytes <= memory.buffer.byteLength);
 
 /** The margins at `offset`, or the status that refuses them. */
-function marginsAt(memory: WasmMemory, offset: number): Uint32Array | number {
+export function marginsAt(memory: WasmMemory, offset: number): Uint32Array | number {
   if (!isIn(memory, { offset, bytes: MARGIN_BYTES })) return STATUS.range;
   if (offset % 4 !== 0) return STATUS.misaligned;
   const margins = u32At(memory, offset, MARGIN_BYTES / 4).slice();

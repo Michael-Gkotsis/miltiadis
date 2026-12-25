@@ -1685,6 +1685,27 @@ export declare const COUNTERS: {
     readonly virtualTiles: 24;
     readonly pyramidCells: 25;
     readonly kernelCalls: 26;
+    readonly exposureCells: 27;
+};
+export declare const EXPOSURE_PARAMS: {
+    readonly BYTES: 36;
+    readonly views: 0;
+    readonly viewCount: 4;
+    readonly out: 8;
+    readonly cols: 12;
+    readonly rows: 16;
+    readonly first: 20;
+    readonly end: 24;
+    readonly targetMm: 28;
+    readonly margins: 32;
+};
+export declare const EXPOSURE_VIEW: {
+    readonly BYTES: 20;
+    readonly texels: 0;
+    readonly cols: 4;
+    readonly rows: 8;
+    readonly col: 12;
+    readonly row: 16;
 };
 export declare const FIXED_BYTES = 33554432;
 export declare const HEADER: {
@@ -1733,7 +1754,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 2486626221;
+export declare const LAYOUT_HASH = 3490911708;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export declare const LOS_OUT: {

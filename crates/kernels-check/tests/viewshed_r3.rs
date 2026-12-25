@@ -1,6 +1,7 @@
 //! The viewshed by sight lines and the classes of its texels, native build: the shared vectors of
 //! `vectors/viewshed-r3.json`, worked out in Python with exact fractions (`gen/viewshed-r3.py`; M2 plan 4.6,
-//! 4.8). Vitest reads the same file.
+//! 4.8); and the count of the observers that see a cell, `vectors/exposure.json` (`gen/exposure.py`). Vitest
+//! reads the same files.
 
 mod frame;
 mod view;
@@ -8,6 +9,7 @@ mod view;
 use frame::{frame_of, int, ints, list, size};
 use kernels_check::json::{self, Value};
 use tk_core::classify;
+use tk_core::exposure::{ViewRow, add_row};
 use tk_core::los::Rules;
 use tk_core::viewshed_r2::{Ground, NOT_COMPUTED, Window};
 use tk_core::viewshed_r3::{self as r3, Counts};
@@ -15,6 +17,7 @@ use tk_core::window::{self, Place};
 use view::asked;
 
 const VECTORS: &str = include_str!("../vectors/viewshed-r3.json");
+const COUNT_VECTORS: &str = include_str!("../vectors/exposure.json");
 
 /// Guard: `determinism`. Every texel, class and count is the one that the fractions give.
 #[test]
@@ -85,6 +88,51 @@ fn a_viewshed_by_sight_lines_equals_the_one_worked_out_with_fractions() {
                 [of(&[1]), of(&[2, 3]), of(&[4]), of(&[15]), of(&[0])],
                 "{name}"
             );
+        }
+    }
+}
+
+/// Guard: `determinism`. Every count is the one worked out, whichever observer comes first.
+#[test]
+fn a_count_of_observers_equals_the_one_worked_out_cell_by_cell() {
+    let doc = json::parse(COUNT_VECTORS).expect("vectors/exposure.json parses");
+    let cases = list(&doc, "cases");
+    assert!(cases.len() >= 5, "the vector file has its cases");
+    for case in cases {
+        let name = case.get("name").and_then(json::Value::as_str).expect("a name");
+        let (cols, rows) = (size(case, "cols"), size(case, "rows"));
+        let margins: Vec<u32> = ints(case.get("margins").expect("margins"))
+            .iter()
+            .map(|&mm| mm as u32)
+            .collect();
+        let margins: [u32; 16] = margins.try_into().expect("16 margins");
+        let want: Vec<u32> = list(case, "want").iter().map(|word| int(word) as u32).collect();
+        let views = list(case, "views");
+        for backwards in [false, true] {
+            let mut found = vec![0u32; cols * rows];
+            let mut read = 0;
+            for i in 0..views.len() {
+                let view = &views[if backwards { views.len() - 1 - i } else { i }];
+                let texels: Vec<u32> = list(view, "texels").iter().map(|word| int(word) as u32).collect();
+                let at = |key: &str| int(view.get(key).expect("a place")) as i32;
+                for (own, texels) in texels.chunks(size(view, "cols")).enumerate() {
+                    let row = at("row") + own as i32;
+                    if (0..rows as i32).contains(&row) {
+                        let to = &mut found[row as usize * cols..][..cols];
+                        read += add_row(
+                            ViewRow {
+                                texels,
+                                col: at("col"),
+                            },
+                            size(case, "targetMm") as i32,
+                            &margins,
+                            to,
+                        );
+                    }
+                }
+            }
+            assert_eq!(found, want, "{name}");
+            assert_eq!(read, size(case, "read"), "{name}");
         }
     }
 }

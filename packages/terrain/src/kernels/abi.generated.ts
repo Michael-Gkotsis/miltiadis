@@ -1,7 +1,7 @@
 // GENERATED: by `pnpm kernels:build` (packages/tools/src/kernels/gen-abi.ts) from crates/kernels-wasm/abi.json. Edit the JSON, not this file.
 
 /** ABI version of the export list; `abi_version()` of the module returns it. */
-export const ABI_VERSION = 2;
+export const ABI_VERSION = 3;
 
 /** Pages of the shared memory the module may import at most (64 KiB each). */
 export const MEMORY_MAX_PAGES = 65536;
@@ -45,13 +45,14 @@ export const EXPORT_NAMES = [
   'tk_slope_band_tile',
   'tk_profile',
   'tk_sample_points',
+  'tk_exposure_accumulate',
   '__stack_pointer',
   '__heap_base',
 ] as const;
 
 /** The module's exports. All arguments are byte offsets or counts, and every result is a `u32`. */
 export interface KernelExports {
-  /** The ABI version of the export list (2). */
+  /** The ABI version of the export list (3). */
   abi_version(): number;
   /** The layout hash the module was built for; the header holds it at +8. */
   layout_hash(): number;
@@ -89,6 +90,8 @@ export interface KernelExports {
   tk_profile(ctx: number, params: number): number;
   /** Writes a SampleOut for each point of the SampleParams at params. Returns a status. */
   tk_sample_points(ctx: number, params: number): number;
+  /** Counts for each cell of the rows first to end of the area of the ExposureParams at params how many of its viewsheds see it. Returns a status; adds the texels it read to counter exposureCells. */
+  tk_exposure_accumulate(ctx: number, params: number): number;
   /** Top of the stack in use; each worker sets it to its own block's stack top after instantiation (WASM-13). */
   readonly __stack_pointer: { value: number };
   /** End of the linker's data and default stack; at most 0x100000 (plan 4.4). */

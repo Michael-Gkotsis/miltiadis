@@ -27,6 +27,10 @@ export interface AnalysisStyle {
   readonly targetMm?: number;
   /** By source rank, 16 of them; as the service says when it opens a pack. */
   readonly marginsMm?: readonly number[];
+  /** The classes are not steps of one scale: a smooth edge takes the class with the most weight, never a mean. */
+  readonly isUnordered?: boolean;
+  /** The kind whose strength it follows; its own when left out. */
+  readonly strengthOf?: RasterKind;
 }
 
 /** `view`: four bytes a cell, a texel of a viewshed. `classes`: one byte a cell, 255 for none. */
