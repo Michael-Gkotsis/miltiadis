@@ -232,6 +232,13 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+b');
     await expect(list).toBeHidden();
+    // The map takes its new size in the frame after the panel is gone.
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(done));
+        }),
+    );
     await pressAt(at(0.75, 0.7));
     await page.keyboard.press('Control+g');
     await expect(list.getByRole('textbox')).toBeFocused();
