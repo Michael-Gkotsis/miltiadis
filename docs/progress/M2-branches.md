@@ -14,18 +14,17 @@ or changes places here first, never by itself.
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
 | 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
 | 3 | 3D map | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
-| 4 | `features/measure` split into its parts, without a change that anyone sees | none | none | `milestone/m2` |
-| 5 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
-| 6 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
-| 7 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
-| 8 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
-| 9 | Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
-| 10 | Night map and day theme | T150 to T154 | 0084 | its own |
-| 11 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
-| 12 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | its own |
-| 13 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
+| 4 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
+| 5 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
+| 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
+| 7 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 8 | Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
+| 9 | Night map and day theme | T150 to T154 | 0084 | its own |
+| 10 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
+| 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | its own |
+| 12 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
-A test version for the owner follows parts 1, 3, 6, 9 and 11, and the close.
+A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
 
 ## Before a pull request
 
@@ -48,9 +47,9 @@ The session that owns `milestone/m2` merges the pull request and says so to the 
 | Tests and journeys | M2 has 120 new tests and 4 journeys (`docs/plans/test-strategy.md`). Three journeys are used. Each part says how many it needs before it writes them; the owner is asked once for all |
 | Time of a journey | 30 s, or what `tests/budget.json` allows by name. `measure.journey` is near its 60 s: new steps go elsewhere |
 | Keys | A new key is a row of `docs/design/keys.md` on `milestone/m2` first, asked for with its letter |
-| Project file | One schema, owned by part 6 (saving). Another part that has something to save gives it the fields |
+| Project file | One schema, owned by part 5 (saving). Another part that has something to save gives it the fields |
 | Settings | New keys only; an existing key keeps its shape |
 | Channels to the main process | Only those that the owner approved on a card, named in the pull request |
 | Dependencies | None without the owner's card and the supply-chain check |
-| English texts | Each part keeps its words in a file of its own, so that part 12 can translate them whole |
+| English texts | Each part keeps its words in a file of its own, so that part 11 can translate them whole |
 | Entries of section 2 of the shared decisions | 18 weather (on `main`), 19 radio check, 20 the map part and the tactical part, 21 the map part completed, 22 3D |
