@@ -98,7 +98,11 @@ export interface Shell {
   readonly problems: () => Promise<Problems>;
   /** Quits as the system would ask it to, and expects exit status 0. */
   readonly quit: () => Promise<void>;
-  /** Ends the process at once, as a crash or a power cut would. */
+  /**
+   * Ends the application at once and asks nothing of it: no window is told and nothing is saved on the way
+   * out. A signal would do the same, but could cut the network log of the start short, and a start whose
+   * log is not whole counts as not watched. Writes that are cut short are the unit tests' part.
+   */
   readonly crash: () => Promise<void>;
 }
 
@@ -306,8 +310,13 @@ async function start(
     },
     async crash() {
       running.splice(running.indexOf(app), 1);
-      child.kill('SIGKILL');
-      await exited;
+      // The answer may not come any more.
+      await app
+        .evaluate(({ app: main }) => {
+          main.exit(1);
+        })
+        .catch(() => undefined);
+      expect(await exited, 'exit status after a crash').toBe(1);
     },
   };
 }
