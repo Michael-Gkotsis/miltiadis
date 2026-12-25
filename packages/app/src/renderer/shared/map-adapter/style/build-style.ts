@@ -109,10 +109,7 @@ function hide(
   isHidden: (layer: LayerSpecification) => boolean,
 ): LayerSpecification[] {
   return layers.map((layer) =>
-    // SAFETY: every layer takes a visibility; the union of their types cannot say so.
-    isHidden(layer)
-      ? ({ ...layer, layout: { ...layer.layout, visibility: 'none' } } as LayerSpecification)
-      : layer,
+    isHidden(layer) ? { ...layer, layout: { ...layer.layout, visibility: 'none' } } : layer,
   );
 }
 

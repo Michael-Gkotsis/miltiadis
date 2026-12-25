@@ -61,6 +61,7 @@ import {
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
+import { createSharpGround } from './relief/sharp-ground.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -280,6 +281,7 @@ export function createMapAdapter({
     overlays.settle();
     map.setMaxPitch(relief.get() === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
     map.setStyle(style(), { diff });
+    if (diff) sharpGround.apply(relief.get() !== null);
     points.restore();
     analysis.restore();
     air.restore();
@@ -312,6 +314,7 @@ export function createMapAdapter({
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
+  const sharpGround = createSharpGround(map, 'imagery');
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
@@ -361,6 +364,7 @@ export function createMapAdapter({
   map.on('style.load', () => {
     isStyleLoaded = true;
     overlays.restore();
+    sharpGround.apply(relief.get() !== null);
     if (map.getLayer(IMAGERY_LAYER) !== undefined) {
       map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', imageryOpacity);
     }
