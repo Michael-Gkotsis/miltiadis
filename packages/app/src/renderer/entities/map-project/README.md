@@ -2,6 +2,8 @@
 
 The open project: what a planner made on the map, undo and redo for all of it, and saving it after every
 change (`docs/plans/map-projects.md`, M02-T123).
+- `model/groups.ts`: the groups that drawings and kept lines are sorted into, the entry `groups.json`
+  ([ADR-0090](../../../../../../docs/decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md)).
 
 ## Public interface
 - `createMapProject(projects, parts)`: the project of a window. `document` holds the content; `open`,

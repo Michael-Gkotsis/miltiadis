@@ -100,6 +100,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
+- [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
 
 ## Decision sources
 
@@ -125,8 +126,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
 - [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain pack and the pmtiles:// protocol, which reads...
-- [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
+- [widgets/side-panel](../packages/app/src/renderer/widgets/side-panel/README.md): The left side of the Map workspace (plan): a strip of icons at the edge, and the panel that a press on an icon opens.
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
 - [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, and the "Export" menu for...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.

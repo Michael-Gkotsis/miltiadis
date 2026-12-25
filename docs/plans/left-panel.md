@@ -30,15 +30,15 @@ The icon of Drawings is a list, not the pencil of the Draw tool, because the str
 - The edge is dragged between 280 px and half of the window, and starts at 320 px. The arrow keys move it when it has the focus, and a double press puts it back.
 - Opening, closing and widening leave the ground where it is on the screen: the map changes its size, not its place.
 - The open panel, its width and the folded groups are settings. They belong to the person and not to the project.
-- At 1024 px wide the panel opens at 280 px. The strip, the rail and every row work by touch, with targets of at least 44 px.
-- The strip is a list of tabs for a screen reader; closing a panel gives the focus back to its icon.
+- In a window up to 1100 px wide the panel opens at 280 px; the application's own window is at least 1280 px. The strip, the rail and every row work by touch, with targets of at least 44 px.
+- The strip is a toolbar for a screen reader, with the icon of the open panel pressed; closing a panel gives the focus back to its icon.
 
 ## 3. Groups
 
 - A group has an id, a name, an order, and whether it is hidden and locked. Drawings and kept lines or views name their group by id. All of it is in the project file, changed only by commands, so undo takes back every step.
-- A drawing brought in with a group name, or saved with one before this part, gets a group of that name.
+- A drawing that is brought in stands in no group. Group names from before this part are not taken over: no build that saves projects was handed out.
 - Groups have one level. What has no group stands under "Not in a group", which is always last and cannot be renamed or removed.
-- Hiding a group leaves the choice of each member as it was, and showing it again brings back what was shown before. The same holds for a group of layers.
+- Hiding a group leaves the choice of each member as it was, and showing it again brings back what was shown before. The same holds for a group of layers, which has a switch like its layers.
 - Removing a group asks nothing, because undo brings it back. Its menu offers both: remove with its drawings, or take apart and keep them.
 - With a group chosen, a new drawing goes into it, and the panel says so.
 
@@ -46,7 +46,7 @@ The icon of Drawings is a list, not the pencil of the Draw tool, because the str
 
 - A row shows the look of the drawing, its name, one figure, an eye and a menu. A lock shows only when it is on.
 - A press chooses it and moves the map there if it is out of sight. Choosing on the map opens its group and brings its row into view; it does not open a closed panel.
-- One menu, by its button, a right click or a long press, in the list and on the map: show on the map, rename, show only this, move to a group, duplicate, lock, remove.
+- One menu, by its button, a right click or a long press: show on the map, rename, show only this, move to a group, duplicate, lock, remove. On the map the menu of a drawing has hide, show only this, duplicate, lock and remove too.
 - "Show only this" is not saved. A line above the list says that the rest is hidden, with the way back.
 - Rows and groups are dragged to a place or into a group. "Move to a group" does the same without a drag, for touch and keyboard.
 - Below the list stands the chosen one: name, look and type, meaning, figures, heights, what is seen, points, remove. It takes at most half of the panel in a low window, scrolls, folds, and can be dragged taller.
@@ -66,4 +66,4 @@ With the switch on, the Drawings panel has a section "Plan" above "My drawings",
 
 ## 7. Tests
 
-Eight, all at the lowest level that can show it: groups through save and open; a name of a group becoming a group; hide and show keeping each member's choice, for drawings and for layers; undo of a removed group; moving rows and groups; find; the width and the closed panel kept; the ground staying in place. Steps by mouse and touch go into the journey of the drawings, not into a new one.
+Eight were allowed and five are written, at the lowest level that can show it: groups through save, open and undo; drawings and kept lines acted on together; a hidden or locked group and its members; the width and the closed panel kept; the rows in sight and where a drop goes. The groups of layers are in the test of the layer store, find is in the journey of the drawings, and so are steps by mouse and touch.

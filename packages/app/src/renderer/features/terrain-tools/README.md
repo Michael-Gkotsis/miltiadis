@@ -70,7 +70,7 @@ names are read from the map tiles at the first search, `model/pack-places.ts`). 
 setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
-`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `useKeptRows` (`{ map, terrain, api }`), `createKeptArranging(document)`, `SlopeSwitch({ map, terrain })`,
 `OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
