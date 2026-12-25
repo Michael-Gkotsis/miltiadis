@@ -376,7 +376,11 @@ export function createPictureMap(
     const isRough = detail === 'rough';
     // The view, and with it the place of every name, is measured in CSS pixels and stays the same.
     const ratio = isRough ? Math.min(ROUGH_RATIO, pixelRatio) : pixelRatio;
-    if (map.getPixelRatio() !== ratio) map.setPixelRatio(ratio);
+    if (map.getPixelRatio() !== ratio) {
+      map.setPixelRatio(ratio);
+      // What was painted on raised ground with few dots is kept, and would stay blurred.
+      if (raisedBy !== null) map.setTerrain(map.getTerrain());
+    }
     map.jumpTo({
       center: [center.lonDeg, center.latDeg],
       zoom,

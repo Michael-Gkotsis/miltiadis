@@ -104,7 +104,8 @@ test(
     expect(viewBetween(raised, VIEW, 0.75)).toMatchObject({ is3d: true, heightScaleMilli: 500 });
     const higher = { ...raised, heightScaleMilli: 3000, centreHeightMm: 300 };
     expect(viewBetween(raised, higher, 0.5)).toMatchObject({
-      ...{ heightScaleMilli: 2500, centreHeightMm: 200 },
+      heightScaleMilli: 2500,
+      centreHeightMm: 200,
     });
   },
 );
