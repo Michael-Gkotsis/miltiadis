@@ -136,6 +136,49 @@
       "evidence": []
     },
     {
+      "id": "M16-T13",
+      "title": "Splitting: from an area and its files to the frames of the packs, cut along zones and along lines of the grid, each no larger than the finest cells of its files allow; property tests of cover, sides and shared edges",
+      "needs": [
+        "M16-T01"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T14",
+      "title": "Building many packs in a row: files read once, a folder of their own, stopping and going on later with the finished ones kept, one failed pack that does not stop the rest; heights and contours that meet at a cut",
+      "needs": [
+        "M16-T13"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T15",
+      "title": "The area screen for any size, after a mockup for the owner: the cuts on the picture, number of packs, size, time and free disk before building; progress for each pack; more files at once than today's 200",
+      "needs": [
+        "M16-T02",
+        "M16-T14"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M16-T16",
+      "title": "The overview of a split area, made from the same files; the finished area opens as one map; journey, READMEs and guide texts",
+      "needs": [
+        "M16-T07",
+        "M16-T08",
+        "M16-T15"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M16-Close",
       "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
       "needs": [
@@ -150,7 +193,11 @@
         "M16-T09",
         "M16-T10",
         "M16-T11",
-        "M16-T12"
+        "M16-T12",
+        "M16-T13",
+        "M16-T14",
+        "M16-T15",
+        "M16-T16"
       ],
       "kind": "owner-review",
       "status": "todo",
@@ -192,6 +239,24 @@
     {
       "id": "M16-X06",
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X07",
+      "text": "An area of over 100 km is built as several packs that cover all of it. Inside one zone, neighbours share an edge without a gap or an overlap, and their heights beside it equal, byte for byte, those of a pack built across it.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X08",
+      "text": "An area across a zone border is covered on both sides, the overlap is drawn once, and the application says that calculations use one zone at a time.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M16-X09",
+      "text": "A stopped build of a split area goes on without building a finished pack again.",
       "passes": false,
       "evidence": []
     }
