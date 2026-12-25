@@ -16,7 +16,8 @@ import type { Strip } from '../model/measurement.ts';
 type Places = readonly Geodetic[];
 
 const DEG = Math.PI / 180;
-const METRES_PER_DEGREE = 111_320;
+/** The earth of WGS 84: its radius at the equator, and how flat it is. */
+const EARTH = { radiusM: 6_378_137, flatness: 0.006_694_38 };
 /** Round the outside of a turn there is a corner for every so many radians. */
 const CORNER_EVERY = 10 * DEG;
 /** Two corners nearer to each other than this are one. */
@@ -31,19 +32,32 @@ const MOST_LOST_END = 3;
 /** East and north of `from`, in metres on flat ground. */
 type Flat = readonly [number, number];
 
-/** Turns places near `from` into metres and back. */
-function flatOf(from: Geodetic) {
-  const east = METRES_PER_DEGREE * Math.cos(from.latDeg * DEG);
+/** Turns places near `middle` into metres and back, with the length that a degree has there. */
+function flatOf(middle: Geodetic) {
+  const latitude = middle.latDeg * DEG;
+  const bulge = 1 - EARTH.flatness * Math.sin(latitude) ** 2;
+  const north = (DEG * EARTH.radiusM * (1 - EARTH.flatness)) / bulge ** 1.5;
+  const east = (DEG * EARTH.radiusM * Math.cos(latitude)) / Math.sqrt(bulge);
   return {
     to: ({ latDeg, lonDeg }: Geodetic): Flat => [
-      (lonDeg - from.lonDeg) * east,
-      (latDeg - from.latDeg) * METRES_PER_DEGREE,
+      (lonDeg - middle.lonDeg) * east,
+      (latDeg - middle.latDeg) * north,
     ],
     back: ([x, y]: Flat): Geodetic => ({
-      latDeg: from.latDeg + y / METRES_PER_DEGREE,
-      lonDeg: from.lonDeg + x / east,
+      latDeg: middle.latDeg + y / north,
+      lonDeg: middle.lonDeg + x / east,
     }),
   };
+}
+
+/** Halfway between the outermost of `places`. */
+function middleOf(places: Places): Geodetic {
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { latDeg, lonDeg } of places) {
+    [west, east] = [Math.min(west, lonDeg), Math.max(east, lonDeg)];
+    [south, north] = [Math.min(south, latDeg), Math.max(north, latDeg)];
+  }
+  return { latDeg: (south + north) / 2, lonDeg: (west + east) / 2 };
 }
 
 const way = ([ax, ay]: Flat, [bx, by]: Flat): Flat => {
@@ -245,9 +259,8 @@ function beside(line: readonly Flat[], half: number): readonly Flat[] {
 
 /** The edge of the strip along `course`: a corridor, or an arrow whose tip is the end of the course. */
 export function stripEdge(course: Places, { widthM, headM }: Strip): Places {
-  const [first] = course;
-  if (first === undefined || course.length < 2) return [];
-  const flat = flatOf(first);
+  if (course.length < 2) return [];
+  const flat = flatOf(middleOf(course));
   let line = apart(course.map(flat.to));
   if (line.length < 2) return [];
   let head: readonly Flat[] = [];
