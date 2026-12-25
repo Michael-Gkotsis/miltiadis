@@ -1,6 +1,6 @@
 import type { SavedStep } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
-import { beginningAt, endingAt, movedWithRest, without } from './step-edits.ts';
+import { beginningAt, endingAt, inTheWayOf, movedWithRest, without } from './step-edits.ts';
 import { rowsOf, snapped } from './rows.ts';
 
 const step = (id: number, startMs: number, lengthMs: number, thing = id): SavedStep => ({
@@ -21,6 +21,14 @@ const step = (id: number, startMs: number, lengthMs: number, thing = id): SavedS
   follows: null,
 });
 const STEPS = [step(1, 1000, 500), step(2, 1200, 100, 1), step(3, 1500, 300), step(4, 2000, 0)];
+const NO_CHANGE = {
+  line: null,
+  widthPx: null,
+  fill: null,
+  strengthPct: null,
+  sizePx: null,
+  place: null,
+} as const;
 const times = (steps: readonly SavedStep[]) =>
   steps.map(({ startMs, lengthMs }) => [startMs, lengthMs]);
 
@@ -42,6 +50,14 @@ test(
     expect(times(without(STEPS, 1, true))).toEqual([second, [1000, 300], [1500, 0]]);
     expect(times(without(STEPS, 1))).toEqual([second, third, fourth]);
     expect(times(STEPS)[0]).toEqual(first);
+    const change = { ...NO_CHANGE, text: 'A', radiusMm: 5000, paint: 'red' } as const;
+    const [mine, other] = [step(1, 0, 500), step(2, 0, 700)].map((each) => ({ ...each, change }));
+    if (mine === undefined || other === undefined) throw new Error('no steps');
+    const like = { ...other, change: { ...change, text: 'B', radiusMm: 9000, paint: 'blue' } as const };
+    expect(inTheWayOf(mine, like)).toMatchObject({
+      lengthMs: 700,
+      change: { text: 'A', radiusMm: 5000, paint: 'blue' } as const,
+    });
     // Two steps of one drawing at one time lie under each other in its row.
     expect(rowsOf(STEPS).map(({ lanes }) => lanes.map((lane) => lane.map(({ id }) => id)))).toEqual(
       [[[1], [2]], [[3]], [[4]]],

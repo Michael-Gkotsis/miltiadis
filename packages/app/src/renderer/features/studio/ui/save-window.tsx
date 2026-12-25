@@ -40,8 +40,6 @@ export function SaveWindow(props: SaveWindowProps) {
   return isOpen ? <OpenWindow {...props} /> : null;
 }
 
-const nothing = (): void => undefined;
-
 function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const { t } = useTranslation('studio');
   const { what, phase, share } = useSyncExternalStore(
@@ -66,7 +64,8 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
     <Dialog
       isOpen
       // What took long is not lost by a press beside the window: only "Stop" stops it.
-      onOpenChange={isBusy ? nothing : saving.close}
+      isHeld={isBusy}
+      onOpenChange={saving.close}
       title={t('save.title')}
       closeLabel={t('save.close')}
       footer={

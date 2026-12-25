@@ -13,8 +13,9 @@
  * request makes a file larger than what was sent, and a file whose start is no video is refused.
  */
 import { rmSync } from 'node:fs';
-import { rename, rm, type FileHandle } from 'node:fs/promises';
+import { rm, type FileHandle } from 'node:fs/promises';
 import type { VideoKind, VideoSaveStep } from '../../ipc-contract/export.ts';
+import { diskSteps } from '../projects/disk-steps.ts';
 import { openBeside } from './beside.ts';
 import { fileNameOf } from './save-file.ts';
 
@@ -111,7 +112,7 @@ export function createVideoSaver({ chooseTarget }: VideoSaverDeps): VideoSaver {
     if (video.size === 0) throw new Error('nothing was written');
     await video.file.sync();
     await video.file.close();
-    await rename(video.unfinished, video.target);
+    await diskSteps.rename(video.unfinished, video.target);
     current = null;
     return true;
   };

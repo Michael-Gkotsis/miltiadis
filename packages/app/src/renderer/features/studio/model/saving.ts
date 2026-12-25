@@ -125,6 +125,8 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
   return {
     store,
     open(what) {
+      // A save goes on until it is done or stopped.
+      if (work !== null) return;
       studio.stop();
       store.setState({ ...CLOSED, isOpen: true, what });
     },

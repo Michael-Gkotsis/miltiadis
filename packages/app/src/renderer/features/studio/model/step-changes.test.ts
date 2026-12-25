@@ -45,6 +45,9 @@ test(
         now.stepId = stepId;
       },
       onView: () => undefined,
+      goTo: (ms) => {
+        now.atMs = ms;
+      },
     });
     const takeAt = (atMs: number, zoom: number): void => {
       Object.assign(now, { atMs, zoom });
@@ -58,6 +61,11 @@ test(
       [500, 12_000],
       [4500, 14_000],
     ]);
+    // The card's button is for its own step, whatever moment is shown.
+    Object.assign(now, { atMs: 6000, zoom: 15, stepId: views()[0]?.id });
+    steps.replaceView();
+    expect(views().map(({ view }) => view?.zoomMilli)).toEqual([15_000, 14_000]);
+    expect(now.atMs).toBe(2000);
     for (const { id } of views()) videos.removeStep(video()?.id ?? 0, id);
 
     const line = (): SavedStep => {
@@ -72,6 +80,20 @@ test(
     videos.changeStep(id, line().id, { ...change, pace: 'eased' });
     expect(views()).toMatchObject([{ ...change, pace: 'eased', follows: 4 }]);
     expect(steps.isFollowed(line())).toBe(true);
+    // Drawn over the time line: each move starts from the steps of the press.
+    const drag = (moved: number, places: readonly number[]): void => {
+      const press = video()?.steps ?? [];
+      for (const startMs of places) {
+        const recipe = () => press.map((each) => (each.id === moved ? { ...each, startMs } : each));
+        videos.editSteps(id, recipe, `drag-${String(moved)}`, press);
+      }
+    };
+    drag(views()[0]?.id ?? 0, [1100, 1400, 5000]);
+    expect(views()).toMatchObject([{ startMs: 5000 }]);
+    drag(line().id, [3000, 5000, 7000]);
+    expect(views()).toMatchObject([{ startMs: 5000 }]);
+    document.undo();
+    document.undo();
     // Moved by itself it goes its own way, and the line leaves it there.
     const [view] = views();
     videos.changeStep(id, view?.id ?? 0, { startMs: 3000 });

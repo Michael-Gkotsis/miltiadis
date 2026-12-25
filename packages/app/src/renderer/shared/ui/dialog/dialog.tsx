@@ -10,6 +10,8 @@ export interface DialogProps {
   readonly isOpen: boolean;
   /** Called with `false` by `Esc`, the close button, a press outside and a `close` slot button. */
   readonly onOpenChange: (isOpen: boolean) => void;
+  /** True while work runs that a press outside would lose: only a button of the content ends it. */
+  readonly isHeld?: boolean;
   readonly title: string;
   readonly closeLabel: string;
   readonly children: ReactNode;
@@ -30,6 +32,7 @@ export interface DialogProps {
 export function Dialog({
   isOpen,
   onOpenChange,
+  isHeld = false,
   title,
   closeLabel,
   children,
@@ -40,7 +43,8 @@ export function Dialog({
 }: DialogProps) {
   return (
     <ModalOverlay
-      isDismissable
+      isDismissable={!isHeld}
+      isKeyboardDismissDisabled={isHeld}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       className={styles['overlay'] ?? ''}
@@ -54,7 +58,7 @@ export function Dialog({
             <span className={styles['aside']}>
               {headerNote !== undefined && <span className={styles['note']}>{headerNote}</span>}
               {headerLink}
-              <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />
+              {!isHeld && <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />}
             </span>
           </div>
           <div className={styles['body']}>{children}</div>

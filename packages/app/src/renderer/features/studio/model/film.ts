@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `film`: asking where to save, the order of the frames, how far it is, and giving up without leaving a
- * part of a file.
+ * part of a file; `saveSteps`: the number of a file and cutting it into pieces, also for `step-pictures.ts`.
  * Does not own: a frame (`frames.ts`), the encoder (`shared/video`), or the dialog and the disk
  * (`export:video`).
  * Runs in: Electron renderer.

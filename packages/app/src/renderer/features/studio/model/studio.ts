@@ -5,8 +5,9 @@
  * @remarks
  * Owns: `createStudio`: opening and leaving, the moment, playing on and back, what is chosen, and putting the
  * moment on the map and the map at its view.
- * Does not own: the videos (`videos.ts`, in the project), what is done to the chosen step (`step-changes.ts`), what a moment holds (`entities/moment`), painting it
- * (the tools), saving a video (`saving.ts`) or the screen (`../ui`).
+ * Does not own: the videos (`videos.ts`, in the project), what is done to the chosen step
+ * (`step-changes.ts`), what a moment holds (`entities/moment`), painting it (the tools), saving a video
+ * (`saving.ts`) or the screen (`../ui`).
  * Runs in: Electron renderer.
  *
  * INVARIANT: nothing here is part of the project: playing and looking are no steps of the undo.
@@ -202,6 +203,7 @@ export function createStudio(deps: StudioDeps): Studio {
     onView: (view) => {
       given = view;
     },
+    goTo: seek,
   });
 
   return {

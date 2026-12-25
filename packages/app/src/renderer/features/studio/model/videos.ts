@@ -3,8 +3,8 @@
  *
  * @remarks
  * Owns: `createVideos`, the one way to change them, and the numbers it gives out.
- * Does not own: the first steps of a thing (`../lib/new-steps.ts`), how they are saved (`studio-part.ts`), what a moment shows (`entities/moment`) or undo (the
- * document of the project).
+ * Does not own: the first steps of a thing (`../lib/new-steps.ts`), how they are saved (`studio-part.ts`),
+ * what a moment shows (`entities/moment`) or undo (the document of the project).
  * Runs in: Electron renderer, without the DOM.
  */
 import {
@@ -47,11 +47,15 @@ export interface Videos {
   readonly addStep: (id: number, step: NewStep) => number;
   /** Adds the steps in which `thing` appears, from `atMs` on, and gives the id of the first. */
   readonly addThing: (id: number, thing: SceneThing, atMs: number) => number;
-  /** Changes several steps, their order or which there are, as one step of the undo. */
+  /**
+   * Changes several steps, their order or which there are, as one step of the undo. A drag that starts from
+   * the steps at its press gives those as `from`.
+   */
   readonly editSteps: (
     id: number,
     recipe: (steps: readonly SavedStep[]) => readonly SavedStep[],
     gesture?: string,
+    from?: readonly SavedStep[],
   ) => void;
   /** Adds words of the video's own, which fade in at `atMs`; gives the id of that step. */
   readonly addWords: (id: number, text: string, atMs: number) => number;
@@ -219,10 +223,11 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
       }));
       return stepId;
     },
-    editSteps(id, recipe, gesture) {
+    editSteps(id, recipe, gesture, from) {
       changeOne(
         id,
-        (video) => held({ ...video, steps: [...withFollowers(video.steps, recipe(video.steps))] }),
+        (video) =>
+          held({ ...video, steps: [...withFollowers(from ?? video.steps, recipe(video.steps))] }),
         gesture,
       );
     },

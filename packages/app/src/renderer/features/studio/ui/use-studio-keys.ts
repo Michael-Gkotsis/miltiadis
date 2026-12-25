@@ -174,6 +174,8 @@ export function useStudioKeys(props: KeysProps): void {
     };
     const onKey = (event: KeyboardEvent): void => {
       const { target } = event;
+      // Behind the window "Save" nothing changes.
+      if (saving().store.getState().isOpen) return;
       if (!(target instanceof Element) || target.closest(CHOICES) !== null) return;
       if (event.key === ' ' && target.closest(PRESSED) !== null) return;
       const name = shortcutIn(STUDIO_KEYS, event);

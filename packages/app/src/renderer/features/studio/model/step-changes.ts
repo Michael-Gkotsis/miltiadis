@@ -18,6 +18,8 @@ import type { Videos } from './videos.ts';
 export interface StepChanges {
   /** Lets the view come to where the map stands now, by the moment that is shown. */
   readonly takeView: () => void;
+  /** Lets the chosen step of the view end where the map stands now, and shows that moment. */
+  readonly replaceView: () => void;
   /** Chooses how the chosen step's thing comes, changes or leaves; adds that at the moment where it has none. */
   readonly turnTo: (kind: SavedStep['kind']) => void;
   /** Lets the chosen step's thing change at the moment that is shown, also where it changes already. */
@@ -38,6 +40,8 @@ export interface StepChangesDeps {
   readonly pick: (stepId: number) => void;
   /** Told of a view before the video has it, since the map stands there already. */
   readonly onView: (view: SavedMapView) => void;
+  /** Shows another moment. UNITS: milliseconds. */
+  readonly goTo: (ms: number) => void;
 }
 
 /** How long the view takes to come to a place that was taken. */
@@ -73,7 +77,7 @@ const VIEW_STEP = {
 } as const satisfies Partial<SavedStep>;
 
 export function createStepChanges(deps: StepChangesDeps): StepChanges {
-  const { videos, video, step, mapNow, placeOn, atMs, pick, onView } = deps;
+  const { videos, video, step, mapNow, placeOn, atMs, pick, onView, goTo } = deps;
 
   const followerOf = (line: SavedStep): SavedStep | undefined =>
     video()?.steps.find((each) => isFollowerOf(each, line));
@@ -96,7 +100,17 @@ export function createStepChanges(deps: StepChangesDeps): StepChanges {
     );
   };
 
+  const replaceView = (): void => {
+    const [map, present, chosen] = [mapNow(), video(), step()];
+    if (map === null || present === null || chosen?.thing.of !== 'view') return;
+    const view = savedView(map.camera.pose());
+    onView(view);
+    videos.changeStep(present.id, chosen.id, { view, follows: null });
+    goTo(chosen.startMs + chosen.lengthMs);
+  };
+
   return {
+    replaceView,
     takeView() {
       const [map, present] = [mapNow(), video()];
       if (map === null || present === null) return;
@@ -115,7 +129,7 @@ export function createStepChanges(deps: StepChangesDeps): StepChanges {
         at > chosen.startMs &&
         at <= chosen.startMs + chosen.lengthMs;
       if (isHere) {
-        videos.changeStep(present.id, chosen.id, { view, follows: null });
+        replaceView();
         return;
       }
       const lengthMs = Math.min(VIEW_MS, at);

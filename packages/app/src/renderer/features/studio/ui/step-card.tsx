@@ -208,7 +208,7 @@ function ViewFields({ studio, step }: StepProps) {
   return (
     <>
       {step.follows === null && <p className={styles['note']}>{t('step.viewHelp')}</p>}
-      <Button icon={thingGlyph('view')} onPress={studio.takeView}>
+      <Button icon={thingGlyph('view')} onPress={studio.replaceView}>
         {t('step.here')}
       </Button>
     </>

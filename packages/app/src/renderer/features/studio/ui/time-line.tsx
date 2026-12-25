@@ -95,7 +95,7 @@ function Bar({ studio, video, step, scale, color, name, word, isChosen }: BarPro
       const by = drawn[0] ?? free;
       return (event.shiftKey ? movedWithRest : movedBy)(steps, from.id, by);
     };
-    studio.videos.editSteps(video.id, edit, now.gesture);
+    studio.videos.editSteps(video.id, edit, now.gesture, steps);
   };
   const letGo = (): void => {
     held.current = null;

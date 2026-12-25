@@ -33,9 +33,19 @@ export const isFollowerOf = (step: SavedStep, line: SavedStep): boolean =>
   step.startMs === line.startMs &&
   step.lengthMs === line.lengthMs;
 
+const isSameRun = (a: SavedStep, b: SavedStep): boolean =>
+  a.way === b.way &&
+  a.startMs === b.startMs &&
+  a.lengthMs === b.lengthMs &&
+  a.pace === b.pace &&
+  a.fromShare === b.fromShare &&
+  a.toShare === b.toShare &&
+  a.isBackwards === b.isBackwards;
+
 /**
  * `after` with each view that followed a line in `before` still following it. One whose line no longer runs
- * is taken out; one that was changed itself, and its line not, goes its own way.
+ * is taken out; one that was changed itself, and its line not, goes its own way. During a drag `before` is
+ * what there was at the press: a line that passes over another view on its way does not take it along.
  */
 export function withFollowers(
   before: readonly SavedStep[],
@@ -48,7 +58,7 @@ export function withFollowers(
     const line = before.find((step) => isFollowerOf(view, step));
     if (line === undefined) continue;
     const next = now.get(line.id);
-    if (next === line) continue;
+    if (next !== undefined && isSameRun(next, line)) continue;
     runs.set(view.id, next?.way === 'along' ? runOf(next) : null);
   }
   if (runs.size === 0) return after;

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
@@ -46,5 +46,12 @@ test(
       false,
     );
     expect(readdirSync(folder)).toEqual(['mine.csv']);
+
+    // What cannot take its place leaves nothing beside it, and what was there stays.
+    const taken = join(folder, 'taken.csv');
+    mkdirSync(join(taken, 'inside'), { recursive: true });
+    chooseTarget.mockResolvedValue(taken);
+    await expect(saveExport({ chooseTarget }, { kind: 'csv', name: 'B', bytes })).rejects.toThrow();
+    expect(readdirSync(folder)).toEqual(['mine.csv', 'taken.csv']);
   },
 );
