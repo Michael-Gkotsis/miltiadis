@@ -29,9 +29,14 @@ function useFit(): (sheet: MapSheet) => string {
   return ({ placed }) => {
     if (placed.by === 'file') return t('row.byFile');
     const count = placed.points.filter(({ isUsed }) => isUsed).length;
-    if (count <= LEAST_POINTS[modelOf(placed.paper, count)]) return t('row.untested', { count });
     const distance = formatMeasure(i18n.language, Math.max(1, Math.ceil(placed.offMm / 1000)));
     const datum = datumOf(placed.grid);
+    if (count <= LEAST_POINTS[modelOf(placed.paper, count)]) {
+      if (datum === null) return t('row.untested', { count });
+      const accuracy = formatMeasure(i18n.language, datum.accuracyM);
+      const system = datum.name === 'ed50' ? t('system.ed50') : t('system.greek');
+      return t('row.untestedInDatum', { count, system, accuracy });
+    }
     if (datum === null) return t('row.fits', { distance });
     const accuracy = formatMeasure(i18n.language, datum.accuracyM);
     return t('row.fitsInDatum', {

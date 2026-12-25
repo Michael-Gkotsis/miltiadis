@@ -3,6 +3,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -50,7 +51,7 @@ async function harness(
     shelf.remove();
   });
   const pack = shelf.pack('north');
-  const folder = (name: string): string => join(shelf.root, name);
+  const folder = (...names: string[]): string => join(shelf.root, ...names);
   const picture = folder('sheet of a planner.png');
   writeFileSync(picture, Buffer.from('\x89PNG\r\n\x1a\n and more', 'latin1'));
   const files = recordingOpen();
@@ -110,7 +111,7 @@ test(
   { tags: ['format', 'slow'] },
   async () => {
     let seed = 1;
-    const { pack, picture, call, place, served, files, mounts, mountId } = await harness(
+    const { pack, picture, folder, call, place, served, files, mounts, mountId } = await harness(
       builds(() => seed),
     );
     const before = files.stillOpen();
@@ -138,6 +139,15 @@ test(
     expect(readdirSync(sheets).sort()).toEqual(['s0001', 's0002']);
     expect(files.stillOpen()).toBe(before + 2);
 
+    // One that lies in the application's folder is placed anew there, which may be another disk.
+    const added = folder('app', pack.manifest.id, 'sheets');
+    mkdirSync(added, { recursive: true });
+    renameSync(join(sheets, 's0001'), join(added, 's0001'));
+    seed = 5;
+    expect(await place('s0001')).toMatchObject({ value: { sheets: { length: 2 } } });
+    expect([...readFileSync(join(added, 's0001', 'sheet.pmtiles'))]).toEqual([...anArchive(5)]);
+    expect(readdirSync(sheets).sort()).toEqual(['s0002']);
+
     expect(await call('sheets:remove', { mountId, sheetId: 's0001' })).toMatchObject({
       value: { sheets: [{ sheetId: 's0002' }] },
     });
@@ -154,8 +164,13 @@ test(
   async () => {
     const good = builds(() => 1);
     const begun = Promise.withResolvers<boolean>();
-    let mode: 'good' | 'refuse' | 'wait' = 'good';
-    const { pack, folder, call, place } = await harness(async (request, signal) => {
+    let mode: 'good' | 'refuse' | 'wait' | 'stuck' = 'good';
+    const { pack, folder, call, place, served } = await harness(async (request, signal) => {
+      if (mode === 'stuck' && request.kind === 'sheet-build') {
+        // The old sheet cannot be moved aside, as when another program holds it.
+        mkdirSync(join(request.tilesPath, '..', '..', 'replaced', 'full'), { recursive: true });
+        return good(request);
+      }
       if (mode === 'good' || request.kind !== 'sheet-build') return good(request);
       writeFileSync(request.tilesPath, 'half');
       if (mode === 'wait') {
@@ -175,6 +190,9 @@ test(
         details: 'pack.gdal-failed\nsheet of a planner.png: bad',
       },
     });
+    mode = 'stuck';
+    expect(await place('s0001')).toMatchObject({ ok: false });
+    expect(served()).toEqual(['sheets/s0001/sheet.pmtiles']);
     mode = 'wait';
     const stopped = place();
     await begun.promise;

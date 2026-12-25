@@ -10,6 +10,7 @@
  * SECURITY: GDAL may open a file with the one reader of its format only (`-if`).
  */
 import { rmSync, writeFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { DataError, err, ok, SHEET_MAX_PX, type Result, type UserError } from '@miltiadis/domain';
@@ -110,14 +111,16 @@ function ownPlace(info: z.infer<typeof Info>): OwnPlace | null {
 /** The picture in `path` with 8 bits a colour; `isWhole` when its numbers use all 16 bits, as those of scanners do. */
 async function inEightBits(
   path: string,
+  driver: string | null,
   isWhole: boolean,
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<string, UserError>> {
   const to = join(workDir, 'eight-bits.tif');
+  const reader = driver === null ? [] : ['--input-format', driver];
   const range = isWhole ? ['--input-min', '0', '--input-max', '65535'] : [];
   const run = await runner.run('gdal', [
-    ...['raster', 'pipeline', '-q', 'read', path, '!', 'scale', ...range],
+    ...['raster', 'pipeline', '-q', 'read', ...reader, path, '!', 'scale', ...range],
     ...['--output-min', '0', '--output-max', '255', '!', 'set-type', '--ot', 'Byte'],
     ...['!', 'write', '--overwrite', to],
   ]);
@@ -166,11 +169,18 @@ export async function readSheet(
   if (!plain.ok) return plain;
   let [picture = path] = plain.value;
   if (isDeep) {
-    const shallow = await inEightBits(picture, bands[0]?.type === 'UInt16', runner, workDir);
+    const reader = picture === path ? SHEET_DRIVERS[format] : null;
+    const isWhole = bands[0]?.type === 'UInt16';
+    const shallow = await inEightBits(picture, reader, isWhole, runner, workDir);
     if (!shallow.ok) return shallow;
     picture = shallow.value;
   }
   const driver = picture === path ? SHEET_DRIVERS[format] : null;
+  if (driver !== null && path.includes('?')) {
+    // Where the driver of a part is named, GDAL takes the path to end at a question mark.
+    picture = join(workDir, 'sheet');
+    await copyFile(path, picture);
+  }
   const hasAlpha =
     changes.some(({ how }) => how !== 'pick-bands') ||
     bands.some(({ colorInterpretation }) => colorInterpretation === 'Alpha');

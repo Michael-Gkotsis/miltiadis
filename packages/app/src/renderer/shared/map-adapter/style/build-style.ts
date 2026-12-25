@@ -16,8 +16,8 @@
  * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. In a pack with a photo the
  * buildings and then the photo lie between the shading and the contours, whether the photo is shown or not,
  * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
- * belongs to no group and lies under the labels. Map sheets belong to none either: they lie over all of the
- * pack but its names, and under the grid and whatever is drawn or worked out.
+ * belongs to no group and lies under the labels. Map sheets, the group `sheets`, lie over all of the pack
+ * but its names, and under the grid and whatever is drawn or worked out.
  */
 import { LAYER_GROUP_IDS, type PackLayer, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';

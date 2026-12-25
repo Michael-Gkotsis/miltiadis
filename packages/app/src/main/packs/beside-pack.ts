@@ -131,8 +131,8 @@ export function createShelf({ folder, letter, record, most }: ShelfKind): Shelf 
         await mkdir(temporary, { recursive: true });
         return { id, temporary, keep: (built) => rename(built, join(root, folder, id)) };
       };
-      if (there !== undefined && (await isOwn(there, folder))) return make(there);
       try {
+        if (there !== undefined && (await isOwn(there, folder))) return await make(there);
         if (await isOwn(roots[0], folder)) return await make(roots[0]);
         return await make(roots[1]);
       } catch (error) {
