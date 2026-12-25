@@ -10,6 +10,10 @@
  * Runs in: Electron renderer.
  *
  * This is the one writer of both settings, so a change is shown at once and then written.
+ *
+ * A photo of the ground is shown by itself: the map draws it over land cover, shading and buildings, and
+ * contours are off while it is shown, whatever the setting says. A planner can lay them over the photo;
+ * that lasts until the photo is switched or another pack is opened, and is not stored.
  */
 import {
   LAYER_GROUP_IDS,
@@ -31,9 +35,11 @@ export const LAYER_SECTIONS = {
   drawings: ['measure', 'range-rings'],
 } as const satisfies Record<LayerSectionId, readonly LayerGroupId[]>;
 
+type Visible = Partial<Record<LayerGroupId, boolean>>;
+
 export interface LayerChoice {
-  /** `null` until the stored choices have been read; a group it does not name is shown. */
-  readonly visible: Partial<Record<LayerGroupId, boolean>> | null;
+  /** What each group shows; `null` until the stored choices have been read. One it does not name is shown. */
+  readonly visible: Visible | null;
   readonly hiddenSections: readonly LayerSectionId[];
 }
 
@@ -42,27 +48,48 @@ export interface LayerStore {
   readonly set: (group: LayerGroupId, isVisible: boolean) => void;
   /** Hides a section, or shows of it what was shown before. */
   readonly setSection: (section: LayerSectionId, isVisible: boolean) => void;
+  /** Says whether the pack that was opened brings a photo of the ground. */
+  readonly setHasPhoto: (hasPhoto: boolean) => void;
   /** Shows on `map` what is chosen, now and after each change; returns the stop. */
   readonly follow: (map: Pick<MapAdapter, 'setGroupVisible'>) => () => void;
 }
 
 export function createLayerStore(settings: Settings): LayerStore {
   const store = createStore<LayerChoice>()(() => ({ visible: null, hiddenSections: [] }));
+  let stored: Visible | null = null;
+  let hasPhoto = false;
+  /** The planner laid the contours over the photo. */
+  let hasContoursOver = false;
+  const isPhotoShown = (): boolean => hasPhoto && stored?.imagery !== false;
+  const publish = (): void => {
+    if (stored === null) return;
+    store.setState({
+      visible: isPhotoShown() ? { ...stored, contours: hasContoursOver } : { ...stored },
+    });
+  };
   void Promise.all([settings.get(KEY), settings.get(SECTIONS_KEY)]).then(([groups, sections]) => {
     // A choice that cannot be read shows everything.
-    store.setState({
-      visible: groups.ok ? groups.value : {},
-      hiddenSections: sections.ok ? sections.value : [],
-    });
+    stored = groups.ok ? groups.value : {};
+    store.setState({ hiddenSections: sections.ok ? sections.value : [] });
+    publish();
   });
   return {
     store,
     set(group, isVisible) {
-      const { visible } = store.getState();
-      if (visible === null) return;
-      const next = { ...visible, [group]: isVisible };
-      store.setState({ visible: next });
-      void settings.set(KEY, next);
+      if (stored === null) return;
+      if (isPhotoShown() && group === 'contours') {
+        hasContoursOver = isVisible;
+      } else {
+        if (group === 'imagery') hasContoursOver = false;
+        stored = { ...stored, [group]: isVisible };
+        void settings.set(KEY, stored);
+      }
+      publish();
+    },
+    setHasPhoto(has) {
+      hasPhoto = has;
+      hasContoursOver = false;
+      publish();
     },
     setSection(section, isVisible) {
       const { visible, hiddenSections } = store.getState();

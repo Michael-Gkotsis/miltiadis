@@ -36,6 +36,10 @@ workspace. What differs:
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the
   other overlays; an overlay without a feature sleeps. A new overlay needs nothing more.
+- **Words along lines.** Road names and the heights of contours lie on the flat map; on raised ground
+  `style/build-style.ts` turns them up to the reader.
+- **Spare textures.** `relief/spare-ground.ts` has four textures of the ground ready whenever the map rests, so
+  that the next turn of the wheel need not make new ones.
 - **Sharp from a low angle.** `relief/sharp-ground.ts` tries whether the graphics card filters along the ground,
   and wraps `acquireRTT` of MapLibre's painter where it does not. Look at it at every update of MapLibre.
 - **In the air.** `air` (`relief/air-layer.ts`) draws lines with a height, faint where a hill hides them.
@@ -59,7 +63,8 @@ the map: the terrain service has the heights of the pack.
 ## Layer groups
 
 A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
-order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
+order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`. In a pack with a photo, buildings and
+the photo lie over the shading, under the contours:
 
 | Group                    | Layers                                                                   | Archive     |
 | ------------------------ | ------------------------------------------------------------------------ | ----------- |

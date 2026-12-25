@@ -13,8 +13,8 @@ import { join } from 'node:path';
 import { ok, type Result } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { NO_DATA } from '../grid/raw-raster.ts';
-import type { Frame } from './frame.ts';
+import { EXACT_PLACES, NO_DATA } from '../grid/raw-raster.ts';
+import { utmEpsg, type Frame } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** A cell that no input covers holds this; it stays no data (M1 plan 3.5). */
@@ -26,10 +26,6 @@ export interface UtmDem {
   /** The side of a cell, in whole metres. */
   readonly cellM: number;
 }
-
-/** The EPSG code of the frame's zone on WGS 84. */
-export const utmEpsg = (frame: Pick<Frame, 'utmZone' | 'hemisphere'>): string =>
-  `EPSG:${String((frame.hemisphere === 'N' ? 32600 : 32700) + frame.utmZone)}`;
 
 /** Warps every elevation input into the frame, in the order given: a later one lies on top. */
 export async function demUtm(
@@ -55,8 +51,7 @@ export async function demUtm(
     '-tap',
     '-te',
     ...[west, south, west + widthM, south + heightM].map(String),
-    '-r',
-    'bilinear',
+    ...(config.quality === 'exact' ? ['-r', 'cubic', ...EXACT_PLACES] : ['-r', 'bilinear']),
     '-ot',
     'Float32',
     '-dstnodata',
