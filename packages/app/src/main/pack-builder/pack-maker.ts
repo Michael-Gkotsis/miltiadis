@@ -34,7 +34,7 @@ import type {
 import { folderNameOf } from '../packs/unpack-pack.ts';
 import type { PatchPlace } from '../packs/patches.ts';
 import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest, BuilderTask } from './builder-messages.ts';
+import type { BuilderReply, BuilderTask } from './builder-messages.ts';
 
 /** Why a call gave nothing: the person stopped it, or it broke. */
 export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';

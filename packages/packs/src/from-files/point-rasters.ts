@@ -94,8 +94,9 @@ export interface PointRasters {
 
 /** The raster of heights at `path` that stands for `file`. */
 export const rasterFile = (file: HeightsFile, path: string, cellMm: number): HeightsFile => {
-  const { points: _points, packed: _packed, ownPath: _ownPath, ...rest } = file;
-  return { ...rest, path, cellMm };
+  const { kind, shownName, crs, minM, maxM, box, verticalDatum, toMetres, isScaled, known } = file;
+  const own = { kind, shownName, crs, minM, maxM, box, verticalDatum, toMetres, isScaled, known };
+  return { ...own, path, cellMm };
 };
 
 /**
@@ -108,7 +109,7 @@ export async function rastersOfPoints(
   leastCellMm: number,
   context: Context,
 ): Promise<Result<PointRasters, UserError | DataError>> {
-  const { runner, workDir } = context;
+  const { runner } = context;
   const nothing = (): Result<never, DataError> => {
     const message = 'the points lie beside the area';
     return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));

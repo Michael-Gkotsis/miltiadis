@@ -139,14 +139,11 @@ async function sample(
   await withFile(path, (bytes) => {
     const reader = pointsOf(bytes, las, decoders);
     const isWhole = las.count <= SAMPLE.points;
-    let left = SAMPLE.points;
-    for (let place = 0; left > 0; place += 1) {
-      const isAway = !isWhole && place < SAMPLE.places;
+    for (let place = 0; isWhole || place < SAMPLE.places; place += 1) {
       // A file without a list of its parts is read from the start.
-      if (isAway) reader.seek(Math.floor((place / SAMPLE.places) * las.count));
-      const run = !isWhole && !isAway ? null : reader.next();
+      if (!isWhole) reader.seek(Math.floor((place / SAMPLE.places) * las.count));
+      const run = reader.next();
       if (run === null) return;
-      left -= run.count;
       each(run);
     }
   });

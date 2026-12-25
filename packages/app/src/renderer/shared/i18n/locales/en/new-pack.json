@@ -47,12 +47,12 @@
   },
   "reason": {
     "unreadable": "This file cannot be read. Save it as GeoTIFF, GeoPackage or Shapefile and add it again.",
-    "unsortedPoints": "Nobody has sorted these laser points into ground, trees and buildings yet. Add the terrain raster (DTM) made from them, or a file of points with ground marked.",
     "noPosition": "The file does not say where on the earth it lies. For a picture, add its world file (such as .tfw or .jgw) and its .prj file too, best all together in a zip.",
     "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
     "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
+    "unsortedPoints": "Nobody has sorted these laser points into ground, trees and buildings yet. Add the terrain raster (DTM) made from them, or a file of points with ground marked.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

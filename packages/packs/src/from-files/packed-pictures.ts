@@ -20,7 +20,7 @@ import {
   writeSync,
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setImmediate as afterMessages } from 'node:timers/promises';
 import { DataError, err, ok, UserError, type Result } from '@miltiadis/domain';
 import { openDecoders } from '../decoders.ts';
