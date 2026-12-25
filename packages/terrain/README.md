@@ -1,5 +1,5 @@
 # @miltiadis/terrain
-The terrain engine: the service that answers, the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
+The terrain engine: the service that answers, the grid files, the tile cache, the job board, the kernels in TypeScript and the loader of their module, the shared memory and the kernel self-test.
 
 ## Runs in
 Web Worker, Node worker thread, utility process. No DOM.
@@ -38,8 +38,11 @@ Web Worker, Node worker thread, utility process. No DOM.
 - ADR-0003: the determinism rules that bind this package.
 - ADR-0005: analysis on metre grids in the scenario's UTM zone.
 - ADR-0006: terrain packs are built offline and only read by the app.
-- ADR-0019: the tiled, quantised grid store with a pyramid (from M2).
-- ADR-0025: the "marginal" class on sight lines and viewsheds (from M2).
+- ADR-0019: the tiled, quantised grid store with a pyramid; ADR-0060: its file; ADR-0059: DEFLATE for its tiles.
+- ADR-0025: the "marginal" class on sight lines and viewsheds; ADR-0064: how it is told.
 - ADR-0027: Rust kernels in one WebAssembly module over one shared memory, with TypeScript references.
 - ADR-0029: module headers, tags and decision links.
+- ADR-0061: one shared memory in three sizes; ADR-0066: the job board.
+- ADR-0062: sight lines between cell centres; ADR-0063: viewsheds by rays in bands. [The assumptions in plain words](../../docs/assumptions/terrain.md).
+- ADR-0065: two kernel sets that agree; ADR-0068: better heights over a pack; ADR-0069: finished layers kept by content.
 - ADR-0033: the module check. ADR-0035: the export list in `etc/`.

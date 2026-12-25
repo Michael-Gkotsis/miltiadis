@@ -8,6 +8,7 @@
 //!
 //! ASSUMPTION(TER-SAMPLE-V1): a ray is sampled where it crosses the grid lines of its longer axis, between
 //! the two cells beside it; in a window of highest cells the higher of the two counts.
+//! ASSUMPTION(TER-R2-OWNER-V1): a cell takes its answer from the one ray that is nearest its direction.
 //! ASSUMPTION(TER-BANDS-V1): a coarser window answers only for the cells from `inner` on.
 //! Beyond the edge of the window the ground goes on as at the edge.
 //!

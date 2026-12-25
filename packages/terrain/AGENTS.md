@@ -1,11 +1,12 @@
 # @miltiadis/terrain: instructions for coding agents
 
-The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
+The terrain engine: the service, the grid files, the tile cache, the job board, the kernels, the shared memory and the kernel self-test.
 Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Commands (run from the repository root)
 - Tests: `pnpm --filter @miltiadis/terrain test` (needs the built module: `pnpm kernels:build`). Spike S-08: `pnpm tools spike S-08`.
 - Kernels: `pnpm kernels:build` builds `dist/kernels/kernels.wasm` and `kernels.json`, and writes `src/kernels/abi.generated.ts`.
+- A failed call: `pnpm tools kernel:replay <file.kcap>`; random terrain through both sets: `pnpm tools kernel:fuzz --minutes 5`; speed: `pnpm bench terrain`.
 - Memory layout: edit `packages/domain/src/layout/terrain-regions.layout.ts`, run `pnpm tools layout:gen`, commit the three files it writes.
 - Everything a pull request needs: `pnpm check`.
 
@@ -20,3 +21,4 @@ Runs in: Web Worker, Node worker thread, utility process. No DOM.
 
 ## Ask the owner first
 - Any change to the memory layout or the ABI version; any new dependency.
+- A changed or new `TER-*` assumption (`docs/assumptions/terrain.md`), `TERRAIN_MODEL_VERSION`, a golden digest.

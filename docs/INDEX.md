@@ -80,6 +80,17 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Ship GDAL inside the application, open zipped packs directly, and design neighbouring packs as one map](decisions/0057-map-packs-in-the-application.md): ADR-0044 put a screen "New pack from files" in the application at M2, with a GDAL that each planner installs.
 - [Take the way of a line along roads from the basemap tiles of the open pack](decisions/0058-lines-along-the-roads-of-the-pack.md): The owner wants a drawn distance to follow the streets and paths of the map exactly, for a whole line of many legs, as a choice for each line.
 - [Keep DEFLATE for the tiles of the analysis grid](decisions/0059-deflate-for-the-tiles-of-the-analysis-grid.md): The tiles of a grid file are compressed with DEFLATE and read by our own Rust inflater (tk_tile_decode).
+- [Store the heights that calculations read in tiles of whole centimetres](decisions/0060-grid-store-v1.md): The display tiles of a pack are simplified for drawing (ADR-0050), so no calculation may read them.
+- [Reserve one shared memory of a fixed size, in three classes](decisions/0061-one-shared-memory-in-three-sizes.md): All terrain workers and the renderer read the same tiles and results.
+- [Run sight lines between cell centres and sample them on grid lines](decisions/0062-sight-lines-between-cell-centres.md): The answer to "is B seen from A" depends on how heights between cells are read.
+- [Work out a viewshed by rays, in bands, and store the height that is needed](decisions/0063-viewsheds-by-rays-in-bands.md): What can be seen from a place within 2 km at 1 m asks for 12.6 million cells.
+- [Call a sight line uncertain when its gap is within twice the error of the heights](decisions/0064-uncertain-within-twice-the-error.md): Heights are wrong by decimetres to metres.
+- [Ship every kernel twice and change to TypeScript when the module fails](decisions/0065-two-kernel-sets-that-agree.md): The kernels are Rust in WebAssembly.
+- [Hand out terrain work through a job board in shared memory, inside the terrain package](decisions/0066-job-board-in-the-terrain-package.md): Large questions are cut into chunks that several workers take.
+- [Draw analysis rasters from raw values in one custom layer of the map](decisions/0067-analysis-rasters-in-one-map-layer.md): A viewshed has millions of cells, and the target height, the margins and the dead ground switch change how they look.
+- [Keep better heights as patches beside the pack, converted by the application](decisions/0068-better-heights-over-a-pack.md): A planner gets a better survey of a part of the area, often in another coordinate system or cell size.
+- [Keep finished layers in memory under a key of everything they were made from](decisions/0069-finished-layers-kept-by-content.md): A planner asks for the same viewshed again after looking at something else.
+- [Ship our own small build of GDAL, with GEOS as a file that users can replace](decisions/0070-a-small-gdal-that-ships.md): ADR-0057 puts GDAL into the application so that a planner can make packs from files.
 
 ## Decision sources
 
@@ -115,8 +126,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/symbology: instructions for coding agents](../packages/symbology/AGENTS.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [@miltiadis/symbology](../packages/symbology/README.md): The symbology package: the boundary around the military-symbol library (a skeleton at M0).
 - [API report: @miltiadis/symbology](../packages/symbology/etc/symbology.api.md): Every name that @miltiadis/symbology exports, with its declaration (STD-CMT-18).
-- [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
-- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the service that answers, the grid files, the tile cache, the kernel module loader, the shared memory and the kernel self-test.
+- [@miltiadis/terrain: instructions for coding agents](../packages/terrain/AGENTS.md): The terrain engine: the service, the grid files, the tile cache, the job board, the kernels, the shared memory and the kernel self-test.
+- [@miltiadis/terrain](../packages/terrain/README.md): The terrain engine: the service that answers, the grid files, the tile cache, the job board, the kernels in TypeScript and the loader of their module, the shared memory and the...
 - [API report: @miltiadis/terrain](../packages/terrain/etc/terrain.api.md): Every name that @miltiadis/terrain exports, with its declaration (STD-CMT-18).
 - [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
@@ -212,6 +223,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Other documents
 
 - [The GDAL that ships in the application](../ci/gdal-app/README.md): build.sh builds it from source, on Linux, for Linux and for Windows x64 (M02-T27; ADR-0057).
+- [Assumptions of the terrain analysis](assumptions/terrain.md): What the application takes for granted when it says that a place is seen, hidden or steep.
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
@@ -232,6 +244,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
 - [Format: terrain pack manifest (version 2)](formats/terrain-pack-manifest-v2.md): Version 1 with the analysis grid, which holds the heights that sight lines and slopes are computed from, and with the stated error of every source.
 - [Format: terrain patch manifest (version 1)](formats/terrain-patch-v1.md): Better heights for a part of a terrain pack, which the planner added.
+- [Format: a cell of a viewshed (version 1)](formats/viewshed-texel.md): The 32-bit word that the viewshed kernels write for each cell, that the layer cache keeps, and that the shader of the map reads.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).

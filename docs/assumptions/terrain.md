@@ -1,0 +1,29 @@
+# Assumptions of the terrain analysis
+
+What the application takes for granted when it says that a place is seen, hidden or steep. Together these choices are version 1 of the terrain model. The code names each where it applies it (`ASSUMPTION(<id>)`), and a changed choice gets a new id and the owner's approval.
+
+An answer is a calculation from the heights in the open pack. It is not a promise about the ground: a new building, a felled wood, a parked vehicle, haze and darkness are not in it.
+
+## TER-SAMPLE-V1: how heights between cells are read
+The ground is a smooth surface through the heights at the middle of each cell. A sight line runs from the middle of the eye's cell to the middle of the target's cell, so each place moves by up to 0.71 of a cell. **Effect:** with 2 m cells a place is off by at most 1.4 m; a wall or ditch narrower than a cell may be missing.
+
+## TER-CURV-V1: the round earth and bent light
+The earth curves away, and the air bends light a little back towards it. Both are reckoned with by default: six sevenths of the drop of a sphere of 6,378,137 m. **Effect:** 7 cm at 1 km, 27 cm at 2 km, 6.7 m at 10 km. The bending of light differs with the weather; this is a usual middle value.
+
+## TER-BLOCK-V1: what blocks a sight line
+By default the ground and everything on it that the pack knows: buildings and trees, as solid as a wall. The eye and the target stand on the ground of their own cell, and these two cells never block. **Effect:** thin or leafless woods hide more here than outside. A pack without heights of buildings and trees knows the ground alone, and the cards say so.
+
+## TER-MARGIN-V1: when an answer is uncertain
+An answer is called uncertain when the smallest gap along the line is within twice the vertical error that the worst source on the way states. **Effect:** with heights that are good to 0.1 m, a gap under 0.2 m is uncertain; with heights good to 4 m, one under 8 m. If a source states no error, nothing is called uncertain, and the card says that the error is not stated.
+
+## TER-R2-OWNER-V1: one ray for each cell of a viewshed
+A viewshed sends rays to every cell on the edge of its circle. A cell in between takes the answer of the ray that passes nearest. **Effect:** 99.6 to 99.9 % of cells get the same class as from a sight line of their own, and the rest err equally often both ways. For a place that matters, ask for the sight line.
+
+## TER-BANDS-V1: coarser cells far away
+Up to 2,048 cells from the eye a viewshed uses the finest heights. Beyond that each band doubles the cell, and the highest ground of a cell blocks for the whole cell. The quick first answer works the same way with cells eight times as large. **Effect:** far away the viewshed hides a little too much (up to about 0.5 % of cells), and hardly ever shows too much (under 0.04 %). There, trees block even where they are left out near by.
+
+## TER-LEVEL-V1: which heights answer
+An answer comes from the finest heights measured at the eye, or at either end of a line; better heights that were added count first. Where the way leads over coarser data, that data is used and gains no detail. A very long line may be answered from a coarser level. **Effect:** the cards name the cell size that was used.
+
+## TER-SLOPE-V1: how steep the ground is
+Slope is worked out for each cell from its eight neighbours (Horn's method), on the bare ground, and sorted into 16 bands with fixed edges. **Effect:** steps and banks narrower than about two cells look gentler than they are.

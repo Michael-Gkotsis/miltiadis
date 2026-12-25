@@ -50,3 +50,4 @@ Electron main, preload, renderer, Web Workers and the utility process, each its 
 - ADR-0038: schemas use `zod/mini`.
 - ADR-0039: React Aria's style rule is in our style sheet.
 - ADR-0045, ADR-0050, ADR-0051: the pack that is read, its elevation as a picture, the labels' font. ADR-0052: the two point paths.
+- ADR-0067: analysis rasters in one map layer. ADR-0057, ADR-0068, ADR-0070: packs made and changed in the application, with the GDAL that ships.
