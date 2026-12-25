@@ -24,6 +24,12 @@ import {
   type DrawingExchange,
   type MeasureSession,
 } from '@/features/measure/index.ts';
+import {
+  createNamedViews,
+  keepPresentView,
+  MAP_PART,
+  type NamedViews,
+} from '@/features/named-views/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import {
   areasOf,
@@ -38,7 +44,7 @@ import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker
 import type { MapHost } from '../map-host/host-store.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [DRAWINGS_PART, KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {
@@ -53,6 +59,8 @@ export interface WindowProject {
   readonly windows: ProjectWindows;
   /** Its drawings, for and from other map programs. */
   readonly exchange: DrawingExchange;
+  /** Views of its map with a name. */
+  readonly views: NamedViews;
 }
 
 /** Makes the project for as long as the application runs, and opens the last one. */
@@ -96,6 +104,9 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     keepInProject(tools, terrain, project, packOnMap);
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
+    const { packChanged } = keepPresentView(map, project, () => packOnMap()?.id ?? null);
+    // The map put the new pack in view before, because it was made before the project joined it.
+    packs.store.subscribe(packChanged);
   };
   host.store.subscribe(join);
   join();
@@ -121,5 +132,6 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
 
   windows.guardClosing();
   void windows.openLast();
-  return { windows, exchange };
+  const views = createNamedViews(project.document, () => host.store.getState().map);
+  return { windows, exchange, views };
 }

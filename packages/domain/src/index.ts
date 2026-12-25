@@ -102,6 +102,7 @@ export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
   parseProjectDrawings,
   parseProjectManifest,
+  parseProjectMap,
   parseProjectState,
   parseProjectTerrain,
   savedDrawingOf,

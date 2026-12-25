@@ -1,6 +1,6 @@
 /**
  * The journey of a map project (`docs/plans/map-projects.md` section 6): a planner draws, keeps a sight
- * line, takes a step back and makes it again, and finds all of it after the application was ended by force;
+ * line, takes a step back and makes it again, keeps a view, and finds all of it after the application was ended by force;
  * names a version, changes the map, goes back, saves the project to a file, and exchanges drawings with
  * another map program.
  */
@@ -37,6 +37,9 @@ function partsOf({ page, press }: Shell) {
     lines: page.getByRole('list', { name: 'Measurements' }).getByRole('listitem'),
     kept: page.getByRole('list', { name: 'Kept lines and views' }),
     versions: page.getByRole('region', { name: 'Versions' }),
+    scale: page.getByText(/^Scale 1:/),
+    views: page.getByRole('dialog', { name: 'Views' }),
+    viewsButton: page.getByRole('button', { name: 'Views with a name' }),
     undo: bar.getByRole('button', { name: /^Undo/ }),
     redo: bar.getByRole('button', { name: /^Redo/ }),
   };
@@ -83,19 +86,46 @@ test('projects: work is there after a crash, and a version brings back what was 
     await page.screenshot({ path: info.outputPath('drawn.png') });
   });
 
+  let near = '';
+  await test.step('a view is kept under a name', async () => {
+    const { page, press } = first;
+    const { scale, views, viewsButton, bar } = partsOf(first);
+    const whole = await scale.textContent();
+    await press(page.getByRole('button', { name: 'Zoom in' }));
+    await expect(scale).not.toHaveText(whole ?? '');
+    near = (await scale.textContent()) ?? '';
+    await press(viewsButton);
+    await press(views.getByRole('button', { name: 'Keep this view…' }));
+    const naming = page.getByRole('dialog', { name: 'Keep this view' });
+    await naming.getByRole('textbox', { name: 'Name' }).fill('Crossing');
+    await press(naming.getByRole('button', { name: 'Keep' }));
+    await expect(views.getByRole('listitem')).toContainText(`Crossing2D, ${near.slice(6)}`);
+    await expectAccessible(page);
+    await page.screenshot({ path: info.outputPath('views.png') });
+    await expect(bar).toContainText('Saved');
+  });
+
   await test.step('the process is ended without a word', async () => {
     await first.crash();
   });
 
   const shell = await launch({ reopensPack: true });
   const { page, press } = shell;
-  const { bar, fromMenu, lines, kept, versions, undo, redo } = partsOf(shell);
+  const { bar, fromMenu, lines, kept, versions, undo, redo, scale, views, viewsButton } =
+    partsOf(shell);
 
   await test.step('everything is there again', async () => {
     await expect(lines).toHaveCount(1);
     await expect(lines).toContainText('1000 m');
     await expect(kept).toContainText('hidden');
+    await expect(scale).toHaveText(near);
     await page.screenshot({ path: info.outputPath('reopened.png') });
+    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await expect(scale).not.toHaveText(near);
+    await press(viewsButton);
+    await press(views.getByRole('button', { name: /^Crossing/ }));
+    await expect(scale).toHaveText(near);
+    await page.keyboard.press('Escape');
   });
 
   await test.step('a version is named, and going back to it brings back the map as it was', async () => {

@@ -89,6 +89,7 @@ export type {
   OverlayLayerSpec,
   OverlayPicture,
 } from './style/overlay.ts';
+export { metresPerPixelAt } from './view.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */

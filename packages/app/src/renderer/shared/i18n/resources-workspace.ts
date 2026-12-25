@@ -3,6 +3,7 @@ import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
+import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainTools from './locales/en/terrain-tools.json';
@@ -16,6 +17,7 @@ export const EN_WORKSPACE = {
   exchange,
   measure,
   'add-heights': addHeights,
+  'named-views': namedViews,
   'new-pack': newPack,
   'status-bar': statusBar,
   'terrain-tools': terrainTools,

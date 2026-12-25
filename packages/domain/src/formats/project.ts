@@ -117,6 +117,10 @@ export function projectMapEntry(map: ProjectMap): ProjectEntry {
   return { path: MAP, class: 'map', items: map.views.length, data: canonicalJson(map) };
 }
 
+/** Reads the bytes of a `map.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectMap = (bytes: Uint8Array): Result<ProjectMap, DataError> =>
+  readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, bytes);
+
 /** `drawings` as an entry of a project. */
 export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
   const items = drawings.drawings.length;

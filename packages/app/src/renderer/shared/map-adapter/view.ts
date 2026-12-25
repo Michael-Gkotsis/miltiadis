@@ -26,10 +26,13 @@ export interface ViewState {
 const EQUATOR_M = 40_075_016.686;
 const WORLD_PX = 512;
 
+/** Ground metres across one CSS pixel at a latitude. */
+export const metresPerPixelAt = (latDeg: number, zoom: number): number =>
+  (EQUATOR_M * Math.cos((latDeg * Math.PI) / 180)) / (WORLD_PX * 2 ** zoom);
+
 export function viewOf(map: MapLibreMap): ViewState {
   const bounds = map.getBounds();
   const zoom = map.getZoom();
-  const latitude = (map.getCenter().lat * Math.PI) / 180;
   return {
     west: bounds.getWest(),
     south: bounds.getSouth(),
@@ -38,6 +41,6 @@ export function viewOf(map: MapLibreMap): ViewState {
     zoom,
     bearingDeg: map.getBearing(),
     pitchDeg: map.getPitch(),
-    metresPerPixel: (EQUATOR_M * Math.cos(latitude)) / (WORLD_PX * 2 ** zoom),
+    metresPerPixel: metresPerPixelAt(map.getCenter().lat, zoom),
   };
 }

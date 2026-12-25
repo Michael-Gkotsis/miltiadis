@@ -47,7 +47,12 @@ const ProjectMessages = lazy(() =>
 );
 
 function Bar({ project, packs, api }: ProjectProps) {
-  return <TopBar {...use(project)} packs={packs} api={api} />;
+  const { windows, exchange } = use(project);
+  return <TopBar windows={windows} exchange={exchange} packs={packs} api={api} />;
+}
+
+function Controls({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+  return <MapControls {...props} views={use(project).views} />;
 }
 
 function Versions({ project }: ProjectProps) {
@@ -78,7 +83,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     messages: slot(<Messages {...ofProject} />),
     panel: slot(<LayersPanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),
-    controls: slot(<MapControls {...props} />),
+    controls: slot(<Controls {...props} project={project} />),
     results: slot(<TerrainResults {...props} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),
