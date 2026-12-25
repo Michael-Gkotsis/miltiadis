@@ -110,8 +110,13 @@ const modules = new Set();
 const moduleListPlugin = () => ({
   name: 'miltiadis:module-list',
   generateBundle(_options, bundle) {
+    const { root } = this.environment.config;
     for (const output of Object.values(bundle)) {
-      const ids = output.type === 'chunk' ? output.moduleIds : output.originalFileNames;
+      // A file that is taken whole, such as the worker of the PDF reader, is named from the root of the build.
+      const ids =
+        output.type === 'chunk'
+          ? output.moduleIds
+          : output.originalFileNames.map((name) => resolve(root, name));
       for (const id of ids) {
         if (id.startsWith('\0') || id.replaceAll('\\', '/').includes('/node_modules/')) {
           modules.add(id);

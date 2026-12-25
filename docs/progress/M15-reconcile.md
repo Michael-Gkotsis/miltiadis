@@ -1,6 +1,6 @@
 # M15 reconcile: map sheets, the old design against the application of today
 
-Started 25 December 2026 on `milestone/m2` at b4b49eb. The design (Addition A1 in `docs/plans/M01-offline-map.md`) is from 10 December, before GDAL shipped in the application, before projects were saved and before the icon strip. This page says what M15 builds instead. Nothing here is built before the owner has approved the pictures, the PDF reader and the tests.
+Started 25 December 2026 on `milestone/m2` at b4b49eb. The design (Addition A1 in `docs/plans/M01-offline-map.md`) is from 10 December, before GDAL shipped in the application, before projects were saved and before the icon strip. This page says what M15 builds instead. The owner approved the pictures, the formats, the requests and the PDF reader on 25 December 2026 (cards, 21:34 and 21:35 UTC) and the tests on the card of the `milestone/m2` session. ADR-0097 to ADR-0099 hold the decisions; "As it was built" below says where the building left this page.
 
 ## The main change: the pack builder does the heavy work
 
@@ -8,7 +8,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 
 | Old design | Now | Reason |
 |---|---|---|
-| T03: `terrain/sheet` with block planner, lattice, sampler and pyramid | Not built. `gdalwarp` places the sheet from its control points, `gdal raster tile` and our PMTiles writer store it | The same programs as the pictures of a pack |
+| T03: `terrain/sheet` with block planner, lattice, sampler and pyramid | Not built. `gdalwarp` places the sheet from places that our fit has worked out, `gdal raster tile` and our PMTiles writer store it | The same programs as the pictures of a pack |
 | T05: `ImageSheetSource`, `TiffSheetSource`, the library `geotiff` in the window | Not built. GDAL reads PNG, JPEG, TIFF, BigTIFF, BMP and WebP | No limit of 64 megapixels, and one dependency less |
 | T05, T06: a PDF is rendered in blocks while it is warped | The hidden window draws the page once as pictures of 2,048 pixels; the builder takes them as one picture | The page is drawn in seconds, and the window can close before the warp starts |
 | T09: `tools sheet import`, equal hashes from the application and the tools | Not built, as the foundation review (A14) advises | One way in |
@@ -23,11 +23,11 @@ What stays ours: the fit, its residuals and the point that does not fit (`domain
 | Old design | Now |
 |---|---|
 | "Map sheets" in the layers panel, a wizard of six steps | A group in the Layers panel of the icon strip (`left-panel.md`), and two steps: the sheet, and placing it. The third is the map itself |
-| Models named affine, projective, polynomial | "Paper: flat, photographed at an angle, folded or bent". Bent paper takes order 2, or a thin plate spline from ten points on. GDAL has all of them, so the spline comes from M4's T29 to here |
+| Models named affine, projective, polynomial | "Paper: flat, photographed at an angle, folded or bent". Bent paper takes order 2. The spline of M4's T29 is not offered: it fits every point, so no error could be named |
 | Every point is typed | After two points on a printed grid the application suggests the crossing under the pointer |
-| Residual and leave-one-out in two columns | One figure, "Off by": the distance of a point from the fit without it, and one sentence that names a point that does not fit |
+| Residual and leave-one-out in two columns | One figure, "Off by": the distance of a point from where the fit puts it, and one sentence that names a point that does not fit; the fit is then that of the others |
 | Neatline as a polygon | "Cut away the margin" with four corners, so that neighbouring sheets join |
-| Sheet and pack in settings `map.sheets.display` | Order, strength and visibility are in the project, in the entry `sheets.json` (`map-projects.md` section 2), changed by commands and so under undo. Settings hold nothing but the last grid chosen |
+| Sheet and pack in settings `map.sheets.display` | Order, strength and visibility are in the project, in the entry `sheets.json` (`map-projects.md` section 2), changed by commands and so under undo. Settings hold nothing |
 | Scenario overlays of M4 | The entry of T12 in the project |
 | In the pack folder `sheets/<id>/` | Unchanged: found, opened, numbered and removed as patches are (`main/packs/patches.ts`) |
 | 3D did not exist | The sheet is one more raster source of the one map (ADR-0073), so it lies over the ground |
@@ -78,3 +78,21 @@ Electron 45.8.2, pdfjs-dist 6.5.438 outside the repository, a hidden window with
 ## Order of work after the yes
 
 T02 (fit and formats), T04 (choose, recognise, keep), T05 (hidden window), T06 (build with GDAL), T07 (placing), T08 (panel and map), T11 (ready-made tiles), T12 (project), T10 (hostile files, journey, export guide with the guide's session). T03 and T09 fall away if the owner agrees; their rows stay in the tasks file with that note.
+
+## As it was built
+
+- **The window shows tiles**, not the page: main cuts the drawn sheet into tiles of 512 pixels, so a scan of 30 megapixels can be moved and enlarged at once.
+- **Seven requests**: choose, look, prepare, build, cancel, change, remove. `packs:open` also answers with the sheets of the pack. Nothing else was added but the file kind `points` of the export request, for "Save the points for QGIS".
+- **The map takes sheets** through `setSheets`, over all of the pack and below grid, calculations and drawings. A sheet that hides the map lies on itself in white, so the edge is that of the sheet, and the names of the pack inside its outline are taken out.
+- **While it is placed** the sheet is painted over the borrowed map on a second canvas of the map adapter (`preview`); `live` belongs to the tools, which clear it when the map moves.
+- **"Embed sheets"** (T12) is not built: a project names its sheets and says which are missing. **The place in a GeoPDF** is not read.
+- **Beside what the pictures show** the window has "Open QGIS points…", "Keep all of it" for the margin, and words for faults.
+
+## Faults found while trying it, and mended
+
+1. Lending the map to a window moved the view: `hold-ground.ts` took the new place for a panel that was pulled wider. The print window had the same fault without anyone seeing it. The map now stands where it was, to the metre.
+2. The sheet vanished from the map while it was placed, as soon as the map moved.
+3. "Cut away the margin…" in the menu opened without corners.
+4. The bar at the foot named a sheet only after the next start.
+5. A new name went to the wrong entry of a project whose sheets have other numbers on this pack.
+6. The packaging refused the worker of the PDF reader, whose name the list of modules held without its folder.

@@ -107,6 +107,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
+- [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
+- [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
 
 ## Decision sources
 
@@ -144,6 +147,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
 - [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
+- [features/map-sheets](../packages/app/src/renderer/features/map-sheets/README.md): Map sheets over the terrain pack: maps saved as PDF or picture, placed by a few known points (what is built; ADR-0097 to ADR-0099).
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...
 - [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).

@@ -17,7 +17,7 @@ once for each opening; not an aborted read, nor one of a pack that was replaced)
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
 call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
-pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,
+pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live (`preview` is a second one, for the sheet that is being placed),
 `createGeoJsonOverlay(id, group, layers)` (`style/overlay.ts`) draws data that every later style has
 again; its layers can be a function of the colours of the map, and then they follow the look. `palette` gives
 those colours, `setLook` draws the map in others (ADR-0084), and `onLook` is for who writes colours into its

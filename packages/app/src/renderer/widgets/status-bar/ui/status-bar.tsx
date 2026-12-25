@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { SheetsStatus, type MapSheets } from '@/features/map-sheets/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { AreaReadout } from '@/entities/ground/index.ts';
@@ -19,6 +20,8 @@ export interface StatusBarProps {
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
   readonly api: Api;
+  /** The map sheets over the pack. */
+  readonly sheets: MapSheets;
 }
 
 /** The scale of the view, as of the end of its last movement. */
@@ -32,7 +35,7 @@ function Scale({ map }: { readonly map: MapAdapter | null }) {
 }
 
 /** The bar across the foot of the workspace. */
-export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
+export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api, sheets }) => {
   const { t } = useTranslation('status-bar');
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
@@ -46,6 +49,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
       <AreaReadout map={map} terrain={terrain} />
       <Scale map={map} />
       <BearingChoice settings={settings} />
+      <SheetsStatus sheets={sheets} />
       <span className={styles['offline']}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="5" y="11" width="14" height="10" rx="2" />

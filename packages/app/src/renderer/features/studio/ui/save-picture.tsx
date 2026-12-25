@@ -1,4 +1,3 @@
-import { outputMarking } from '@miltiadis/domain';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { scaleText } from '../lib/scale-text.ts';
@@ -11,7 +10,6 @@ import styles from './studio.module.css';
 export interface About {
   /** Empty for a project without a name. */
   readonly title: string;
-  readonly marking: string;
 }
 
 interface SavePictureProps {
@@ -43,11 +41,10 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
   const [file, setFile] = useState<PictureFile>('png');
   const [hasTitle, setHasTitle] = useState(true);
   const [hasScale, setHasScale] = useState(true);
-  const marking = outputMarking(about.marking);
   const lengthText = (metres: number): string => scaleText(t, i18n.language, metres);
   const save = (): void => {
     const scale = hasScale ? { lengthText, north: t('north') } : null;
-    const marks = { title: hasTitle && about.title !== '' ? about.title : null, marking, scale };
+    const marks = { title: hasTitle && about.title !== '' ? about.title : null, scale };
     void pictures.save({ ...SIZES[size], file, marks }, about.title || t('picture.fileName'));
   };
   return (
@@ -99,7 +96,7 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
       )}
       <Switch label={t('picture.scale')} isSelected={hasScale} onChange={setHasScale} />
       <p className={styles['note']}>
-        {t('picture.sources')} {marking !== null && t('picture.marking')}
+        {t('picture.sources')} {pictures.marking() !== null && t('picture.marking')}
       </p>
     </Dialog>
   );

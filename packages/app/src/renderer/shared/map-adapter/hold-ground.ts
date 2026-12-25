@@ -25,8 +25,11 @@ export const shiftOf = (before: Span, after: Span): number =>
 /** On a `moveend` it says that the view does not stand yet; the adapter tells nobody of it. */
 const UNDER_WAY = { isUnderWay: true };
 
-/** Follows the size of `map` for as long as it lives. */
-export function holdGround(map: MapLibreMap): void {
+/**
+ * Follows the size of `map` for as long as it lives. Call the answer when the map is put into another place
+ * of the window: its edges have then not moved, and the view stays the one that is asked for there.
+ */
+export function holdGround(map: MapLibreMap): () => void {
   const element = map.getContainer();
   let last: Span | null = null;
   // The first picture tells the application that the map is there, and it lays out what stands round it. From
@@ -62,4 +65,7 @@ export function holdGround(map: MapLibreMap): void {
     cancelAnimationFrame(telling);
     watching.disconnect();
   });
+  return () => {
+    last = null;
+  };
 }

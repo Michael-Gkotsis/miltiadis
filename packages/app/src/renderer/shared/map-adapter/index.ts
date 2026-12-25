@@ -159,6 +159,8 @@ export interface MapAdapter {
   readonly pointer: MapPointer;
   /** A canvas over the map for what changes while a drag is live. */
   readonly live: LiveOverlay;
+  /** A second one, for the window that places a map sheet: the tools clear `live` as they need. */
+  readonly preview: LiveOverlay;
   /** What the terrain service worked out, on the ground. */
   readonly analysis: AnalysisLayer;
   /** Lines that stand in the air; drawn in 3D only. */
@@ -383,7 +385,7 @@ export function createMapAdapter({
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
-  holdGround(map);
+  const startAnew = holdGround(map);
   const pointer = createPointer(map);
   const sharpGround = createSharpGround(map, () => [
     'imagery',
@@ -392,6 +394,7 @@ export function createMapAdapter({
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
+  const preview = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
   // Under the contours, roads and names, which stay readable, and over a photo, which has the buildings
@@ -495,6 +498,7 @@ export function createMapAdapter({
     camera,
     pointer,
     live,
+    preview,
     analysis,
     air,
     relief,
@@ -508,6 +512,7 @@ export function createMapAdapter({
       const moveTo = (parent: HTMLElement): void => {
         if (host.parentElement === parent) return;
         parent.append(host);
+        startAnew();
         map.resize();
       };
       moveTo(container);
@@ -684,6 +689,7 @@ export function createMapAdapter({
       memory.destroy();
       pointer.destroy();
       live.destroy();
+      preview.destroy();
       map.remove();
       host.remove();
       removeProtocol('pmtiles');
