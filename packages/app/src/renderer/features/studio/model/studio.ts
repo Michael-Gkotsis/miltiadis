@@ -78,6 +78,10 @@ export interface Studio
   extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow' | 'layers'>, StepChanges {
   readonly store: StoreApi<StudioState>;
   readonly document: ProjectDocument;
+  /** The height profile beside the map at a moment. */
+  readonly chartAt: Scene['chartAt'];
+  /** Resolves once what the videos show is worked out. */
+  readonly settled: Scene['settled'];
   readonly videos: Videos;
   readonly things: () => readonly StudioThing[];
   readonly open: () => void;
@@ -221,6 +225,8 @@ export function createStudio(deps: StudioDeps): Studio {
     mapNow,
     paints,
     marksOf,
+    chartAt: scene.chartAt,
+    settled: scene.settled,
     videos,
     things,
     layers,

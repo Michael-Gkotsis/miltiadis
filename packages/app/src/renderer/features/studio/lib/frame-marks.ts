@@ -1,11 +1,12 @@
 /**
  * What stands on a picture or a video beside the map: the words of a video, the title, the marking, the scale,
- * north and whose data it is (M2 plan 1.11, T104).
+ * north, a height profile and whose data it is (M2 plan 1.11, T104).
  *
  * @remarks
- * Owns: which of them there are, where they stand and how large, as boxes, lines and texts that a canvas
- * and an SVG picture draw alike (`draw-marks.ts`).
- * Does not own: the map under them (`shared/map-adapter`) or the words (the callers).
+ * Owns: which of them there are, where they stand and how large, as marks (`mark.ts`) that a canvas and an
+ * SVG picture draw alike (`draw-marks.ts`).
+ * Does not own: the map under them (`shared/map-adapter`), the inside of the profile (`chart-marks.ts`) or the
+ * words (the callers).
  * Runs in: every runtime. No DOM.
  *
  * UNITS: a frame is 1,080 units along its shorter side, whatever its dots, so that the marks take the same
@@ -15,6 +16,17 @@
  * leave them out.
  */
 import { scaleLengthOf } from '@/shared/lib/index.ts';
+import { CHART_HEIGHT, chartMarks, type FrameChart } from './chart-marks.ts';
+import {
+  cut,
+  DARK,
+  DARK_STRENGTH,
+  FOOT,
+  LIGHT,
+  type Mark,
+  type Measure,
+  type TextMark,
+} from './mark.ts';
 
 const SHORT_SIDE = 1080;
 const EDGE = 24;
@@ -29,43 +41,8 @@ const WORDS_LINE = 1.4;
 const LONGEST_BAR = 220;
 const TICK = 10;
 const NORTH_WIDTH = 44;
-/** From the middle of a line to the foot of its letters, as a part of their size. */
-const FOOT = 0.36;
-
-/** The marks look the same in every theme of the application and on every map. */
-const DARK = '#10151c';
-const LIGHT = '#ffffff';
-const DARK_STRENGTH = 0.86;
+const CHART_WIDTH = 720;
 const LIGHT_STRENGTH = 0.8;
-
-export type Mark =
-  | {
-      readonly kind: 'box';
-      readonly x: number;
-      readonly y: number;
-      readonly width: number;
-      readonly height: number;
-      readonly color: string;
-      readonly strength: number;
-    }
-  | { readonly kind: 'line'; readonly points: readonly (readonly [number, number])[] }
-  | { readonly kind: 'shape'; readonly points: readonly (readonly [number, number])[] }
-  | {
-      readonly kind: 'text';
-      readonly x: number;
-      /** The foot of the letters. */
-      readonly y: number;
-      readonly text: string;
-      readonly size: number;
-      readonly isStrong: boolean;
-      readonly isMiddle: boolean;
-      /** As measured, so that another font keeps to its box. */
-      readonly width: number;
-      readonly color: string;
-      readonly strength: number;
-    };
-
-export type TextMark = Extract<Mark, { kind: 'text' }>;
 
 export interface Frame {
   readonly widthPx: number;
@@ -83,6 +60,8 @@ export interface Frame {
   readonly credits: readonly string[];
   /** Words of a video, each round its middle. */
   readonly words?: readonly FrameWords[];
+  /** The height profile of a video, at the lower left. */
+  readonly chart?: FrameChart | null;
 }
 
 export interface FrameWords {
@@ -95,9 +74,6 @@ export interface FrameWords {
   /** How much of them is there, 0 to 1. */
   readonly opacity: number;
 }
-
-/** The width of a text in the units of the frame. */
-export type Measure = (text: string, size: number, isStrong: boolean) => number;
 
 /** Dots of the picture to a unit of its marks. */
 export const dotsToUnit = ({ widthPx, heightPx }: Pick<Frame, 'widthPx' | 'heightPx'>): number =>
@@ -113,14 +89,6 @@ function wrapped(text: string, width: number, widthOf: (text: string) => number)
     } else lines.push(word);
   }
   return lines;
-}
-
-/** `text`, cut off where it is longer than `width`. */
-function cut(text: string, width: number, widthOf: (text: string) => number): string {
-  if (widthOf(text) <= width) return text;
-  const letters = Array.from(text);
-  while (letters.length > 0 && widthOf(`${letters.join('')}…`) > width) letters.pop();
-  return `${letters.join('').trimEnd()}…`;
 }
 
 /** The marks of `frame`, from the lowest. */
@@ -208,6 +176,8 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     const y = top + h / 2 + FOOT * TITLE_PX;
     text(EDGE + PADDING, y, words, { size: TITLE_PX, isStrong: true });
   }
+  /** What the scale leaves free at the foot. */
+  let free = width - 2 * EDGE;
   if (frame.scale !== null) {
     const { metresPerDot, bearingDeg, lengthText, north } = frame.scale;
     const { metres, widthPx: bar } = scaleLengthOf(metresPerDot * unit, LONGEST_BAR);
@@ -216,10 +186,13 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     const w = Math.max(bar, measure(words, TEXT_PX, false)) + NORTH_WIDTH + 3 * PADDING;
     const [left, y] = [width - EDGE - w, creditsTop - EDGE / 2 - h];
     box(left, y, w, h);
+    free -= w + EDGE / 2;
     const [from, foot] = [left + PADDING, y + h - PADDING];
     text(from + bar / 2, foot - TICK - 6, words, { isMiddle: true });
     marks.push({
       kind: 'line',
+      color: LIGHT,
+      strength: 1,
       points: [
         [from, foot - TICK],
         [from, foot],
@@ -236,10 +209,17 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
     ];
     marks.push({
       kind: 'shape',
+      color: LIGHT,
+      strength: 1,
       points: [turned(0, -6), turned(8, 22), turned(0, 16), turned(-8, 22)],
     });
     const [nx, ny] = turned(0, -17);
     text(nx, ny + FOOT * TEXT_PX, north, { isStrong: true, isMiddle: true });
+  }
+  if (frame.chart != null) {
+    const chartTop = creditsTop - EDGE / 2 - CHART_HEIGHT;
+    const place = { left: EDGE, top: chartTop, width: Math.min(CHART_WIDTH, free) };
+    marks.push(...chartMarks(frame.chart, place, measure));
   }
   return marks;
 }

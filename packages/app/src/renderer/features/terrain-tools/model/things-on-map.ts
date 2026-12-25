@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: `drawnNow` and `drawnAt`: the lines and places that are drawn; `shareAt`: how much of each raster of a
- * view is there; `keptThings`: what is kept as the studio lists it.
+ * view is there; `profileAt`: the profile beside the map; `keptThings`: what is kept as the studio lists it.
  * Does not own: putting them on the map (`follow-tools.ts`), their features (`../lib/overlay.ts`) or a moment
  * (`entities/moment`).
  * Runs in: Electron renderer, without the DOM.
@@ -116,6 +116,37 @@ export function shareAt(
     const id = keptIdOf(rasterId);
     return id === null ? ALL : ofKept(id);
   };
+}
+
+/** The ground along a kept profile, as far as a video shows it. */
+export interface ProfileShown {
+  readonly name: string;
+  /** UNITS: millimetres; null where no height is known. */
+  readonly groundMm: readonly (number | null)[];
+  readonly lengthMm: number;
+  /** The part of the line that is there, 0 to 1. */
+  readonly from: number;
+  readonly to: number;
+  readonly hasRest: boolean;
+  readonly opacity: number;
+}
+
+/** The profile that stands beside the map at `moment`: of several the last one that was kept. */
+export function profileAt(
+  { kept, line, openLine }: Pick<ToolsOnMap, 'kept' | 'line' | 'openLine'>,
+  words: NameWords,
+  moment: Moment,
+): ProfileShown | null {
+  for (const each of kept.toReversed()) {
+    const thing = { of: 'kept', id: each.id } as const;
+    if (each.kind !== 'profile' || isOffMap(each) || !moment.shown.has(keyOf(thing))) continue;
+    const { opacity, from, to, hasRest } = shownOf(moment, thing);
+    const answer = each.id === openLine && line !== null ? line : each.line;
+    if (opacity <= 0 || answer === null) continue;
+    const { groundMm, lengthMm } = answer.section;
+    return { name: titleOf(each, words), groundMm, lengthMm, from, to, hasRest, opacity };
+  }
+  return null;
 }
 
 export interface KeptThing {
