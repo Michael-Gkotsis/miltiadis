@@ -132,6 +132,7 @@ export interface CoordinateText {
     ];
     readonly uncertaintyM: number;
 }
+export declare const DRAWN_LENGTH_MAX_MM = 40100000000;
 export declare class DataError extends CodedError {
     readonly name: string;
     readonly file: string | undefined;
@@ -730,6 +731,7 @@ export declare const PRINT_TURNS: readonly [
     'wide',
     'tall'
 ];
+export declare const PROJECT_ENTRY_MAX_BYTES = 67108864;
 export declare const PROJECT_MANIFEST_MAX_BYTES = 262144;
 export interface PackCatalogue {
     list(query: {
@@ -1973,6 +1975,7 @@ export declare function gridFromGeodetic(grid: SheetGrid, latDeg: number, lonDeg
 export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
 export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
 export declare const gridSpacingM: (view: GridView, zoom: number) => number;
+export declare const heldWhole: (value: number, least: number, most: number) => number;
 export declare const imul: (a: number, b: number) => number;
 export declare function levelCountOf(cols: number, rows: number): number;
 export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
@@ -1994,6 +1997,7 @@ export declare function parseProjectState(bytes: Uint8Array): Result<ProjectStat
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
+export declare const placeOfSaved: ([latE8, lonE8]: readonly number[]) => Geodetic;
 export declare function plannedGroundMm({ format, scale, across, down }: SheetPlan): {
     readonly widthMm: number;
     readonly heightMm: number;
@@ -2010,6 +2014,12 @@ export declare function referenceGridLines(id: ReferenceSystemId, view: GridView
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
 export declare function savedDrawingOf(fields: unknown): SavedDrawing | null;
+export declare const savedPlace: ({ latDeg, lonDeg }: Geodetic) => [
+    latE8: number,
+    lonE8: number
+];
+export declare const savedText: (typed: string, most: number) => string;
+export declare function savedTurn(deg: number): number;
 export declare function scaleForOneSheet(area: GridRectMm, format: SheetFormat): PrintScale | null;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
