@@ -179,6 +179,8 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         />
       )}
       <GroupField
+        // What was typed for others is not meant for these.
+        key={ids.join()}
         value={groups.size === 1 ? (one?.group ?? '') : ''}
         onChange={(name) => {
           arrange.group(ids, name);

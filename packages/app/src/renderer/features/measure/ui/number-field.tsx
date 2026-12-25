@@ -18,7 +18,7 @@ const read = (text: string): number =>
     ? Number(text.replace(',', '.').replace('−', '-'))
     : Number.NaN;
 
-/** A number that is typed; it counts from `Enter`, or when the field is left. */
+/** A number that is typed; it counts from `Enter`, or when the field is left; `Esc` takes it back. */
 export function NumberField(all: NumberFieldProps) {
   const { label, value, least, most, onChange, isAsked = false } = all;
   const { t } = useTranslation('drawing');
@@ -41,6 +41,11 @@ export function NumberField(all: NumberFieldProps) {
         set();
       }}
       onBlur={isAsked ? undefined : set}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        setTyped(null);
+        setIsWrong(false);
+      }}
     >
       <TextField
         label={label}

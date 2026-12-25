@@ -147,6 +147,33 @@ test(
         expect.soft(Math.abs(share - 1), `${shape} ${String(deg)}`).toBeLessThan(0.015);
       }
     }
+    // A short leg into a sharp turn, and points in a row on a smooth line, leave it whole and without a crossing.
+    const strips = [
+      {
+        corners: [at(0, 0), at(900, 0), at(906, 13), at(24, 187)],
+        shape: 'straight',
+        least: 0.7,
+      },
+      {
+        corners: [at(0, 0), at(300, 200), at(600, 400), at(900, 600)],
+        shape: 'curved',
+        least: 0.99,
+      },
+      { corners: [at(0, 0), at(500, 0), at(500, 0), at(974, 160)], shape: 'straight', least: 0.99 },
+    ] as const;
+    for (const { corners, shape, least } of strips) {
+      const strip = {
+        ...drawing('corridor', corners, { kind: 'strip', widthM: 100, headM: null }),
+        shape,
+      };
+      const area = polygonArea(edgesOf(strip)[0]?.slice(0, -1) ?? []);
+      if (!area.ok) throw new Error(area.error.code);
+      const [course = []] = coursePaths(strip);
+      const lengthM = course.slice(1).reduce((sum, b, i) => sum + metres(course[i], b), 0);
+      expect.soft(area.value.selfIntersecting).toBe(false);
+      expect.soft(area.value.areaM2 / (lengthM * 100)).toBeGreaterThan(least);
+      expect.soft(area.value.areaM2 / (lengthM * 100)).toBeLessThan(1.01);
+    }
     // The tip of a wide arrow is where the line ends.
     const arrow = drawing('wide-arrow', line.slice(0, 2), {
       kind: 'strip',

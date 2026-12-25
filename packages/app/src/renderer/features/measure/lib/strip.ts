@@ -8,7 +8,7 @@
  * Runs in: Electron renderer, without the DOM.
  *
  * It is worked out on flat ground, where it is as exact as it is drawn. A strip that lies over itself keeps an edge
- * that crosses itself: what it covers cannot then be said.
+ * that crosses itself: what it covers cannot then be said. So does one whose end is bent back into it.
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Strip } from '../model/measurement.ts';
@@ -19,6 +19,14 @@ const DEG = Math.PI / 180;
 const METRES_PER_DEGREE = 111_320;
 /** Round the outside of a turn there is a corner for every so many radians. */
 const CORNER_EVERY = 10 * DEG;
+/** Two corners nearer to each other than this are one. */
+const SAME_M = 0.001;
+/** By as much a side may lie too near to its line: what numbers of this size are rounded by, and more. */
+const LEAST_LOOP_M = 1e-6;
+/** Where a side was cut, both parts end this near to each other. */
+const JOINED_M = 0.01;
+/** The longest piece at an end that may be left out, in halves of the width. */
+const MOST_LOST_END = 3;
 
 /** East and north of `from`, in metres on flat ground. */
 type Flat = readonly [number, number];
@@ -69,17 +77,75 @@ function crossingOf(a: Flat, b: Flat, c: Flat, d: Flat): Flat | null {
   return t < 0 || t > 1 || u < 0 || u > 1 ? null : between(a, b, t);
 }
 
-/** The points `half` metres to the right of `line`, with what overshoots inside a turn still in it. */
-function offsetOf(line: readonly Flat[], half: number): readonly Flat[] {
-  const out: Flat[] = [];
-  const add = ([x, y]: Flat, [dx, dy]: Flat, metres = half): void => {
-    out.push([x + dy * metres, y - dx * metres]);
+/** West, south, east and north. */
+type Bounds = readonly [number, number, number, number];
+
+const boundsOf = (a: Flat, b: Flat, more = 0): Bounds => [
+  Math.min(a[0], b[0]) - more,
+  Math.min(a[1], b[1]) - more,
+  Math.max(a[0], b[0]) + more,
+  Math.max(a[1], b[1]) + more,
+];
+
+const doMeet = (a: Bounds, b: Bounds): boolean =>
+  a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+/**
+ * Finds the legs of a path near a place without looking at each: the bounds of two neighbours are held together,
+ * then those of two such pairs, and so on. A drag asks for thousands of places on a long line.
+ */
+function legsNear(path: readonly Flat[]) {
+  const legs = path.slice(1).map((b, i) => boundsOf(path[i] ?? b, b));
+  const levels: (readonly Bounds[])[] = [legs];
+  for (let last = legs; last.length > 1;) {
+    const next: Bounds[] = [];
+    for (let i = 0; i < last.length; i += 2) {
+      const [a, b] = [last[i], last[i + 1]];
+      if (a === undefined) break;
+      const [west, south, east, north] = b ?? a;
+      next.push([
+        Math.min(a[0], west),
+        Math.min(a[1], south),
+        Math.max(a[2], east),
+        Math.max(a[3], north),
+      ]);
+    }
+    levels.push(next);
+    last = next;
+  }
+  /** Whether `test` holds for a leg that `bounds` meets; the leg from corner `i` to the next. */
+  const some = (
+    bounds: Bounds,
+    test: (i: number) => boolean,
+    level = levels.length - 1,
+    i = 0,
+  ): boolean => {
+    const own = levels[level]?.[i];
+    if (own === undefined || !doMeet(own, bounds)) return false;
+    if (level === 0) return test(i);
+    return some(bounds, test, level - 1, 2 * i) || some(bounds, test, level - 1, 2 * i + 1);
   };
+  return some;
+}
+
+/** A corner of a side; `round` is the corner of the line that the side goes round from there to the next. */
+interface Corner {
+  readonly at: Flat;
+  readonly round?: Flat;
+}
+
+/** The corners `half` metres to the right of `line`, with what overshoots inside a turn still among them. */
+function offsetOf(line: readonly Flat[], half: number): readonly Corner[] {
+  const out: Corner[] = [];
+  const beside = ([x, y]: Flat, [dx, dy]: Flat, metres = half): Flat => [
+    x + dy * metres,
+    y - dx * metres,
+  ];
   for (const [i, b] of line.entries()) {
     const [a, c] = [line[i - 1], line[i + 1]];
     if (a === undefined || c === undefined) {
       const along = a === undefined ? c && way(b, c) : way(a, b);
-      if (along !== undefined) add(b, along);
+      if (along !== undefined) out.push({ at: beside(b, along) });
       continue;
     }
     const [before, after] = [way(a, b), way(b, c)];
@@ -88,103 +154,93 @@ function offsetOf(line: readonly Flat[], half: number): readonly Flat[] {
       before[0] * after[0] + before[1] * after[1],
     );
     const start = Math.atan2(before[1], before[0]);
-    const isInside = turn < 0;
     const cut = half * Math.tan(Math.abs(turn) / 2);
-    if (isInside && cut <= Math.min(lengthOf(a, b), lengthOf(b, c))) {
+    if (turn <= 0 && 2 * cut <= Math.min(lengthOf(a, b), lengthOf(b, c))) {
       // Both sides meet in one point, on the line that halves the turn.
       const angle = start + turn / 2;
-      add(b, [Math.cos(angle), Math.sin(angle)], half / Math.cos(turn / 2));
+      out.push({
+        at: beside(b, [Math.cos(angle), Math.sin(angle)], half / Math.cos(turn / 2)),
+      });
       continue;
     }
-    add(b, before);
-    const steps = isInside ? 0 : Math.floor(turn / CORNER_EVERY);
-    for (let k = 1; k <= steps; k += 1) {
+    const steps = turn < 0 ? 0 : Math.floor(turn / CORNER_EVERY);
+    for (let k = 0; k <= steps; k += 1) {
       const angle = start + (turn * k) / (steps + 1);
-      add(b, [Math.cos(angle), Math.sin(angle)]);
+      const at = k === 0 ? before : ([Math.cos(angle), Math.sin(angle)] as const);
+      out.push({ at: beside(b, at), ...(turn < 0 ? {} : { round: b }) });
     }
-    add(b, after);
+    out.push({ at: beside(b, after) });
   }
   return out;
 }
 
-/** `path` without the loops in it: from where it crosses itself it goes on where it comes back there. */
-function withoutLoops(path: readonly Flat[]): readonly Flat[] {
-  const out: Flat[] = [];
-  let i = 0;
-  let from = path[0];
-  while (from !== undefined) {
-    out.push(from);
-    const to = path[i + 1];
-    if (to === undefined) break;
-    let next = i + 1;
-    let at = to;
-    for (let k = path.length - 2; k > i + 1; k -= 1) {
-      const [c, d] = [path[k], path[k + 1]];
-      const met = c === undefined || d === undefined ? null : crossingOf(from, to, c, d);
-      if (met === null) continue;
-      [next, at] = [k, met];
-      break;
-    }
-    i = next;
-    from = at;
-  }
-  return out;
-}
+/** `path` without a corner that lies on the one before it. */
+const apart = (path: readonly Flat[]): readonly Flat[] =>
+  path.reduce<Flat[]>((out, at) => {
+    const last = out.at(-1);
+    if (last === undefined || lengthOf(last, at) > SAME_M) out.push(at);
+    return out;
+  }, []);
 
 /**
- * The line `half` metres to the right of `line`. Inside a turn that is sharper than the strip is wide, what would
- * lie nearer to the line than that is left out with the loop that it makes.
+ * The line `half` metres to the right of `line`.
+ *
+ * The side is cut wherever it crosses itself, and what then lies nearer to the line than `half` is left out: the
+ * loop inside a turn that is sharper than the strip is wide. What is left joins up where it was cut. Where it does
+ * not, the strip lies over another part of itself, and the side stays as it was.
  */
 function beside(line: readonly Flat[], half: number): readonly Flat[] {
   const raw = offsetOf(line, half);
-  const least = half * (1 - 1e-7);
+  const path = raw.map(({ at }) => at);
+  const [someOfLine, someOfPath] = [legsNear(line), legsNear(path)];
   const isNear = (at: Flat): boolean =>
-    line.some((b, i) => {
-      const a = line[i - 1];
-      if (a === undefined) return false;
-      const isFar =
-        Math.min(a[0], b[0]) - at[0] > half ||
-        at[0] - Math.max(a[0], b[0]) > half ||
-        Math.min(a[1], b[1]) - at[1] > half ||
-        at[1] - Math.max(a[1], b[1]) > half;
-      return !isFar && fromLeg(at, a, b) < least;
+    someOfLine(boundsOf(at, at, half), (i) => {
+      const [a, b] = [line[i], line[i + 1]];
+      return a !== undefined && b !== undefined && fromLeg(at, a, b) < half - LEAST_LOOP_M;
     });
-  const near = new Set(raw.filter(isNear));
-  if (near.size === 0) return raw;
-  if (near.size === raw.length) return [...raw.slice(0, 1), ...raw.slice(-1)];
 
-  /** The place between `far` and `close` where the line is `half` metres away again. */
-  const edgeOf = (far: Flat, close: Flat): Flat => {
-    let [out, inside] = [far, close];
-    for (let i = 0; i < 40; i += 1) {
-      const middle = between(out, inside, 0.5);
-      if (isNear(middle)) inside = middle;
-      else out = middle;
-    }
-    return out;
-  };
   const out: Flat[] = [];
-  for (let i = 0; i < raw.length; i += 1) {
-    const at = raw[i];
-    if (at === undefined) break;
-    if (!near.has(at)) {
-      out.push(at);
-      continue;
+  /** What was left out since the last that was kept. */
+  let left: Flat[] = [];
+  let leftM = 0;
+  const isShort = (): boolean => leftM <= MOST_LOST_END * half;
+  for (const [i, { at: a, round }] of raw.entries()) {
+    const b = path[i + 1];
+    if (b === undefined) break;
+    const cuts = [a, b];
+    someOfPath(boundsOf(a, b), (k) => {
+      const [c, d] = [path[k], path[k + 1]];
+      if (Math.abs(k - i) > 1 && c !== undefined && d !== undefined) {
+        const met = crossingOf(a, b, c, d);
+        if (met !== null) cuts.push(met);
+      }
+      return false;
+    });
+    cuts.sort((one, other) => lengthOf(a, one) - lengthOf(a, other));
+    for (const [k, to] of cuts.entries()) {
+      const from = cuts[k - 1];
+      if (from === undefined) continue;
+      const middle = between(from, to, 0.5);
+      // Round a corner the side is an arc, which its chord lies inside of.
+      const [dx, dy] = round === undefined ? [0, 0] : way(round, middle);
+      const seen: Flat =
+        round === undefined ? middle : [round[0] + dx * half, round[1] + dy * half];
+      if (isNear(seen)) {
+        left.push(from, to);
+        leftM += lengthOf(from, to);
+        continue;
+      }
+      const last = out.at(-1);
+      const isJoined = last === undefined ? isShort() : lengthOf(last, from) < JOINED_M;
+      if (!isJoined) out.push(...left);
+      out.push(from, to);
+      left = [];
+      leftM = 0;
     }
-    let end = i;
-    while (end + 1 < raw.length && near.has(raw[end + 1] ?? at)) end += 1;
-    const [before, after] = [raw[i - 1], raw[end + 1]];
-    const run = raw.slice(Math.max(0, i - 1), end + 2);
-    const met = withoutLoops(run).filter((each) => !run.includes(each));
-    if (met.length > 0) out.push(...met);
-    else {
-      if (before !== undefined) out.push(edgeOf(before, at));
-      const last = raw[end];
-      if (after !== undefined && last !== undefined) out.push(edgeOf(after, last));
-    }
-    i = end;
   }
-  return out;
+  // An end that is shorter than the strip is wide may lie within it.
+  if (!isShort() || out.length === 0) out.push(...left);
+  return apart(out);
 }
 
 /** The edge of the strip along `course`: a corridor, or an arrow whose tip is the end of the course. */
@@ -192,7 +248,8 @@ export function stripEdge(course: Places, { widthM, headM }: Strip): Places {
   const [first] = course;
   if (first === undefined || course.length < 2) return [];
   const flat = flatOf(first);
-  let line = course.map(flat.to);
+  let line = apart(course.map(flat.to));
+  if (line.length < 2) return [];
   let head: readonly Flat[] = [];
   const tip = line.at(-1);
   if (headM !== null && tip !== undefined) {
@@ -223,10 +280,10 @@ export function stripEdge(course: Places, { widthM, headM }: Strip): Places {
       tip,
       [neck[0] - dy * wing, neck[1] + dx * wing],
     ];
-    line = body;
+    line = apart(body);
   }
   const right = beside(line, widthM / 2);
   const left = beside(line.toReversed(), widthM / 2);
-  const edge = [...right, ...head, ...left].map(flat.back);
+  const edge = apart([...right, ...head, ...left]).map(flat.back);
   return [...edge, ...edge.slice(0, 1)];
 }
