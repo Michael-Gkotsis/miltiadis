@@ -71,6 +71,15 @@ card from the target height that a cell needs, so that another target height sen
 draws the edges between classes smooth or as the cells are; a raster with a `margin` holds cells of its
 neighbours, so that the edges run on from one to the next.
 
+## Pictures of the map
+`createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a
+fixed size with what is on the first one now: pack, groups shown, overlays and rasters. `draw(pose)` waits
+until every tile, name and raster is in and gives the frame as a canvas, or rejects; `setData` changes an
+overlay there alone. `hasGround: false` leaves the drawings on a clear ground, `without` leaves out layers
+by id, and `grow` makes lines and letters larger for a view closer than its scale (`style/grown.ts`). It
+shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture. A
+size above what the graphics card draws is refused before anything is made.
+
 ## Point paths
 `addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:
 one source and symbol layer, one `updateData` diff at a time) or `instanced` (path B: one custom

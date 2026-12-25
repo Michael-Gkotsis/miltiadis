@@ -73,6 +73,15 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
   return { ...layer, source: id, layout: { 'text-font': [...MAP_FONT], ...layer.layout } };
 }
 
+/** Gives the source of an overlay new data; nothing when the map has no such source yet. */
+export function setOverlayData(source: unknown, data: OverlayData): void {
+  // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
+  // `OverlayData` is GeoJSON. A source that is loading takes the newest data; nothing awaits it.
+  void (source as GeoJSONSource | undefined)?.setData(
+    data as Parameters<GeoJSONSource['setData']>[0],
+  );
+}
+
 /**
  * The overlays of one map. `source` reads a source of the map as it is now, and `restyle` sets the
  * style anew when an overlay comes or goes.
@@ -80,11 +89,7 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
 export function createOverlays(source: (id: string) => unknown, restyle: () => void) {
   const all = new Set<StyleOverlay>();
   const draw = (overlay: StyleOverlay): void => {
-    // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
-    // `OverlayData` is GeoJSON. A source that is loading takes the newest data; nothing awaits it.
-    void (source(overlay.id) as GeoJSONSource | undefined)?.setData(
-      overlay.data as Parameters<GeoJSONSource['setData']>[0],
-    );
+    setOverlayData(source(overlay.id), overlay.data);
   };
   return {
     all: all as ReadonlySet<StyleOverlay>,

@@ -1,0 +1,211 @@
+/**
+ * The map drawn at a size of its own, apart from the window: for pictures, videos and the printed map
+ * (M2 plan 1.7, T103; ADR-0080).
+ *
+ * @remarks
+ * Owns: a second MapLibre map in a hidden element, which lives only while something is saved; its size
+ * in dots; waiting until a frame is complete; the copy of that frame.
+ * Does not own: what is drawn (`index.ts` gives it the style, the overlays and the rasters of the map
+ * in the window), credits, words or files (the callers).
+ * Runs in: Electron renderer.
+ *
+ * INVARIANT: a frame is given out only when every tile, name and raster in it is drawn. A tile that
+ * cannot be read, a lost context or a size that the graphics card refuses rejects instead.
+ *
+ * It does not wait for the frames of the window, which stop while the window is minimised.
+ */
+import { Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
+import type { CameraPose } from './camera.ts';
+import type { OverlayData } from './style/overlay.ts';
+
+/** UNITS: dots of the picture, whole. */
+export interface PictureSize {
+  readonly widthPx: number;
+  readonly heightPx: number;
+  /** Dots to one CSS pixel, by which lines and letters grow; need not be whole, such as 300 / 96. */
+  readonly pixelRatio: number;
+}
+
+export interface PictureOptions extends PictureSize {
+  /** False for the drawings alone, on a clear ground. */
+  readonly hasGround?: boolean;
+  /** Ids of style layers that are left out, such as the names of the grid. */
+  readonly without?: readonly string[];
+  /** Lines and letters are drawn so many times as large, for a view closer than its scale. */
+  readonly grow?: number;
+}
+
+/** A map of a fixed size, for one picture or for the frames of one video. */
+export interface PictureMap {
+  /** The data of an overlay in this map alone; the window keeps its own. */
+  setData(overlayId: string, data: OverlayData): void;
+  /**
+   * Draws the view at `pose` in the middle of the picture. The canvas is used again by the next call.
+   *
+   * @throws When the picture cannot be complete, or `signal` stops it.
+   */
+  draw(pose: CameraPose, signal?: AbortSignal): Promise<OffscreenCanvas>;
+  /** Gives the graphics memory back. */
+  destroy(): void;
+}
+
+/** What `index.ts` puts on every new map. */
+export interface PictureParts {
+  readonly style: StyleSpecification;
+  /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
+  readonly addRasters: (map: MapLibreMap) => () => boolean;
+  readonly setData: (map: MapLibreMap, overlayId: string, data: OverlayData) => void;
+}
+
+/** The dots of a canvas that is `css` wide. */
+const dotsOf = (css: number, pixelRatio: number): number => Math.round(css * pixelRatio);
+
+/** Tries of `cssSizeOf`: a ratio that is not whole meets both parities within a few. */
+const TRIES = 8;
+/** UNITS: ms. How long a frame waits for tiles before it is drawn again all the same. */
+const WAIT_MS = 1000;
+const TOO_LARGE = 'picture: too large for the graphics card';
+
+/**
+ * Whole CSS pixels that give at least `dots`, since the size of an element is read in whole ones. What
+ * is over is cut off evenly on both sides where the ratio allows, so that the middle stays the middle.
+ */
+export function cssSizeOf(dots: number, pixelRatio: number): number {
+  const least = Math.ceil(dots / pixelRatio);
+  for (let css = least; css < least + TRIES; css += 1) {
+    const over = dotsOf(css, pixelRatio) - dots;
+    if (over >= 0 && over % 2 === 0) return css;
+  }
+  return dotsOf(least, pixelRatio) < dots ? least + 1 : least;
+}
+
+/**
+ * The dots to a CSS pixel with which a picture holds all that the window shows, with its lines and
+ * letters as large against the map as they are there.
+ */
+export function ratioFor(
+  window: { readonly width: number; readonly height: number },
+  { widthPx, heightPx }: Pick<PictureSize, 'widthPx' | 'heightPx'>,
+): number {
+  return Math.min(widthPx / window.width, heightPx / window.height);
+}
+
+/** The longest side that the graphics card draws. */
+function mostDots(): number {
+  const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
+  if (gl === null) return 0;
+  const most = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  // Given back at once: a page may hold few contexts.
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return most;
+}
+
+/** @throws When the graphics card cannot draw so many dots. */
+export function createPictureMap(
+  { widthPx, heightPx, pixelRatio }: PictureSize,
+  { style, addRasters, setData }: PictureParts,
+): PictureMap {
+  const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
+  // MapLibre rounds the size of its canvas in the same way.
+  const dots = [dotsOf(width, pixelRatio), dotsOf(height, pixelRatio)] as const;
+  // Asked first, since a graphics card that is asked for more than it has can fail for the window too.
+  if (Math.max(...dots) > mostDots()) throw new Error(TOO_LARGE);
+  const host = document.createElement('div');
+  Object.assign(host.style, {
+    ...{ position: 'fixed', top: '0', left: '0', visibility: 'hidden', pointerEvents: 'none' },
+    ...{ width: `${String(width)}px`, height: `${String(height)}px` },
+  });
+  host.inert = true;
+  document.body.append(host);
+  /** Written by the events of the map while a frame waits. */
+  const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
+  let areRastersSent = (): boolean => false;
+  let wake: (() => void) | null = null;
+  const fail = (error: Error): void => {
+    seen.failure ??= error;
+    wake?.();
+  };
+  const map = new MapLibreMap({
+    container: host,
+    style,
+    pixelRatio,
+    // MapLibre's own limit of 4,096 is below a sheet of A3 and a picture of 3,840 with an edge.
+    maxCanvasSize: [dots[0] + 1, dots[1] + 1],
+    interactive: false,
+    trackResize: false,
+    attributionControl: false,
+    fadeDuration: 0,
+  });
+  const canvas = map.getCanvas();
+  const picture = new OffscreenCanvas(widthPx, heightPx);
+  const context = picture.getContext('2d');
+  map.on('error', ({ error }) => {
+    fail(new Error(`picture: ${error.message}`));
+  });
+  map.on('webglcontextlost', () => {
+    fail(new Error('picture: the graphics card gave up'));
+  });
+  map.on('style.load', () => {
+    areRastersSent = addRasters(map);
+  });
+  map.on('idle', () => {
+    seen.isIdle = true;
+  });
+  // Tiles come one by one, and a drawing takes half a second without a graphics card.
+  map.on('data', () => {
+    if (map.areTilesLoaded()) wake?.();
+  });
+
+  /** Until every tile is in, or a while has passed. */
+  const news = (): Promise<void> =>
+    new Promise((resolve) => {
+      const timer = setTimeout(resolve, WAIT_MS);
+      wake = () => {
+        wake = null;
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+
+  /** Draws now, and so also in a window that is minimised. */
+  const redrawn = (): typeof seen => {
+    seen.isIdle = false;
+    map.redraw();
+    return seen;
+  };
+
+  return {
+    setData(overlayId, data) {
+      setData(map, overlayId, data);
+    },
+    async draw({ center, zoom, bearingDeg, pitchDeg }, signal) {
+      map.jumpTo({
+        ...{ center: [center.lonDeg, center.latDeg], zoom },
+        ...{ bearing: bearingDeg, pitch: pitchDeg },
+      });
+      for (;;) {
+        signal?.throwIfAborted();
+        const { failure, isIdle } = redrawn();
+        if (failure !== null) throw failure;
+        if (isIdle && areRastersSent()) break;
+        // Rasters are sent a piece with each drawing, and nothing tells of them.
+        if (!isIdle) await news();
+      }
+      if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
+        throw new Error(TOO_LARGE);
+      }
+      // Now, before the browser clears what was drawn.
+      context.clearRect(0, 0, widthPx, heightPx);
+      context.drawImage(
+        canvas,
+        -Math.floor((dots[0] - widthPx) / 2),
+        -Math.floor((dots[1] - heightPx) / 2),
+      );
+      return picture;
+    },
+    destroy() {
+      map.remove();
+      host.remove();
+    },
+  };
+}

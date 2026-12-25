@@ -224,7 +224,14 @@ export function createAnalysisLayer(
   map: MapLibreMap,
   before: BeforeLayer,
   isStyleLoaded: () => boolean,
-): AnalysisLayer & { restore(): void; lost(): void } {
+): AnalysisLayer & {
+  restore(): void;
+  lost(): void;
+  /** Puts what is on this map on another, with cells of its own: these may be given back meanwhile. */
+  copyTo(other: AnalysisLayer): void;
+  /** Whether every raster is wholly on the graphics card. */
+  isSent(): boolean;
+} {
   const entries = new Map<string, Entry>();
   const styles = new Map<RasterKind, AnalysisStyle>();
   const matrix = new Float32Array(16);
@@ -374,6 +381,19 @@ export function createAnalysisLayer(
   return {
     restore,
     lost: forget,
+    copyTo(other) {
+      other.setSmooth(isSmooth);
+      for (const [kind, style] of styles) other.setStyle(kind, style);
+      for (const { raster } of entries.values()) {
+        const copy = { ...raster, data: raster.data.slice() };
+        delete copy.release;
+        other.upsert(copy);
+      }
+    },
+    isSent: () =>
+      [...entries.values()].every(
+        ({ loaded, raster }) => loaded !== null && loaded.sent >= raster.rows,
+      ),
     upsert(raster) {
       const last = entries.get(raster.id) ?? null;
       // Only what is on the screen stands in for the new one.
