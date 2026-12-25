@@ -767,7 +767,7 @@
         "M02-T102"
       ],
       "kind": "task",
-      "status": "in-progress",
+      "status": "doing",
       "evidence": [
         "`shared/map-adapter/picture-map.ts` and `style/grown.ts`: the map at a size of its own; `picture-map.test.ts` (2 tests). Open: the 3D map in a picture, credits, and saving as PNG from the window, which wait for the parts before this one (`M2-branches.md`).",
         "Tried in the application on Linux without a graphics card, with a real pack and slopes on: 1920x1080 (first picture 5.6 to 7 s, the next 0.4 to 0.6 s each), 3840x2160 (23.9 s, then 2 s), 4724x3185 at 3.125 dots to a pixel without grid names (44 s), the drawings alone on a clear ground, sizes grown 1.6 times. 20000x9000 is refused before anything is made; tried without that check, it ended the graphics process. Commit 28b3143."
