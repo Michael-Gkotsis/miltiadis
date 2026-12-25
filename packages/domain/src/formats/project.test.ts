@@ -290,6 +290,8 @@ test(
   { tags: ['hot:formats'] },
   () => {
     const names = ['South', null, 'North', 'South'];
+    const withoutGroup = (item: object): object =>
+      Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'groupId'));
     const older = (entry: ProjectEntry, value: object): ProjectEntry => ({
       ...entry,
       data: canonicalJson({ ...value, schemaVersion: 1 }),
@@ -297,14 +299,14 @@ test(
     const entries = [
       older(projectDrawingsEntry(drawings), {
         ...drawings,
-        drawings: drawings.drawings.map(({ groupId: _groupId, ...others }, i) => ({
-          ...others,
+        drawings: drawings.drawings.map((each, i) => ({
+          ...withoutGroup(each),
           group: names[i],
         })),
       }),
       older(projectTerrainEntry(terrain), {
         ...terrain,
-        kept: terrain.kept.map(({ groupId: _groupId, ...others }) => others),
+        kept: terrain.kept.map(withoutGroup),
       }),
     ];
     const read = readProject(writeProject(head, entries));

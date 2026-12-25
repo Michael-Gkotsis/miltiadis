@@ -127,6 +127,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   const all = parts as unknown as readonly ProjectPart<unknown>[];
   /** The states that are on the disk, and the count of the work in them. */
   let saved: { readonly states: PartStates; readonly work: number };
+  /** The parts that only this opening made, out of an older project; they are sent with the next save. */
+  let owed: ReadonlySet<string> = new Set();
   const forget = (): void => {
     const { states, work } = document.store.getState();
     saved = { states, work };
@@ -159,7 +161,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     const removed: string[] = [];
     for (const part of all) {
       const state = states.get(part.path);
-      if (state === undefined || (uid !== null && saved.states.get(part.path) === state)) continue;
+      const isSaved = saved.states.get(part.path) === state && !owed.has(part.path);
+      if (state === undefined || (uid !== null && isSaved)) continue;
       const entry = part.write(state);
       if (entry !== null) {
         // What could not be read again must never take the place of what can.
@@ -184,6 +187,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         : await projects.autosave({ uid, head, entries: sent, removed, isWork });
     if (!reply.ok) return reply;
     saved = { states, work };
+    owed = new Set();
     const { file } = store.getState();
     store.setState({
       ...('uid' in reply.value ? { uid: reply.value.uid } : {}),
@@ -266,10 +270,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     // First the content: whoever hears of the other project finds what it holds.
     document.load(states);
     forget();
-    const onDisk = new Map(saved.states);
-    for (const entry of withNamedGroups(entries))
-      if (!entries.includes(entry)) onDisk.delete(entry.path);
-    saved = { ...saved, states: onDisk };
+    const named = withNamedGroups(entries).filter((entry) => !entries.includes(entry));
+    owed = new Set(named.map(({ path }) => path));
     store.setState({ ...NONE, ...state, openings: store.getState().openings + 1 });
   }
 

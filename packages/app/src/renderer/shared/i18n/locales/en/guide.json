@@ -1,0 +1,62 @@
+{
+  "button": "Guide",
+  "title": "Guide",
+  "contents": "Contents",
+  "close": "Close the guide",
+  "whole": "Open over the whole window",
+  "side": "Put it beside the map",
+  "search": {
+    "label": "Search the guide",
+    "placeholder": "Such as: contours, .tif, drone",
+    "found": "{count, plural, =0 {Nothing found. Try one word, or a shorter one.} one {# place} other {# places}}"
+  },
+  "groups": {
+    "start": "Start here",
+    "map": "Use the map",
+    "packs": "Make map packs",
+    "lookUp": "Look up"
+  },
+  "onThisPage": "On this page",
+  "previous": "Before: {title}",
+  "next": "Next: {title}",
+  "start": {
+    "tool": "Start this tool",
+    "toolLabel": "Start this tool: {name}",
+    "notNow": "This works once a map pack with heights is open.",
+    "overWindow": "Close the guide and the window under it first."
+  },
+  "noKey": "no key set",
+  "links": {
+    "guide": "Guide",
+    "files": "What files can I use?",
+    "refused": "Why, and what to do",
+    "refusedLabel": "Why, and what to do: {name}",
+    "heightsFrom": "What does this mean?"
+  },
+  "figures": {
+    "screen": {
+      "label": "The window: the project bar across the top, the buttons of the panels at the left edge with the open panel beside them, the tools at the left edge of the map, the map controls at its right edge, results along its foot and the status bar under all.",
+      "bar": "1 Project bar",
+      "panels": "2 Panels",
+      "tools": "3 Tools",
+      "controls": "4 Controls",
+      "results": "5 Results",
+      "status": "6 Status bar"
+    },
+    "drone": {
+      "label": "From a drone to a pack: photos that overlap, a program that calculates, two files, and a new pack.",
+      "photos": "1 Photos that overlap",
+      "program": "2 Another program",
+      "programText": "calculates heights",
+      "files": "3 Two files",
+      "heights": "dsm.tif, heights",
+      "picture": "orthophoto.tif, picture",
+      "pack": "4 New pack from files"
+    },
+    "kinds": {
+      "label": "The same hill twice. A surface model runs over roofs and tree tops; a ground model runs under them.",
+      "surface": "Surface model (DSM): over roofs and trees",
+      "ground": "Ground model (DTM): the bare ground"
+    }
+  }
+}

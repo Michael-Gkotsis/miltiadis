@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FC,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
@@ -58,6 +67,11 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
     map.relief.set(isUp ? null : settings.store.getState().reliefTimes);
     map.camera.setPitch(isUp ? 0 : Math.max(RAISED_TILT_DEG, map.camera.view().pitchDeg));
   }, [map, settings]);
+  const offers = useMemo(
+    () => ({ relief: { run: canRaise ? toggleRelief : null } }),
+    [canRaise, toggleRelief],
+  );
+  useGuideOffers(offers);
 
   // The keys work from anywhere, as the buttons do.
   useEffect(() => {

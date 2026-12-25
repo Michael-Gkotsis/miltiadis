@@ -33,6 +33,7 @@ import { isEdge, isOfOne, isPath, type MeasureKind } from '../model/kinds.ts';
 import { distanceOf, distanceOfCourse } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
 import { edgesOf, openingOf } from './figures.ts';
+import { isEdgeOfStrip } from './strip-check.ts';
 import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';
 
 export interface Wording {
@@ -137,6 +138,20 @@ function measuredOf(edge: readonly Geodetic[]): PolygonMeasures | null {
     const area = polygonArea(edge.slice(0, -1));
     found = area.ok ? area.value : null;
     measures.set(edge, found);
+  }
+  return found;
+}
+
+const trueEdges = new WeakMap<readonly Geodetic[], boolean>();
+
+/** Whether `edge` goes round just the ground of the strip `measurement`; worked out once for each edge. */
+function isTrueEdge(edge: readonly Geodetic[], measurement: Measurement): boolean {
+  const { extent } = measurement;
+  if (extent?.kind !== 'strip') return true;
+  let found = trueEdges.get(edge);
+  if (found === undefined) {
+    found = isEdgeOfStrip(edge, coursePaths(measurement)[0] ?? [], extent);
+    trueEdges.set(edge, found);
   }
   return found;
 }
@@ -265,7 +280,7 @@ function exactM2({ kind, extent }: Measurement): number | null {
   return (openingOf(extent) / 360) * Math.PI * (extent.farM ** 2 - extent.nearM ** 2);
 }
 
-/** How much ground a figure covers, or that its edges cross; `null` where neither can be said. */
+/** How much ground a figure covers, or why that is not said; `null` where neither can be said. */
 function coveredText(words: Wording, measurement: Measurement): string | null {
   const { t } = words;
   const [edge = []] = edgesOf(measurement);
@@ -273,6 +288,7 @@ function coveredText(words: Wording, measurement: Measurement): string | null {
   const area = exact === null ? measuredOf(edge) : null;
   // Where it lies over itself the ground would count twice, or not at all.
   if (area?.selfIntersecting === true) return t('crossing');
+  if (area !== null && !isTrueEdge(edge, measurement)) return t('figures.noArea');
   const squareMetres = exact ?? area?.areaM2;
   return squareMetres === undefined
     ? null

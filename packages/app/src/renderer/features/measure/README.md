@@ -22,6 +22,8 @@ look of its own; and the planner's own types with what they mean.
 - `lib/drawn-look.ts`: `lookOf(drawing, palette)` gives colours, widths, dashes and fill as plain data, for
   everything that shows or writes a drawing. `lib/features.ts` turns a drawing into features from it, whole or
   a part of its line (`from`, `share`, `opacity`). `lib/paints.ts` is the one place that names the colours.
+- `lib/strip-check.ts`: holds the drawn edge of a corridor or wide arrow against its ground; where they differ, the
+  readout shows no area.
 - `lib/figures.ts`, `lib/strip.ts` and `lib/marks.ts`: the outlines of figures, of corridors and wide arrows, and arrow heads and ticks as shapes on the
   ground, so that they lie on a slope in 3D as their line does. `lib/changes.ts`: moving, turning, sizing,
   splitting, joining and converting whole drawings.
