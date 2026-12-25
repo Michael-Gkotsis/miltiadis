@@ -3,18 +3,21 @@ import type { DataError } from '../core/errors.ts';
 import type { Result } from '../core/result.ts';
 import { frameHashOf, gridFrameOf } from '../geo/grid-frame.ts';
 import { packFrameOf } from '../geo/pack-frame.ts';
+import { GRID_MAX_CELLS, PackManifestV2 } from '../schemas/pack-manifest-v2.ts';
 import {
-  GRID_MAX_CELLS,
-  PackManifestV2,
+  PACK_ZOOM_MAX,
+  PackManifestV3,
   type GridLayer,
   type PackManifest,
-} from '../schemas/pack-manifest-v2.ts';
+} from '../schemas/pack-manifest-v3.ts';
 import { PackManifestV1 } from '../schemas/pack-manifest.ts';
 import { TerrainPatchV1 } from '../schemas/terrain-patch.ts';
 import { aPackLayer, aPackManifest } from '../testing/builders.ts';
 import { fieldTable } from './format-page.testing.ts';
-import frozenAsV2 from './migrations/terrain-pack-manifest-v1-as-v2.json?raw';
+import frozenV1AsV3 from './migrations/terrain-pack-manifest-v1-as-v3.json?raw';
 import frozenV1 from './migrations/terrain-pack-manifest-v1.json?raw';
+import frozenV2AsV3 from './migrations/terrain-pack-manifest-v2-as-v3.json?raw';
+import frozenV2 from './migrations/terrain-pack-manifest-v2.json?raw';
 import { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './pack-manifest.ts';
 import { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './terrain-patch.ts';
 
@@ -52,9 +55,10 @@ test(
     const brokenBytes = file(manifest);
     brokenBytes[brokenBytes.indexOf(0x45)] = 0xff; // the `E` of the name: never a byte of UTF-8
     const cases: readonly (readonly [string, Uint8Array, string])[] = [
-      ['version 3', file({ ...manifest, schemaVersion: 3 }), newer],
-      ['version 4, other shape', file({ kind: 'terrain-pack', schemaVersion: 4 }), newer],
-      ['version 2 that says 1', file({ ...manifest, schemaVersion: 1 }), `${broken} sources.0`],
+      ['version 4', file({ ...manifest, schemaVersion: 4 }), newer],
+      ['version 5, other shape', file({ kind: 'terrain-pack', schemaVersion: 5 }), newer],
+      ['version 3 that says 1', file({ ...manifest, schemaVersion: 1 }), `${broken} sources.0`],
+      ['version 3 that says 2', file({ ...manifest, schemaVersion: 2 }), `${broken} sources.0`],
       ['version 0', file({ ...manifest, schemaVersion: 0 }), `${broken} schemaVersion`],
       ['version as text', file({ ...manifest, schemaVersion: '2' }), `${broken} schemaVersion`],
       ['version 1.5', file({ ...manifest, schemaVersion: 1.5 }), `${broken} schemaVersion`],
@@ -225,15 +229,21 @@ test(
 );
 
 test(
-  'version 1 reads as version 2 without an analysis grid, and the step to it never changes',
+  'versions 1 and 2 read as version 3, and the steps to it never change',
   { tags: ['format'] },
   () => {
-    const read = parsePackManifest(utf8(frozenV1));
-    expect(read).toEqual({ ok: true, value: JSON.parse(frozenAsV2) as unknown });
+    for (const [old, asV3] of [
+      [frozenV1, frozenV1AsV3],
+      [frozenV2, frozenV2AsV3],
+    ] as const) {
+      const read = parsePackManifest(utf8(old));
+      expect(read).toEqual({ ok: true, value: JSON.parse(asV3) as unknown });
+    }
   },
 );
 
-const source: PackManifest['sources'][number] = {
+/** The better heights of a patch, whose source is that of version 2. */
+const patchSource = {
   id: 'heights',
   title: 'Generated heights',
   role: 'elevation',
@@ -244,6 +254,12 @@ const source: PackManifest['sources'][number] = {
   verticalErrorMm: 1500,
   verticalErrorBasis: 'declared-by-user',
   nativeCellMm: 1000,
+} as const;
+
+const source: PackManifest['sources'][number] = {
+  ...patchSource,
+  fileCount: 2,
+  difference: { rmsMm: 13, p95Mm: 25, largestMm: 410, places: 1_000_000 },
 };
 
 const gridLayer: GridLayer = {
@@ -278,6 +294,13 @@ test(
       quantisation: 'floor(m*100+0.5)',
     };
     const good = { ...manifest, sources: [source], analysisGrid: grid };
+    const kept = {
+      sourceIx: 0,
+      name: 'Υψόμετρα.tif',
+      path: 'originals/0/dem.tif',
+      bytes: 10,
+      sha256: manifest.contentHash,
+    };
     const coarse = { ...gridFrameOf(packFrameOf(manifest), 2000) };
     const withLayer = (change: object): object => ({
       ...good,
@@ -345,6 +368,25 @@ test(
         { ...good, sources: [{ ...source, verticalErrorBasis: null }] },
         'pack.invalid error-basis sources.0.verticalErrorBasis',
       ],
+      ['a file kept', { ...good, originals: [kept] }, 'ok'],
+      [
+        'a file of no source',
+        { ...good, originals: [{ ...kept, sourceIx: 1 }] },
+        'pack.invalid originals originals.0.sourceIx',
+      ],
+      [
+        'two files in one place',
+        { ...good, originals: [kept, { ...kept, path: 'originals/0/DEM.tif' }] },
+        'pack.invalid originals originals.1.path',
+      ],
+      ...['originals/0/../x', '../0/x', 'originals/0/.x', 'originals/x', 'originals/0/a/b/c'].map(
+        (path) =>
+          [
+            `a file at ${path}`,
+            { ...good, originals: [{ ...kept, path }] },
+            'pack.invalid schema originals.0.path',
+          ] as const,
+      ),
       ['no heights', withGrid({ layers: [landcover] }), `pack.invalid missing-layer ${at}.layers`],
       [
         'land cover without classes',
@@ -374,7 +416,7 @@ test(
       packId: manifest.id,
       frameHash: manifest.contentHash,
       name: 'Λόφος',
-      source,
+      source: patchSource,
       madeFrom: { crs: 'GGRS87 / Greek Grid', verticalDatum: null, files: 2 },
       verticalDatum: 'EGM2008',
       footprint: { col0: 512, row0: 0, cols: 1000, rows: 700 },
@@ -398,7 +440,7 @@ test(
     expect.soft(said({ patchId: '../p1' })).toBe('patch.invalid schema patchId');
     const cases: readonly (readonly [object, string])[] = [
       [
-        { source: { ...source, verticalErrorMm: null, verticalErrorBasis: null } },
+        { source: { ...patchSource, verticalErrorMm: null, verticalErrorBasis: null } },
         'error-basis source.verticalErrorMm',
       ],
       [{ footprint: { ...patch.footprint, col0: 65_000 } }, 'footprint footprint.cols'],
@@ -431,7 +473,7 @@ What a terrain pack holds: its identity, the frame in its working zone, the magn
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`1\` |
 | Schema | [\`PackManifestV1\` and \`PackLayerV1\`](../../packages/domain/src/schemas/pack-manifest.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
-| Current version | [Version 2](terrain-pack-manifest-v2.md); a version 1 file is read as version 2 and is never rewritten |
+| Current version | [Version 3](terrain-pack-manifest-v3.md); a version 1 file is read as version 3 and is never rewritten |
 | Plan | [M1 plan 3.1 to 3.3 and 3.11](../plans/M01-offline-map.md) |
 
 ## Rules
@@ -440,7 +482,7 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 
 - The file is UTF-8 JSON of at most ${String(PACK_MANIFEST_MAX_BYTES)} bytes.
 - Every object is strict: an unknown field is refused.
-- A \`terrain-pack\` with a \`schemaVersion\` above 2 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
+- A \`terrain-pack\` with a \`schemaVersion\` above 3 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
 - \`layers[].path\` is a flat file name, so it has no folder separator and no \`..\`.
 - Each layer key occurs once; \`basemap\` and \`elevation\` are present.
 - \`minZoom\` is not above \`maxZoom\`.
@@ -470,6 +512,7 @@ Version 1 with the analysis grid, which holds the heights that sight lines and s
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`2\` |
 | Schema | [\`PackManifestV2\`](../../packages/domain/src/schemas/pack-manifest-v2.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Current version | [Version 3](terrain-pack-manifest-v3.md); a version 2 file is read as version 3 and is never rewritten |
 | Step from version 1 | [\`packManifestV1ToV2\`](../../packages/domain/src/formats/migrations/pack-manifest-v1-to-v2.ts): \`analysisGrid\` and the new fields of sources and layers are null |
 | Plan | [M2 plan 3.1 to 3.3](../plans/M02-terrain-analysis.md) |
 
@@ -489,6 +532,41 @@ The rules of [version 1](terrain-pack-manifest-v1.md) hold, and these:
 Every field is required.
 
 ${fieldTable(PackManifestV2)}
+`;
+}
+
+/** The format page of version 3. */
+function pageOfV3(): string {
+  return `${generatedFrom('pack-manifest-v3.ts')}
+
+# Format: terrain pack manifest (version 3)
+
+Version 2 with what the pack kept of its files: whether it is exact, the files it was made of, and how far its heights are from theirs.
+
+| | |
+|---|---|
+| File | \`manifest.json\` in the pack folder \`<name>.tpack/\`; kept files lie in its folder \`originals/\` |
+| \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`3\` |
+| Schema | [\`PackManifestV3\`](../../packages/domain/src/schemas/pack-manifest-v3.ts) |
+| Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Step from version 2 | [\`packManifestV2ToV3\`](../../packages/domain/src/formats/migrations/pack-manifest-v2-to-v3.ts): \`quality\` and each \`difference\` are null, \`originals\` is empty |
+| Decision | [ADR-0088](../decisions/0088-exact-packs-beside-smaller-ones.md) |
+
+## Rules
+
+The rules of [version 2](terrain-pack-manifest-v2.md) and [version 1](terrain-pack-manifest-v1.md) hold, and these:
+
+- The cell of level 0 may also be 125 mm, and an archive may go to zoom ${String(PACK_ZOOM_MAX)}.
+- \`sourceIx\` of an original names an entry of \`sources\`. Each \`path\` occurs once, also where capital letters are not told apart.
+- Files that belong together, such as those of a shapefile, share a numbered folder under \`originals/\` and keep their names as far as these are plain letters, digits, dots, dashes and underscores.
+- \`difference\` compares, at the middle of every cell of the source inside the pack, the height that the pack gives there with that of the source. Places that a later source lies over, or that touch one, are left out.
+- The originals are under their own SHA-256 values and outside \`contentHash\`: the same map with and without them is the same pack.
+
+## Fields
+
+Every field is required.
+
+${fieldTable(PackManifestV3)}
 `;
 }
 
@@ -529,5 +607,6 @@ test('the format pages say what the schemas say', { tags: ['format'] }, async ()
   const folder = '../../../../docs/formats/';
   await expect(pageOfV1()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v1.md`);
   await expect(pageOfV2()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v2.md`);
+  await expect(pageOfV3()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v3.md`);
   await expect(pageOfPatch()).toMatchFileSnapshot(`${folder}terrain-patch-v1.md`);
 });

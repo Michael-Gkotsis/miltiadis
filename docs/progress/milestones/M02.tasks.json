@@ -1294,8 +1294,10 @@
         "M02-T180"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "2026-12-25: manifest version 3 written and read; versions 1 and 2 still open (frozen files). Kept originals, measured difference, cells of 125 mm, zoom 24, notices of 2,000 characters. `pack verify` and the zip door of the application check the kept files. `pnpm check --group static` ok; tests of domain, packs, app main and tools pass. 1 m laser heights turned onto 1 m cells: 0.059 m (RMS) off, onto 0.5 m cells 0.017 m, read as the application reads them."
+      ]
     },
     {
       "id": "M02-T182",
@@ -1334,7 +1336,7 @@
     },
     {
       "id": "M02-T185",
-      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard",
+      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard. A `.prj` beside a picture or grid with a world file is read, a system that no file names is chosen with a warning, and a CSV with columns of longitude and latitude gives named places (owner, 25 December 2026, 18:54 UTC)",
       "needs": [
         "M02-T181"
       ],

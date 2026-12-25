@@ -349,6 +349,7 @@ export interface ExtentE7 {
 }
 export declare const GREEK_GRID: TmGrid;
 export declare const GRID_CELL_LADDER_MM: readonly [
+    125,
     250,
     500,
     1000,
@@ -431,7 +432,7 @@ export declare const GridFrameV1: z.ZodMiniObject<{
     levelCount: z.ZodMiniNumber<number>;
     frameHash: z.ZodMiniString<string>;
 }, z.core.$strict>;
-export type GridLayer = z.infer<typeof GridLayerV2>;
+export type GridLayer = NonNullable<PackManifest['analysisGrid']>['layers'][number];
 export declare const GridLayerV2: z.ZodMiniObject<{
     key: z.ZodMiniEnum<{
         canopy: "canopy";
@@ -714,7 +715,10 @@ export interface MgrsSquareLabel {
     readonly latDeg: number;
     readonly lonDeg: number;
 }
-export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export declare const PACK_ATTRIBUTION_MAX = 2000;
+export declare const PACK_MANIFEST_MAX_BYTES = 8388608;
+export declare const PACK_ORIGINALS_MAX = 10000;
+export declare const PACK_ZOOM_MAX = 24;
 export declare const PRINT_PAPERS: readonly [
     'a4',
     'a3'
@@ -769,7 +773,7 @@ export interface PackFrame {
     readonly widthM: number;
     readonly heightM: number;
 }
-export type PackLayer = z.infer<typeof PackLayerV2>;
+export type PackLayer = z.infer<typeof PackLayerV3>;
 export declare const PackLayerV1: z.ZodMiniObject<{
     key: z.ZodMiniEnum<{
         basemap: "basemap";
@@ -834,7 +838,40 @@ export declare const PackLayerV2: z.ZodMiniObject<{
     verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
     acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
 }, z.core.$strict>;
-export type PackManifest = z.infer<typeof PackManifestV2>;
+export declare const PackLayerV3: z.ZodMiniObject<{
+    key: z.ZodMiniEnum<{
+        basemap: "basemap";
+        contours: "contours";
+        elevation: "elevation";
+        imagery: "imagery";
+    }>;
+    format: z.ZodMiniLiteral<"pmtiles">;
+    encoding: z.ZodMiniEnum<{
+        jpeg: "jpeg";
+        mvt: "mvt";
+        png: "png";
+        "terrarium-png": "terrarium-png";
+        webp: "webp";
+    }>;
+    path: z.ZodMiniString<string>;
+    bytes: z.ZodMiniNumber<number>;
+    fileSha256: z.ZodMiniString<string>;
+    contentHash: z.ZodMiniString<string>;
+    tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<256>,
+        z.ZodMiniLiteral<512>
+    ]>>;
+    tileCount: z.ZodMiniNumber<number>;
+    sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+    demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    noDataFilled: z.ZodMiniBoolean<boolean>;
+    verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    minZoom: z.ZodMiniNumber<number>;
+    maxZoom: z.ZodMiniNumber<number>;
+}, z.core.$strict>;
+export type PackManifest = z.infer<typeof PackManifestV3>;
 export type PackManifestAsV1 = z.infer<typeof PackManifestV1>;
 export declare const PackManifestV1: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"terrain-pack">;
@@ -1089,6 +1126,180 @@ export declare const PackManifestV2: z.ZodMiniObject<{
             label: z.ZodMiniString<string>;
         }, z.core.$strict>>;
         quantisation: z.ZodMiniLiteral<"floor(m*100+0.5)">;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+export declare const PackManifestV3: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"terrain-pack">;
+    id: z.ZodMiniString<string>;
+    name: z.ZodMiniString<string>;
+    description: z.ZodMiniString<string>;
+    fictional: z.ZodMiniBoolean<boolean>;
+    contentHash: z.ZodMiniString<string>;
+    inputsHash: z.ZodMiniString<string>;
+    builtOn: z.ZodMiniString<string>;
+    builder: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        gdal: z.ZodMiniString<string>;
+        proj: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    frame: z.ZodMiniObject<{
+        utmZone: z.ZodMiniNumber<number>;
+        hemisphere: z.ZodMiniEnum<{
+            N: "N";
+            S: "S";
+        }>;
+        originEastingM: z.ZodMiniNumber<number>;
+        originNorthingM: z.ZodMiniNumber<number>;
+        widthM: z.ZodMiniNumber<number>;
+        heightM: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    extentE7: z.ZodMiniObject<{
+        minLonE7: z.ZodMiniNumber<number>;
+        minLatE7: z.ZodMiniNumber<number>;
+        maxLonE7: z.ZodMiniNumber<number>;
+        maxLatE7: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    grid: z.ZodMiniObject<{
+        maxScaleErrorPpm: z.ZodMiniNumber<number>;
+        convergence: z.ZodMiniObject<{
+            c0: z.ZodMiniNumber<number>;
+            cE: z.ZodMiniNumber<number>;
+            cN: z.ZodMiniNumber<number>;
+            maxFitError: z.ZodMiniNumber<number>;
+        }, z.core.$strict>;
+    }, z.core.$strict>;
+    magnetic: z.ZodMiniObject<{
+        model: z.ZodMiniLiteral<"WMM2025">;
+        validUntil: z.ZodMiniString<string>;
+        evaluatedOn: z.ZodMiniString<string>;
+        declinationMicroDeg: z.ZodMiniNumber<number>;
+        annualChangeMicroDeg: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    resolution: z.ZodMiniObject<{
+        finestCellMm: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    verticalDatum: z.ZodMiniString<string>;
+    licence: z.ZodMiniString<string>;
+    schemaVersion: z.ZodMiniLiteral<3>;
+    quality: z.ZodMiniNullable<z.ZodMiniEnum<{
+        exact: "exact";
+        smaller: "smaller";
+    }>>;
+    attribution: z.ZodMiniString<string>;
+    sources: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        role: z.ZodMiniEnum<{
+            elevation: "elevation";
+            imagery: "imagery";
+            vector: "vector";
+        }>;
+        licence: z.ZodMiniString<string>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        verticalErrorBasis: z.ZodMiniNullable<z.ZodMiniEnum<{
+            "declared-by-user": "declared-by-user";
+            "le90-converted": "le90-converted";
+            rmse: "rmse";
+        }>>;
+        nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        attribution: z.ZodMiniString<string>;
+        fileSha256: z.ZodMiniString<string>;
+        fileCount: z.ZodMiniNumber<number>;
+        difference: z.ZodMiniNullable<z.ZodMiniObject<{
+            rmsMm: z.ZodMiniNumber<number>;
+            p95Mm: z.ZodMiniNumber<number>;
+            largestMm: z.ZodMiniNumber<number>;
+            places: z.ZodMiniNumber<number>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+    layers: z.ZodMiniArray<z.ZodMiniObject<{
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            contours: "contours";
+            elevation: "elevation";
+            imagery: "imagery";
+        }>;
+        format: z.ZodMiniLiteral<"pmtiles">;
+        encoding: z.ZodMiniEnum<{
+            jpeg: "jpeg";
+            mvt: "mvt";
+            png: "png";
+            "terrarium-png": "terrarium-png";
+            webp: "webp";
+        }>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        fileSha256: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+            z.ZodMiniLiteral<256>,
+            z.ZodMiniLiteral<512>
+        ]>>;
+        tileCount: z.ZodMiniNumber<number>;
+        sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+        demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        noDataFilled: z.ZodMiniBoolean<boolean>;
+        verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
+    analysisGrid: z.ZodMiniNullable<z.ZodMiniObject<{
+        layers: z.ZodMiniArray<z.ZodMiniObject<{
+            key: z.ZodMiniEnum<{
+                canopy: "canopy";
+                elevation: "elevation";
+                landcover: "landcover";
+                surface: "surface";
+            }>;
+            format: z.ZodMiniLiteral<"gridstore">;
+            file: z.ZodMiniEnum<{
+                "canopy.tgs": "canopy.tgs";
+                "elevation.tgs": "elevation.tgs";
+                "landcover.tgs": "landcover.tgs";
+                "surface.tgs": "surface.tgs";
+            }>;
+            bytes: z.ZodMiniNumber<number>;
+            contentHash: z.ZodMiniString<string>;
+            nativeLevel: z.ZodMiniNumber<number>;
+            planes: z.ZodMiniArray<z.ZodMiniEnum<{
+                max: "max";
+                value: "value";
+            }>>;
+            sourceIxs: z.ZodMiniArray<z.ZodMiniNumber<number>>;
+            verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+            acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+            saturatedCells: z.ZodMiniNumber<number>;
+        }, z.core.$strict>>;
+        surfaceClasses: z.ZodMiniArray<z.ZodMiniObject<{
+            code: z.ZodMiniNumber<number>;
+            key: z.ZodMiniString<string>;
+            label: z.ZodMiniString<string>;
+        }, z.core.$strict>>;
+        quantisation: z.ZodMiniLiteral<"floor(m*100+0.5)">;
+        frame: z.ZodMiniObject<{
+            utmZone: z.ZodMiniNumber<number>;
+            hemisphere: z.ZodMiniEnum<{
+                N: "N";
+                S: "S";
+            }>;
+            originEastingMm: z.ZodMiniNumber<number>;
+            originNorthingMm: z.ZodMiniNumber<number>;
+            cols: z.ZodMiniNumber<number>;
+            rows: z.ZodMiniNumber<number>;
+            levelCount: z.ZodMiniNumber<number>;
+            frameHash: z.ZodMiniString<string>;
+            cellMm: z.ZodMiniLiteral<125 | 250 | 500 | 1000 | 2000 | 4000 | 8000 | 16000 | 32000 | 64000>;
+        }, z.core.$strict>;
+    }, z.core.$strict>>;
+    originals: z.ZodMiniArray<z.ZodMiniObject<{
+        sourceIx: z.ZodMiniNumber<number>;
+        name: z.ZodMiniString<string>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        sha256: z.ZodMiniString<string>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type PackSort = 'recent' | 'name';
@@ -1928,6 +2139,33 @@ export declare const TerrainSourceV2: z.ZodMiniObject<{
         rmse: "rmse";
     }>>;
     nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+}, z.core.$strict>;
+export declare const TerrainSourceV3: z.ZodMiniObject<{
+    id: z.ZodMiniString<string>;
+    title: z.ZodMiniString<string>;
+    role: z.ZodMiniEnum<{
+        elevation: "elevation";
+        imagery: "imagery";
+        vector: "vector";
+    }>;
+    licence: z.ZodMiniString<string>;
+    acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    verticalErrorBasis: z.ZodMiniNullable<z.ZodMiniEnum<{
+        "declared-by-user": "declared-by-user";
+        "le90-converted": "le90-converted";
+        rmse: "rmse";
+    }>>;
+    nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+    attribution: z.ZodMiniString<string>;
+    fileSha256: z.ZodMiniString<string>;
+    fileCount: z.ZodMiniNumber<number>;
+    difference: z.ZodMiniNullable<z.ZodMiniObject<{
+        rmsMm: z.ZodMiniNumber<number>;
+        p95Mm: z.ZodMiniNumber<number>;
+        largestMm: z.ZodMiniNumber<number>;
+        places: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
 }, z.core.$strict>;
 export interface TmGrid {
     readonly ellipsoid: Ellipsoid;

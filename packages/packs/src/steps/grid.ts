@@ -40,6 +40,11 @@ import {
 import type { TileCells } from '@miltiadis/terrain/kernels';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import {
+  heightDifferences,
+  roundToCentimetres,
+  type HeightDifference,
+} from '../grid/height-difference.ts';
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
@@ -78,6 +83,8 @@ export interface BuiltGridLayer extends GridLayerFile {
 export interface BuiltGrid {
   readonly frame: GridFrame;
   readonly layers: readonly BuiltGridLayer[];
+  /** How far the heights are from those of each elevation input, in order. */
+  readonly differences: readonly HeightDifference[];
 }
 
 const metres = (cellMm: number): string => `${String(cellMm / 1000)} m`;
@@ -110,7 +117,9 @@ export function gridPlan(
 ): Result<{ readonly frame: GridFrame; readonly nativeLevel: number }, DataError> {
   const at = packFrameOf({ frame });
   const fits = (cell: Cell): boolean => hasRoom(at, cell);
-  const data = GRID_CELL_LADDER_MM.findLast((cell) => cell <= finestCellMm * CELL_TOLERANCE) ?? 250;
+  const data =
+    GRID_CELL_LADDER_MM.findLast((cell) => cell <= finestCellMm * CELL_TOLERANCE) ??
+    GRID_CELL_LADDER_MM[0];
   const least = leastGridCellMm(frame);
   if (wanted === 'auto' && data < least) {
     return refuse(
@@ -269,7 +278,21 @@ export async function grid(
       };
       await write(key === 'dsm' ? 'surface' : key, [firstIx + i], native, () => saturated);
     }
-    return ok({ frame: cells, layers });
+    const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
+    const pack = join(work, 'elevation.bin');
+    roundToCentimetres(pack);
+    const differences = await heightDifferences(
+      {
+        pack,
+        crs: utmEpsg(frame),
+        box: [west, south, west + widthM, south + heightM],
+        sources: config.elevation.map(({ path }) => path),
+      },
+      runner,
+      work,
+    );
+    if (!differences.ok) return differences;
+    return ok({ frame: cells, layers, differences: differences.value });
   } catch (error) {
     if (error instanceof DataError) return err(error);
     throw error;

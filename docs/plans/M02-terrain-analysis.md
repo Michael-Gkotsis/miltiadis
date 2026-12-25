@@ -1459,7 +1459,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T182 | Heights without loss: exact positions, cubic where they have to be turned, equal where they lie on the grid; the finest file counts at each place; the difference to the source measured in every build | T180, T181 |
 | T183 | Pictures without loss: every pixel of the source, one warp for several files with the finest on top; bands by their names; 16 bits stretched without a cloud spoiling the ground | T181 |
 | T184 | Contours as close as the heights allow, and up to 10,000 files in one pack, handed to the programs as a list | T182 |
-| T185 | The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard | T181 |
+| T185 | The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard. A `.prj` beside a picture or grid with a world file is read, a system that no file names is chosen with a warning, and a CSV with columns of longitude and latitude gives named places (owner, 25 December 2026, 18:54 UTC) | T181 |
 | T186 | Ground and surface models together, land cover as a raster, and shapes that the planner names, from the file to the pack (ADR-0089) | T185 |
 | T187 | A smaller pack out of an exact one, from its kept originals | T182, T183, T185 |
 | T188 | A real drone survey (ground, surface, aerial picture) from the files to every tool of M2, in 2D and 3D; an exact and a smaller pack of one area for the owner to compare; new sample pack, journey, READMEs, guide texts | T184, T186, T187 |

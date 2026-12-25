@@ -454,7 +454,7 @@ test(
     const colours = [0, 8, 16].map((shift) =>
       Uint8Array.from({ length: 100 * 100 }, (_, i) => ((i * 397 + 1) >> shift) & 255),
     );
-    const [ground, zone] = [join(folder, 'ground.tif'), 'EPSG:32634'];
+    const [ground, zone] = [join(folder, 'Έδαφος 1.tif'), 'EPSG:32634'];
     await gdal(
       'gdalwarp',
       ...['-s_srs', zone, '-t_srs', zone],
@@ -479,6 +479,7 @@ test(
       ...({ name: 'exact', quality: 'exact', box: [23.963, 37.998, 23.971, 38.005] } as const),
       ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
       verticalErrorBasis: 'declared-by-user' as const,
+      isKeepingFiles: true,
       files: files.map((file) => ({ file, source: sourceTextOf(file) })),
     };
     const built = await makePack(wishes, {
@@ -489,6 +490,25 @@ test(
     if (!built.ok) throw built.error;
     const { analysisGrid: grid } = built.value.manifest;
     expect((grid?.frame.cellMm ?? 0) << (grid?.layers[0]?.nativeLevel ?? 0)).toBe(2000);
+
+    // The measured difference, and the planner's own files, the ones that lie beside them included.
+    const { sources, originals } = built.value.manifest;
+    expect(sources[0]?.difference).toMatchObject({ rmsMm: 0, p95Mm: 0, largestMm: 0 });
+    expect(sources[0]?.difference?.places).toBeGreaterThan(200_000);
+    expect(originals.map(({ path, sourceIx }) => [path, sourceIx])).toEqual([
+      ['originals/0/Edafos_1.tif', 0],
+      ['originals/1/photo.tif', 2],
+      ['originals/2/coarse.bin', 2],
+      ['originals/2/coarse.hdr', 2],
+    ]);
+    expect(originals[0]?.name).toBe('Έδαφος 1.tif');
+    const kept = join(outDir, originals[0]?.path ?? '');
+    expect(readFileSync(kept)).toEqual(readFileSync(ground));
+    writeFileSync(kept, 'another file');
+    const said = await verifyPack(outDir);
+    expect(said.problems).toEqual([
+      'originals: originals/0/Edafos_1.tif is not the file that the manifest lists',
+    ]);
 
     // The colours in the tiles of the last zoom under the finer picture, read back by GDAL.
     const source = await NodeFileSource.open(join(outDir, 'imagery.pmtiles'));

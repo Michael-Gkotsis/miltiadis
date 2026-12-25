@@ -3,7 +3,7 @@
  * belongs to another one is left to it.
  *
  * @remarks
- * Owns: `listPlannerFiles`, the endings of companion files and the limits.
+ * Owns: `listPlannerFiles`, `filesOfSet`, the endings of companion files and the limits.
  * Does not own: what a file holds (`inspect.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
@@ -69,6 +69,28 @@ function below(path: string, depth: number, found: string[]): void {
     if (name.startsWith('.') || name === '__MACOSX' || COMPANION.test(name)) continue;
     below(join(path, name), depth - 1, found);
   }
+}
+
+/** Every file of the data set at `path`, the main one first: those inside a folder, and those of its name beside it. */
+export function filesOfSet(path: string): string[] {
+  const inside = isDataset(path)
+    ? readdirSync(path)
+        .sort()
+        .map((name) => join(path, name))
+        .filter((file) => statSync(file).isFile())
+    : [path];
+  const own = basename(path);
+  const beside = readdirSync(dirname(path))
+    .filter(
+      (name) =>
+        name !== own &&
+        COMPANION.test(name) &&
+        (name.startsWith(`${own}.`) || stemOf(name) === stemOf(path)),
+    )
+    .sort()
+    .map((name) => join(dirname(path), name))
+    .filter((file) => statSync(file).isFile());
+  return [...inside, ...beside];
 }
 
 /** Whether `path` only belongs to another file: a file with its name that is no companion lies beside it. */

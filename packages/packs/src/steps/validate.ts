@@ -13,7 +13,7 @@
  * files, so it does not depend on where the files lie. Test: `../pipeline.test.ts`.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import {
   DataError,
@@ -28,6 +28,7 @@ import { sortedJson } from '../pmtiles/writer.ts';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
 import type { HeightCells, Lattice, PicturePixels } from '../quality.ts';
 import { utmEpsg } from './frame.ts';
+import { hashFile } from './originals.ts';
 import {
   MIN_GDAL,
   MIN_GDAL_IMAGERY,
@@ -175,13 +176,6 @@ function turnOf(corners: readonly (readonly [number, number])[]): number {
   return Math.max(...turns);
 }
 
-/** SHA-256 of the bytes of a file, in hexadecimal. */
-async function hashFile(path: string): Promise<string> {
-  const hash = createHash('sha256');
-  for await (const block of createReadStream(path)) hash.update(block as Buffer);
-  return hash.digest('hex');
-}
-
 /** The files of one vector input: a shapefile keeps its attributes and its CRS in files beside it. */
 function vectorFiles(path: string): string[] {
   if (extname(path).toLowerCase() !== '.shp') return [path];
@@ -307,6 +301,8 @@ export async function validate(
         config: JSON.parse(
           JSON.stringify(config, (key, value: unknown) => {
             if (key === 'under') return underHashes;
+            // Where the inputs came from does not change what is made of them.
+            if (key === 'originals') return undefined;
             return key === 'path' && typeof value === 'string' ? byPath.get(value) : value;
           }),
         ) as unknown,

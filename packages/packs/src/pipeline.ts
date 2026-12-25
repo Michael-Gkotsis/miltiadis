@@ -21,6 +21,7 @@ import { grid, type BuiltGrid } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
 import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
+import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
 import { verifyPack } from './verify.ts';
 
@@ -137,6 +138,7 @@ export async function buildPack(
     imagery(config, validated.value, framing.value, runner, workDir, outDir),
   );
   if (!pictures.ok) return pictures;
+  const files = await step('originals', () => originals(config, outDir));
   const north = await step('magnetic', () => magnetic(config, framing.value));
   if (!north.ok) return north;
 
@@ -146,6 +148,7 @@ export async function buildPack(
     elevation: heights.value,
     imagery: pictures.value,
     grid: analysis.value,
+    originals: files,
   };
   const manifest = await step('manifest', () =>
     writeManifest(config, validated.value, framing.value, north.value, archives, times, outDir),

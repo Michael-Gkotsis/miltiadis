@@ -10,7 +10,7 @@
  *
  * SECURITY: nothing of the file is believed before it is checked. A zip is refused whole when any name
  * in it leads out of a folder, when an entry is a link or a device, encrypted, or packed more than 200 to
- * 1, and when its list is larger than 8 MiB or 10,000 entries. Only the central directory counts: what a
+ * 1, and when its list is larger than 8 MiB or 11,000 entries. Only the central directory counts: what a
  * local header says beside it is not used, so the two cannot be played against each other.
  */
 import type { FileHandle } from 'node:fs/promises';
@@ -40,7 +40,8 @@ export interface ZipEntry {
 }
 
 const MAX_LIST_BYTES = 8 * 1024 * 1024;
-const MAX_ENTRIES = 10_000;
+/** Room for the 10,000 files that a pack may keep and its own. */
+const MAX_ENTRIES = 11_000;
 const MAX_RATIO = 200;
 /** Small text files pack well; the ratio counts above this size. */
 const RATIO_FROM_BYTES = 1024 * 1024;

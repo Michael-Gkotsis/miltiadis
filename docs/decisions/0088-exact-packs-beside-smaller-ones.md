@@ -22,6 +22,8 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - **Heights on whole cells of the pack's zone** keep their cells, and every height is equal to the file, to whole centimetres.
 - **Other heights** are turned by a cubic curve at exact positions, onto cells of at most a fifth of the source's: 30 m heights onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Files with cells of 1 m or less keep their own cell. A pack never gets finer cells than its size has room for.
 - **The finest file counts** at each place, for heights and for pictures.
+- **The difference is measured in every build**, at every cell of each file, with the height that the pack gives there, and stands in the manifest and the data card. Where a finer file lies on top, or touches the cell, nothing is compared.
+- **The original files** can be kept in the pack byte for byte, so nothing is ever lost and a smaller pack can be made out of an exact one. They are outside the content hash.
 - **The curve is not limited** to the heights around it. Beside a sheer step it swings past the edge by up to 7 % of the step, which looks like a small wave. Limited to the highest and lowest cell around, the heights of three real files came up to 46 % further from the file (RMS), because the limit cuts ridges and pits.
 
 | Source, turned onto the grid | Cells | Difference to the file (RMS) |
@@ -38,7 +40,7 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - Bad, because the grid file is about 8 times larger with 4 m cells than with 16 m, and a viewshed of 15 km took 0.4 to 1.5 s in place of 0.04 to 0.07 s (3 threads, build container; the first picture came within 16 ms). The reference machine is not measured.
 - Beyond 8 km a viewshed on 4 m cells uses coarser cells with the highest height in each, as every viewshed does: 9 of 1,910 places counted as hidden that a single line sees, none the other way.
 - A picture of floating numbers whose gaps are "not a number" is black there unless the file names that as its value for gaps.
-- Heights finer than 0.25 m are still averaged, and pictures finer than about 28 mm still lose pixels, because the manifest allows zoom 22 at most. Finer cells and the kept original files need manifest version 3 (T181).
+- Heights finer than 0.125 m are still averaged, and pictures finer than about 7 mm still lose pixels: the ladder of cells and the zooms end there.
 
 ### Confirmation
 `from-files.test.ts`: an exact pack holds all 10,000 colours of a picture and every height of a file on its grid. A 16-bit picture keeps its colours and gaps. Heights of 20 m around a survey of 10 cm were 3.1 m (RMS) off an even slope when averaged, and equal to it with the curve. The table was measured with scripts outside the repository, on public data.

@@ -30,7 +30,8 @@ One branch `milestone/m18`, one pull request, then the owner's review.
 | T04 | Sorted point clouds to ground, surface and canopy; the height reference and the coordinate system read from the file or asked for | T02 |
 | T05 | Point clouds that nobody sorted: a filter for the ground, measured against sorted ones, with its error stated. **Owner's yes** to the assumption before it is built | T04 |
 | T06 | Heights from scattered points, contour lines and spot heights, over triangles; the error from points left out | M2 T185 |
-| T07 | The window after a mockup for the owner; journey, limits of size and time, READMEs, the texts of the guide in English and Greek, demo script | T03, T04, T06 |
+| T08 | DXF drawings: the planner says which layer of the drawing is roads, water or buildings and in which coordinate system it was drawn; after a mockup for the owner (asked for on 25 December 2026) | M2 T185 |
+| T07 | The window after a mockup for the owner; journey, limits of size and time, READMEs, the texts of the guide in English and Greek, demo script | T03, T04, T06, T08 |
 
 ## 13. Risks, open questions and fallbacks
 

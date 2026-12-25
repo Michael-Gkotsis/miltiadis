@@ -47,7 +47,12 @@ test(
       [
         'notices too long for a manifest',
         'attribution',
-        { ...good, vector: { ...vector, attribution: 'x'.repeat(290) }, elevation: long },
+        { ...good, vector: { ...vector, attribution: 'x'.repeat(1990) }, elevation: long },
+      ],
+      [
+        'a file of a source that is not there',
+        'originals.sets',
+        { ...good, originals: { isKept: true, sets: [{ of: 'canopy', files: ['a.tif'] }] } },
       ],
       [
         'land cover without its classes',

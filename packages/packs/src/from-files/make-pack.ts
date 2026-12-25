@@ -11,8 +11,9 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
-import { DataError, err, UserError, type Result } from '@miltiadis/domain';
+import { DataError, err, PACK_ATTRIBUTION_MAX, UserError, type Result } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import { latin } from '../latin.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
 import { frame } from '../steps/frame.ts';
@@ -30,6 +31,7 @@ import {
   type InspectedFile,
   type PictureFile,
 } from './inspect.ts';
+import { filesOfSet } from './planner-files.ts';
 
 /** What is said about one source: its title, its licence and the notice that the licence asks for. */
 export interface SourceText {
@@ -54,6 +56,8 @@ export interface PackWishes {
   readonly verticalErrorBasis: 'le90-converted' | 'declared-by-user';
   /** How much of the files the pack keeps; smaller when left out. */
   readonly quality?: PackQuality;
+  /** Whether the pack holds a copy of the files; not when left out. */
+  readonly isKeepingFiles?: boolean;
   /** The date of the build, `YYYY-MM-DD`. */
   readonly builtOn: string;
   readonly files: readonly PackFile[];
@@ -91,27 +95,15 @@ export function sourceTextOf(file: InspectedFile): SourceText {
   return { title: file.shownName, licence: 'Not stated', attribution: '' };
 }
 
-/** Greek letters in Latin ones, for identifiers. */
-const LATIN: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    ...'α:a β:v γ:g δ:d ε:e ζ:z η:i θ:th ι:i κ:k λ:l μ:m ν:n ξ:x ο:o π:p ρ:r σ:s ς:s τ:t υ:y φ:f χ:ch ψ:ps ω:o'.split(
-      ' ',
-    ),
-  ].map((pair) => pair.split(':') as [string, string]),
-);
-
 /** The identifier of a pack with this name. */
 export function idOf(name: string): string {
-  const latin = name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+  const id = latin(name)
     .toLowerCase()
-    .replace(/\p{Script=Greek}/gu, (letter) => LATIN[letter] ?? '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 48)
     .replace(/-$/, '');
-  if (latin.length >= 3) return latin;
+  if (id.length >= 3) return id;
   return `pack-${createHash('sha256').update(name).digest('hex').slice(0, 12)}`;
 }
 
@@ -212,7 +204,7 @@ async function configOf(
     ),
     attribution: together(
       entries.map(({ source }) => source.attribution),
-      300,
+      PACK_ATTRIBUTION_MAX,
     ),
   });
 
@@ -222,6 +214,11 @@ async function configOf(
   if (!framed.ok) return framed;
   const leastMm = leastGridCellMm(framed.value.frame);
 
+  const setOf = (of: string, { path, shownName }: InspectedFile) => ({
+    of,
+    name: shownName,
+    files: filesOfSet(path),
+  });
   const config = {
     kind: 'pack-build-config',
     schemaVersion: 1,
@@ -263,6 +260,14 @@ async function configOf(
       files.map(({ source }) => source.licence),
       200,
     ),
+    originals: {
+      isKept: wishes.isKeepingFiles ?? false,
+      sets: [
+        ...heights.map((file, i) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...featureFiles.map(({ file }) => setOf('vector', file)),
+        ...pictures.map(({ file }) => setOf('imagery', file)),
+      ],
+    },
   };
   return parsePackBuildConfig(JSON.stringify(config), workDir);
 }

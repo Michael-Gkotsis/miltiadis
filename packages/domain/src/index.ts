@@ -80,7 +80,6 @@ export { SpikeReport } from './schemas/spike-report.ts';
 export { PackLayerV1, PackManifestV1 } from './schemas/pack-manifest.ts';
 export type { PackManifestAsV1 } from './schemas/pack-manifest.ts';
 export {
-  GRID_CELL_LADDER_MM,
   GRID_MAX_CELLS,
   GridFrameV1,
   GridLayerV2,
@@ -88,7 +87,16 @@ export {
   PackManifestV2,
   TerrainSourceV2,
 } from './schemas/pack-manifest-v2.ts';
-export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v2.ts';
+export {
+  GRID_CELL_LADDER_MM,
+  PACK_ATTRIBUTION_MAX,
+  PACK_ORIGINALS_MAX,
+  PACK_ZOOM_MAX,
+  PackLayerV3,
+  PackManifestV3,
+  TerrainSourceV3,
+} from './schemas/pack-manifest-v3.ts';
+export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v3.ts';
 export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
