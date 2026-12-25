@@ -44,7 +44,7 @@ test(
         walk(child, path === '' ? key : `${path}.${key}`);
       }
     };
-    const bridge = createBridge(ipc);
+    const bridge = createBridge(ipc, () => '/where/it/lies');
     walk(bridge, '');
     expect([...invoked].sort()).toEqual(Object.values(CHANNEL_NAMES).sort());
 

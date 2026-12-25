@@ -206,6 +206,19 @@ async function chooseFolder(): Promise<string | null> {
   return choice.canceled ? null : (choice.filePaths[0] ?? null);
 }
 
+/** Asks the person for a zipped pack; `null` when they cancel. */
+async function chooseZip(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
 /** The versions of the running runtime. */
 function runtimeVersions(): HardwareProfile['runtime'] {
   return {
@@ -315,6 +328,11 @@ function registerIpc(
     catalogue,
     mounts: packMounts,
     chooseFolder,
+    chooseZip,
+    packsFolder: join(app.getPath('userData'), 'packs'),
+    unpacking: (progress) => {
+      sendToWindow(EVENT_NAMES.packUnpacking, progress);
+    },
     now: Date.now,
     log,
   });

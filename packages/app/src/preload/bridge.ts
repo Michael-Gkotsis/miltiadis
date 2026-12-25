@@ -10,7 +10,8 @@
  * as an argument, so a test needs no Electron.
  *
  * SECURITY: the page never gets `ipcRenderer`, a function that takes a channel name, or an event
- * object. Every reply is `unknown` here.
+ * object. Every reply is `unknown` here. A path goes one way only, from Electron to main: a file that the
+ * page made up itself has none, and main refuses the empty one.
  */
 import { CHANNEL_NAMES, EVENT_NAMES } from '../ipc-contract/names.ts';
 
@@ -20,6 +21,9 @@ export interface IpcRendererPort {
   on(channel: string, listener: (event: unknown, payload: unknown) => void): unknown;
   removeListener(channel: string, listener: (event: unknown, payload: unknown) => void): unknown;
 }
+
+/** Electron's `webUtils.getPathForFile`: where a file lies that the person dropped or chose. */
+export type PathOfFile = (file: File) => string;
 
 /** The whole surface the page sees. */
 export interface Bridge {
@@ -55,6 +59,12 @@ export interface Bridge {
     readonly recent: (limit: number) => Promise<unknown>;
     readonly open: (item: number) => Promise<unknown>;
     readonly openFolder: () => Promise<unknown>;
+    readonly openZip: () => Promise<unknown>;
+    /** Opens what the person dropped; the page passes the file and never learns where it lies. */
+    readonly openDropped: (file: File) => Promise<unknown>;
+    readonly cancelUnpack: () => Promise<unknown>;
+    /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
+    readonly onUnpacking: (listener: (progress: unknown) => void) => () => void;
     readonly close: (mountId: string) => Promise<unknown>;
   };
   readonly library: {
@@ -89,7 +99,7 @@ function subscribe<T>(
 }
 
 /** Builds the frozen bridge over `ipc`. */
-export function createBridge(ipc: IpcRendererPort): Bridge {
+export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
   return Object.freeze({
     app: Object.freeze({
       getBuildInfo: () => ipc.invoke(CHANNEL_NAMES.getBuildInfo, {}),
@@ -137,6 +147,12 @@ export function createBridge(ipc: IpcRendererPort): Bridge {
       recent: (limit: number) => ipc.invoke(CHANNEL_NAMES.packsRecent, { limit }),
       open: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpen, { item }),
       openFolder: () => ipc.invoke(CHANNEL_NAMES.packsOpenFolder, {}),
+      openZip: () => ipc.invoke(CHANNEL_NAMES.packsOpenZip, {}),
+      openDropped: (file: File) =>
+        ipc.invoke(CHANNEL_NAMES.packsOpenDropped, { path: pathOf(file) }),
+      cancelUnpack: () => ipc.invoke(CHANNEL_NAMES.packsCancelUnpack, {}),
+      onUnpacking: (listener: (progress: unknown) => void) =>
+        subscribe(ipc, EVENT_NAMES.packUnpacking, (payload) => payload, listener),
       close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
     }),
     library: Object.freeze({

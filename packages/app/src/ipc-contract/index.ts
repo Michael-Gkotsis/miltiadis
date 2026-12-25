@@ -8,7 +8,8 @@
  * (`../renderer/shared/api/`).
  * Runs in: Electron main and renderer. The preload imports `names.ts` alone.
  *
- * No channel takes a path, SQL text or a table name.
+ * No channel takes SQL text or a table name, and one takes a path, which the preload fills in
+ * (`packs:openDropped`).
  */
 import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
@@ -21,11 +22,14 @@ import {
   libraryRescan,
 } from './library.ts';
 import {
+  packsCancelUnpack,
   packsClose,
   packsGet,
   packsList,
   packsOpen,
+  packsOpenDropped,
   packsOpenFolder,
+  packsOpenZip,
   packsRecent,
 } from './packs.ts';
 import { perfMark } from './perf.ts';
@@ -34,12 +38,12 @@ import { settingsGet, settingsSet } from './settings.ts';
 
 export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
 export { defineChannel } from './define-channel.ts';
-export type { IpcError, IpcReply, PackErrorCode } from './errors.ts';
+export type { IpcError, IpcReply, PackErrorCode, ZipErrorCode } from './errors.ts';
 export { replySchema } from './errors.ts';
 export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
-export { catalogueChanged } from './packs.ts';
+export { catalogueChanged, packUnpacking } from './packs.ts';
 export { diagnosticsFault, type FaultSource } from './diagnostics.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
@@ -54,11 +58,14 @@ export {
   libraryListRoots,
   libraryRemoveRoot,
   libraryRescan,
+  packsCancelUnpack,
   packsClose,
   packsGet,
   packsList,
   packsOpen,
+  packsOpenDropped,
   packsOpenFolder,
+  packsOpenZip,
   packsRecent,
   perfMark,
   probeBegin,
@@ -85,6 +92,9 @@ export const ALL_CHANNELS = [
   packsRecent,
   packsOpen,
   packsOpenFolder,
+  packsOpenZip,
+  packsOpenDropped,
+  packsCancelUnpack,
   packsClose,
   libraryListRoots,
   libraryAddRoot,

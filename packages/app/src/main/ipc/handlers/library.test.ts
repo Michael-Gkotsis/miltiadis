@@ -1,9 +1,11 @@
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DiagnosticData, type LogDiagnostic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
+import type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 import { createPackMounts } from '../../packs/mounts.ts';
 import { anArchive, packShelf } from '../../packs/pack-folder.testing.ts';
+import { zipOf } from '../../packs/zip.testing.ts';
 import { NOW_MS, openLibrary } from '../../storage/library.testing.ts';
 import type { CatalogueCall } from '../../storage/operations.ts';
 import { temporaryCatalogue } from '../../storage/temp-folder.ts';
@@ -19,7 +21,7 @@ interface Reply {
 }
 
 /** The library and pack channels over one database, answers held to the contract. */
-function harness(folder: string) {
+function harness(folder: string, packsFolder = '') {
   const listeners = new Map<string, (event: SenderEvent, request: unknown) => Promise<unknown>>();
   const register = createRegisterChannel({
     ipcMain: { handle: (channel, listener) => void listeners.set(channel, listener) },
@@ -45,14 +47,20 @@ function harness(folder: string) {
   };
   const now = () => NOW_MS;
   registerLibraryHandlers(register, { catalogue, chooseFolder, now });
-  registerPackHandlers(register, { catalogue, mounts, chooseFolder, now, log });
+  const told: UnpackProgress[] = [];
+  registerPackHandlers(register, {
+    ...{ catalogue, mounts, chooseFolder, now, log },
+    chooseZip: chooseFolder,
+    packsFolder,
+    unpacking: (progress) => void told.push(progress),
+  });
   const replies: unknown[] = [];
   const call = async (channel: string, request: unknown = {}): Promise<Reply> => {
     const reply = await listeners.get(channel)?.({ sender: null, senderFrame: null }, request);
     replies.push(reply);
     return reply as Reply;
   };
-  return { library, mounts, dialog, database, logged, replies, call };
+  return { library, mounts, dialog, database, logged, replies, told, call };
 }
 
 // slow: it writes pack folders and a database file.
@@ -141,6 +149,79 @@ test(
       expect(main.logged).toContain('pack.opened');
       expect(main.logged).toContain('pack.open-failed');
       expect(JSON.stringify(main.replies)).not.toContain(shelf.root);
+      await mounts.closeAll();
+      library.close();
+    } finally {
+      shelf.remove();
+      catalogue.remove();
+    }
+  },
+);
+
+// slow: it writes pack folders, zips and a database file.
+test(
+  'a chosen or dropped zip is unpacked once into the library, one that the library holds is not, and no answer gives a path away',
+  { tags: ['security', 'slow'] },
+  async () => {
+    const shelf = packShelf();
+    const catalogue = temporaryCatalogue();
+    try {
+      const packsFolder = join(shelf.root, 'own');
+      const main = harness(catalogue.folder, packsFolder);
+      const { call, dialog, library, mounts, told } = main;
+      const zipped = (name: string, hash: string) => {
+        const pack = shelf.pack(name, {
+          contentHash: hash.repeat(64),
+          manifest: { id: name, name },
+        });
+        const files = ['manifest.json', 'basemap.pmtiles', 'elevation.pmtiles'];
+        const data = (file: string) => readFileSync(join(pack.folder, file));
+        const zip = join(shelf.root, `${name}.zip`);
+        zipOf(
+          zip,
+          files.map((file) => ({ name: file, data: data(file) })),
+        );
+        return { zip, folder: pack.folder };
+      };
+      const ridge = zipped('ridge', 'a');
+      const ford = zipped('ford', 'b');
+
+      expect(await call('packs:openZip')).toMatchObject({ error: { code: 'user.cancelled' } });
+      dialog.push(ridge.zip);
+      const first = await call('packs:openZip');
+      expect(first).toMatchObject({ ok: true, value: { mountId: 'a'.repeat(16) } });
+      expect(told.at(0)).toMatchObject({ file: 'ridge.zip', doneBytes: 0 });
+      expect(readdirSync(packsFolder)).toEqual([`ridge-${'a'.repeat(16)}.tpack`]);
+      await library.idle();
+
+      // The library has it: the same item opens, and nothing is unpacked.
+      told.length = 0;
+      expect(await call('packs:openDropped', { path: ridge.zip })).toEqual(first);
+      expect(told).toEqual([]);
+      dialog.push(ford.folder);
+      expect(await call('packs:openFolder')).toMatchObject({ ok: true });
+      expect(await call('packs:openDropped', { path: ford.zip })).toMatchObject({ ok: true });
+      expect(readdirSync(packsFolder)).toHaveLength(1);
+
+      // A folder is dropped like a zip; what is neither gives its reason.
+      expect(await call('packs:openDropped', { path: ford.folder })).toMatchObject({ ok: true });
+      const gone = await call('packs:openDropped', { path: join(shelf.root, 'gone.zip') });
+      expect(gone).toMatchObject({ error: { code: 'pack.missing' } });
+      const text = join(ford.folder, 'manifest.json');
+      const noZip = await call('packs:openDropped', { path: text });
+      expect(noZip).toMatchObject({ error: { code: 'zip.damaged' } });
+
+      // A cancel leaves nothing, and the next one is unpacked again.
+      const dale = zipped('dale', 'c');
+      const waiting = call('packs:openDropped', { path: dale.zip });
+      while (told.length === 0) await new Promise((resolve) => setImmediate(resolve));
+      expect(await call('packs:cancelUnpack')).toMatchObject({ ok: true });
+      expect(await waiting).toMatchObject({ error: { code: 'user.cancelled' } });
+      expect(readdirSync(packsFolder)).toHaveLength(1);
+      expect(await call('packs:openDropped', { path: dale.zip })).toMatchObject({ ok: true });
+
+      expect(JSON.stringify([main.replies, told])).not.toContain(shelf.root);
+      await library.idle();
       await mounts.closeAll();
       library.close();
     } finally {

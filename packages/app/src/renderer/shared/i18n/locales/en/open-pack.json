@@ -12,7 +12,7 @@
     "none": "No pack has a name like that."
   },
   "loading": "Reading the library…",
-  "empty": "No terrain packs yet. Add a folder that holds packs, or open one pack folder.",
+  "empty": "No terrain packs yet. Add a folder that holds packs, or open one pack: a folder or a zip.",
   "libraryFailed": "The library could not be read.",
   "retry": "Try again",
   "actions": {
@@ -22,7 +22,8 @@
     "opening": "Opening…",
     "openingNamed": "Opening {name}…",
     "addLibrary": "Add library folder…",
-    "openFolder": "Open folder…"
+    "openFolder": "Open folder…",
+    "openZip": "Open zip…"
   },
   "note": {
     "lastMissing": "The pack you used last is not in the library, or it has changed. Choose another, or add its folder.",
@@ -42,5 +43,13 @@
     "open": "Open…",
     "openLabel": "Open terrain pack…",
     "datum": "Vertical datum: {datum}"
+  },
+  "drop": "Drop a pack here, as a folder or as a zip.",
+  "zip": {
+    "title": "Unpacking {file}",
+    "progress": "{done, number} of {total, number} MB",
+    "place": "Saved in the library of the application",
+    "cancel": "Cancel",
+    "once": "Every file is checked as it is unpacked. This happens once; next time the pack is in your list."
   }
 }

@@ -3,15 +3,16 @@
  *
  * @remarks
  * Owns: the `packs:*` channels, the event `catalogue:changed` and the shapes of an item id, a mount
- * id and a catalogue row.
+ * id and a catalogue row, and the event `packs:unpacking`.
  * Does not own: the manifest's schema (`@miltiadis/domain`), opening a pack (`../main/packs/`), the
  * catalogue (`../main/storage/`) or the codes a refused pack gives (`errors.ts`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  *
  * SECURITY: the renderer names a pack by the id that main issued, never by a path, and a mount by
- * 16 hexadecimal digits. No request and no response has a field for a path of the file system:
- * `packs:openFolder` shows main's own dialog, and the only path in a row is the name of an archive
- * inside its pack.
+ * 16 hexadecimal digits. No response has a field for a path of the file system: `packs:openFolder` and
+ * `packs:openZip` show main's own dialogs, and the only path in a row is the name of an archive inside
+ * its pack. One request has one, `packs:openDropped`: the preload asks Electron where the dropped file
+ * lies and sends that, so the page neither chooses the path nor sees it.
  */
 import { PackManifestV1, PackManifestV2, Sha256Hex } from '@miltiadis/domain';
 import * as z from 'zod/mini';
@@ -112,6 +113,47 @@ export const packsOpenFolder = defineChannel({
   request: z.strictObject({}),
   response: z.strictObject({ item: ItemId, mountId: MountId, manifest: PackManifestV2 }),
 });
+
+/** The pack that a zip or a dropped thing held, open and in the library. */
+const OpenedItem = packsOpenFolder.response;
+
+/**
+ * `packs:openZip`: main asks for a zip, unpacks its pack into the application's own library folder and
+ * opens it. `user.cancelled` when the dialog is closed or the unpacking is cancelled.
+ */
+export const packsOpenZip = defineChannel({
+  name: CHANNEL_NAMES.packsOpenZip,
+  request: z.strictObject({}),
+  response: OpenedItem,
+});
+
+/** `packs:openDropped`: opens a pack folder or a zipped pack that was dropped on the window. */
+export const packsOpenDropped = defineChannel({
+  name: CHANNEL_NAMES.packsOpenDropped,
+  request: z.strictObject({ path: z.string().check(z.minLength(1), z.maxLength(32_767)) }),
+  response: OpenedItem,
+});
+
+/** `packs:cancelUnpack`. Nothing being unpacked is not an error. */
+export const packsCancelUnpack = defineChannel({
+  name: CHANNEL_NAMES.packsCancelUnpack,
+  request: z.strictObject({}),
+  response: z.strictObject({}),
+});
+
+/** The event main sends some times a second while it unpacks. */
+export const packUnpacking = Object.freeze({
+  name: EVENT_NAMES.packUnpacking,
+  payload: z.strictObject({
+    /** The name of the zip, without its folder. */
+    file: z.string(),
+    doneBytes: Count,
+    totalBytes: Count,
+  }),
+});
+
+/** How far the unpacking of a zip has come. */
+export type UnpackProgress = z.infer<typeof packUnpacking.payload>;
 
 /** `packs:close`. A mount that is not open is not an error. */
 export const packsClose = defineChannel({

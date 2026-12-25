@@ -23,12 +23,17 @@ import {
 } from '@miltiadis/domain';
 import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import {
+  packsCancelUnpack,
   packsClose,
   packsGet,
   packsList,
   packsOpen,
+  packsOpenDropped,
   packsOpenFolder,
+  packsOpenZip,
   packsRecent,
+  packUnpacking,
+  type UnpackProgress,
 } from '../../../ipc-contract/packs.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
@@ -38,6 +43,11 @@ export interface Packs extends PackCatalogue {
   readonly recent: (limit: number) => Promise<IpcReply<typeof packsRecent>>;
   readonly open: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
   readonly openFolder: () => Promise<IpcReply<typeof packsOpenFolder>>;
+  readonly openZip: () => Promise<IpcReply<typeof packsOpenZip>>;
+  readonly openDropped: (file: File) => Promise<IpcReply<typeof packsOpenDropped>>;
+  readonly cancelUnpack: () => Promise<IpcReply<typeof packsCancelUnpack>>;
+  /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
+  readonly onUnpacking: (listener: (progress: UnpackProgress) => void) => () => void;
   readonly close: (mountId: string) => Promise<IpcReply<typeof packsClose>>;
 }
 
@@ -80,6 +90,14 @@ export function createIpcPacks(bridge: Bridge): Packs {
     recent: (limit) => receive(packsRecent, () => bridge.packs.recent(limit)),
     open: (item) => receive(packsOpen, () => bridge.packs.open(item)),
     openFolder: () => receive(packsOpenFolder, () => bridge.packs.openFolder()),
+    openZip: () => receive(packsOpenZip, () => bridge.packs.openZip()),
+    openDropped: (file) => receive(packsOpenDropped, () => bridge.packs.openDropped(file)),
+    cancelUnpack: () => receive(packsCancelUnpack, () => bridge.packs.cancelUnpack()),
+    onUnpacking: (listener) =>
+      bridge.packs.onUnpacking((payload) => {
+        const progress = packUnpacking.payload.safeParse(payload);
+        if (progress.success) listener(progress.data);
+      }),
     close: (mountId) => receive(packsClose, () => bridge.packs.close(mountId)),
   };
 }

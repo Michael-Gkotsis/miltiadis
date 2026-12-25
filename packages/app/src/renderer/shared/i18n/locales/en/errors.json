@@ -14,5 +14,12 @@
     "sizeMismatch": "A file has another size than the manifest says. The copy may be incomplete.",
     "notPmtiles": "A file is not a map archive.",
     "other": "Something went wrong. Try again."
+  },
+  "zip": {
+    "damaged": "The zip is damaged or incomplete. Copy or download it again.",
+    "unsafe": "The zip holds something that no terrain pack has, so nothing of it was unpacked.",
+    "noPack": "The zip holds no terrain pack.",
+    "severalPacks": "The zip holds more than one terrain pack. Unpack it and open the packs as folders.",
+    "noSpace": "There is not enough free space on the disk to unpack it."
   }
 }

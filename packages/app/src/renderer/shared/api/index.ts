@@ -35,6 +35,7 @@ export type { Clipboard } from './clipboard.ts';
 export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
 export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
+export type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 
 declare global {
   interface Window {

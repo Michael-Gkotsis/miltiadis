@@ -30,6 +30,9 @@ export const CHANNEL_NAMES = {
   packsRecent: 'packs:recent',
   packsOpen: 'packs:open',
   packsOpenFolder: 'packs:openFolder',
+  packsOpenZip: 'packs:openZip',
+  packsOpenDropped: 'packs:openDropped',
+  packsCancelUnpack: 'packs:cancelUnpack',
   packsClose: 'packs:close',
   libraryListRoots: 'library:listRoots',
   libraryAddRoot: 'library:addRoot',
@@ -43,6 +46,7 @@ export const CHANNEL_NAMES = {
 export const EVENT_NAMES = {
   settingsChanged: 'settings:changed',
   catalogueChanged: 'catalogue:changed',
+  packUnpacking: 'packs:unpacking',
   diagnosticsFault: 'diagnostics:fault',
 } as const;
 

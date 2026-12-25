@@ -26,6 +26,11 @@ const IPC_ERROR_CODES = [
   'pack.file-missing',
   'pack.size-mismatch',
   'pack.not-pmtiles',
+  'zip.damaged',
+  'zip.unsafe',
+  'zip.no-pack',
+  'zip.several-packs',
+  'zip.no-space',
 ] as const;
 
 /** A failed call. */
@@ -36,6 +41,9 @@ export interface IpcError {
 
 /** Why `packs:open` refused a pack (M1 plan 7.4). */
 export type PackErrorCode = Extract<IpcError['code'], `pack.${string}`>;
+
+/** Why a zipped pack was not unpacked (M2 plan 1.6). */
+export type ZipErrorCode = Extract<IpcError['code'], `zip.${string}`>;
 
 /** What channel `C` answers. */
 export type IpcReply<C extends AnyChannel> = Result<ResponseOf<C>, IpcError>;

@@ -12,7 +12,10 @@
     "sight": "Whether one place is seen from another",
     "profile": "Heights along a line",
     "view": "What can be seen from a place",
-    "noHeights": "The open terrain pack has no heights to calculate with. Make it again to add them."
+    "noHeights": "The open terrain pack has no heights to calculate with. Make it again to add them.",
+    "noPack": "Open a terrain pack first.",
+    "opening": "The heights of the pack are being opened.",
+    "failed": "The heights of the pack could not be opened. Open the pack again."
   },
   "keys": {
     "sight": "L",

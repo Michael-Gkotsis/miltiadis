@@ -21,6 +21,10 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.recent`: invoke `packs:recent` with `{ limit }`
 - `bridge.packs.open`: invoke `packs:open` with `{ item }`
 - `bridge.packs.openFolder`: invoke `packs:openFolder` with `{}`
+- `bridge.packs.openZip`: invoke `packs:openZip` with `{}`
+- `bridge.packs.openDropped`: invoke `packs:openDropped` with `{ path }`
+- `bridge.packs.cancelUnpack`: invoke `packs:cancelUnpack` with `{}`
+- `bridge.packs.onUnpacking`: listen to `packs:unpacking`
 - `bridge.packs.close`: invoke `packs:close` with `{ mountId }`
 - `bridge.library.listRoots`: invoke `library:listRoots` with `{}`
 - `bridge.library.addRoot`: invoke `library:addRoot` with `{}`

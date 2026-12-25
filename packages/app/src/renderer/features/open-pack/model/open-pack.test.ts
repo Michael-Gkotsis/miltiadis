@@ -52,6 +52,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
     const manifest = aPackManifest({ id: row?.uid ?? '', name: row?.name ?? '', contentHash });
     return { mountId: contentHash.slice(0, 16), manifest };
   };
+  let tell: Parameters<Packs['onUnpacking']>[0] = () => undefined;
   const packs: Packs = {
     ...catalogue,
     recent: () =>
@@ -68,6 +69,17 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
       return Promise.resolve(
         typeof folder === 'number' ? ok({ item: folder, ...mount(folder) }) : failure(folder),
       );
+    },
+    openZip: () => packs.openFolder(),
+    openDropped: async () => {
+      for (const doneBytes of [0, 50]) tell({ file: 'a.zip', doneBytes, totalBytes: 100 });
+      await Promise.resolve();
+      return packs.openFolder();
+    },
+    cancelUnpack: () => Promise.resolve(ok({})),
+    onUnpacking: (listener) => {
+      tell = listener;
+      return () => undefined;
     },
     close: (mountId) => {
       asked.closed.push(mountId);
@@ -155,6 +167,15 @@ test(
     expect(asked.opened).toEqual([1, 2, 3]);
     expect(state()).toEqual({ status: 'open', item: 3, why: null, dialog: false });
     expect(asked.closed).toEqual([hashOf(1).slice(0, 16)]);
+
+    // A dropped zip shows the dialog and how far it is; after a cancel the open pack stands.
+    const stop = model.connect();
+    const dropped = model.openDropped(new File([], 'a.zip'));
+    expect(model.store.getState()).toMatchObject({ isOpen: true, unpacking: { doneBytes: 50 } });
+    await dropped;
+    expect(model.store.getState().unpacking).toBe(null);
+    expect(state()).toEqual({ status: 'open', item: 3, why: null, dialog: true });
+    stop();
 
     // The folder of the open pack mounts under the same id, which must not then be closed.
     answers.folder = 3;

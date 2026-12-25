@@ -36,7 +36,7 @@ function loopback(): IpcRendererPort {
 }
 
 test('the IPC adapter meets the Settings port contract', { tags: ['format'] }, async () => {
-  const { settings } = createApi(createBridge(loopback()));
+  const { settings } = createApi(createBridge(loopback(), () => ''));
   expect(await checkSettingsContract(settings)).toEqual([]);
 });
 
@@ -45,7 +45,7 @@ test(
   { tags: ['format'] },
   async () => {
     const answering = (answer: () => Promise<unknown>) =>
-      createApi(createBridge({ invoke: answer, on: () => 0, removeListener: () => 0 }));
+      createApi(createBridge({ invoke: answer, on: () => 0, removeListener: () => 0 }, () => ''));
     const failed = { ok: false, error: { code: 'ipc.handler-failed' } };
 
     const unhandled = answering(() => Promise.reject(new Error("No handler for 'probe:begin'")));
@@ -100,21 +100,24 @@ test(
     const listeners = new Set<(event: unknown, payload: unknown) => void>();
     /** Main's side of the two channels of the port; a reply crosses as a copy. */
     const api = createApi(
-      createBridge({
-        invoke: async (channel, request) => {
-          if (channel === packsList.name) {
-            const got = await store.list(packsList.request.parse(request));
-            return structuredClone(got.ok ? { ok: true, value: got.value } : got);
-          }
-          if (channel !== packsGet.name) throw new Error(`no handler for ${channel}`);
-          const got = await store.get(packsGet.request.parse(request).item);
-          return got.ok
-            ? { ok: true, value: got.value }
-            : { ok: false, error: { code: got.error.code, message: channel } };
+      createBridge(
+        {
+          invoke: async (channel, request) => {
+            if (channel === packsList.name) {
+              const got = await store.list(packsList.request.parse(request));
+              return structuredClone(got.ok ? { ok: true, value: got.value } : got);
+            }
+            if (channel !== packsGet.name) throw new Error(`no handler for ${channel}`);
+            const got = await store.get(packsGet.request.parse(request).item);
+            return got.ok
+              ? { ok: true, value: got.value }
+              : { ok: false, error: { code: got.error.code, message: channel } };
+          },
+          on: (_channel, listener) => listeners.add(listener),
+          removeListener: (_channel, listener) => listeners.delete(listener),
         },
-        on: (_channel, listener) => listeners.add(listener),
-        removeListener: (_channel, listener) => listeners.delete(listener),
-      }),
+        () => '',
+      ),
     );
     expect(await checkPackCatalogueContract(api.packs, held, sortName)).toEqual([]);
 

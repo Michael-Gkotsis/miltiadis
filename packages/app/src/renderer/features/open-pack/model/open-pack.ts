@@ -16,7 +16,7 @@ import type { ItemId, PackSummary, Result } from '@miltiadis/domain';
 import { err, ok } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
-import type { Api, IpcError, LibraryProblemCode } from '@/shared/api/index.ts';
+import type { Api, IpcError, LibraryProblemCode, UnpackProgress } from '@/shared/api/index.ts';
 import { markPackRequest } from '@/shared/perf/index.ts';
 
 /** How many of the recently opened packs the dialog lists first. */
@@ -48,6 +48,9 @@ export type LibraryView =
       readonly problems: readonly LibraryProblem[];
     };
 
+/** What is being opened: a row, the folder of main's dialog, or a zip or a dropped thing. */
+export type Opening = ItemId | 'folder' | 'zip';
+
 /** What the dialog has to say beside the refusal of a pack, which the pack store holds. */
 export type OpenPackNote =
   | { readonly kind: 'last-pack-missing' }
@@ -59,8 +62,9 @@ export interface OpenPackState {
   /** Read when the dialog is shown, and again after the catalogue changed. */
   readonly library: LibraryView;
   readonly note: OpenPackNote | null;
-  /** What is being opened: a row, the folder of main's dialog, or nothing. */
-  readonly opening: ItemId | 'folder' | null;
+  readonly opening: Opening | null;
+  /** How far main is with a zip; `null` while none is unpacked. */
+  readonly unpacking: UnpackProgress | null;
 }
 
 export interface OpenPackModel {
@@ -79,9 +83,15 @@ export interface OpenPackModel {
   readonly reopen: () => Promise<void>;
   /** Asks main for a pack folder and opens it. */
   readonly openFolder: () => Promise<void>;
+  /** Asks main for a zipped pack, which is unpacked once and opened. */
+  readonly openZip: () => Promise<void>;
+  /** Opens a pack folder or a zipped pack that was dropped on the window; shows the dialog meanwhile. */
+  readonly openDropped: (file: File) => Promise<void>;
+  /** Stops the unpacking; nothing of it stays. */
+  readonly cancelUnpack: () => void;
   /** Asks main for a folder of packs and adds it to the library. */
   readonly addFolder: () => Promise<void>;
-  /** Follows the catalogue while the dialog is shown; returns the stop. */
+  /** Follows the catalogue while the dialog is shown, and an unpacking; returns the stop. */
   readonly connect: () => () => void;
   /**
    * At start, once: opens the pack that was on the map last, and shows the dialog when there is none
@@ -102,6 +112,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     library: { kind: 'loading' },
     note: null,
     opening: null,
+    unpacking: null,
   }));
   let reads = 0;
   let isRestored = false;
@@ -167,7 +178,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
 
   /** One attempt to open a pack; true when it is now the open one. */
   async function attempt(
-    what: ItemId | 'folder',
+    what: Opening,
     call: () => Promise<Result<OpenPack, IpcError>>,
   ): Promise<boolean> {
     const { status, pack: previous } = packs.store.getState();
@@ -175,7 +186,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     store.setState({ opening: what, note: null });
     packs.send({ kind: 'opening' });
     const reply = await call();
-    store.setState({ opening: null });
+    store.setState({ opening: null, unpacking: null });
     if (!reply.ok) {
       const { code } = reply.error;
       packs.send(code === 'user.cancelled' ? { kind: 'settled' } : { kind: 'refused', code });
@@ -239,6 +250,27 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       });
       if (opened) store.setState({ isOpen: false });
     },
+    async openZip() {
+      const opened = await attempt('zip', async () => {
+        const reply = await api.packs.openZip();
+        markPackRequest();
+        return reply;
+      });
+      if (opened) store.setState({ isOpen: false });
+    },
+    async openDropped(file) {
+      if (packs.store.getState().status === 'opening') return;
+      if (!store.getState().isOpen) reveal(null);
+      const opened = await attempt('zip', async () => {
+        const reply = await api.packs.openDropped(file);
+        markPackRequest();
+        return reply;
+      });
+      if (opened) store.setState({ isOpen: false });
+    },
+    cancelUnpack() {
+      void api.packs.cancelUnpack();
+    },
     async addFolder() {
       const reply = await api.library.addRoot();
       if (reply.ok) {
@@ -247,10 +279,20 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
         store.setState({ note: { kind: 'folder-failed' } });
       }
     },
-    connect: () =>
-      api.library.subscribe(() => {
-        if (store.getState().isOpen) void reload();
-      }),
+    connect() {
+      const stops = [
+        api.library.subscribe(() => {
+          if (store.getState().isOpen) void reload();
+        }),
+        api.packs.onUnpacking((unpacking) => {
+          // One that arrives after the answer is about nothing any more.
+          if (store.getState().opening === 'zip') store.setState({ unpacking });
+        }),
+      ];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
     async restore() {
       if (isRestored) return;
       isRestored = true;

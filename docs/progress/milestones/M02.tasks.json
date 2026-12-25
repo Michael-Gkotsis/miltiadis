@@ -313,6 +313,7 @@
       "status": "done",
       "evidence": [
         "`pnpm tools kernel:fuzz`: random terrain with relief from 3 cm to 6 km, holes, surface and canopy; nine kernels called with both sets, one record in eight with a wrong word; status, output bytes and counters compared. Seed 1: 512 terrains, seed 77: 1,550 terrains, no difference. With the fault of 0ffc563 put back into the twin it reports the first terrains, and `kernel:replay` repeats the kept call.",
+        "Eight minutes with seed 20261225 on 25 Dec 2026: 5,542 terrains, about 65,000 calls, no difference.",
         "`viewshed.golden.test.ts`: digest 3c570214… of five viewsheds by rays and by sight lines, the same with both kernel sets on Node 24.24.0, Node 26.15.1 (`bash ci/second-node.sh`) and Node 24 without its optimising compilers (`--no-opt --no-maglev --no-sparkplug`). `--jitless` cannot run it: Node strips types with a WebAssembly module. An Electron worker, the utility process and Windows are open under X04.",
         "New law in `viewshed-r2.parity.test.ts`: raising cells reveals no other cell.",
         "The gates found one stale known answer of 0ffc563: the checksum of the benchmark `terrain.viewshed.r2-2km`. Before it was changed, the kernels of before and after 0ffc563 ran on the same hills: the old one gave the old checksum, and the 4,674,572 of 16,008,001 cells that differ all have a height cut at the limit, differ only in `crit`, and never have a smaller one.",
@@ -528,8 +529,13 @@
         "M02-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "`main/storage/zip.ts` (reader: Zip64, sizes and CRC-32 held while streaming), `main/packs/unpack-pack.ts` (one pack, known names, free space, digests, temporary folder, rename). Refused with nothing left behind: `../`, absolute and drive names, links, devices, encryption, a name twice, a bomb, two packs, no pack, a missing file, a false size, another CRC-32 or digest, a zip cut short, a cancel (`unpack-pack.test.ts`); a full disk tried by hand on a 60 MB file system.",
+        "Channels `packs:openZip`, `packs:openDropped`, `packs:cancelUnpack` and the event `packs:unpacking`; asked of the owner by card on 25 Dec 2026, 00:00 UTC, not answered yet. The path of a dropped file goes from Electron through the preload to main; the page never sees it.",
+        "`own-packs.journey.ts` by mouse and by touch: a file that is no pack, the dialog, a drop, the library. Tried in the packaged application with a real pack of 115 MB: under a second from a local disk, main never held for more than 6 ms, cancel leaves nothing.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-Close",

@@ -7,6 +7,7 @@ import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
 import { slopeLayerOf } from '../model/slope-layer.ts';
 import { Swatch } from './swatch.tsx';
+import { useUnready } from './use-unready.ts';
 import styles from './terrain-tools.module.css';
 
 export interface SlopeSwitchProps {
@@ -19,23 +20,20 @@ export function SlopeSwitch({ map, terrain }: SlopeSwitchProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const [layer] = useState(() => slopeLayerOf(map, terrain));
   const { isOn, cellMm } = useSyncExternalStore(layer.store.subscribe, layer.store.getState);
-  const isReady = useSyncExternalStore(
-    terrain.store.subscribe,
-    () => terrain.store.getState().status === 'ready',
-  );
+  const unready = useUnready(terrain);
+  const isReady = unready === null;
   const locale = i18n.language;
   return (
     <>
       <Switch
         label={t('slope.label')}
         description={
-          !isReady
-            ? t('hints.noHeights')
-            : isOn && cellMm !== null
-              ? t('slope.cells', {
-                  metres: formatMeasure(locale, cellMm / 1000, cellMm < 1000 ? 1 : 0),
-                })
-              : t('slope.description')
+          unready ??
+          (isOn && cellMm !== null
+            ? t('slope.cells', {
+                metres: formatMeasure(locale, cellMm / 1000, cellMm < 1000 ? 1 : 0),
+              })
+            : t('slope.description'))
         }
         isSelected={isOn && isReady}
         isDisabled={!isReady}

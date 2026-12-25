@@ -18,6 +18,7 @@ import { featuresOf, TOOL_LAYERS } from '../lib/overlay.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useToolsInput } from './use-tools-input.ts';
+import { useUnready } from './use-unready.ts';
 
 /** What every part of the feature is given. */
 export interface TerrainToolsProps {
@@ -49,10 +50,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
-  const isReady = useSyncExternalStore(
-    terrain.store.subscribe,
-    () => terrain.store.getState().status === 'ready',
-  );
+  const unready = useUnready(terrain);
+  const isReady = unready === null;
   useToolsInput(map, tools);
 
   useEffect(() => {
@@ -102,7 +101,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
           key={each}
           label={names[each]}
           shortcut={shortcuts[each]}
-          hint={isReady ? hints[each] : t('hints.noHeights')}
+          hint={unready ?? hints[each]}
           icon={
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {GLYPHS[each]}

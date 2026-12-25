@@ -7,9 +7,17 @@ import {
   type PackRelation,
   type PackState,
 } from '@/entities/terrain-pack/index.ts';
-import type { IpcError } from '@/shared/api/index.ts';
+import type { IpcError, UnpackProgress } from '@/shared/api/index.ts';
 import { foldText } from '@/shared/lib/index.ts';
-import { Button, Callout, Dialog, List, ListRow, TextField } from '@/shared/ui/index.ts';
+import {
+  Button,
+  Callout,
+  Dialog,
+  List,
+  ListRow,
+  ProgressBar,
+  TextField,
+} from '@/shared/ui/index.ts';
 import type { LibraryProblem, OpenPackModel, OpenPackState } from '../model/open-pack.ts';
 import styles from './open-pack.module.css';
 
@@ -36,6 +44,16 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
       return t('pack.sizeMismatch');
     case 'pack.not-pmtiles':
       return t('pack.notPmtiles');
+    case 'zip.damaged':
+      return t('zip.damaged');
+    case 'zip.unsafe':
+      return t('zip.unsafe');
+    case 'zip.no-pack':
+      return t('zip.noPack');
+    case 'zip.several-packs':
+      return t('zip.severalPacks');
+    case 'zip.no-space':
+      return t('zip.noSpace');
     // A call that failed: main has no more to say of it than the log does.
     case 'ipc.bad-request':
     case 'ipc.bad-sender':
@@ -272,10 +290,55 @@ function Library(props: OpenPackDialogProps) {
   );
 }
 
+const megabytes = (bytes: number): number => Math.round(bytes / 1e6);
+
+/** The dialog while a zip is unpacked. It may be closed: the unpacking goes on. */
+function UnpackDialog({
+  model,
+  isOpen,
+  progress,
+}: {
+  readonly model: OpenPackModel;
+  readonly isOpen: boolean;
+  readonly progress: UnpackProgress;
+}) {
+  const { t } = useTranslation('open-pack');
+  const { file, doneBytes, totalBytes } = progress;
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) model.hide();
+      }}
+      title={t('title')}
+      closeLabel={t('close')}
+      footer={
+        <>
+          <span className={`${styles['muted'] ?? ''} ${styles['lead'] ?? ''}`}>
+            {t('zip.place')}
+          </span>
+          <Button onPress={model.cancelUnpack}>{t('zip.cancel')}</Button>
+        </>
+      }
+    >
+      <h3 className={styles['unpacking']}>{t('zip.title', { file })}</h3>
+      <ProgressBar
+        label={t('zip.title', { file })}
+        value={totalBytes === 0 ? 0 : (100 * doneBytes) / totalBytes}
+        valueText={t('zip.progress', { done: megabytes(doneBytes), total: megabytes(totalBytes) })}
+      />
+      <p className={styles['muted']}>{t('zip.once')}</p>
+    </Dialog>
+  );
+}
+
 /** The "Open terrain pack" dialog. */
 export function OpenPackDialog(props: OpenPackDialogProps) {
   const { model, state, pack } = props;
   const { t } = useTranslation('open-pack');
+  if (state.unpacking !== null) {
+    return <UnpackDialog model={model} isOpen={state.isOpen} progress={state.unpacking} />;
+  }
   const isBusy = pack.status === 'opening';
   return (
     <Dialog
@@ -304,10 +367,19 @@ export function OpenPackDialog(props: OpenPackDialogProps) {
           >
             {t('actions.openFolder')}
           </Button>
+          <Button
+            isDisabled={isBusy}
+            onPress={() => {
+              void model.openZip();
+            }}
+          >
+            {t('actions.openZip')}
+          </Button>
         </>
       }
     >
       <Messages state={state} pack={pack} />
+      <p className={styles['drop']}>{t('drop')}</p>
       <Library {...props} />
     </Dialog>
   );

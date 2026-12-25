@@ -7,7 +7,10 @@
  * Runs in: Electron preload, sandboxed. It is built to one CommonJS file (`out/preload/index.cjs`),
  * because a sandboxed preload cannot be an ES module.
  */
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { createBridge } from './bridge.ts';
 
-contextBridge.exposeInMainWorld('bridge', createBridge(ipcRenderer));
+contextBridge.exposeInMainWorld(
+  'bridge',
+  createBridge(ipcRenderer, (file) => webUtils.getPathForFile(file)),
+);
