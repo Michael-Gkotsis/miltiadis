@@ -51,7 +51,10 @@ export function holdGround(map: MapLibreMap): () => void {
   const watching = new ResizeObserver(() => {
     const { left, width } = element.getBoundingClientRect();
     if (width === 0) return;
-    const shift = last === null || last.width === 0 ? 0 : shiftOf(last, { left, width });
+    // Until the first picture the panel that was open last time comes back, and the view with it: that one was
+    // kept with the panel open, so its centre stays.
+    const isNew = last === null || last.width === 0 || !isPainted;
+    const shift = isNew || last === null ? 0 : shiftOf(last, { left, width });
     last = { left, width };
     // A flight goes on to where it is bound.
     const isFlying = map.isMoving();

@@ -83,7 +83,7 @@ const pdfDataPlugin = () => ({
     const root = new URL('node_modules/pdfjs-dist/', import.meta.url);
     for (const folder of PDF_DATA) {
       for (const file of readdirSync(new URL(`${folder}/`, root))) {
-        if (/^(LICENSE|quickjs)/.test(file)) continue;
+        if (/^(LICENSE|quickjs)|_nowasm_fallback/.test(file)) continue;
         const source = readFileSync(new URL(`${folder}/${file}`, root));
         this.emitFile({ type: 'asset', fileName: `pdf-data/${folder}/${file}`, source });
       }

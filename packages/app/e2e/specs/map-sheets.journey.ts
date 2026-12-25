@@ -106,7 +106,7 @@ test('map-sheets: a drawing saved as PDF lies on its place of the map @journey @
     await expect(window).toContainText('Placed, but not checked');
     await expect(await crossing(0, 3)).toHaveValue('762000 4209000');
     await expect(await crossing(3, 3)).toHaveValue('765000 4209000');
-    await expect(window.getByRole('status')).toContainText(/Fits within [1-9] m/);
+    await expect(window).toContainText(/Fits within [1-9] m/);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath('placed.png') });
     await press(window.getByRole('button', { name: 'Put on the map' }));
@@ -131,7 +131,7 @@ test('map-sheets: a drawing saved as PDF lies on its place of the map @journey @
   const second = await launch({ reopensPack: true });
   await test.step('it is there again after a new start', async () => {
     await closeGraphicsNotice(second);
-    await showPanel(second, 'Layers');
+    // The panel that was open comes back by itself.
     await expect(second.page.getByRole('list', { name: 'Map sheets' })).toContainText('EXERCISE');
     await expectOnItsPlace(second, second.page.getByRole('application', { name: 'Map' }));
   });

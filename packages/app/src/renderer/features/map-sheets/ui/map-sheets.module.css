@@ -24,7 +24,7 @@
 
   .grip {
     flex-shrink: 0;
-    width: calc(2 * var(--space-16));
+    width: var(--size-target-min);
     min-height: var(--size-target-min);
     padding: 0;
     border: 0;
@@ -86,7 +86,7 @@
   }
 
   .strength {
-    padding: 0 var(--space-14) 0 calc(2 * var(--space-16));
+    padding: 0 var(--space-14) 0 var(--size-target-min);
   }
 
   .import {

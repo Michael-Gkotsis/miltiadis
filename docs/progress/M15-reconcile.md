@@ -96,3 +96,5 @@ T02 (fit and formats), T04 (choose, recognise, keep), T05 (hidden window), T06 (
 4. The bar at the foot named a sheet only after the next start.
 5. A new name went to the wrong entry of a project whose sheets have other numbers on this pack.
 6. The packaging refused the worker of the PDF reader, whose name the list of modules held without its folder.
+7. The view moved east by half the width of the panel at each start, about 1 km at 1:19 400, because the panel that comes back was taken for one that is pulled wider. An older fault of M2.
+8. The list of what an application archive may hold did not know the files of the PDF reader. It names their exact kinds now; the two fallbacks without WebAssembly are not shipped.

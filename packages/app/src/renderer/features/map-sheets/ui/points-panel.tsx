@@ -1,6 +1,6 @@
 import type { SheetGridId } from '@miltiadis/domain';
 import { groundPixelM, LEAST_POINTS, modelOf, readQgisPoints } from '@miltiadis/domain/georef';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PreparedSheet } from '@/shared/api/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
@@ -206,7 +206,6 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
 /** Takes the points of a file of QGIS in the place of those that are there. */
 function OpenPoints({ placing }: { readonly placing: Placing }) {
   const { t } = useTranslation('map-sheets');
-  const input = useRef<HTMLInputElement>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const read = async (file: File | undefined): Promise<void> => {
     if (file === undefined) return;
@@ -223,22 +222,19 @@ function OpenPoints({ placing }: { readonly placing: Placing }) {
       }),
     );
   };
+  const choose = (): void => {
+    // Not part of the page: nothing of it is to be seen or reached there.
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.points';
+    input.addEventListener('change', () => void read(input.files?.[0]));
+    input.click();
+  };
   return (
     <>
-      <Button variant="ghost" onPress={() => input.current?.click()}>
+      <Button variant="ghost" onPress={choose}>
         {t('place.open')}
       </Button>
-      <input
-        ref={input}
-        hidden
-        type="file"
-        accept=".points"
-        onChange={({ currentTarget }) => {
-          void read(currentTarget.files?.[0]);
-          // So that the same file can be chosen again.
-          currentTarget.value = '';
-        }}
-      />
       {hasFailed && (
         <Callout tone="danger" role="alert">
           {t('place.openFailed')}
