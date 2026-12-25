@@ -38,3 +38,7 @@ export function positionCopyText(
   const { name } = REFERENCE_SYSTEMS[system];
   return text === null ? null : `${text} (${name})`;
 }
+
+/** Latitude and longitude on WGS 84, to a metre, as phones, GPS units and map pages take them: `41.19312, 26.30147`. */
+export const degreesText = ({ latDeg, lonDeg }: Geodetic): string =>
+  `${latDeg.toFixed(5)}, ${lonDeg.toFixed(5)}`;

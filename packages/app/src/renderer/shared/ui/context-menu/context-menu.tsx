@@ -68,21 +68,22 @@ export function ContextMenu({ at, label, items, onClose }: ContextMenuProps) {
             onAction={item.onAction}
             className={styles['item'] ?? ''}
           >
-            {/* The key is part of the name, as what is seen has to be (WCAG 2.2, 2.5.3). */}
-            <Text slot="label" className={styles['label'] ?? ''}>
-              {item.label}
-              {item.shortcut !== undefined && (
-                <>
-                  {' '}
-                  <kbd className={styles['shortcut']}>{item.shortcut}</kbd>
-                </>
+            {/* All that is seen is part of the name (WCAG 2.2, 2.5.3). */}
+            <Text slot="label" className={styles['name'] ?? ''}>
+              <span className={styles['label']}>
+                {item.label}
+                {item.shortcut !== undefined && (
+                  <>
+                    {' '}
+                    <kbd className={styles['shortcut']}>{item.shortcut}</kbd>
+                  </>
+                )}
+              </span>
+              {item.description !== undefined && (
+                // The space keeps the two lines apart where they are read as one name.
+                <span className={styles['description']}>{` ${item.description}`}</span>
               )}
             </Text>
-            {item.description !== undefined && (
-              <Text slot="description" className={styles['description'] ?? ''}>
-                {item.description}
-              </Text>
-            )}
           </MenuItem>
         ))}
       </Menu>

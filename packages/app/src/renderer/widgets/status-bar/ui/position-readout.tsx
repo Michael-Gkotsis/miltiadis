@@ -3,15 +3,22 @@
  *
  * @remarks
  * Owns: the text of the readout, written straight into its element at most once a frame (or why the
- * reference system has none there), and the form that moves the view to a typed position.
+ * reference system has none there), and the form that moves the view to a typed position
+ * or to a place by its name.
  * Does not own: where the pointer is (`shared/map-adapter`), the text of a reference (`shared/lib`)
  * or reading what was typed (`../lib/go-to.ts`).
  * Runs in: Electron renderer.
  */
-import { REFERENCE_SYSTEMS, type Geodetic, type ReferenceSystemId } from '@miltiadis/domain';
+import {
+  REFERENCE_SYSTEMS,
+  type Geodetic,
+  type PackManifest,
+  type ReferenceSystemId,
+} from '@miltiadis/domain';
 import { useEffect, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
+import { FoundPlaces, usePlaceSearch } from '@/features/terrain-tools/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import { positionText } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -19,16 +26,28 @@ import { Button, Popover, TextField, VisuallyHidden } from '@/shared/ui/index.ts
 import { readGoTo, type GoToProblem } from '../lib/go-to.ts';
 import styles from './status-bar.module.css';
 
+/** Why nothing was found for a text. */
+type Problem = GoToProblem | 'name';
+
+/** About 1:35,000: a town fills the view, a village stands with the ground round it. */
+const PLACE_ZOOM = 12.5;
+
+/** Whether a text can only be a name: a position has digits. */
+const isName = (text: string): boolean => /\p{L}/u.test(text) && !/\d/.test(text);
+
 interface ReadoutProps {
+  /** The open pack, whose places can be found by name. */
+  readonly pack: PackManifest | null;
   readonly map: MapAdapter | null;
   readonly settings: MapSettingsStore;
 }
 
 /** The words for each reason a text is no position; a key is written out where it is used. */
-function useProblems(system: ReferenceSystemId): Record<GoToProblem, string> {
+function useProblems(system: ReferenceSystemId): Record<Problem, string> {
   const { t } = useTranslation('status-bar');
   const { name } = REFERENCE_SYSTEMS[system];
   return {
+    name: t('goTo.error.name'),
     syntax: system === 'ggrs87-tm87' ? t('goTo.error.syntaxTm87') : t('goTo.error.syntax'),
     range: t('goTo.error.range'),
     zone: t('goTo.error.zone'),
@@ -43,23 +62,46 @@ function useProblems(system: ReferenceSystemId): Record<GoToProblem, string> {
   };
 }
 
-function GoToForm({ map, settings, onDone }: ReadoutProps & { readonly onDone: () => void }) {
+function GoToForm({ map, pack, settings, onDone }: ReadoutProps & { readonly onDone: () => void }) {
   const { t } = useTranslation('status-bar');
   const [text, setText] = useState('');
-  const [problem, setProblem] = useState<GoToProblem>();
+  const [problem, setProblem] = useState<Problem>();
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
   const problems = useProblems(system);
-  const go = (): void => {
-    const read = readGoTo(text, system);
-    if (!read.ok) {
-      setProblem(read.problem);
-      return;
-    }
-    map?.camera.flyTo(read.position);
+  const read = readGoTo(text, system);
+  // What reads as a position is one, though a place may have it in its name.
+  const { found, isReading } = usePlaceSearch(map, pack, read.ok ? '' : text);
+  const form = useRef<HTMLFormElement>(null);
+  const goTo = (position: Geodetic): void => {
+    map?.camera.flyTo(position);
     onDone();
+  };
+  /** A place that was looked for on a view of the whole pack is shown near enough to see it. */
+  const goToPlace = ({ at }: { readonly at: Geodetic }): void => {
+    map?.camera.flyTo(at, Math.max(map.camera.view().zoom, PLACE_ZOOM));
+    onDone();
+  };
+  const go = (): void => {
+    const [first] = found;
+    if (read.ok) goTo(read.position);
+    else if (first !== undefined) goToPlace(first);
+    else setProblem(isName(text) ? 'name' : read.problem);
+  };
+  /** Up and down between the field and the rows below it. */
+  const step = (by: number): boolean => {
+    const stops = [...(form.current?.querySelectorAll<HTMLElement>('input, ul button') ?? [])];
+    const at = stops.findIndex((stop) => stop === document.activeElement);
+    const next = at < 0 ? undefined : stops[at + by];
+    next?.focus();
+    return next !== undefined;
   };
   return (
     <form
+      ref={form}
+      onKeyDown={(event) => {
+        const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+        if (by !== 0 && step(by)) event.preventDefault();
+      }}
       className={styles['goTo']}
       onSubmit={(event: SubmitEvent) => {
         event.preventDefault();
@@ -81,8 +123,15 @@ function GoToForm({ map, settings, onDone }: ReadoutProps & { readonly onDone: (
         }}
         {...(problem === undefined ? {} : { error: problems[problem] })}
         autoFocus
-        isMono
       />
+      {map !== null && found.length > 0 && (
+        <FoundPlaces map={map} found={found} onChoose={goToPlace} />
+      )}
+      {isReading && isName(text) && (
+        <p className={styles['reading']} role="status">
+          {t('goTo.reading')}
+        </p>
+      )}
       <Button variant="primary" onPress={go}>
         {t('goTo.go')}
       </Button>
@@ -94,7 +143,7 @@ function GoToForm({ map, settings, onDone }: ReadoutProps & { readonly onDone: (
  * The reference under the pointer, or of the centre of the view while it is off the map. The system's
  * name stands beside it, in `SystemChoice`; here it is only read.
  */
-export function PositionReadout({ map, settings }: ReadoutProps) {
+export function PositionReadout({ map, pack, settings }: ReadoutProps) {
   const { t } = useTranslation('status-bar');
   const { system, digits } = useSyncExternalStore(
     settings.store.subscribe,
@@ -153,6 +202,7 @@ export function PositionReadout({ map, settings }: ReadoutProps) {
     >
       <GoToForm
         map={map}
+        pack={pack}
         settings={settings}
         onDone={() => {
           setIsOpen(false);

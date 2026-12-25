@@ -15,12 +15,13 @@ import { formatMeasure, positionText } from '@/shared/lib/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import { gradeLengthsOf, partFiguresOf, type GradeClass } from '../lib/grade.ts';
 import { groundAt } from '../lib/ground-runs.ts';
+import { lengthText } from '../lib/length-text.ts';
 import { kindWord } from '../lib/ground-words.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
 import { GRADE_WIDTHS, type SectionMarks } from '../lib/paint-section.ts';
 import { distanceMmAt } from '../lib/section.ts';
 import type { Heights } from './use-heights.ts';
-import { useMetres } from './use-metres.ts';
+import { useLength, useMetres } from './use-metres.ts';
 import type { SectionViewState } from './use-section-view.ts';
 
 export interface LegendEntry {
@@ -54,6 +55,7 @@ export function useSectionWords(
 ): SectionWords {
   const { t, i18n } = useTranslation('terrain-tools');
   const metres = useMetres();
+  const lengthOf = useLength();
   const locale = i18n.language;
   const { store } = mapSettingsOf(settings);
   const { system } = useSyncExternalStore(store.subscribe, store.getState);
@@ -64,7 +66,7 @@ export function useSectionWords(
       shown === null
         ? null
         : {
-            metres: (value: number) => t('metres', { value: formatMeasure(locale, value) }),
+            metres: (value: number) => lengthText(t, locale, value),
             ...{ heights, along: shown.along, part, runs },
             grades: hasSlopes ? grades : null,
             kind: (kind: Parameters<SectionMarks['kind']>[0]) => kindWord(t, kind),
@@ -86,14 +88,14 @@ export function useSectionWords(
     ? [
         {
           ...{ id: 'flat', color: FLAT_COLOR, width: GRADE_WIDTHS.flat },
-          text: t('grades.under', { to: SLOPE_CLASSES[0].fromDeg, length: metres(lengths.flat) }),
+          text: t('grades.under', { to: SLOPE_CLASSES[0].fromDeg, length: lengthOf(lengths.flat) }),
         },
         ...SLOPE_CLASSES.map(({ id, color, fromDeg: from, toDeg: to }) => ({
           ...{ id, color, width: GRADE_WIDTHS[id] },
           text:
             to === null
-              ? t('grades.over', { from, length: metres(lengths[id]) })
-              : t('grades.between', { from, to, length: metres(lengths[id]) }),
+              ? t('grades.over', { from, length: lengthOf(lengths[id]) })
+              : t('grades.between', { from, to, length: lengthOf(lengths[id]) }),
         })),
       ]
     : [];
@@ -102,7 +104,7 @@ export function useSectionWords(
     if (part === null) return null;
     const [from, to] = [Math.round(part[0] * last), Math.round(part[1] * last)];
     const { lengthMm, riseMm, percent, degrees } = partFiguresOf(section, from, to);
-    const length = metres(lengthMm);
+    const length = lengthOf(lengthMm);
     if (riseMm === null) return { main: t('part.unknown', { length }), detail: t('part.how') };
     const height = metres(Math.abs(riseMm));
     const isLevel = Math.round(Math.abs(riseMm) / 1000) === 0;

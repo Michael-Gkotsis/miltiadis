@@ -1,0 +1,47 @@
+@layer components {
+  .places {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .place {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: var(--space-4) var(--space-10);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--type-control-font-size);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* `Enter` in the field goes to this one. */
+  .place[data-first] {
+    background: var(--row-selected);
+  }
+
+  .place:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .where {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+  }
+
+  @media (hover: hover) {
+    .place:hover {
+      background: var(--control);
+    }
+  }
+}

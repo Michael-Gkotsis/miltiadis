@@ -10,6 +10,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { COLORS, List, ListRow } from '@/shared/ui/index.ts';
+import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import type { Kept } from '../model/kept.ts';
@@ -32,8 +33,7 @@ function colorOf({ kind, line }: Kept): string {
 function useDetail(): (kept: Kept) => string {
   const { t, i18n } = useTranslation('terrain-tools');
   const words = useNames();
-  const metres = (value: number): string =>
-    t('metres', { value: formatMeasure(i18n.language, value) });
+  const metres = (value: number): string => lengthText(t, i18n.language, value);
   return (kept) => {
     const { kind, line, counts, problem, radiusM, isHidden } = kept;
     const { a, b } = placeNames(kept, words);

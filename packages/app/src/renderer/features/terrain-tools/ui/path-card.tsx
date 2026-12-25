@@ -21,7 +21,7 @@ import styles from './terrain-tools.module.css';
 import type { SectionCardProps } from './terrain-toolbar.tsx';
 import { useFold } from './use-fold.ts';
 import { useHeights } from './use-heights.ts';
-import { useMetres } from './use-metres.ts';
+import { useLength, useMetres } from './use-metres.ts';
 import { useSectionView, type ShownSection } from './use-section-view.ts';
 import { useSectionWords } from './use-section-words.ts';
 
@@ -31,6 +31,7 @@ function Card({ open, ...props }: SectionCardProps & { readonly open: OpenPath }
   const drawn = drawnLinesOf(terrain);
   const { lines, answers } = useSyncExternalStore(drawn.store.subscribe, drawn.store.getState);
   const metres = useMetres();
+  const lengthOf = useLength();
   const heights = useHeights(api.settings);
   const fold = useFold(map, 'path', true, null);
   const found = answers.get(open.id)?.[open.path];
@@ -52,7 +53,7 @@ function Card({ open, ...props }: SectionCardProps & { readonly open: OpenPath }
     section === undefined || figures === null
       ? null
       : t('drawn.main', {
-          length: metres(section.lengthMm),
+          length: lengthOf(section.lengthMm),
           up: metres(roundedRise(figures.climbMm / 1000) * 1000),
           down: metres(roundedRise(figures.descentMm / 1000) * 1000),
         });

@@ -6,7 +6,8 @@ Showing and hiding the layer groups of the map, kept in the setting `map.layers.
 ## Public interface
 `createLayerStore(settings)`: the stored choice, `set(group, isVisible)` and `follow(map)`, which shows
 it on a map. `LayerSwitch`: the switch of one group, with its texts (namespace `toggle-layers`).
-A group that the setting does not name is shown.
+A group that the setting does not name is shown. `followStrengths(map, settings)` draws slopes, viewsheds and imagery
+as strongly as the setting `map.strengths` says; `ImageryStrength` is the slider of the last.
 
 ## Must not import
 `widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible`).

@@ -17,7 +17,7 @@ import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
 import { useTerrainMenu } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { positionCopyText, positionText } from '@/shared/lib/index.ts';
+import { degreesText, positionCopyText, positionText } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { ContextMenu } from '@/shared/ui/index.ts';
@@ -79,8 +79,7 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   });
   const { name } = REFERENCE_SYSTEMS[system];
 
-  const copy = async (at: Geodetic): Promise<void> => {
-    const text = positionCopyText(system, at, digits);
+  const copy = async (text: string | null): Promise<void> => {
     if (text === null) return; // the item is disabled where there is nothing to copy
     // Emptied first, so that the same reference copied again is said again.
     setNotice(null);
@@ -96,7 +95,11 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
       'ed50-mgrs': t('menu.copyEd50'),
       'ggrs87-tm87': t('menu.copyTm87'),
     };
-    const item = { id: 'copy', label: labels[system], onAction: () => void copy(at) };
+    const item = {
+      id: 'copy',
+      label: labels[system],
+      onAction: () => void copy(positionCopyText(system, at, digits)),
+    };
     const shown = positionText(system, at, digits);
     if (shown.text !== null) return item;
     const reason = shown.isOutsideArea
@@ -112,6 +115,12 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
           ...looking.ofLine,
           ...measuring,
           copyItem(place.at),
+          {
+            id: 'copy-degrees',
+            label: t('menu.copyDegrees'),
+            description: t('menu.onWgs84', { position: degreesText(place.at) }),
+            onAction: () => void copy(degreesText(place.at)),
+          },
           ...looking.ofPlace,
           {
             id: 'measure',

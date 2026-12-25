@@ -92,4 +92,6 @@ export interface Measurement {
   readonly ways: readonly Way[];
   /** Empty for the other kinds. */
   readonly rings: readonly Ring[];
+  /** Taken off the map by its row in the list, where it stays. */
+  readonly isHidden?: boolean;
 }

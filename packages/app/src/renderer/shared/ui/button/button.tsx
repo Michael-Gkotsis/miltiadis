@@ -18,6 +18,8 @@ export interface ButtonProps {
   readonly isPressed?: boolean;
   /** Mouse, touch, pen and keyboard alike. */
   readonly onPress?: () => void;
+  /** `submit` sends the form it stands in, also by `Enter` in one of its fields; without `onPress`. */
+  readonly type?: 'submit';
   /** `close` inside a `Dialog` closes it. */
   readonly slot?: 'close';
 }
