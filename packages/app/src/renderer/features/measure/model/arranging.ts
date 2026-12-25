@@ -22,7 +22,7 @@ import {
   turnedBy,
 } from '../lib/changes.ts';
 import { off } from '../lib/figures.ts';
-import type { Drawings } from './history.ts';
+import type { Drawings } from './drawings-part.ts';
 import type { MeasureKind } from './kinds.ts';
 import { firstLookOf, type Look } from './look.ts';
 import { FIGURE_STYLE, FIRST_MARKER, type Measurement } from './measurement.ts';

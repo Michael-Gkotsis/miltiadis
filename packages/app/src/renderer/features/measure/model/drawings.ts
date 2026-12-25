@@ -1,21 +1,32 @@
 /**
- * The drawings of a map and the planner's own types: the document that the tools work on (ADR-0074).
+ * The drawings of a map and the planner's own types: the tools' way to the project that holds them (ADR-0074).
  *
  * @remarks
- * Owns: the present set, the numbers it gives out, and the one way to change it, with its undo.
- * Does not own: what a change does (its caller's recipe, mostly from `../lib/changes.ts`), what is chosen or
- * under way (`measure-state.ts`) or how a drawing looks on the map (`follow-drawings.ts`).
+ * Owns: the present set, the numbers it gives out, the one way to change it, and which changes that follow
+ * each other are one step of the undo.
+ * Does not own: the steps themselves, which are those of the whole project (`entities/map-project`), the
+ * form in which a drawing is saved (`drawings-part.ts`), what a change does (its caller's recipe, mostly
+ * from `../lib/changes.ts`), what is chosen or under way (`measure-state.ts`) or how a drawing looks on the
+ * map (`follow-drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  * Pattern: Command (STD-PAT-02).
  *
  * INVARIANT: every change that a person makes comes through `apply`, so that nothing is left out of the undo.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { createHistory, type Drawings, type Drawn } from './history.ts';
-import { isWords } from './kinds.ts';
+import type { ProjectDocument } from '@/entities/map-project/index.ts';
+import {
+  DRAWINGS_PART,
+  withoutBlanks,
+  withoutWays,
+  type Drawings,
+  type Drawn,
+  type DrawnInProject,
+} from './drawings-part.ts';
 import type { Measurement } from './measurement.ts';
 
 export interface DrawingsState extends Drawn {
+  /** Whether the project has a step to take back, of the drawings or of anything else. */
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -35,6 +46,9 @@ export interface DrawingsChange {
   readonly key?: string | null;
 }
 
+/** Runs `write`, which puts in the set that an undo, a redo or the opening of a project brings. */
+export type Restoring = (write: () => void, isOpened: boolean) => void;
+
 export interface DrawingsStore {
   readonly store: StoreApi<DrawingsState>;
   readonly apply: (change: DrawingsChange) => void;
@@ -43,97 +57,139 @@ export interface DrawingsStore {
    * was never written taken out.
    */
   readonly refine: (recipe: (before: Drawings) => Drawings) => void;
-  /** Takes back the last change, or makes it again; a step that shows nothing is passed over. */
-  readonly undo: () => void;
-  readonly redo: () => void;
-  /** Puts another set in the place of this one and forgets the steps before. */
-  readonly replaceAll: (drawn: Drawn) => void;
+  /** Says which pack is on the map: the ways that follow the roads of another are dropped. */
+  readonly setPack: (contentHash: string) => void;
+  /** Lets `restoring` change something else at the moment when a set from elsewhere is put in. */
+  readonly onRestore: (restoring: Restoring) => void;
   /** The number of a new drawing: never given twice, also not after an undo. */
   readonly newId: () => number;
   /** The types count for themselves, so that the first drawing is still number 1. */
   readonly newTypeId: () => number;
 }
 
-/** The list without texts that were never written, but that of `but`. */
-export const withoutBlanks = (drawings: Drawings, but: number | null = null): Drawings =>
-  drawings.filter((each) => !isWords(each.kind) || each.label.trim() !== '' || each.id === but);
+/** Letters typed and a slider dragged are one change while no longer passes between two of them. */
+const SAME_WITHIN_MS = 1_000;
 
 /** Whether two lists are the same to the planner: what was found along roads is not a change. */
-const isSameList = (a: Drawings, b: Drawings): boolean =>
-  a.length === b.length &&
-  a.every((one, i) => {
-    const other = b[i];
-    if (other === undefined || one === other) return other !== undefined;
-    // SAFETY: the keys of a drawing are those of its type.
-    const keys = Object.keys(one) as (keyof Measurement)[];
-    return keys.every((key) => key === 'ways' || one[key] === other[key]);
+function isSameList(one: Drawings, other: Drawings): boolean {
+  const [a, b] = [withoutBlanks(one), withoutBlanks(other)];
+  return (
+    a.length === b.length &&
+    a.every((each, i) => {
+      const its = b[i];
+      if (its === undefined || each === its) return its !== undefined;
+      // SAFETY: the keys of a drawing are those of its type.
+      const keys = Object.keys({ ...each, ...its }) as (keyof Measurement)[];
+      return keys.every((key) => key === 'ways' || each[key] === its[key]);
+    })
+  );
+}
+
+/** The drawings of the project that `document` is the content of. */
+export function createDrawings(document: ProjectDocument): DrawingsStore {
+  const read = (): DrawingsState => {
+    const { committed, ownTypes } = document.get(DRAWINGS_PART);
+    const { canUndo, canRedo } = document.store.getState();
+    return { committed, ownTypes, canUndo, canRedo };
+  };
+  const store = createStore<DrawingsState>()(read);
+  let restoring: Restoring = (write) => {
+    write();
+  };
+  let pack: string | null = null;
+  /** What the project held when it was last looked at. */
+  let seen = document.get(DRAWINGS_PART);
+  let isWriting = false;
+
+  /** Always tells who listens, since a change may leave the list as it is and yet end a choice. */
+  const show = (): void => {
+    store.setState(read());
+  };
+  const write = (act: () => void): void => {
+    isWriting = true;
+    try {
+      act();
+    } finally {
+      isWriting = false;
+    }
+    seen = document.get(DRAWINGS_PART);
+  };
+  const onRoadsOf = (state: DrawnInProject): DrawnInProject =>
+    pack === null || state.waysPack === pack
+      ? state
+      : { ...state, committed: withoutWays(state.committed), waysPack: pack };
+  const checkWays = (): void => {
+    write(() => {
+      document.note(DRAWINGS_PART, onRoadsOf);
+    });
+  };
+
+  document.store.subscribe(() => {
+    if (isWriting) return;
+    const now = document.get(DRAWINGS_PART);
+    const { canUndo, canRedo } = store.getState();
+    const next = document.store.getState();
+    if (now === seen) {
+      if (canUndo !== next.canUndo || canRedo !== next.canRedo) show();
+      return;
+    }
+    checkWays();
+    restoring(show, next.work === 0);
   });
 
-const largest = (items: readonly { readonly id: number }[], least: number): number =>
-  items.reduce((most, { id }) => Math.max(most, id), least);
-
-export function createDrawings(): DrawingsStore {
-  const store = createStore<DrawingsState>()(() => NOTHING_DRAWN);
-  const history = createHistory();
-  let lastId = 0;
-  let lastTypeId = 0;
-
-  const write = ({ committed, ownTypes }: Drawn): void => {
-    const [canUndo, canRedo] = [history.canUndo(), history.canRedo()];
-    store.setState({ committed, ownTypes, canUndo, canRedo });
-  };
-  const present = (): Drawn => {
-    const { committed, ownTypes } = store.getState();
-    return { committed, ownTypes };
+  const gestures = { key: '', atMs: Number.NEGATIVE_INFINITY, count: 0 };
+  /** One name for the changes that are one step: the same key, with no pause between them. */
+  const gestureOf = (key: string | null): string | undefined => {
+    const now = performance.now();
+    if (key !== gestures.key || now - gestures.atMs >= SAME_WITHIN_MS) gestures.count += 1;
+    gestures.key = key ?? '';
+    gestures.atMs = now;
+    return key === null ? undefined : `drawings.${key}.${String(gestures.count)}`;
   };
 
-  const step = (take: (now: Drawn) => Drawn | null): void => {
-    const from = present();
-    const isShown = ({ committed, ownTypes }: Drawn): boolean =>
-      ownTypes !== from.ownTypes ||
-      !isSameList(withoutBlanks(from.committed), withoutBlanks(committed));
-    let now = from;
-    let next = take(now);
-    while (next !== null) {
-      now = next;
-      if (isShown(next)) break;
-      next = take(now);
-    }
-    write({ ...now, committed: withoutBlanks(now.committed) });
+  const count = (which: 'lastId' | 'lastTypeId'): number => {
+    write(() => {
+      document.note(DRAWINGS_PART, (state) => ({ ...state, [which]: state[which] + 1 }));
+    });
+    return document.get(DRAWINGS_PART)[which];
   };
 
   return {
     store,
     apply({ recipe, key = null }) {
-      const before = present();
-      const after = recipe(before);
-      const isSame =
-        isSameList(before.committed, after.committed) && before.ownTypes === after.ownTypes;
-      if (!isSame) history.record(before, key, performance.now());
-      write(after);
+      const before = document.get(DRAWINGS_PART);
+      const { committed, ownTypes } = recipe(before);
+      const isSame = isSameList(before.committed, committed) && before.ownTypes === ownTypes;
+      const put = (state: DrawnInProject): DrawnInProject => ({ ...state, committed, ownTypes });
+      write(() => {
+        if (isSame) document.note(DRAWINGS_PART, put);
+        else document.change(DRAWINGS_PART, put, gestureOf(key));
+      });
+      show();
     },
     refine(recipe) {
-      store.setState(({ committed }) => ({ committed: recipe(committed) }));
+      write(() => {
+        document.note(DRAWINGS_PART, (state) => {
+          const committed = recipe(state.committed);
+          const isSame =
+            committed.length === state.committed.length &&
+            committed.every((each, i) => each === state.committed[i]);
+          return isSame ? state : { ...state, committed };
+        });
+      });
+      show();
     },
-    undo() {
-      step(history.undo);
+    setPack(contentHash) {
+      if (contentHash === pack) return;
+      pack = contentHash;
+      const { committed } = store.getState();
+      checkWays();
+      if (document.get(DRAWINGS_PART).committed !== committed) show();
     },
-    redo() {
-      step(history.redo);
+    onRestore(next) {
+      restoring = next;
     },
-    replaceAll(drawn) {
-      history.clear();
-      lastId = largest(drawn.committed, lastId);
-      lastTypeId = largest(drawn.ownTypes, lastTypeId);
-      write(drawn);
-    },
-    newId() {
-      lastId += 1;
-      return lastId;
-    },
-    newTypeId() {
-      lastTypeId += 1;
-      return lastTypeId;
-    },
+    newId: () => count('lastId'),
+    newTypeId: () => count('lastTypeId'),
   };
 }

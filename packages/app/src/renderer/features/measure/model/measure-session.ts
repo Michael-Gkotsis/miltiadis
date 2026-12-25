@@ -6,18 +6,20 @@
  * Does not own: the drawings (`drawings.ts`), what each part does or how anything looks (`follow-drawings.ts`, `../ui`).
  * Runs in: Electron renderer.
  *
- * The drawings last as long as the map: they are not saved.
+ * The drawings are a part of the open project, which saves them and has the one undo of the window. So the
+ * first call for a map brings the project's document (`app/project/start-project.ts`).
  */
 import type { Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { createProjectDocument, type ProjectDocument } from '@/entities/map-project/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { createArranging, type Arranging } from './arranging.ts';
 import { createDesk } from './desk.ts';
 import { createDrafting, type Drafting } from './drafting.ts';
 import { createDrawings, type DrawingsStore } from './drawings.ts';
+import type { Drawn } from './drawings-part.ts';
 import { createEditing, type Editing } from './editing.ts';
-import type { Drawn } from './history.ts';
 import { createHolding, type Holding } from './holding.ts';
 import { createJoining, type Join } from './joining.ts';
 import { initialState, NONE_CHOSEN, type MeasureState, type Rise } from './measure-state.ts';
@@ -35,11 +37,9 @@ export interface MeasureSession
   readonly drawings: DrawingsStore;
   /** What can be done to whole drawings, one or several. */
   readonly arrange: Arranging;
-  /** Takes back the last change of the drawings, or makes it again. */
+  /** Takes back the last change of the project, or makes it again. */
   readonly undo: () => void;
   readonly redo: () => void;
-  /** Puts another set of drawings in the place of this one, which cannot be undone. */
-  readonly replaceAll: (drawn: Drawn) => void;
   /** UNITS: metres to a pixel of the present view. */
   readonly metresPerPx: () => number;
   readonly setNextRings: (rings: readonly Ring[]) => void;
@@ -52,13 +52,19 @@ export interface MeasureSession
 /** How long the rings rest before their radii are written to the settings. */
 const SAVE_AFTER_MS = 500;
 
-const sessions = new WeakMap<MapAdapter, MeasureSession>();
+const sessions = new WeakMap<
+  MapAdapter,
+  { readonly session: MeasureSession; readonly document: ProjectDocument }
+>();
 
-function create(map: MapAdapter, settings: Settings): MeasureSession {
+function create(map: MapAdapter, settings: Settings, document: ProjectDocument): MeasureSession {
   const mapSettings = mapSettingsOf(settings);
   const { radiiM: startRadiiM } = mapSettings.store.getState();
-  const store = createStore<MeasureState>()(() => initialState(withRadii([], startRadiiM)));
-  const drawings = createDrawings();
+  const drawings = createDrawings(document);
+  const store = createStore<MeasureState>()(() => ({
+    ...initialState(withRadii([], startRadiiM)),
+    ...drawings.store.getState(),
+  }));
   const desk = createDesk(map, store, drawings);
   const metresPerPx = (): number => map.camera.view().metresPerPixel;
   const roads = createRoadFollower(map, store, drawings.refine);
@@ -87,6 +93,19 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     };
   };
 
+  /** Nothing of the project before is chosen, or gone on with, in the one that was opened. */
+  const atOpening = (): Partial<MeasureState> => ({
+    ...NONE_CHOSEN,
+    nextTypeId: null,
+    end: null,
+    typingId: null,
+    onto: null,
+    rises: new Map(),
+  });
+  drawings.onRestore((write, isOpened) => {
+    desk.together(write, isOpened ? atOpening : whatIsLeft);
+  });
+
   return {
     ...picking,
     ...joining,
@@ -98,27 +117,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     store,
     drawings,
     arrange,
-    undo() {
-      desk.together(drawings.undo, whatIsLeft);
-    },
-    redo() {
-      desk.together(drawings.redo, whatIsLeft);
-    },
-    replaceAll(drawn) {
-      desk.together(
-        () => {
-          drawings.replaceAll(drawn);
-        },
-        () => ({
-          ...NONE_CHOSEN,
-          nextTypeId: null,
-          end: null,
-          typingId: null,
-          onto: null,
-          rises: new Map(),
-        }),
-      );
-    },
+    undo: document.undo,
+    redo: document.redo,
     metresPerPx,
     setNextRings(rings) {
       stopReading();
@@ -135,12 +135,24 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   };
 }
 
-/** The one session of `map`, made at the first call. */
-export function measureSessionOf(map: MapAdapter, settings: Settings): MeasureSession {
+/**
+ * The one session of `map`, made at the first call. `document` is the project that holds its drawings; a
+ * session made without one keeps them to itself.
+ *
+ * @throws When the session was made before with another document, whose drawings would not be saved.
+ */
+export function measureSessionOf(
+  map: MapAdapter,
+  settings: Settings,
+  document?: ProjectDocument,
+): MeasureSession {
   let found = sessions.get(map);
   if (found === undefined) {
-    found = create(map, settings);
+    const its = document ?? createProjectDocument();
+    found = { session: create(map, settings, its), document: its };
     sessions.set(map, found);
+  } else if (document !== undefined && found.document !== document) {
+    throw new Error('The drawings of this map belong to another project already.');
   }
-  return found;
+  return found.session;
 }

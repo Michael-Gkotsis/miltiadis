@@ -6,7 +6,7 @@
  * Does not own: what a type is and how a drawing takes its look (`own-types.ts`).
  * Runs in: Electron renderer.
  */
-import type { Drawn } from './history.ts';
+import type { Drawn } from './drawings-part.ts';
 import type { Desk } from './desk.ts';
 import { ofType, type OwnType } from './own-types.ts';
 

@@ -9,7 +9,7 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { grown, isSamePlace, type Leg, type PointOf } from '../lib/shape.ts';
 import type { Desk } from './desk.ts';
-import { withoutBlanks } from './drawings.ts';
+import { withoutBlanks } from './drawings-part.ts';
 import type { Joining } from './joining.ts';
 import { isEdge, isOfOne, isPath, isStroke, isWords, type MeasureKind } from './kinds.ts';
 import { NONE_CHOSEN, type MeasureState } from './measure-state.ts';

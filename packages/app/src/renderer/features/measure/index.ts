@@ -7,6 +7,7 @@
  * Does not own: where they stand (`widgets/`) or the map (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
+export { DRAWINGS_PART } from './model/drawings-part.ts';
 export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
 export { type Rise } from './model/measure-state.ts';
 export type { DrawnGround } from './ui/use-drawn-ground.ts';

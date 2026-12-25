@@ -16,6 +16,7 @@ import {
 } from '@/entities/map-project/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
+import { DRAWINGS_PART, measureSessionOf } from '@/features/measure/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import { keepInProject, KEPT_PART, terrainToolsOf } from '@/features/terrain-tools/index.ts';
 import { createIpcProjects, type Api } from '@/shared/api/index.ts';
@@ -23,7 +24,7 @@ import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [DRAWINGS_PART, KEPT_PART];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {
@@ -62,6 +63,14 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Projec
     const { map } = host.store.getState();
     if (isJoined || map === null) return;
     isJoined = true;
+    // First of all: the drawings of a session that was made without the project would not be saved.
+    const { drawings } = measureSessionOf(map, api.settings, project.document);
+    const sayPack = (): void => {
+      const { pack } = packs.store.getState();
+      if (pack !== null) drawings.setPack(pack.manifest.contentHash);
+    };
+    packs.store.subscribe(sayPack);
+    sayPack();
     keepInProject(terrainToolsOf(map, terrain, api.settings), terrain, project, packOnMap);
   };
   host.store.subscribe(join);
