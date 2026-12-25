@@ -35,12 +35,13 @@ import {
   shell,
 } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
-import type { ExportKind } from '../ipc-contract/export.ts';
+import type { ExportKind, VideoKind } from '../ipc-contract/export.ts';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import type { FilesPurpose } from '../ipc-contract/new-pack.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
 import { saveExport } from './export/save-file.ts';
+import { createVideoSaver, type VideoSaver } from './export/video-file.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
@@ -334,7 +335,7 @@ function startBuildInfo(): Promise<BuildManifest | null> {
 /** Asks the person where to save the export; `null` when they cancel. */
 async function chooseExportTarget(
   suggestedName: string,
-  kind: 'zip' | ExportKind = 'zip',
+  kind: 'zip' | ExportKind | VideoKind = 'zip',
 ): Promise<string | null> {
   const filters = [{ name: kind.toUpperCase(), extensions: [kind] }];
   const options = { defaultPath: suggestedName, filters };
@@ -343,6 +344,15 @@ async function chooseExportTarget(
       ? await dialog.showSaveDialog(options)
       : await dialog.showSaveDialog(mainWindow, options);
   return choice.canceled || choice.filePath === '' ? null : choice.filePath;
+}
+
+/** Makes the writer of videos; one that is unfinished when the application ends leaves no file. */
+function startVideoSaver(): VideoSaver {
+  const saver = createVideoSaver({ chooseTarget: chooseExportTarget });
+  app.on('will-quit', () => {
+    saver.dropNow();
+  });
+  return saver;
 }
 
 /** Makes main's hardware probe and ties it to the life of the window and of the application. */
@@ -414,8 +424,10 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
-  registerExportHandlers(register, (request) =>
-    saveExport({ chooseTarget: chooseExportTarget }, request),
+  registerExportHandlers(
+    register,
+    (request) => saveExport({ chooseTarget: chooseExportTarget }, request),
+    startVideoSaver(),
   );
   const packsFolder = join(app.getPath('userData'), 'packs');
   const patchesFolder = join(app.getPath('userData'), 'terrain-patches');

@@ -50,6 +50,7 @@ export const CHANNEL_NAMES = {
   libraryListProblems: 'library:listProblems',
   clipboardWriteText: 'clipboard:writeText',
   exportSaveFile: 'export:saveFile',
+  exportVideo: 'export:video',
 } as const;
 
 /** The events main sends to the window. */

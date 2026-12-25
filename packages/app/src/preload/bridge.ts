@@ -92,6 +92,8 @@ export interface Bridge {
   readonly clipboard: { readonly writeText: (text: string) => Promise<unknown> };
   readonly export: {
     readonly saveFile: (kind: string, name: string, bytes: Uint8Array) => Promise<unknown>;
+    /** One step of writing a video in pieces. */
+    readonly video: (step: unknown) => Promise<unknown>;
   };
 }
 
@@ -209,6 +211,7 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
     export: Object.freeze({
       saveFile: (kind: string, name: string, bytes: Uint8Array) =>
         ipc.invoke(CHANNEL_NAMES.exportSaveFile, { kind, name, bytes }),
+      video: (step: unknown) => ipc.invoke(CHANNEL_NAMES.exportVideo, { step }),
     }),
   });
 }
