@@ -13,8 +13,10 @@
  * `pmtiles://`, which only the pack protocol answers. MapLibre draws the glyphs from the bundled font.
  *
  * INVARIANT: the layers of a group lie together, and the groups lie in the order of
- * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. The cover of the ground
- * outside the frame belongs to no group and lies under the labels.
+ * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. In a pack with a photo the
+ * buildings and then the photo lie between the shading and the contours, whether the photo is shown or not,
+ * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
+ * belongs to no group and lies under the labels.
  */
 import {
   LAYER_GROUP_IDS,

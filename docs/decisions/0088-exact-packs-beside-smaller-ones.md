@@ -15,7 +15,7 @@ The owner wants a pack with exactly the quality of the files, and a smaller one 
 - (c) Every pack as before, with the original files beside it.
 
 ## Decision Outcome
-Option (b). The build configuration has `quality`; without it a pack is smaller. A smaller pack without a picture, or with one plain picture of 8 bits, has the same bytes as before, so the fixture and the packs of `packs/make.sh` do not change and the version of the builder stays. Pictures of more than 8 bits, several pictures and pictures with transparency do change: they came out wrong or were refused.
+Option (b). The build configuration has `quality`; without it a pack is smaller. A smaller pack without a picture, or with one plain picture of 8 bits, has the same bytes as before, so the fixture and the packs of `packs/make.sh` do not change and the version of the builder stays. Pictures of more than 8 bits, several pictures, pictures with transparency, and fine heights averaged together with coarser ones do change: they came out wrong or were refused.
 
 - **Pictures:** the first zoom that skips no pixel of any picture, the nearest pixel, WebP without loss. A picture turned by t against the map needs pixels of at most 1 / (cos t + sin t) of its own: 0.98 for one that lies straight, 0.69 at 45 degrees, both with 2 % for rounding. Pictures of more than 8 bits have to be cut to 8 for the screen.
 - **On the map** a photo lies over land cover, water, shading and buildings, so the map goes on where the photo ends. Contours are off while it is shown and can be laid over it; roads become thinner.
@@ -37,6 +37,7 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - Good, because a sight line on 4 m cells and one on 16 m cells of the same data agree for 99.8 % of 3,887 places, so a smaller pack stays honest.
 - Bad, because the grid file is about 8 times larger with 4 m cells than with 16 m, and a viewshed of 15 km took 0.4 to 1.5 s in place of 0.04 to 0.07 s (3 threads, build container; the first picture came within 16 ms). The reference machine is not measured.
 - Beyond 8 km a viewshed on 4 m cells uses coarser cells with the highest height in each, as every viewshed does: 9 of 1,910 places counted as hidden that a single line sees, none the other way.
+- A picture of floating numbers whose gaps are "not a number" is black there unless the file names that as its value for gaps.
 - Heights finer than 0.25 m are still averaged, and pictures finer than about 28 mm still lose pixels, because the manifest allows zoom 22 at most. Finer cells and the kept original files need manifest version 3 (T181).
 
 ### Confirmation

@@ -141,13 +141,19 @@ export function gridPlan(
 }
 
 /**
- * How GDAL brings heights onto cells of `cellMm`. In a smaller pack finer heights are averaged. An average
- * leaves heights coarser than the cell as steps, and an exact pack may hold a fine survey inside such heights:
- * there the curve widens to the cell by itself.
+ * How GDAL brings heights of `sourcesMm` onto cells of `cellMm`. In a smaller pack finer heights are averaged.
+ * An average leaves heights coarser than the cell as steps, so a fine survey inside such heights gets straight
+ * lines or a curve: both widen to the cell by themselves where the source is finer.
  */
-export function heightResampling(isExact: boolean, cellMm: number, finestMm: number): string {
+export function heightResampling(
+  isExact: boolean,
+  cellMm: number,
+  sourcesMm: readonly number[],
+): string {
   if (isExact) return 'cubic';
-  return cellMm > finestMm * CELL_TOLERANCE ? 'average' : 'bilinear';
+  const isAnyFiner = sourcesMm.some((sourceMm) => cellMm > sourceMm * CELL_TOLERANCE);
+  const isAnyCoarser = sourcesMm.some((sourceMm) => sourceMm > cellMm);
+  return isAnyFiner && !isAnyCoarser ? 'average' : 'bilinear';
 }
 
 /** Builds the grid files of `config` into `outDir`; null when it has no `grid` block. */
@@ -219,7 +225,11 @@ export async function grid(
     const ground = await warped(
       'elevation',
       isDem ? [dem.path] : config.elevation.map(({ path }) => path),
-      heightResampling(isExact, cellMm, validated.finestCellMm),
+      heightResampling(
+        isExact,
+        cellMm,
+        validated.heights.map((file) => file.cellMm),
+      ),
     );
     if (!ground.ok) return ground;
     const elevationIxs = config.elevation.map((_, i) => i);
@@ -233,7 +243,7 @@ export async function grid(
       const raster = await warped(
         key,
         [input.path],
-        isCodes ? 'mode' : heightResampling(isExact, cellMm, cellMm),
+        isCodes ? 'mode' : heightResampling(isExact, cellMm, []),
       );
       if (!raster.ok) return raster;
       if (isCodes) {

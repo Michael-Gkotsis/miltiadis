@@ -91,9 +91,14 @@ async function withTransparency(
       to,
     );
   }
-  // With the same system and cells a warp moves nothing. A pixel is a gap where all its colours are.
+  // With the same system and cells a warp moves nothing. A pixel is a gap where all its colours are, and shows
+  // ground from a transparency of 1 on, whatever full strength is in this file.
   const run = await runner.run('gdalwarp', [
-    ...['-q', '-overwrite', '-r', 'near', '-dstalpha', '-wo', 'DST_ALPHA_MAX=65535'],
+    ...['-q', '-overwrite', '-r', 'near', '-dstalpha'],
+    ...['SRC_ALPHA_MAX=1', 'DST_ALPHA_MAX=65535', 'UNIFIED_SRC_NODATA=YES'].flatMap((option) => [
+      '-wo',
+      option,
+    ]),
     ...FAST_TIFF.map((word) => (word === '--co' ? '-co' : word)),
     ...[path, to],
   ]);
@@ -117,7 +122,10 @@ async function brightnessOf(
     const [across, down] = size;
     const smaller = across >= down ? [longest, 0] : [0, longest];
     const run = await runner.run('gdalwarp', [
-      ...['-q', '-overwrite', '-r', 'near', '-nosrcalpha', '-ot', 'Float32', '-of', 'ENVI'],
+      ...['-q', '-overwrite', '-r', 'near', '-ot', 'Float32', '-of', 'ENVI'],
+      // The fourth band alone says what is ground. A value for gaps would fill the corners beside a turned
+      // picture, in that band too.
+      ...['-nosrcalpha', '-srcnodata', 'None'],
       ...(Math.max(across, down) > longest ? ['-ts', ...smaller.map(String)] : []),
       ...[path, sample],
     ]);

@@ -46,10 +46,10 @@ test(
     expect(exactCellMm([onGrid], 'EPSG:32635')).toBe(1000);
 
     // A survey of 10 cm on cells of 25 cm: averaging would make steps of the coarse heights around it.
-    expect([true, false].map((isExact) => heightResampling(isExact, 250, 100))).toEqual([
-      'cubic',
-      'average',
-    ]);
+    expect(heightResampling(true, 250, [100, 20_000])).toBe('cubic');
+    expect(heightResampling(false, 250, [100, 20_000])).toBe('bilinear');
+    expect(heightResampling(false, 2000, [1000])).toBe('average');
+    expect(heightResampling(false, 16_000, [30_000])).toBe('bilinear');
 
     const png = await encodePng({ width: 2, height: 2, rgb }, zlibDeflate);
     expect(decodePng(png)).toEqual({ width: 2, height: 2, rgb });

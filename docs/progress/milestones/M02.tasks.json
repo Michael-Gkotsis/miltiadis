@@ -1273,7 +1273,7 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 16 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6."
+        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 20 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6."
       ]
     },
     {

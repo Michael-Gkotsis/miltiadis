@@ -545,30 +545,43 @@ test(
     const { folder, runner, gdal, inspect } = bench(binDir);
     // Colours of 16 bits with a transparency that counts to 255, as some programs write it; the left half is a gap.
     const side = 100;
-    const band = (of: (col: number) => number) =>
-      Uint16Array.from({ length: side * side }, (_, i) => of(i % side));
-    const colour = band((col) => (col < 50 ? 0 : 1000 + 20 * col));
-    const opacity = band((col) => (col < 50 ? 0 : 255));
-    const raw = writeUtm(folder, 'deep', { west: 760_000, north: 4_211_000, cell: 2 }, [
-      colour,
-      colour,
-      colour,
-      opacity,
-    ]);
+    const place = { west: 760_000, north: 4_211_000, cell: 2 };
+    const bands = (gap: number, opacity: number[]) =>
+      [1, 1, 1, ...opacity].map((full, of) =>
+        Uint16Array.from({ length: side * side }, (_, i) => {
+          if (of === 3) return i % side < 50 ? 0 : full;
+          return i % side < 50 ? gap : 1000 + 20 * (i % side);
+        }),
+      );
+    const raw = writeUtm(folder, 'raw', place, bands(0, [255]));
     const deep = join(folder, 'deep.tif');
     const names = ['edit', '--color-interpretation', 'red,green,blue,alpha'];
     await gdal('gdal', 'raster', 'pipeline', '-q', 'read', raw, '!', ...names, '!', 'write', deep);
-    const pictures = Object.values(await inspect(deep)).filter((file) => file.kind === 'picture');
+    // The same ground turned by 30 degrees, with a value for its gaps that is brighter than any ground.
+    const turned = writeUtm(folder, 'turned', place, bands(65_535, []));
+    const head = join(folder, 'turned.hdr');
+    const placed = readFileSync(head, 'utf8').replace('WGS-84}', 'WGS-84, rotation=30}');
+    writeFileSync(head, `${placed}data ignore value = 65535\n`);
+    const found = Object.values(await inspect(deep, turned));
+    const pictures = found.filter((file) => file.kind === 'picture');
+    expect(pictures.map(({ isStraight }) => isStraight)).toEqual([true, false]);
     const made = await plainPictures(pictures, runner, folder);
     if (!made.ok) throw made.error;
-    const plain = join(folder, 'plain.raw');
-    await gdal('gdalwarp', '-q', '-nosrcalpha', '-of', 'ENVI', made.value[0] ?? '', plain);
-    const bytes = readFileSync(plain);
-    const at = (col: number) => [0, 3].map((of) => bytes[of * side * side + col]);
-    expect(at(10)[1]).toBe(0);
-    expect(at(50)).toEqual([1, 255]);
-    expect(at(99)).toEqual([255, 255]);
-    expect(at(75)[0]).toBeGreaterThan(110);
-    expect(at(75)[0]).toBeLessThan(150);
+    for (const path of made.value) {
+      const plain = join(folder, 'plain.raw');
+      const inPixels = ['SRC_METHOD', 'DST_METHOD'].flatMap((of) => [
+        '-to',
+        `${of}=NO_GEOTRANSFORM`,
+      ]);
+      const asItIs = ['-q', '-overwrite', '-nosrcalpha', '-of', 'ENVI', ...inPixels];
+      await gdal('gdalwarp', ...asItIs, path, plain);
+      const bytes = readFileSync(plain);
+      const at = (col: number) => [0, 3].map((of) => bytes[of * side * side + col]);
+      expect(at(10)[1]).toBe(0);
+      expect(at(50)).toEqual([1, 255]);
+      expect(at(99)).toEqual([255, 255]);
+      expect(at(75)[0]).toBeGreaterThan(110);
+      expect(at(75)[0]).toBeLessThan(150);
+    }
   },
 );

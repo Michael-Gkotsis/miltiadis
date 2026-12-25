@@ -56,7 +56,8 @@ the map: the terrain service has the heights of the pack.
 ## Layer groups
 
 A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
-order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
+order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`. In a pack with a photo, buildings and
+the photo lie over the shading, under the contours:
 
 | Group                    | Layers                                                                   | Archive     |
 | ------------------------ | ------------------------------------------------------------------------ | ----------- |
