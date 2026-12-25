@@ -1629,6 +1629,45 @@ export declare function tan(x: number): number;
 export declare const trunc: (x: number) => number;
 ```
 
+## `@miltiadis/domain/exchange`
+
+```ts
+export declare const EXCHANGE_MAX_BYTES: number;
+export type ExchangeFault = 'too-large' | 'encoding' | 'damaged' | 'doctype' | 'not-this-format' | 'other-system';
+export interface MapFeature {
+    readonly shape: 'point' | 'line' | 'area';
+    readonly points: readonly PlaceE8[];
+    readonly name: string;
+    readonly note: string;
+    readonly stroke: string | null;
+    readonly fill: string | null;
+    readonly own: Readonly<Record<string, unknown>> | null;
+}
+export interface MapFeatures {
+    readonly features: readonly MapFeature[];
+    readonly leftOut: readonly {
+        readonly name: string;
+        readonly why: 'picture' | 'link' | 'model' | 'no-place';
+    }[];
+    readonly hasHoles: boolean;
+}
+export interface MapFeaturesToWrite {
+    readonly title: string;
+    readonly marking: string;
+    readonly features: readonly MapFeature[];
+}
+export interface PlaceE8 {
+    readonly latE8: number;
+    readonly lonE8: number;
+}
+export declare function readGeoJson(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
+export declare function readGpx(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
+export declare function readKml(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
+export declare function writeGeoJson({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
+export declare function writeGpx({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
+export declare function writeKml({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
+```
+
 ## `@miltiadis/domain/layout`
 
 ```ts
