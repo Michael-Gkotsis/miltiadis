@@ -672,8 +672,92 @@ export interface LineFigure {
     readonly tenth: string;
 }
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export declare const MAP_SHEET_MAX_BYTES = 262144;
 export declare const MOST_SHEETS = 5;
+export declare const MOST_SHEETS_SHOWN = 256;
+export declare const MOST_SHEET_POINTS = 200;
 export type MagneticBearing = Brand<number, 'MagneticBearing'>;
+export type MapSheet = z.infer<typeof MapSheetV1>;
+export declare const MapSheetV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"map-sheet">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    sheetId: z.ZodMiniString<string>;
+    packId: z.ZodMiniString<string>;
+    name: z.ZodMiniString<unknown>;
+    source: z.ZodMiniString<unknown>;
+    marking: z.ZodMiniString<unknown>;
+    file: z.ZodMiniObject<{
+        format: z.ZodMiniEnum<{
+            bmp: "bmp";
+            jpeg: "jpeg";
+            pdf: "pdf";
+            png: "png";
+            tiff: "tiff";
+            tiles: "tiles";
+            webp: "webp";
+        }>;
+        name: z.ZodMiniString<unknown>;
+        bytes: z.ZodMiniNumber<number>;
+        sha256: z.ZodMiniString<string>;
+        page: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        dpi: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        layersOff: z.ZodMiniArray<z.ZodMiniString<unknown>>;
+        widthPx: z.ZodMiniNumber<unknown>;
+        heightPx: z.ZodMiniNumber<unknown>;
+        isKept: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>;
+    placed: z.ZodMiniDiscriminatedUnion<[
+        z.ZodMiniObject<{
+            by: z.ZodMiniLiteral<"points">;
+            grid: z.ZodMiniEnum<{
+                "ed50-utm": "ed50-utm";
+                "ggrs87-tm87": "ggrs87-tm87";
+                "pack-frame": "pack-frame";
+                "wgs84-geo": "wgs84-geo";
+                "wgs84-utm": "wgs84-utm";
+            }>;
+            utmZone: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            paper: z.ZodMiniEnum<{
+                angled: "angled";
+                bent: "bent";
+                flat: "flat";
+            }>;
+            points: z.ZodMiniArray<z.ZodMiniObject<{
+                id: z.ZodMiniNumber<unknown>;
+                at: z.ZodMiniObject<{
+                    xMilli: z.ZodMiniNumber<unknown>;
+                    yMilli: z.ZodMiniNumber<unknown>;
+                }, z.core.$strict>;
+                east: z.ZodMiniNumber<unknown>;
+                north: z.ZodMiniNumber<unknown>;
+                isUsed: z.ZodMiniBoolean<boolean>;
+            }, z.core.$strict>>;
+            offMm: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>,
+        z.ZodMiniObject<{
+            by: z.ZodMiniLiteral<"file">;
+            crs: z.ZodMiniString<unknown>;
+        }, z.core.$strict>
+    ], "by">;
+    margin: z.ZodMiniNullable<z.ZodMiniArray<z.ZodMiniObject<{
+        xMilli: z.ZodMiniNumber<unknown>;
+        yMilli: z.ZodMiniNumber<unknown>;
+    }, z.core.$strict>>>;
+    isWhiteClear: z.ZodMiniBoolean<boolean>;
+    picture: z.ZodMiniObject<{
+        bytes: z.ZodMiniNumber<number>;
+        sha256: z.ZodMiniString<string>;
+        minZoom: z.ZodMiniNumber<unknown>;
+        maxZoom: z.ZodMiniNumber<unknown>;
+        pixelMm: z.ZodMiniNumber<unknown>;
+        extentE7: z.ZodMiniObject<{
+            minLonE7: z.ZodMiniNumber<unknown>;
+            minLatE7: z.ZodMiniNumber<unknown>;
+            maxLonE7: z.ZodMiniNumber<unknown>;
+            maxLatE7: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>;
+    }, z.core.$strict>;
+}, z.core.$strict>;
 export declare const MapViewV1: z.ZodMiniObject<{
     latE8: z.ZodMiniNumber<unknown>;
     lonE8: z.ZodMiniNumber<unknown>;
@@ -1160,6 +1244,7 @@ export declare const PerfBudget: z.ZodMiniObject<{
     }>;
 }, z.core.$strict>;
 export type PerfBudget = z.infer<typeof PerfBudget>;
+export type PlacedSheet = MapSheet['placed'];
 export interface PolygonMeasures {
     readonly areaM2: number;
     readonly perimeterM: number;
@@ -1198,6 +1283,7 @@ export interface Project {
     readonly groups: ProjectGroups | null;
     readonly terrain: ProjectTerrain | null;
     readonly studio: ProjectStudio | null;
+    readonly sheets: ProjectSheets | null;
 }
 export type ProjectDrawings = z.infer<typeof ProjectDrawingsV2>;
 export declare const ProjectDrawingsV2: z.ZodMiniObject<{
@@ -1561,6 +1647,20 @@ export declare const ProjectMapV1: z.ZodMiniObject<{
         }, z.core.$strict>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
+export type ProjectSheets = z.infer<typeof ProjectSheetsV1>;
+export declare const ProjectSheetsV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-sheets">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    isShown: z.ZodMiniBoolean<boolean>;
+    sheets: z.ZodMiniArray<z.ZodMiniObject<{
+        sheetId: z.ZodMiniString<string>;
+        sha256: z.ZodMiniString<string>;
+        name: z.ZodMiniString<unknown>;
+        isShown: z.ZodMiniBoolean<boolean>;
+        strengthPct: z.ZodMiniNumber<unknown>;
+        hidesMap: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export type ProjectState = z.infer<typeof ProjectStateV1>;
 export declare const ProjectStateV1: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-state">;
@@ -1786,6 +1886,28 @@ export type Result<T, E> = {
     readonly error: E;
 };
 export declare const SHARED_UM = 20000;
+export declare const SHEET_FORMATS: readonly [
+    'pdf',
+    'png',
+    'jpeg',
+    'tiff',
+    'bmp',
+    'webp',
+    'tiles'
+];
+export declare const SHEET_GRIDS: readonly [
+    'wgs84-utm',
+    'ed50-utm',
+    'ggrs87-tm87',
+    'wgs84-geo',
+    'pack-frame'
+];
+export declare const SHEET_MAX_PX = 65536;
+export declare const SHEET_PAPERS: readonly [
+    'flat',
+    'angled',
+    'bent'
+];
 export declare const SIDE_PANEL_IDS: readonly [
     'drawings',
     'layers',
@@ -1797,6 +1919,7 @@ export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
 export type SavedKept = ProjectTerrain['kept'][number];
 export type SavedMapView = z.infer<typeof MapViewV1>;
+export type SavedSheetPoint = z.infer<typeof PointV1>;
 export type SavedStep = SavedVideo['steps'][number];
 export type SavedVideo = ProjectStudio['videos'][number];
 export declare const SettingDefaults: {
@@ -2001,6 +2124,7 @@ export interface SheetPlan {
     readonly across: number;
     readonly down: number;
 }
+export type ShownSheet = ProjectSheets['sheets'][number];
 export type SidePanelId = (typeof SIDE_PANEL_IDS)[number];
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
@@ -2222,6 +2346,7 @@ export declare function ok<T>(value: T): Result<T, never>;
 export declare function outputMarking(ofProject: string): string | null;
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
+export declare function parseMapSheet(bytes: Uint8Array): Result<MapSheet, DataError>;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
@@ -2229,6 +2354,7 @@ export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGr
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
 export declare const parseProjectPrint: (bytes: Uint8Array) => Result<PrintSettings, DataError>;
+export declare const parseProjectSheets: (bytes: Uint8Array) => Result<ProjectSheets, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
 export declare const parseProjectStudio: (bytes: Uint8Array) => Result<ProjectStudio, DataError>;
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
@@ -2246,6 +2372,7 @@ export declare function projectEntryFacts({ path, class: of, items, data, }: Pro
 export declare function projectGroupsEntry(groups: ProjectGroups): ProjectEntry;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
 export declare const projectPrintEntry: (print: PrintSettings) => ProjectEntry;
+export declare function projectSheetsEntry(sheets: ProjectSheets): ProjectEntry;
 export declare function projectStudioEntry(studio: ProjectStudio): ProjectEntry;
 export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
@@ -2383,6 +2510,59 @@ export declare function readMapFile(bytes: Uint8Array): Result<MapFeatures, Exch
 export declare function writeGeoJson({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
 export declare function writeGpx({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
 export declare function writeKml({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
+```
+
+## `@miltiadis/domain/georef`
+
+```ts
+export interface ControlPoint {
+    readonly id: number;
+    readonly sheet: Place;
+    readonly grid: Place;
+}
+export type FitError = 'too-few-points' | 'points-in-line' | 'mirrored';
+export declare const LEAST_POINTS: Readonly<Record<SheetModel, number>>;
+export type Place = readonly [
+    number,
+    number
+];
+export type PlacedByPoints = Extract<PlacedSheet, {
+    by: 'points';
+}>;
+export type PlacementError = FitError | 'outside-grid';
+export interface PointCheck {
+    readonly offM: readonly number[];
+    readonly odd: {
+        readonly id: number;
+        readonly expected: Place;
+    } | null;
+}
+export interface QgisPoint {
+    readonly sheet: Place;
+    readonly grid: Place;
+    readonly isUsed: boolean;
+}
+export interface SheetFit {
+    readonly model: SheetModel;
+    readonly toGrid: (place: Place) => Place;
+    readonly toSheet: (place: Place) => Place;
+}
+export type SheetModel = 'similarity' | 'affine' | 'projective' | 'poly2';
+export interface SheetPlacement {
+    readonly fit: SheetFit;
+    readonly grid: SheetGrid;
+    readonly points: readonly ControlPoint[];
+    readonly check: PointCheck;
+}
+export declare function checkPoints(fit: SheetFit, points: readonly ControlPoint[]): PointCheck;
+export declare function distanceBetween([ax, ay]: Place, [bx, by]: Place): number;
+export declare function fitSheet(model: SheetModel, points: readonly ControlPoint[]): Result<SheetFit, FitError>;
+export declare function groundPixelM({ toGrid }: SheetFit, place: Place): number;
+export declare function modelOf(paper: PlacedByPoints['paper'], count: number): SheetModel;
+export declare function placeSheet(placed: Pick<PlacedByPoints, 'grid' | 'utmZone' | 'paper' | 'points'>): Result<SheetPlacement, PlacementError>;
+export declare function readQgisPoints(content: string): readonly QgisPoint[] | null;
+export declare function suggestCrossing(fit: SheetFit, points: readonly ControlPoint[], place: Place): Place | null;
+export declare function writeQgisPoints(points: readonly QgisPoint[]): string;
 ```
 
 ## `@miltiadis/domain/layout`

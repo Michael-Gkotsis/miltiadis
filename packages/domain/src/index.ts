@@ -120,6 +120,24 @@ export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
 export {
+  MapSheetV1,
+  MOST_SHEET_POINTS,
+  MOST_SHEETS_SHOWN,
+  ProjectSheetsV1,
+  SHEET_FORMATS,
+  SHEET_GRIDS,
+  SHEET_MAX_PX,
+  SHEET_PAPERS,
+} from './schemas/map-sheet.ts';
+export type {
+  MapSheet,
+  PlacedSheet,
+  ProjectSheets,
+  SavedSheetPoint,
+  ShownSheet,
+} from './schemas/map-sheet.ts';
+export { MAP_SHEET_MAX_BYTES, parseMapSheet } from './formats/map-sheet.ts';
+export {
   MapViewV1,
   PROJECT_ENTRY_MAX_BYTES,
   ProjectManifestV1,
@@ -148,6 +166,7 @@ export {
   parseProjectManifest,
   parseProjectMap,
   parseProjectPrint,
+  parseProjectSheets,
   parseProjectState,
   parseProjectStudio,
   parseProjectTerrain,
@@ -158,6 +177,7 @@ export {
   projectGroupsEntry,
   projectMapEntry,
   projectPrintEntry,
+  projectSheetsEntry,
   projectStudioEntry,
   projectTerrainEntry,
   readProject,

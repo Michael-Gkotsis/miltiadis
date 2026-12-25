@@ -2,6 +2,10 @@ import { expect, test } from 'vitest';
 import { max, round } from '../det-math/exact.ts';
 import { seededInts } from '../testing/seeded-ints.ts';
 import { checkPoints, suggestCrossing } from './check-points.ts';
+import { geodeticFromGrid, gridFromGeodetic, sheetGrid } from '../geo/crs.ts';
+import { utmZone } from '../geo/utm.ts';
+import { placeSheet, type PlacedByPoints } from './placed-sheet.ts';
+import { readQgisPoints, writeQgisPoints } from './qgis-points.ts';
 import {
   distanceBetween,
   fitSheet,
@@ -197,5 +201,61 @@ test(
       [1_100, 100, 762_013, 4_270_112],
     ]);
     expect(suggestCrossing(placed('similarity', bridges), bridges, [355, 844])).toBeNull();
+  },
+);
+
+test(
+  'the saved points of a sheet give its place back, in metres, in degrees and by way of QGIS',
+  { tags: ['hot:geo'] },
+  () => {
+    const utm = sheetGrid('wgs84-utm', utmZone(34));
+    const out = new Float64Array(2);
+    const saved = (inDegrees: boolean): PlacedByPoints['points'] =>
+      FIVE.map(({ id, sheet: [x, y], grid: [e, n] }) => {
+        geodeticFromGrid(utm, e, n, out);
+        const [lat = 0, lon = 0] = out;
+        return {
+          id,
+          at: { xMilli: x * 1000, yMilli: y * 1000 },
+          east: inDegrees ? round(lon * 1e8) : e * 1000,
+          north: inDegrees ? round(lat * 1e8) : n * 1000,
+          isUsed: id !== 4,
+        };
+      });
+    const inMetres = placeSheet({
+      grid: 'wgs84-utm',
+      utmZone: 34,
+      paper: 'flat',
+      points: saved(false),
+    });
+    const inDegrees = placeSheet({
+      grid: 'wgs84-geo',
+      utmZone: null,
+      paper: 'flat',
+      points: saved(true),
+    });
+    if (!inMetres.ok || !inDegrees.ok) throw new Error('no place');
+    expect(inMetres.value.points.map(({ id }) => id)).toEqual([1, 2, 3, 5]);
+    expect(inMetres.value.fit.model).toBe('affine');
+    const place: Place = [1234.5, 6789];
+    near(inDegrees.value.fit.toGrid(place), inMetres.value.fit.toGrid(place), 0.002);
+
+    const ed50 = placeSheet({ grid: 'ed50-utm', utmZone: 34, paper: 'flat', points: saved(false) });
+    if (!ed50.ok) throw new Error('no place');
+    expect(ed50.value.grid.id).toBe('ed50-utm');
+    // Its numbers mean another place on the ground, some 200 m away.
+    geodeticFromGrid(ed50.value.grid, 740_000, 4_200_000, out);
+    gridFromGeodetic(utm, out[0] ?? 0, out[1] ?? 0, out);
+    expect(distanceBetween([out[0] ?? 0, out[1] ?? 0], [740_000, 4_200_000])).toBeGreaterThan(150);
+
+    const points = FIVE.map(({ id, sheet, grid }) => ({ sheet, grid, isUsed: id !== 4 }));
+    expect(readQgisPoints(writeQgisPoints(points))).toEqual(points);
+    const older = '#CRS: x\r\nmapX,mapY,pixelX,pixelY,enable\r\n730000.5,4.2e6,10.25,-20,1\r\n';
+    expect(readQgisPoints(older)).toEqual([
+      { sheet: [10.25, 20], grid: [730_000.5, 4_200_000], isUsed: true },
+    ]);
+    for (const wrong of ['', 'a,b\n1,2', 'mapX,mapY,sourceX,sourceY\n1,2,=1,3']) {
+      expect(readQgisPoints(wrong)).toBeNull();
+    }
   },
 );

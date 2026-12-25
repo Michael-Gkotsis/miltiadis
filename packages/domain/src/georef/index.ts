@@ -21,3 +21,11 @@ export {
   type SheetFit,
   type SheetModel,
 } from './fit.ts';
+export {
+  modelOf,
+  placeSheet,
+  type PlacedByPoints,
+  type PlacementError,
+  type SheetPlacement,
+} from './placed-sheet.ts';
+export { readQgisPoints, writeQgisPoints, type QgisPoint } from './qgis-points.ts';
