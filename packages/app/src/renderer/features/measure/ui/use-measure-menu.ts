@@ -124,6 +124,7 @@ export function useMeasureMenu(
   const meaning: ContextMenuItem = {
     id: 'meaning',
     label: isOfMap ? drawingT('meaning.signs') : drawingT('meaning.open'),
+    shortcut: keyOf('meaning'),
     onAction: () => {
       if (target !== null) session.pick(target);
       session.store.setState({ meaningOf: isOfMap ? 'map' : 'chosen' });
@@ -244,6 +245,7 @@ export function useMeasureMenu(
     items.push({
       id: 'split',
       label: drawingT('change.split'),
+      shortcut: keyOf('split'),
       onAction: () => {
         session.arrange.split(id, place);
       },
@@ -281,6 +283,7 @@ export function useMeasureMenu(
     {
       id: 'lock',
       label: drawingT('change.lock'),
+      ...(isChosen([id]) ? { shortcut: keyOf('lock') } : {}),
       onAction: () => {
         session.arrange.lock([id], true);
       },

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { shortcutOf } from '@/shared/lib/index.ts';
 import type { MapAdapter, MapGesture } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
-import { centreOf, pointerOf } from '../lib/places.ts';
+import { centreOf } from '../lib/places.ts';
 import { ringAround, turned } from '../lib/radii.ts';
 import { JOIN_PX } from '../lib/join.ts';
 import { isSamePlace, type Leg } from '../lib/shape.ts';

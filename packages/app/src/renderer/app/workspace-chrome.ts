@@ -8,7 +8,13 @@
  * Runs in: Electron renderer.
  */
 export { VersionsPanel } from '@/features/manage-projects/index.ts';
-export { MapControls, MapOverlays, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-canvas/index.ts';
+export {
+  MapControls,
+  MapOverlays,
+  ScaleBar,
+  TerrainResults,
+  ToolRail,
+} from '@/widgets/map-canvas/index.ts';
 export { SidePanel } from '@/widgets/side-panel/index.ts';
 export { StatusBar } from '@/widgets/status-bar/index.ts';
 export { TopBar } from '@/widgets/top-bar/index.ts';

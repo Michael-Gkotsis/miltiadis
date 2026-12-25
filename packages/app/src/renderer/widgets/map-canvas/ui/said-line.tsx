@@ -19,7 +19,7 @@ export function SaidLine() {
       window.clearTimeout(timer);
     };
   }, [count]);
-  const isShown = count > passed;
+  const isShown = count > passed && text !== '';
   return (
     // It stays on the page, since a reader hears only what changes in a region that was there before.
     <p className={styles['said']} role="status" data-said={isShown || undefined}>

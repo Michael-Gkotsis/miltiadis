@@ -85,8 +85,9 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       arrange.convert(idsOf(chosen), kind);
       return undefined;
     });
-  const ask = (field: NonNullable<MeasureState['askedField']>) => (): undefined => {
+  const ask = (field: NonNullable<MeasureState['askedField']>) => (): Words => {
     store.setState({ askedField: field });
+    return undefined;
   };
   const order = (to: 'front' | 'back') =>
     on((chosen) => {

@@ -50,7 +50,11 @@ export function FindBox({ map, packs, api, onClose }: FindBoxProps) {
     settings.store.getState,
   );
   // As it was opened: a command that comes or goes would move the rows under a pointer.
-  const [offered] = useState(() => offeredCommands().filter((each) => !NOT_HERE.includes(each)));
+  const [offered] = useState(() => {
+    const now = offeredCommands().filter((each) => !NOT_HERE.includes(each));
+    const order = Object.keys(words);
+    return now.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  });
 
   const read = parseReferenceText(text, system);
   const at = read.ok ? read.value.position : null;

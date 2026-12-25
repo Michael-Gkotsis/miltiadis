@@ -34,6 +34,7 @@ interface Said {
 const offered = createStore<ReadonlyMap<Shortcut, readonly Act[]>>()(() => new Map());
 export const said: StoreApi<Said> = createStore<Said>()(() => ({ text: '', count: 0 }));
 
+/** Puts `text` in the short line; an empty one clears it. */
 export const say = (text: string): void => {
   said.setState(({ count }) => ({ text, count: count + 1 }));
 };
@@ -45,8 +46,8 @@ export const offeredCommands = (): readonly Shortcut[] => [...offered.getState()
 export function runCommand(shortcut: Shortcut, digit = 0): boolean {
   const act = offered.getState().get(shortcut)?.at(-1);
   if (act === undefined) return false;
-  const words = act(digit);
-  if (words !== undefined) say(words);
+  // Also without words: what was said of the command before must not stand beside this one.
+  say(act(digit) ?? '');
   return true;
 }
 
@@ -58,6 +59,8 @@ const isOfText = (shortcut: Shortcut): boolean =>
   (shortcut === 'copy' || shortcut === 'cut') && window.getSelection()?.isCollapsed === false;
 
 function onKey(event: KeyboardEvent): void {
+  // Alone it would open the hidden menu bar of the window, which moves the map and takes the next key.
+  if (event.key === 'Alt') event.preventDefault();
   const shortcut = shortcutOf(event);
   if (shortcut === null || !offered.getState().has(shortcut) || isOfText(shortcut)) return;
   event.preventDefault();

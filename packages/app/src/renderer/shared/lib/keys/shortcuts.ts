@@ -205,11 +205,12 @@ export function ownKeyOf(event: Pick<KeyboardEvent, ModifierName | 'code'>): str
 type ModifierName = 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey';
 
 /** What no planner's key may be: those kept free, and those of shortcuts that cannot be changed. */
-const isFixed = (own: string): boolean =>
-  KEPT_FREE.includes(own) ||
-  NAMES.some(
-    (name) => !isChangeable(name) && SHORTCUTS[name].some((press) => ownTextOf(press) === own),
-  );
+const FIXED: ReadonlySet<string | undefined> = new Set([
+  ...KEPT_FREE,
+  ...NAMES.filter((name) => !isChangeable(name)).flatMap((name) =>
+    SHORTCUTS[name].map((press) => ownTextOf(press)),
+  ),
+]);
 
 /**
  * The keys of every shortcut with `own` in the place of the ones it names, all of them or without the
@@ -224,7 +225,7 @@ export function pressesOf(own: OwnKeys, hasLetters = true): Presses {
   for (const name of NAMES) {
     const mine = own[name];
     if (mine === undefined || mine === NO_KEY || !isChangeable(name)) continue;
-    if (!chosen.has(mine) && !isFixed(mine)) chosen.set(mine, name);
+    if (!chosen.has(mine) && !FIXED.has(mine)) chosen.set(mine, name);
   }
   const presses = NAMES.map((name): [Shortcut, readonly Press[]] => {
     const mine = own[name];

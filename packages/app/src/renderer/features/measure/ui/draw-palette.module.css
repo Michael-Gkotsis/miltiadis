@@ -29,6 +29,7 @@
   }
 
   .tool {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -55,6 +56,22 @@
   .tool[data-focus-visible] {
     outline: var(--size-focus-ring) solid var(--accent);
     outline-offset: var(--size-focus-offset);
+  }
+
+  /* The letter that chooses it after `X`: drawn, since it is said with the tooltip (`IconButton`). */
+  .tool[data-key]::after {
+    content: attr(data-key);
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-6);
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: 1;
+  }
+
+  :global(:root[data-keys='off']) .tool[data-key]::after {
+    display: none;
   }
 
   .type {

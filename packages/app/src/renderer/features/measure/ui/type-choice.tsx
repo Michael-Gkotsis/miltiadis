@@ -36,17 +36,17 @@ export function TypeChoice({
     <>
       {hasTypes && (
         <div ref={box}>
-        <Select
-          label={t('types.type')}
-          value={typeId === null ? NONE : String(typeId)}
-          options={[
-            { value: NONE, label: t('types.none') },
-            ...fitting.map((type) => ({ value: String(type.id), label: type.name })),
-          ]}
-          onChange={(next) => {
-            session.giveType(id, next === NONE ? null : Number(next));
-          }}
-        />
+          <Select
+            label={t('types.type')}
+            value={typeId === null ? NONE : String(typeId)}
+            options={[
+              { value: NONE, label: t('types.none') },
+              ...fitting.map((type) => ({ value: String(type.id), label: type.name })),
+            ]}
+            onChange={(next) => {
+              session.giveType(id, next === NONE ? null : Number(next));
+            }}
+          />
         </div>
       )}
       <span className={styles['pairs']}>

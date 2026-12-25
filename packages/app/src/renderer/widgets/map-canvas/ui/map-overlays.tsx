@@ -1,16 +1,20 @@
-import { lazy, Suspense, useState, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import { useCommands } from '@/shared/lib/index.ts';
+import type { FindBox } from './find-box.tsx';
 import type { MapPartProps } from './part-props.ts';
 import { SaidLine } from './said-line.tsx';
-
-// Not needed until someone looks for something.
-const FindBox = lazy(() =>
-  import('./find-box.tsx').then((loaded) => ({ default: loaded.FindBox })),
-);
 
 /** What comes over the middle of the map for a moment: the search box, and what a key did. */
 export const MapOverlays: FC<MapPartProps> = (props) => {
   const [isFinding, setIsFinding] = useState(false);
+  // Loaded before it is asked for, and not by `lazy`, which shows it a moment later: the box must stand
+  // in the same step as the key, or the first letters typed would choose tools of the map.
+  const [box, setBox] = useState<{ readonly Box: typeof FindBox } | null>(null);
+  useEffect(() => {
+    void import('./find-box.tsx').then((loaded) => {
+      setBox({ Box: loaded.FindBox });
+    });
+  }, []);
   useCommands({
     find() {
       setIsFinding(true);
@@ -20,16 +24,14 @@ export const MapOverlays: FC<MapPartProps> = (props) => {
   return (
     <>
       <SaidLine />
-      {isFinding && (
-        <Suspense fallback={null}>
-          <FindBox
-            {...props}
-            onClose={() => {
-              setIsFinding(false);
-              props.map?.focus();
-            }}
-          />
-        </Suspense>
+      {isFinding && box !== null && (
+        <box.Box
+          {...props}
+          onClose={() => {
+            setIsFinding(false);
+            props.map?.focus();
+          }}
+        />
       )}
     </>
   );

@@ -9,8 +9,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Shortcut, WindowShortcut } from '@/shared/lib/index.ts';
 
-export type GroupId =
-  'tools' | 'drawing' | 'editing' | 'shape' | 'map' | 'layers' | 'application';
+export type GroupId = 'tools' | 'drawing' | 'editing' | 'shape' | 'map' | 'layers' | 'application';
 
 export interface ShortcutWords {
   /** The titles of the groups, in the order that the keys are learnt. */

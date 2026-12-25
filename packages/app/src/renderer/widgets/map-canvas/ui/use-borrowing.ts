@@ -44,6 +44,8 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
       'keydown',
       (event) => {
         if (event.key === 'Escape' && measure.store.getState().typingId === null) borrowing.drop();
+        // With the card of the drawing tools open a letter is the card's.
+        if (measure.store.getState().isPaletteOpen) return;
         const isOfTool = isToolShortcut(shortcutOf(event));
         if (!borrowing.keyDown(event.code, isOfTool, event.repeat)) return;
         event.preventDefault();
