@@ -4,7 +4,7 @@ Written 25 December 2026. Binding on M2 to M14, as `weather-and-conditions.md` i
 
 **The owner's words, 25 December 2026.** "The whole app can be used for exactly supporting map drawings and outputting and doing stuff and studio recording maps ... And then we can have the tactical mode" (12:29 UTC). "We can leave it with one switch" (12:30 UTC). Card, 12:32 UTC: saving is built **inside M2**; with it, one project file for both parts, the switch arriving with M3, and a check that map code never depends on tactical code. "We can have for different packs, different saves, versions, etc. We need to handle that perfectly well, so to avoid losing any job, any work, the undo, all of this should be part of it" (12:34 UTC).
 
-**Not decided yet** (card of 25 December 2026): whether versions are kept outside the project file, as sections 4 and 5 say, or inside it; the windows as drawn; the file ending; the new channels; the move of one journey and 25 tests from M3 to M2. Nothing that depends on them is built before the answer.
+**Decided on a second card**, 12:45 UTC: versions are kept outside the project file, in the application's folder; with it the windows as drawn, the ending `.miltiadis`, the channels to open, save, autosave, keep versions and list or delete projects, and the move of one journey and 25 tests from M3 to M2.
 
 ## 1. Two parts, one application
 
@@ -39,7 +39,8 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 | `map.json` | map | Description; the view (centre, zoom, bearing, pitch, 2D or 3D, heights times 1 to 3, height of the centre); a list of named views, empty until something makes them |
 | `drawings.json` | map | Drawings in list order with their look, and the planner's own types with their meanings |
 | `terrain.json` | map | Kept sight lines, profiles and views: places, heights, range, names, hidden or not; and the last answer with the pack it came from |
-| `studio.json` | map | Written by the studio when it is built; absent before |
+| `studio.json` | map | Written by the studio (`schemas/studio.ts`); absent until there is a video |
+| `print.json` | map | The settings of the printed map; absent until something is printed |
 | the entries of M3 plan 3.2 but `drawings.json` | content, history | As that plan says |
 | `meta.json` | advisory | Application version and time of saving; under no hash |
 
