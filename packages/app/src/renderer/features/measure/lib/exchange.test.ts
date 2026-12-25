@@ -116,8 +116,8 @@ test(
       ] as const) {
         const file = read(write({ title: '', marking: '', features: featuresOf([drawn], LOOK) }));
         // Nothing more is lost on the way through a file, which may go round an area the other way.
-        const back = (file.ok && from(file.value.features)[0]?.points) || [];
-        expect(inOrder(back)).toEqual(inOrder(saved.points));
+        const back = file.ok ? from(file.value.features)[0]?.points : undefined;
+        expect(inOrder(back ?? [])).toEqual(inOrder(saved.points));
       }
     }
   },
