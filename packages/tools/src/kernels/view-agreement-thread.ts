@@ -69,6 +69,7 @@ const cache = openTileCache(
       index,
       sourceRanks: new Array<number>(16).fill(0),
     })),
+    patches: [],
     nativeLevels: [0, 0, 0],
   },
   {

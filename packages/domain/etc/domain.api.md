@@ -1300,6 +1300,11 @@ export declare const TerrainPatchV1: z.ZodMiniObject<{
         }>>;
         nativeCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
     }, z.core.$strict>;
+    madeFrom: z.ZodMiniObject<{
+        crs: z.ZodMiniString<string>;
+        verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        files: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
     verticalDatum: z.ZodMiniString<string>;
     footprint: z.ZodMiniObject<{
         col0: z.ZodMiniNumber<number>;

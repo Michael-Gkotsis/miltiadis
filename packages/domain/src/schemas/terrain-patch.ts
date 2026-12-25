@@ -37,6 +37,19 @@ export const TerrainPatchV1 = z.strictObject({
     .string()
     .check(z.minLength(1), z.maxLength(120), z.describe('Name shown to the planner.')),
   source: TerrainSourceV2.check(z.describe('The file it was made from; its error is stated.')),
+  madeFrom: z
+    .strictObject({
+      crs: z
+        .string()
+        .check(z.maxLength(200), z.describe('Name of the coordinate system of the file.')),
+      verticalDatum: z
+        .nullable(PackManifestV1.shape.verticalDatum)
+        .check(z.describe('Vertical datum that the file states; null when it states none.')),
+      files: Cells.check(z.describe('How many files were put together.')),
+    })
+    .check(
+      z.describe('What the file held before its heights were brought to the cells of the pack.'),
+    ),
   verticalDatum: PackManifestV1.shape.verticalDatum.check(
     z.describe('Vertical datum of the heights; the same as that of the pack.'),
   ),

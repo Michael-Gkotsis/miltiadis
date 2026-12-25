@@ -19,7 +19,7 @@ import {
 } from '@miltiadis/domain';
 import type { OpenGridFile } from '../cache/grid-file-source.ts';
 import type { PageMap, TileAddress } from '../cache/page-table.ts';
-import { LAYER_KINDS, PLANE, tileKey } from '../gridstore/format.ts';
+import { LAYER_KINDS, PLANE, TILE_FLAG, tileKey } from '../gridstore/format.ts';
 
 /** Cells of a level: the first ones and how many. */
 export interface CellBox {
@@ -96,16 +96,22 @@ export function tilesOf(
   return [...tiles.values()].sort((a, b) => a.page - b.page);
 }
 
-/** The file that has the tile, and the tile's row in its index. */
+/**
+ * The files that a tile is made of, and its row in the index of each: those that have it, down to the first
+ * without a hole.
+ */
 function storedIn(files: readonly OpenGridFile[], map: PageMap, tile: TileAddress) {
+  const rows: { readonly file: OpenGridFile; readonly at: number }[] = [];
   const number = tile.row * tilesAtLevel(map.frame.cols, tile.level) + tile.col;
   const key = tileKey(tile.plane, tile.level, number);
   for (const file of files) {
     if (file.header.layer !== LAYER_KINDS[tile.kind]?.key) continue;
     const at = file.index.keys.indexOf(key);
-    if (at >= 0) return { file, at };
+    if (at < 0) continue;
+    rows.push({ file, at });
+    if (((file.index.flags[at] ?? 0) & TILE_FLAG.hasNoData) === 0) return { rows, isWhole: true };
   }
-  return undefined;
+  return { rows, isWhole: false };
 }
 
 /**
@@ -120,19 +126,17 @@ export function tilesDigest(
   const words = new Map<number, readonly number[]>();
   const add = (tile: TileAddress): void => {
     if (words.has(tile.page)) return;
-    const stored = storedIn(files, map, tile);
-    if (stored !== undefined) {
-      const { file, at } = stored;
+    const { rows: stored, isWhole } = storedIn(files, map, tile);
+    const facts = stored.flatMap(({ file, at }) => {
       const rank = file.sourceRanks[file.index.sourceIxs[at] ?? 0] ?? 15;
       // The checksum covers the payload; the rest of a height, and a tile of one value, stand in the index.
       const { crcs, bases, minQs, shifts } = file.index;
-      words.set(tile.page, [crcs[at] ?? 0, rank, bases[at] ?? 0, minQs[at] ?? 0, shifts[at] ?? 0]);
-      return;
-    }
-    words.set(tile.page, [0, 0, 0, 0, 0]);
+      return [crcs[at] ?? 0, rank, bases[at] ?? 0, minQs[at] ?? 0, shifts[at] ?? 0];
+    });
+    words.set(tile.page, facts.length === 0 ? [0, 0, 0, 0, 0] : facts);
     const native = map.nativeLevel(tile.kind);
     const steps = native - tile.level;
-    if (steps <= 0) return;
+    if (isWhole || steps <= 0) return;
     const span = (at: number, cells: number): [first: number, count: number] => {
       const low = max(0, ((at * GRID_TILE_CELLS) >> steps) - 1);
       const last = cellsAtLevel(cells, native) - 1;

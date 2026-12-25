@@ -29,6 +29,13 @@ export interface GridLayerSpec {
   readonly sourceIx: number;
   /** `TILE_FLAG` bits of every tile. */
   readonly flags: number;
+  /** For a patch, the cells of the native level that it covers: only their tiles are written. */
+  readonly area?: {
+    readonly col0: number;
+    readonly row0: number;
+    readonly cols: number;
+    readonly rows: number;
+  };
 }
 
 /** A written layer. */
@@ -67,15 +74,24 @@ export async function writeGridLayer(
   native: NativeTile,
   kernels: GridKernels,
 ): Promise<GridLayerFile> {
-  const { frame, nativeLevel, sourceIx, flags } = spec;
+  const { frame, nativeLevel, sourceIx, flags, area } = spec;
   const levels = levelsOf(spec);
   const sides = (level: number): [number, number] => [
     tilesAtLevel(frame.cols, level),
     tilesAtLevel(frame.rows, level),
   ];
-  const tileCount = levels.reduce((sum, { level }) => {
+  /** The tiles of a level that are written: the first and the last column and row. */
+  const span = (level: number): [west: number, south: number, east: number, north: number] => {
     const [columns, rows] = sides(level);
-    return sum + columns * rows;
+    if (area === undefined) return [0, 0, columns - 1, rows - 1];
+    const cells = GRID_TILE_CELLS * 2 ** (level - nativeLevel);
+    const tile = (cell: number): number => Math.floor(cell / cells);
+    const { col0, row0 } = area;
+    return [tile(col0), tile(row0), tile(col0 + area.cols - 1), tile(row0 + area.rows - 1)];
+  };
+  const tileCount = levels.reduce((sum, { level }) => {
+    const [west, south, east, north] = span(level);
+    return sum + (east - west + 1) * (north - south + 1);
   }, 0);
   const planes = [...new Set(levels.map(({ plane }) => plane))];
   const cellBytes = spec.key === 'elevation' ? 2 : 1;
@@ -102,11 +118,13 @@ export async function writeGridLayer(
 
   try {
     for (const at of levels) {
-      const [columns, rows] = sides(at.level);
+      const [columns] = sides(at.level);
+      const [west, south, east, north] = span(at.level);
       let batch: GridTile[] = [];
-      for (let index = 0; index < columns * rows; index += 1) {
+      for (let index = south * columns + west; index <= north * columns + east; index += 1) {
         const x = index % columns;
         const y = (index - x) / columns;
+        if (x < west || x > east) continue;
         const made =
           at.level === nativeLevel
             ? native(x * GRID_TILE_CELLS, y * GRID_TILE_CELLS)

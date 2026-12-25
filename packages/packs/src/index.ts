@@ -42,6 +42,7 @@ export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/writ
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';
 export { buildGrid, buildPack, type BuildContext, type PackBuild } from './pipeline.ts';
+export { makePatch, patchLevel, type PatchWishes } from './patch/make-patch.ts';
 export { NodeFileSource } from './pmtiles/node-file-source.ts';
 export { stableJson } from './stable-json.ts';
 export { frame, type PackFraming } from './steps/frame.ts';

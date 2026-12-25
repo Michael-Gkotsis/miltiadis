@@ -31,7 +31,7 @@ export {
   sharedTables,
 } from './cache/page-table.ts';
 export { pinResident, unpin } from './cache/pins.ts';
-export type { OpenGrid } from './cache/tile-cache.ts';
+export type { OpenGrid, PatchArea } from './cache/tile-cache.ts';
 export { openTileCache, TileCache } from './cache/tile-cache.ts';
 export { poolUse, resetPages, TilePool } from './cache/tile-pool.ts';
 export type { Chunk, JobOutcome, JobRef, JobSpec, JobView } from './jobs/job-board.ts';
@@ -54,6 +54,7 @@ export type { TerrainDeps, TerrainService } from './service/terrain-service.ts';
 export { createTerrainService } from './service/terrain-service.ts';
 export type { TerrainWorker } from './service/terrain-worker.ts';
 export { createTerrainWorker } from './service/terrain-worker.ts';
+export { TERRAIN_MODEL_VERSION } from './layer-cache/key.ts';
 export type { HashedTile } from './gridstore/content-hash.ts';
 export { GridContentHash } from './gridstore/content-hash.ts';
 export type { GridHeader, GridIndex } from './gridstore/format.ts';

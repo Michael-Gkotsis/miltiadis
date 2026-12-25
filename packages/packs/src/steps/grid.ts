@@ -40,7 +40,7 @@ import {
 import type { TileCells } from '@miltiadis/terrain/kernels';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { RawRaster } from '../grid/raw-raster.ts';
+import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
 import { DEM_NO_DATA, utmEpsg, type UtmDem } from './dem-utm.ts';
@@ -60,7 +60,7 @@ const FRAME_CELL_MM = 1000;
  * How much coarser than its source the native cell may be: a source of 30 m is kept in cells of 32 m,
  * one of 25 m in cells of 16 m.
  */
-const CELL_TOLERANCE = 1.1;
+export const CELL_TOLERANCE = 1.1;
 
 type Cell = (typeof GRID_CELL_LADDER_MM)[number];
 
@@ -169,27 +169,10 @@ export async function grid(
   ): Promise<Result<RawRaster, PackError>> => {
     const raw = join(work, `${name}.bin`);
     const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
-    const run = await runner.run('gdalwarp', [
-      '-q',
-      '-overwrite',
-      '-t_srs',
-      utmEpsg(frame),
-      '-te',
-      ...[west, south, west + widthM, south + heightM].map(String),
-      '-ts',
-      String(cols),
-      String(rows),
-      '-r',
-      resampling,
-      '-ot',
-      'Float32',
-      '-dstnodata',
-      String(DEM_NO_DATA),
-      '-of',
-      'ENVI',
-      ...inputs,
-      raw,
-    ]);
+    const box = [west, south, west + widthM, south + heightM] as const;
+    const run = await warpRaw(runner, inputs, raw, {
+      ...{ crs: utmEpsg(frame), box, cols, rows, resampling },
+    });
     if (!run.ok) return run;
     const raster = new RawRaster(raw, cols, rows);
     open.push(raster);
@@ -273,7 +256,7 @@ const isNoData = (value: number): boolean => value === DEM_NO_DATA || Number.isN
 const flat = (cells: Uint8Array) => ({ cells, base: 0, shift: 0 });
 
 /** Metres as whole centimetres. */
-function heightsOf(values: Float32Array): Int32Array {
+export function heightsOf(values: Float32Array): Int32Array {
   const heights = new Int32Array(GRID_TILE_CELLS * GRID_TILE_CELLS);
   values.forEach((value, at) => {
     const cm = isNoData(value) ? NO_HEIGHT_CM : heightCmOf(value);

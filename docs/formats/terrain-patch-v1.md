@@ -44,6 +44,10 @@ Every field is required.
 | `source.verticalErrorMm` | integer, at least 0 or null | Stated vertical error as a root-mean-square error, in millimetres; null when not stated. |
 | `source.verticalErrorBasis` | `rmse` or `le90-converted` or `declared-by-user` or null | Where the error comes from; null exactly when the error is null. |
 | `source.nativeCellMm` | integer, above 0 or null | Side of a cell of the source, in millimetres; null when not known. |
+| `madeFrom` | object | What the file held before its heights were brought to the cells of the pack. |
+| `madeFrom.crs` | text, at most 200 characters | Name of the coordinate system of the file. |
+| `madeFrom.verticalDatum` | text, matching `^[A-Za-z0-9:._-]{2,40}$` or null | Vertical datum that the file states; null when it states none. |
+| `madeFrom.files` | integer, 1 to 65536 | How many files were put together. |
 | `verticalDatum` | text, matching `^[A-Za-z0-9:._-]{2,40}$` | Vertical datum of the heights; the same as that of the pack. |
 | `footprint` | object | The rectangle that the source covers. |
 | `footprint.col0` | integer, at least 0 | First column, in cells of level 0. |

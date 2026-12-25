@@ -18,6 +18,7 @@ import type { WorkerKernels } from '../kernels/fallback.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
 import type { TileLoad, TileSource } from '../ports/tile-source.ts';
 import { GridFileSource, type OpenGridFile } from './grid-file-source.ts';
+import { LayeredHeights } from './layered-heights.ts';
 import {
   cellBytesOf,
   halfOffset,
@@ -146,9 +147,21 @@ export class TileCache implements TilePins {
   }
 }
 
+/** Where a patch has better heights. */
+export interface PatchArea {
+  /** In cells of level 0. */
+  readonly col0: number;
+  readonly row0: number;
+  readonly cols: number;
+  readonly rows: number;
+  /** The finest level that it has. */
+  readonly level: number;
+}
+
 /** The files of an open pack, in the order in which they are asked: patches first. */
 export interface OpenGrid {
   readonly files: readonly OpenGridFile[];
+  readonly patches: readonly PatchArea[];
   /** By layer kind: the finest level that the pack has everywhere. */
   readonly nativeLevels: readonly number[];
 }
@@ -169,9 +182,14 @@ export function openTileCache(
   const map = new PageMap(first.header.frame, grid.nativeLevels);
   const tileKernels = new TileKernels(kernels);
   const pool = new TilePool(tables, kernels.workerIndex);
-  return new TileCache(tables, map, pool, (pins) => [
-    ...grid.files.map((file) => new GridFileSource(file, tables, bytes, tileKernels)),
-    new VirtualTileSource(map, tables, tileKernels, pins),
-    new SlopeTileSource(map, tables, tileKernels, pins),
-  ]);
+  return new TileCache(tables, map, pool, (pins) => {
+    const heights = [
+      ...grid.files.map((file) => new GridFileSource(file, tables, bytes, tileKernels)),
+      new VirtualTileSource(map, tables, tileKernels, pins),
+    ];
+    return [
+      ...(grid.patches.length === 0 ? heights : [new LayeredHeights(heights, tables)]),
+      new SlopeTileSource(map, tables, tileKernels, pins),
+    ];
+  });
 }

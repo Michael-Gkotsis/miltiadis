@@ -60,7 +60,13 @@ test(
       const zero = new Uint8Array(20);
       const index = {
         ...{ keys, crcs: Uint32Array.from(keys, (_, i) => (i === changed ? 99 : i)) },
-        ...{ sourceIxs: zero, shifts: zero, bases: new Int32Array(20), minQs: new Uint16Array(20) },
+        ...{
+          flags: zero,
+          sourceIxs: zero,
+          shifts: zero,
+          bases: new Int32Array(20),
+          minQs: new Uint16Array(20),
+        },
       };
       const file = { header: { layer: 'elevation' }, index, sourceRanks: [2] };
       const files = [file] as unknown as OpenGridFile[];

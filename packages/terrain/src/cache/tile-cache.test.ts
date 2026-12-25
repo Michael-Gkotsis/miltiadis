@@ -90,14 +90,23 @@ const CANOPY = fileOf('canopy', [
   { key: tileKey(0, 1, 1), base: 0, cells: narrow(12).fill(40, 0, 5000) },
 ]);
 
+/** Heights of a column span of one tile finer than the pack has, and nothing beside it. */
+const strip = (from: number, to: number, base: number) =>
+  fileOf('elevation', [
+    { key: tileKey(0, 0, 5), base, cells: wide((x, y) => (x >= from && x < to ? y : 0xffff)) },
+  ]);
+const [WEST, EAST] = [strip(0, 100, 7000), strip(60, 300, 9000)];
+
 /** A worker on a memory of 8 blocks with the three files open; `damaged` spoils a byte of the pack. */
-async function opened(damaged?: number) {
+async function opened(damaged?: number, isLayered = false) {
   const attached = attachKernels(createSmallestMemory(), { module: await builtKernels() });
   if (!attached.ok) throw new Error(attached.error.code);
   const files: Record<string, Uint8Array> = {
     pack: PACK.bytes,
     patch: PATCH.bytes,
     canopy: CANOPY.bytes,
+    west: WEST.bytes,
+    east: EAST.bytes,
   };
   if (damaged !== undefined) {
     files['pack'] = PACK.bytes.slice();
@@ -112,16 +121,24 @@ async function opened(damaged?: number) {
       return ok(undefined);
     },
   };
-  const open = (file: string, { header, index }: ReturnType<typeof fileOf>): OpenGridFile => ({
+  const open = (
+    file: string,
+    { header, index }: ReturnType<typeof fileOf>,
+    rank = 2,
+  ): OpenGridFile => ({
     file,
     header,
     index,
-    sourceRanks: [3, 2],
+    sourceRanks: [3, rank],
   });
   const cache = openTileCache(
     attached.value,
     {
-      files: [open('patch', PATCH), open('pack', PACK), open('canopy', CANOPY)],
+      files: [
+        ...(isLayered ? [open('west', WEST, 1), open('east', EAST, 0)] : [open('patch', PATCH)]),
+        ...[open('pack', PACK), open('canopy', CANOPY)],
+      ],
+      patches: isLayered ? [{ col0: 512, row0: 512, cols: 300, rows: 512, level: 0 }] : [],
       nativeLevels: [1, 1, 1, 1],
     },
     bytes,
@@ -221,6 +238,32 @@ test(
     const before = reads();
     (await valuesOf(cache, stored)).end();
     expect(reads()).toBe(before);
+  },
+);
+
+test(
+  'patches that share a tile keep their own cells, the upper one first, and the pack fills the rest',
+  { tags: ['format', 'slow'] },
+  async () => {
+    const { cache } = await opened(undefined, true);
+    const { map, tables } = cache;
+    const tile = map.tile(0, 0, 0, 1, 1);
+    const plain = await opened();
+    const under = await valuesOf(plain.cache, plain.cache.map.tile(0, 0, 0, 2, 1));
+    const beside = await valuesOf(cache, map.tile(0, 0, 0, 2, 1));
+    expect(beside.at(7, 11)).toBe(under.at(7, 11));
+
+    const made = await valuesOf(cache, tile);
+    expect([made.at(0, 5), made.at(99, 6)]).toEqual([7005, 7006]);
+    expect([made.at(100, 5), made.at(299, 6)]).toEqual([9005, 9006]);
+    // Column 300 of the tile is column 812 of the pack's plane of 3 cm a cell of 2 m, 1 cm to the north.
+    expect(made.at(300, 5)).toBe(
+      floor(1000 + 3 * ((812 + 0.5) / 2 - 0.5) + ((517 + 0.5) / 2 - 0.5) + 0.5),
+    );
+    // The worst of its three sources speaks for the tile.
+    expect(tables.sourceRank[tile.page]).toBe(2);
+    expect((tables.flags[tile.page] ?? 0) & TILE_FLAG.hasNoData).toBe(0);
+    made.end();
   },
 );
 

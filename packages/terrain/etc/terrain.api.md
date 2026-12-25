@@ -47,6 +47,8 @@ export interface GridFileRef {
     readonly file: string;
     readonly bytes: number;
     readonly nativeLevel: number;
+    readonly firstSource?: number;
+    readonly patch?: Omit<PatchArea, 'level'>;
 }
 export interface GridFileSpec {
     readonly layer: GridLayer['key'];
@@ -216,6 +218,7 @@ export declare const NO_HEIGHT_CM = -2147483648;
 export declare const NO_STREAM = 0;
 export interface OpenGrid {
     readonly files: readonly OpenGridFile[];
+    readonly patches: readonly PatchArea[];
     readonly nativeLevels: readonly number[];
 }
 export interface OpenGridFile {
@@ -253,6 +256,13 @@ export declare class PageMap {
     nativeLevel(kind: number): number;
     derivedTile(kind: number, level: number, col: number, row: number): TileAddress;
     tile(kind: number, plane: number, level: number, col: number, row: number): TileAddress;
+}
+export interface PatchArea {
+    readonly col0: number;
+    readonly row0: number;
+    readonly cols: number;
+    readonly rows: number;
+    readonly level: number;
 }
 export interface ProfileRequest {
     readonly a: GridPoint;
@@ -312,6 +322,7 @@ export interface SlopeTileRef {
     readonly col: number;
     readonly row: number;
 }
+export declare const TERRAIN_MODEL_VERSION = 1;
 export declare const TILE_FLAG: {
     readonly constant: 1;
     readonly hasNoData: 2;
@@ -452,7 +463,7 @@ export declare const heightCmOf: (metres: number) => number;
 export declare function heightTile(heights: Int32Array): ChildTile;
 export declare function marginsOf(errorsMm: PackDescriptor['errorsMm']): number[];
 export declare function openTileCache(kernels: WorkerKernels, grid: OpenGrid, bytes: ByteSource): TileCache;
-export declare function packDescriptorOf({ analysisGrid, sources, }: Pick<PackManifest, 'analysisGrid' | 'sources'>): PackDescriptor | undefined;
+export declare function packDescriptorOf({ analysisGrid, sources }: Pick<PackManifest, 'analysisGrid' | 'sources'>, patches?: readonly TerrainPatch[]): PackDescriptor | undefined;
 export declare function parseGridHeader(bytes: Uint8Array, fileBytes: number): Result<GridHeader, DataError>;
 export declare function parseGridIndex(header: GridHeader, bytes: Uint8Array): Result<GridIndex, DataError>;
 export declare const payloadOf: (word: number) => number;

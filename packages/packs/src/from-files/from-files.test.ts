@@ -9,9 +9,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import type { GdalProgram, GdalRunner } from '../gdal/runner.ts';
+import { gridLayerFacts } from '../grid/read-layer.ts';
+import { makePatch } from '../patch/make-patch.ts';
 import { verifyPack } from '../verify.ts';
 import { gatherFeatures } from './gather-features.ts';
-import { inspectFile, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
@@ -249,6 +251,75 @@ test(
     expect(manifest.analysisGrid?.layers).toHaveLength(1);
     expect(manifest.sources.map(({ licence }) => licence)).toEqual(['Not stated', 'ODbL-1.0']);
     expect((await verifyPack(outDir)).problems).toEqual([]);
+  },
+);
+
+test(
+  'better heights from another coordinate system come onto the cells of a pack, and their edge is measured',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const own = bench(binDir);
+    const { folder, runner, gdal, inspect } = own;
+    const packDir = join(folder, 'made.tpack');
+    const built = await makePack(await smallPack(own), {
+      ...{ runner, workDir: join(folder, 'work', 'a'), outDir: packDir },
+    });
+    if (!built.ok) throw built.error;
+
+    // The ground of the pack, 3 m higher, in cells of about 5 m; a corner of it has no height.
+    const cell = 0.000_05;
+    const rows = Array.from({ length: 40 }, (_, row) =>
+      Array.from({ length: 40 }, (_, col) => {
+        const lon = 24.003 + (col + 0.5) * cell;
+        return row < 10 && col < 10 ? -9999 : 101 + ((lon - 23.999) / 0.0004) * 4;
+      }).join(' '),
+    );
+    const head = `ncols 40\nnrows 40\nxllcorner 24.003\nyllcorner 38.003\ncellsize ${String(cell)}\n`;
+    const plain = join(folder, 'fine.asc');
+    writeFileSync(plain, `${head}NODATA_value -9999\n${rows.join('\n')}\n`);
+    const fine = join(folder, 'fine.tif');
+    await gdal('gdalwarp', '-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', plain, fine);
+    const [file] = Object.values(await inspect(fine));
+    if (file?.kind !== 'heights') throw new Error('no heights');
+
+    const outDir = join(folder, 'p0001');
+    const wishes = {
+      ...{ patchId: 'p0001', name: 'Λόφος', source: sourceTextOf(file), acquiredOn: null },
+      ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 300, files: [file] },
+      verticalErrorBasis: 'declared-by-user' as const,
+    };
+    const context = { runner, workDir: join(folder, 'work', 'p'), outDir };
+    const made = await makePatch(packDir, wishes, context);
+    if (!made.ok) throw made.error;
+    const { seam, layers, madeFrom, footprint, noDataCells } = made.value;
+    expect(madeFrom).toEqual({ crs: 'GGRS87 / Greek Grid', verticalDatum: null, files: 1 });
+    expect(Math.abs(seam.meanOffsetMm - 3000)).toBeLessThan(150);
+    // The pack's own heights were taken from the nearest cell of 35 m, up to 2 m beside the slope.
+    expect(seam.p95AbsOffsetMm).toBeLessThan(5500);
+    expect(seam.samples).toBeGreaterThan(20);
+    // About 175 m by 222 m of the pack, of which a sixteenth is the empty corner.
+    const cellM = (built.value.manifest.analysisGrid?.frame.cellMm ?? 0) / 1000;
+    expect(Math.abs(footprint.cols * cellM - 180)).toBeLessThan(2 * cellM);
+    expect(Math.abs(footprint.rows * cellM - 225)).toBeLessThan(2 * cellM);
+    expect(noDataCells * cellM * cellM).toBeGreaterThan(1500);
+    const facts = await gridLayerFacts(join(outDir, 'elevation.tgs'));
+    expect(facts).toMatchObject({
+      faults: [],
+      contentHash: made.value.contentHash,
+      nativeLevel: layers[0]?.nativeLevel,
+    });
+
+    const ellipsoid = { ...wishes, verticalDatum: ELLIPSOID };
+    expect(await makePatch(packDir, ellipsoid, context)).toMatchObject({
+      error: { code: 'pack.datums-apart' },
+    });
+    expect(existsSync(outDir)).toBe(false);
+    const beside = { ...file, box: [25, 38, 25.01, 38.01] as const };
+    expect(await makePatch(packDir, { ...wishes, files: [beside] }, context)).toMatchObject({
+      error: { code: 'patch.outside' },
+    });
   },
 );
 

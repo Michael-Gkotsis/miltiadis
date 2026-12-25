@@ -32,8 +32,8 @@ const FRAME: GridFrame = gridFrameOf(
 );
 
 /** A grid file of the ground, whose coarse level takes every second cell. */
-function groundFile(ground: GroundCm): Uint8Array {
-  const tiles = [0, 1].flatMap((level) => {
+function groundFile(ground: GroundCm, levels: readonly number[] = [0, 1]): Uint8Array {
+  const tiles = levels.flatMap((level) => {
     const side = tilesAtLevel(FRAME.cols, level);
     return Array.from({ length: side * side }, (_, tile) => ({ level, tile, side }));
   });
@@ -63,6 +63,9 @@ function groundFile(ground: GroundCm): Uint8Array {
 const FILES: Readonly<Record<string, Uint8Array>> = {
   ridge: groundFile(analyticGround.ridge),
   hole: groundFile(analyticGround.hole),
+  coarse: groundFile(analyticGround.plane, [1]),
+  // A wall 10 m high in the middle of a strip with better heights.
+  wall: groundFile((col, row) => (col >= 450 && col < 550 ? analyticGround.wall(col, row) : null)),
 };
 const packOf = (file: string, errorMm: number | null = 100): PackDescriptor => ({
   frame: FRAME,
@@ -261,5 +264,45 @@ test(
     expect(await service.openPack(wrong)).toMatchObject({ error: { code: 'terrain.grid' } });
     expect(await code({})).toBe('terrain.no-grid');
     await service.dispose();
+  },
+);
+
+test(
+  'a patch changes what is seen, from inside it at its own level and from outside at that of the pack',
+  { tags: ['hot:los', 'slow'] },
+  async () => {
+    const { service } = await serviceOf('coarse');
+    const heights = { observerHeightMm: 2000, targetHeightMm: 1500 };
+    const line = { ...heights, blockMode: 'bare', isCurved: false, b: at(700, 301) } as const;
+    const seen = async (col: number) => {
+      const found = await service.lineOfSight({ ...line, a: at(col, 301) });
+      if (!found.ok) throw new Error(found.error.code);
+      const { level, fromA } = found.value;
+      return [level, fromA.class, fromA.marginMm];
+    };
+    const plain = packOf('coarse', 300);
+    await service.openPack({ ...plain, files: plain.files.map((f) => ({ ...f, nativeLevel: 1 })) });
+    expect([await seen(480), await seen(300)]).toEqual([
+      [1, 'visible', 600],
+      [1, 'visible', 600],
+    ]);
+
+    const wall = { file: 'wall', bytes: FILES['wall']?.length ?? 0, nativeLevel: 0 };
+    const patch = { col0: 450, row0: 0, cols: 100, rows: 1000 };
+    await service.openPack({
+      ...plain,
+      files: [
+        { ...wall, firstSource: 1, patch },
+        ...plain.files.map((f) => ({ ...f, nativeLevel: 1 })),
+      ],
+      errorsMm: [300, 100],
+    });
+    // Tiles that hold cells of both sources have the margin of the worse one.
+    expect([await seen(480), await seen(300)]).toEqual([
+      [0, 'hidden', 600],
+      [1, 'hidden', 600],
+    ]);
+    const points = await service.heightsAt([at(500, 9), at(700, 9)]);
+    expect(points).toMatchObject({ value: { level: 0, groundMm: [110_000, 100_000] } });
   },
 );

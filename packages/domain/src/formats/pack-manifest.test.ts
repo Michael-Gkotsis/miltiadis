@@ -375,6 +375,7 @@ test(
       frameHash: manifest.contentHash,
       name: 'Λόφος',
       source,
+      madeFrom: { crs: 'GGRS87 / Greek Grid', verticalDatum: null, files: 2 },
       verticalDatum: 'EGM2008',
       footprint: { col0: 512, row0: 0, cols: 1000, rows: 700 },
       layers: [gridLayer],

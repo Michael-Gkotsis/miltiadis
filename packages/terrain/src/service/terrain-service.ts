@@ -10,7 +10,8 @@
  *
  * THREAD: one thread owns the service. It never blocks: it posts jobs and sleeps on their state word.
  *
- * ASSUMPTION(TER-LEVEL-V1): an answer comes from the finest level that the whole pack has. A line that would
+ * ASSUMPTION(TER-LEVEL-V1): an answer comes from the finest level that has measured heights at the observer,
+ * at one end of a line or at one of the points: that of a patch there, else that of the pack. A line that would
  * need more tiles than a quarter of the pool, or a profile of more stations than a chart holds, is answered
  * from a coarser one, and the answer says which.
  *
@@ -43,7 +44,7 @@ import {
 } from '@miltiadis/domain/layout';
 import { cellBytesOf, DERIVED_KIND, PageMap, sharedTables } from '../cache/page-table.ts';
 import type { TileAddress } from '../cache/page-table.ts';
-import type { OpenGrid } from '../cache/tile-cache.ts';
+import type { OpenGrid, PatchArea } from '../cache/tile-cache.ts';
 import { poolUse } from '../cache/tile-pool.ts';
 import { LAYER_KINDS, PLANE } from '../gridstore/format.ts';
 import { JobBoard, NO_STREAM, type JobSpec } from '../jobs/job-board.ts';
@@ -208,6 +209,18 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     ];
     return { cols, rows, cellMm, cellAt };
   };
+  /** The finest level with measured heights at one of the places. */
+  const finestAt = ({ map, grid: { patches } }: Pack, places: readonly GridPoint[]): number => {
+    const { cellMm } = map.frame;
+    const holds = ({ col0, row0, cols, rows }: PatchArea, { xMm, yMm }: GridPoint): boolean =>
+      xMm >= col0 * cellMm &&
+      yMm >= row0 * cellMm &&
+      xMm < (col0 + cols) * cellMm &&
+      yMm < (row0 + rows) * cellMm;
+    return patches
+      .filter((patch) => places.some((place) => holds(patch, place)))
+      .reduce((finest, { level }) => min(finest, level), map.nativeLevel(ELEVATION));
+  };
   /** The planes that a mode reads, and the pages of the record for them. */
   const planesOf = (pack: Pack, mode: BlockMode, level: number, plane: number) => {
     const page = (kind: number, of: number): number => pack.map.tile(kind, of, level, 0, 0).page;
@@ -285,7 +298,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     fits: (steps: number) => boolean,
   ) => {
     const last = pack.map.frame.levelCount - 1;
-    for (let level = pack.map.nativeLevel(ELEVATION); ; level += 1) {
+    for (let level = finestAt(pack, [a, b]); ; level += 1) {
       const grid = levelOf(pack, level);
       const [from, to] = [grid.cellAt(a), grid.cellAt(b)];
       const layer = planesOf(pack, mode, level, PLANE.value);
@@ -437,7 +450,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     if (pack === undefined) return err({ code: 'terrain.no-grid' });
     if (points.length > min(POINTS_PER_JOB, MAX_POINTS)) return err({ code: 'terrain.request' });
     if (points.some((point) => !isInside(pack, point))) return err({ code: 'terrain.outside' });
-    const level = pack.map.nativeLevel(ELEVATION);
+    const level = finestAt(pack, points);
     const grid = levelOf(pack, level);
     if (points.length === 0) {
       return ok({ level, cellMm: grid.cellMm, groundMm: [], objectMm: [] });
@@ -656,7 +669,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       ) {
         return err({ code: 'terrain.request' });
       }
-      const level = pack.map.nativeLevel(ELEVATION);
+      const level = finestAt(pack, [request.observer]);
       const last = pack.map.frame.levelCount - 1;
       const radius = ceil(radiusMm / levelOf(pack, level).cellMm);
       const previews = request.method === 'exact' ? [] : previewBands(level, radius, last);

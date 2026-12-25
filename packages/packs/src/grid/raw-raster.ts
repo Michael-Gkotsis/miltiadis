@@ -2,8 +2,8 @@
  * A raw raster of 32-bit floats, read as tiles of the grid (M2 plan 3.1).
  *
  * @remarks
- * Owns: turning rows that run from the north edge into tiles that count from the south-west.
- * Does not own: the warp that makes the raster (`../steps/grid.ts`) or what a value means.
+ * Owns: the warp that makes one, and turning rows that run from the north edge into tiles that count from the south-west.
+ * Does not own: which cells and inputs (`../steps/grid.ts`, `../patch/make-patch.ts`) or what a value means.
  * Runs in: Node 24 and 26 only.
  *
  * UNITS: little-endian Float32, row after row from the north edge (the ENVI format of GDAL).
@@ -12,7 +12,43 @@
  */
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { endianness } from 'node:os';
-import { DataError, GRID_TILE_CELLS, InvariantError } from '@miltiadis/domain';
+import {
+  DataError,
+  GRID_TILE_CELLS,
+  InvariantError,
+  type Result,
+  type UserError,
+} from '@miltiadis/domain';
+import type { GdalOutput, GdalRunner } from '../gdal/runner.ts';
+
+/** The value of a cell that no input covers (M1 plan 3.5). */
+export const NO_DATA = -9999;
+
+/** The cells that a warp fills. */
+export interface RawCells {
+  /** The coordinate system, such as `EPSG:32635`. */
+  readonly crs: string;
+  /** West, south, east and north in it, in metres. */
+  readonly box: readonly [number, number, number, number];
+  readonly cols: number;
+  readonly rows: number;
+  /** GDAL's name of the way to take a value between the cells of an input. */
+  readonly resampling: string;
+}
+
+/** Warps `inputs`, of which a later one lies on top, into a raw raster at `path`. */
+export function warpRaw(
+  runner: GdalRunner,
+  inputs: readonly string[],
+  path: string,
+  { crs, box, cols, rows, resampling }: RawCells,
+): Promise<Result<GdalOutput, UserError>> {
+  return runner.run('gdalwarp', [
+    ...['-q', '-overwrite', '-t_srs', crs, '-te', ...box.map(String)],
+    ...['-ts', String(cols), String(rows), '-r', resampling, '-ot', 'Float32'],
+    ...['-dstnodata', String(NO_DATA), '-of', 'ENVI', ...inputs, path],
+  ]);
+}
 
 /** An open raster of `cols` by `rows` cells. */
 export class RawRaster {

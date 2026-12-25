@@ -13,11 +13,12 @@ import { join } from 'node:path';
 import { ok, type Result } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { NO_DATA } from '../grid/raw-raster.ts';
 import type { Frame } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** A cell that no input covers holds this; it stays no data (M1 plan 3.5). */
-export const DEM_NO_DATA = -9999;
+export const DEM_NO_DATA = NO_DATA;
 
 /** The raster that the step writes. */
 export interface UtmDem {
@@ -27,7 +28,7 @@ export interface UtmDem {
 }
 
 /** The EPSG code of the frame's zone on WGS 84. */
-export const utmEpsg = (frame: Frame): string =>
+export const utmEpsg = (frame: Pick<Frame, 'utmZone' | 'hemisphere'>): string =>
   `EPSG:${String((frame.hemisphere === 'N' ? 32600 : 32700) + frame.utmZone)}`;
 
 /** Warps every elevation input into the frame, in the order given: a later one lies on top. */
