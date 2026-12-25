@@ -11,6 +11,12 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 - A CI check that every capability CSV committed to the repository carries the `fictional` flag (shared decisions 2.10, public repository).
 - The day theme (shared decisions 2.10, themes) and the clipped-text walker in both languages at the minimum window (shared decisions 6.3; review U4).
 
+**Changed on 25 December 2026** (owner's card; shared decisions 2.19; `map-projects.md`, which wins over the text below). Saving is built in M2, so M3 adds to it:
+- The bundle of section 3.2 is the project file. M3 adds the entries of the tactical part. `drawings.json` is M2's, and class `notes` is class `map`. The endings `.scn` and `.scnz` are replaced.
+- T25 is done by M2. Of T18 M3 keeps what a scenario adds to the windows. Of T02, T04, T05, T07, T09, T10 and T11 it keeps the tactical share: CSV, forces, capability, conditions, hashes, the commands with their recipes, and the journal if whole entries prove too large.
+- M3 builds the Tactical switch and the one module by which the tactical part joins, and "Save a copy without the tactical part".
+- The reconcile task T00 folds this into the sections, the work breakdown and the exit checklist.
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal

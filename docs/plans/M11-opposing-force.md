@@ -1,5 +1,7 @@
 # M11 Opposing force: technical plan
 
+**Part** (shared decisions 2.19, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section "M11 Enemy"). It describes software only: a rule engine whose rules are data, a library of fictional templates, a planning screen with a structured rule editor, and the handover between two planners on one machine. Rules **select** among movement and battle drill templates that already exist as data, and request adjudication actions through M10's slots; they contain no outcome modelling. Every template shipped is fictional sample data; real doctrine content is the owner's and arrives as a doctrine pack.
 
 Evidence labels: **[F]** sourced fact, **[P]** probe result quoted from the research files (4-core cloud VM, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[U]** unverified. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.

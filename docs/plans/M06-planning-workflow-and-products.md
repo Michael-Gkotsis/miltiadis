@@ -1,5 +1,7 @@
 # M6 Platoon planning workflow and products: technical plan
 
+**Part** (shared decisions 2.19, `map-projects.md`): tactical, except the radio link check, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+
 Written 9 December 2026. This plan is bound by `tech-plans/00-shared-decisions.md` (cited as "shared decisions") and follows its 14 headings. It implements milestone M6 of `build-plan/01-milestones.md`. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `GPU-…`, `IMP-…`, `DB-…`) refer to the research files R1 to R5. Figures are labelled **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[F]** taken from a cited file.
 
 The tool is a planning and analysis aid. This plan covers software only. Fire control elements are planning records and drawings placed by the planner; the plan covers their data model, drawing and printing, and nothing else. Model content for engagement outcomes belongs to the owner and appears nowhere below.

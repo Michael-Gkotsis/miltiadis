@@ -1,5 +1,7 @@
 # M12 Replay and after-action review: technical plan
 
+**Part** (shared decisions 2.19, `map-projects.md`): tactical; clips reuse the exporter of the studio, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M12). It describes software only. Replay shows what a run recorded; it computes no outcome, and the outcome modules of M10 stay the owner's. Every export carries the banner and the placeholder line of M3's `resolveBanner`.
 
 Evidence labels: **[F]** sourced fact, **[P]** probe result quoted from R2 to R4 (4-core cloud VM, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[U]** unverified. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.

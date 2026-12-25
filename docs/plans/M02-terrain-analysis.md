@@ -139,6 +139,10 @@ Every way must also follow "detail follows the screen" (shared decisions 2.17): 
 
 T30 sets the limits, loads a margin ahead (first the direction of movement; MapLibre has no setting for it, so T30 compares ways, such as reading the tiles into a small byte cache of our own before they are asked for), and gives memory back. It measures first and keeps only what helps: on a scripted path over the sample pack, frames with blank ground, the time until the ground is sharp, memory, and the frame times of M1, before and after. None may get worse. New budgets are proposed to the owner with the figures of the reference machine.
 
+### 1.7 Map projects (added 25 December 2026; ADR-0075, ADR-0076)
+
+By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is part of M2: projects, versions, autosave, recovery, undo and redo, with the top bar. The design is [map-projects.md](map-projects.md), which is binding. Tasks T120 to T127; T120 to T122 build on the drawings of T80 on only where the shape of a drawing is saved.
+
 ---
 
 ## 2. Architecture
@@ -1382,6 +1386,14 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T38 | The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072) | T37 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
+| T120 | Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2) | T31 |
+| T121 | The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5) | T120 |
+| T122 | Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled | T120 |
+| T123 | Undo and redo for all map work, and autosave on every change (section 4) | T121, T122 |
+| T124 | The channels between the window and main; reading and writing the project file through the guarded zip reader | T121 |
+| T125 | The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them | T123, T124 |
+| T126 | Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3) | T122, T125 |
+| T127 | The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps | T125, T126 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
@@ -1465,6 +1477,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 10. The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q9.
 11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
+13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

@@ -1,5 +1,7 @@
 # M13 Batch runs and analytics: technical plan
 
+**Part** (shared decisions 2.19, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M13; `02-simulation-accuracy.md` sections 7, 8 and 12; `03-performance.md` sections 1, 2.4 and 3). It describes software only. The statistics are generic output analysis over whatever integer measures runs record (counts, durations, distances, flags). The plan defines no outcome model, and every result is a spread of model runs under a stated assumption set, never a prediction.
 
 Evidence labels: **[F]** sourced fact, **[P]** probe result quoted from R2 to R5 (4-core cloud VM, Node 22, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[U]** unverified. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `GPU-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.

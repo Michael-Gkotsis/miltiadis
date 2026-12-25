@@ -712,6 +712,90 @@
       "evidence": []
     },
     {
+      "id": "M02-T120",
+      "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T121",
+      "title": "The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5)",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T122",
+      "title": "Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T123",
+      "title": "Undo and redo for all map work, and autosave on every change (section 4)",
+      "needs": [
+        "M02-T121",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T124",
+      "title": "The channels between the window and main; reading and writing the project file through the guarded zip reader",
+      "needs": [
+        "M02-T121"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T125",
+      "title": "The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them",
+      "needs": [
+        "M02-T123",
+        "M02-T124"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T126",
+      "title": "Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3)",
+      "needs": [
+        "M02-T122",
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T127",
+      "title": "The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps",
+      "needs": [
+        "M02-T125",
+        "M02-T126"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -804,6 +888,14 @@
         "M02-T38",
         "M02-T60",
         "M02-T61",
+        "M02-T120",
+        "M02-T121",
+        "M02-T122",
+        "M02-T123",
+        "M02-T124",
+        "M02-T125",
+        "M02-T126",
+        "M02-T127",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -887,6 +979,12 @@
     {
       "id": "M02-X12",
       "text": "The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X13",
+      "text": "Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).",
       "passes": false,
       "evidence": []
     }

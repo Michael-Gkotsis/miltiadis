@@ -6,6 +6,8 @@ source: DR-10
 ---
 # Store a scenario as a folder or zip bundle of JSON, GeoJSON and CSV with a schema version and forward migrations
 
+> Being replaced in part by [ADR-0075](0075-one-project-file-for-map-and-tactical-work.md) (25 December 2026): one project file for map and tactical work.
+
 ## Context and Problem Statement
 A scenario must be saved, reopened, compared and shared, and must survive changes of the tool. Run output must never silently change a past run.
 
