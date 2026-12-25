@@ -53,7 +53,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Benchmarks and gate: `pnpm bench`, `pnpm bench:gate`; reference machine: `docs/runbooks/reference-machine.md`. Test budget `pnpm tools test-budget [--slowest]` (`tests/budget.json`), line coverage `pnpm tools coverage` (after `--group unit`, which holds the engine packages to 80 % of lines), fixtures `pnpm tools fixtures:check`, mutation testing `pnpm tools mutation`. A golden digest is a known answer in the tests. The golden files, today the fixture terrain pack in `packages/app/e2e/fixtures/packs/`, change only through `pnpm golden:update` (needs GDAL), and the pull request says why.
 
 ## Boundaries
-- Import direction: domain <- terrain <- sim; domain <- symbology; all four <- app; terrain <- packs; all but app <- tools.
+- Import direction: domain <- terrain <- sim; domain <- symbology; terrain <- packs; all five <- app; all but app <- tools.
 - Feature-Sliced Design applies only inside `packages/app/src/renderer/`.
 - `domain`, `terrain`, `sim` use integers, no `Date`, no `Intl`, and only `Math` through `det-math/exact.ts`.
 - Rust: `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`. No allocator, no statics.

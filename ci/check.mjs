@@ -356,7 +356,7 @@ const steps = [
     changed: (files) =>
       files.some(
         (f) =>
-          /^packages\/(?:app|domain|terrain|sim|symbology)\/src\//.test(f) ||
+          /^packages\/(?:app|domain|terrain|sim|symbology|packs)\/src\//.test(f) ||
           f === 'packages/app/electron-builder.json' ||
           f === 'pnpm-lock.yaml' ||
           f.startsWith('packages/tools/src/offline/'),

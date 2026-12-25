@@ -25,10 +25,25 @@ import { a } from '@miltiadis/terrain';
 import { b } from '@miltiadis/domain/testing';
 export { a, b };
 
+// @path packages/packs/src/direction.ts
+// @fails local/package-boundaries direction
+import { a } from '@miltiadis/sim';
+// @fails local/package-boundaries direction
+import { b } from '@miltiadis/app';
+import { c } from '@miltiadis/domain';
+import { d } from '@miltiadis/terrain';
+export { a, b, c, d };
+
+// @path packages/terrain/src/builder.ts
+// @fails local/package-boundaries direction
+import { a } from '@miltiadis/packs';
+export { a };
+
 // @path packages/tools/src/direction.ts
 // @fails local/package-boundaries direction
 import { a } from '@miltiadis/app';
 // @fails local/package-boundaries direction
 export type T = import('@miltiadis/app').Thing;
 import { b } from '@miltiadis/sim';
-export { a, b };
+import { c } from '@miltiadis/packs';
+export { a, b, c };

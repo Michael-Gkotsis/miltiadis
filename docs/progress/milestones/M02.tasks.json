@@ -405,7 +405,8 @@
         "`new-pack.journey.ts` by mouse and by touch: a finer survey is dropped on the dialog, added with the report of its edge, shown on the map and removed; axe-core without findings, network log without a request.",
         "Tried on a pack of 92 by 87 km with 8.5 by 11.2 km of invented heights at 1 m: 10.5 s; along the edge 0.04 m on average, 0.48 m rms, 2.68 m at most.",
         "Open: the owner's answers on the two channels and on the sea-level grid (cards of 25 Dec 2026).",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Owner's cards, 25 Dec 2026: \"Allow them\" for the two channels (06:16 UTC); \"Add it\" for the sea-level grid EGM96 (06:19 UTC)."
       ]
     },
     {
@@ -554,9 +555,11 @@
         "M02-T29"
       ],
       "kind": "owner-review",
-      "status": "todo",
-      "evidence": [],
-      "approvedBy": null
+      "status": "done",
+      "evidence": [
+        "Owner's card, 25 Dec 2026, 06:18 UTC: \"One map, plus joining packs\", built after M2 and before M3."
+      ],
+      "approvedBy": "Michael, decision card, 25 Dec 2026, 06:18 UTC"
     },
     {
       "id": "M02-T26",
@@ -573,7 +576,8 @@
         "Screens as in the mockup approved on 24 Dec 2026 (`features/new-pack`, English and Greek). Added to it: a field for the vertical error, a seventh step in the list of the build, and a line in the layers panel while the dialog is closed over a build.",
         "`new-pack.journey.ts` by mouse and by touch, in the packaged application with the GDAL inside it: files dropped, one left out, a corner pulled and moved by key, the pack built behind the closed dialog and opened; axe-core without findings, network log without a request.",
         "`node ci/check.mjs --group static` and `--group unit` green on 25 Dec 2026. Open: the owner's answers on the shared builder package and on the `newPack:*` channels (cards of 25 Dec 2026, 00:03 UTC), the lint rule that follows from the first, the gates group.",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Owner's cards, 25 Dec 2026: \"Share one version\" of the builder (06:14 UTC; ADR-0071; `local/package-boundaries`, shipped lists) and \"Allow them\" for the channels (06:16 UTC)."
       ]
     },
     {
@@ -588,7 +592,8 @@
         "`main/storage/zip.ts` (reader: Zip64, sizes and CRC-32 held while streaming), `main/packs/unpack-pack.ts` (one pack, known names, free space, digests, temporary folder, rename). Refused with nothing left behind: `../`, absolute and drive names, links, devices, encryption, a name twice, a bomb, two packs, no pack, a missing file, a false size, another CRC-32 or digest, a zip cut short, a cancel (`unpack-pack.test.ts`); a full disk tried by hand on a 60 MB file system.",
         "Channels `packs:openZip`, `packs:openDropped`, `packs:cancelUnpack` and the event `packs:unpacking`; asked of the owner by card on 25 Dec 2026, 00:00 UTC, not answered yet. The path of a dropped file goes from Electron through the preload to main; the page never sees it.",
         "`own-packs.journey.ts` by mouse and by touch: a file that is no pack, the dialog, a drop, the library. Tried in the packaged application with a real pack of 115 MB: under a second from a local disk, main never held for more than 6 ms, cancel leaves nothing.",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Owner's card, 25 Dec 2026, 06:16 UTC: \"Allow them\" for the channels."
       ]
     },
     {

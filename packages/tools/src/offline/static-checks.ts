@@ -5,7 +5,7 @@
  * @remarks
  * Owns: the rules, which have no exception, and reading the repository for them.
  * - No updater or network-client package in the shipped tree (the `dependencies` of `app`, `domain`,
- *   `terrain`, `sim` and `symbology`, followed to the end) and none imported. `undici` and `got` are in the
+ *   `terrain`, `sim`, `symbology` and `packs`, followed to the end) and none imported. `undici` and `got` are in the
  *   lockfile, but only under `electron-builder` and `@electron/get`, which build the application.
  * - `publish: null` in `electron-builder.json`.
  * - No `crashReporter`, no `autoUpdater`; the spell checker off in the window and in the session.
@@ -37,7 +37,8 @@ const PACKAGES = [
 const NODE_MODULES = /^(node:)?(dgram|dns|http|http2|https|net|tls)(\/|$)/;
 
 /** Code under these paths can run in Node: main, and the engines in main, threads and processes. */
-const NODE_SIDE = /^packages\/(app\/src\/main|domain\/src|terrain\/src|sim\/src|symbology\/src)\//;
+const NODE_SIDE =
+  /^packages\/(app\/src\/main|domain\/src|terrain\/src|sim\/src|symbology\/src|packs\/src)\//;
 
 /** The settings that must be there, not only not be switched the other way. */
 const SPELL_WINDOW = 'packages/app/src/main/window/window-options.ts';

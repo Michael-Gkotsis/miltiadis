@@ -1,5 +1,6 @@
 // @path packages/app/src/renderer/shared/lib/engines.ts
-// Fixture of local/package-boundaries inside app: engine run-time code only in workers and main/probe.
+// Fixture of local/package-boundaries inside app: engine run-time code only in workers and main/probe,
+// and the pack builder only in main/pack-builder.
 // @fails local/package-boundaries engineRuntime
 import { a } from '@miltiadis/sim';
 // @fails local/package-boundaries engineRuntime
@@ -21,6 +22,19 @@ export { a };
 // @path packages/app/src/main/probe/utility-entry.ts
 import { a } from '@miltiadis/terrain';
 export { a };
+
+// @path packages/app/src/main/pack-builder/builder-entry.ts
+import { a } from '@miltiadis/packs';
+// @fails local/package-boundaries engineRuntime
+import { b } from '@miltiadis/terrain';
+export { a, b };
+
+// @path packages/app/src/main/ipc/handlers/new-pack.ts
+// @fails local/package-boundaries engineRuntime
+import { a } from '@miltiadis/packs';
+import type { B } from '@miltiadis/packs';
+export { a };
+export type { B };
 
 // @path packages/app/src/renderer/shared/api/index.ts
 // @fails local/package-boundaries rendererMain

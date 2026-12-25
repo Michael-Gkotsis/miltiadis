@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: reading the lockfile's project document, the walk from the shipped importers (the
- * `dependencies` of `app`, `domain`, `terrain`, `sim` and `symbology`, followed to the end) and the
+ * `dependencies` of `app`, `domain`, `terrain`, `sim`, `symbology` and `packs`, followed to the end) and the
  * names of the build helpers.
  * Does not own: what is asked of those packages (`report.ts` for licences and the bundle,
  * `../offline/static-checks.ts` for network clients).
@@ -14,7 +14,7 @@
  */
 
 /** The importers whose `dependencies` are bundled into the application. */
-export const SHIPPED_IMPORTERS = ['app', 'domain', 'terrain', 'sim', 'symbology'].map(
+export const SHIPPED_IMPORTERS = ['app', 'domain', 'terrain', 'sim', 'symbology', 'packs'].map(
   (name) => `packages/${name}`,
 );
 

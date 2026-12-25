@@ -91,6 +91,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep better heights as patches beside the pack, converted by the application](decisions/0068-better-heights-over-a-pack.md): A planner gets a better survey of a part of the area, often in another coordinate system or cell size.
 - [Keep finished layers in memory under a key of everything they were made from](decisions/0069-finished-layers-kept-by-content.md): A planner asks for the same viewshed again after looking at something else.
 - [Ship our own small build of GDAL, with GEOS as a file that users can replace](decisions/0070-a-small-gdal-that-ships.md): ADR-0057 puts GDAL into the application so that a planner can make packs from files.
+- [Keep one pack builder for the tools and the application](decisions/0071-one-pack-builder-for-the-tools-and-the-application.md): The steps that make a terrain pack were part of tools.
 
 ## Decision sources
 

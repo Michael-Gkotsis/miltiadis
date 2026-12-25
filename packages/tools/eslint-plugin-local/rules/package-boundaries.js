@@ -2,9 +2,10 @@
  * `local/package-boundaries`: the import direction between packages and inside `app`.
  *
  * @remarks
- * Owns: STD-TS-11 (domain <- terrain <- sim; domain <- symbology; all four <- app; all but app <- tools),
+ * Owns: STD-TS-11 (domain <- terrain <- sim; domain <- symbology; terrain <- packs; all
+ * five <- app; all but app <- tools),
  * the run-time limit of M0 plan 2.2 (`app` imports engine run-time code only under `src/workers/` and
- * `src/main/probe/`; types from anywhere), the rule that a relative import never leaves its package,
+ * `src/main/probe/`, and the pack builder only under `src/main/pack-builder/`; types from anywhere), the rule that a relative import never leaves its package,
  * the renderer/main split of STD-FSD-08, and the preload's single import from the IPC contract
  * (`names.ts`, M0 plan 2.5).
  * Does not own: which names a package exports (its `exports` map) or import cycles.
@@ -21,13 +22,23 @@ const ALLOWED = {
   terrain: ['domain'],
   sim: ['domain', 'terrain'],
   symbology: ['domain'],
-  app: ['domain', 'terrain', 'sim', 'symbology'],
-  tools: ['domain', 'terrain', 'sim', 'symbology'],
+  packs: ['domain', 'terrain'],
+  app: ['domain', 'terrain', 'sim', 'symbology', 'packs'],
+  tools: ['domain', 'terrain', 'sim', 'symbology', 'packs'],
 };
 
-/** Packages whose run-time code `app` may load only in the places below. */
-const ENGINE_RUNTIME = new Set(['terrain', 'sim', 'symbology']);
-const ENGINE_RUNTIME_DIRS = ['src/workers/', 'src/main/probe/'];
+const ENGINE_DIRS = ['src/workers/', 'src/main/probe/'];
+/**
+ * Packages whose run-time code `app` may load only in these places.
+ *
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const RUNTIME_DIRS = {
+  terrain: ENGINE_DIRS,
+  sim: ENGINE_DIRS,
+  symbology: ENGINE_DIRS,
+  packs: ['src/main/pack-builder/'],
+};
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const rule = {
@@ -37,9 +48,9 @@ export const rule = {
     schema: [],
     messages: {
       direction:
-        '`{{from}}` may not import `@miltiadis/{{to}}`: the direction is domain <- terrain <- sim, domain <- symbology, all four <- app, all but app <- tools (STD-TS-11).',
+        '`{{from}}` may not import `@miltiadis/{{to}}`: the direction is domain <- terrain <- sim, domain <- symbology, terrain <- packs, all five <- app, all but app <- tools (STD-TS-11).',
       engineRuntime:
-        '`app` loads run-time code of `@miltiadis/{{to}}` only under src/workers/ and src/main/probe/; elsewhere import types only (`import type`).',
+        '`app` loads run-time code of `@miltiadis/{{to}}` only under {{dirs}}; elsewhere import types only (`import type`).',
       leavesPackage:
         'A relative import may not leave its package; import `@miltiadis/<package>` by name.',
       rendererMain:
@@ -69,13 +80,18 @@ export const rule = {
           context.report({ node, messageId: 'direction', data: { from: here?.name ?? '', to } });
           return;
         }
+        const dirs = RUNTIME_DIRS[to];
         if (
           here?.name === 'app' &&
-          ENGINE_RUNTIME.has(to) &&
+          dirs !== undefined &&
           !typeOnly &&
-          !ENGINE_RUNTIME_DIRS.some((dir) => here.inner.startsWith(dir))
+          !dirs.some((dir) => here.inner.startsWith(dir))
         ) {
-          context.report({ node, messageId: 'engineRuntime', data: { to } });
+          context.report({
+            node,
+            messageId: 'engineRuntime',
+            data: { to, dirs: dirs.join(' and ') },
+          });
         }
         return;
       }
