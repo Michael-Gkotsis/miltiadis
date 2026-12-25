@@ -24,7 +24,7 @@ import { clampInt, divCeil, divFloor, dropUm } from '@miltiadis/domain/det-math'
 import { NO_HEIGHT, type Heights } from './tile-cursor.ts';
 
 const MIN_STEPS = 2;
-const MAX_STEPS = 20_480;
+export const MAX_STEPS = 20_480;
 const MAX_LENGTH_MM = 30_000_000;
 const MAX_ABOVE_MM = 1_000_000;
 

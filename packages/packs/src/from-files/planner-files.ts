@@ -8,11 +8,14 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
  * SECURITY: a zip is unpacked by GDAL into a folder of its own below `workDir`. GDAL leaves out a name that
- * would lead outside it. Test: `from-files.test.ts`.
+ * would lead outside it. A zip is not unpacked when its list says more than 10,000 files, more than 200 bytes
+ * for each of its own, or more than the disk has room for (`isHarmless`). Test: `from-files.test.ts`.
  */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
+import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { hasRoom } from './make-pack.ts';
 
 /** A file to look at. `shownName` is what the planner knows it by. */
 export interface PlannerFile {
@@ -66,6 +69,43 @@ function isCompanion(path: string): boolean {
   );
 }
 
+/** Limits of a zip, those of a zipped pack (`main/storage/zip.ts` of the application). */
+const MAX_ZIP_ENTRIES = 10_000;
+const MAX_ZIP_RATIO = 200;
+/** Small text files pack well; the ratio counts above this size. */
+const RATIO_FROM_BYTES = 1024 * 1024;
+
+const ZipEntry = z.object({ size: z.number().check(z.gte(0)) });
+/** Of a zip with a single file GDAL describes that file and makes no list. */
+const ZipList = z.union([
+  z.array(ZipEntry),
+  z.pipe(
+    ZipEntry,
+    z.transform((entry) => [entry]),
+  ),
+]);
+
+/** Whether the list of the zip at `path`, which GDAL reads as `from`, stays within the limits. */
+async function isHarmless(
+  path: string,
+  from: string,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<boolean> {
+  const listed = await runner.run('gdal', ['vsi', 'list', '-lR', '--of=JSON', from]);
+  if (!listed.ok) return false;
+  let entries;
+  try {
+    entries = ZipList.safeParse(JSON.parse(listed.value.stdout));
+  } catch {
+    return false;
+  }
+  if (!entries.success || entries.data.length > MAX_ZIP_ENTRIES) return false;
+  const bytes = entries.data.reduce((sum, { size }) => sum + size, 0);
+  const isBomb = bytes > RATIO_FROM_BYTES && bytes > MAX_ZIP_RATIO * statSync(path).size;
+  return !isBomb && hasRoom(workDir, bytes);
+}
+
 /** The files that `paths` name. A zip that cannot be unpacked stays as it is, for `inspect` to refuse. */
 export async function listPlannerFiles(
   paths: readonly string[],
@@ -90,9 +130,11 @@ export async function listPlannerFiles(
       mkdirSync(folder, { recursive: true });
       // GDAL wants forward slashes on every system.
       const from = `/vsizip/${path.replaceAll('\\', '/')}/`;
-      const copied = await runner.run('gdal', ['vsi', 'copy', '-q', '-r', from, folder]);
+      const isCopied =
+        (await isHarmless(path, from, runner, workDir)) &&
+        (await runner.run('gdal', ['vsi', 'copy', '-q', '-r', from, folder])).ok;
       const inside: string[] = [];
-      if (copied.ok) below(folder, MAX_DEPTH, inside);
+      if (isCopied) below(folder, MAX_DEPTH, inside);
       if (inside.length === 0) files.push({ path, shownName: basename(path) });
       for (const file of inside) {
         files.push({ path: file, shownName: `${basename(path)} › ${basename(file)}` });

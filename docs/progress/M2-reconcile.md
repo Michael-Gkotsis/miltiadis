@@ -95,6 +95,9 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 5.6: overlay rows for the cache hit rate and the queue depth | Hits are not counted, which would cost an atomic for each pin | Tiles loaded, jobs waiting, time and nanoseconds a sample of the last viewshed (T23) |
 | Section 5.6: a job that fails when a TypeScript kernel is de-optimised | It is the fallback, and what V8 does changes with each version | Checked by hand; the result is in `docs/performance/terrain-M2.md` (T23) |
 | Section 8: two cards may be open at once | At 1,280 by 800 they cover about half of the map, and a place under a card cannot be reached by pointer | Built as in the mockup; places can be moved by keys. A way to fold the cards is to be shown to the owner as a mockup (T24) |
+| Sections 4.17 and 11: the application writes a capture of a kernel call that failed, behind `diagnostics.captureKernelFaults` | It needs one more channel from the window to main and a tick in the diagnostics export, and neither was drawn or approved | The engine captures and replays (`fallback.ts`, `kernel:replay`) and `kernel:fuzz` keeps a call that differs; the application switches to TypeScript and records the fault without its terrain. The setting has no effect yet; the owner decides at the close (first review) |
+| Section 5.5: the counter gate on opening T-synth-20k, 117 tiles | That terrain is made in memory by the benchmarks; a gate opens a pack of the repository | `terrain.pack.open.tiles-decoded` counts the tiles of `fixture-tiny`: 2 (T23) |
+| Section 1.6: a zip of a planner's map files | GDAL unpacks it, because such zips hold names in old encodings | Its list is held to the limits of a zipped pack first: 200 to 1, 10,000 files and the free space (first review) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

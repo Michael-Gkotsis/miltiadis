@@ -7,7 +7,13 @@
  * Does not own: what they answer (`terrain-client.ts` asks) or what they do (`../../../workers/terrain/`).
  * Runs in: Electron renderer.
  */
-import { InvariantError, type ErrorFacts, type SettingValue } from '@miltiadis/domain';
+import {
+  errorFacts,
+  InvariantError,
+  toHex,
+  type ErrorFacts,
+  type SettingValue,
+} from '@miltiadis/domain';
 import type {
   TerrainAnswers,
   TerrainEngine,
@@ -47,8 +53,24 @@ export interface TerrainHost {
 export const terrainWorkers = (threads: number): number =>
   Math.min(4, Math.max(1, Math.floor(threads / 4)));
 
-const compile = (): Promise<WebAssembly.Module> =>
-  WebAssembly.compileStreaming(fetch(new URL('/kernels.wasm', location.origin)));
+/**
+ * Compiles the module `bytes` when it is the one of this build.
+ *
+ * @throws InvariantError `kernel.digest` when it is another one (M2 plan 11).
+ */
+export async function compileKernels(
+  bytes: Uint8Array<ArrayBuffer>,
+  sha256: string,
+): Promise<WebAssembly.Module> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  if (toHex(digest) !== sha256) throw new InvariantError('kernel.digest');
+  return WebAssembly.compile(bytes);
+}
+
+async function loadKernels(): Promise<WebAssembly.Module> {
+  const response = await fetch(new URL('/kernels.wasm', location.origin));
+  return compileKernels(new Uint8Array(await response.arrayBuffer()), __KERNELS_SHA256__);
+}
 
 /** A browser says how much memory there is in whole powers of two GiB; without a word, 8. */
 const GIB = 1_073_741_824;
@@ -62,11 +84,17 @@ const memoryOf = (navigator: Navigator & { readonly deviceMemory?: number }): nu
  */
 export async function startTerrainHost(
   { kernelSet, memoryClass, onFault, onEnded }: TerrainHostOptions,
-  { start, workers, module = compile }: TerrainHostDeps = {},
+  { start, workers, module = loadKernels }: TerrainHostDeps = {},
 ): Promise<TerrainHost> {
   const count = workers ?? terrainWorkers(navigator.hardwareConcurrency);
-  // A module that does not compile leaves the kernels in TypeScript, which give the same answers.
-  const compiled = kernelSet === 'ts' ? null : await module().catch(() => null);
+  // Without a module the kernels run in TypeScript, which gives the same answers; the record says why.
+  const compiled =
+    kernelSet === 'ts'
+      ? null
+      : await module().catch((error: unknown) => {
+          onFault('terrain-kernels', errorFacts(error));
+          return null;
+        });
 
   const clients: WorkerClient<TerrainMessage, TerrainReply>[] = [];
   const close = (): void => {

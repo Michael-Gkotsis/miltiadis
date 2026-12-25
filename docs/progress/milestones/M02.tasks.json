@@ -204,7 +204,8 @@
         "pnpm check in its three groups: static ok, unit ok, gates ok",
         "vectors/viewshed-r2.json, 14 terrains worked out with fractions in Python: the native kernel, the module and the twin give the same texels; every cell of 64 radii is written once; quarter turns and mirrors of rough hills turn the view; 4,000 random calls to both kernel sets agree",
         "pnpm bench terrain.viewshed: 4,510,476 samples and 2,010,573 cells at 800 m, 28,198,688 and 12,566,345 at 2 km, as section 4.7 states; one thread on the build machine: 116 ms at 800 m with the window, and about 0.7 s at 2 km",
-        "view-bands.test.ts: no cell between the bands of a 9 km viewshed is left without an answer"
+        "view-bands.test.ts: no cell between the bands of a 9 km viewshed is left without an answer",
+        "Commit 94fe1fe."
       ],
       "notes": [
         "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md. The jobs that run bands and previews come with the service (T15 on); bands-lean-hidden needs R3 (T12)"
@@ -222,7 +223,8 @@
         "pnpm check in its three groups: static ok, unit ok, gates ok",
         "vectors/viewshed-r3.json, 11 terrains worked out with fractions in Python: the native kernel, the module and the twin give the same texels and classes; 5,000 random calls to both kernel sets agree",
         "pnpm tools kernel:agreement on T-synth-20k, 200 observers at 800 m: 99.60 to 99.88 % of the cells in the same class, 99.88 to 99.95 % the same answer; shown but hidden in the 5 km bands at most 0.037 % (limit 0.1 %)",
-        "pnpm bench terrain.viewshed.r3-800m: 229 ms for 26 of 1,601 rows on one thread of the build machine"
+        "pnpm bench terrain.viewshed.r3-800m: 229 ms for 26 of 1,601 rows on one thread of the build machine",
+        "Commit 118ae72."
       ],
       "notes": [
         "claude-opus-5-6. Report: docs/performance/terrain-M2.md. Differences from the plan: docs/progress/M2-reconcile.md"
@@ -241,7 +243,8 @@
         "pnpm check in its three groups: static ok, unit ok, gates ok",
         "vectors/slope.json, 10 terrains worked out in Python: the native kernel, the module and the twin give the same bands; 6,500 random calls to both kernel sets agree",
         "tile-cache.test.ts: a slope tile is made from the heights around it across a seam and at the edge of a patch, and one of a single band takes no slot",
-        "pnpm bench terrain.slope.tile: 3.8 ms a tile on one thread of the build machine; counter gate 262,144 cells"
+        "pnpm bench terrain.slope.tile: 3.8 ms a tile on one thread of the build machine; counter gate 262,144 cells",
+        "Commit 552f42a."
       ],
       "notes": [
         "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
@@ -257,7 +260,8 @@
       "status": "done",
       "evidence": [
         "pnpm check in its three groups: static ok, unit ok, gates ok",
-        "vectors/sample.json, 8 terrains worked out with fractions in Python: points and lines the same in the native kernel, the module and the twin"
+        "vectors/sample.json, 8 terrains worked out with fractions in Python: points and lines the same in the native kernel, the module and the twin",
+        "Commit 552f42a."
       ],
       "notes": [
         "claude-opus-5-6. Differences from the plan: docs/progress/M2-reconcile.md"
@@ -296,7 +300,8 @@
       "evidence": [
         "Migration 0003_cache as plan 3.10 states it; the schema fingerprint was computed separately with Python's sqlite3, which also gives the known values of versions 1 and 2.",
         "Pack indexer version 2 writes a row for each grid file, stated errors and dates; the range service answers for the files the manifest lists and no other; six setting keys.",
-        "`pnpm exec vitest run packages/app/src/main packages/domain/src/testing packages/app/src/ipc-contract`: 42 of 42 passed; `node ci/check.mjs --group static` ok; `--group unit` ok; `--group gates` ok (24 Dec 2026, 22:52 UTC). Written by claude-opus-5-6."
+        "`pnpm exec vitest run packages/app/src/main packages/domain/src/testing packages/app/src/ipc-contract`: 42 of 42 passed; `node ci/check.mjs --group static` ok; `--group unit` ok; `--group gates` ok (24 Dec 2026, 22:52 UTC). Written by claude-opus-5-6.",
+        "Commit 1ce975f."
       ]
     },
     {
@@ -317,7 +322,8 @@
         "`viewshed.golden.test.ts`: digest 3c570214… of five viewsheds by rays and by sight lines, the same with both kernel sets on Node 24.24.0, Node 26.15.1 (`bash ci/second-node.sh`) and Node 24 without its optimising compilers (`--no-opt --no-maglev --no-sparkplug`). `--jitless` cannot run it: Node strips types with a WebAssembly module. An Electron worker, the utility process and Windows are open under X04.",
         "New law in `viewshed-r2.parity.test.ts`: raising cells reveals no other cell.",
         "The gates found one stale known answer of 0ffc563: the checksum of the benchmark `terrain.viewshed.r2-2km`. Before it was changed, the kernels of before and after 0ffc563 ran on the same hills: the old one gave the old checksum, and the 4,674,572 of 16,008,001 cells that differ all have a height cut at the limit, differ only in `crit`, and never have a smaller one.",
-        "Static, unit and gates groups ok (25 Dec 2026). Nightly runs do not exist without hosted CI: see `docs/progress/M2-reconcile.md` for X03. Written by claude-opus-5-6."
+        "Static, unit and gates groups ok (25 Dec 2026). Nightly runs do not exist without hosted CI: see `docs/progress/M2-reconcile.md` for X03. Written by claude-opus-5-6.",
+        "Commit 7527196."
       ]
     },
     {
@@ -333,7 +339,8 @@
         "The service runs in a worker of its own and the window asks it (`docs/progress/M2-reconcile.md`). One test holds the chain from the window to the pool on fixture-tiny: heights, a sight line, a viewshed layer by layer, a slope tile, a change of pack, a pack that does not answer, and a worker that fails.",
         "Tried in the packaged application (`pnpm package:e2e`, 24 Dec 2026) on fixture-tiny and on a 100 km pack: height and slope follow the pointer, the overlay shows workers, kernels and memory, `shell.problems()` empty, network log clean.",
         "`node ci/check.mjs --group static` ok; `--group unit` ok. `--group gates` is still to run, with T19. Written by claude-opus-5-6.",
-        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters.",
+        "Commit 2ad5a07."
       ]
     },
     {
@@ -348,7 +355,8 @@
         "One custom layer under the contours draws the rasters of the terrain service (`shared/map-adapter/analysis/`). One test: a raster stays until the next one of its name is sent, a large one takes several frames, a new graphics context is filled again, and each hold on shared memory ends once. Differences from section 7.5 are in `docs/progress/M2-reconcile.md`.",
         "Looked at in the packaged application on fixture-tiny and on a 100 km pack with the software renderer: slopes and what can be seen lie where the contours say. The shader's classes were compared with the counts by eye only.",
         "`node ci/check.mjs --group static` ok, `--group unit` ok (24 Dec 2026). `--group gates` runs next. Written by claude-opus-5-6.",
-        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters.",
+        "Commit 4e34e22."
       ]
     },
     {
@@ -362,7 +370,8 @@
       "evidence": [
         "Sight line and height profile in `features/terrain-tools`, with the keys `L` and `P`, the menu of a place, a chart and a table. One test (a line follows the pointer, only its newest end is asked for, unknown heights are skipped) and a part of `terrain.journey.ts`, which passed (mouse, 14.9 s).",
         "Checks as for T19. Written by claude-opus-5-6.",
-        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters.",
+        "Commit 4e34e22."
       ]
     },
     {
@@ -376,7 +385,8 @@
       "evidence": [
         "Viewshed (key `S`) with quick answer, bands, shares, progress and stop, and the slope switch with its legend. One test (every part of the shared memory is given back: a finer part, a drag, another pack) and a part of `terrain.journey.ts`.",
         "Checks as for T19. Written by claude-opus-5-6.",
-        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters.",
+        "Commit 4e34e22."
       ]
     },
     {
@@ -431,7 +441,8 @@
         "Built for section 8: places that take the focus (`place-handles.tsx`), the line that names the sources, their error and what blocks, workers and kernels in the timing line.",
         "`pnpm tools offline packages/app/out/package/release/linux-unpacked --netns`: ok, no request seen.",
         "`node ci/check.mjs --group static`: 0; `--group unit`: 287 passed.",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Commit ea8530c."
       ]
     },
     {
@@ -619,7 +630,10 @@
       ],
       "kind": "owner-review",
       "status": "todo",
-      "evidence": [],
+      "evidence": [
+        "Rule 5, mutation (`pnpm tools mutation` on f908479, 25 Dec 2026, 763 s): hot:detmath 91.6 % (gated at 70 %, target 80 %); no test is listed as covering the same mutants as another; the ten tests listed reach no mutated file, because schemas and test helpers are not mutated.",
+        "First pass of the independent review (claude-fable-5-2, 25 Dec 2026, f908479): 400 sight lines and 4 viewsheds equal to a separately written check; findings 1 to 4 and 6 to 8 fixed in the commit after it, 5 recorded in M2-reconcile.md. A final pass follows the owner's answers."
+      ],
       "approvedBy": null
     }
   ],

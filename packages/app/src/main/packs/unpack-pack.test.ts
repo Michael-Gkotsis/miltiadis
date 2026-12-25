@@ -103,6 +103,7 @@ test(
       'an absolute name': [[...good, { name: '/evil.txt' }], 'zip.unsafe'],
       'a name with a drive': [[...good, { name: 'c:evil.txt' }], 'zip.unsafe'],
       'a separator of Windows': [[...good, { name: '..\\evil.txt' }], 'zip.unsafe'],
+      'a device of Windows': [[...good, { name: 'licences/NUL.txt' }], 'zip.unsafe'],
       'a link': [[...good, { name: 'licences/a.txt', mode: 0o12_0777 }], 'zip.unsafe'],
       'a device': [[...good, { name: 'licences/a.txt', mode: 0o2_0666 }], 'zip.unsafe'],
       'an encrypted file': [[...good, { name: 'a', flags: 1 }], 'zip.unsafe'],

@@ -8,7 +8,7 @@ import type { TerrainMessage, TerrainReply } from '../../../workers/terrain-mess
 import gridUrl from '../../../../e2e/fixtures/packs/fixture-tiny.tpack/grid/elevation.tgs?url&inline';
 import manifestText from '../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
 import { createTerrainClient, type TerrainLayer } from './terrain-client.ts';
-import { startTerrainHost } from './terrain-host.ts';
+import { compileKernels, startTerrainHost } from './terrain-host.ts';
 
 let grid: Promise<Uint8Array<ArrayBuffer>> | undefined;
 const readGrid = async (): Promise<Uint8Array<ArrayBuffer>> =>
@@ -170,5 +170,19 @@ test(
     await client.openPack({ mountId: 'mounted', manifest, patches: [] });
     expect(await client.heightsAt([at])).toEqual(heights);
     expect(workers).toHaveLength(6);
+  },
+);
+
+test(
+  'a kernel module that is not the one of the build is not compiled',
+  { tags: ['security'] },
+  async () => {
+    // The smallest module there is: its magic number and version.
+    const bytes = new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
+    const sha256 = '93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476';
+    await expect(compileKernels(bytes, sha256)).resolves.toBeInstanceOf(WebAssembly.Module);
+    await expect(compileKernels(bytes.slice(0, 7), sha256)).rejects.toMatchObject({
+      code: 'kernel.digest',
+    });
   },
 );

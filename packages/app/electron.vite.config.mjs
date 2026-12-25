@@ -29,6 +29,7 @@
  */
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
@@ -50,6 +51,10 @@ const kernelsPlugin = () => ({
     this.emitFile({ type: 'asset', fileName: 'kernels.wasm', source: readFileSync(KERNELS) });
   },
 });
+
+/** SHA-256 of the kernel module, which the window compares before it compiles it; empty while it is not built. */
+const kernelsSha256 = () =>
+  existsSync(KERNELS) ? createHash('sha256').update(readFileSync(KERNELS)).digest('hex') : '';
 
 /**
  * Third-party and virtual modules of every target and worker of one build. No part of it is packaged.
@@ -146,7 +151,11 @@ export default defineConfig(({ mode }) => {
         moduleListPlugin(),
       ],
       worker: { plugins: () => [moduleListPlugin()] },
-      define: { __APP_VERSION__: JSON.stringify(version), ...spikeConstants },
+      define: {
+        __APP_VERSION__: JSON.stringify(version),
+        __KERNELS_SHA256__: JSON.stringify(kernelsSha256()),
+        ...spikeConstants,
+      },
       resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer') } },
       build: {
         // electron-vite leaves code unminified by default; the entry-chunk budget counts minified bytes

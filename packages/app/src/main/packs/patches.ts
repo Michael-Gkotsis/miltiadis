@@ -16,7 +16,7 @@
  * the fixed form of a number, its files lie inside by their real path, and its manifest names this pack, its
  * grid and its vertical datum. One that does not fit is left out, and the pack opens without it.
  */
-import { mkdir, readdir, realpath, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   parseTerrainPatch,
@@ -54,6 +54,23 @@ export function patchRoots(
 ): readonly [string, string] {
   // The schema of the manifest holds an id to lower-case letters, digits and hyphens.
   return [packFolder, join(patchesFolder, id)];
+}
+
+/**
+ * Whether what `parts` name below `root` is not there or lies there itself, and is no link to elsewhere.
+ * SECURITY: asked before anything is written or removed, because a pack folder may hold links.
+ */
+async function isOwn(root: string, ...parts: readonly string[]): Promise<boolean> {
+  try {
+    return (await realpath(join(root, ...parts))) === join(await realpath(root), ...parts);
+  } catch (error) {
+    if (!isAbsent(error)) throw error;
+    // A link whose target is gone is absent to `realpath`, and present to `lstat`.
+    return lstat(join(root, ...parts)).then(
+      () => false,
+      () => true,
+    );
+  }
 }
 
 /** The numbers that are taken below `root`. */
@@ -182,7 +199,8 @@ export async function placePatch(roots: readonly [string, string]): Promise<Patc
     };
   };
   try {
-    return await make(roots[0]);
+    if (await isOwn(roots[0], PATCHES)) return await make(roots[0]);
+    return await make(roots[1]);
   } catch (error) {
     const code = error instanceof Error && 'code' in error ? String(error.code) : '';
     if (!['EACCES', 'EPERM', 'EROFS'].includes(code)) throw error;
@@ -194,7 +212,13 @@ export async function placePatch(roots: readonly [string, string]): Promise<Patc
 export async function removePatch(roots: readonly string[], id: string): Promise<void> {
   if (!PATCH_ID.test(id)) return;
   for (const root of roots) {
+    if (!(await isOwn(root, PATCHES))) continue;
     const folder = join(root, PATCHES, id);
+    // Of a link the link alone goes.
+    if (!(await isOwn(root, PATCHES, id))) {
+      await rm(folder, { force: true });
+      continue;
+    }
     // Without its manifest a folder is no patch, so one that is half removed is gone too.
     await rm(join(folder, 'patch.json'), { force: true });
     await rm(folder, { recursive: true, force: true, maxRetries: 5 });

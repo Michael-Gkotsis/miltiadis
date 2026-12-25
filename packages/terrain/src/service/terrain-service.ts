@@ -60,7 +60,7 @@ import {
 } from '../jobs/terrain-jobs.ts';
 import { PREVIEW_LEVELS, previewBands, viewBands, type ViewBand } from '../jobs/view-bands.ts';
 import { CLEARANCE_CLASS, classOfSight } from '../kernels/ts/classify.ts';
-import { isRay, LOS_FLAG, stepsOf, type LosPair } from '../kernels/ts/los.ts';
+import { isRay, LOS_FLAG, MAX_STEPS, stepsOf, type LosPair } from '../kernels/ts/los.ts';
 import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
 import { SAMPLE_FLAG } from '../kernels/ts/sample.ts';
 import { MAX_POINTS, MAX_STATIONS } from '../kernels/ts/surface-calls.ts';
@@ -109,7 +109,7 @@ export interface TerrainService {
     request: ProfileRequest,
     options?: RequestOptions,
   ): Promise<Result<ProfileResult, TerrainError>>;
-  /** Heights at up to 1,000 places. */
+  /** Heights at up to 990 places, which is one job. */
   heightsAt(
     points: readonly GridPoint[],
     options?: RequestOptions,
@@ -342,7 +342,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     if (!isInside(pack, request.a) || !isInside(pack, request.b)) {
       return err({ code: 'terrain.outside' });
     }
-    const line = lineLevel(pack, request, request.blockMode, (steps) => steps <= 0xffff);
+    const line = lineLevel(pack, request, request.blockMode, (steps) => steps <= MAX_STEPS);
     const { level, cellMm, from, to, tiles } = line;
     const pair: LosPair = {
       ...{ ax: from[0], ay: from[1], bx: to[0], by: to[1] },

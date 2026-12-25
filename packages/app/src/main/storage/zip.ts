@@ -101,11 +101,15 @@ async function findList(handle: FileHandle, fileBytes: number): Promise<ListPlac
   return null;
 }
 
+/** Names that Windows gives to devices, with any ending. */
+const DEVICE = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?:\.|$)/iu;
+
 /** Whether a name stays below the folder it is unpacked into, on every system. */
 function isSafeName(name: string): boolean {
   // A drive, a stream of NTFS, a separator of Windows, and what no name of a file may hold.
   if (name === '' || /[\\:\u0000-\u001f]/u.test(name)) return false;
-  return name.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+  // Windows drops a dot or a space at the end, so such a name, `.` and `..` among them, is another one there.
+  return name.split('/').every((part) => part !== '' && !/[. ]$/.test(part) && !DEVICE.test(part));
 }
 
 /** The kinds of the file mode of Unix: a folder, a file, or none stated. Links and devices are others. */

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { ok, type TerrainPatch } from '@miltiadis/domain';
 import { expect, onTestFinished, test } from 'vitest';
@@ -7,7 +7,7 @@ import { createPackMounts } from '../../packs/mounts.ts';
 import { openPack } from '../../packs/open-pack.ts';
 import { addGrid, packShelf, recordingOpen, writePatch } from '../../packs/pack-folder.testing.ts';
 import { openFile } from '../../packs/pack-file.ts';
-import { openPatches, patchRoots, placePatch } from '../../packs/patches.ts';
+import { openPatches, patchRoots, placePatch, removePatch } from '../../packs/patches.ts';
 import type { CatalogueCall } from '../../storage/operations.ts';
 import { createRegisterChannel } from '../register.ts';
 import type { SenderEvent } from '../sender.ts';
@@ -127,5 +127,32 @@ test(
     const place = await placePatch(roots);
     expect(place).toMatchObject({ patchId: 'p0009', temporary: join(patches, '.building') });
     expect(existsSync(join(patches, '.building', 'half'))).toBe(false);
+  },
+);
+
+test(
+  'nothing is written or removed through a link in the pack folder',
+  { tags: ['security', 'slow'] },
+  async () => {
+    const { shelf, pack, appFolder } = aPack();
+    const patches = join(pack.folder, 'patches');
+    const roots = patchRoots(pack.folder, pack.manifest, appFolder);
+    const elsewhere = join(shelf.root, 'elsewhere');
+    writePatch(pack, join(elsewhere, 'p0003'), 'p0003');
+    mkdirSync(join(elsewhere, '.building'));
+    const before = readdirSync(elsewhere, { recursive: true });
+
+    symlinkSync(elsewhere, patches, 'junction');
+    await removePatch(roots, 'p0003');
+    expect(await placePatch(roots)).toMatchObject({
+      temporary: join(roots[1], 'patches', '.building'),
+    });
+    // A single patch that is a link: the link goes, and what it leads to stays.
+    renameSync(patches, join(shelf.root, 'link'));
+    mkdirSync(patches);
+    symlinkSync(join(elsewhere, 'p0003'), join(patches, 'p0003'), 'junction');
+    await removePatch(roots, 'p0003');
+    expect(readdirSync(patches)).toEqual([]);
+    expect(readdirSync(elsewhere, { recursive: true })).toEqual(before);
   },
 );

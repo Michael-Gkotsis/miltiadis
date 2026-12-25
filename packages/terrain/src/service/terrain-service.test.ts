@@ -31,6 +31,15 @@ const FRAME: GridFrame = gridFrameOf(
   1000,
 );
 
+/** 22 km of 1 m cells, one tile high: longer than a sight line may have steps. */
+const STRIP: GridFrame = gridFrameOf(
+  {
+    ...{ utmZone: 34, hemisphere: 'N', originEastingM: 740_000, originNorthingM: 4_260_000 },
+    ...{ widthM: 22_016, heightM: 512 },
+  } as Parameters<typeof gridFrameOf>[0],
+  1000,
+);
+
 /** The bytes of a finished file: its head, then the payloads. */
 function wholeFile(
   writer: ReturnType<typeof createGridWriter>,
@@ -48,18 +57,23 @@ function wholeFile(
 }
 
 /** A grid file of the ground, whose coarse level takes every second cell. */
-function groundFile(ground: GroundCm, levels: readonly number[] = [0, 1]): Uint8Array {
+function groundFile(
+  ground: GroundCm,
+  levels: readonly number[] = [0, 1],
+  frame = FRAME,
+): Uint8Array {
   const tiles = levels.flatMap((level) => {
-    const side = tilesAtLevel(FRAME.cols, level);
-    return Array.from({ length: side * side }, (_, tile) => ({ level, tile, side }));
+    const side = tilesAtLevel(frame.cols, level);
+    const count = side * tilesAtLevel(frame.rows, level);
+    return Array.from({ length: count }, (_, tile) => ({ level, tile, side }));
   });
-  const spec = { layer: 'elevation', frame: FRAME, planes: ['value'] } as const;
+  const spec = { layer: 'elevation', frame, planes: ['value'] } as const;
   const writer = createGridWriter({ ...spec, tileCount: tiles.length }, createSha256());
   const payloads = tiles.map(({ level, tile, side }) => {
     const cells = Uint16Array.from({ length: COLS * COLS }, (_, i) => {
       const col = ((i % COLS) + COLS * (tile % side)) << level;
       const row = ((i >> 9) + COLS * ((tile / side) | 0)) << level;
-      return col >= FRAME.cols || row >= FRAME.rows ? 0xffff : (ground(col, row) ?? 0xffff);
+      return col >= frame.cols || row >= frame.rows ? 0xffff : (ground(col, row) ?? 0xffff);
     });
     const flags = TILE_FLAG.hasNoData;
     const facts = { key: tileKey(0, level, tile), base: 0, shift: 0, sourceIx: 0, flags };
@@ -101,18 +115,24 @@ const FILES: Readonly<Record<string, Uint8Array>> = {
   canopy: objectsFile('canopy'),
   hole: groundFile(analyticGround.hole),
   coarse: groundFile(analyticGround.plane, [1]),
+  strip: groundFile(() => 10_000, [0, 1], STRIP),
   // A wall 10 m high in the middle of a strip with better heights.
   wall: groundFile((col, row) => (col >= 450 && col < 550 ? analyticGround.wall(col, row) : null)),
 };
-const packOf = (file: string, errorMm: number | null = 100): PackDescriptor => ({
-  frame: FRAME,
+const packOf = (file: string, errorMm: number | null = 100, frame = FRAME): PackDescriptor => ({
+  frame,
   files: [{ file, bytes: FILES[file]?.length ?? 0, nativeLevel: 0 }],
   errorsMm: [errorMm],
 });
 
 /** A service with two loops on this thread and a pack open. */
-async function serviceOf(file = 'ridge', errorMm: number | null = 100, heapPages = 160) {
-  const memory = createTerrainMemory({ poolBlocks: 32, heapPages });
+async function serviceOf(
+  file = 'ridge',
+  errorMm: number | null = 100,
+  heapPages = 160,
+  { poolBlocks = 32, frame = FRAME } = {},
+) {
+  const memory = createTerrainMemory({ poolBlocks, heapPages });
   if (!memory.ok) throw new Error(memory.error.code);
   const module = await builtKernels();
   const kernels = [0, 1].map(() => {
@@ -128,7 +148,7 @@ async function serviceOf(file = 'ridge', errorMm: number | null = 100, heapPages
   };
   const pool = createInlinePool(kernels, bytes);
   const service = createTerrainService({ memory: memory.value, pool, bytes });
-  expect(await service.openPack(packOf(file, errorMm))).toEqual(ok(undefined));
+  expect(await service.openPack(packOf(file, errorMm, frame))).toEqual(ok(undefined));
   const calls = (): number =>
     kernels.reduce((sum, { counters }) => sum + (counters[COUNTERS.kernelCalls] ?? 0), 0);
   return { service, calls };
@@ -381,5 +401,21 @@ test(
     // The quick answer knows no trees and lets them hide too, never less.
     expect(quickAll).toBeGreaterThan(0);
     expect(quickSome).toBe(quickAll);
+  },
+);
+
+test(
+  'a line of more cells than a sight line may have is answered from the next coarser level',
+  { tags: ['hot:los', 'slow'] },
+  async () => {
+    const { service } = await serviceOf('strip', 100, 160, { poolBlocks: 256, frame: STRIP });
+    const heights = { observerHeightMm: 2000, targetHeightMm: 2000 };
+    const levelTo = async (col: number): Promise<number | undefined> => {
+      const line = { a: at(10, 300), b: at(col, 300), blockMode: 'bare', isCurved: false } as const;
+      const found = await service.lineOfSight({ ...line, ...heights });
+      return found.ok ? found.value.level : undefined;
+    };
+    expect(await levelTo(10 + 20_480)).toBe(0);
+    expect(await levelTo(11 + 20_480)).toBe(1);
   },
 );

@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: finding the one pack of a zip, which of its files are taken, the free space, the temporary
- * folder, checking every digest of the manifest while the bytes are written, and the final name.
+ * folder, checking the digests of the map archives while the bytes are written (a grid file has none in the
+ * manifest and is held to the CRC-32 of the zip), and the final name.
  * Does not own: reading a zip (`../storage/zip.ts`), opening the pack that results (`open-pack.ts`) or
  * whether the library holds it already under another name (the `packs:*` handlers).
  * Runs in: Electron main.

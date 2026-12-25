@@ -126,9 +126,14 @@ test(
       JSON.stringify({ type: 'Feature', properties: {}, geometry: line }),
     );
     await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'dromoi.geojson'), inZip);
+    // 30 MB of zeros in 30 kB: 1,000 to 1.
+    writeFileSync(join(folder, 'zeros.geojson'), Buffer.alloc(30_000_000));
+    const bomb = `/vsizip/${join(chosen, 'bomb.zip')}/zeros.geojson`;
+    await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'zeros.geojson'), bomb);
 
     const found = await inspect(chosen);
     expect(Object.keys(found).sort()).toEqual([
+      'bomb.zip',
       'broken.tif',
       'f.tif',
       'greek_grid.tif',
@@ -155,6 +160,7 @@ test(
     });
     expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
     expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-position' });
+    expect(found['bomb.zip']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
     expect(found['broken.tif']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
   },
 );
