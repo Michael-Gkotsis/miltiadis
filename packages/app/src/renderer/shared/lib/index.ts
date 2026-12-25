@@ -12,8 +12,8 @@ export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from 
 export { gridPointOf, placeOf, type GridPlace } from './grid-place.ts';
 export { foldText } from '../../../common/text-fold.ts';
 export { dataAddressOf } from './svg/data-address.ts';
-export { formatCount, formatMeasure, isLong } from './format-number.ts';
-export { roundedRise } from './rise.ts';
+export { formatCount, formatMeasure, isLong } from './numbers/format-number.ts';
+export { roundedRise } from './numbers/rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { denominatorOf, scaleLengthOf } from './scale.ts';
