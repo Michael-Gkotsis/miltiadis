@@ -2,7 +2,9 @@ import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import type { BearingReference } from '@/shared/config/index.ts';
-import { readoutOf, type Wording } from './readout.ts';
+import { MEASURE_LOOK } from '../model/look.ts';
+import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
+import { readoutOf, summaryOf, type Wording } from './readout.ts';
 
 // Landmarks of the fixture pack: bravo lies 1000 m from alpha, at a true bearing of 90 degrees.
 const ALPHA: Geodetic = { latDeg: 38.00165228, lonDeg: 23.99349318 };
@@ -73,5 +75,34 @@ test(
     expect.soft(area?.main).toMatch(/^(\d+ m²|\d+\.\d+ km²)$/);
     expect.soft(area?.detail).toMatch(/^Perimeter 3\d{3} m$/);
     expect.soft(readoutOf(words('grid'), 'distance', [ALPHA])).toBeNull();
+    // The area of a strip is said only where its edge goes round just its ground.
+    const corridor = (points: readonly Geodetic[]): Measurement => ({
+      id: 1,
+      kind: 'corridor',
+      label: '',
+      labelStyle: FIGURE_STYLE,
+      paint: 'blue',
+      look: MEASURE_LOOK,
+      hasFigures: true,
+      extent: { kind: 'strip', widthM: 2_000, headM: null },
+      marker: null,
+      points,
+      branches: [],
+      shape: 'straight',
+      bends: [],
+      ways: [],
+      rings: [],
+      group: null,
+      typeId: null,
+      isLocked: false,
+    });
+    expect
+      .soft(summaryOf(words('grid'), corridor([ALPHA, BRAVO]))?.detail)
+      .toMatch(/^Area 2\.00 km²/);
+    const bent = { latDeg: ALPHA.latDeg + 0.0066, lonDeg: ALPHA.lonDeg + 0.0078 };
+    const short = corridor([ALPHA, bent, { ...bent, lonDeg: bent.lonDeg + 0.0033 }]);
+    expect
+      .soft(summaryOf(words('grid'), short)?.detail)
+      .toMatch(/^No area: it bends too sharply for its width/);
   },
 );

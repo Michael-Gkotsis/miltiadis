@@ -1,0 +1,35 @@
+/* The links of the owner's picture of 25 December 2026 (`3-from-where-you-are`). */
+@layer components {
+  .link {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--size-target-min);
+    padding: 0 var(--space-6);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--type-control-font-family);
+    font-size: var(--type-control-font-size);
+    font-weight: var(--type-control-font-weight);
+    line-height: var(--type-control-line-height);
+    cursor: pointer;
+  }
+
+  .link[data-hovered] {
+    text-decoration: underline;
+  }
+
+  .icon {
+    flex-shrink: 0;
+    width: var(--space-20);
+    height: var(--space-20);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
