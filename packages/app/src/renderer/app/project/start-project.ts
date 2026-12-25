@@ -47,7 +47,12 @@ import {
   terrainToolsOf,
   type AnswerChanges,
 } from '@/features/terrain-tools/index.ts';
-import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
+import {
+  createIpcDrawings,
+  createIpcPrint,
+  createIpcProjects,
+  type Api,
+} from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import { gridForPicture } from '@/widgets/map-canvas/index.ts';
@@ -151,7 +156,8 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
 
   const mapSettings = mapSettingsOf(api.settings);
   const print = createPrintSession({
-    ...{ document: project.document, packs, settings: mapSettings, print: api.print },
+    ...{ document: project.document, packs, settings: mapSettings },
+    print: createIpcPrint(),
     mapNow: () => host.store.getState().map,
     drawings: (i18n, metresPerPx) =>
       session === null
