@@ -990,8 +990,11 @@
         "M02-T61"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 700d469 to 7ea5c73. Six tests (`shortcuts.test.ts` 4, `borrow-tool.test.ts` 1, `only-begun.test.ts` 1) and new steps in `navigate.journey.ts`. On 7ea5c73, 25 Dec 2026: `pnpm check` ok (31 of 31 steps, entry chunk 446,673 of 450,000 bytes); all 10 journeys by mouse. By touch navigate, measure and map-input on 3cd1b7c, before a change of one rule in `only-begun.ts`.",
+        "Independent review (milestone-reviewer, 25 Dec 2026): first 7a800be with 12 findings, then 4c6acd5 with 3 and 3cd1b7c with 1, all fixed; 7ea5c73 ready. Left as it is: with the keyboard, a view's place that was picked up and then dragged still counts as picked up."
+      ]
     },
     {
       "id": "M02-T171",
