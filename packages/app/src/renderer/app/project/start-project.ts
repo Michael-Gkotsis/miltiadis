@@ -19,7 +19,7 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { estimateNotices, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -209,9 +209,11 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     gridForPicture(pose, size, mapSettings.store.getState().system);
   const creditsNow = (): readonly string[] => {
     const { pack: open, patches } = packs.store.getState();
-    return [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)].filter(
-      (each): each is string => each !== undefined && each !== '',
-    );
+    return [
+      ...(open === null ? [] : estimateNotices(i18n, open.manifest)),
+      open?.manifest.attribution,
+      ...patches.map(({ source }) => source.attribution),
+    ].filter((each): each is string => each !== undefined && each !== '');
   };
   /** What is made anew for a picture: the grid for its view, and the drawings in the colours of pictures. */
   const overlaysFor: typeof gridFor = (pose, size) => {

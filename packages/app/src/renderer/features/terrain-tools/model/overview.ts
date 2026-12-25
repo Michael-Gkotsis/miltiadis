@@ -24,7 +24,7 @@ import {
   stepsForSeveral,
   type SeenStep,
 } from '../lib/seen-steps.ts';
-import type { Problem } from './answers.ts';
+import { cellsOf, type Problem } from './answers.ts';
 import type { DrawnLines, OpenPath, PathAnswer } from './drawn-lines.ts';
 import { createEyeOnLine } from './eye-on-line.ts';
 import { isOffMap, type Kept } from './kept.ts';
@@ -43,7 +43,7 @@ export type Overview =
 
 export interface OverviewAnswer {
   readonly steps: readonly SeenStep[];
-  /** Cells of each step, then: uncertain, hidden from all, not known. */
+  /** Cells of each step, then: uncertain, hidden from all, not known, probably hidden from all. */
   readonly counts: readonly number[];
   /** By the id of a kept view, the part of its own area that it sees, 0 to 1. */
   readonly byId: ReadonlyMap<number, number>;
@@ -218,10 +218,10 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
       },
     });
     const byId = new Map<number, number>();
-    for (const [i, { seen, marginal, hidden, unknown }] of byView.entries()) {
+    for (const [i, own] of byView.entries()) {
       const id = onGrid[i]?.id ?? null;
-      const all = seen + marginal + hidden + unknown;
-      if (id !== null && all > 0) byId.set(id, seen / all);
+      const all = cellsOf(own);
+      if (id !== null && all > 0) byId.set(id, own.seen / all);
     }
     const answer = { steps, counts, byId, places: onGrid.length, apartMm, cellMm };
     store.setState({ answer, problem: null, isWorking: false });

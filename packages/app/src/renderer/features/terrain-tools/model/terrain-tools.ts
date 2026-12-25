@@ -33,6 +33,7 @@ import {
 } from './analysis-settings.ts';
 import {
   added,
+  areInside,
   answerLine,
   rasterOf,
   reachOf,
@@ -66,6 +67,8 @@ export interface ViewAnswer {
   /** Workers that did it. */
   readonly workers: number;
   readonly kernels: 'wasm' | 'ts';
+  /** Whether the eye lies in a cell with a building or trees; false until the answer is whole. */
+  readonly isInside: boolean;
 }
 
 export interface ToolsState {
@@ -351,6 +354,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
         isCached: layer.isCached && before?.isCached !== false,
         workers: engine.workers,
         kernels,
+        isInside: false,
       };
       latest.answer = answer;
       store.setState({ view: answer, viewProblem: null });
@@ -360,7 +364,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const run = terrain.viewshed({ ...request, isPreviewOnly }, onLayer, { stream: VIEW_STREAM });
     isFullUnderWay = !isPreviewOnly;
     underWay = run;
+    const inside = isPreviewOnly ? null : areInside(terrain, [place], blockMode);
     const ended = await run.done;
+    const [isInside = false] = (await inside) ?? [];
     isFullUnderWay = false;
     underWay = null;
     if (!isCurrent()) return;
@@ -377,7 +383,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       if (openView !== null && openView === store.getState().openView) {
         amend(openView, { counts: latest.answer.counts, problem: null });
       }
-      store.setState({ view: { ...latest.answer, tookMs: performance.now() - startedAt } });
+      store.setState({
+        view: { ...latest.answer, isInside, tookMs: performance.now() - startedAt },
+      });
     }
   });
   const askViewAnew = (mode: ViewMode): void => {

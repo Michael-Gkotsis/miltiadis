@@ -27,7 +27,7 @@ const at = (eastM: number, northM: number): Geodetic => {
   if (place === null) throw new Error('not on the grid');
   return place;
 };
-const NONE = { seen: 0, marginal: 0, hidden: 0, unknown: 0 };
+const NONE = { seen: 0, marginal: 0, probablyHidden: 0, hidden: 0, unknown: 0 };
 const PACK = 'a'.repeat(64);
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
@@ -92,7 +92,8 @@ function setUp() {
             cols: 64,
             rows: 64,
             offset: 0,
-            counts: { seen: 3, marginal: 0, hidden: 1, unknown: 0 },
+            overGroundOffset: null,
+            counts: { ...NONE, seen: 3, hidden: 1 },
             release: () => held.delete(key),
             ...of,
           });
@@ -148,7 +149,7 @@ test(
     await settle();
     expect.soft([...held]).toEqual(['near', 'far']);
     // A cell of the outer band counts for four of the inner one.
-    expect.soft(view()?.counts).toEqual({ seen: 15, marginal: 0, hidden: 5, unknown: 0 });
+    expect.soft(view()?.counts).toEqual({ ...NONE, seen: 15, hidden: 5 });
     expect.soft(view()?.tookMs).not.toBeNull();
 
     // During a drag only quick ones are asked for, one at a time; its end asks for all.

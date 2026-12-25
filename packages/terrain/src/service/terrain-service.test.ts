@@ -10,6 +10,7 @@ import { expect, test } from 'vitest';
 import { TILE_FLAG, tileKey } from '../gridstore/format.ts';
 import { createGridWriter } from '../gridstore/writer.ts';
 import { attachKernels } from '../kernels/fallback.ts';
+import { classOf } from '../kernels/ts/classify.ts';
 import { COUNTERS } from '@miltiadis/domain/layout';
 import { createTerrainMemory } from '../memory/create-memory.ts';
 import { u32At, u8At } from '../memory/views.ts';
@@ -373,7 +374,7 @@ test(
     const alone = await service.exposure({ ...rest, views: views.slice(0, 1) });
     if (!alone.ok) throw new Error(alone.error.code);
     const [{ seen, marginal, hidden, unknown } = {}] = alone.value.byView;
-    expect(alone.value.counts).toEqual([seen, 0, 0, marginal, hidden, unknown]);
+    expect(alone.value.counts).toEqual([seen, 0, 0, marginal, hidden, unknown, 0]);
     expect(hidden).toBeGreaterThan(20_000);
     alone.value.release();
     const classes = u8At(service.memory, offset, cols * rows);
@@ -574,5 +575,86 @@ test(
     };
     expect(await levelTo(10 + 20_480)).toBe(0);
     expect(await levelTo(11 + 20_480)).toBe(1);
+  },
+);
+
+test(
+  'what only an estimated house hides is probably hidden, and what the ground hides is dead ground, in every tool',
+  { tags: ['hot:view', 'slow'] },
+  async () => {
+    const { service } = await serviceOf();
+    const files = ['ridge', 'surface'].flatMap((name) => packOf(name).files);
+    const measured = { ...packOf('ridge', 3600), files };
+    const { observer, observerHeightMm, radiusMm, ...rest } = VIEW;
+    const views = [{ observer, observerHeightMm, radiusMm }];
+    /** The class of every cell in one mode, as a pack of measured heights gives it. */
+    const classesOf = async (blockMode: ViewshedRequest['blockMode']): Promise<number[]> => {
+      let classes: number[] = [];
+      const run = service.viewshed({ ...VIEW, blockMode }, (layer) => {
+        const texels = u32At(service.memory, layer.offset, layer.cols * layer.rows);
+        const margins = new Array<number>(16).fill(1800);
+        classes = Array.from(texels, (texel) => classOf(texel, VIEW.targetHeightMm, margins));
+        expect(layer.overGroundOffset).toBeNull();
+        layer.release();
+      });
+      expect(await run.done).toEqual(ok(undefined));
+      return classes;
+    };
+    expect(await service.openPack(measured)).toEqual(ok(undefined));
+    const [bare, all] = [await classesOf('bare'), await classesOf('surface')];
+    const wanted = { seen: 0, marginal: 0, probablyHidden: 0, hidden: 0, unknown: 0 };
+    all.forEach((object, i) => {
+      const ground = bare[i];
+      if (object === 0) return;
+      if (ground === 4) wanted.hidden += 1;
+      else if (object === 4) wanted.probablyHidden += 1;
+      else if (object === 1) wanted.seen += 1;
+      else wanted.marginal += 1;
+    });
+    expect(wanted.probablyHidden).toBeGreaterThan(5000);
+    expect(wanted.hidden).toBeGreaterThan(5000);
+
+    expect(await service.openPack({ ...measured, hasEstimates: true })).toEqual(ok(undefined));
+    const found: ViewshedLayer[] = [];
+    expect(await service.viewshed(VIEW, (layer) => found.push(layer)).done).toEqual(ok(undefined));
+    expect(found[1]?.counts).toEqual(wanted);
+    expect(found[1]?.overGroundOffset).not.toBeNull();
+    // Over the bare ground alone nothing is estimated.
+    expect(await classesOf('bare')).toEqual(bare);
+
+    // A count of several places keeps what one of them sees over the bare ground apart from dead ground.
+    const steps = [1];
+    const several = await service.exposure({ ...rest, views, steps });
+    if (!several.ok) throw new Error(several.error.code);
+    const { seen, marginal, probablyHidden, hidden, unknown } = wanted;
+    expect(several.value.byView).toEqual([wanted]);
+    expect(several.value.counts).toEqual([seen, marginal, hidden, unknown, probablyHidden]);
+    const drawn = u8At(service.memory, several.value.offset, all.length);
+    expect(drawn.reduce((sum, one) => sum + (one === 4 ? 1 : 0), 0)).toBe(probablyHidden);
+
+    // Lines: up the flank to the houses, behind the houses on it, and behind the crest.
+    const targets = [at(459, 500), at(470, 500), at(560, 500)];
+    const rules = { observerHeightMm, targetHeightMm: 1500, blockMode: 'surface' } as const;
+    const line = { ...rules, isCurved: false } as const;
+    const sights = await service.sightsFrom({ ...line, observer, targets });
+    expect(sights.ok && sights.value.classes).toEqual(['visible', 'probably-hidden', 'hidden']);
+    const [, behind = observer] = targets;
+    const single = await service.lineOfSight({
+      ...{ ...line, a: observer, b: behind, isBothWays: true, hasProfile: true },
+    });
+    expect(single).toMatchObject({
+      value: {
+        fromA: { class: 'probably-hidden', overGround: { firstBlockDistMm: null } },
+        fromB: { class: 'probably-hidden' },
+      },
+    });
+    // At the first house the flank is 4 m high, and the house 10 m on it.
+    const profile = single.ok ? single.value.profile : null;
+    expect([profile?.groundMm?.[40], profile?.blockMm[40]]).toEqual([104_000, 114_000]);
+    several.value.release();
+    for (const layer of found) layer.release();
+    await service.openPack(packOf('flat'));
+    expect(service.ledger().find(({ id }) => id === 'terrain.heap')?.usedBytes).toBe(0);
+    await service.dispose();
   },
 );

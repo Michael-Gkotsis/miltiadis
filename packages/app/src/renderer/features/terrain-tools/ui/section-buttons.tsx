@@ -70,6 +70,7 @@ export function SectionButtons(props: SectionButtonsProps) {
       sectionCsv(shown, view, system, {
         distance: t('table.distance'),
         ground: t('table.ground'),
+        object: t('table.object'),
         line: t('table.line'),
         slope: t('table.slope'),
         kind: t('table.kind'),

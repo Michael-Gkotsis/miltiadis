@@ -39,6 +39,6 @@ test(
     ]);
     expect
       .soft(seenLengthsOf(runs, 800))
-      .toEqual({ seen: 300, uncertain: 300, hidden: 200, unknown: 0 });
+      .toEqual({ seen: 300, uncertain: 300, probablyHidden: 0, hidden: 200, unknown: 0 });
   },
 );

@@ -28,6 +28,7 @@ export interface Chunk {
 export interface ClassCounts {
     readonly seen: number;
     readonly marginal: number;
+    readonly probablyHidden: number;
     readonly hidden: number;
     readonly unknown: number;
 }
@@ -255,6 +256,7 @@ export interface PackDescriptor {
     readonly frame: GridFrame;
     readonly files: readonly GridFileRef[];
     readonly errorsMm: readonly (number | null)[];
+    readonly hasEstimates?: boolean;
 }
 export interface PackedCells {
     readonly predictor: number;
@@ -288,6 +290,9 @@ export interface RequestOptions {
 }
 export declare const STATUS_NO_HANDLER = 2147483646;
 export declare const STATUS_THREW = 2147483647;
+export interface SampleOptions extends RequestOptions {
+    readonly hasWoods?: boolean;
+}
 export declare class Scheduler {
     #private;
     constructor(board: JobBoard);
@@ -323,10 +328,12 @@ export interface SightAnswer {
     readonly critDistMm: number;
     readonly firstBlockDistMm: number | null;
     readonly marginMm: number | null;
+    readonly overGround: Omit<SightAnswer, 'overGround'> | null;
 }
-export type SightClass = 'visible' | 'marginal-visible' | 'marginal-hidden' | 'hidden' | 'unknown';
+export type SightClass = 'visible' | 'marginal-visible' | 'marginal-hidden' | 'probably-hidden' | 'hidden' | 'unknown';
 export interface SightProfile {
     readonly blockMm: Int32Array;
+    readonly groundMm: Int32Array | null;
     readonly lineMm: Int32Array;
 }
 export interface SightsRequest extends Pick<LosRequest, 'observerHeightMm' | 'targetHeightMm' | 'blockMode' | 'isCurved'> {
@@ -369,8 +376,8 @@ export interface TerrainService {
     readonly map: PageMap | undefined;
     lineOfSight(request: LosRequest, options?: RequestOptions): Promise<Result<LosResult, TerrainError>>;
     sightsFrom(request: SightsRequest, options?: RequestOptions): Promise<Result<SightsResult, TerrainError>>;
-    profile(request: ProfileRequest, options?: RequestOptions): Promise<Result<ProfileResult, TerrainError>>;
-    heightsAt(points: readonly GridPoint[], options?: RequestOptions): Promise<Result<HeightSamples, TerrainError>>;
+    profile(request: ProfileRequest, options?: SampleOptions): Promise<Result<ProfileResult, TerrainError>>;
+    heightsAt(points: readonly GridPoint[], options?: SampleOptions): Promise<Result<HeightSamples, TerrainError>>;
     viewshed(request: ViewshedRequest, onLayer: (layer: ViewshedLayer) => void, options?: RequestOptions): ViewshedRun;
     exposure(request: ExposureRequest, options?: RequestOptions): Promise<Result<ExposureLayer, TerrainError>>;
     slopeTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
@@ -446,6 +453,7 @@ export interface ViewshedLayer {
     readonly cols: number;
     readonly rows: number;
     readonly offset: number;
+    readonly overGroundOffset: number | null;
     readonly counts: ClassCounts;
     readonly isCached: boolean;
     readonly release: () => void;

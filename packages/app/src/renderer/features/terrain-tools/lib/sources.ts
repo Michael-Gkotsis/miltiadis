@@ -12,6 +12,8 @@ import type { PackManifest, TerrainPatch } from '@miltiadis/domain';
 export interface HeightSource {
   readonly title: string;
   readonly errorMm: number | null;
+  /** A rule or a model gave them; nobody measured them. */
+  readonly isEstimate: boolean;
 }
 
 /** Side of a cell of the finest heights that the pack holds, in millimetres. */
@@ -31,10 +33,10 @@ export function heightSources(
   const of = ({
     title,
     verticalErrorMm,
-  }: Pick<(typeof own)[number], 'title' | 'verticalErrorMm'>): HeightSource => ({
-    title,
-    errorMm: verticalErrorMm,
-  });
+    isEstimate = false,
+  }: Pick<(typeof own)[number], 'title' | 'verticalErrorMm'> & {
+    readonly isEstimate?: boolean;
+  }): HeightSource => ({ title, errorMm: verticalErrorMm, isEstimate });
   return [
     ...patches.map(({ source }) => of(source)).reverse(),
     ...(heights?.sourceIxs ?? []).flatMap((ix) => (own[ix] === undefined ? [] : [of(own[ix])])),

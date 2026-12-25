@@ -50,6 +50,8 @@ export const VIEW_SWATCHES = {
   marginal: { color: 'map-hazard', pattern: 'dots' },
   // Not that of the map, which has to stand off the ground: this one stands off a card.
   hidden: { color: 'muted', pattern: 'stripes' },
+  /** Of what only an estimated building or tree hides: the look of what is hidden, but broken. */
+  probablyHidden: { color: 'muted', pattern: 'broken-stripes' },
   unknown: { color: 'map-ink', pattern: 'solid' },
 } as const satisfies Readonly<Record<string, Swatch>>;
 
@@ -58,11 +60,12 @@ export const ALPHAS = {
   seen: 0.5,
   marginal: 0.85,
   hidden: 0.6,
+  probablyHidden: 0.6,
   unknown: 0.3,
   several: 0.7,
 } as const;
 
-/** By class of a view: seen, marginal, hidden, unknown. */
+/** By class of a view: seen, marginal, hidden, unknown, probably hidden. */
 export const viewLooks =
   (hasDeadGround: boolean) =>
   (palette: MapPalette): readonly ClassLook[] => [
@@ -70,6 +73,9 @@ export const viewLooks =
     look(palette[VIEW_SWATCHES.marginal.color], ALPHAS.marginal, 'dots'),
     hasDeadGround ? look(palette['map-dead-ground'], ALPHAS.hidden, 'stripes') : NOTHING,
     look(palette[VIEW_SWATCHES.unknown.color], ALPHAS.unknown),
+    hasDeadGround
+      ? look(palette['map-dead-ground'], ALPHAS.probablyHidden, 'broken-stripes')
+      : NOTHING,
   ];
 
 /** How much of several places sees a cell, from the fewest to the most. */
@@ -81,7 +87,7 @@ export const SEEN_SWATCHES = {
 } as const satisfies Readonly<Record<string, Swatch>>;
 export type SeenShade = keyof typeof SEEN_SWATCHES;
 
-/** By class of an exposure: the shade of each step, then uncertain, hidden from all, not known. */
+/** By class of an exposure: the shade of each step, then uncertain, hidden from all, not known, probably hidden. */
 export const exposureLooks =
   (shades: readonly SeenShade[], hasDeadGround: boolean) =>
   (palette: MapPalette): readonly ClassLook[] => [

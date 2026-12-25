@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasEstimates } from '@/entities/terrain-pack/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { hasObjects, heightSources } from '../lib/sources.ts';
@@ -25,15 +26,18 @@ export function DataLine({ terrain, blockMode }: DataLineProps) {
   const worst = formatMeasure(i18n.language, Math.max(...stated) / 1000, 1);
   // A key is written out where it is used.
   const blocks = {
-    bare: t('data.bare'),
-    surface: t('data.surface'),
+    missing: t('data.bare'),
+    bare: t('data.groundOnly'),
+    surface: hasEstimates(state.manifest) ? t('data.surfaceEstimated') : t('data.surface'),
     structures: t('data.structures'),
   };
-  const mode = hasObjects(state.manifest) ? blockMode : 'bare';
+  // The switch says what blocks where there is something to switch.
+  const mode = hasObjects(state.manifest) ? blockMode : 'missing';
   const parts = [
     t('data.heights', { title: first.title, more: sources.length - 1 }),
     stated.length > 0 && t('data.error', { metres: worst }),
     stated.length < sources.length && t('data.errorNotStated'),
+    sources.some(({ isEstimate }) => isEstimate) && t('data.groundEstimated'),
     blockMode !== null && mode !== null && blocks[mode],
   ];
   return <p className={styles['detail']}>{parts.filter((part) => part !== false).join(' ')}</p>;

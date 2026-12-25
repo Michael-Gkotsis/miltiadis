@@ -7,6 +7,13 @@
  * Runs in: Electron renderer.
  */
 
+/** What stands on the ground at a station, with an estimated height; `either` where the cells are too coarse to tell. */
+export interface StandingObject {
+  readonly kind: 'building' | 'trees' | 'either';
+  /** Above the ground. */
+  readonly heightMm: number;
+}
+
 /** UNITS: millimetres. The stations are at equal distances, both ends included. */
 export interface Section {
   readonly lengthMm: number;
@@ -14,6 +21,8 @@ export interface Section {
   readonly cellMm: number;
   /** Null where no height is known. */
   readonly groundMm: readonly (number | null)[];
+  /** What stands at each station, in a pack that estimates it; else it is part of the ground, or not known. */
+  readonly objects?: readonly (StandingObject | null)[];
   /** The line of sight, with the eye at its left end. */
   readonly lineMm: readonly number[] | null;
   /** How much lower the far end looks because the earth is round; 0 when it is left out. */
@@ -26,6 +35,12 @@ export interface SectionFigures {
   /** Sum of all that goes up, from the left, and of all that goes down. */
   readonly climbMm: number;
   readonly descentMm: number;
+}
+
+/** The top of what is at a station: of the object there, else the ground; null where no height is known. */
+export function topMmAt({ groundMm, objects }: Section, station: number): number | null {
+  const ground = groundMm[station] ?? null;
+  return ground === null ? null : ground + (objects?.[station]?.heightMm ?? 0);
 }
 
 /** Null when no height is known. */

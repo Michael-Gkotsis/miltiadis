@@ -18,6 +18,8 @@ interface Columns {
   readonly distance: string;
   readonly ground: string;
   readonly line: string;
+  /** Of the estimated height of what stands there. */
+  readonly object: string;
   readonly slope: string;
   readonly kind: string;
   readonly latitude: string;
@@ -43,11 +45,12 @@ export function sectionCsv(
   system: ReferenceSystemId,
   words: Columns,
 ): Uint8Array {
-  const { groundMm, lineMm } = section;
+  const { groundMm, lineMm, objects } = section;
   const last = groundMm.length - 1;
   const head = [
     `${words.distance} (m)`,
     `${words.ground} (m)`,
+    ...(objects === undefined ? [] : [`${words.object} (m)`]),
     ...(lineMm === null ? [] : [`${words.line} (m)`]),
     `${words.slope} (°)`,
     words.kind,
@@ -61,6 +64,7 @@ export function sectionCsv(
     return [
       metres(distanceMmAt(section, i)),
       metres(mm),
+      ...(objects === undefined ? [] : [metres(objects[i]?.heightMm)]),
       ...(lineMm === null ? [] : [metres(lineMm[i])]),
       // To the next station; the last one repeats that of the one before.
       grades[Math.min(i, last - 1)]?.toFixed(1) ?? '',
