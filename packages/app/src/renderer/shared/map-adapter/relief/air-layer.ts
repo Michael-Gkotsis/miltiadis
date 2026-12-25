@@ -1,0 +1,250 @@
+/**
+ * Lines that stand in the air over the ground in 3D, such as a line of sight (M2 plan, T39).
+ *
+ * @remarks
+ * Owns: the WebGL2 program, one buffer for all lines, and the layer on the map. A line is drawn twice: what
+ * the camera sees at full strength, and what the ground hides as a faint trace, so that its course under a
+ * hill can be followed.
+ * Does not own: the heights of a line (its creator) or the ground (MapLibre).
+ * Runs in: Electron renderer.
+ *
+ * INVARIANT: as in `../points/instanced-layer.ts`: WebGL is called in `render` only, and the objects live as
+ * long as the context, not as the layer.
+ */
+import { InvariantError } from '@miltiadis/domain';
+import type {
+  CustomLayerInterface,
+  CustomRenderMethodInput,
+  Map as MapLibreMap,
+} from 'maplibre-gl';
+import { worldFromGeodetic, type WorldPoint } from '../points/mercator-grid.ts';
+
+const LAYER_ID = 'air';
+const EARTH_M = 40_075_016.686;
+
+/** A colour, each part 0 to 1, not multiplied by the last. */
+export type AirColor = readonly [r: number, g: number, b: number, a: number];
+
+/** One stretch of a line; heights are metres above the sea, without exaggeration. */
+export interface AirPoint {
+  readonly lonDeg: number;
+  readonly latDeg: number;
+  readonly heightM: number;
+  /** What the wall under the line stands on; null for no wall. */
+  readonly footM: number | null;
+}
+export interface AirLine {
+  readonly points: readonly AirPoint[];
+  readonly color: AirColor;
+  readonly isDashed: boolean;
+  readonly widthPx: number;
+}
+
+const VERTEX = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 a_from;
+layout(location = 1) in vec3 a_to;
+layout(location = 2) in vec4 a_side;
+layout(location = 3) in vec4 a_color;
+uniform mat4 u_matrix;
+uniform vec2 u_viewport;
+uniform float u_up;
+out vec4 v_color;
+out float v_along;
+void main() {
+  vec4 p = u_matrix * vec4(a_from.xy, a_from.z * u_up, 1.0);
+  vec4 q = u_matrix * vec4(a_to.xy, a_to.z * u_up, 1.0);
+  vec4 at = a_side.x < 0.5 ? p : q;
+  if (a_side.z > 0.0 && p.w > 0.0 && q.w > 0.0) {
+    vec2 way = (q.xy / q.w - p.xy / p.w) * u_viewport;
+    vec2 across = length(way) > 0.0 ? normalize(vec2(-way.y, way.x)) : vec2(0.0, 1.0);
+    at.xy += across * a_side.y * a_side.z / u_viewport * at.w;
+  }
+  gl_Position = at;
+  v_color = a_color;
+  v_along = a_side.w;
+}`;
+const FRAGMENT = `#version 300 es
+precision highp float;
+in vec4 v_color;
+in float v_along;
+uniform float u_strength;
+out vec4 fragColor;
+void main() {
+  if (v_along >= 0.0 && fract(v_along) > 0.6) discard;
+  float a = v_color.a * u_strength;
+  fragColor = vec4(v_color.rgb * a, a);
+}`;
+const FLOATS = 14;
+/** Of a dash and its gap, metres on the ground, before the zoom is taken in. */
+const FAINT = 0.6;
+
+function programOf(gl: WebGL2RenderingContext): WebGLProgram {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (shader === null) throw new InvariantError('air-layer.no-shader');
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  return program;
+}
+
+/** Vertices of `lines`, walls first, as offsets from `origin`. */
+function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
+  const walls: number[] = [];
+  const strokes: number[] = [];
+  for (const { points, color, isDashed, widthPx } of lines) {
+    const places = points.map((p) => {
+      const w = worldFromGeodetic(p.latDeg, p.lonDeg);
+      return { ...p, x: w.x - origin.x, y: w.y - origin.y };
+    });
+    const first = places[0];
+    const last = places.at(-1);
+    if (first === undefined || last === undefined) continue;
+    const dashes = 40;
+    for (let i = 1; i < places.length; i += 1) {
+      const [p, q] = [places[i - 1], places[i]];
+      if (p === undefined || q === undefined) continue;
+      const along = (k: number) => (isDashed ? (dashes * k) / (places.length - 1) : -1);
+      for (const [end, side] of [
+        [0, -1],
+        [1, -1],
+        [0, 1],
+        [1, -1],
+        [1, 1],
+        [0, 1],
+      ] as const) {
+        strokes.push(p.x, p.y, p.heightM, q.x, q.y, q.heightM);
+        strokes.push(end, side, widthPx, along(i - 1 + end), ...color);
+      }
+      if (p.footM === null || q.footM === null) continue;
+      const wall = (at: typeof p, z: number): void => {
+        walls.push(at.x, at.y, z, at.x, at.y, z, 0, 0, 0, -1);
+        walls.push(color[0], color[1], color[2], color[3] * 0.22);
+      };
+      wall(p, p.footM);
+      wall(q, q.footM);
+      wall(p, p.heightM);
+      wall(q, q.footM);
+      wall(q, q.heightM);
+      wall(p, p.heightM);
+    }
+  }
+  return { data: new Float32Array([...walls, ...strokes]), walls: walls.length / FLOATS };
+}
+
+export interface AirLayer {
+  /** Replaces all lines. */
+  setLines(lines: readonly AirLine[]): void;
+}
+
+export function createAirLayer(
+  map: MapLibreMap,
+  exaggeration: () => number | null,
+  before: () => string | undefined,
+  isStyleLoaded: () => boolean,
+): AirLayer & { restore(): void; lost(): void } {
+  let lines: readonly AirLine[] = [];
+  let origin: WorldPoint = { x: 0, y: 0 };
+  let isStale = true;
+  let walls = 0;
+  let count = 0;
+  let held: {
+    readonly program: WebGLProgram;
+    readonly vao: WebGLVertexArrayObject;
+    readonly buffer: WebGLBuffer;
+  } | null = null;
+  const matrix = new Float32Array(16);
+
+  const make = (gl: WebGL2RenderingContext) => {
+    const vao = gl.createVertexArray();
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    for (const [at, size, from] of [
+      [0, 3, 0],
+      [1, 3, 3],
+      [2, 4, 6],
+      [3, 4, 10],
+    ] as const) {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, FLOATS * 4, from * 4);
+    }
+    gl.bindVertexArray(null);
+    return { program: programOf(gl), vao, buffer };
+  };
+
+  const render = (
+    gl: WebGL2RenderingContext,
+    { defaultProjectionData }: CustomRenderMethodInput,
+  ): void => {
+    const up = exaggeration();
+    if (up === null || lines.length === 0) return;
+    held ??= make(gl);
+    if (isStale) {
+      isStale = false;
+      const first = lines[0]?.points[0];
+      origin = first === undefined ? origin : worldFromGeodetic(first.latDeg, first.lonDeg);
+      const made = verticesOf(lines, origin);
+      gl.bindBuffer(gl.ARRAY_BUFFER, held.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, made.data, gl.STATIC_DRAW);
+      walls = made.walls;
+      count = made.data.length / FLOATS;
+    }
+    const m = defaultProjectionData.mainMatrix;
+    for (let i = 0; i < 12; i += 1) matrix[i] = m[i] ?? 0;
+    for (let row = 0; row < 4; row += 1) {
+      matrix[12 + row] =
+        (m[row] ?? 0) * origin.x + (m[4 + row] ?? 0) * origin.y + (m[12 + row] ?? 0);
+    }
+    const of = (name: string) => (held === null ? null : gl.getUniformLocation(held.program, name));
+    const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * origin.y)));
+    gl.useProgram(held.program);
+    gl.uniformMatrix4fv(of('u_matrix'), false, matrix);
+    gl.uniform1f(of('u_up'), up / (EARTH_M * Math.cos(lat)));
+    const canvas = map.getCanvas();
+    gl.uniform2f(of('u_viewport'), canvas.clientWidth, canvas.clientHeight);
+    gl.bindVertexArray(held.vao);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.depthFunc(gl.GREATER);
+    gl.uniform1f(of('u_strength'), FAINT);
+    gl.drawArrays(gl.TRIANGLES, walls, count - walls);
+    gl.depthFunc(gl.LEQUAL);
+    gl.uniform1f(of('u_strength'), 1);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+    gl.bindVertexArray(null);
+  };
+  const layer: CustomLayerInterface = {
+    id: LAYER_ID,
+    type: 'custom',
+    renderingMode: '3d',
+    render,
+  };
+  const restore = (): void => {
+    if (!isStyleLoaded() || map.getLayer(LAYER_ID) !== undefined) return;
+    if (lines.length > 0) map.addLayer(layer, before());
+  };
+  return {
+    restore,
+    lost() {
+      held = null;
+      isStale = true;
+    },
+    setLines(next) {
+      if (next.length === 0 && lines.length === 0) return;
+      lines = next;
+      isStale = true;
+      restore();
+      map.triggerRepaint();
+    },
+  };
+}

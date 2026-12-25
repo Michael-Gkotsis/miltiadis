@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { VisuallyHidden } from '@/shared/ui/index.ts';
@@ -27,9 +27,21 @@ export const ScaleBar: FC<MapPartProps> = ({ map }) => {
     });
   }, [map, t, locale]);
 
+  const [up, setUp] = useState<number | null>(null);
+  useEffect(
+    () =>
+      map?.onRelief(() => {
+        setUp(map.getRelief());
+      }),
+    [map],
+  );
+
   if (map === null) return null;
   return (
     <div className={styles['scale']}>
+      {up !== null && up !== 1 && (
+        <span style={{ color: 'var(--accent)', fontWeight: 600 }}>Heights ×{up}</span>
+      )}
       <span ref={bar} className={styles['bar']} />
       <VisuallyHidden>{t('scale.name')}</VisuallyHidden>
       <span ref={length} />

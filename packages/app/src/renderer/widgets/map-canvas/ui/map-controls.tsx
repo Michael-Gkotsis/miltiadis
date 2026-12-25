@@ -25,6 +25,8 @@ const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 /** Zoom, the whole map, north and tilt, and the help (M1 plan 8), at the top right of the map. */
 export const MapControls: FC<MapPartProps> = ({ map }) => {
   const { t, i18n } = useTranslation('map-canvas');
+  const [is3d, setIs3d] = useState(false);
+  const [up, setUp] = useState(1);
   const [pitchDeg, setPitchDeg] = useState(0);
   const needle = useRef<SVGPathElement>(null);
   const compass = useRef<HTMLDivElement>(null);
@@ -128,6 +130,30 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
             }}
           />
         </div>
+        <IconButton
+          label={is3d ? 'Flat map' : '3D map'}
+          icon={<span style={{ fontWeight: 700, fontSize: 15 }}>3D</span>}
+          isSelected={is3d}
+          isDisabled={isDisabled}
+          onPress={() => {
+            map?.setRelief(is3d ? null : up);
+            map?.camera.setPitch(is3d ? 0 : 60);
+            setIs3d(!is3d);
+          }}
+        />
+        {is3d && (
+          <IconButton
+            label={`Heights ×${String(up)}`}
+            icon={<span style={{ fontWeight: 700, fontSize: 15 }}>×{up}</span>}
+            isSelected={up !== 1}
+            isDisabled={isDisabled}
+            onPress={() => {
+              const next = up === 3 ? 1 : up + 1;
+              setUp(next);
+              map?.setRelief(next);
+            }}
+          />
+        )}
         <IconButton
           label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
           icon={TILT}

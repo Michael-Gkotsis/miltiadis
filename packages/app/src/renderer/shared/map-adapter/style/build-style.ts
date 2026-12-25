@@ -50,6 +50,8 @@ export interface StyleOptions {
   readonly tileUrl: (mountId: string, file: string) => string;
   /** What is drawn over a pack. */
   readonly overlays?: Iterable<StyleOverlay>;
+  /** How many times its height the ground is raised; null for a flat map. */
+  readonly relief?: number | null;
 }
 
 /** The box of the pack in degrees: west, south, east, north. */
@@ -130,6 +132,10 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
   for (const [key, layer] of archives) sources[key] = sourceOf(layer, pack, options);
   const elevation = archives.get('elevation');
+  const { relief = null } = options;
+  const isRaised = relief !== null && elevation !== undefined;
+  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
+  if (isRaised) sources['terrain'] = sourceOf(elevation, pack, options);
   const font = [...MAP_FONT];
   const overlays = [...(options.overlays ?? [])].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
@@ -151,5 +157,21 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     // The groups of overlays lie over those of the pack.
     ...overlays.flatMap((overlay) => overlay.layers),
   ];
-  return { version: 8, sources, layers: hide(layers, options.hidden) };
+  return {
+    version: 8,
+    sources,
+    layers: hide(layers, options.hidden),
+    ...(isRaised
+      ? {
+          terrain: { source: 'terrain', exaggeration: relief },
+          sky: {
+            // The same as the ground outside the pack, so that nothing looks like land where there is none.
+            'sky-color': palette.workspace,
+            'horizon-color': palette.workspace,
+            'fog-color': palette.workspace,
+            'fog-ground-blend': 1,
+          },
+        }
+      : {}),
+  };
 }

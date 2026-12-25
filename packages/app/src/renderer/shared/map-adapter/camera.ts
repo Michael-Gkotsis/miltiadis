@@ -70,7 +70,8 @@ export function createCamera(
     fitFrame() {
       const box = frame();
       // Straight there: from far out, MapLibre's flight would take seconds.
-      if (box !== null) map.fitBounds(box, { bearing: 0, pitch: 0, linear: true });
+      const pitch = map.getTerrain() === null ? 0 : map.getPitch();
+      if (box !== null) map.fitBounds(box, { bearing: 0, pitch, linear: true });
     },
     jumpTo({ center, zoom, bearingDeg, pitchDeg }, isUnderWay = false) {
       const to = {

@@ -52,6 +52,7 @@ import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memor
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { groupOf } from './style/group.ts';
 import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
+import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -82,6 +83,7 @@ export type {
   OverlayFeature,
   OverlayLayerSpec,
 } from './style/overlay.ts';
+export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map at their largest zoom, where nothing is simplified. */
@@ -120,6 +122,15 @@ export interface MapAdapter {
   readonly live: LiveOverlay;
   /** What the terrain service worked out, on the ground. */
   readonly analysis: AnalysisLayer;
+  /** Lines that stand in the air; drawn in 3D only. */
+  readonly air: AirLayer;
+  /** Raises the ground by its heights, times `exaggeration`; `null` lays it flat. */
+  setRelief(exaggeration: number | null): void;
+  getRelief(): number | null;
+  /** Calls `listener` when the ground is raised, laid flat or raised otherwise; returns the stop. */
+  onRelief(listener: () => void): () => void;
+  /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
+  frameBox(): readonly [number, number, number, number] | null;
   /** Gives the canvas the keyboard. */
   focus(): void;
   /** Where the map stands in the window, in CSS pixels. */
@@ -204,8 +215,10 @@ export function createMapAdapter({
   );
   const hidden = new Set<LayerGroupId>();
   let shown: BasePack | null = null;
+  let relief: number | null = null;
+  const reliefListeners = new Set<() => void>();
   const style = () =>
-    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all });
+    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all, relief });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
   const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
@@ -245,6 +258,7 @@ export function createMapAdapter({
       map.setStyle(style(), { diff: isStyleLoaded });
       points.restore();
       analysis.restore();
+      air.restore();
     },
   );
   const host = document.createElement('div');
@@ -268,6 +282,14 @@ export function createMapAdapter({
     map,
     // Under the contours, roads and names, which stay readable.
     () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
+    () => isStyleLoaded,
+  );
+
+  const air = createAirLayer(
+    map,
+    () => relief,
+    // Under the places of the tools and their names.
+    () => map.getLayersOrder().find((id) => groupOf(map.getLayer(id) ?? {}) === 'analysis'),
     () => isStyleLoaded,
   );
 
@@ -296,12 +318,14 @@ export function createMapAdapter({
     }
     points.restore();
     analysis.restore();
+    air.restore();
   });
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {
     isStyleLoaded = false;
     points.lost();
     analysis.lost();
+    air.lost();
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -323,6 +347,22 @@ export function createMapAdapter({
     pointer,
     live,
     analysis,
+    air,
+    getRelief: () => relief,
+    onRelief(listener) {
+      reliefListeners.add(listener);
+      return () => reliefListeners.delete(listener);
+    },
+    frameBox: () => (shown === null ? null : boundsOf(shown.manifest)),
+    setRelief(exaggeration) {
+      relief = exaggeration;
+      map.setMaxPitch(exaggeration === null ? 60 : 80);
+      map.setStyle(style(), { diff: isStyleLoaded });
+      points.restore();
+      analysis.restore();
+      air.restore();
+      for (const listener of reliefListeners) listener();
+    },
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
@@ -381,6 +421,7 @@ export function createMapAdapter({
       map.setStyle(style(), { diff: !isOpening });
       points.restore();
       analysis.restore();
+      air.restore();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {

@@ -8,7 +8,7 @@
  */
 
 /** The tilts that the button goes through, in degrees from straight down (M1 plan 8). */
-const TILTS_DEG = [0, 45, 60] as const;
+const TILTS_DEG = [0, 45, 60, 75] as const;
 
 /** The tilt after the next press: the next step above the present one, and from the last one 0. */
 export const nextTiltDeg = (pitchDeg: number): number =>

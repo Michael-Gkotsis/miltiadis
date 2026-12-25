@@ -14,6 +14,7 @@ import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { airLinesOf } from '../lib/air.ts';
 import { placeNames } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
@@ -85,13 +86,32 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
         },
         ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
       };
-      overlay.setData(featuresOf([...drawn, now]));
+      const is3d = map.getRelief() !== null;
+      const labelled = [...drawn, now].map((each): Drawn => {
+        const { answer } = each;
+        const block = answer?.sight?.firstBlockDistMm ?? null;
+        if (!is3d || answer === null || block === null) return each;
+        const { groundMm, lengthMm } = answer.section;
+        const at = Math.round((block / lengthMm) * (groundMm.length - 1));
+        const [ground, far] = [groundMm[at] ?? 0, block];
+        const m = (mm: number) => `${String(Math.round(mm / 1000))} m`;
+        return {
+          ...each,
+          hitLabel: `Hits the ground at ${m(ground)}\n${m(far)} from ${each.names.a}`,
+          mastLabel: `Seen only from ${m(answer.sight?.requiredMm ?? 0)} above the ground`,
+        };
+      });
+      overlay.setData(featuresOf(labelled));
+      map.air.setLines([...drawn, now].flatMap(airLinesOf));
     };
     draw();
     const stop = tools.store.subscribe(draw);
+    const stopRelief = map.onRelief(draw);
     return () => {
       stop();
+      stopRelief();
       overlay.remove();
+      map.air.setLines([]);
     };
   }, [map, tools, words]);
 
