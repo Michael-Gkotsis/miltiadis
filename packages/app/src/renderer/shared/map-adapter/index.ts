@@ -52,11 +52,12 @@ import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memor
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
+import type { InColors, MapPalette } from './style/look.ts';
 import {
   createOverlays,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
-  type OverlayPicture,
+  type OverlayPictures,
 } from './style/overlay.ts';
 import { viewOf, type ViewState } from './view.ts';
 
@@ -81,13 +82,14 @@ export type {
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
 export type { BasePack, MapLook } from './style/build-style.ts';
-export type { MapColor, MapPalette, MapTextPx } from './style/look.ts';
+export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
   GeoJsonOverlay,
   OverlayData,
   OverlayFeature,
   OverlayLayerSpec,
   OverlayPicture,
+  OverlayPictures,
 } from './style/overlay.ts';
 export { metresPerPixelAt } from './view.ts';
 export type { ViewState } from './view.ts';
@@ -158,19 +160,25 @@ export interface MapAdapter {
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /** The colours that the map is drawn in now. */
+  palette(): MapPalette;
+  /** Draws everything on the map in another look; the view, the data and the choices stay. */
+  setLook(look: MapLook): void;
+  /** Calls `listener` after each change of the look; returns the stop. */
+  onLook(listener: () => void): () => void;
   /** How much of the imagery covers the ground below it, from 0 to 1. */
   setImageryStrength(share: number): void;
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
    * on the map. The data and the group's visibility last through every later style. `pictures` makes
-   * the pictures that the layers name, each when it is first drawn.
+   * the pictures that the layers name, each when it is first drawn and again in other colours.
    */
   createGeoJsonOverlay(
     id: string,
     group: LayerGroupId,
-    layers: readonly OverlayLayerSpec[],
-    pictures?: (name: string) => OverlayPicture | null,
+    layers: InColors<readonly OverlayLayerSpec[]>,
+    pictures?: OverlayPictures,
   ): GeoJsonOverlay;
   /** Draws moving points over everything, by one of the two paths; both take the same ticks. */
   addPointPath(kind: PointPathKind, options: PointPathOptions): PointPath;
@@ -202,7 +210,7 @@ export function mapWorkerUrl(): URL {
 /** Creates the map in an element of its own, which `mount` then places. */
 export function createMapAdapter({
   workerUrl,
-  look,
+  look: firstLook,
 }: {
   workerUrl: URL;
   look: MapLook;
@@ -218,6 +226,9 @@ export function createMapAdapter({
     'pmtiles',
     (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
   );
+  let look = firstLook;
+  const palette = (): MapPalette => look.palette;
+  const lookListeners = new Set<() => void>();
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
@@ -265,6 +276,7 @@ export function createMapAdapter({
   // A style that is still loading cannot be compared with, so it is replaced.
   const overlays = createOverlays(
     (id) => map.getSource(id),
+    palette,
     () => {
       map.setStyle(style(), { diff: isStyleLoaded });
       points.restore();
@@ -286,13 +298,14 @@ export function createMapAdapter({
   const pointer = createPointer(map);
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
   const live = createLiveOverlay(map, camera);
-  const points = createPointPaths(map, look.palette, () => isStyleLoaded);
+  const points = createPointPaths(map, palette, () => isStyleLoaded);
 
   const analysis = createAnalysisLayer(
     map,
     // Under the contours, roads and names, which stay readable.
     () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
     () => isStyleLoaded,
+    palette,
   );
 
   let hasLoaded = false;
@@ -443,6 +456,19 @@ export function createMapAdapter({
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
       }
     },
+    palette,
+    setLook(next) {
+      if (next === look) return;
+      look = next;
+      // Whole, not by its differences: the pictures of the overlays are made again only for a new style.
+      isStyleLoaded = false;
+      map.setStyle(style(), { diff: false });
+      for (const listener of lookListeners) listener();
+    },
+    onLook(listener) {
+      lookListeners.add(listener);
+      return () => lookListeners.delete(listener);
+    },
     setImageryStrength(share) {
       imageryOpacity = share;
       if (map.getLayer(IMAGERY_LAYER) !== undefined) {
@@ -462,6 +488,7 @@ export function createMapAdapter({
       frameListeners.clear();
       moveEndListeners.clear();
       readFailureListeners.clear();
+      lookListeners.clear();
       memory.destroy();
       pointer.destroy();
       live.destroy();

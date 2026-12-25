@@ -14,7 +14,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { DrawingFiles, FileExport } from '@/shared/api/index.ts';
 import type { ExchangeFormat, readInWorker, writeInWorker } from '@/shared/worker-client/index.ts';
 import { drawingFrom, featuresOf, type OutLook } from '../lib/exchange.ts';
-import { PALETTE } from '../lib/paints.ts';
+import { FILES } from '../lib/paints.ts';
 import type { DrawingsStore } from './drawings.ts';
 import type { Measurement } from './measurement.ts';
 import type { OwnType } from './own-types.ts';
@@ -103,7 +103,7 @@ export function createDrawingExchange({
     const { features, leftOut, hasHoles } = found.value;
     const made: Measurement[] = [];
     for (const feature of features) {
-      const drawing = drawingFrom(feature, made.length + 1, PALETTE);
+      const drawing = drawingFrom(feature, made.length + 1, FILES);
       if (drawing !== null) made.push(drawing);
     }
     if (made.length === 0) return refused(file, 'empty');
@@ -136,7 +136,7 @@ export function createDrawingExchange({
     send: (format, { title, marking, ...look }) =>
       act(async () => {
         const committed = drawingsOf()?.store.getState().committed ?? [];
-        const features = featuresOf(committed, { palette: PALETTE, ...look });
+        const features = featuresOf(committed, { palette: FILES, ...look });
         const failed = { kind: 'refused', file: title, why: 'not-written' } as const;
         try {
           const bytes = await worker.write(format, { title, marking, features });

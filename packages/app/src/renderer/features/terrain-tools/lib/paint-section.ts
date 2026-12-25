@@ -5,10 +5,10 @@
  * Owns: the ground with its classes of slope, the line of sight, the parts in the way, the two ends with
  * their names or the points of a drawn line with their numbers, its steepest part, the chosen part, the
  * strip of the kinds of ground, the scale of heights and the cursor.
- * Does not own: where things stand (`section-layout.ts`) or the canvas and its size (`../ui/section-chart.tsx`).
+ * Does not own: the colours of the look, which it is given, where things stand (`section-layout.ts`) or the canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
  */
-import { COLORS } from '@/shared/ui/index.ts';
+import type { Colors, ColorToken } from '@/shared/ui/index.ts';
 import { gradeClassOf, type GradeClass } from './grade.ts';
 import type { GroundKind } from './ground-kinds.ts';
 import { groundFill, type GroundRun } from './ground-runs.ts';
@@ -18,7 +18,6 @@ import type { SeenClass, SeenRun } from './seen-runs.ts';
 import { MARGIN, type SectionLayout } from './section-layout.ts';
 import type { Section } from './section.ts';
 
-const color = COLORS.dark;
 /** The canvas of the screen, or that of a picture. */
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 /** The strip of the kinds of ground, below the foot, and the middle of the line of numbers below it. */
@@ -85,6 +84,7 @@ export function paintSection(
   layout: SectionLayout,
   { groundMm, lineMm, lengthMm }: Section,
   { heights, metres, along, grades, part, runs, kind, seen, cursor }: SectionMarks,
+  color: Colors,
 ): void {
   const { width, foot, y, lowMm: low, highMm: high } = layout;
   const last = groundMm.length - 1;
@@ -100,9 +100,9 @@ export function paintSection(
   const zero = heights.zeroMm ?? 0;
   for (let mm = zero + Math.ceil((low - zero) / step) * step; mm <= high; mm += step) {
     const isOrigin = heights.zeroMm !== null && mm === zero;
-    context.fillStyle = isOrigin ? color.accent : color.muted;
+    context.fillStyle = isOrigin ? color['map-drawing'] : color.muted;
     context.fillText(heights.short(mm), MARGIN.left - 6, y(mm));
-    context.fillStyle = isOrigin ? color.accent : color.line;
+    context.fillStyle = isOrigin ? color['map-drawing'] : color.line;
     context.fillRect(MARGIN.left, Math.round(y(mm)), width, 1);
   }
   if (!isPath(along)) {
@@ -131,14 +131,14 @@ export function paintSection(
     context.lineTo(x(from), foot);
     context.fillStyle = color.control;
     context.fill();
-    if (seen !== undefined) paintSeen(context, layout, seen);
+    if (seen !== undefined) paintSeen(context, layout, seen, color);
   }
 
   if (part !== null) {
     const [from, to] = part.map(layout.x);
     if (from !== undefined && to !== undefined) {
       context.globalAlpha = 0.2;
-      context.fillStyle = color.accent;
+      context.fillStyle = color['map-drawing'];
       context.fillRect(from, MARGIN.top, to - from, foot - MARGIN.top);
       context.globalAlpha = 1;
       for (const edge of [from, to]) context.fillRect(edge - 1, MARGIN.top, 2, foot - MARGIN.top);
@@ -157,7 +157,7 @@ export function paintSection(
     context.beginPath();
     context.moveTo(x(0), y(lineMm[0] ?? low));
     context.lineTo(x(last), y(lineMm.at(-1) ?? low));
-    context.strokeStyle = color.accent;
+    context.strokeStyle = color['map-drawing'];
     context.lineWidth = 2;
     context.stroke();
   }
@@ -174,11 +174,17 @@ export function paintSection(
     context.fill();
     context.globalAlpha = 1;
   }
-  if (grades !== null) paintGrades(context, grades, (i) => [x(i), y(groundMm[i] ?? low)]);
-  paintStrip(context, layout, runs, kind);
+  if (grades !== null) paintGrades(context, grades, (i) => [x(i), y(groundMm[i] ?? low)], color);
+  paintStrip(context, layout, runs, kind, color);
 
   if (isPath(along)) {
-    paintStops(context, along.stops, layout, (at) => groundMm[Math.round(at * last)] ?? null);
+    paintStops(
+      context,
+      along.stops,
+      layout,
+      (at) => groundMm[Math.round(at * last)] ?? null,
+      color,
+    );
   } else {
     // The ends as they are on the map: at the eye and at the target, or on the ground where nobody looks.
     for (const [i, name, align] of [
@@ -187,12 +193,12 @@ export function paintSection(
     ] as const) {
       const ground = groundMm[i] ?? null;
       const top = y(lineMm?.[i] ?? ground ?? low);
-      context.fillStyle = color.accent;
+      context.fillStyle = color['map-drawing'];
       if (ground !== null) context.fillRect(x(i) - 1, top, 2, y(ground) - top);
       context.beginPath();
       context.arc(x(i), top, 5, 0, 2 * Math.PI);
       context.fill();
-      context.strokeStyle = color['paper-ink'];
+      context.strokeStyle = color['map-edge'];
       context.lineWidth = 1.5;
       context.stroke();
       context.font = NAME_FONT;
@@ -228,11 +234,17 @@ const SEEN_LOOKS: Readonly<Record<SeenClass, keyof typeof VIEW_SWATCHES>> = {
 };
 
 /** Fills the shape that was drawn last with what is seen of it: solid, dots or stripes. */
-function paintSeen(context: Context, { x, foot }: SectionLayout, seen: readonly SeenRun[]): void {
+function paintSeen(
+  context: Context,
+  { x, foot }: SectionLayout,
+  seen: readonly SeenRun[],
+  color: Colors,
+): void {
   context.save();
   context.clip();
   for (const { from, to, class: of } of seen) {
-    const { color: fill, pattern } = VIEW_SWATCHES[SEEN_LOOKS[of]];
+    const { color: name, pattern } = VIEW_SWATCHES[SEEN_LOOKS[of]];
+    const fill = color[name];
     const [left, right] = [x(from), x(to)];
     context.fillStyle = fill;
     context.globalAlpha = pattern === 'solid' ? 1 : 0.25;
@@ -264,7 +276,7 @@ function paintSeen(context: Context, { x, foot }: SectionLayout, seen: readonly 
   context.restore();
 }
 
-const GRADE_COLORS = new Map<GradeClass, string>(
+const GRADE_COLORS = new Map<GradeClass, ColorToken>(
   SLOPE_CLASSES.map(({ id, color: of }) => [id, of]),
 );
 
@@ -273,6 +285,7 @@ function paintGrades(
   context: Context,
   grades: readonly (number | null)[],
   at: (station: number) => readonly [number, number],
+  color: Colors,
 ): void {
   context.lineJoin = 'round';
   let from = 0;
@@ -281,11 +294,11 @@ function paintGrades(
     const id = classAt(from);
     let to = from + 1;
     while (to < grades.length && classAt(to) === id) to += 1;
-    const stroke = GRADE_COLORS.get(id);
-    if (stroke !== undefined) {
+    const name = GRADE_COLORS.get(id);
+    if (name !== undefined) {
       context.beginPath();
       for (let i = from; i <= to; i += 1) context.lineTo(...at(i));
-      context.strokeStyle = stroke;
+      context.strokeStyle = color[name];
       context.lineWidth = GRADE_WIDTHS[id];
       context.stroke();
     }
@@ -299,17 +312,18 @@ function paintStrip(
   { x, foot }: SectionLayout,
   runs: readonly GroundRun[],
   word: SectionMarks['kind'],
+  color: Colors,
 ): void {
   const top = foot + STRIP.top;
   context.textAlign = 'center';
   for (const { from, to, kind } of runs) {
     if (kind === null) continue;
     const [left, width] = [x(from), x(to) - x(from)];
-    context.fillStyle = groundFill(kind);
+    context.fillStyle = color[groundFill(kind)];
     context.fillRect(left, top, Math.max(1, width - 1), STRIP.height);
     const name = word(kind);
     if (context.measureText(name).width > width - 6) continue;
-    context.fillStyle = color['on-accent'];
+    context.fillStyle = color['map-ink'];
     context.fillText(name, left + width / 2, top + STRIP.height / 2 + 0.5);
   }
 }
@@ -323,6 +337,7 @@ function paintStops(
   stops: readonly number[],
   { x: xAt, y, foot }: SectionLayout,
   heightAt: (part: number) => number | null,
+  color: Colors,
 ): void {
   context.textAlign = 'center';
   // Points that stand close together share the room: the later of them keep their mark alone.
@@ -340,9 +355,9 @@ function paintStops(
       context.setLineDash([]);
       context.beginPath();
       context.arc(x, y(mm), 4, 0, 2 * Math.PI);
-      context.fillStyle = color.accent;
+      context.fillStyle = color['map-drawing'];
       context.fill();
-      context.strokeStyle = color['paper-ink'];
+      context.strokeStyle = color['map-edge'];
       context.stroke();
     }
     if (x < free) continue;

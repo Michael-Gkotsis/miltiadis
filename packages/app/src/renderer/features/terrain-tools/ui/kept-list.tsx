@@ -9,7 +9,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import { COLORS, List, ListRow } from '@/shared/ui/index.ts';
+import { cssColor, List, ListRow } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
@@ -21,13 +21,11 @@ import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import styles from './terrain-tools.module.css';
 import { useNames } from './use-names.ts';
 
-const color = COLORS.dark;
-
 /** The colour that it has on the map. */
 function colorOf({ kind, line }: Kept): string {
-  if (kind === 'view') return color['map-viewshed'];
-  if (line?.sight == null) return color.accent;
-  return isSeen(line) ? color.success : color['map-blocked'];
+  if (kind === 'view') return cssColor('map-viewshed');
+  if (line?.sight == null) return cssColor('map-drawing');
+  return cssColor(isSeen(line) ? 'map-seen' : 'map-blocked');
 }
 
 /** What a kept one says, in one line. */

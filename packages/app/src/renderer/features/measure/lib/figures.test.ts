@@ -4,7 +4,7 @@ import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Extent, type Measurement } from '../model/measurement.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import { drawingFeatures } from './features.ts';
-import { PALETTE } from './paints.ts';
+import { FILES } from './paints.ts';
 import { edgesOf, gripsOf, madeOf, movedAt } from './figures.ts';
 import { cutAt } from './marks.ts';
 import { simplified } from './stroke.ts';
@@ -147,7 +147,7 @@ test(
       text: 'name',
       metresPerPx: 2,
       share: 0.5,
-      palette: PALETTE,
+      palette: FILES,
     });
     const head = half.find(({ properties }) => properties['role'] === 'head')?.geometry;
     const tip = head?.type === 'Polygon' ? head.coordinates[0]?.[0] : undefined;
@@ -159,7 +159,7 @@ test(
     ]);
     // At another scale the head is as large on the screen, so it is another size on the ground.
     const sizeAt = (metresPerPx: number): number => {
-      const found = drawingFeatures(arrow, { text: '', metresPerPx, palette: PALETTE }).find(
+      const found = drawingFeatures(arrow, { text: '', metresPerPx, palette: FILES }).find(
         ({ properties }) => properties['role'] === 'head',
       )?.geometry;
       const [a, b] = found?.type === 'Polygon' ? (found.coordinates[0] ?? []) : [];

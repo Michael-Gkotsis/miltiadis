@@ -43,4 +43,6 @@ export { Tooltip } from './tooltip/tooltip.tsx';
 export type { TooltipProps } from './tooltip/tooltip.tsx';
 export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
 export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
+export { colorsOf, cssColor, type Colors } from './colors.ts';
 export { COLORS, TYPE } from './tokens.ts';
+export type { ColorToken } from './tokens.ts';

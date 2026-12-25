@@ -53,7 +53,7 @@ From M6 T17, for drawings on paper: label sizes given in pixels become points, a
 
 ## 6. Colours and Greek (T150, T155)
 
-- T150 fills the themes `day` and `night-map` of the tokens (shared decisions 2.10). Every pair of colours meets the contrast rule in each theme. The terrain colours stay apart from each other in each, also for colour-blind readers.
+- T150 fills the themes `day` and `night` of the tokens (shared decisions 2.10). Every pair of colours meets the contrast rule in each theme. The terrain colours stay apart from each other in each, also for colour-blind readers.
 - T155 comes after the last English text of M2. Every namespace has Greek; a missing key fails the check; the walker finds clipped text in both languages at the smallest window. Terms go into `docs/glossary/el-terms.csv` as provisional until the owner confirms them.
 
 - M15, M16 and M17 bring the Greek of their own texts with the English ones, since the check then covers them.

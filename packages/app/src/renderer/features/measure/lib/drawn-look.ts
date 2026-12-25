@@ -74,8 +74,8 @@ export function labelLookOf(
 ): DrawnLabel {
   const isLightInk = outline === 'dark';
   return {
-    ink: paint === null ? (isLightInk ? palette.light : ink) : palette.paints[paint],
-    halo: isLightInk ? palette.ink : palette.light,
+    ink: paint === null ? (isLightInk ? palette.paints.white : ink) : palette.paints[paint],
+    halo: isLightInk ? palette.lightsEdge : palette.halo,
     // Larger letters need a wider edge to stand off the ground.
     haloPx: outline === 'none' ? 0 : Math.max(OUTLINE_PX, sizePx / 8),
     sizePx,

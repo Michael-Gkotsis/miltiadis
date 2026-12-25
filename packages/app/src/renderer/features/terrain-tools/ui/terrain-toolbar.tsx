@@ -15,7 +15,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
-import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
 import { isOffMap } from '../model/kept.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { areasOf } from '../model/areas.ts';
@@ -68,7 +68,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   useToolsInput(map, tools);
 
   useEffect(() => {
-    const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
+    const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', toolLayers);
     /** How far along its line the eye is; null while it is on none. */
     const eyeOnLine = (): string | null => {
       const { open } = overview.store.getState();

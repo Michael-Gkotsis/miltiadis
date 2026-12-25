@@ -13,6 +13,7 @@ import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
+import { DisplayMenu } from './display-menu.tsx';
 import styles from './top-bar.module.css';
 
 export interface TopBarProps {
@@ -152,6 +153,7 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       />
       <SaveMark project={windows.project} />
       <ExportMenu items={exports} />
+      <DisplayMenu settings={api.settings} />
       <ProjectWindow windows={windows} />
       <BringInWindow
         exchange={exchange}

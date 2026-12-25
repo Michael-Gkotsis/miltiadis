@@ -140,7 +140,9 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
 
   const layers = [
     background,
-    ...(archives.has('imagery') ? imageryLayers(options.imageryOpacity ?? 1) : []),
+    ...(archives.has('imagery')
+      ? imageryLayers(options.imageryOpacity ?? 1, look.imageryLight)
+      : []),
     ...landcoverLayers(palette),
     ...waterLayers(palette),
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),

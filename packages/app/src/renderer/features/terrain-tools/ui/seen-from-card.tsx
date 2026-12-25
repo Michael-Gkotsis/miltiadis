@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
-import { Button, COLORS, Slider } from '@/shared/ui/index.ts';
+import { Button, Slider } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { kindWord } from '../lib/ground-words.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
@@ -50,7 +50,7 @@ function useMarks(
 ): void {
   const overlay = useRef<GeoJsonOverlay | null>(null);
   useEffect(() => {
-    const made = map.createGeoJsonOverlay('seen-from', 'analysis', seenLayers(COLORS.dark));
+    const made = map.createGeoJsonOverlay('seen-from', 'analysis', seenLayers);
     overlay.current = made;
     return () => {
       overlay.current = null;
@@ -183,6 +183,7 @@ function Card({
           {answer !== null && section !== null && (
             <>
               <SectionChart
+                settings={api.settings}
                 section={section}
                 marks={marks}
                 label={t('seenFrom.chart', {

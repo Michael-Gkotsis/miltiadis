@@ -1,21 +1,18 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useSyncExternalStore } from 'react';
-import type { OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import type { MapPalette, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
 import { heightOriginOf } from '../model/height-origin.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import { useHeights } from './use-heights.ts';
 
-const color = COLORS.dark;
-
-const LAYERS: readonly OverlayLayerSpec[] = [
+const layers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'height-origin',
     type: 'circle',
     paint: {
       'circle-radius': 6,
       'circle-color': color['map-halo'],
-      'circle-stroke-color': color['paper-ink'],
+      'circle-stroke-color': color['map-ink'],
       'circle-stroke-width': 3,
     },
   },
@@ -30,7 +27,7 @@ const LAYERS: readonly OverlayLayerSpec[] = [
       'text-optional': true,
     },
     paint: {
-      'text-color': color['paper-ink'],
+      'text-color': color['map-ink'],
       'text-halo-color': color['map-halo'],
       'text-halo-width': 2,
     },
@@ -47,7 +44,7 @@ export function OriginMark({ map, terrain, api }: TerrainToolsProps) {
 
   useEffect(() => {
     if (at === null) return undefined;
-    const overlay = map.createGeoJsonOverlay('height-origin', 'analysis', LAYERS);
+    const overlay = map.createGeoJsonOverlay('height-origin', 'analysis', layers);
     const coordinates = [at.lonDeg, at.latDeg] as const;
     overlay.setData({
       type: 'FeatureCollection',

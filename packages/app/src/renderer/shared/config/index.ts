@@ -8,6 +8,8 @@
  */
 export { createOverlaySetting } from './overlay-setting.ts';
 export type { OverlaySetting } from './overlay-setting.ts';
+export { lookSettingOf } from './look-setting.ts';
+export type { LookId, LookSetting } from './look-setting.ts';
 export { mapSettingsOf } from './map-settings.ts';
 export { LEAST_STRENGTH, strengthsOf } from './strengths.ts';
 export type { Strengths, StrengthStore } from './strengths.ts';

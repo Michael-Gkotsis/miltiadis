@@ -7,6 +7,9 @@ import type {
 import { expect, test } from 'vitest';
 import { createAnalysisLayer } from './analysis-layer.ts';
 import type { AnalysisRaster } from './analysis-raster.ts';
+import type { MapPalette } from '../style/look.ts';
+
+const PALETTE = new Proxy({}, { get: () => '#336699' }) as MapPalette;
 
 /** A context that keeps the textures that live, the rows sent and the draws; the rest does nothing. */
 function aContext() {
@@ -65,6 +68,7 @@ test(
       map,
       () => undefined,
       () => true,
+      () => PALETTE,
     );
     const render = (gl: WebGL2RenderingContext) => layer?.render(gl, args);
     analysis.setStyle('view', { looks: [{ color: [1, 0, 0, 1], pattern: 'solid' }] });

@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the overlays of the drawings and of the range rings, and when they are written again: after a
- * change of the drawings, of their heights, of the words or of the scale.
+ * change of the drawings, of their heights, of the words, of the scale or of the colours of the map.
  * Does not own: the features (`../lib/features.ts`), the layers (`../lib/overlay-layers.ts`) or what is
  * under way, which is painted by the readout (`../ui/readout-chip.tsx`).
  * Runs in: Electron renderer. It needs no part of the page but the map.
@@ -12,8 +12,8 @@ import type { i18n as I18n } from 'i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { measureFeatures, ringFeatures } from '../lib/features.ts';
-import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
-import { PALETTE } from '../lib/paints.ts';
+import { measureLayers, ringLayers } from '../lib/overlay-layers.ts';
+import { paletteOf } from '../lib/paints.ts';
 import { drawingPicture } from '../lib/pictures.ts';
 import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
 import type { MeasureSession } from './measure-session.ts';
@@ -46,8 +46,8 @@ export function followDrawings(
   settings: MapSettingsStore,
   i18n: I18n,
 ): () => void {
-  const lines = map.createGeoJsonOverlay('measure', 'measure', MEASURE_LAYERS, drawingPicture);
-  const rings = map.createGeoJsonOverlay('range-rings', 'range-rings', RING_LAYERS);
+  const lines = map.createGeoJsonOverlay('measure', 'measure', measureLayers, drawingPicture);
+  const rings = map.createGeoJsonOverlay('range-rings', 'range-rings', ringLayers);
   const wording = (): Wording =>
     wordingOf(i18n.getFixedT(null, 'measure'), i18n.language, settings.store.getState());
   let words = wording();
@@ -56,7 +56,7 @@ export function followDrawings(
   const writeLines = (): void => {
     const state = store.getState();
     const text = (drawing: Measurement): string => textOf(words, state, drawing);
-    const scene = { metresPerPx, palette: PALETTE };
+    const scene = { metresPerPx, palette: paletteOf(map.palette()) };
     lines.setData(measureFeatures(state.committed.filter(isDrawn), text, scene));
   };
   const writeRings = (): void => {
@@ -65,7 +65,7 @@ export function followDrawings(
       ringFeatures(
         shown,
         ({ label, radiusM }) => linesOf(label, metresText(words, radiusM)),
-        PALETTE,
+        paletteOf(map.palette()),
       ),
     );
   };
@@ -78,6 +78,7 @@ export function followDrawings(
   i18n.on('languageChanged', writeAll);
   const stops = [
     settings.store.subscribe(writeAll),
+    map.onLook(writeAll),
     // An arrow head keeps its size on the screen, so it is another shape on the ground at another scale.
     map.onMoveEnd(({ metresPerPixel }) => {
       if (Math.abs(Math.log2(metresPerPixel / metresPerPx)) < LEAST_ZOOM) return;
