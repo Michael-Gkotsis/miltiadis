@@ -22,7 +22,7 @@
     padding: var(--space-6) var(--space-10);
     border: var(--size-border) solid var(--line-control);
     border-radius: var(--radius-md);
-    background: var(--control);
+    background: var(--field);
     color: var(--ink);
     font: inherit;
     font-size: var(--type-control-font-size);
