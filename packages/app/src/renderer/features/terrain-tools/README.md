@@ -16,6 +16,10 @@ along a line, what can be seen from a place (viewshed), and slopes.
   its legs and branches, straight, curved or along roads. Stations stand one cell of the heights apart (at
   most 8,000 on a line). The steepest part is the steepest stretch of 100 m; climb and descent are said
   rounded, because the errors of the heights add up along a line, and not at all where heights are missing.
+- `model/area-figures.ts`, `lib/area-cells.ts`, `ui/drawn-figures.tsx`: what the ground under a drawing is like, in the
+  drawing's card: lowest, highest and mean height, shares of the slope classes and of the kinds of ground. An area is
+  read cell by cell, in coarser cells when it is large (at most 20,000), and the card says how large they are. A line
+  has its climb and steepest part from `model/drawn-lines.ts`. A profile or a viewshed starts from the same card.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
@@ -62,6 +66,7 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
+`DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
 `usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.
 
 ## Must not import

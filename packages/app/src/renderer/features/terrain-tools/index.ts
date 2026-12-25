@@ -12,6 +12,7 @@ export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
 export { heightOriginOf, zeroMmOf } from './model/height-origin.ts';
 export { AreaReadout } from './ui/area-readout.tsx';
+export { DrawnFigures } from './ui/drawn-figures.tsx';
 export { FoundPlaces, usePlaceSearch, type PlaceSearch } from './ui/found-places.tsx';
 export { KeptList, useHasKept } from './ui/kept-list.tsx';
 export { OriginChoice } from './ui/origin-choice.tsx';

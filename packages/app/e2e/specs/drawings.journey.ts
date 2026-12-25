@@ -31,6 +31,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await press(page.getByRole('button', { name, exact: true }));
     await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
   };
+  const tells = page.getByRole('region', { name: 'What it tells you' });
   const look = async (name: string): Promise<void> => {
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
   };
@@ -52,6 +53,8 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await radius.press('Enter');
     // Pi times 300 squared is 282,743; its edge has 96 corners, so it covers a little less.
     await expect(row('Circle 1')).toContainText(/Radius 300 m.*Area 0\.28\d km²/);
+    // What the pack says of the ground in it, and of nothing outside it.
+    await expect(tells).toContainText(/Heights\d+ m to \d+ m.*On average\d+ m.*Slopes.*Ground.*%/);
     await choose('Rectangle');
     await drag(at(0.4, 0.1), at(0.8, 0.35));
     await expect(row('Rectangle 2')).toContainText(/\d+ m by \d+ m/);
@@ -60,6 +63,12 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await choose('Sector');
     await drag(at(0.2, -0.5), at(0.5, -0.7));
     await expect(row('Sector 4')).toContainText('60° wide');
+    await press(tells.getByRole('button', { name: 'What can be seen from it' }));
+    const view = page.getByRole('region', { name: 'Viewshed' });
+    await expect(view).toBeVisible();
+    await look('tells');
+    await press(view.getByRole('button', { name: 'Clear the viewshed' }));
+    await page.keyboard.press('Escape');
     await choose('Wide arrow');
     await drag(at(0.8, -0.2), at(1.3, -0.6));
     await choose('Corridor');
@@ -74,6 +83,11 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await pressAt(at(1.2, 0.8));
     await page.keyboard.press('Enter');
     await expect(row('Arrow 7')).toContainText('2 legs');
+    await page.keyboard.press('v');
+    await pressAt(at(0.75, 0.6));
+    await expect(tells).toContainText(/Heights.*Climb≈.*Steepest.*Ground/);
+    await expect(tells.getByRole('button', { name: 'Elevation profile' })).toBeVisible();
+    await look('tells-line');
     await choose('Freehand (Q)');
     await drag(at(-0.4, -0.6), at(-0.1, -0.3));
     await expect(row('Freehand 8')).toBeVisible();

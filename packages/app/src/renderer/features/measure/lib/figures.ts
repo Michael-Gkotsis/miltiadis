@@ -18,7 +18,7 @@ import {
 } from '@miltiadis/domain';
 import type { Box, Extent, Measurement, Sector, Strip } from '../model/measurement.ts';
 import { isEdge, type MeasureKind } from '../model/kinds.ts';
-import { coursePaths } from './course.ts';
+import { coursePaths, type Line } from './course.ts';
 import { isSamePlace, pathsOf, withMoved } from './shape.ts';
 
 type Places = readonly Geodetic[];
@@ -221,7 +221,7 @@ function stripEdge(course: Places, { widthM, headM }: Strip): Places {
 }
 
 /** The edges of what `measurement` covers, each closed; none for what covers nothing. */
-export function edgesOf(measurement: Measurement): readonly Places[] {
+export function edgesOf(measurement: Line & Pick<Measurement, 'extent'>): readonly Places[] {
   const { kind, points, extent } = measurement;
   const [centre] = points;
   if (centre === undefined) return [];

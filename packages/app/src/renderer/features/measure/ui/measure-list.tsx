@@ -8,7 +8,7 @@
  * Does not own: the drawings (`../model`) or their figures (`../lib`).
  * Runs in: Electron renderer.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
@@ -22,6 +22,7 @@ import { measureSessionOf, type MeasureSession } from '../model/measure-session.
 import { SeveralCard } from './several-card.tsx';
 import { MeasureEditor } from './measure-editor.tsx';
 import { useWording } from './use-wording.ts';
+import type { DrawnGround } from './use-drawn-ground.ts';
 import styles from './measure-list.module.css';
 
 export interface MeasureListProps {
@@ -29,6 +30,8 @@ export interface MeasureListProps {
   readonly api: Pick<Api, 'settings'>;
   /** Something else is in the list around it, which is then not said to be empty. */
   readonly isAmongOthers?: boolean;
+  /** What others know of the ground under the chosen drawing, shown in its card. */
+  readonly tells?: ((ground: DrawnGround) => ReactNode) | undefined;
 }
 
 interface RowProps {
@@ -42,6 +45,7 @@ interface RowProps {
   readonly isAmongChosen: boolean;
   /** What of it is chosen: it can then be changed here. */
   readonly picked: Target | null;
+  readonly tells: MeasureListProps['tells'];
 }
 
 /** What the row and its button do with `target`. */
@@ -95,7 +99,7 @@ function Legs(props: RowProps) {
 }
 
 function Row(props: RowProps) {
-  const { measurement, session, words, rise, isShown, picked } = props;
+  const { measurement, session, words, rise, isShown, picked, tells } = props;
   const { t } = useTranslation('measure');
   const { id, isHidden = false } = measurement;
   const name = nameOf(words, measurement);
@@ -119,7 +123,14 @@ function Row(props: RowProps) {
       {...rowActions(props, { id })}
       below={
         <div ref={below}>
-          {isPicked && <MeasureEditor measurement={measurement} words={words} session={session} />}
+          {isPicked && (
+            <MeasureEditor
+              measurement={measurement}
+              words={words}
+              session={session}
+              tells={tells}
+            />
+          )}
           {isShown && legsOf(measurement).length > 1 && <Legs {...props} />}
         </div>
       }
@@ -163,7 +174,7 @@ function inGroups(committed: readonly Measurement[]): readonly Listed[] {
   return Array.from(listed.values(), (members) => ({ name: members[0]?.group ?? null, members }));
 }
 
-export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProps) {
+export function MeasureList({ map, api, isAmongOthers = false, tells }: MeasureListProps) {
   const { t } = useTranslation('measure');
   const [session] = useState(() => measureSessionOf(map, api.settings));
   const words = useWording(mapSettingsOf(api.settings));
@@ -195,6 +206,7 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
       rise={riseOf(rises, measurement)}
       isShown={measurement.id === shownId}
       picked={measurement.id === picked?.id ? picked : null}
+      tells={tells}
     />
   );
   return (

@@ -14,6 +14,8 @@ import { PaintChoice } from './paint-choice.tsx';
 import { TypeChoice } from './type-choice.tsx';
 import { SizeEditor } from './size-editor.tsx';
 import { RingsEditor } from './rings-editor.tsx';
+import type { MeasureListProps } from './measure-list.tsx';
+import { useDrawnGround } from './use-drawn-ground.ts';
 
 interface MeasureEditorProps {
   readonly measurement: Measurement;
@@ -81,7 +83,13 @@ function ShapeEditor({ measurement, session }: Omit<MeasureEditorProps, 'words'>
 }
 
 /** The fields that change the chosen drawing, under its row in the list. */
-export function MeasureEditor({ measurement, session, words }: MeasureEditorProps) {
+export function MeasureEditor({
+  measurement,
+  session,
+  words,
+  tells,
+}: MeasureEditorProps & Pick<MeasureListProps, 'tells'>) {
+  const ground = useDrawnGround(measurement);
   const { t } = useTranslation('measure');
   const { id, kind, label, labelStyle, look, paint, rings, extent, marker, hasFigures } =
     measurement;
@@ -89,7 +97,12 @@ export function MeasureEditor({ measurement, session, words }: MeasureEditorProp
   const hasLine = kind !== 'rings' && kind !== 'text' && kind !== 'marker' && kind !== 'note';
   const canHaveType = kind !== 'rings' && kind !== 'bearing' && !isWords(kind);
   const name = nameOf(words, measurement);
-  const changes = <ChangeEditor session={session} words={words} chosen={[measurement]} />;
+  const changes = (
+    <>
+      {ground !== null && tells?.(ground)}
+      <ChangeEditor session={session} words={words} chosen={[measurement]} />
+    </>
+  );
   if (measurement.isLocked) return <div className={styles['editor']}>{changes}</div>;
   return (
     <div className={styles['editor']}>
