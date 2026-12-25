@@ -205,6 +205,11 @@
     overflow: hidden;
   }
 
+  /* The picture has the colours of paper, whatever the look. */
+  :global([data-theme='night']) .ground {
+    filter: brightness(0.45);
+  }
+
   .ground {
     position: absolute;
     inset: 0;

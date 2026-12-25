@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { watchSize } from '@/shared/ui/index.ts';
+import type { Settings } from '@miltiadis/domain';
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { lookSettingOf } from '@/shared/config/index.ts';
+import { colorsOf, watchSize } from '@/shared/ui/index.ts';
 import { paintSection, type SectionMarks } from '../lib/paint-section.ts';
 import { layoutOf, type SectionLayout } from '../lib/section-layout.ts';
 import type { Section } from '../lib/section.ts';
@@ -7,6 +9,7 @@ import { PartHandles } from './part-handles.tsx';
 import styles from './terrain-tools.module.css';
 
 interface SectionChartProps {
+  readonly settings: Settings;
   readonly section: Section;
   /** The same object until something in it is another. */
   readonly marks: Omit<SectionMarks, 'cursor'>;
@@ -35,8 +38,21 @@ const DRAG_PX = 5;
  * a drag also chooses the part that it runs over.
  */
 export function SectionChart(props: SectionChartProps) {
-  const { section, marks, label, cursor, isTrueScale, width, onWidth, onRead, onPart, onPress } =
-    props;
+  const {
+    settings,
+    section,
+    marks,
+    label,
+    cursor,
+    isTrueScale,
+    width,
+    onWidth,
+    onRead,
+    onPart,
+    onPress,
+  } = props;
+  const { store: looks } = lookSettingOf(settings);
+  const { look } = useSyncExternalStore(looks.subscribe, looks.getState);
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(
     () => layoutOf(section, { width, height: CHART_HEIGHT }, isTrueScale),
@@ -54,8 +70,9 @@ export function SectionChart(props: SectionChartProps) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(CHART_HEIGHT * ratio);
     context.scale(ratio, ratio);
-    if (layout !== null) paintSection(context, layout, section, { ...marks, cursor });
-  }, [layout, section, marks, cursor, width]);
+    if (layout !== null)
+      paintSection(context, layout, section, { ...marks, cursor }, colorsOf(look));
+  }, [layout, section, marks, cursor, width, look]);
   useEffect(() => {
     const canvas = ref.current;
     if (canvas === null) return undefined;

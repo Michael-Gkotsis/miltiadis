@@ -146,6 +146,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 | {{key:export}} | Shows what can be exported |
 | {{key:bringIn}} | Brings in drawings from a file |
 | {{key:meaning}} | Shows what the signs mean |
+| {{key:display}} | Day, Dark or Night: the next one |
 | {{press:fullScreen}} | Full screen, on and off |
 | {{key:guide}} | Opens this guide, and closes it |
 | {{key:help}} | Shows the list of keys |

@@ -88,6 +88,7 @@ export function useShortcutWords(): ShortcutWords {
     keepView: ['map', t('shortcuts.keepView')],
     goToView: ['map', t('shortcuts.goToView')],
     meaning: ['map', t('shortcuts.meaning')],
+    display: ['map', t('shortcuts.display')],
     imageryLayer: ['layers', t('shortcuts.imagery')],
     hillshadeLayer: ['layers', t('shortcuts.hillshade')],
     contoursLayer: ['layers', t('shortcuts.contours')],

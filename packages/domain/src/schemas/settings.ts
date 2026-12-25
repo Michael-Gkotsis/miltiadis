@@ -56,6 +56,9 @@ const HeightMm = z.number().check(z.int(), z.gte(0), z.lte(500_000));
 /** The schema of each setting, by key. */
 export const SettingSchemas = {
   'ui.locale': z.enum(['en', 'el']).check(z.describe('Interface language: English or Greek.')),
+  'ui.look': z
+    .enum(['dark', 'day', 'night'])
+    .check(z.describe('The colours of the interface and of the map.')),
   'dev.overlay.visible': z.boolean().check(z.describe('Whether the performance overlay is shown.')),
   'window.bounds': z
     .strictObject({
@@ -181,6 +184,7 @@ export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)
 /** The value each setting has until a person changes it. */
 export const SettingDefaults = {
   'ui.locale': 'en',
+  'ui.look': 'dark',
   'dev.overlay.visible': false,
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
   'library.lastPack': null,

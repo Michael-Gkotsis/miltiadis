@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
 import { buildStyle, type StyleOptions } from './build-style.ts';
 import { groupOf } from './group.ts';
-import type { MapLook } from './look.ts';
+import type { MapLook, MapPalette } from './look.ts';
 import { createOverlays, isUpright, type OverlayData } from './overlay.ts';
 
 function fixture(): PackManifest {
@@ -102,13 +102,16 @@ test(
     // What lies on the ground comes before all that stands on it, or every tile would be painted many times.
     const kinds = raised.layers.map(({ type }) => type === 'symbol' || type === 'circle');
     expect.soft(kinds.indexOf(true)).toBe(kinds.lastIndexOf(false) + 1);
-    // They are the same layers, only that words along lines lie on the flat map and stand up on raised ground.
+    // They are the same layers, and in both words along lines stand up to the reader when the map is tilted.
+    expect.soft(new Set(raised.layers)).toEqual(new Set(style.layers));
     const alongLines = ['contour_25-height', 'contour_100-height', 'road-name'];
-    const stands = (layer: (typeof style.layers)[number]) =>
-      alongLines.includes(layer.id)
-        ? { ...layer, layout: { ...layer.layout, 'text-pitch-alignment': 'viewport' } }
-        : layer;
-    expect.soft(new Set(raised.layers)).toEqual(new Set(style.layers.map(stands)));
+    const standing = style.layers.filter(
+      ({ layout }) =>
+        layout !== undefined &&
+        'text-pitch-alignment' in layout &&
+        layout['text-pitch-alignment'] === 'viewport',
+    );
+    expect.soft(standing.map(({ id }) => id)).toEqual(expect.arrayContaining(alongLines));
 
     // A photo lies over what it shows itself and under the roads, which are thinner while it is shown.
     const [elevation] = manifest.layers;
@@ -146,18 +149,20 @@ test(
     const set: OverlayData[] = [];
     let isSourceThere = false;
     let restyles = 0;
+    let palette = { 'map-drawing': '#aa0000' } as MapPalette;
     const woken: string[] = [];
     const overlays = createOverlays(
       () =>
         isSourceThere
           ? { setData: (data: OverlayData) => Promise.resolve(set.push(data)) }
           : undefined,
+      () => palette,
       () => (restyles += 1),
       ({ id }) => woken.push(id),
     );
     // Added in the other order than their groups lie.
-    const measure = overlays.createGeoJsonOverlay('lines', 'measure', [
-      { id: 'line', type: 'line' },
+    const measure = overlays.createGeoJsonOverlay('lines', 'measure', (colors) => [
+      { id: 'line', type: 'line', paint: { 'line-color': colors['map-drawing'] } },
     ]);
     const grid = overlays.createGeoJsonOverlay('grid', 'mgrs-grid', [
       { id: 'label', type: 'symbol', layout: { 'text-field': 'x' } },
@@ -184,6 +189,12 @@ test(
     ]);
     expect.soft(style.layers.slice(-2).map(groupOf)).toEqual(['mgrs-grid', 'measure']);
     expect.soft(style.sources['grid']).toEqual({ type: 'geojson', data });
+
+    // Each style has the colours of its moment.
+    const colorNow = () => [...overlays.all][0]?.layers[0]?.paint;
+    expect.soft(colorNow()).toEqual({ 'line-color': '#aa0000' });
+    palette = { 'map-drawing': '#0000aa' } as MapPalette;
+    expect.soft(colorNow()).toEqual({ 'line-color': '#0000aa' });
 
     // On raised ground each run of flat layers costs a texture for every tile: the grid is painted with the
     // pack, and an overlay without a feature sleeps until its first one, and then stays.

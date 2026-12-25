@@ -109,6 +109,7 @@ const SHORTCUTS = {
   keepView: [{ code: 'KeyV', shift: true }],
   goToView: DIGITS.map((digit) => ({ code: `Digit${digit}` })),
   meaning: [{ code: 'KeyE', shift: true }],
+  display: [{ code: 'KeyY', shift: true }],
   imageryLayer: [{ code: 'KeyI', shift: true }],
   hillshadeLayer: [{ code: 'KeyH', shift: true }],
   contoursLayer: [{ code: 'KeyC', shift: true }],
