@@ -387,6 +387,9 @@ importers:
       '@miltiadis/domain':
         specifier: workspace:*
         version: link:../domain
+      '@miltiadis/packs':
+        specifier: workspace:*
+        version: link:../packs
       '@miltiadis/sim':
         specifier: workspace:*
         version: link:../sim

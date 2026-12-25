@@ -30,8 +30,10 @@ const file = (path: string): ArchiveEntry => ({ path, kind: 'file', unpacked: fa
 const BUILT = [
   'package.json',
   'build-manifest.json',
+  'gdal-files.json',
   'out/main/index.js',
   'out/main/utility-entry.js',
+  'out/main/pack-builder-entry.js',
   'out/main/worker-BUdpvp2l.js',
   'out/preload/index.cjs',
   'out/renderer/index.html',

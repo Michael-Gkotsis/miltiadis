@@ -19,6 +19,7 @@ import { BuildManifest } from '@miltiadis/domain';
 import { ELECTRON_NOTICES, NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
 import { archiveProblems, KERNELS_PATH, readArchive, type Archive } from './archive.ts';
 import { openArtefact } from './artefact.ts';
+import { GDAL_FOLDER, GDAL_LIST, gdalProblems } from './gdal-set.ts';
 import { fuseProblems, fuseTable, type Flavour } from './fuses.ts';
 
 const archiveOf = (folder: string): Archive => readArchive(join(folder, 'resources', 'app.asar'));
@@ -77,12 +78,15 @@ export async function checkArtefact(path: string, flavour: Flavour): Promise<str
   try {
     const archive = archiveOf(artefact.folder);
     const problems = archiveProblems(archive.entries).map((p) => `app.asar: ${p}`);
-    // Nothing beside the archive: no sample application, no unpacked files, no updater settings.
+    // Beside the archive only GDAL: no sample application, no unpacked files, no updater settings.
     for (const name of readdirSync(join(artefact.folder, 'resources'))) {
-      if (name !== 'app.asar') problems.push(`resources/${name}: not part of a package`);
+      if (name !== 'app.asar' && name !== GDAL_FOLDER)
+        problems.push(`resources/${name}: not part of a package`);
     }
     if (problems.length === 0) {
       problems.push(...manifestProblems(archive, artefact.folder, flavour));
+      const gdal = join(artefact.folder, 'resources', GDAL_FOLDER);
+      problems.push(...gdalProblems(gdal, archive.read(GDAL_LIST).toString('utf8')));
     }
     problems.push(...noticesProblems(artefact.folder));
     // What electron-builder would add to an AppImage (`package.ts`, `useAppImageToolsOnly`).

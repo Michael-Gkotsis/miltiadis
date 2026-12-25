@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the order of a package (kernels, electron-vite build, the check of what the bundler took, facts,
- * staging, electron-builder, the notices beside the program, the check of the result), the settings that are not product settings, the removal of Electron's sample
+ * staging, electron-builder, the notices beside the program, the GDAL beside the archive, the check of the result), the settings that are not product settings, the removal of Electron's sample
  * application, the `afterPack` step that writes the fuses, and the packaged spike build.
  * Does not own: the product settings (`packages/app/electron-builder.json`), the icons (`packages/app/build/`), the fuse values
  * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
@@ -52,6 +52,7 @@ import { checkArtefact } from './check-fuses.ts';
 import { readUninstallerWithoutWine, windowsRuntime } from './cross-windows.ts';
 import { debProblems, writeDeb, type DebRequest } from './deb.ts';
 import { fuseTable, writeFuses, type Flavour, type FuseTable } from './fuses.ts';
+import { GDAL_FOLDER, gdalListText, gdalSet } from './gdal-set.ts';
 import { stageApp } from './stage.ts';
 
 /** A system that a package is made for. */
@@ -186,6 +187,8 @@ interface BuilderRun {
   readonly installer: boolean;
   readonly portable: boolean;
   readonly fuses: FuseTable;
+  /** The GDAL that goes beside the archive; a spike build has none. */
+  readonly gdal?: string;
   /** Settings laid over the product settings. */
   readonly override?: Configuration;
 }
@@ -271,6 +274,12 @@ async function runBuilder(root: string, run: BuilderRun): Promise<string> {
       electronVersion: electron.version,
       // Beside the program, where Electron's own notices are (STD-DEP-04).
       extraFiles: [{ from: join(root, NOTICES_PATH), to: NOTICES_NAME }],
+      // The system cannot start a program from inside the archive.
+      ...(run.gdal === undefined
+        ? {}
+        : {
+            extraResources: [{ from: run.gdal, to: GDAL_FOLDER, filter: ['**/*', '!.complete'] }],
+          }),
       afterExtract,
       afterPack,
     },
@@ -316,6 +325,7 @@ export async function packageApplication(root: string, request: PackageRequest):
   buildApplication(root);
   checkBundle(root);
   const facts = readBuildFacts(root);
+  const gdal = gdalSet(root, system);
   for (const flavour of request.flavours) {
     const temporary = temporaryFolder('miltiadis-stage-');
     try {
@@ -326,6 +336,7 @@ export async function packageApplication(root: string, request: PackageRequest):
         productName: 'Miltiadis',
         version: facts.appVersion,
         manifest: manifestText(facts, flavour),
+        gdalList: gdalListText(gdal),
       });
       // Each system has its own folder, so a package for Windows leaves the Linux one where it is.
       const cross = system !== process.platform;
@@ -339,6 +350,7 @@ export async function packageApplication(root: string, request: PackageRequest):
         installer,
         portable,
         fuses: fuseTable(flavour),
+        gdal,
       });
       const problems = await checkArtefact(folder, flavour);
       if (problems.length > 0) {

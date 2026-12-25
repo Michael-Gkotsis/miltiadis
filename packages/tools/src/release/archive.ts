@@ -101,6 +101,7 @@ export const KERNELS_PATH = 'out/renderer/kernels.wasm';
 const ALLOWED: readonly RegExp[] = [
   /^package\.json$/,
   /^build-manifest\.json$/,
+  /^gdal-files\.json$/,
   /^out\/main\/[\w-]+\.js$/,
   /^out\/preload\/index\.cjs$/,
   /^out\/renderer\/index\.html$/,
@@ -112,9 +113,11 @@ const ALLOWED: readonly RegExp[] = [
 const REQUIRED: readonly string[] = [
   'package.json',
   'build-manifest.json',
+  'gdal-files.json',
   'out/main/index.js',
   'out/preload/index.cjs',
   'out/main/utility-entry.js',
+  'out/main/pack-builder-entry.js',
   'out/renderer/index.html',
   KERNELS_PATH,
 ];

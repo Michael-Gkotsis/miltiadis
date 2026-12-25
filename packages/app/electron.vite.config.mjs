@@ -3,8 +3,8 @@
  *
  * @remarks
  * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM, with the database
- * thread as a chunk of its own, asked for with `?nodeWorker`, and the probe utility process as a second
- * entry), the preload (`src/preload/index.ts`,
+ * thread as a chunk of its own, asked for with `?nodeWorker`, and the probe utility process and the pack
+ * builder process as entries), the preload (`src/preload/index.ts`,
  * one CommonJS file) and the renderer (`src/renderer/index.html`: React with the React Compiler preset,
  * the `@/` alias of the Feature-Sliced layers, the app version as a constant, and `kernels.wasm` beside
  * the page, where a worker fetches it); and the list of third-party modules that the bundler took
@@ -108,12 +108,16 @@ export default defineConfig(({ mode }) => {
     main: {
       plugins: [moduleListPlugin()],
       define: spikeConstants,
+      // The Node build of fflate (of `pmtiles`) declares a `require` of its own, and electron-vite adds
+      // another: the process would not start. Its other build is the same code without worker threads.
+      resolve: { alias: { fflate: 'fflate/browser' } },
       build: {
         externalizeDeps: false,
         rolldownOptions: {
           input: {
             index: main('index.ts'),
             'utility-entry': main('probe/utility-entry.ts'),
+            'pack-builder-entry': main('pack-builder/builder-entry.ts'),
             ...(mode === 'spike'
               ? {
                   's04-entry': main('spike/s04-entry.ts'),

@@ -1,0 +1,159 @@
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { InspectedFile } from '@miltiadis/packs';
+import { expect, onTestFinished, test } from 'vitest';
+import { packShelf } from '../packs/pack-folder.testing.ts';
+import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
+import { createPackMaker, withoutPaths } from './pack-maker.ts';
+
+const source = { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' };
+const area = [24, 38, 24.1, 38.1] as [number, number, number, number];
+
+const heights = (path: string): InspectedFile => ({
+  kind: 'heights',
+  path,
+  shownName: 'north.tif',
+  crs: 'GGRS87 / Greek Grid',
+  cellMm: 1000,
+  minM: 0,
+  maxM: 700,
+  box: area,
+  verticalDatum: null,
+  toMetres: 1,
+  isScaled: false,
+  known: null,
+});
+
+/** A maker whose builder process is `answer`, and what it was asked and told. */
+function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promise<BuilderReply>) {
+  const packsFolder = mkdtempSync(join(tmpdir(), 'pack-maker-'));
+  onTestFinished(() => {
+    rmSync(packsFolder, { recursive: true, force: true });
+  });
+  const reported: string[] = [];
+  const added: string[] = [];
+  const disk = { free: 1e12 };
+  const maker = createPackMaker({
+    ask: async (request, _tell, signal) => {
+      switch (request.kind) {
+        case 'inspect':
+          mkdirSync(request.workDir, { recursive: true });
+          return {
+            kind: 'inspect',
+            files: request.paths.map((path) => ({ file: heights(path), source })),
+          };
+        case 'preview': {
+          const size = { utmZone: 34, widthM: 8704, heightM: 11_264 };
+          const cost = { packBytes: 100, workBytes: 1000, seconds: 5 };
+          return { kind: 'preview', size: { ...size, ...cost }, picture: null };
+        }
+        case 'build':
+          return answer(request, signal);
+      }
+    },
+    gdal: () => Promise.resolve(null),
+    kernelsFile: '',
+    packsFolder,
+    folderOf: () => Promise.resolve(null),
+    addPack: (folder) => Promise.resolve(added.push(folder)),
+    tell: () => undefined,
+    report: (code) => void reported.push(code),
+    now: () => Date.UTC(2026, 11, 25),
+    freeBytes: () => Promise.resolve(disk.free),
+  });
+  const build = async () => {
+    const files = await maker.add(['/home/a planner/maps/north.tif']);
+    if (!files.ok) throw new Error(files.error);
+    return maker.build({
+      name: 'North',
+      area,
+      files: files.value.map(({ id }) => ({ id, source })),
+      verticalDatum: 'EPSG:5716',
+      verticalErrorMm: 2000,
+      isPublishedError: false,
+      rootId: null,
+    });
+  };
+  const left = (): string[] => readdirSync(packsFolder).filter((name) => !name.endsWith('files'));
+  return { maker, build, left, added, reported, disk, packsFolder };
+}
+
+test(
+  'a finished pack gets its name in the library, and what a crash left there goes',
+  { tags: ['format'] },
+  async () => {
+    const shelf = packShelf();
+    onTestFinished(() => {
+      shelf.remove();
+    });
+    const { build, left, added, packsFolder } = harness((request) => {
+      if (request.kind === 'build')
+        cpSync(shelf.pack('north').folder, request.outDir, { recursive: true });
+      return Promise.resolve({ kind: 'build' });
+    });
+    mkdirSync(join(packsFolder, '.building-0123'));
+    expect(await build()).toEqual({ ok: true, value: { outcome: 'built', item: 1 } });
+    expect(left()).toHaveLength(1);
+    expect(left()[0]).toMatch(/-[0-9a-f]{16}\.tpack$/);
+    expect(added).toEqual([join(packsFolder, left()[0] ?? '')]);
+  },
+);
+
+test(
+  'a failure, a full disk and a stop leave nothing behind and say why, without a path',
+  { tags: ['format'] },
+  async () => {
+    const begun = Promise.withResolvers<boolean>();
+    let mode: 'refuse' | 'wait' = 'refuse';
+    const made = harness(async (request, signal) => {
+      mkdirSync(request.workDir, { recursive: true });
+      writeFileSync(join(request.workDir, 'dem_utm.tif'), 'half');
+      if (mode === 'wait') {
+        begun.resolve(true);
+        await new Promise((resolve) => {
+          signal.addEventListener('abort', resolve);
+        });
+      }
+      const message = `gdalwarp failed (1)\nERROR 1: ${request.workDir}/dem_utm.tif, /home/a planner/maps/north.tif: bad`;
+      return { kind: 'refused', code: 'pack.gdal-failed', message };
+    });
+    const { build, left, maker, disk, reported, packsFolder } = made;
+    const details = 'pack.gdal-failed\ngdalwarp failed (1)\nERROR 1: dem_utm.tif, north.tif: bad';
+    expect(await build()).toEqual({
+      ok: true,
+      value: { outcome: 'failed', code: 'failed', details },
+    });
+    expect(left()).toEqual([]);
+
+    disk.free = 1000;
+    await maker.cancel(true);
+    expect(await build()).toMatchObject({ value: { outcome: 'failed', code: 'no-space' } });
+    disk.free = 1e12;
+    mode = 'wait';
+    await maker.cancel(true);
+    const stopped = build();
+    await begun.promise;
+    await maker.cancel(true);
+    expect(await stopped).toEqual({ ok: false, error: 'cancelled' });
+    expect(left()).toEqual([]);
+    expect(existsSync(join(packsFolder, '.new-pack-files'))).toBe(false);
+    expect(reported).toEqual(['failed', 'no-space']);
+  },
+);
+
+test('no folder of a path reaches the window', { tags: ['security'] }, () => {
+  const known = ['C:\\Users\\A Planner\\maps'];
+  expect(withoutPaths('ERROR 4: C:\\Users\\A Planner\\maps\\n.tif: `D:/x/y/z.shp`', known)).toBe(
+    'ERROR 4: n.tif: `z.shp`',
+  );
+  expect(withoutPaths('/tmp/a/b.tif, line 3/4 of 10', [])).toBe('b.tif, line 3/4 of 10');
+});

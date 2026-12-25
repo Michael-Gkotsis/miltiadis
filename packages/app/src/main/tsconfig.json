@@ -13,6 +13,7 @@
     { "path": "../../../domain" },
     { "path": "../../../terrain" },
     { "path": "../../../sim" },
+    { "path": "../../../packs" },
     { "path": "../common" },
     { "path": "../ipc-contract" }
   ]

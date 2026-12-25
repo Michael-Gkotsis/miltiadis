@@ -22,6 +22,13 @@ import {
   libraryRescan,
 } from './library.ts';
 import {
+  newPackAddDropped,
+  newPackBuild,
+  newPackCancel,
+  newPackChooseFiles,
+  newPackPreview,
+} from './new-pack.ts';
+import {
   packsCancelUnpack,
   packsClose,
   packsGet,
@@ -44,6 +51,7 @@ export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
 export { catalogueChanged, packUnpacking } from './packs.ts';
+export { newPackProgress } from './new-pack.ts';
 export { diagnosticsFault, type FaultSource } from './diagnostics.ts';
 export { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 export { settingsChanged } from './settings.ts';
@@ -58,6 +66,11 @@ export {
   libraryListRoots,
   libraryRemoveRoot,
   libraryRescan,
+  newPackAddDropped,
+  newPackBuild,
+  newPackCancel,
+  newPackChooseFiles,
+  newPackPreview,
   packsCancelUnpack,
   packsClose,
   packsGet,
@@ -96,6 +109,11 @@ export const ALL_CHANNELS = [
   packsOpenDropped,
   packsCancelUnpack,
   packsClose,
+  newPackChooseFiles,
+  newPackAddDropped,
+  newPackPreview,
+  newPackBuild,
+  newPackCancel,
   libraryListRoots,
   libraryAddRoot,
   libraryRemoveRoot,

@@ -59,6 +59,9 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
     case 'ipc.bad-sender':
     case 'ipc.handler-failed':
     case 'user.cancelled':
+    // Only making a pack gives these.
+    case 'new-pack.tools-missing':
+    case 'new-pack.failed':
       return t('pack.other');
   }
 }

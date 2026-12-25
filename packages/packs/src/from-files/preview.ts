@@ -17,7 +17,7 @@ import type { Box, HeightsFile } from './inspect.ts';
 export interface Preview {
   readonly width: number;
   readonly height: number;
-  readonly rgba: Uint8Array;
+  readonly rgba: Uint8Array<ArrayBuffer>;
 }
 
 /** Stands for ground without heights, far below any real one. */
@@ -44,7 +44,7 @@ function shade(
   heights: Float32Array,
   [width, height]: readonly [number, number],
   [cellX, cellY]: readonly [number, number],
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   const rgba = new Uint8Array(width * height * 4);
   // Relief is raised until it can be seen at this size: about a hundredth of the width of a cell.
   const lift = Math.max(1, Math.sqrt(cellX / 30));

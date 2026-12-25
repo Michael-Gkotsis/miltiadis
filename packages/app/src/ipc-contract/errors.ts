@@ -31,6 +31,8 @@ const IPC_ERROR_CODES = [
   'zip.no-pack',
   'zip.several-packs',
   'zip.no-space',
+  'new-pack.tools-missing',
+  'new-pack.failed',
 ] as const;
 
 /** A failed call. */

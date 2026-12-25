@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the one list of channel names, which the channel declarations and the preload both read.
  * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`,
- * `packs.ts`, `library.ts`, `clipboard.ts`).
+ * `packs.ts`, `new-pack.ts`, `library.ts`, `clipboard.ts`).
  * Runs in: Electron main, preload and renderer. No imports.
  *
  * INVARIANT: this file imports nothing. It is the only file of the contract the preload loads, so no
@@ -34,6 +34,11 @@ export const CHANNEL_NAMES = {
   packsOpenDropped: 'packs:openDropped',
   packsCancelUnpack: 'packs:cancelUnpack',
   packsClose: 'packs:close',
+  newPackChooseFiles: 'newPack:chooseFiles',
+  newPackAddDropped: 'newPack:addDropped',
+  newPackPreview: 'newPack:preview',
+  newPackBuild: 'newPack:build',
+  newPackCancel: 'newPack:cancel',
   libraryListRoots: 'library:listRoots',
   libraryAddRoot: 'library:addRoot',
   libraryRemoveRoot: 'library:removeRoot',
@@ -47,6 +52,7 @@ export const EVENT_NAMES = {
   settingsChanged: 'settings:changed',
   catalogueChanged: 'catalogue:changed',
   packUnpacking: 'packs:unpacking',
+  newPackProgress: 'newPack:progress',
   diagnosticsFault: 'diagnostics:fault',
 } as const;
 

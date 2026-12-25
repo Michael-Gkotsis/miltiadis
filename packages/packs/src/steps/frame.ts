@@ -77,7 +77,9 @@ function invalid(code: string, message: string): Result<never, DataError> {
 }
 
 /** The frame, grid figures and WGS 84 box of the extent of `config`. */
-export function frame(config: PackBuildConfig): Result<PackFraming, DataError> {
+export function frame(
+  config: Pick<PackBuildConfig, 'extent' | 'utmZone'>,
+): Result<PackFraming, DataError> {
   const { minLon, minLat, maxLon, maxLat } = config.extent;
   const centre = { latDeg: (minLat + maxLat) / 2, lonDeg: (minLon + maxLon) / 2 };
   let zone: number;

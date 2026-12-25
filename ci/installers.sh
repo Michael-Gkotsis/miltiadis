@@ -16,6 +16,7 @@
 #   miltiadis-amd64-<version>.deb
 #   Miltiadis-Setup-<version>-x64.zip        the Windows installer; a bare .exe is often not let through
 #   Miltiadis-<version>-linux-x64.AppImage and Miltiadis-<version>-win-x64-portable.zip, with --portable
+#   geos-<version>.tar.bz2                   the source of GEOS, which goes with every copy (LGPL-2.1)
 #   commit.txt                               the commit they were built from
 #   SHA256SUMS.txt                           their checksums; check with `sha256sum -c SHA256SUMS.txt`
 # and reads each file back. It needs root: the Debian package is installed, started and removed again on
@@ -40,7 +41,7 @@ while [ $# -gt 0 ]; do
     --with)
       [ -f "${2:-}" ] || fail "--with needs a file, not '${2:-}'"
       case "${2##*/}" in
-        commit.txt | SHA256SUMS.txt | [Mm]iltiadis[-_]*) fail "--with: ${2##*/} is a name of the script's own files" ;;
+        commit.txt | SHA256SUMS.txt | geos-* | [Mm]iltiadis[-_]*) fail "--with: ${2##*/} is a name of the script's own files" ;;
       esac
       with+=("$(realpath "$2")")
       shift 2
@@ -118,12 +119,17 @@ if [ "$portable" = 1 ]; then
   cp "$appimage" "$zip" "$stage/"
 fi
 python3 -I -m zipfile -c "$stage/$(basename "$setup" .exe).zip" "$setup"
+# The GEOS in both applications was built from this file; its licence asks that its source goes with them.
+read -r sum _ url < <(grep ' geos ' ci/gdal-app/sources.lock)
+source_file="${MILTIADIS_TOOLS:-$HOME/.local/share/miltiadis-tools}/gdal-app/downloads/$sum"
+echo "$sum  $source_file" | sha256sum --check --status || fail "no source of GEOS in $source_file"
+cp "$source_file" "$stage/${url##*/}"
 [ ${#with[@]} -eq 0 ] || cp "${with[@]}" "$stage/"
 echo "${commit:0:7}" > "$stage/commit.txt"
 (cd "$stage" && sha256sum -- * > "$stage.sums" && mv "$stage.sums" SHA256SUMS.txt)
 
 # Only our own older files go: another version must not stand beside the new one.
-rm -f "${to:?}"/Miltiadis-*.AppImage "${to:?}"/miltiadis-amd64-*.deb "${to:?}"/Miltiadis-*.zip "${to:?}"/Miltiadis-Setup-*.exe
+rm -f "${to:?}"/Miltiadis-*.AppImage "${to:?}"/miltiadis-amd64-*.deb "${to:?}"/Miltiadis-*.zip "${to:?}"/Miltiadis-Setup-*.exe "${to:?}"/geos-*.tar.bz2
 cp "$stage"/* "$to/"
 # The folder may be a network mount that shows a write late.
 for wait in 0 10 20; do

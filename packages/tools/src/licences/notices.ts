@@ -150,6 +150,11 @@ function render(components: readonly Component[]): string {
     'texts and copyright notices follow. Electron and Chromium, which run the application, have their',
     `notices in ${ELECTRON_NOTICES.join(' and ')} beside this file.`,
     '',
+    'New packs are built by GDAL and the libraries it uses, which run as programs of their own from the',
+    'folder resources/gdal. Their notices and licence texts are in resources/gdal/licences. One of them,',
+    'GEOS, is under the GNU Lesser General Public License 2.1: you may put your own build of it in place',
+    'of the file libgeos_c. Its exact source is handed over beside each download of the application.',
+    '',
     ...components.map(({ title, licence }) => `- ${title}: ${licence}`),
   ];
   for (const [text, titles] of blocks) {

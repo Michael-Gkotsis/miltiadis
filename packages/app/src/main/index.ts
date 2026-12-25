@@ -5,11 +5,11 @@
  * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
  * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
- * hardware probe's system facts, the IPC handlers and the window; when the library is scanned (at
- * start and when the window regains focus); on quit the clean close of the database and of the open
- * packs; which events each part logs; that the window hears of a serious fault; and that
+ * hardware probe's system facts, the maker of packs, the IPC handlers and the window; when the library is scanned (at
+ * start and when the window regains focus); on quit the end of a build and the clean close of the database
+ * and of the open packs; which events each part logs; that the window hears of a serious fault; and that
  * one instance runs at a time.
- * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `packs/`,
+ * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `pack-builder/`, `packs/`,
  * `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.
  *
@@ -45,12 +45,16 @@ import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
+import { registerNewPackHandlers } from './ipc/handlers/new-pack.ts';
 import { registerPackHandlers } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
+import { createBuilderClient } from './pack-builder/builder-client.ts';
+import { checkGdalFiles } from './pack-builder/gdal-files.ts';
+import { createPackMaker, type PackMaker } from './pack-builder/pack-maker.ts';
 import { createPackMounts, type PackMounts } from './packs/mounts.ts';
 import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
 import { readMachine } from './probe/machine.ts';
@@ -85,6 +89,8 @@ import { createMainWindow } from './window/create-window.ts';
 
 /** How long quitting waits for the database to close before it ends the thread. */
 const STORAGE_CLOSE_MS = 3000;
+/** How long it waits for a build to stop and to remove what it wrote. */
+const BUILD_STOP_MS = 5000;
 const spikeBuild = import.meta.env.MODE === 'spike';
 
 /** The folder of this file in the build: `out/main`. */
@@ -95,6 +101,8 @@ const bundleDir = join(mainDir, '..', 'renderer');
 const kernelsFile = join(bundleDir, 'kernels.wasm');
 /** The entry of the probe utility process, a file of its own in the build. */
 const utilityEntry = join(mainDir, 'utility-entry.js');
+/** The entry of the pack builder process. */
+const builderEntry = join(mainDir, 'pack-builder-entry.js');
 /** The preload build, CommonJS because the window is sandboxed. */
 const preloadPath = join(mainDir, '..', 'preload', 'index.cjs');
 /** When the process was created, in milliseconds since the Unix epoch. */
@@ -124,6 +132,9 @@ function reportStorage(entry: StorageReport): void {
   const level = event === 'error.uncaught' ? 'error' : isWarning ? 'warn' : 'info';
   log(level, 'storage', event, data);
 }
+
+/** Stops a build that is under way; nothing until the maker of packs is there. */
+let stopBuilding = (): Promise<void> => Promise.resolve();
 
 /** What the running application takes from the database thread. */
 interface Storage {
@@ -169,7 +180,9 @@ function startStorage(): Storage {
   app.on('will-quit', (event) => {
     if (closed) return;
     event.preventDefault();
-    void client.close(STORAGE_CLOSE_MS).finally(() => {
+    const tooLong = new Promise((resolve) => setTimeout(resolve, BUILD_STOP_MS));
+    const stopped = Promise.race([stopBuilding(), tooLong]);
+    void Promise.allSettled([client.close(STORAGE_CLOSE_MS), stopped]).finally(() => {
       closed = true;
       app.quit();
     });
@@ -217,6 +230,56 @@ async function chooseZip(): Promise<string | null> {
       ? await dialog.showOpenDialog(options)
       : await dialog.showOpenDialog(mainWindow, options);
   return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Asks the person for map files; empty when they cancel. */
+async function chooseFiles(): Promise<readonly string[]> {
+  const options = { properties: ['openFile' as const, 'multiSelections' as const] };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? [] : choice.filePaths;
+}
+
+/**
+ * The folder of the GDAL programs. A packaged application starts its own and no others, and those only
+ * when they are the files of its build; a development build takes `MILTIADIS_GDAL_BIN` or `PATH`.
+ */
+async function gdalFolder(): Promise<string | null> {
+  if (!app.isPackaged) return process.env['MILTIADIS_GDAL_BIN'] ?? null;
+  const folder = join(process.resourcesPath, 'gdal');
+  const list = await readFile(join(app.getAppPath(), 'gdal-files.json'), 'utf8');
+  if (!(await checkGdalFiles(folder, list))) throw new Error('gdal.changed');
+  return folder;
+}
+
+/** Makes what builds packs from files; quitting stops a build. */
+function startPackMaker(catalogue: CatalogueCall, packsFolder: string): PackMaker {
+  let gdal: Promise<string | null> | undefined;
+  const maker = createPackMaker({
+    ask: createBuilderClient(builderEntry),
+    // Compared once in a run, before the first start.
+    gdal: () => (gdal ??= gdalFolder()),
+    kernelsFile,
+    packsFolder,
+    folderOf: (rootId) => catalogue('library.path', { rootId }),
+    addPack: async (folder) => {
+      if (dirname(folder) === packsFolder) {
+        await catalogue('library.add', { path: packsFolder, nowMs: Date.now() });
+      }
+      return (await catalogue('library.addPack', { path: folder, nowMs: Date.now() })).item;
+    },
+    tell: (progress) => {
+      sendToWindow(EVENT_NAMES.newPackProgress, progress);
+    },
+    report: (code) => {
+      log('warn', 'main', 'pack.open-failed', { code: `new-pack.${code}` });
+    },
+    now: Date.now,
+  });
+  stopBuilding = () => maker.cancel(true);
+  return maker;
 }
 
 /** The versions of the running runtime. */
@@ -324,12 +387,17 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  const packsFolder = join(app.getPath('userData'), 'packs');
+  registerNewPackHandlers(register, {
+    maker: startPackMaker(catalogue, packsFolder),
+    chooseFiles,
+  });
   registerPackHandlers(register, {
     catalogue,
     mounts: packMounts,
     chooseFolder,
     chooseZip,
-    packsFolder: join(app.getPath('userData'), 'packs'),
+    packsFolder,
     unpacking: (progress) => {
       sendToWindow(EVENT_NAMES.packUnpacking, progress);
     },

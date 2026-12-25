@@ -1,0 +1,348 @@
+/**
+ * "New pack from files" in main: the files of the person, their preview and the build of a pack
+ * (M2 plan 1.6, T26).
+ *
+ * @remarks
+ * Owns: the numbers that stand for files, the temporary folders and their removal, the free space, one
+ * build at a time, the final place of a pack and why a build failed.
+ * Does not own: reading files and building (`builder-entry.ts`), the dialogs and channels
+ * (`../ipc/handlers/new-pack.ts`) or the library (`../storage/`).
+ * Runs in: Electron main.
+ *
+ * SECURITY: paths stay in main. What a program said reaches the window without them (`withoutPaths`).
+ *
+ * INVARIANT: a folder named `*.tpack` appears only when the whole pack is on the disk and verified: it is
+ * built below a temporary folder on the same disk and renamed. A failure, a stop and a quit remove that
+ * folder; one that a crash left behind is removed by the next build into the same library folder.
+ */
+import { randomUUID } from 'node:crypto';
+import { mkdir, readdir, readFile, rename, rm, statfs } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { err, ok, parsePackManifest, type Result } from '@miltiadis/domain';
+import type { HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
+import type { RequestOf, ResponseOf } from '../../ipc-contract/define-channel.ts';
+import type {
+  BuildFailureCode,
+  newPackBuild,
+  NewPackFile,
+  newPackPreview,
+  NewPackProgress,
+} from '../../ipc-contract/new-pack.ts';
+import { folderNameOf } from '../packs/unpack-pack.ts';
+import type { AskBuilder } from './builder-client.ts';
+import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
+
+/** Why a call gave nothing: the person stopped it, or it broke. */
+export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
+
+type BuildAnswer = ResponseOf<typeof newPackBuild>;
+
+/** What the maker needs. */
+export interface PackMakerDeps {
+  readonly ask: AskBuilder;
+  /** The folder of the GDAL programs, `null` for those on `PATH`; rejects when they may not be started. */
+  readonly gdal: () => Promise<string | null>;
+  readonly kernelsFile: string;
+  /** The application's own library folder. */
+  readonly packsFolder: string;
+  /** The path of a library folder; `null` when there is none with this number. */
+  readonly folderOf: (rootId: number) => Promise<string | null>;
+  /** Adds a finished pack to the library and gives its number. */
+  readonly addPack: (folder: string) => Promise<number>;
+  readonly tell: (progress: NewPackProgress) => void;
+  /** Hears of a failed build: a code without a path. */
+  readonly report: (code: string) => void;
+  /** The wall clock, Unix epoch milliseconds. */
+  readonly now: () => number;
+  /** The free bytes of the disk of a folder; the system's answer when left out. */
+  readonly freeBytes?: (folder: string) => Promise<number>;
+}
+
+/** What the handlers and the end of the application call. */
+export interface PackMaker {
+  readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], MakerFault>>;
+  readonly preview: (
+    request: RequestOf<typeof newPackPreview>,
+  ) => Promise<Result<ResponseOf<typeof newPackPreview>, MakerFault>>;
+  readonly build: (
+    request: RequestOf<typeof newPackBuild>,
+  ) => Promise<Result<BuildAnswer, MakerFault>>;
+  /** Stops what is under way; with `forget` the files are forgotten too. Resolves when it is over. */
+  readonly cancel: (forget: boolean) => Promise<void>;
+}
+
+const FILES_FOLDER = '.new-pack-files';
+const BUILDING = '.building-';
+/** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
+const MOST_FILES = 200;
+/** Less than this and a program that failed most likely failed for want of space. */
+const FULL_BYTES = 64 * 1024 * 1024;
+/** Left free beside what a build is estimated to need. */
+const SPARE_BYTES = 256 * 1024 * 1024;
+
+async function systemFreeBytes(folder: string): Promise<number> {
+  const { bavail, bsize } = await statfs(folder);
+  return bavail * bsize;
+}
+
+/** Read anew each time: a stop comes while main waits. */
+const isStopped = (signal: AbortSignal): boolean => signal.aborted;
+
+const describe = (id: number, file: InspectedFile, source: SourceText): NewPackFile => {
+  const facts = { id, name: file.shownName };
+  const usable = { ...facts, source };
+  switch (file.kind) {
+    case 'unusable':
+      return { kind: file.kind, ...facts, reason: file.reason };
+    case 'features': {
+      const { isOpenStreetMap, holds, box } = file;
+      return { kind: file.kind, ...usable, box: [...box], isOpenStreetMap, holds: [...holds] };
+    }
+    case 'picture':
+      return {
+        ...usable,
+        kind: file.kind,
+        box: [...file.box],
+        crs: file.crs,
+        cellMm: file.cellMm,
+      };
+    case 'heights': {
+      const { crs, cellMm, minM, maxM, box, verticalDatum, known } = file;
+      const verticalErrorMm = known?.verticalErrorMm ?? null;
+      const range = { minM, maxM, verticalDatum, verticalErrorMm };
+      return { kind: file.kind, ...usable, box: [...box], crs, cellMm, ...range };
+    }
+  }
+};
+
+/** The codes of the builder that have words of their own in the window. */
+const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
+  'pack.no-space': 'no-space',
+  'pack.datums-apart': 'datums-apart',
+  'pack.extent-too-large': 'too-large',
+  'pack.extent-out-of-zone': 'too-large',
+  'pack.gdal-missing': 'tools-missing',
+  'pack.gdal-too-old': 'tools-missing',
+};
+
+/**
+ * `text` without the folders of any path in it: `known` ones first, which may hold spaces, then what looks
+ * like a path of Windows or Linux.
+ */
+export function withoutPaths(text: string, known: readonly string[]): string {
+  let plain = text;
+  for (const folder of [...new Set(known)].sort((a, b) => b.length - a.length)) {
+    if (folder.length < 3) continue;
+    plain = plain.replaceAll(folder, '').replaceAll(folder.replaceAll('\\', '/'), '');
+  }
+  return plain.replace(/(?:\b[A-Za-z]:|\\\\\?|(?<!\w))[\\/](?:[^\s\\/'"`:;,()]+[\\/]+)*/g, '');
+}
+
+/** Makes the one maker of the application. */
+export function createPackMaker(deps: PackMakerDeps): PackMaker {
+  const { ask, packsFolder } = deps;
+  const freeBytes = deps.freeBytes ?? systemFreeBytes;
+  const filesFolder = join(packsFolder, FILES_FOLDER);
+  const files = new Map<number, { file: InspectedFile; source: SourceText }>();
+  let lastId = 0;
+  let stop = new AbortController();
+  /** What is under way: a cancel waits for it, so that nothing writes where it cleans up. */
+  const running = new Set<Promise<unknown>>();
+  let isBuilding = false;
+  /** Files that a crash left behind are removed before the first of this run are added. */
+  let cleaned: Promise<void> | null = null;
+
+  const track = async <T>(work: Promise<T>): Promise<T> => {
+    running.add(work);
+    try {
+      return await work;
+    } finally {
+      running.delete(work);
+    }
+  };
+
+  const chosen = (ids: readonly number[]): InspectedFile[] =>
+    ids.flatMap((id) => {
+      const found = files.get(id);
+      return found === undefined ? [] : [found.file];
+    });
+
+  /** The library folder of `rootId`, made when it is the application's own. */
+  async function libraryFolder(rootId: number | null): Promise<string | null> {
+    if (rootId !== null) return deps.folderOf(rootId);
+    await mkdir(packsFolder, { recursive: true });
+    return packsFolder;
+  }
+
+  /** Asks a builder process with the programs of this build. */
+  async function send(
+    request: { gdal: null } & BuilderRequest,
+    signal: AbortSignal,
+  ): Promise<Result<BuilderReply, MakerFault>> {
+    let gdal: string | null;
+    try {
+      gdal = await deps.gdal();
+    } catch {
+      return err('tools-missing');
+    }
+    if (signal.aborted) return err('cancelled');
+    const reply = await ask({ ...request, gdal }, deps.tell, signal);
+    return isStopped(signal) ? err('cancelled') : ok(reply);
+  }
+
+  const failed = (code: BuildFailureCode, details: string): Result<BuildAnswer, MakerFault> => {
+    deps.report(code);
+    return ok({ outcome: 'failed', code, details });
+  };
+
+  async function buildInto(
+    library: string,
+    request: RequestOf<typeof newPackBuild>,
+    signal: AbortSignal,
+  ): Promise<Result<BuildAnswer, MakerFault>> {
+    const entries = request.files.flatMap(({ id, source }) => {
+      const file = files.get(id)?.file;
+      return file === undefined || file.kind === 'unusable' ? [] : [{ file, source }];
+    });
+    const { area, name } = request;
+    const used = entries.map(({ file }) => file);
+    // Asked first, so that a full disk is said in a second and not after minutes.
+    const looked = await send(
+      { kind: 'preview', gdal: null, workDir: filesFolder, files: used, area, picture: null },
+      signal,
+    );
+    if (!looked.ok) return looked;
+    if (looked.value.kind === 'preview') {
+      const { size } = looked.value;
+      if (size === null) return failed('no-heights', '');
+      if ((await freeBytes(library)) < size.workBytes + SPARE_BYTES) return failed('no-space', '');
+    }
+
+    for (const left of await readdir(library)) {
+      // One pack is built at a time, so this is what a crash left behind.
+      if (left.startsWith(BUILDING))
+        await rm(join(library, left), { recursive: true, force: true });
+    }
+    const temporary = join(library, `${BUILDING}${randomUUID().slice(0, 8)}`);
+    const outDir = join(temporary, 'pack.tpack');
+    try {
+      const reply = await send(
+        {
+          kind: 'build',
+          gdal: null,
+          workDir: join(temporary, 'work'),
+          outDir,
+          kernelsFile: deps.kernelsFile,
+          wishes: {
+            name,
+            box: area,
+            verticalDatum: request.verticalDatum,
+            verticalErrorMm: request.verticalErrorMm,
+            verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
+            builtOn: new Date(deps.now()).toISOString().slice(0, 10),
+            files: entries,
+          },
+        },
+        signal,
+      );
+      if (!reply.ok) return reply;
+      if (reply.value.kind === 'refused') {
+        const { code, message } = reply.value;
+        const isFull = (await freeBytes(library)) < FULL_BYTES;
+        const known = [temporary, library, ...used.map(({ path }) => dirname(path))];
+        const details = `${code}\n${withoutPaths(message, known)}`;
+        return failed(isFull ? 'no-space' : (FAILURES[code] ?? 'failed'), details);
+      }
+      if (reply.value.kind !== 'build') return failed('failed', reply.value.kind);
+      const manifest = parsePackManifest(await readFile(join(outDir, 'manifest.json')));
+      if (!manifest.ok) return failed('failed', manifest.error.code);
+      const folder = join(library, folderNameOf(manifest.value));
+      // The same files, area and name give the same pack: the one that is there stays.
+      await rename(outDir, folder).catch((error: unknown) => {
+        if (!(error instanceof Error && 'code' in error)) throw error;
+        if (!['ENOTEMPTY', 'EEXIST', 'EPERM'].includes(String(error.code))) throw error;
+      });
+      return ok({ outcome: 'built', item: await deps.addPack(folder) });
+    } finally {
+      await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+
+  return {
+    add: (paths) =>
+      track(
+        (async (): Promise<Result<NewPackFile[], MakerFault>> => {
+          const { signal } = stop;
+          cleaned ??= rm(filesFolder, { recursive: true, force: true });
+          await cleaned;
+          const reply = await send(
+            {
+              kind: 'inspect',
+              gdal: null,
+              workDir: join(filesFolder, randomUUID().slice(0, 8)),
+              paths,
+              mostFiles: MOST_FILES - files.size,
+            },
+            signal,
+          );
+          if (!reply.ok) return reply;
+          if (reply.value.kind !== 'inspect') return err('failed');
+          const added: NewPackFile[] = [];
+          for (const { file, source } of reply.value.files) {
+            // The same file twice is one file.
+            if ([...files.values()].some((known) => known.file.path === file.path)) continue;
+            lastId += 1;
+            files.set(lastId, { file, source });
+            added.push(describe(lastId, file, source));
+          }
+          return ok(added);
+        })(),
+      ),
+
+    preview: ({ files: ids, area, rootId, picture }) =>
+      track(
+        (async () => {
+          const library = await libraryFolder(rootId);
+          if (library === null) return err('failed');
+          const used = chosen(ids);
+          const heights = used.filter((file): file is HeightsFile => file.kind === 'heights');
+          const reply = await send(
+            {
+              kind: 'preview',
+              gdal: null,
+              workDir: join(filesFolder, 'preview'),
+              files: used,
+              area,
+              picture: picture === null ? null : { ...picture, files: heights },
+            },
+            stop.signal,
+          );
+          if (!reply.ok) return reply;
+          if (reply.value.kind !== 'preview') return err('failed');
+          const { size, picture: drawn } = reply.value;
+          return ok({ size, freeBytes: await freeBytes(library), picture: drawn });
+        })(),
+      ),
+
+    async build(request) {
+      if (isBuilding) return err('cancelled');
+      isBuilding = true;
+      try {
+        const library = await libraryFolder(request.rootId);
+        if (library === null) return failed('failed', 'library folder missing');
+        return await track(buildInto(library, request, stop.signal));
+      } finally {
+        isBuilding = false;
+      }
+    },
+
+    async cancel(forget) {
+      stop.abort();
+      stop = new AbortController();
+      await Promise.allSettled(running);
+      if (!forget) return;
+      files.clear();
+      await rm(filesFolder, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}

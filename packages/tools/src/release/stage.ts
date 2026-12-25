@@ -14,6 +14,7 @@
  */
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { GDAL_LIST } from './gdal-set.ts';
 
 /** The parts of the electron-vite build, each with the file that shows it was built. */
 const BUILT = { main: 'index.js', preload: 'index.cjs', renderer: 'index.html' } as const;
@@ -28,6 +29,8 @@ export interface StageInput {
   readonly version: string;
   /** The text of `build-manifest.json`; a spike build has none. */
   readonly manifest?: string;
+  /** The text of `gdal-files.json`; a spike build has none. */
+  readonly gdalList?: string;
 }
 
 /** Writes the staging folder into `folder`, which must not exist yet. */
@@ -44,6 +47,7 @@ export function stageApp(folder: string, input: StageInput): void {
   if (input.manifest !== undefined) {
     writeFileSync(join(folder, 'build-manifest.json'), input.manifest);
   }
+  if (input.gdalList !== undefined) writeFileSync(join(folder, GDAL_LIST), input.gdalList);
   const packageJson = {
     name: input.name,
     productName: input.productName,

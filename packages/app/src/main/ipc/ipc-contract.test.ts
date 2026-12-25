@@ -7,6 +7,16 @@ import { aRendererProbePart } from '../probe/renderer-part.testing.ts';
 import { createRegisterChannel, type Rejection } from './register.ts';
 import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
 
+const A_BUILD = {
+  name: 'North',
+  area: [24, 38, 24.1, 38.1],
+  files: [{ id: 1, source: { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' } }],
+  verticalDatum: 'EPSG:5716',
+  verticalErrorMm: 2000,
+  isPublishedError: false,
+  rootId: 3,
+};
+
 /** One payload each channel accepts; the type demands one for every name. */
 const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'app:getBuildInfo': {},
@@ -28,6 +38,16 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'packs:openZip': {},
   'packs:openDropped': { path: '/x/ridge.tpack.zip' },
   'packs:cancelUnpack': {},
+  'newPack:chooseFiles': {},
+  'newPack:addDropped': { paths: ['/x/heights.tif'] },
+  'newPack:preview': {
+    files: [1, 2],
+    area: [24, 38, 24.1, 38.1],
+    rootId: null,
+    picture: { box: [23, 37, 25, 39], width: 256 },
+  },
+  'newPack:build': A_BUILD,
+  'newPack:cancel': { forget: true },
   'library:listRoots': {},
   'library:addRoot': {},
   'library:removeRoot': { rootId: 2 },
@@ -63,6 +83,20 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],
   'packs:openDropped': [{ path: '' }, { path: 5 }, {}],
+  'newPack:chooseFiles': [{ paths: ['/x'] }],
+  'newPack:addDropped': [{ paths: [] }, { paths: [''] }, { paths: Array(201).fill('/x') }, {}],
+  'newPack:preview': [
+    { files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },
+    { files: [1], area: [24, 38, 24.1, 91], rootId: null, picture: null },
+    { files: [1], area: [24, 38, 24.1, 38.1], rootId: '/x', picture: null },
+  ],
+  'newPack:build': [
+    { ...A_BUILD, name: '' },
+    { ...A_BUILD, files: [] },
+    { ...A_BUILD, folder: '/x' },
+    { ...A_BUILD, verticalErrorMm: 0 },
+  ],
+  'newPack:cancel': [{}],
   'library:addRoot': [{ path: '/x' }],
   'library:removeRoot': [{ rootId: 0 }, {}],
   'library:listProblems': [{ limit: 201 }, { limit: 1, after: { rootId: 1 } }],

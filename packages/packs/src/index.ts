@@ -13,6 +13,7 @@ export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
 export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
+export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
 export type { FeatureKind } from './from-files/feature-rules.ts';
 export {
   ELLIPSOID,

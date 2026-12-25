@@ -37,6 +37,8 @@ export interface CatalogueRoot {
 /** Each operation: what it takes and what it answers. */
 export interface CatalogueOps {
   'library.roots': { args: object; result: { roots: CatalogueRoot[] } };
+  /** The path of a library folder, for main alone; `null` when there is none. */
+  'library.path': { args: { rootId: number }; result: string | null };
   /** Adds the folder, if it is new, and scans in the background. */
   'library.add': { args: { path: string; nowMs: number }; result: CatalogueRoot };
   /** Puts the pack folder at `path`, which has just been opened, into the library. */
@@ -125,6 +127,9 @@ export function createCatalogueOperations(driver: SqlDriver, deps: OperationDeps
     ) => CatalogueOps[K]['result'] | Promise<CatalogueOps[K]['result']>;
   } = {
     'library.roots': () => ({ roots: library.roots().map(toRoot) }),
+    'library.path': ({ rootId }) =>
+      library.roots().find((root) => root.root_id === rootId && root.kind === 'library')
+        ?.abs_path ?? null,
     'library.add': ({ path, nowMs }) => {
       const root = library.addRoot('library', resolve(path), nowMs);
       deps.localChanged();

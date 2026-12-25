@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@miltiadis/domain": "workspace:*",
+    "@miltiadis/packs": "workspace:*",
     "@miltiadis/sim": "workspace:*",
     "@miltiadis/symbology": "workspace:*",
     "@miltiadis/terrain": "workspace:*",

@@ -67,6 +67,16 @@ export interface Bridge {
     readonly onUnpacking: (listener: (progress: unknown) => void) => () => void;
     readonly close: (mountId: string) => Promise<unknown>;
   };
+  readonly newPack: {
+    readonly chooseFiles: () => Promise<unknown>;
+    /** Reads what the person dropped; the page passes the files and never learns where they lie. */
+    readonly addDropped: (files: readonly File[]) => Promise<unknown>;
+    readonly preview: (request: unknown) => Promise<unknown>;
+    readonly build: (request: unknown) => Promise<unknown>;
+    readonly cancel: (forget: boolean) => Promise<unknown>;
+    /** Calls `listener` while main reads files or builds; returns the function that stops it. */
+    readonly onProgress: (listener: (progress: unknown) => void) => () => void;
+  };
   readonly library: {
     readonly listRoots: () => Promise<unknown>;
     readonly addRoot: () => Promise<unknown>;
@@ -154,6 +164,16 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       onUnpacking: (listener: (progress: unknown) => void) =>
         subscribe(ipc, EVENT_NAMES.packUnpacking, (payload) => payload, listener),
       close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
+    }),
+    newPack: Object.freeze({
+      chooseFiles: () => ipc.invoke(CHANNEL_NAMES.newPackChooseFiles, {}),
+      addDropped: (files: readonly File[]) =>
+        ipc.invoke(CHANNEL_NAMES.newPackAddDropped, { paths: Array.from(files, pathOf) }),
+      preview: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackPreview, request),
+      build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackBuild, request),
+      cancel: (forget: boolean) => ipc.invoke(CHANNEL_NAMES.newPackCancel, { forget }),
+      onProgress: (listener: (progress: unknown) => void) =>
+        subscribe(ipc, EVENT_NAMES.newPackProgress, (payload) => payload, listener),
     }),
     library: Object.freeze({
       listRoots: () => ipc.invoke(CHANNEL_NAMES.libraryListRoots, {}),
