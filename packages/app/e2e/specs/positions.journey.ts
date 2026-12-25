@@ -178,11 +178,13 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     await press(row.getByRole('button', { name: /^Hide/ }));
     await expect(row).toContainText('not shown');
     await press(row.getByRole('button', { name: /^Show/ }));
-    await press(row.getByRole('button', { name: /^Remove/ }));
+    await press(row.getByRole('button', { name: /^More for/ }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(row).toHaveCount(0);
     await page.keyboard.press('Control+z');
     await expect(row).toContainText('250 m · 060° grid');
-    await press(row.getByRole('button', { name: /^Remove/ }));
+    await press(row.getByRole('button', { name: /^More for/ }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await page.keyboard.press('Escape');
   });
 

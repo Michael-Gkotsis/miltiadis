@@ -265,7 +265,12 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await pressAt({ x: alpha.x - 60, y: alpha.y + 60 });
     await page.getByRole('textbox', { name: 'Text' }).fill('Σημείο 1');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('textbox', { name: 'Text' })).toHaveCount(0);
+    // The field on the map is gone: the one of the card takes its place.
+    await expect(
+      page
+        .getByRole('region', { name: 'The chosen drawing' })
+        .getByRole('textbox', { name: 'Text' }),
+    ).toHaveValue('Σημείο 1');
     await expect(row('Σημείο 1')).toBeVisible();
     await tool('Distance (D)');
   });
@@ -370,7 +375,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await press(chip.getByRole('button', { name: 'Done' }));
     await expect.poll(metres).toBeLessThan(575);
     const drawing = page.getByRole('button', { name: /^Distance 10 / });
-    await press(drawing);
+    // Its card is open: it is what was drawn last.
     await press(page.getByText('Along roads', { exact: true }));
     // The tiles hold a road to about a metre, and the way starts where the road is nearest.
     await expect.poll(metres).toBeGreaterThan(915);

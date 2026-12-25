@@ -301,6 +301,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
     await page.reload();
     await expect(tool('Viewshed')).toBeEnabled({ timeout: 20_000 });
+    await press(page.getByRole('button', { name: /^Whole map/ }));
     await drawn(() => map.screenshot());
     await page.keyboard.press('s');
     await page.keyboard.press('Enter');

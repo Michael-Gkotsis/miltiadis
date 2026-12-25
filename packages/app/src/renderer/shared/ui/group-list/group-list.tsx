@@ -84,7 +84,7 @@ export function GroupList(props: GroupListProps) {
   const { box, sight } = useSight();
   const places = placed(groups);
   const held = useRef<Held | null>(null);
-  /** A drag ends with a click on what it began on, which is then no press. */
+  /** A drag can end with a click on what it began on, which is then no press. */
   const wasDragged = useRef(false);
   const [drop, setDrop] = useState<Drop | null>(null);
 
@@ -107,7 +107,6 @@ export function GroupList(props: GroupListProps) {
   }, [shownKey, isThere, sight.heightPx]);
 
   const take = (event: ReactPointerEvent): void => {
-    wasDragged.current = false;
     if (event.button !== 0 || event.pointerType === 'touch') return;
     if (!(event.target instanceof Element) || event.target.closest('input') !== null) return;
     const found = event.target.closest<HTMLElement>('[data-row], [data-group]');
@@ -135,6 +134,10 @@ export function GroupList(props: GroupListProps) {
     const from = held.current;
     held.current = null;
     setDrop(null);
+    // The click, if there is one, comes before this; without one the next press must not be lost.
+    window.setTimeout(() => {
+      wasDragged.current = false;
+    });
     if (!isDone || from === null || drop === null) return;
     if (drop.of === 'group') onMoveGroup(from.key, drop.beforeId);
     else onMoveRow(from.key, drop.groupId, drop.beforeKey);
@@ -169,9 +172,7 @@ export function GroupList(props: GroupListProps) {
         letGo(false);
       }}
       onClickCapture={(event) => {
-        if (!wasDragged.current) return;
-        wasDragged.current = false;
-        event.stopPropagation();
+        if (wasDragged.current) event.stopPropagation();
       }}
       onKeyDown={step}
     >
