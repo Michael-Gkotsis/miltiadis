@@ -43,8 +43,9 @@ import type { GdalRunner } from '../gdal/runner.ts';
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
-import { DEM_NO_DATA, utmEpsg, type UtmDem } from './dem-utm.ts';
-import type { Frame } from './frame.ts';
+import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
+import { exactCellMm } from '../quality.ts';
+import { utmEpsg, type Frame } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** The folder of the grid files in a pack. */
@@ -151,7 +152,12 @@ export async function grid(
   kernelsFile?: string,
 ): Promise<Result<BuiltGrid | null, PackError>> {
   if (config.grid === null) return ok(null);
-  const plan = gridPlan(frame, validated.finestCellMm, config.grid.frameCellMm);
+  const isExact = config.quality === 'exact';
+  // The finest cell that the data is worth, as far as a pack of this size has room for it.
+  const wantedMm = isExact
+    ? Math.max(exactCellMm(validated.heights, utmEpsg(frame)), leastGridCellMm(frame))
+    : validated.finestCellMm;
+  const plan = gridPlan(frame, wantedMm, config.grid.frameCellMm);
   if (!plan.ok) return plan;
   const { frame: cells, nativeLevel } = plan.value;
   const cellMm = cells.cellMm << nativeLevel;
@@ -171,7 +177,7 @@ export async function grid(
     const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
     const box = [west, south, west + widthM, south + heightM] as const;
     const run = await warpRaw(runner, inputs, raw, {
-      ...{ crs: utmEpsg(frame), box, cols, rows, resampling },
+      ...{ crs: utmEpsg(frame), box, cols, rows, resampling, isExact },
     });
     if (!run.ok) return run;
     const raster = new RawRaster(raw, cols, rows);
@@ -201,10 +207,11 @@ export async function grid(
     const isAveraged = cellMm > validated.finestCellMm * CELL_TOLERANCE;
     // The working raster already has these cells: warping the inputs again would give the same heights.
     const isDem = dem.cellM * 1000 === cellMm;
+    const between = isExact ? 'cubic' : 'bilinear';
     const ground = await warped(
       'elevation',
       isDem ? [dem.path] : config.elevation.map(({ path }) => path),
-      isAveraged ? 'average' : 'bilinear',
+      isAveraged ? 'average' : between,
     );
     if (!ground.ok) return ground;
     const elevationIxs = config.elevation.map((_, i) => i);
@@ -215,7 +222,7 @@ export async function grid(
     const firstIx = config.elevation.length + 1 + (config.imagery === null ? 0 : 1);
     for (const [i, { key, input }] of gridRasters(config).entries()) {
       const isCodes = key === 'landcover';
-      const raster = await warped(key, [input.path], isCodes ? 'mode' : 'bilinear');
+      const raster = await warped(key, [input.path], isCodes ? 'mode' : between);
       if (!raster.ok) return raster;
       if (isCodes) {
         const codes = new Set(config.grid.classes.map(({ code }) => code));

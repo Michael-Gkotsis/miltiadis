@@ -15,10 +15,19 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { DataError, err, ok, type Result, type UserError } from '@miltiadis/domain';
+import {
+  DataError,
+  err,
+  GRID_CELL_LADDER_MM,
+  ok,
+  type Result,
+  type UserError,
+} from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { sortedJson } from '../pmtiles/writer.ts';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
+import type { HeightCells, Lattice } from '../quality.ts';
+import { utmEpsg } from './frame.ts';
 import {
   MIN_GDAL,
   MIN_GDAL_IMAGERY,
@@ -41,6 +50,8 @@ export interface Validated {
   readonly versions: GdalVersions;
   /** The smallest cell among the elevation inputs, in millimetres. */
   readonly finestCellMm: number;
+  /** The cells of each elevation input, in order. */
+  readonly heights: readonly HeightCells[];
   /** The cell of the imagery, in millimetres; null without imagery. */
   readonly imageryCellMm: number | null;
   /** Whether every layer of the vector input is WGS 84 longitude and latitude. */
@@ -66,7 +77,7 @@ const RasterInfo = z.object({
   geoTransform: z.optional(z.array(z.number())),
   // UNITS: WGS 84 [longitude, latitude] of the upper left, lower left, lower right, upper right corner.
   wgs84Extent: z.optional(z.object({ coordinates: z.tuple([z.array(Point)]) })),
-  bands: z.array(z.object({})),
+  bands: z.array(z.object({ colorInterpretation: z.optional(z.string()) })),
 });
 
 /** What the step reads of `ogrinfo -json`. */
@@ -119,6 +130,21 @@ function gridCellMetres(wkt: string, transform: number[] | undefined): number | 
   return Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr));
 }
 
+/** A UTM zone on WGS 84 in WKT, alone or with a reference of heights. */
+const UTM_WGS84 = /^(?:COMPOUNDCRS\["[^"]*",\s*)?PROJCRS\["WGS 84 \/ UTM zone (\d{1,2})([NS])"/;
+
+/** The cells of a raster that lie on whole cells of a UTM zone, or null. */
+function latticeOf(wkt: string, transform: number[] | undefined): Lattice | null {
+  const [, zone, half] = UTM_WGS84.exec(wkt) ?? [];
+  if (zone === undefined || transform === undefined) return null;
+  const [west = 0, across = 0, xr = 0, north = 0, yc = 0, down = 0] = transform;
+  const cellMm = GRID_CELL_LADDER_MM.find((cell) => cell === across * 1000);
+  if (cellMm === undefined || down !== -across || xr !== 0 || yc !== 0) return null;
+  const isWhole = [west, north].every((edge) => Number.isInteger(edge / across));
+  const hemisphere = half === 'N' ? 'N' : 'S';
+  return isWhole ? { crs: utmEpsg({ utmZone: Number(zone), hemisphere }), cellMm } : null;
+}
+
 /**
  * The cell of a placed raster in metres: the shorter of its two, from the corners on a sphere. It is
  * within 1 % of the true cell, which is what a raster in degrees or in feet gets.
@@ -149,11 +175,20 @@ function vectorFiles(path: string): string[] {
   return [path, ...beside.filter((file) => existsSync(file))];
 }
 
-/** A raster GDAL can place on the earth: its files, its bands and its cell. */
+interface CheckedRaster {
+  readonly files: string[];
+  readonly bands: number;
+  /** The bands without transparency. */
+  readonly colours: number;
+  readonly cellM: number;
+  readonly lattice: Lattice | null;
+}
+
+/** A raster GDAL can place on the earth: its files, its bands and its cells. */
 async function checkRaster(
   runner: GdalRunner,
   path: string,
-): Promise<Result<{ files: string[]; bands: number; cellM: number }, PackError>> {
+): Promise<Result<CheckedRaster, PackError>> {
   const raster = await info(runner, 'gdalinfo', path, RasterInfo);
   if (!raster.ok) return raster;
   const { coordinateSystem, geoTransform, wgs84Extent, size, bands, files } = raster.value;
@@ -165,6 +200,8 @@ async function checkRaster(
   return ok({
     files: [path, ...beside],
     bands: bands.length,
+    colours: bands.filter((band) => band.colorInterpretation !== 'Alpha').length,
+    lattice: latticeOf(coordinateSystem.wkt, geoTransform),
     cellM:
       gridCellMetres(coordinateSystem.wkt, geoTransform) ??
       cellMetres(wgs84Extent.coordinates[0], size),
@@ -182,12 +219,14 @@ export async function validate(
   /** The files of each input: elevation in the order given, then vector, then imagery. */
   const files: string[][] = [];
   const cells: number[] = [];
+  const lattices: (Lattice | null)[] = [];
   for (const { path } of config.elevation) {
     const raster = await checkRaster(runner, path);
     if (!raster.ok) return raster;
     if (raster.value.bands !== 1) return invalid(path, 'an elevation raster has one band');
     files.push(raster.value.files);
     cells.push(raster.value.cellM);
+    lattices.push(raster.value.lattice);
   }
 
   const vector = await info(runner, 'ogrinfo', config.vector.path, VectorInfo);
@@ -201,9 +240,19 @@ export async function validate(
   files.push(vectorFiles(config.vector.path));
 
   let imageryCellMm: number | null = null;
+  /** The hash of each picture that lies under the first. */
+  const underHashes = new Map<string, string>();
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
+    for (const path of config.imagery.under ?? []) {
+      const under = await checkRaster(runner, path);
+      if (!under.ok) return under;
+      if (under.value.colours !== raster.value.colours) {
+        return invalid(path, 'the pictures of a pack have the same number of colours');
+      }
+      underHashes.set(path, await hashFile(path));
+    }
     files.push(raster.value.files);
     imageryCellMm = Math.max(1, Math.round(raster.value.cellM * 1000));
   }
@@ -230,9 +279,10 @@ export async function validate(
     .update(
       sortedJson({
         config: JSON.parse(
-          JSON.stringify(config, (key, value: unknown) =>
-            key === 'path' && typeof value === 'string' ? byPath.get(value) : value,
-          ),
+          JSON.stringify(config, (key, value: unknown) => {
+            if (key === 'under') return [...underHashes.values()];
+            return key === 'path' && typeof value === 'string' ? byPath.get(value) : value;
+          }),
         ) as unknown,
         builder: BUILDER_VERSION,
         ...versions.value,
@@ -244,6 +294,7 @@ export async function validate(
   return ok({
     versions: versions.value,
     finestCellMm: inMm(Math.min(...cells)),
+    heights: cells.map((cellM, i) => ({ cellMm: inMm(cellM), lattice: lattices[i] ?? null })),
     cellsMm: [
       ...cells.map(inMm),
       null,

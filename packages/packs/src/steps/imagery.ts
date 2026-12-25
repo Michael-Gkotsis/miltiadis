@@ -8,7 +8,8 @@
  * (`validate.ts`).
  * Runs in: Node 24 and 26 only.
  *
- * Imagery is a picture, not data: a lossy format is allowed (M1 plan 3.4). Ground that the input does
+ * Imagery is a picture, not data: a lossy format is allowed (M1 plan 3.4). An exact pack holds every pixel of
+ * it unchanged at its last zoom instead: the nearest pixel, at a zoom that skips none, without loss. Ground that the input does
  * not cover is transparent in PNG and WebP and black in JPEG.
  *
  * DETERMINISM: one job and one thread.
@@ -20,7 +21,15 @@ import { PmtilesWriter } from '../pmtiles/writer.ts';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { packTiles, tileFiles } from '../raster/imagery-pack.ts';
-import { maxZoomFor, mercatorBounds, RASTER_MIN_ZOOM, tileRange } from '../raster/mercator.ts';
+import { everyPixelZoom } from '../quality.ts';
+import { EXACT_PLACES } from '../grid/raw-raster.ts';
+import {
+  maxZoomFor,
+  mercatorBounds,
+  RASTER_MAX_ZOOM,
+  RASTER_MIN_ZOOM,
+  tileRange,
+} from '../raster/mercator.ts';
 import type { PackFraming } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
@@ -53,7 +62,14 @@ export async function imagery(
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
   const cellM = (validated.imageryCellMm ?? 0) / 1000;
-  const zMax = maxZoomFor(cellM, centreLat, IMAGERY_TILE_PX);
+  const isExact = config.quality === 'exact';
+  const latitudes = [extentE7.minLatE7 / 1e7, extentE7.maxLatE7 / 1e7] as const;
+  const zMax = isExact
+    ? everyPixelZoom(cellM, latitudes, IMAGERY_TILE_PX, {
+        min: RASTER_MIN_ZOOM,
+        max: RASTER_MAX_ZOOM,
+      })
+    : maxZoomFor(cellM, centreLat, IMAGERY_TILE_PX);
   const range = tileRange(extentE7, zMax);
   const warped = join(workDir, 'imagery.vrt');
   const folder = join(workDir, 'imagery-tiles');
@@ -67,10 +83,10 @@ export async function imagery(
       ['-q', '-overwrite', '-of', 'VRT', '-t_srs', 'EPSG:3857', '-te'].concat(
         mercatorBounds(range).map(String),
         ['-ts', ...size.map((tiles) => String(tiles * IMAGERY_TILE_PX))],
-        ['-r', 'bilinear'],
+        isExact ? ['-r', 'near', ...EXACT_PLACES] : ['-r', 'bilinear'],
         // JPEG has no transparency.
         input.format === 'jpeg' ? [] : ['-dstalpha'],
-        [input.path, warped],
+        [...(input.under ?? []), input.path, warped],
       ),
     ],
     [
@@ -78,7 +94,8 @@ export async function imagery(
       ['raster', 'tile', '--quiet', '--tiling-scheme', 'WebMercatorQuad', '--convention', 'xyz']
         .concat('--min-zoom', String(RASTER_MIN_ZOOM), '--max-zoom', String(zMax))
         .concat('--tile-size', String(IMAGERY_TILE_PX), '--output-format', driver)
-        .concat('--resampling', 'bilinear', '--overview-resampling', 'average')
+        .concat('--resampling', isExact ? 'near' : 'bilinear', '--overview-resampling', 'average')
+        .concat(isExact && input.format === 'webp' ? ['--co', 'LOSSLESS=YES'] : [])
         .concat('--skip-blank', '--webviewer', 'none', '--num-threads', '1', warped, folder),
     ],
   ];

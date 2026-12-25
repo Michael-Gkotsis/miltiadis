@@ -116,7 +116,17 @@ export const PackBuildConfig = z.strictObject({
       )
       .check(z.describe('The layers of the basemap, by name.')),
   }),
-  imagery: z.nullable(z.strictObject({ ...source, format: z.enum(['webp', 'jpeg', 'png']) })),
+  imagery: z.nullable(
+    z.strictObject({
+      ...source,
+      format: z.enum(['webp', 'jpeg', 'png']),
+      under: z
+        .optional(z.array(path))
+        .check(
+          z.describe('More pictures of the same bands, which lie under it, the lowest first.'),
+        ),
+    }),
+  ),
   contours: z.strictObject({
     intervalM: positiveInt.check(z.describe('Height between two contours, in metres.')),
     indexEvery: positiveInt.check(z.describe('Every how many contours one is an index contour.')),
@@ -124,6 +134,9 @@ export const PackBuildConfig = z.strictObject({
       .number()
       .check(z.positive(), z.describe('Cell of the smoothed raster the contours are cut from, m.')),
   }),
+  quality: z
+    .optional(z.enum(['exact', 'smaller']))
+    .check(z.describe('How much of the inputs the pack keeps; smaller when left out.')),
   demStepInv: z._default(positiveInt, 64),
   grid: z
     ._default(z.nullable(Grid), null)
@@ -175,6 +188,9 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
     }
   }
   const step = config.demStepInv;
+  if (config.quality === 'exact' && imagery?.format === 'jpeg') {
+    return invalid('imagery.format', 'an exact pack takes webp or png, which lose nothing');
+  }
   // The elevation encoding has 256 steps in a metre, so only a power of two keeps a height a whole step.
   if (step > 256 || !Number.isInteger(Math.log2(step))) {
     return invalid('demStepInv', 'a power of two from 1 to 256');
@@ -194,7 +210,8 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
       'the notices of all sources together take at most 400 characters',
     );
   }
-  const virtual = paths.find((input) => /^[\\/]+vsi/i.test(input.path));
+  const files = [...paths.map((input) => input.path), ...(imagery?.under ?? [])];
+  const virtual = files.find((file) => /^[\\/]+vsi/i.test(file));
   return virtual === undefined ? undefined : invalid('path', 'a /vsi path is not a file');
 }
 
@@ -235,7 +252,12 @@ export function parsePackBuildConfig(
     ...config,
     elevation: config.elevation.map(absolute),
     vector: absolute(config.vector),
-    imagery: absoluteOrNull(config.imagery),
+    imagery: config.imagery && {
+      ...absolute(config.imagery),
+      ...(config.imagery.under && {
+        under: config.imagery.under.map((file) => resolve(folder, file)),
+      }),
+    },
     grid: grid && {
       ...grid,
       dsm: absoluteOrNull(grid.dsm),

@@ -17,7 +17,8 @@ const HALF = Math.PI * 6_378_137;
 /** The first zoom of every raster archive (M1 plan 3.4). */
 export const RASTER_MIN_ZOOM = 8;
 
-const MAX_ZOOM = 22;
+/** The last zoom of any raster archive. */
+export const RASTER_MAX_ZOOM = 22;
 
 /**
  * How much finer than its source a tile pixel may be: a source cell is estimated within 1 %, so a
@@ -34,14 +35,23 @@ export interface TileRange {
   readonly maxY: number;
 }
 
+/** The side of a pixel on the ground at `latDeg`, in metres. */
+export function pixelMetres(zoom: number, latDeg: number, tileSizePx: 256 | 512): number {
+  return (2 * HALF * Math.cos((latDeg * Math.PI) / 180)) / tileSizePx / 2 ** zoom;
+}
+
 /**
  * The largest zoom whose pixel is not finer than the source cell, from `RASTER_MIN_ZOOM` on (M1 plan
  * 3.4): 15 for 1 m data and 512-pixel tiles at latitude 39, 11 for 30 m data.
  */
 export function maxZoomFor(cellM: number, latDeg: number, tileSizePx: 256 | 512): number {
-  const pixelAtZero = (2 * HALF * Math.cos((latDeg * Math.PI) / 180)) / tileSizePx;
   let zoom = RASTER_MIN_ZOOM;
-  while (zoom < MAX_ZOOM && pixelAtZero / 2 ** (zoom + 1) >= CELL_TOLERANCE * cellM) zoom += 1;
+  while (
+    zoom < RASTER_MAX_ZOOM &&
+    pixelMetres(zoom + 1, latDeg, tileSizePx) >= CELL_TOLERANCE * cellM
+  ) {
+    zoom += 1;
+  }
   return zoom;
 }
 

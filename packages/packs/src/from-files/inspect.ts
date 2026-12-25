@@ -114,6 +114,7 @@ const Raster = z.object({
     z.object({
       type: z.string(),
       colorInterpretation: z.optional(z.string()),
+      description: z.optional(z.string()),
       unit: z.optional(z.string()),
       scale: z.optional(z.number()),
       offset: z.optional(z.number()),
@@ -222,6 +223,18 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   SRTMHGT: 'EPSG:5773',
 };
 
+/** The bands of red, green and blue, counted from 1: those with these names, else the first three. */
+function colourBands(bands: z.infer<typeof Raster>['bands']): number[] {
+  const named = ['red', 'green', 'blue'].map(
+    (colour) =>
+      1 +
+      bands.findIndex(({ colorInterpretation, description }) =>
+        [colorInterpretation, description].some((name) => name?.toLowerCase() === colour),
+      ),
+  );
+  return named.includes(0) ? [1, 2, 3] : named;
+}
+
 async function inspectRaster(
   file: PlannerFile,
   runner: GdalRunner,
@@ -257,8 +270,11 @@ async function inspectRaster(
   if (count > 1 || isEightBits) {
     const hasAlpha = count === 4 && raster.bands[3]?.colorInterpretation === 'Alpha';
     const changes: PictureChange[] = [];
+    const colours = colourBands(raster.bands);
     if (count < 3) changes.push({ how: 'pick-bands', bands: [1, 1, 1] });
-    else if (count > 3 && !hasAlpha) changes.push({ how: 'pick-bands', bands: [1, 2, 3] });
+    else if (colours.join() !== '1,2,3' || (count > 3 && !hasAlpha)) {
+      changes.push({ how: 'pick-bands', bands: [...colours, ...(hasAlpha ? [4] : [])] });
+    }
     if (!isEightBits) changes.push({ how: 'eight-bits' });
     return { ...common, kind: 'picture', changes };
   }

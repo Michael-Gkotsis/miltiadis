@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { zlibDeflate } from './pmtiles/zlib-deflate.ts';
 import { LayerHash } from './content-hash.ts';
+import { everyPixelZoom, exactCellMm } from './quality.ts';
 import { maxZoomFor } from './raster/mercator.ts';
 import { decodePng, encodePng } from './raster/png.ts';
 import { encodeTerrarium } from './raster/terrarium.ts';
@@ -23,6 +24,17 @@ test(
       maxZoomFor(2, 38, 512),
       maxZoomFor(2000, 38, 256),
     ]).toEqual([15, 11, 14, 8]);
+    // An exact pack: 10 m and 5 cm pictures, and the cells for heights that are turned or lie on the grid.
+    const zooms = { min: 8, max: 22 };
+    expect([10, 0.05].map((cell) => everyPixelZoom(cell, [41, 42], 256, zooms))).toEqual([14, 22]);
+    const lattice = { crs: 'EPSG:32634', cellMm: 2000 } as const;
+    const cells = [30_000, 10_000, 5000, 1000, 100].map((cellMm) => ({ cellMm, lattice: null }));
+    expect(cells.map((file) => exactCellMm([file], 'EPSG:32634'))).toEqual([
+      4000, 2000, 1000, 1000, 250,
+    ]);
+    const onGrid = { cellMm: 2000, lattice };
+    expect(exactCellMm([onGrid], 'EPSG:32634')).toBe(2000);
+    expect(exactCellMm([onGrid], 'EPSG:32635')).toBe(1000);
 
     const png = await encodePng({ width: 2, height: 2, rgb }, zlibDeflate);
     expect(decodePng(png)).toEqual({ width: 2, height: 2, rgb });
