@@ -20,7 +20,9 @@ function BoxEditor({ kind, value, onChange }: EditorProps<Box> & { readonly kind
   if (kind === 'circle') {
     return (
       <NumberField
-        {...{ label: t('size.radius'), value: value.lengthM / 2, ...metres }}
+        label={t('size.radius')}
+        value={value.lengthM / 2}
+        {...metres}
         onChange={(radius) => {
           onChange({ ...value, lengthM: radius * 2, widthM: radius * 2 });
         }}
@@ -30,19 +32,25 @@ function BoxEditor({ kind, value, onChange }: EditorProps<Box> & { readonly kind
   return (
     <>
       <NumberField
-        {...{ label: t('size.length'), value: value.lengthM, ...metres }}
+        label={t('size.length')}
+        value={value.lengthM}
+        {...metres}
         onChange={(lengthM) => {
           onChange({ ...value, lengthM });
         }}
       />
       <NumberField
-        {...{ label: t('size.width'), value: value.widthM, ...metres }}
+        label={t('size.width')}
+        value={value.widthM}
+        {...metres}
         onChange={(widthM) => {
           onChange({ ...value, widthM });
         }}
       />
       <NumberField
-        {...{ label: t('size.turn'), value: value.turnDeg, ...degrees }}
+        label={t('size.turn')}
+        value={value.turnDeg}
+        {...degrees}
         onChange={(turnDeg) => {
           onChange({ ...value, turnDeg: turnDeg % 360 });
         }}
@@ -57,25 +65,35 @@ function SectorEditor({ value, onChange }: EditorProps<Sector>) {
   return (
     <>
       <NumberField
-        {...{ label: t('size.from'), value: fromDeg, ...degrees }}
+        label={t('size.from')}
+        value={fromDeg}
+        {...degrees}
         onChange={(next) => {
           onChange({ ...value, fromDeg: next % 360 });
         }}
       />
       <NumberField
-        {...{ label: t('size.to'), value: toDeg, ...degrees }}
+        label={t('size.to')}
+        value={toDeg}
+        {...degrees}
         onChange={(next) => {
           onChange({ ...value, toDeg: next % 360 });
         }}
       />
       <NumberField
-        {...{ label: t('size.near'), value: nearM, least: 0, most: farM - LEAST_M }}
+        label={t('size.near')}
+        value={nearM}
+        least={0}
+        most={farM - LEAST_M}
         onChange={(next) => {
           onChange({ ...value, nearM: next });
         }}
       />
       <NumberField
-        {...{ label: t('size.far'), value: farM, least: nearM + LEAST_M, most: MOST_M }}
+        label={t('size.far')}
+        value={farM}
+        least={nearM + LEAST_M}
+        most={MOST_M}
         onChange={(next) => {
           onChange({ ...value, farM: next });
         }}
@@ -90,7 +108,9 @@ function StripEditor({ value, onChange }: EditorProps<Strip>) {
   return (
     <>
       <NumberField
-        {...{ label: t('size.width'), value: widthM, ...metres }}
+        label={t('size.width')}
+        value={widthM}
+        {...metres}
         onChange={(next) => {
           onChange({
             ...value,
@@ -101,7 +121,10 @@ function StripEditor({ value, onChange }: EditorProps<Strip>) {
       />
       {headM !== null && (
         <NumberField
-          {...{ label: t('size.head'), value: headM, least: widthM, most: MOST_M }}
+          label={t('size.head')}
+          value={headM}
+          least={widthM}
+          most={MOST_M}
           onChange={(next) => {
             onChange({ ...value, headM: next });
           }}
@@ -121,9 +144,9 @@ export function SizeEditor({
   return (
     <fieldset className={editorStyles['ring']}>
       <legend className={editorStyles['legend']}>{t('size.label')}</legend>
-      {value.kind === 'box' && <BoxEditor {...{ kind, value, onChange }} />}
-      {value.kind === 'sector' && <SectorEditor {...{ value, onChange }} />}
-      {value.kind === 'strip' && <StripEditor {...{ value, onChange }} />}
+      {value.kind === 'box' && <BoxEditor kind={kind} value={value} onChange={onChange} />}
+      {value.kind === 'sector' && <SectorEditor value={value} onChange={onChange} />}
+      {value.kind === 'strip' && <StripEditor value={value} onChange={onChange} />}
     </fieldset>
   );
 }

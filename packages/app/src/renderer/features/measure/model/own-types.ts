@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: what a type gives to a drawing, and which drawings can be of it.
- * Does not own: the list of types and its undo (`measure-session.ts`).
+ * Does not own: the list of types and its undo (`drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  */
 import { hasFill, isPath, type MeasureKind } from './kinds.ts';
@@ -28,7 +28,10 @@ export interface OwnType {
 /** `measurement` with the look of `type`: its points, its size and its label stay. */
 export const ofType = (measurement: Measurement, type: OwnType): Measurement => ({
   ...measurement,
-  ...{ typeId: type.id, look: type.look, paint: type.paint, labelStyle: type.labelStyle },
+  typeId: type.id,
+  look: type.look,
+  paint: type.paint,
+  labelStyle: type.labelStyle,
   marker:
     measurement.marker === null || type.marker === null
       ? measurement.marker
@@ -53,6 +56,8 @@ export const lookFrom = ({
 }: Measurement): Pick<OwnType, 'kind' | 'look' | 'paint' | 'labelStyle' | 'marker'> => ({
   // An area that measures would say its figures as another kind does.
   kind: kind === 'distance' ? 'line' : kind === 'area' ? 'closed' : kind,
-  ...{ look, paint, labelStyle },
+  look,
+  paint,
+  labelStyle,
   marker: marker === null ? null : { icon: marker.icon, sizePx: marker.sizePx },
 });

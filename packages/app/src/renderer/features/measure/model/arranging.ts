@@ -4,12 +4,11 @@
  * @remarks
  * Owns: which drawings an action takes, and what is chosen after it.
  * Does not own: how a drawing changes (`../lib/changes.ts`) or the list and its undo
- * (`measure-session.ts`).
+ * (`drawings.ts`).
  * Runs in: Electron renderer.
  *
  * Each action is one step of the undo, however many drawings it takes. A locked drawing stays as it is.
  */
-import type { StoreApi } from 'zustand/vanilla';
 import type { Geodetic } from '@miltiadis/domain';
 import {
   carried,
@@ -25,9 +24,10 @@ import {
 import { off } from '../lib/figures.ts';
 import type { Drawings } from './history.ts';
 import type { MeasureKind } from './kinds.ts';
-import { lookOf, type Look } from './look.ts';
+import { firstLookOf, type Look } from './look.ts';
 import { FIGURE_STYLE, FIRST_MARKER, type Measurement } from './measurement.ts';
-import type { MeasureState } from './measure-session.ts';
+import type { Desk } from './desk.ts';
+import type { Selecting } from './selecting.ts';
 
 /** How far a copy lies from what it was made of: far enough to be seen and taken. */
 const COPY_PX = 24;
@@ -68,15 +68,12 @@ export interface AlongWords {
   readonly labelOf: (metres: number) => string;
 }
 
-interface Parts {
-  readonly store: StoreApi<MeasureState>;
-  readonly setList: (next: Drawings, more?: Partial<MeasureState>, key?: string | null) => void;
-  readonly pickAll: (ids: Ids) => void;
-  readonly newId: () => number;
-  readonly metresPerPx: () => number;
-}
-
-export function createArranging({ store, setList, pickAll, newId, metresPerPx }: Parts): Arranging {
+export function createArranging(
+  { store, drawings: { newId }, setList }: Desk,
+  { pickAll }: Selecting,
+  /** UNITS: metres to a pixel of the present view. */
+  metresPerPx: () => number,
+): Arranging {
   const all = (): Drawings => store.getState().committed;
   const free = (ids: Ids): Drawings =>
     all().filter((each) => ids.includes(each.id) && !each.isLocked);
@@ -166,11 +163,24 @@ export function createArranging({ store, setList, pickAll, newId, metresPerPx }:
       const line = all().find((each) => each.id === id);
       if (line === undefined) return;
       const markers = placesAlong(line, everyM).map((at, i): Measurement => ({
-        ...{ id: newId(), kind: 'marker', label: labelOf((i + 1) * everyM), group },
-        ...{ labelStyle: FIGURE_STYLE, paint: line.paint ?? 'black', look: lookOf('marker') },
-        ...{ hasFigures: false, extent: null, marker: { ...FIRST_MARKER, sizePx: 16 } },
-        ...{ points: [at], branches: [], shape: 'straight', bends: [], ways: [], rings: [] },
-        ...{ typeId: null, isLocked: false },
+        id: newId(),
+        kind: 'marker',
+        label: labelOf((i + 1) * everyM),
+        labelStyle: FIGURE_STYLE,
+        paint: line.paint ?? 'black',
+        look: firstLookOf('marker'),
+        hasFigures: false,
+        extent: null,
+        marker: { ...FIRST_MARKER, sizePx: 16 },
+        points: [at],
+        branches: [],
+        shape: 'straight',
+        bends: [],
+        ways: [],
+        rings: [],
+        group,
+        typeId: null,
+        isLocked: false,
       }));
       if (markers.length === 0) return;
       setList([...all(), ...markers]);

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Popover, RadioGroup } from '@/shared/ui/index.ts';
-import { PAINT_COLORS } from '../lib/paints.ts';
+import { PALETTE } from '../lib/paints.ts';
 import { PAINTS, type Paint } from '../model/measurement.ts';
 import styles from './measure-editor.module.css';
 import { useLookNames } from './use-look-names.ts';
@@ -28,7 +28,7 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
           icon={
             <span
               className={styles['swatch']}
-              style={value === null ? {} : { background: PAINT_COLORS[value] }}
+              style={value === null ? {} : { background: PALETTE.paints[value] }}
               aria-hidden="true"
             />
           }
@@ -50,7 +50,10 @@ export function PaintChoice({ of, value, onChange }: PaintChoiceProps) {
             ? {}
             : {
                 picture: (
-                  <span className={styles['swatch']} style={{ background: PAINT_COLORS[paint] }} />
+                  <span
+                    className={styles['swatch']}
+                    style={{ background: PALETTE.paints[paint] }}
+                  />
                 ),
               }),
         }))}

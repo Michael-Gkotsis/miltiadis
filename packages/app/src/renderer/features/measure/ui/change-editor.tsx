@@ -101,20 +101,29 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         ))}
       </span>
       <NumberField
-        {...{ label: t('change.turn'), value: 0, least: -360, most: 360 }}
+        label={t('change.turn')}
+        value={0}
+        least={-360}
+        most={360}
         onChange={(deg) => {
           arrange.turn(ids, deg);
         }}
       />
       <NumberField
-        {...{ label: t('change.size'), value: 100, least: 1, most: 10_000 }}
+        label={t('change.size')}
+        value={100}
+        least={1}
+        most={10_000}
         onChange={(percent) => {
           arrange.size(ids, percent / 100);
         }}
       />
       {only !== undefined && lines.length === 1 && (
         <NumberField
-          {...{ label: t('change.along'), value: ALONG_M, least: 1, most: 1_000_000 }}
+          label={t('change.along')}
+          value={ALONG_M}
+          least={1}
+          most={1_000_000}
           isAsked
           onChange={(everyM) => {
             arrange.markAlong(only.id, everyM, {
@@ -208,7 +217,7 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
         )}
       </span>
       {isLocked && <p className={styles['help']}>{t('change.locked')}</p>}
-      {isMore && !isLocked && <MoreChanges {...{ session, words, chosen }} />}
+      {isMore && !isLocked && <MoreChanges session={session} words={words} chosen={chosen} />}
     </fieldset>
   );
 }

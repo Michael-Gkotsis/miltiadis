@@ -17,12 +17,18 @@ import {
   type ReferenceSystemId,
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
-import type { BearingReference } from '@/shared/config/index.ts';
-import { bearingOf, formatMeasure, isLong, roundedRise, type Bearing } from '@/shared/lib/index.ts';
-import type { MeasureKind } from '../model/tool-machine.ts';
-import type { Rise } from '../model/measure-session.ts';
+import type { BearingReference, MapSettings } from '@/shared/config/index.ts';
+import {
+  bearingOf,
+  decimalYearOf,
+  formatMeasure,
+  isLong,
+  roundedRise,
+  type Bearing,
+} from '@/shared/lib/index.ts';
+import type { Rise } from '../model/measure-state.ts';
 import type { Measurement, Strip } from '../model/measurement.ts';
-import { isEdge, isOfOne, isPath } from '../model/kinds.ts';
+import { isEdge, isOfOne, isPath, type MeasureKind } from '../model/kinds.ts';
 import { distanceOf, distanceOfCourse } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
 import { edgesOf, openingOf } from './figures.ts';
@@ -36,6 +42,20 @@ export interface Wording {
   readonly system: ReferenceSystemId;
   readonly decimalYear: number;
 }
+
+/** What a readout is written with now: the language, the north and the date. */
+export const wordingOf = (
+  t: Wording['t'],
+  locale: string,
+  { bearing, system }: Pick<MapSettings, 'bearing' | 'system'>,
+): Wording => ({
+  t,
+  locale,
+  reference: bearing,
+  system,
+  // To a few days, which the model does not tell apart, so that nothing is redone at each render.
+  decimalYear: Math.round(decimalYearOf(new Date()) * 100) / 100,
+});
 
 export interface Readout {
   readonly main: string;

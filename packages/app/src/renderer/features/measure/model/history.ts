@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: how far back undo goes, and which changes that follow each other are one step.
- * Does not own: the present list (`measure-session.ts`).
+ * Does not own: the present list (`drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
  * A step is the whole set. Drawings are never changed in place, so two sets share all that is the same in

@@ -2,7 +2,7 @@
  * The tool rail of the map and what the chosen tool needs on screen (M1 plan 8).
  *
  * @remarks
- * Owns: the tools as buttons, and putting together the input of the map, the overlays, the
+ * Owns: the tools as buttons, and putting together the input of the map, the
  * readout chip, the field of a label, the leg by numbers and the next rings.
  * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
  * Runs in: Electron renderer.
@@ -23,7 +23,6 @@ import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { TypeDialog } from './type-dialog.tsx';
 import { useInput } from './use-input.ts';
-import { useOverlays } from './use-overlays.ts';
 import { useWording } from './use-wording.ts';
 import styles from './measure-tools.module.css';
 
@@ -51,7 +50,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
   );
   const words = useWording(settings);
   useInput(map, session);
-  useOverlays(map, session, words);
   // A key is written out where it is used.
   const names: Readonly<Record<RailTool, string>> = {
     select: t('tools.select'),

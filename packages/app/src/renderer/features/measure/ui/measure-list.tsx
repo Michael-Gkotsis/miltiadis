@@ -17,16 +17,10 @@ import { Button, EyeGlyph, List, ListRow } from '@/shared/ui/index.ts';
 import { figuresOf, nameOf, riseText, summaryOf, textOf, type Wording } from '../lib/readout.ts';
 import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
-import {
-  riseOf,
-  measureSessionOf,
-  type MeasureSession,
-  type Rise,
-  type Target,
-} from '../model/measure-session.ts';
+import { riseOf, type Rise, type Target } from '../model/measure-state.ts';
+import { measureSessionOf, type MeasureSession } from '../model/measure-session.ts';
 import { SeveralCard } from './several-card.tsx';
 import { MeasureEditor } from './measure-editor.tsx';
-import { RemovedNote } from './removed-note.tsx';
 import { useWording } from './use-wording.ts';
 import styles from './measure-list.module.css';
 
@@ -188,7 +182,6 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
       <>
         {above}
         {!isAmongOthers && <p className={styles['empty']}>{t('list.empty')}</p>}
-        <RemovedNote session={session} />
       </>
     );
   }
@@ -225,7 +218,6 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
           );
         })}
       </List>
-      <RemovedNote session={session} />
     </>
   );
 }

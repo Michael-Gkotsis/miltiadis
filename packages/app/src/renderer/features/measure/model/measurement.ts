@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the shape and the colours to choose from.
  * Does not own: making one (`tool-machine.ts`), changing its shape (`../lib/shape.ts`) or keeping them
- * (`measure-session.ts`).
+ * (`drawings.ts`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';

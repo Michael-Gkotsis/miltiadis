@@ -107,8 +107,10 @@ export function withoutPoint(measurement: Measurement, at: Geodetic): Measuremen
     (bend) => !isSamePlace(bend.a, at) && !isSamePlace(bend.b, at),
   );
   const left = {
-    ...{ ...measurement, bends },
-    ...{ points: without(measurement.points), branches: measurement.branches.map(without) },
+    ...measurement,
+    bends,
+    points: without(measurement.points),
+    branches: measurement.branches.map(without),
   };
   return bends.length === measurement.bends.length ? left : withBend(left, { a, b }, at);
 }

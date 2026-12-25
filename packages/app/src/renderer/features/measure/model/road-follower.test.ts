@@ -6,7 +6,7 @@ import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { summaryOf } from '../lib/readout.ts';
 import { MEASURE_LOOK } from './look.ts';
 import { FIGURE_STYLE, type Measurement } from './measurement.ts';
-import type { MeasureState } from './measure-session.ts';
+import type { MeasureState } from './measure-state.ts';
 import { createRoadFollower } from './road-follower.ts';
 import { INITIAL_STATE } from './tool-machine.ts';
 
@@ -60,7 +60,9 @@ test(
           draftWays: [],
         }) as unknown as MeasureState,
     );
-    createRoadFollower(map as unknown as MapAdapter, store);
+    createRoadFollower(map as unknown as MapAdapter, store, (recipe) => {
+      store.setState(({ committed }) => ({ committed: recipe(committed) }));
+    });
     const words = {
       t: ((key: string) => key) as unknown as TFunction<'measure'>,
       locale: 'en',

@@ -87,6 +87,16 @@ export function cutAt(course: Places, share: number): Places {
   return back.toReversed();
 }
 
+/** What lies between the shares `from` and `to` of the length of `course`, 0 to 1 from its start. */
+export function partOf(course: Places, from: number, to: number): Places {
+  if (from >= to) return [];
+  const upTo = cutAt(course, to);
+  if (from <= 0) return upTo;
+  const steps = stepsOf(upTo);
+  const whole = steps.reduce((sum, step) => sum + step, 0);
+  return without(upTo, steps, (whole * from) / to);
+}
+
 /** The direction from `a` to `b` with a length of one. */
 function wayOf(a: Geodetic, b: Geodetic): Vector {
   const [east, north] = vector(a, b);

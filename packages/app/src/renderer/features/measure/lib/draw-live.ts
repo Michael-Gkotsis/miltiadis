@@ -9,14 +9,11 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapCamera } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
-import { DASHES } from './overlay-layers.ts';
-import { edgeOf, PAINT_COLORS, PLAIN_COLOR } from './paints.ts';
+import { lookOf } from './drawn-look.ts';
+import { PALETTE } from './paints.ts';
 import { positionOf, ringOf } from './features.ts';
-
-const color = COLORS.dark;
 
 /** A place in CSS pixels of the map. */
 export type Pixel = readonly [number, number];
@@ -41,7 +38,7 @@ function dot(context: CanvasRenderingContext2D, [x, y]: Pixel, fill: string, rad
   context.fillStyle = fill;
   context.fill();
   context.lineWidth = 1.5;
-  context.strokeStyle = color['paper-ink'];
+  context.strokeStyle = PALETTE.ink;
   context.stroke();
 }
 
@@ -66,7 +63,7 @@ export function paintDrawing(
   if (kind === 'rings' && centre !== undefined) {
     context.setLineDash([8, 6]);
     context.lineWidth = 2;
-    context.strokeStyle = color['map-key-terrain'];
+    context.strokeStyle = PALETTE.ring;
     for (const radiusM of radiiM) {
       const corners = ringOf(centre, radiusM).map(([lonDeg, latDeg]) =>
         pixelOf(camera, { lonDeg, latDeg }),
@@ -75,26 +72,26 @@ export function paintDrawing(
       context.stroke();
     }
     context.setLineDash([]);
-    for (const pixel of pixels) dot(context, pixel, color['map-key-terrain']);
+    for (const pixel of pixels) dot(context, pixel, PALETTE.ring);
   } else {
     const isArea = kind === 'area' && pixels.length >= 3;
     const line = course.map((at) => pixelOf(camera, at));
     trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : line);
     if (isArea) {
       context.globalAlpha = 0.18;
-      context.fillStyle = color.accent;
+      context.fillStyle = PALETTE.plain;
       context.fill();
       context.globalAlpha = 1;
     }
     context.lineWidth = 4.5;
-    context.strokeStyle = color['paper-ink'];
+    context.strokeStyle = PALETTE.ink;
     context.stroke();
     context.setLineDash([6, 4]);
     context.lineWidth = 2;
-    context.strokeStyle = color.accent;
+    context.strokeStyle = PALETTE.plain;
     context.stroke();
     context.setLineDash([]);
-    for (const pixel of pixels) dot(context, pixel, color.accent);
+    for (const pixel of pixels) dot(context, pixel, PALETTE.plain);
   }
   context.restore();
 }
@@ -103,25 +100,26 @@ export function paintDrawing(
 export function paintPreview(
   context: CanvasRenderingContext2D,
   camera: MapCamera,
-  { look, paint }: Pick<Measurement, 'look' | 'paint'>,
+  drawing: Pick<Measurement, 'look' | 'paint' | 'labelStyle'>,
   { edges, lines, points }: PreviewShape,
 ): void {
-  const ink = paint === null ? PLAIN_COLOR : PAINT_COLORS[paint];
+  const { stroke, fill } = lookOf(drawing, PALETTE);
+  const { look } = drawing;
   const { widthPx } = look;
   context.save();
   context.lineJoin = 'round';
   context.lineCap = 'round';
-  for (const edge of look.fill === 'none' ? [] : edges) {
+  for (const edge of fill === null ? [] : edges) {
     trace(
       context,
       edge.map((at) => pixelOf(camera, at)),
     );
     context.globalAlpha = look.strengthPct / 100;
-    context.fillStyle = ink;
+    context.fillStyle = stroke.color;
     context.fill();
     context.globalAlpha = 1;
   }
-  const dash = DASHES[look.line]?.map((part) => part * widthPx) ?? [];
+  const dash = stroke.dash.map((part) => part * widthPx);
   for (const line of lines) {
     trace(
       context,
@@ -129,17 +127,17 @@ export function paintPreview(
     );
     context.setLineDash([]);
     context.lineWidth = widthPx + 2;
-    context.strokeStyle = edgeOf(paint);
+    context.strokeStyle = stroke.edge;
     context.stroke();
     context.lineCap = look.line === 'dotted' || dash.length === 0 ? 'round' : 'butt';
     context.setLineDash(dash);
     context.lineWidth = widthPx;
-    context.strokeStyle = ink;
+    context.strokeStyle = stroke.color;
     context.stroke();
     context.lineCap = 'round';
   }
   context.setLineDash([]);
-  for (const at of points) dot(context, pixelOf(camera, at), color.info);
+  for (const at of points) dot(context, pixelOf(camera, at), PALETTE.chosen);
   context.restore();
 }
 
@@ -160,10 +158,10 @@ export function paintCross(context: CanvasRenderingContext2D, [x, y]: Pixel): vo
   context.moveTo(x, y - 12);
   context.lineTo(x, y + 12);
   context.lineWidth = 4;
-  context.strokeStyle = color['map-halo'];
+  context.strokeStyle = PALETTE.light;
   context.stroke();
   context.lineWidth = 2;
-  context.strokeStyle = color['paper-ink'];
+  context.strokeStyle = PALETTE.ink;
   context.stroke();
   context.restore();
 }
@@ -174,10 +172,10 @@ export function paintJoin(context: CanvasRenderingContext2D, [x, y]: Pixel): voi
   context.beginPath();
   context.arc(x, y, 12, 0, 2 * Math.PI);
   context.lineWidth = 7;
-  context.strokeStyle = color['map-halo'];
+  context.strokeStyle = PALETTE.light;
   context.stroke();
   context.lineWidth = 3;
-  context.strokeStyle = color.info;
+  context.strokeStyle = PALETTE.chosen;
   context.stroke();
   context.restore();
 }
@@ -193,10 +191,10 @@ export function paintHandles(
     const [x, y] = pixelOf(camera, at);
     context.beginPath();
     context.arc(x, y, 8, 0, 2 * Math.PI);
-    context.fillStyle = color['map-halo'];
+    context.fillStyle = PALETTE.light;
     context.fill();
     context.lineWidth = 3;
-    context.strokeStyle = color.info;
+    context.strokeStyle = PALETTE.chosen;
     context.stroke();
   }
   context.restore();
@@ -224,8 +222,8 @@ export function paintHighlight(
   context.lineCap = 'round';
   const pixels = outlines.map((outline) => outline.map((at) => pixelOf(camera, at)));
   for (const [width, ink] of [
-    [border, color['map-halo']],
-    [line, color.info],
+    [border, PALETTE.light],
+    [line, PALETTE.chosen],
   ] as const) {
     context.lineWidth = width;
     context.strokeStyle = ink;
@@ -234,8 +232,8 @@ export function paintHighlight(
       context.stroke();
     }
   }
-  for (const at of points) dot(context, pixelOf(camera, at), color.accent, radius);
-  if (chosen !== null) dot(context, pixelOf(camera, chosen), color.info, 10);
+  for (const at of points) dot(context, pixelOf(camera, at), PALETTE.plain, radius);
+  if (chosen !== null) dot(context, pixelOf(camera, chosen), PALETTE.chosen, 10);
   context.restore();
 }
 
@@ -257,8 +255,8 @@ export function paintTyped(
   context.textBaseline = 'top';
   context.lineJoin = 'round';
   context.lineWidth = 4;
-  context.strokeStyle = color['map-halo'];
-  context.fillStyle = color['paper-ink'];
+  context.strokeStyle = PALETTE.light;
+  context.fillStyle = PALETTE.ink;
   const at = [x + (isFalling ? -10 : 10), y + 8] as const;
   context.strokeText(text, ...at);
   context.fillText(text, ...at);

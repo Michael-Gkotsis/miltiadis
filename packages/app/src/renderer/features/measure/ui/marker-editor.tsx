@@ -40,14 +40,20 @@ export function MarkerEditor({ value, paint, onChange, isOfType = false }: Marke
       />
       {icon === 'number' && !isOfType && (
         <NumberField
-          {...{ label: t('marker.number'), value: number, least: 0, most: MOST_NUMBER }}
+          label={t('marker.number')}
+          value={number}
+          least={0}
+          most={MOST_NUMBER}
           onChange={(next) => {
             onChange({ ...value, number: Math.round(next) });
           }}
         />
       )}
       <Slider
-        {...{ label: t('marker.size'), value: sizePx, min: LEAST_PX, max: MOST_PX }}
+        label={t('marker.size')}
+        value={sizePx}
+        min={LEAST_PX}
+        max={MOST_PX}
         valueText={t('look.pixels', { value: String(sizePx) })}
         onChange={(next) => {
           onChange({ ...value, sizePx: next });

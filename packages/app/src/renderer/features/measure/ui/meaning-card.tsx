@@ -125,31 +125,38 @@ function MapSigns() {
   const lines = [
     { name: t('signs.road'), help: t('signs.roadHelp'), strokes: road },
     {
-      ...{ name: t('signs.bridge'), help: t('signs.bridgeHelp') },
+      name: t('signs.bridge'),
+      help: t('signs.bridgeHelp'),
       strokes: [{ color: 'paper-ink', px: 11 }, ...road],
     },
     {
-      ...{ name: t('signs.track'), help: t('signs.trackHelp') },
+      name: t('signs.track'),
+      help: t('signs.trackHelp'),
       strokes: [{ color: 'map-track', px: 2.4, dash: '9.6 4.8' }],
     },
     {
-      ...{ name: t('signs.stream'), help: t('signs.streamHelp') },
+      name: t('signs.stream'),
+      help: t('signs.streamHelp'),
       strokes: [{ color: water, px: 3.5 }],
     },
     {
-      ...{ name: t('signs.dry'), help: t('signs.dryHelp') },
+      name: t('signs.dry'),
+      help: t('signs.dryHelp'),
       strokes: [{ color: water, px: 3.5, dash: '10.5 7' }],
     },
     {
-      ...{ name: t('signs.contour'), help: t('signs.contourHelp') },
+      name: t('signs.contour'),
+      help: t('signs.contourHelp'),
       strokes: [{ color: 'map-contour', px: 0.8 }],
     },
     {
-      ...{ name: t('signs.index'), help: t('signs.indexHelp') },
+      name: t('signs.index'),
+      help: t('signs.indexHelp'),
       strokes: [{ color: 'map-contour-index', px: 1.8 }],
     },
     {
-      ...{ name: t('signs.grid'), help: t('signs.gridHelp') },
+      name: t('signs.grid'),
+      help: t('signs.gridHelp'),
       strokes: [{ color: 'map-grid', px: 1 }],
     },
   ] as const;

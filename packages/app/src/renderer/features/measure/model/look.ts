@@ -73,4 +73,4 @@ const LOOKS: Readonly<Partial<Record<MeasureKind, Look>>> = {
 };
 
 /** The look of the first drawing of its kind; the next ones look like the last. */
-export const lookOf = (kind: MeasureKind): Look => LOOKS[kind] ?? DRAW_LOOK;
+export const firstLookOf = (kind: MeasureKind): Look => LOOKS[kind] ?? DRAW_LOOK;

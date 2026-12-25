@@ -12,7 +12,7 @@
  */
 import type { OverlayPicture } from '@/shared/map-adapter/index.ts';
 import { MARKERS, PAINTS, type MarkerIcon, type Paint } from '../model/measurement.ts';
-import { edgeOf, PAINT_COLORS, PLAIN_COLOR } from './paints.ts';
+import { colorOf, edgeOf, PALETTE } from './paints.ts';
 
 const NAME = 'drawing-marker';
 /** UNITS: CSS pixels. The side of the picture that a marker of this size fills. */
@@ -49,9 +49,9 @@ export function markerPicture(name: string): OverlayPicture | null {
   const form = new Path2D(MARKER_PATHS[icon]);
   context.lineJoin = 'round';
   context.lineWidth = 2.4;
-  context.strokeStyle = edgeOf(paint);
+  context.strokeStyle = edgeOf(paint, PALETTE);
   context.stroke(form);
-  context.fillStyle = paint === null ? PLAIN_COLOR : PAINT_COLORS[paint];
+  context.fillStyle = colorOf(paint, PALETTE);
   context.fill(form);
   const { data } = context.getImageData(0, 0, side, side);
   return { width: side, height: side, data: new Uint8Array(data), pixelRatio: PIXEL_RATIO };

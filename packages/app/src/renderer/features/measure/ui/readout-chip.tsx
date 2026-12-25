@@ -45,15 +45,10 @@ import {
   type Wording,
 } from '../lib/readout.ts';
 import { isSamePlace, legsOf, pathsOf, type PointOf } from '../lib/shape.ts';
-import type { Measurement } from '../model/measurement.ts';
-import {
-  draftLineOf,
-  newDrawing,
-  shownOf,
-  type MeasureSession,
-  type MeasureState,
-  type Target,
-} from '../model/measure-session.ts';
+import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
+import { draftLineOf, newDrawing } from '../model/new-drawing.ts';
+import { shownOf, type MeasureState, type Target } from '../model/measure-state.ts';
+import { type MeasureSession } from '../model/measure-session.ts';
 import {
   isEdge,
   isOfOne,
@@ -62,7 +57,7 @@ import {
   MEASURE_KINDS,
   type MeasureKind,
 } from '../model/kinds.ts';
-import { lookOf } from '../model/look.ts';
+import { firstLookOf } from '../model/look.ts';
 import { canFinish } from '../model/tool-machine.ts';
 import styles from './readout-chip.module.css';
 
@@ -139,8 +134,10 @@ function paintChosen(
     const isTaken = carrying !== null && !each.isLocked;
     const found = isTaken ? carried(each, carrying.from, carrying.to) : each;
     paintHighlight(context, map.camera, {
-      ...{ outlines: outlinesOf(found), points: gripsOf(found) },
-      ...{ chosen: null, isStrong: isTaken },
+      outlines: outlinesOf(found),
+      points: gripsOf(found),
+      chosen: null,
+      isStrong: isTaken,
     });
   }
 }
@@ -246,7 +243,11 @@ function paintNew(
   return { readout: made === null ? null : summaryOf(words, made) };
 }
 
-const NOTHING_YET = { look: lookOf('line'), paint: 'black' } as const;
+const NOTHING_YET = {
+  look: firstLookOf('line'),
+  paint: 'black',
+  labelStyle: FIGURE_STYLE,
+} as const;
 
 interface ChipProps {
   readonly map: MapAdapter;

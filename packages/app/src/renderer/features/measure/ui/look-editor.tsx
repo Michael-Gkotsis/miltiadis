@@ -82,7 +82,11 @@ export function LookEditor({ of, hasEnds, hasFill, value, paint, onChange }: Loo
       <legend className={editorStyles['legend']}>{t('look.label')}</legend>
       <span className={styles['looks']}>
         <PartChoice
-          {...{ part: t('look.line'), of, value: line, choices: LINE_LOOKS, names: lines }}
+          part={t('look.line')}
+          of={of}
+          value={line}
+          choices={LINE_LOOKS}
+          names={lines}
           picture={(each) => <LinePicture look={{ ...plain, line: each }} paint={paint} />}
           onChange={(next) => {
             change({ line: next });
@@ -91,14 +95,22 @@ export function LookEditor({ of, hasEnds, hasFill, value, paint, onChange }: Loo
         {hasEnds && (
           <>
             <PartChoice
-              {...{ part: t('look.start'), of, value: start, choices: ENDS, names: ends }}
+              part={t('look.start')}
+              of={of}
+              value={start}
+              choices={ENDS}
+              names={ends}
               picture={(each) => <LinePicture look={{ ...plain, start: each }} paint={paint} />}
               onChange={(next) => {
                 change({ start: next });
               }}
             />
             <PartChoice
-              {...{ part: t('look.end'), of, value: end, choices: ENDS, names: ends }}
+              part={t('look.end')}
+              of={of}
+              value={end}
+              choices={ENDS}
+              names={ends}
               picture={(each) => <LinePicture look={{ ...plain, end: each }} paint={paint} />}
               onChange={(next) => {
                 change({ end: next });
@@ -108,7 +120,11 @@ export function LookEditor({ of, hasEnds, hasFill, value, paint, onChange }: Loo
         )}
         {hasFill && (
           <PartChoice
-            {...{ part: t('look.fill'), of, value: fill, choices: FILLS, names: fills }}
+            part={t('look.fill')}
+            of={of}
+            value={fill}
+            choices={FILLS}
+            names={fills}
             picture={(each) => <FillPicture fill={each} paint={paint} />}
             onChange={(next) => {
               change({ fill: next });

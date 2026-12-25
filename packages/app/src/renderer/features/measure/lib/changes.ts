@@ -12,7 +12,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import { hasFill, isEdge, isPath, type MeasureKind } from '../model/kinds.ts';
-import { lookOf } from '../model/look.ts';
+import { firstLookOf } from '../model/look.ts';
 import type { Extent, Measurement } from '../model/measurement.ts';
 import { coursePaths } from './course.ts';
 import { edgesOf, madeOf, off, polar } from './figures.ts';
@@ -220,7 +220,7 @@ export function converted(measurement: Measurement, kind: MeasureKind): Measurem
   if (isFigure || measurement.kind === 'wide-arrow') places = edge.slice(0, -1);
   if (kind === 'line' && isEdge(measurement.kind)) places = [...points, ...points.slice(0, 1)];
   const isDrawnThrough = places === points || kind === 'line';
-  const next = lookOf(kind);
+  const next = firstLookOf(kind);
   const fill = hasFill(kind) ? { fill: look.fill === 'none' ? next.fill : look.fill } : {};
   return {
     ...measurement,

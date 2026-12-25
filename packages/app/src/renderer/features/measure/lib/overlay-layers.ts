@@ -8,11 +8,8 @@
  * Runs in: Electron renderer.
  */
 import type { OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
-import type { LineLook } from '../model/look.ts';
-
-/** The colours of the map are the same in every theme. */
-const color = COLORS.dark;
+import { DASHES } from './drawn-look.ts';
+import { PALETTE } from './paints.ts';
 
 type SymbolSpec = Extract<OverlayLayerSpec, { type: 'symbol' }>;
 
@@ -69,14 +66,6 @@ function label(
     },
   };
 }
-
-/** The dashes and gaps of the lines that have them, in widths of the line. */
-export const DASHES: Readonly<Partial<Record<LineLook, readonly number[]>>> = {
-  dashed: [3, 2],
-  dotted: [0, 2],
-  'dash-dot': [4, 1.6, 1, 1.6],
-  'dash-dot-dot': [4, 1.6, 1, 1.6, 1, 1.6],
-};
 
 /** How much of a feature is there: less than all of it while it appears. */
 const SEEN: ['get', string] = ['get', 'opacity'];
@@ -172,7 +161,7 @@ export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
       'circle-color': ['get', 'color'],
       'circle-opacity': SEEN,
       'circle-stroke-opacity': SEEN,
-      'circle-stroke-color': color['paper-ink'],
+      'circle-stroke-color': PALETTE.ink,
       'circle-stroke-width': 1.5,
     },
   },
@@ -230,8 +219,8 @@ export const RING_LAYERS: readonly OverlayLayerSpec[] = [
     filter: ['==', ['get', 'role'], 'vertex'],
     paint: {
       'circle-radius': 3.5,
-      'circle-color': color['map-key-terrain'],
-      'circle-stroke-color': color['map-halo'],
+      'circle-color': PALETTE.ring,
+      'circle-stroke-color': PALETTE.light,
       'circle-stroke-width': 1.5,
     },
   },

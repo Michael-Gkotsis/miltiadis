@@ -2,7 +2,7 @@ import { geodesicInverse, polygonArea, type Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { FIGURE_STYLE, type Extent, type Measurement } from '../model/measurement.ts';
 import type { MeasureKind } from '../model/kinds.ts';
-import { lookOf } from '../model/look.ts';
+import { firstLookOf } from '../model/look.ts';
 import {
   carried,
   connected,
@@ -32,7 +32,7 @@ const drawing = (
   label: 'name',
   labelStyle: FIGURE_STYLE,
   paint: 'red',
-  look: lookOf(kind),
+  look: firstLookOf(kind),
   hasFigures: false,
   extent,
   marker: null,
@@ -103,7 +103,11 @@ test('a line parted at a point and joined again is the same line', { tags: ['hot
 
 test('converted, a drawing covers the same ground', { tags: ['hot:geo'] }, () => {
   const sector = drawing('sector', [at(26)], {
-    ...{ kind: 'sector', fromDeg: 10, toDeg: 80, nearM: 200, farM: 900 },
+    kind: 'sector',
+    fromDeg: 10,
+    toDeg: 80,
+    nearM: 200,
+    farM: 900,
   });
   expect(conversionsOf(sector)).toEqual(['closed']);
   const area = converted(sector, 'closed');

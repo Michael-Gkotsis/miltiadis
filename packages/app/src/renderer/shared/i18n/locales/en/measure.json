@@ -121,10 +121,7 @@
     "note": "Note {number}",
     "hide": "Hide {name}",
     "show": "Show {name}",
-    "notShown": "not shown",
-    "removed": "{name} removed",
-    "bringBack": "Bring back",
-    "bringBackLabel": "Bring back {name}"
+    "notShown": "not shown"
   },
   "hints": {
     "select": "Choose a drawing, or drag one of its points",

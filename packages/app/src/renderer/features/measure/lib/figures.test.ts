@@ -4,6 +4,7 @@ import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Extent, type Measurement } from '../model/measurement.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import { drawingFeatures } from './features.ts';
+import { PALETTE } from './paints.ts';
 import { edgesOf, gripsOf, madeOf, movedAt } from './figures.ts';
 import { cutAt } from './marks.ts';
 import { simplified } from './stroke.ts';
@@ -60,17 +61,27 @@ test(
   { tags: ['hot:geo'] },
   () => {
     const turned = drawing('rectangle', [CENTRE], {
-      ...{ kind: 'box', lengthM: 400, widthM: 300, turnDeg: 30 },
+      kind: 'box',
+      lengthM: 400,
+      widthM: 300,
+      turnDeg: 30,
     });
     expect.soft(areaM2(turned) / 120_000).toBeCloseTo(1, 4);
     // Pi times a half of each side; the edge has 96 corners and covers 0.07 % less.
     const ellipse = drawing('ellipse', [CENTRE], {
-      ...{ kind: 'box', lengthM: 400, widthM: 300, turnDeg: 30 },
+      kind: 'box',
+      lengthM: 400,
+      widthM: 300,
+      turnDeg: 30,
     });
     expect.soft(areaM2(ellipse) / (Math.PI * 200 * 150)).toBeCloseTo(0.9993, 3);
     // Through north, with nothing nearer than 100 m: a quarter of the ring from 100 to 500 m.
     const sector = drawing('sector', [CENTRE], {
-      ...{ kind: 'sector', fromDeg: 315, toDeg: 45, nearM: 100, farM: 500 },
+      kind: 'sector',
+      fromDeg: 315,
+      toDeg: 45,
+      nearM: 100,
+      farM: 500,
     });
     expect.soft(areaM2(sector) / ((Math.PI * (500 ** 2 - 100 ** 2)) / 4)).toBeCloseTo(1, 2);
 
@@ -113,7 +124,9 @@ test(
     for (const place of edge) expect(Math.abs(nearest(place) - 50)).toBeLessThan(1);
     // The tip of a wide arrow is where the line ends.
     const arrow = drawing('wide-arrow', line.slice(0, 2), {
-      ...{ kind: 'strip', widthM: 100, headM: 200 },
+      kind: 'strip',
+      widthM: 100,
+      headM: 200,
     });
     expect(Math.min(...(edgesOf(arrow)[0] ?? []).map((p) => metres(p, line[1])))).toBeLessThan(
       0.01,
@@ -130,7 +143,12 @@ test(
       ...drawing('arrow', line),
       look: { ...MEASURE_LOOK, line: 'solid', end: 'arrow', hasPoints: false },
     };
-    const half = drawingFeatures(arrow, { text: 'name', metresPerPx: 2, share: 0.5 });
+    const half = drawingFeatures(arrow, {
+      text: 'name',
+      metresPerPx: 2,
+      share: 0.5,
+      palette: PALETTE,
+    });
     const head = half.find(({ properties }) => properties['role'] === 'head')?.geometry;
     const tip = head?.type === 'Polygon' ? head.coordinates[0]?.[0] : undefined;
     expect(metres({ lonDeg: tip?.[0] ?? 0, latDeg: tip?.[1] ?? 0 }, at(500, 0))).toBeLessThan(3);
@@ -141,7 +159,7 @@ test(
     ]);
     // At another scale the head is as large on the screen, so it is another size on the ground.
     const sizeAt = (metresPerPx: number): number => {
-      const found = drawingFeatures(arrow, { text: '', metresPerPx }).find(
+      const found = drawingFeatures(arrow, { text: '', metresPerPx, palette: PALETTE }).find(
         ({ properties }) => properties['role'] === 'head',
       )?.geometry;
       const [a, b] = found?.type === 'Polygon' ? (found.coordinates[0] ?? []) : [];

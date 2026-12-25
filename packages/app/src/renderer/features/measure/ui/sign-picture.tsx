@@ -1,7 +1,7 @@
-import { COLORS } from '@/shared/ui/index.ts';
+import { MAP_COLORS, type MapColors } from '../lib/paints.ts';
 import styles from './look.module.css';
 
-type MapColor = Extract<keyof typeof COLORS.dark, `map-${string}` | 'paper-ink'>;
+type MapColor = Extract<keyof MapColors, `map-${string}` | 'paper-ink'>;
 
 interface Stroke {
   readonly color: MapColor;
@@ -19,13 +19,13 @@ export function SignPicture({
 }) {
   return (
     <svg className={styles['picture']} viewBox="0 0 56 24">
-      <rect width={56} height={24} fill={COLORS.dark[ground]} />
+      <rect width={56} height={24} fill={MAP_COLORS[ground]} />
       {strokes.map(({ color, px, dash }) => (
         <path
           key={`${color} ${String(px)}`}
           d="M0 15C14 5 30 20 56 9"
           fill="none"
-          stroke={COLORS.dark[color]}
+          stroke={MAP_COLORS[color]}
           strokeWidth={px}
           strokeDasharray={dash}
         />

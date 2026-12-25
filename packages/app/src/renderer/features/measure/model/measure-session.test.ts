@@ -128,8 +128,7 @@ test(
     byNumbers.pick({ id: 1 });
     byNumbers.removeShown();
     expect.soft(drawn().map(({ id }) => id)).toEqual([2]);
-    byNumbers.bringBack();
-    byNumbers.bringBack();
+    byNumbers.undo();
     expect.soft(drawn().map(({ id }) => id)).toEqual([1, 2]);
     expect.soft(drawn()[0]?.points).toEqual(whole);
 

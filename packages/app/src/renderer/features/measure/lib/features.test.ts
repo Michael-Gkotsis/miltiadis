@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { MEASURE_LOOK } from '../model/look.ts';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
 import { measureFeatures } from './features.ts';
+import { PALETTE } from './paints.ts';
 
 const ALPHA = { latDeg: 38.00165228, lonDeg: 23.99349318 };
 const BRAVO = { latDeg: 38.00165173, lonDeg: 24.00487875 };
@@ -30,11 +31,10 @@ test(
       typeId: null,
       isLocked: false,
     });
-    const drawn = measureFeatures(
-      [distance(1), distance(2)],
-      ({ id }) => `text ${String(id)}`,
-      1,
-    ).features;
+    const drawn = measureFeatures([distance(1), distance(2)], ({ id }) => `text ${String(id)}`, {
+      metresPerPx: 1,
+      palette: PALETTE,
+    }).features;
     const featuresOf = (role: string) =>
       drawn.filter(({ properties }) => properties['role'] === role);
     expect(featuresOf('label').map(({ properties }) => properties['text'])).toEqual([

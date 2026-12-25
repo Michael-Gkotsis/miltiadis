@@ -10,7 +10,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, Select, TextField } from '@/shared/ui/index.ts';
 import { hasFill, type MeasureKind } from '../model/kinds.ts';
-import { lookOf } from '../model/look.ts';
+import { firstLookOf } from '../model/look.ts';
 import { FIGURE_STYLE, FIRST_MARKER } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { lookFrom, type OwnType } from '../model/own-types.ts';
@@ -23,8 +23,13 @@ import { PaintChoice } from './paint-choice.tsx';
 type Draft = Omit<OwnType, 'id'>;
 
 const PLAIN: Draft = {
-  ...{ name: '', meaning: '', kind: 'line', look: lookOf('line'), paint: 'black' },
-  ...{ labelStyle: FIGURE_STYLE, marker: null },
+  name: '',
+  meaning: '',
+  kind: 'line',
+  look: firstLookOf('line'),
+  paint: 'black',
+  labelStyle: FIGURE_STYLE,
+  marker: null,
 };
 
 function draftOf(session: MeasureSession, inHand: 'new' | number): Draft {
@@ -107,7 +112,7 @@ function TypeFields({
         onChange={(next) => {
           change({
             kind: next,
-            look: lookOf(next),
+            look: firstLookOf(next),
             marker:
               next === 'marker' ? { icon: FIRST_MARKER.icon, sizePx: FIRST_MARKER.sizePx } : null,
           });
