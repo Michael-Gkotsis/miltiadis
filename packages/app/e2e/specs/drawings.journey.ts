@@ -157,6 +157,8 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   await test.step('drawings are put in groups, which are named, hidden, locked and taken apart', async () => {
     const undo = page.getByRole('button', { name: /^Undo/ });
     await press(page.getByRole('button', { name: 'New group' }));
+    // The name is asked for in the header itself, and is chosen whole so that typing takes its place.
+    await expect(list.getByRole('textbox')).toBeFocused();
     await page.keyboard.type('Recce');
     await page.keyboard.press('Enter');
     await more('Arrow 7', 'Move to a group…');
@@ -175,7 +177,6 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expectAccessible(page);
     await look('several');
     await press(together.getByRole('button', { name: 'Make a group' }));
-    // The name is asked for in the header itself, and is chosen whole so that typing takes its place.
     await expect(list.getByRole('textbox')).toBeFocused();
     await page.keyboard.type('Crossing');
     await page.keyboard.press('Enter');

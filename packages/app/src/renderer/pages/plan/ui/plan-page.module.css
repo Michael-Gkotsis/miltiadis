@@ -68,8 +68,12 @@
     min-width: 0;
   }
 
-  /* Positioned, so that they are drawn over the map. */
+  /*
+   * Positioned, so that they are drawn over the map. The room between the tools and beside their cards is
+   * map: only they take the pointer.
+   */
   .toolRail {
+    pointer-events: none;
     position: relative;
     grid-row: 1;
     grid-column: 1;
