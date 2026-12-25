@@ -17,7 +17,7 @@ const HALF = Math.PI * 6_378_137;
 /** The first zoom of every raster archive (M1 plan 3.4). */
 export const RASTER_MIN_ZOOM = 8;
 
-/** The last zoom of any raster archive. */
+/** The last zoom of any raster archive, which the manifest allows: pixels of 29 mm at latitude 40. */
 export const RASTER_MAX_ZOOM = 22;
 
 /**

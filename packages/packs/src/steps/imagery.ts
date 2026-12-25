@@ -43,7 +43,13 @@ export const IMAGERY_TILE_PX = 256;
 const NEAR_PLACES = ['-et', '0.01'];
 
 /** How several pictures are kept until they are cut into tiles: without loss, and quickly. */
-const ONE_FILE = ['TILED=YES', 'COMPRESS=ZSTD', 'ZLEVEL=1', 'SPARSE_OK=TRUE', 'BIGTIFF=IF_SAFER'];
+const ONE_FILE = [
+  'TILED=YES',
+  'COMPRESS=ZSTD',
+  'ZSTD_LEVEL=1',
+  'SPARSE_OK=TRUE',
+  'BIGTIFF=IF_SAFER',
+];
 
 /** The GDAL name and the file extension of each format. */
 const FORMATS = {
@@ -70,15 +76,16 @@ export async function imagery(
   if (input === null) return ok(null);
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
-  const cellM = (validated.imageryCellMm ?? 0) / 1000;
+  const { pictures } = validated;
+  const finestM = Math.min(...pictures.map(({ cellMm }) => cellMm)) / 1000;
   const isExact = config.quality === 'exact';
   const latitudes = [extentE7.minLatE7 / 1e7, extentE7.maxLatE7 / 1e7] as const;
   const zMax = isExact
-    ? everyPixelZoom(cellM, latitudes, IMAGERY_TILE_PX, {
+    ? everyPixelZoom(pictures, latitudes, IMAGERY_TILE_PX, {
         min: RASTER_MIN_ZOOM,
         max: RASTER_MAX_ZOOM,
       })
-    : maxZoomFor(cellM, centreLat, IMAGERY_TILE_PX);
+    : maxZoomFor(finestM, centreLat, IMAGERY_TILE_PX);
   const range = tileRange(extentE7, zMax);
   const under = input.under ?? [];
   // A virtual raster holds one input only, so several are laid over each other in a file.

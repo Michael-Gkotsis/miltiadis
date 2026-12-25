@@ -13,7 +13,8 @@ import { ok, type Result, type UserError } from '@miltiadis/domain';
 import type { BuildContext } from '../pipeline.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { aboveSea } from './above-sea.ts';
-import type { HeightsFile, PictureChange, PictureFile } from './inspect.ts';
+import { brightnessRange, type Brightness } from './colours.ts';
+import type { HeightsFile, PictureFile } from './inspect.ts';
 
 const FAST_TIFF = ['TILED=YES', 'COMPRESS=DEFLATE', 'ZLEVEL=1', 'BIGTIFF=IF_SAFER'].flatMap((o) => [
   '--co',
@@ -55,62 +56,63 @@ export async function heightsInMetres(
   return isToSea ? aboveSea(path, name, runner, workDir, geoidFile) : ok(path);
 }
 
-/** The values that are drawn black and white. */
-type Brightness = readonly [darkest: number, brightest: number];
+/** Pixels on the longer side of the copy from which the brightness is read, and of the smallest such copy. */
+const SAMPLE_PX = { most: 1024, least: 64 } as const;
 
-/** Pixels on the longer side of the copy from which the brightness is read. */
-const SAMPLE_PX = 1024;
-/** The part of the pixels that may be darker than black and brighter than white: clouds, deep shade. */
-const CUT_OFF = 0.02;
+/** The colours of a deep picture; a fourth band is its transparency. */
+const COLOUR_BANDS = [1, 2, 3] as const;
+
+/** Runs `gdal raster` and gives back the file it wrote. */
+async function made(
+  runner: GdalRunner,
+  args: readonly string[],
+  path: string,
+): Promise<Result<string, UserError>> {
+  const run = await runner.run('gdal', ['raster', ...args]);
+  return run.ok ? ok(path) : run;
+}
 
 /**
  * The brightness at which deep pictures are cut to 8 bits, one for all of them, so that neighbours match and
- * colours stay as they are. Clouds and gaps do not count: 2 % at each end are left out, and so is 0.
+ * colours stay as they are. Each is read from a small copy; many pictures get smaller ones.
  */
 async function brightnessOf(
-  files: readonly PictureFile[],
+  pictures: readonly { readonly path: string; readonly size: readonly [number, number] }[],
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<Brightness, UserError>> {
-  const values: Float32Array[] = [];
-  for (const [i, { path }] of files.entries()) {
+  const samples: Float32Array[] = [];
+  const share = Math.floor(SAMPLE_PX.most / Math.ceil(Math.sqrt(pictures.length)));
+  const longest = Math.max(SAMPLE_PX.least, share);
+  for (const [i, { path, size }] of pictures.entries()) {
+    const [across, down] = size;
+    const isWide = across >= down;
+    const smaller = isWide ? [longest, 0] : [0, longest];
     const sample = join(workDir, `brightness-${String(i)}.bin`);
     const run = await runner.run('gdalwarp', [
-      ...['-q', '-overwrite', '-ts', String(SAMPLE_PX), '0', '-r', 'near'],
-      ...['-ot', 'Float32', '-of', 'ENVI', path, sample],
+      ...['-q', '-overwrite', '-r', 'near', '-dstalpha', '-ot', 'Float32', '-of', 'ENVI'],
+      ...(Math.max(across, down) > longest ? ['-ts', ...smaller.map(String)] : []),
+      ...[path, sample],
     ]);
     if (!run.ok) return run;
-    const bytes = readFileSync(sample);
-    const all = new Float32Array(new Uint8Array(bytes).buffer);
-    values.push(all.filter((value) => value !== 0 && Number.isFinite(value)));
+    samples.push(new Float32Array(new Uint8Array(readFileSync(sample)).buffer));
   }
-  const sorted = Float32Array.from(values.flatMap((part) => [...part])).sort();
-  const at = (share: number): number => sorted[Math.floor(share * (sorted.length - 1))] ?? 0;
-  const [darkest, brightest] = [at(CUT_OFF), at(1 - CUT_OFF)];
-  return ok([darkest, Math.max(brightest, darkest + 1)]);
+  return ok(brightnessRange(samples));
 }
 
-/** The call of `gdal` that writes `to`: the picture `from` after `change`. */
-function changeArguments(
-  change: PictureChange,
-  from: string,
-  to: string,
-  [darkest, brightest]: Brightness,
-): string[] {
-  const raster = (name: string, ...options: string[]): string[] =>
-    ['raster', name, '-q', '--overwrite', ...FAST_TIFF].concat(options, from, to);
-  switch (change.how) {
-    case 'colour-table':
-      return raster('color-map', '--add-alpha');
-    case 'eight-bits':
-      return raster(
-        ...(['scale', '--ot', 'Byte', '--input-min', String(darkest)] as const),
-        ...['--input-max', String(brightest), '--output-min', '0', '--output-max', '255'],
-      );
-    case 'pick-bands':
-      return [...raster('select'), ...change.bands.map(String)];
-  }
-}
+/**
+ * The steps that bring the colours of a deep picture to 1 to 255. Gaps that the file marks with a value become
+ * transparent first: they would get a colour once the numbers change.
+ */
+const toEightBits = (from: string, to: string, [darkest, brightest]: Brightness): string[] => [
+  ...['pipeline', '-q', 'read', from, '!', 'nodata-to-alpha'],
+  ...COLOUR_BANDS.flatMap((band) => [
+    ...['!', 'scale', '--band', String(band), '--input-min', String(darkest)],
+    ...['--input-max', String(brightest), '--output-min', '1', '--output-max', '255'],
+  ]),
+  // A number over 255 becomes 255, so ground that shows stays opaque whatever the depth of its band.
+  ...['!', 'set-type', '--ot', 'Byte', '!', 'write', '--overwrite', ...FAST_TIFF, to],
+];
 
 /**
  * The path of each picture as a build reads it: with colours of 8 bits and bands for red, green, blue and
@@ -122,18 +124,36 @@ export async function plainPictures(
   workDir: string,
 ): Promise<Result<string[], UserError>> {
   const paths: string[] = [];
-  const deep = files.filter(({ changes }) => changes.some(({ how }) => how === 'eight-bits'));
-  const range = await brightnessOf(deep, runner, workDir);
-  if (!range.ok) return range;
-  for (const [i, { path, changes }] of files.entries()) {
+  const deep: { index: number; path: string; size: PictureFile['size'] }[] = [];
+  for (const [index, { path, size, changes }] of files.entries()) {
     let last = path;
-    for (const [k, change] of changes.entries()) {
-      const made = join(workDir, `picture-${String(i)}-${String(k)}.tif`);
-      const run = await runner.run('gdal', changeArguments(change, last, made, range.value));
+    for (const change of changes) {
+      if (change.how === 'eight-bits') {
+        deep.push({ index, path: last, size });
+        continue;
+      }
+      const to = join(workDir, `picture-${String(index)}-${change.how}.tif`);
+      const flags = ['-q', '--overwrite', ...FAST_TIFF];
+      const run = await made(
+        runner,
+        change.how === 'colour-table'
+          ? ['color-map', ...flags, '--add-alpha', last, to]
+          : ['select', ...flags, last, to, ...change.bands.map(String)],
+        to,
+      );
       if (!run.ok) return run;
-      last = made;
+      last = run.value;
     }
     paths.push(last);
+  }
+  if (deep.length === 0) return ok(paths);
+  const range = await brightnessOf(deep, runner, workDir);
+  if (!range.ok) return range;
+  for (const { index, path } of deep) {
+    const to = join(workDir, `picture-${String(index)}.tif`);
+    const run = await made(runner, toEightBits(path, to, range.value), to);
+    if (!run.ok) return run;
+    paths[index] = to;
   }
   return ok(paths);
 }

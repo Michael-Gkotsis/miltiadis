@@ -26,7 +26,7 @@ import {
 import * as z from 'zod/mini';
 import { sortedJson } from '../pmtiles/writer.ts';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
-import type { HeightCells, Lattice } from '../quality.ts';
+import type { HeightCells, Lattice, PicturePixels } from '../quality.ts';
 import { utmEpsg } from './frame.ts';
 import {
   MIN_GDAL,
@@ -52,8 +52,8 @@ export interface Validated {
   readonly finestCellMm: number;
   /** The cells of each elevation input, in order. */
   readonly heights: readonly HeightCells[];
-  /** The cell of the imagery, in millimetres; null without imagery. */
-  readonly imageryCellMm: number | null;
+  /** The pixels of each picture, the one on top first; none without imagery. */
+  readonly pictures: readonly PicturePixels[];
   /** The bands of the imagery without transparency. */
   readonly imageryColours: number;
   /** Whether every layer of the vector input is WGS 84 longitude and latitude. */
@@ -162,6 +162,19 @@ function cellMetres(corners: readonly (readonly [number, number])[], size: [numb
   return Math.min(metres(upperLeft, upperRight) / size[0], metres(upperLeft, lowerLeft) / size[1]);
 }
 
+/** How far the edges of a raster are turned against the rows and columns of the map, from 0 to 45 degrees. */
+function turnOf(corners: readonly (readonly [number, number])[]): number {
+  const [upperLeft, lowerLeft, , upperRight] = corners;
+  if (upperLeft === undefined || lowerLeft === undefined || upperRight === undefined) return 0;
+  // UNITS: degrees of longitude; the map's y in the same unit.
+  const y = (lat: number): number => (Math.asinh(Math.tan((lat * Math.PI) / 180)) * 180) / Math.PI;
+  const turns = [upperRight, lowerLeft].map((to) => {
+    const angle = Math.atan2(y(to[1]) - y(upperLeft[1]), to[0] - upperLeft[0]) / (Math.PI / 2);
+    return Math.abs(angle - Math.round(angle)) * 90;
+  });
+  return Math.max(...turns);
+}
+
 /** SHA-256 of the bytes of a file, in hexadecimal. */
 async function hashFile(path: string): Promise<string> {
   const hash = createHash('sha256');
@@ -183,6 +196,7 @@ interface CheckedRaster {
   /** The bands without transparency. */
   readonly colours: number;
   readonly cellM: number;
+  readonly turnDeg: number;
   readonly lattice: Lattice | null;
 }
 
@@ -204,6 +218,7 @@ async function checkRaster(
     bands: bands.length,
     colours: bands.filter((band) => band.colorInterpretation !== 'Alpha').length,
     lattice: latticeOf(coordinateSystem.wkt, geoTransform),
+    turnDeg: turnOf(wgs84Extent.coordinates[0]),
     cellM:
       gridCellMetres(coordinateSystem.wkt, geoTransform) ??
       cellMetres(wgs84Extent.coordinates[0], size),
@@ -241,23 +256,26 @@ export async function validate(
   }
   files.push(vectorFiles(config.vector.path));
 
-  let imageryCellMm: number | null = null;
+  const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
+  const pictures: PicturePixels[] = [];
+  const pixelsOf = ({ cellM, turnDeg }: CheckedRaster) => ({ cellMm: inMm(cellM), turnDeg });
   let imageryColours = 0;
-  /** The hash of each picture that lies under the first. */
-  const underHashes = new Map<string, string>();
+  /** The files of each picture that lies under the first. */
+  const underFiles: string[][] = [];
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
+    pictures.push(pixelsOf(raster.value));
     for (const path of config.imagery.under ?? []) {
       const under = await checkRaster(runner, path);
       if (!under.ok) return under;
       if (under.value.colours !== raster.value.colours) {
         return invalid(path, 'the pictures of a pack have the same number of colours');
       }
-      underHashes.set(path, await hashFile(path));
+      pictures.push(pixelsOf(under.value));
+      underFiles.push(under.value.files);
     }
     files.push(raster.value.files);
-    imageryCellMm = Math.max(1, Math.round(raster.value.cellM * 1000));
     imageryColours = raster.value.colours;
   }
 
@@ -271,20 +289,24 @@ export async function validate(
     extraCells.push(raster.value.cellM);
   }
 
-  const hashes: string[][] = [];
-  for (const group of files) {
-    const [first = '', ...rest] = group;
-    hashes.push([await hashFile(first), ...(await Promise.all(rest.sort().map(hashFile)))]);
-  }
-  const pictures = config.imagery ? [config.imagery] : [];
-  const inputs = [...config.elevation, config.vector, ...pictures, ...extra];
+  const hashesOf = async (groups: readonly (readonly string[])[]): Promise<string[][]> => {
+    const hashes: string[][] = [];
+    for (const [first = '', ...beside] of groups) {
+      hashes.push([await hashFile(first), ...(await Promise.all(beside.sort().map(hashFile)))]);
+    }
+    return hashes;
+  };
+  const hashes = await hashesOf(files);
+  const underHashes = await hashesOf(underFiles);
+  const imagery = config.imagery ? [config.imagery] : [];
+  const inputs = [...config.elevation, config.vector, ...imagery, ...extra];
   const byPath = new Map(inputs.map((input, index) => [input.path, hashes[index]]));
   const inputsHash = createHash('sha256')
     .update(
       sortedJson({
         config: JSON.parse(
           JSON.stringify(config, (key, value: unknown) => {
-            if (key === 'under') return [...underHashes.values()];
+            if (key === 'under') return underHashes;
             return key === 'path' && typeof value === 'string' ? byPath.get(value) : value;
           }),
         ) as unknown,
@@ -294,7 +316,6 @@ export async function validate(
     )
     .digest('hex');
 
-  const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
   return ok({
     versions: versions.value,
     finestCellMm: inMm(Math.min(...cells)),
@@ -302,10 +323,10 @@ export async function validate(
     cellsMm: [
       ...cells.map(inMm),
       null,
-      ...(imageryCellMm === null ? [] : [imageryCellMm]),
+      ...pictures.slice(0, 1).map(({ cellMm }) => cellMm),
       ...extraCells.map(inMm),
     ],
-    imageryCellMm,
+    pictures,
     imageryColours,
     isVectorLonLat: systems.every(
       (wkt) => wkt?.startsWith('GEOGCRS[') === true && /ID\["EPSG",4326\]\]\s*$/.test(wkt),

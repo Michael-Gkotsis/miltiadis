@@ -50,15 +50,28 @@ export function exactCellMm(files: readonly HeightCells[], crs: string): Cell {
   return GRID_CELL_LADDER_MM.findLast((cell) => cell <= wanted) ?? GRID_CELL_LADDER_MM[0];
 }
 
-/**
- * The largest pixel, in pixels of the source, at which the nearest one still takes every pixel of a source
- * that is turned by up to 3 degrees, as a UTM grid is against the map at the edge of its zone.
- */
-const EVERY_PIXEL = 0.93;
+/** A picture of the ground, as far as its pixels are concerned. */
+export interface PicturePixels {
+  readonly cellMm: number;
+  /** How far its rows are turned against those of the map, from 0 to 45 degrees. */
+  readonly turnDeg: number;
+}
 
-/** The first zoom that shows every pixel of `cellM` metres in a pack that reaches to `latitudes`. */
+/** What the places of pixels may be off, as a part of a source pixel. */
+const MARGIN = 0.02;
+
+/**
+ * The largest pixel at which the nearest one still takes every pixel of `picture`, in millimetres. The square
+ * that fits into a pixel turned by t, with its sides along the map, has 1 / (cos t + sin t) of its side.
+ */
+function everyPixelMm({ cellMm, turnDeg }: PicturePixels): number {
+  const turn = (turnDeg * Math.PI) / 180;
+  return cellMm * (1 / (Math.cos(turn) + Math.sin(turn)) - MARGIN);
+}
+
+/** The first zoom that shows every pixel of all `pictures` in a pack that reaches to `latitudes`. */
 export function everyPixelZoom(
-  cellM: number,
+  pictures: readonly PicturePixels[],
   latitudes: readonly [number, number],
   tileSizePx: 256 | 512,
   zooms: { readonly min: number; readonly max: number },
@@ -66,9 +79,8 @@ export function everyPixelZoom(
   const [south, north] = latitudes;
   // Pixels are largest on the ground where the pack comes nearest to the equator.
   const nearest = south <= 0 && north >= 0 ? 0 : Math.min(Math.abs(south), Math.abs(north));
+  const wantedM = Math.min(...pictures.map(everyPixelMm)) / 1000;
   let zoom = zooms.min;
-  while (zoom < zooms.max && pixelMetres(zoom, nearest, tileSizePx) > EVERY_PIXEL * cellM) {
-    zoom += 1;
-  }
+  while (zoom < zooms.max && pixelMetres(zoom, nearest, tileSizePx) > wantedM) zoom += 1;
   return zoom;
 }

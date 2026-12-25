@@ -105,7 +105,8 @@ export async function elevation(
   if (!source.ok) return source;
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
-  const cellM = validated.finestCellMm / 1000;
+  // The working raster may be coarser than its finest source, never finer.
+  const cellM = Math.max(validated.finestCellMm / 1000, dem.cellM);
   const coarse = maxZoomFor(cellM, centreLat, ELEVATION_TILE_PX);
   // An exact pack draws no pixel that is clearly coarser than its heights.
   const isTooCoarse = pixelMetres(coarse, centreLat, ELEVATION_TILE_PX) > NEAR_ENOUGH * cellM;
