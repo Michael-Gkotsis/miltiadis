@@ -15,6 +15,7 @@ import { GRID_CELL_LADDER_MM } from '@miltiadis/domain';
 import { exactCellMm, type PackQuality } from '../quality.ts';
 import { frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
+import { objectCellMm } from '../steps/objects.ts';
 import type { Box, HeightsFile, InspectedFile, PictureFile } from './inspect.ts';
 import { filesOfSet } from './planner-files.ts';
 
@@ -83,10 +84,14 @@ function exactCell(heights: readonly HeightsFile[], utmZone: number, [, south]: 
 }
 
 /**
- * The estimate for a pack of `files` in `area`; `null` when no pack can have this area: it is over 100 km
+ * The estimate for a pack of `files` in `area`, of which `trees` say how high trees stand; `null` when no pack can have this area: it is over 100 km
  * long, or no file has heights in it.
  */
-export function estimatePack(files: readonly InspectedFile[], area: Box): PackEstimate | null {
+export function estimatePack(
+  files: readonly InspectedFile[],
+  area: Box,
+  trees: readonly InspectedFile[] = [],
+): PackEstimate | null {
   const [minLon, minLat, maxLon, maxLat] = area;
   const framing = frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: 'auto' });
   if (!framing.ok) return null;
@@ -109,6 +114,9 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
     squareMm,
     pictures.reduce((sum, picture) => sum + picture.squareMm, 0),
   );
+  const hasObjects =
+    trees.length > 0 ||
+    shares.some(({ file }) => file.kind === 'features' && file.holds.includes('building'));
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
   const unpacked = pictures.reduce(
     (sum, { file: { packed, size } }) => sum + (packed === 'pixels' ? size[0] * size[1] : 0),
@@ -123,7 +131,8 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
   const costOf = (quality: PackQuality): PackCost => {
     const isExact = quality === 'exact';
     // The map of heights of a smaller pack has no cells below a metre (`../steps/dem-utm.ts`), its grid does.
-    const cellMm = isExact ? exactCell(heights, utmZone, area) : Math.max(1000, finest);
+    const ownMm = isExact ? exactCell(heights, utmZone, area) : Math.max(1000, finest);
+    const cellMm = hasObjects ? Math.min(ownMm, objectCellMm(quality, framing.value.frame)) : ownMm;
     const cells = squareMm / Math.max(least, cellMm) ** 2;
     const fineCells = isExact || finest >= 1000 ? 0 : squareMm / Math.max(least, finest) ** 2;
     const parts = [
@@ -144,7 +153,9 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
     };
   };
   // A file that only names others is not kept.
-  const used = shares.flatMap(({ file }) => (file.isList ? [] : filesOfSet(file)));
+  const used = [...shares.map(({ file }) => file), ...trees].flatMap((file) =>
+    file.isList ? [] : filesOfSet(file),
+  );
   return {
     utmZone,
     widthM,

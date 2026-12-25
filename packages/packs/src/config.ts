@@ -63,6 +63,32 @@ const raster = z.nullable(z.strictObject({ ...source, under }));
 /** The classes of a land cover raster, as the manifest lists them. */
 const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape;
 
+/** The highest object that the grid holds, in millimetres. */
+const OBJECT_MAX_MM = 63_500;
+
+const objectHeight = (usual: number, description: string) =>
+  z._default(positiveInt.check(z.lte(OBJECT_MAX_MM)), usual).check(z.describe(description));
+
+/** Buildings and woods whose heights nobody surveyed (ADR-0094). */
+const Objects = z.strictObject({
+  buildings: z
+    .nullable(
+      z.strictObject({
+        ...source,
+        sql: z
+          .string()
+          .check(
+            z.describe(
+              'SQLite SELECT of outlines, with the columns `height` in metres and `floors`; NULL where not known.',
+            ),
+          ),
+      }),
+    )
+    .check(z.describe('Outlines of buildings; null to take only the trees of `canopy`.')),
+  typicalMm: objectHeight(8000, 'Height of a building with neither height nor floors.'),
+  floorMm: objectHeight(3000, 'Height of one floor.'),
+});
+
 /** The heights that analysis reads (M2 plan 3.1, 13.3). */
 const Grid = z.strictObject({
   verticalErrorMm: positiveInt.check(
@@ -78,6 +104,13 @@ const Grid = z.strictObject({
     ._default(raster, null)
     .check(z.describe('Heights of the surface, trees and buildings included, in metres.')),
   canopy: z._default(raster, null).check(z.describe('Heights of trees above ground, in metres.')),
+  objects: z
+    .optional(Objects)
+    .check(
+      z.describe(
+        'Estimated buildings and, from `canopy`, woods for the surface where `dsm` has no height; none when left out.',
+      ),
+    ),
   landcover: z._default(raster, null).check(z.describe('Whole codes from 0 to 254.')),
   classes: z._default(surfaceClasses, []).check(z.describe('The meaning of each code.')),
 });
@@ -132,6 +165,8 @@ export const PackBuildConfig = z.strictObject({
         ...source,
         verticalDatum: PackManifestV1.shape.verticalDatum,
         acquiredOn: z.nullable(isoDate),
+        /** The ground was worked out by a rule and not measured (ADR-0096). */
+        isEstimate: z.optional(z.boolean()),
       }),
     )
     .check(z.minLength(1), z.describe('Elevation rasters; a later one lies over an earlier one.')),
@@ -186,6 +221,9 @@ export type PackBuildConfig = z.infer<typeof PackBuildConfig>;
 /** The configuration of an analysis grid. */
 export type GridConfig = z.infer<typeof Grid>;
 
+/** The estimated buildings and woods of a grid. */
+export type ObjectsConfig = NonNullable<GridConfig['objects']>;
+
 /** A raster of the grid beside the elevation. */
 type GridRaster = NonNullable<GridConfig['dsm']>;
 
@@ -196,12 +234,16 @@ export const gridRasters = (config: PackBuildConfig) =>
     return input === null ? [] : [{ key, input }];
   });
 
+/** The outlines of buildings that get estimated heights, or null. */
+export const outlinesOf = (config: PackBuildConfig) => config.grid?.objects?.buildings ?? null;
+
 /** The `id` of each source of the manifest, in its order. */
 export const sourceIds = (config: PackBuildConfig): string[] => [
   ...config.elevation.map((_, i) => `elevation-${String(i + 1)}`),
   'vector',
   ...(config.imagery === null ? [] : ['imagery']),
   ...gridRasters(config).map(({ key }) => key),
+  ...(outlinesOf(config) === null ? [] : ['buildings']),
 ];
 
 /** At most this many layers from the source: the manifest names 16, one of them the boundary. */
@@ -247,8 +289,16 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
     if ((landcover === null) !== (classes.length === 0)) {
       return invalid('grid.classes', 'land cover needs its classes, and classes need land cover');
     }
+    const { objects, canopy } = config.grid;
+    if (objects?.buildings === null && canopy === null) {
+      return invalid('grid.objects', 'needs outlines of buildings or heights of trees');
+    }
   }
-  const extra = gridRasters(config).map(({ input }) => input);
+  const outlines = outlinesOf(config);
+  const extra = [
+    ...gridRasters(config).map(({ input }) => input),
+    ...(outlines === null ? [] : [outlines]),
+  ];
   const paths = [...elevation, vector, ...(imagery === null ? [] : [imagery]), ...extra];
   const notices = new Set(paths.map((input) => input.attribution));
   if ([...notices].join('; ').length > PACK_ATTRIBUTION_MAX) {
@@ -334,6 +384,12 @@ export function parsePackBuildConfig(
       dsm: absoluteOrNull(grid.dsm),
       canopy: absoluteOrNull(grid.canopy),
       landcover: absoluteOrNull(grid.landcover),
+      ...(grid.objects && {
+        objects: {
+          ...grid.objects,
+          buildings: grid.objects.buildings && absolute(grid.objects.buildings),
+        },
+      }),
     },
   });
 }

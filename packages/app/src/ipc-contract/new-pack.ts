@@ -42,7 +42,18 @@ export const SourceText = z.strictObject({
 });
 
 /** What a planner may say that the shapes of a file are, when the file does not say it. */
-const Shapes = z.enum(PACK_SHAPES);
+const Shapes = z.enum([...PACK_SHAPES, 'height']);
+/** What a file with heights shows: the ground, what stands on it too, or how high the trees stand above it. */
+const HeightsRole = z.enum(['ground', 'surface', 'canopy']);
+/** What a file with heights shows. */
+export type HeightsRole = z.infer<typeof HeightsRole>;
+
+/** The height of a building with only an outline and of one floor, up to what a pack can hold (63.5 m). */
+const BuildingHeights = z.strictObject({
+  typicalMm: Millimetres.check(z.lte(63_500)),
+  floorMm: Millimetres.check(z.lte(63_500)),
+});
+
 /** What shapes may be. */
 export type Shapes = z.infer<typeof Shapes>;
 
@@ -66,12 +77,22 @@ const NewPackFile = z.discriminatedUnion('kind', [
     verticalDatum: z.nullable(z.string()),
     /** The error that the publisher states; `null` when nothing is known. */
     verticalErrorMm: z.nullable(Count),
+    /** What gives the heights: cells, laser points, those whose ground nobody marked, lines or single points. */
+    from: z.enum(['cells', 'laser', 'laser-unmarked', 'lines', 'points']),
+    /** The error that was found between laser points, lines or points; `null` for cells, or when unknown. */
+    foundErrorMm: z.nullable(Count),
+    /** What the person may say that lines or points are; empty for anything else. */
+    mayBe: z.array(Shapes),
   }),
   z.strictObject({
     kind: z.literal('features'),
     ...usable,
     isOpenStreetMap: z.boolean(),
     holds: z.array(z.enum(['building', 'landcover', 'place', 'road', 'water', 'waterway'])),
+    /** Its buildings by what it says of their height; `null` without any, or in a file too large to count. */
+    buildings: z.nullable(
+      z.strictObject({ withHeight: Count, withFloors: Count, withNeither: Count }),
+    ),
     /** What the person may say instead. */
     mayBe: z.array(Shapes),
     /** The layers in it that a pack has no use for, or whose shapes nothing names. */
@@ -104,6 +125,8 @@ const NewPackFile = z.discriminatedUnion('kind', [
 
 /** What the window learns of one file. */
 export type NewPackFile = z.infer<typeof NewPackFile>;
+/** What the window learns of a file with heights. */
+export type NewPackHeights = Extract<NewPackFile, { kind: 'heights' }>;
 
 /**
  * What the files are for: a new pack, or better heights for the pack that is open. Each has its own files
@@ -147,7 +170,7 @@ export const newPackAddKept = defineChannel({
       .array(
         z.strictObject({
           file: NewPackFile,
-          isSurface: z.boolean(),
+          role: HeightsRole,
           /** What the person said of it when the pack was made. */
           crs: z.nullable(z.string()),
           shapes: z.nullable(Shapes),
@@ -161,6 +184,8 @@ export const newPackAddKept = defineChannel({
       verticalDatum: z.nullable(z.string()),
       /** Of the finest heights, as it was typed; `null` when the pack states none. */
       verticalErrorMm: z.nullable(Count),
+      /** `null` for a pack without estimated buildings. */
+      buildingHeights: z.nullable(BuildingHeights),
     }),
   }),
 });
@@ -204,6 +229,8 @@ export const newPackPreview = defineChannel({
   request: z.strictObject({
     purpose: Purpose,
     files: FileIds,
+    /** Those that say how high trees stand: they are no ground, and are not drawn. */
+    trees: FileIds,
     area: Box,
     /** The library folder that the pack goes into; `null` is the application's own. */
     rootId: z.nullable(FileId),
@@ -286,14 +313,15 @@ export const newPackBuild = defineChannel({
         z.strictObject({
           id: FileId,
           source: SourceText,
-          /** Heights with trees and buildings, beside others of the bare ground. */
-          isSurface: z.boolean(),
+          /** `ground` for a file without heights. */
+          role: HeightsRole,
         }),
       )
       .check(z.minLength(1), z.maxLength(MAX_FILES)),
     /** From where the heights of the files are measured that do not say so. */
     verticalDatum: z.string().check(z.maxLength(40)),
     verticalErrorMm: z.number().check(z.int(), z.gte(1), z.lte(100_000)),
+    buildingHeights: BuildingHeights,
     /** Whether that error is the publisher's or the person's own. */
     isPublishedError: z.boolean(),
     quality: Quality,

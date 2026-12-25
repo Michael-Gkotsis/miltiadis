@@ -9,9 +9,9 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { NewPackFile, Shapes } from '@/shared/api/index.ts';
+import type { HeightsRole, NewPackFile, Shapes } from '@/shared/api/index.ts';
 import { Button, Select, TextField } from '@/shared/ui/index.ts';
-import { systemOf, type FilesModel, type FilesState, type HeightsRole } from '../model/files.ts';
+import { systemOf, type FilesModel, type FilesState } from '../model/files.ts';
 import styles from './new-pack.module.css';
 
 /** The systems that planners here meet most, by their number. */
@@ -94,7 +94,7 @@ function ShapesAnswer({
   model,
   file,
   state,
-}: AnswerProps & { readonly file: Extract<NewPackFile, { kind: 'features' | 'unusable' }> }) {
+}: AnswerProps & { readonly file: Exclude<NewPackFile, { kind: 'picture' }> }) {
   const { t } = useTranslation('new-pack');
   const names: Readonly<Record<Shapes, string>> = {
     road: t('shapes.road'),
@@ -105,26 +105,28 @@ function ShapesAnswer({
     wood: t('shapes.wood'),
     place: t('shapes.place'),
     peak: t('shapes.peak'),
+    height: t('shapes.height'),
   };
   const isAsking = file.kind === 'unusable';
+  const own = { value: 'file', label: isAsking ? t('shapes.choose') : t('shapes.file') } as const;
   return (
     <Select<Shapes | 'file'>
       label={t('shapes.label', { name: file.name })}
       isLabelHidden
       isAsking={isAsking}
-      value={state.answers[file.id]?.shapes ?? 'file'}
+      value={state.answers[file.id]?.shapes ?? (file.kind === 'heights' ? 'height' : 'file')}
       onChange={(value) => {
         void model.answer(file.id, { shapes: value === 'file' ? null : value });
       }}
       options={[
-        { value: 'file', label: isAsking ? t('shapes.choose') : t('shapes.file') },
+        ...(file.kind === 'heights' ? [] : [own]),
         ...file.mayBe.map((value) => ({ value, label: names[value] })),
       ]}
     />
   );
 }
 
-/** Whether a file with heights is the ground or what stands on it. */
+/** Whether a file with heights is the ground, what stands on it too, or only how high the trees stand. */
 function RoleAnswer({
   file,
   role,
@@ -146,14 +148,15 @@ function RoleAnswer({
       options={[
         { value: 'ground', label: t('role.ground') },
         { value: 'surface', label: t('role.surface') },
+        { value: 'canopy', label: t('role.canopy') },
       ]}
     />
   );
 }
 
-/** The files that are a surface, and the way to say it; absent where only one kind of heights is taken. */
+/** What the files with heights show, and the way to say it; absent where only one kind of heights is taken. */
 export interface Roles {
-  readonly surfaces: ReadonlySet<number>;
+  readonly shown: ReadonlyMap<number, HeightsRole>;
   readonly onRole: (id: number, role: HeightsRole) => void;
 }
 
@@ -169,14 +172,10 @@ export function FileAnswer({
   return (
     <div className={styles['answers']}>
       {(isPlacedHere || isPlaceless) && <SystemAnswer model={model} file={file} state={state} />}
-      {file.kind === 'heights' && roles !== undefined && (
-        <RoleAnswer
-          file={file}
-          role={roles.surfaces.has(file.id) ? 'surface' : 'ground'}
-          onRole={roles.onRole}
-        />
+      {file.kind === 'heights' && file.from === 'cells' && roles !== undefined && (
+        <RoleAnswer file={file} role={roles.shown.get(file.id) ?? 'ground'} onRole={roles.onRole} />
       )}
-      {(file.kind === 'features' || file.kind === 'unusable') && file.mayBe.length > 0 && (
+      {file.kind !== 'picture' && file.mayBe.length > 0 && (
         <ShapesAnswer model={model} file={file} state={state} />
       )}
     </div>

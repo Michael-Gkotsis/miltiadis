@@ -43,7 +43,8 @@ const OSM = `<?xml version="1.0" encoding="UTF-8"?>
 <node id="6" lat="38.003" lon="24.002"><tag k="natural" v="peak"/><tag k="ele" v="512"/></node>
 <way id="10"><nd ref="1"/><nd ref="2"/><tag k="highway" v="track"/><tag k="bridge" v="yes"/></way>
 <way id="11"><nd ref="1"/><nd ref="3"/><tag k="highway" v="proposed"/></way>
-<way id="12"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="building" v="yes"/></way>
+<way id="12"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="building" v="yes"/><tag k="height" v="40 ft"/></way>
+<way id="14"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="building" v="house"/><tag k="building:levels" v="2"/></way>
 <way id="13"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="natural" v="water"/><tag k="water" v="lake"/></way>
 </osm>
 `;
@@ -187,6 +188,7 @@ test(
       isOpenStreetMap: true,
       box: [24, 38, 24.01, 38.01],
       holds: ['building', 'landcover', 'place', 'road', 'water', 'waterway'],
+      buildings: { withHeight: 1, withFloors: 1, withNeither: 0 },
     });
     expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
     // Two layers in another system, of which the second has to be placed too; and a file that only names others.
@@ -242,7 +244,7 @@ test(
       kind: 'features',
       holds: ['place'],
       answer: 'peak',
-      mayBe: ['place', 'peak'],
+      mayBe: ['place', 'peak', 'height'],
     });
     expect(found['done.tpack.zip']).toMatchObject({ reason: 'finished-pack' });
     expect((await inspect(pack))['done.tpack']).toMatchObject({ reason: 'finished-pack' });
@@ -288,7 +290,14 @@ test(
       rows('SELECT class, name, name_en, ele_m FROM place ORDER BY class'),
       rows('SELECT class FROM water'),
     ];
+    const buildings = rows(
+      'SELECT round(height, 3) AS height, CAST(floors AS REAL) AS floors FROM building',
+    );
     gathered.close();
+    expect(buildings).toEqual([
+      { height: 12.192, floors: null },
+      { height: null, floors: 2 },
+    ]);
     expect(road).toEqual([{ class: 'track', bridge: 1, tunnel: 0 }]);
     expect(place).toEqual([
       { class: 'peak', name: null, name_en: null, ele_m: '512' },
@@ -302,8 +311,8 @@ test(
 /** The wishes for a small pack of heights in the Greek Grid and OpenStreetMap features. */
 async function smallPack({ folder, gdal, inspect }: Bench) {
   const heights = join(folder, 'heights.tif');
-  const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-ot', 'Float32'];
-  await gdal('gdalwarp', ...warp, writeHeights(folder, 'plain'), heights);
+  const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-r', 'bilinear'];
+  await gdal('gdalwarp', ...warp, '-ot', 'Float32', writeHeights(folder, 'plain'), heights);
   writeFileSync(join(folder, 'map.osm'), OSM);
   const files = Object.values(await inspect(heights, join(folder, 'map.osm')));
   return {
@@ -343,7 +352,10 @@ test(
     writeFileSync(join(folder, 'tops.prj'), WGS_84);
     const [tops] = Object.values(await inspect(join(folder, 'tops.asc')));
     if (tops === undefined) throw new Error('no surface');
-    const files = [...wishes.files, { file: tops, source: sourceTextOf(tops), isSurface: true }];
+    const files = [
+      ...wishes.files,
+      { file: tops, source: sourceTextOf(tops), role: 'surface' as const },
+    ];
 
     const outDir = join(folder, 'made.tpack');
     const built = await makePack(
@@ -399,7 +411,8 @@ test(
     const plain = join(folder, 'fine.asc');
     writeFileSync(plain, `${head}NODATA_value -9999\n${rows.join('\n')}\n`);
     const fine = join(folder, 'fine.tif');
-    await gdal('gdalwarp', '-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', plain, fine);
+    const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100'];
+    await gdal('gdalwarp', ...warp, '-r', 'bilinear', plain, fine);
     const [file] = Object.values(await inspect(fine));
     if (file?.kind !== 'heights') throw new Error('no heights');
 
@@ -419,15 +432,16 @@ test(
     if (!made.ok) throw made.error;
     const { seam, layers, madeFrom, footprint, noDataCells } = made.value;
     expect(madeFrom).toEqual({ crs: 'GGRS87 / Greek Grid', verticalDatum: null, files: 1 });
-    expect(Math.abs(seam.meanOffsetMm - 3000)).toBeLessThan(150);
-    // The pack's own heights were taken from the nearest cell of 35 m, up to 2 m beside the slope.
-    expect(seam.p95AbsOffsetMm).toBeLessThan(5500);
+    expect(Math.abs(seam.meanOffsetMm - 3000)).toBeLessThan(20);
+    expect(seam.p95AbsOffsetMm).toBeLessThan(3500);
     expect(seam.samples).toBeGreaterThan(20);
     // About 175 m by 222 m of the pack, of which a sixteenth is the empty corner.
-    const cellM = (built.value.manifest.analysisGrid?.frame.cellMm ?? 0) / 1000;
-    expect(Math.abs(footprint.cols * cellM - 180)).toBeLessThan(2 * cellM);
-    expect(Math.abs(footprint.rows * cellM - 225)).toBeLessThan(2 * cellM);
-    expect(noDataCells * cellM * cellM).toBeGreaterThan(1500);
+    const grid = built.value.manifest.analysisGrid;
+    const cellM = (grid?.frame.cellMm ?? 0) / 1000;
+    const heightM = cellM * 2 ** (grid?.layers[0]?.nativeLevel ?? 0);
+    expect(Math.abs(footprint.cols * cellM - 180)).toBeLessThan(2 * heightM);
+    expect(Math.abs(footprint.rows * cellM - 225)).toBeLessThan(2 * heightM);
+    expect(noDataCells * heightM * heightM).toBeGreaterThan(1500);
     const facts = await gridLayerFacts(join(outDir, 'elevation.tgs'));
     expect(facts).toMatchObject({
       faults: [],
@@ -613,10 +627,10 @@ test(
     const read = () =>
       inspectKept(built.value.manifest, outDir, { runner, workDir: join(folder, 'work') });
     const again = await read();
-    expect(again.files.map(({ file, isSurface }) => [file.kind, file.path, isSurface])).toEqual([
-      ['heights', join(outDir, 'originals/0/Edafos_1.tif'), false],
-      ['picture', join(outDir, 'originals/1/photo.v1.tif'), false],
-      ['picture', join(outDir, 'originals/2/coarse.bin'), false],
+    expect(again.files.map(({ file, role }) => [file.kind, file.path, role])).toEqual([
+      ['heights', join(outDir, 'originals/0/Edafos_1.tif'), 'ground'],
+      ['picture', join(outDir, 'originals/1/photo.v1.tif'), 'ground'],
+      ['picture', join(outDir, 'originals/2/coarse.bin'), 'ground'],
     ]);
     expect(again.files[0]?.file.shownName).toBe('Έδαφος 1.tif');
     expect(again.answers).toMatchObject({ verticalDatum: 'EPSG:5716', verticalErrorMm: 100 });

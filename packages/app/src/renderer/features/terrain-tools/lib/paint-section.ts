@@ -2,9 +2,9 @@
  * Paints the section along a line on a canvas (M2 plan 8).
  *
  * @remarks
- * Owns: the ground with its classes of slope, the line of sight, the parts in the way, the two ends with
- * their names or the points of a drawn line with their numbers, its steepest part, the chosen part, the
- * strip of the kinds of ground, the scale of heights and the cursor.
+ * Owns: the ground with its classes of slope, the estimated buildings and trees on it, the line of sight, the
+ * parts in the way, the two ends with their names or the points of a drawn line with their numbers, its
+ * steepest part, the chosen part, the strip of the kinds of ground, the scale of heights and the cursor.
  * Does not own: the colours of the look, which it is given, where things stand (`section-layout.ts`) or the
  * canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
@@ -17,7 +17,7 @@ import { SLOPE_CLASSES, VIEW_SWATCHES } from './looks.ts';
 import type { Steepest } from './path.ts';
 import type { SeenClass, SeenRun } from './seen-runs.ts';
 import { MARGIN, type SectionLayout } from './section-layout.ts';
-import type { Section } from './section.ts';
+import { topMmAt, type Section } from './section.ts';
 
 /** The canvas of the screen, or that of a picture. */
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -83,10 +83,11 @@ const isPath = (along: SectionMarks['along']): along is PathMarks => 'stops' in 
 export function paintSection(
   context: Context,
   layout: SectionLayout,
-  { groundMm, lineMm, lengthMm }: Section,
+  section: Section,
   { heights, metres, along, grades, part, runs, kind, seen, cursor }: SectionMarks,
   color: Colors,
 ): void {
+  const { groundMm, lineMm, lengthMm, objects = [] } = section;
   const { width, foot, y, lowMm: low, highMm: high } = layout;
   const last = groundMm.length - 1;
   const x = (station: number): number => layout.x(station / last);
@@ -135,6 +136,16 @@ export function paintSection(
     if (seen !== undefined) paintSeen(context, layout, seen, color);
   }
 
+  // What stands on it, over the middle of its station.
+  const half = width / last / 2;
+  for (const [i, object] of objects.entries()) {
+    const ground = groundMm[i] ?? null;
+    if (object === null || ground === null) continue;
+    context.fillStyle = color[object.kind === 'trees' ? 'map-block-trees' : 'map-block-building'];
+    const top = y(ground + object.heightMm);
+    context.fillRect(x(i) - half, top, 2 * half + 0.5, y(ground) - top);
+  }
+
   if (part !== null) {
     const [from, to] = part.map(layout.x);
     if (from !== undefined && to !== undefined) {
@@ -150,10 +161,9 @@ export function paintSection(
     // What stands above the line.
     context.fillStyle = color['map-blocked'];
     for (let i = 1; i < last; i += 1) {
-      const [ground, line] = [groundMm[i] ?? null, lineMm[i] ?? 0];
-      if (ground === null || ground <= line) continue;
-      const half = width / last / 2;
-      context.fillRect(x(i) - half, y(ground), 2 * half + 0.5, y(line) - y(ground));
+      const [top, line] = [topMmAt(section, i), lineMm[i] ?? 0];
+      if (top === null || top <= line) continue;
+      context.fillRect(x(i) - half, y(top), 2 * half + 0.5, y(line) - y(top));
     }
     context.beginPath();
     context.moveTo(x(0), y(lineMm[0] ?? low));
@@ -230,11 +240,12 @@ export function paintSection(
 const SEEN_LOOKS: Readonly<Record<SeenClass, keyof typeof VIEW_SWATCHES>> = {
   seen: 'seen',
   uncertain: 'marginal',
+  probablyHidden: 'probablyHidden',
   hidden: 'hidden',
   unknown: 'unknown',
 };
 
-/** Fills the shape that was drawn last with what is seen of it: solid, dots or stripes. */
+/** Fills the shape that was drawn last with what is seen of it: solid, dots or stripes, whole or broken. */
 function paintSeen(
   context: Context,
   { x, foot }: SectionLayout,
@@ -257,7 +268,7 @@ function paintSeen(
     context.rect(left, 0, right - left, foot);
     context.clip();
     context.beginPath();
-    if (pattern === 'stripes') {
+    if (pattern === 'stripes' || pattern === 'broken-stripes') {
       // From a fixed corner, so that the stripes of one part go on in the next.
       for (let at = Math.floor(left / 7) * 7; at < right + foot; at += 7) {
         context.moveTo(at, 0);
@@ -265,6 +276,7 @@ function paintSeen(
       }
       context.strokeStyle = fill;
       context.lineWidth = 2;
+      context.setLineDash(pattern === 'stripes' ? [] : [8, 5]);
       context.stroke();
     } else {
       for (let across = Math.floor(left / 6) * 6; across < right + 6; across += 6) {

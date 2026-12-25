@@ -61,8 +61,13 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           return {
             kind: 'inspect-kept',
             kept: {
-              files: [{ file: heights('/pack/originals/0/north.tif'), source, isSurface: true }],
-              answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+              files: [{ file: heights('/pack/originals/0/north.tif'), source, role: 'surface' }],
+              answers: {
+                area,
+                verticalDatum: 'EPSG:5716',
+                verticalErrorMm: 300,
+                buildingHeights: null,
+              },
             },
           };
         case 'inspect-again': {
@@ -94,10 +99,11 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
     return maker.build({
       name: 'North',
       area,
-      files: files.value.map(({ id }) => ({ id, source, isSurface: false })),
+      files: files.value.map(({ id }) => ({ id, source, role: 'ground' as const })),
       ...({ quality: 'exact', isKeepingFiles: true } as const),
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
+      buildingHeights: { typicalMm: 8000, floorMm: 3000 },
       isPublishedError: false,
       rootId: null,
     });
@@ -135,8 +141,8 @@ test(
     // The files that a pack kept take the place of those that were there, under numbers of their own.
     expect(await maker.addKept('/pack')).toMatchObject({
       value: {
-        files: [{ file: { id: 2, name: 'north.tif' }, isSurface: true, crs: null, shapes: null }],
-        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+        files: [{ file: { id: 2, name: 'north.tif' }, role: 'surface', crs: null, shapes: null }],
+        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300, buildingHeights: null },
       },
     });
   },

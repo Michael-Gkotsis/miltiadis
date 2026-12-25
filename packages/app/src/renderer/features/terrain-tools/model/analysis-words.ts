@@ -32,6 +32,9 @@ export interface ClassRow {
   readonly count: number;
 }
 
+/** Where the counts of these classes stand behind those of the steps. */
+const PLACE_OF = { marginal: 0, hidden: 1, unknown: 2, probablyHidden: 3 } as const;
+
 /** The classes of an answer, the most places first. */
 export function overviewRowsOf(
   t: Words,
@@ -50,8 +53,16 @@ export function overviewRowsOf(
   };
   const rest =
     open.kind === 'several'
-      ? { marginal: t('several.uncertain'), hidden: t('several.hidden') }
-      : { marginal: t('along.uncertain'), hidden: t('along.hidden') };
+      ? {
+          marginal: t('several.uncertain'),
+          probablyHidden: t('several.probablyHidden'),
+          hidden: t('several.hidden'),
+        }
+      : {
+          marginal: t('along.uncertain'),
+          probablyHidden: t('along.probablyHidden'),
+          hidden: t('along.hidden'),
+        };
   const { steps, counts } = answer;
   const countAt = (index: number): number => counts[index] ?? 0;
   const rows = [
@@ -63,14 +74,17 @@ export function overviewRowsOf(
         count: countAt(i),
       }))
       .reverse(),
-    ...(['marginal', 'hidden'] as const).map((id, i) => ({
-      id,
-      look: VIEW_SWATCHES[id],
-      label: rest[id],
-      count: countAt(steps.length + i),
-    })),
+    ...(['marginal', 'hidden', 'probablyHidden'] as const)
+      .map((id) => ({
+        id,
+        look: VIEW_SWATCHES[id],
+        label: rest[id],
+        count: countAt(steps.length + PLACE_OF[id]),
+      }))
+      // Only a pack with estimates has such cells.
+      .filter(({ id, count }) => id !== 'probablyHidden' || count > 0),
   ];
-  const unknown = countAt(steps.length + 2);
+  const unknown = countAt(steps.length + PLACE_OF.unknown);
   return unknown === 0
     ? rows
     : [
@@ -84,11 +98,15 @@ export function overviewRowsOf(
       ];
 }
 
+/** The classes of a view, as a legend lists them. */
+export const VIEW_ROWS = ['seen', 'marginal', 'hidden', 'probablyHidden', 'unknown'] as const;
+
 /** The names of the classes of a view. */
 export const viewLabels = (t: Words): Readonly<Record<keyof typeof VIEW_SWATCHES, string>> => ({
   seen: t('view.seen'),
   marginal: t('view.marginal'),
   hidden: t('view.hidden'),
+  probablyHidden: t('view.probablyHidden'),
   unknown: t('view.unknown'),
 });
 
@@ -96,12 +114,14 @@ export const viewLabels = (t: Words): Readonly<Record<keyof typeof VIEW_SWATCHES
 export const LINE_LOOKS = {
   seen: VIEW_SWATCHES.seen,
   uncertain: VIEW_SWATCHES.marginal,
+  probablyHidden: VIEW_SWATCHES.probablyHidden,
   hidden: VIEW_SWATCHES.hidden,
   unknown: VIEW_SWATCHES.unknown,
 } as const satisfies Readonly<Record<SeenClass, Swatch>>;
 export const lineLabels = (t: Words): Readonly<Record<SeenClass, string>> => ({
   seen: t('seenFrom.seen'),
   uncertain: t('seenFrom.uncertain'),
+  probablyHidden: t('seenFrom.probablyHidden'),
   hidden: t('seenFrom.hidden'),
   unknown: t('seenFrom.unknown'),
 });
@@ -148,10 +168,11 @@ export interface AnalysisOnMap {
 const DESIGNED = 60;
 /** Paper has the usual colours, whatever the look of the window (ADR-0084). */
 const usual = colorsOf('dark');
+const isOfHidden = (id: string): boolean => id === 'hidden' || id === 'probablyHidden';
 /** On paper the ground that is not seen has the colour of the map, which a card has to lighten. */
 const onPaper = (id: string, look: Swatch, opacity: number): PaperSwatch => ({
   pattern: look.pattern,
-  color: usual[id === 'hidden' ? 'map-dead-ground' : look.color],
+  color: usual[isOfHidden(id) ? 'map-dead-ground' : look.color],
   opacity: Math.min(1, opacity),
 });
 /** Of a class of what is seen, as the map draws it. */
@@ -175,7 +196,7 @@ export function analysisOnMap(
       const strength = strengths.store.getState();
       const { showDeadGround } = tools.settings.store.getState();
       const isDrawn = ({ id, count }: Pick<ClassRow, 'id' | 'count'>): boolean =>
-        count > 0 && (id !== 'hidden' || showDeadGround);
+        count > 0 && (!isOfHidden(id) || showDeadGround);
       const rowsOf = (rows: readonly ClassRow[]): ExplainedAnalysis['rows'] =>
         rows.filter(isDrawn).map(({ id, look, label }) => ({
           look: onPaper(id, look, (alphaOf(id) * strength.viewshed) / DESIGNED),
@@ -195,7 +216,7 @@ export function analysisOnMap(
       const { view } = tools.store.getState();
       if (view !== null) {
         const labels = viewLabels(t);
-        const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
+        const rows = VIEW_ROWS.map((id) => ({
           id,
           look: VIEW_SWATCHES[id],
           label: labels[id],

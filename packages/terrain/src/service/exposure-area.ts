@@ -83,9 +83,16 @@ export const CLASS_TABLE_WORDS: number = MAX_VIEWS + 2;
 export const NO_CLASS = 255;
 
 /** The classes behind those of `steps`: seen by none for certain, hidden from all, not known. */
-const [UNCERTAIN, HIDDEN, UNKNOWN] = [0, 1, 2];
+const [UNCERTAIN, HIDDEN, UNKNOWN, PROBABLE] = [0, 1, 2, 3];
 /** How many classes a count with these steps has. */
-export const classesOf = (steps: readonly number[]): number => steps.length + 3;
+export const classesOf = (steps: readonly number[]): number => steps.length + 4;
+/** The class of a cell that is hidden from all, and the one where only estimated objects hide it. */
+export const hiddenClassesOf = (
+  steps: readonly number[],
+): { readonly hidden: number; readonly probable: number } => ({
+  hidden: steps.length + HIDDEN,
+  probable: steps.length + PROBABLE,
+});
 
 /** By how many see a cell its class, then the number of steps. */
 export function classTable(steps: readonly number[]): number[] {

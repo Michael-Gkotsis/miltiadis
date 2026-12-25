@@ -320,5 +320,5 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Terrain analysis: measurements of M2](performance/terrain-M2.md): The figures behind the decisions of M2.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
-- [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation, OpenStreetMap features and ESA WorldCover land cover, built, zipped and checked.
+- [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation, OpenStreetMap features, building outlines of Microsoft, ESA WorldCover land cover and the...
 - [Data card: sample-public-01](../packs/sample-public-01.md): The public sample pack: about 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet.

@@ -25,7 +25,7 @@ import {
 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { sortedJson } from '../pmtiles/writer.ts';
-import { gridRasters, type PackBuildConfig } from '../config.ts';
+import { gridRasters, outlinesOf, type PackBuildConfig } from '../config.ts';
 import type { HeightCells, Lattice, PicturePixels } from '../quality.ts';
 import { utmEpsg } from './frame.ts';
 import { hashFile } from './originals.ts';
@@ -65,7 +65,7 @@ export interface Validated {
   readonly cellsMm: readonly (number | null)[];
   /**
    * SHA-256 of the first file of each input: elevation in order, then vector, then imagery, then the
-   * rasters of the analysis grid. The sources of the manifest have the same order.
+   * rasters of the analysis grid, then the outlines of buildings. The sources of the manifest have the same order.
    */
   readonly fileSha256: readonly string[];
   readonly inputsHash: string;
@@ -221,12 +221,28 @@ async function checkRaster(
   });
 }
 
+/** The coordinate systems of the layers of a vector file; a file without one is refused. */
+async function systemsOf(runner: GdalRunner, path: string): Promise<Result<string[], PackError>> {
+  const vector = await info(runner, 'ogrinfo', path, VectorInfo);
+  if (!vector.ok) return vector;
+  const systems = vector.value.layers.flatMap((layer) =>
+    layer.geometryFields.map((field) => field.coordinateSystem?.wkt),
+  );
+  const named = systems.filter((wkt) => wkt !== undefined);
+  return named.length === 0 || named.length < systems.length
+    ? invalid(path, 'no layer, or a layer that names no reference system')
+    : ok(named);
+}
+
 /** Checks the GDAL and every input of `config`, and hashes them. */
 export async function validate(
   config: PackBuildConfig,
   runner: GdalRunner,
 ): Promise<Result<Validated, PackError>> {
-  const versions = await probeGdal(runner, config.imagery === null ? MIN_GDAL : MIN_GDAL_IMAGERY);
+  const outlines = outlinesOf(config);
+  // Both cut pictures and drawn outlines need the programs of `gdal`.
+  const isNewer = config.imagery !== null || outlines !== null;
+  const versions = await probeGdal(runner, isNewer ? MIN_GDAL_IMAGERY : MIN_GDAL);
   if (!versions.ok) return versions;
 
   /** The files of each input: elevation in the order given, then vector, then imagery. */
@@ -242,14 +258,9 @@ export async function validate(
     lattices.push(raster.value.lattice);
   }
 
-  const vector = await info(runner, 'ogrinfo', config.vector.path, VectorInfo);
+  const vector = await systemsOf(runner, config.vector.path);
   if (!vector.ok) return vector;
-  const systems = vector.value.layers.flatMap((layer) =>
-    layer.geometryFields.map((field) => field.coordinateSystem?.wkt),
-  );
-  if (systems.length === 0 || systems.includes(undefined)) {
-    return invalid(config.vector.path, 'no layer, or a layer that names no reference system');
-  }
+  const systems = vector.value;
   files.push(vectorFiles(config.vector.path));
 
   const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
@@ -292,6 +303,11 @@ export async function validate(
     if (path !== config.grid?.dsm?.path) continue;
     for (const { cellM, lattice } of layered) surfaces.push({ cellMm: inMm(cellM), lattice });
   }
+  if (outlines !== null) {
+    const placed = await systemsOf(runner, outlines.path);
+    if (!placed.ok) return placed;
+    files.push(vectorFiles(outlines.path));
+  }
 
   const hashesOf = async (groups: readonly (readonly string[])[]): Promise<string[][]> => {
     const hashes: string[][] = [];
@@ -304,7 +320,8 @@ export async function validate(
   const lowerHashes = await hashesOf([...lower.values()]);
   const byLowerPath = new Map([...lower.keys()].map((path, index) => [path, lowerHashes[index]]));
   const imagery = config.imagery ? [config.imagery] : [];
-  const inputs = [...config.elevation, config.vector, ...imagery, ...extra];
+  const drawn = outlines === null ? [] : [outlines];
+  const inputs = [...config.elevation, config.vector, ...imagery, ...extra, ...drawn];
   const byPath = new Map(inputs.map((input, index) => [input.path, hashes[index]]));
   const inputsHash = createHash('sha256')
     .update(
@@ -335,11 +352,12 @@ export async function validate(
       null,
       ...pictures.slice(0, 1).map(({ cellMm }) => cellMm),
       ...extraCells.map(inMm),
+      ...drawn.map(() => null),
     ],
     pictures,
     imageryColours,
     isVectorLonLat: systems.every(
-      (wkt) => wkt?.startsWith('GEOGCRS[') === true && /ID\["EPSG",4326\]\]\s*$/.test(wkt),
+      (wkt) => wkt.startsWith('GEOGCRS[') && /ID\["EPSG",4326\]\]\s*$/.test(wkt),
     ),
     fileSha256: hashes.map((group) => group[0] ?? ''),
     inputsHash,

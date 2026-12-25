@@ -35,7 +35,12 @@
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
     "picture": "{crs} · pixels of {cell} m",
     "osm": "OpenStreetMap · {holds}",
-    "layersLeftOut": "{holds}. Not used: {layers}"
+    "layersLeftOut": "{holds}. Not used: {layers}",
+    "laser": "{crs} · laser points, {cell} m apart · {min} to {max} m · ground, trees and buildings",
+    "groundEstimated": "Nobody marked the ground in this file, so it is an estimate. A few spots can be metres off.",
+    "contours": "{crs} · contour lines · {min} to {max} m",
+    "spots": "{crs} · points with heights · {min} to {max} m",
+    "between": "{text} · about {error} off between the {from, select, lines {lines} other {points}}"
   },
   "holds": {
     "road": "roads",
@@ -75,6 +80,7 @@
     "ask": "{names} {count, plural, one {does} other {do}} not say this. Check it with whoever gave you the {count, plural, one {file} other {files}}: a wrong choice shifts every height.",
     "error": "Error of the heights, in metres",
     "errorPublished": "Stated by the publisher of {name}.",
+    "errorFound": "Found by comparing heights inside {name}. Change it if you know better.",
     "errorLikely": "Usual for cells of {cell} m. Change it if you know better.",
     "errorInvalid": "A number above 0 and up to 100.",
     "fact": {
@@ -206,12 +212,27 @@
     "building": "Buildings",
     "wood": "Woods",
     "place": "Named places",
-    "peak": "Summits"
+    "peak": "Summits",
+    "height": "Heights"
   },
   "role": {
     "label": "What {name} shows",
     "ground": "Ground",
-    "surface": "Surface with trees, buildings"
+    "surface": "Surface with trees, buildings",
+    "canopy": "Height of trees above ground"
+  },
+  "objects": {
+    "title": "Heights of buildings and trees",
+    "counts": "{count, plural, one {# building} other {# buildings}} in your files: {withHeight, number} with a height, {withFloors, number} with a number of floors, {withNeither, number} with neither.",
+    "notCounted": "Your files hold buildings. They are counted while the pack is built.",
+    "typical": "Typical height of a building (m)",
+    "typicalText": "Taken where the file gives neither a height nor floors.",
+    "floor": "Height of one floor (m)",
+    "floorText": "Taken where the file gives only a number of floors.",
+    "invalid": "Type a height of up to 63.5 m.",
+    "trees": "Trees: from {names}",
+    "noTrees": "Trees: from a file of tree heights, if you add one.",
+    "more": "These heights are estimates. Larger ones hide more, also places that can really be seen."
   },
   "quality": {
     "label": "Quality",

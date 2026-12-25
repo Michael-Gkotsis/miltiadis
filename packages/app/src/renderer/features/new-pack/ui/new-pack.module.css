@@ -135,13 +135,20 @@
     line-height: var(--type-title-line-height);
   }
 
-  .asking {
+  .asking,
+  .caution {
     color: var(--accent);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-title-line-height);
   }
 
-  .asking::before {
+  /* A sentence of its own below the facts of a file. */
+  .caution {
+    display: block;
+  }
+
+  .asking::before,
+  .caution::before {
     content: '⚠ ' / '';
   }
 
@@ -315,6 +322,12 @@
     margin: 0;
     color: var(--muted);
     text-align: right;
+  }
+
+  .objects {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
   }
 
   .sources {

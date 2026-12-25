@@ -110,7 +110,10 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     state: Ready,
   ) => {
     drop(kept.id);
-    const bytes = parts.reduce((sum, { data }) => sum + data.length, 0);
+    const bytes = parts.reduce(
+      (sum, { data, overGround }) => sum + data.length + (overGround?.length ?? 0),
+      0,
+    );
     let all = bytes;
     for (const each of shown.values()) all += each.bytes;
     for (const [id, each] of [...shown]) {
@@ -145,7 +148,12 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     const onLayer = (layer: TerrainLayer): void => {
       if (!layer.isPreview && isCurrent()) {
         const raster = rasterOf(state, layer, place, reachMm);
-        parts.push({ ...raster, data: raster.data.slice() });
+        const { overGround } = raster;
+        parts.push({
+          ...raster,
+          data: raster.data.slice(),
+          ...(overGround && { overGround: overGround.slice() }),
+        });
         reachMm = Math.min(reachOf(layer, place), radiusMm);
         so.counts = added(so.counts, so.cellMm, layer);
         so.cellMm ??= layer.cellMm;

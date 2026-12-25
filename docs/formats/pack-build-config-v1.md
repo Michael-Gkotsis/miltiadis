@@ -49,9 +49,10 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `verticalErrorBasis` | `"rmse"`, `"le90-converted"` or `"declared-by-user"` |
 | `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 125, 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
 | `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band, with an optional `under` as for pictures. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
+| `objects` | Optional: [buildings and woods with estimated heights](../design/buildings-and-woods.md), for the surface where `dsm` has no height. `buildings`: a source with `sql`, a `SELECT` of outlines with the columns `height` (metres) and `floors`, `NULL` where not known; or `null` for only the trees of `canopy`. `typicalMm` (optional, 8000): the height of a building with neither. `floorMm` (optional, 3000): the height of one floor. A height is at most 63,500 |
 | `classes` | The meaning of each code of `landcover`: `code`, `key`, `label`. Empty exactly without `landcover` |
 
-The data keeps the largest cell of that ladder that is at most 1.1 times its own: 30 m data lies in cells of 32 m, 25 m data in cells of 16 m. A plane has at most 16,384 tiles over all levels, so a pack of about 50 km fits 1 m and one of 100 km fits 2 m. Finer data in a larger pack is refused, unless `frameCellMm` asks for the coarser cell; it is then averaged.
+The data keeps the largest cell of that ladder that is at most 1.1 times its own: 30 m data lies in cells of 32 m, 25 m data in cells of 16 m. A plane has at most 16,384 tiles over all levels, so a pack of about 50 km fits 1 m and one of 100 km fits 2 m. Finer data in a larger pack is refused, unless `frameCellMm` asks for the coarser cell; it is then averaged. With `objects` the data is kept in cells of 4 m or less, or 8 m in a `smaller` pack above 50 by 50 km; coarser heights are drawn onto them as a curve.
 
 ### A vector layer
 
@@ -81,6 +82,7 @@ A configuration that breaks one is `pack.config-invalid`, naming the field (exit
 - At most 15 vector layers, none named `boundary`.
 - Each `sql` holds `ORDER BY`.
 - The distinct notices of all sources, joined, take at most 2,000 characters.
+- `grid.objects` has outlines in `buildings`, or `grid.canopy` is there, or both.
 - `grid.classes` is there exactly when `grid.landcover` is.
 - No path starts with `/vsi` (GDAL's virtual file systems reach archives and the network).
 

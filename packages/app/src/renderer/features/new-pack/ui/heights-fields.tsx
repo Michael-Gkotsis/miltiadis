@@ -76,7 +76,9 @@ export function ErrorField({
         : {
             description: isStated
               ? t('area.errorPublished', { name: finest.name })
-              : t('area.errorLikely', { cell: cell(finest.cellMm) }),
+              : finest.foundErrorMm !== null && finest.foundErrorMm === typed
+                ? t('area.errorFound', { name: finest.name })
+                : t('area.errorLikely', { cell: cell(finest.cellMm) }),
           })}
     />
   );

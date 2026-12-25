@@ -26,7 +26,7 @@ import {
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
-import { gridRasters, sourceIds, type PackBuildConfig } from '../config.ts';
+import { gridRasters, outlinesOf, sourceIds, type PackBuildConfig } from '../config.ts';
 import { datacard } from '../datacard.ts';
 import { packContentHash } from '../content-hash.ts';
 import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
@@ -166,6 +166,7 @@ function sourcesOf(
   validated: Validated,
   { grid, originals }: Archives,
 ): PackManifest['sources'] {
+  const outlines = outlinesOf(config);
   const inputs = [
     ...config.elevation.map((input) => ({ ...input, role: 'elevation' as const })),
     { ...config.vector, role: 'vector' as const, acquiredOn: null },
@@ -178,6 +179,7 @@ function sourcesOf(
       role: key === 'landcover' ? ('imagery' as const) : ('elevation' as const),
       acquiredOn: null,
     })),
+    ...(outlines === null ? [] : [{ ...outlines, role: 'vector' as const, acquiredOn: null }]),
   ];
   const { verticalErrorMm = null, verticalErrorBasis = null } = config.grid ?? {};
   const ids = sourceIds(config);
@@ -197,7 +199,10 @@ function sourcesOf(
     verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
     nativeCellMm: validated.cellsMm[i] ?? null,
     difference: grid?.differences[i] ?? null,
-    isEstimate: false,
+    // Trees and buildings that nobody surveyed: their heights come from pictures, or from a rule.
+    isEstimate:
+      config.elevation[i]?.isEstimate === true ||
+      (grid?.objects != null && (ids[i] === 'canopy' || ids[i] === 'buildings')),
   }));
 }
 
@@ -216,14 +221,14 @@ function analysisGridOf(
       file: basename(path) as `${typeof layer.key}.tgs`,
       sourceIxs: [...sourceIxs],
       verticalErrorMm:
-        layer.key === 'elevation' || layer.key === 'surface'
+        layer.key === 'elevation' || (layer.key === 'surface' && config.grid?.dsm != null)
           ? (config.grid?.verticalErrorMm ?? null)
           : null,
       acquiredOn: oldest(sourceIxs.map((ix) => sources[ix]?.acquiredOn ?? null)),
     })),
     surfaceClasses: config.grid?.classes ?? [],
     quantisation: 'floor(m*100+0.5)',
-    objects: null,
+    objects: built.objects,
   };
 }
 

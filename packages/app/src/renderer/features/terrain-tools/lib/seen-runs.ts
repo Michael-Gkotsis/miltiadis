@@ -9,8 +9,10 @@
  */
 import type { SightClass } from '@miltiadis/terrain';
 
-export type SeenClass = 'seen' | 'uncertain' | 'hidden' | 'unknown';
-export const SEEN_CLASSES: readonly SeenClass[] = ['seen', 'uncertain', 'hidden', 'unknown'];
+export type SeenClass = 'seen' | 'uncertain' | 'probablyHidden' | 'hidden' | 'unknown';
+export const SEEN_CLASSES: readonly SeenClass[] = [
+  ...(['seen', 'uncertain', 'probablyHidden', 'hidden', 'unknown'] as const),
+];
 
 /** Both ends are parts of the length, 0 to 1. */
 export interface SeenRun {
@@ -24,7 +26,9 @@ export const seenClassOf = (sight: SightClass): SeenClass =>
     ? 'seen'
     : sight === 'marginal-visible' || sight === 'marginal-hidden'
       ? 'uncertain'
-      : sight;
+      : sight === 'probably-hidden'
+        ? 'probablyHidden'
+        : sight;
 
 /** One class ends half way to the next station, since nothing is known between two. */
 export function seenRunsOf(classes: readonly SeenClass[]): readonly SeenRun[] {
@@ -45,7 +49,7 @@ export function seenLengthsOf(
   runs: readonly SeenRun[],
   length: number,
 ): Readonly<Record<SeenClass, number>> {
-  const sums = { seen: 0, uncertain: 0, hidden: 0, unknown: 0 };
+  const sums = { seen: 0, uncertain: 0, probablyHidden: 0, hidden: 0, unknown: 0 };
   for (const { from, to, class: each } of runs) sums[each] += (to - from) * length;
   return sums;
 }

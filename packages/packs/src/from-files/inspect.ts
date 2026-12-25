@@ -12,15 +12,16 @@
 import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { addedUp, countHeights, type BuildingCounts } from './building-heights.ts';
 import { pictureBands } from './colours.ts';
 import {
   answersFor,
   FEATURE_KINDS,
   selectionsOf,
+  SHAPE_ANSWERS,
   type FeatureKind,
   type ShapeAnswer,
 } from './feature-rules.ts';
@@ -90,6 +91,8 @@ export interface HeightsFile extends PlannerFile {
   readonly shapes?: HeightShapes;
   /** What is known of the laser points that give the heights, when the file holds no raster. */
   readonly points?: PointFacts;
+  /** What else the lines or points may be, for the planner to say. */
+  readonly mayBe?: readonly ShapeAnswer[];
   /** The corners in degrees, as those of a picture. */
   readonly corners?: PictureFile['corners'];
 }
@@ -126,6 +129,8 @@ export interface FeaturesFile extends PlannerFile {
   readonly format: string;
   readonly isOpenStreetMap: boolean;
   readonly holds: readonly FeatureKind[];
+  /** Its buildings by what it says of their height; null without buildings, or when they were not counted. */
+  readonly buildings: BuildingCounts | null;
   /** The layers that nothing recognised. */
   readonly leftOut: readonly string[];
   readonly box: Box;
@@ -184,6 +189,7 @@ const Vector = z.object({
       geometryFields: z._default(
         z.array(
           z.object({
+            name: z._default(z.string(), ''),
             type: z.string(),
             extent: z.optional(z.nullable(z.array(z.number()))),
             coordinateSystem: z.optional(z.nullable(Crs)),
@@ -542,6 +548,7 @@ async function inspectFeatures(
   const leftOut: string[] = [];
   const boxes: Box[] = [];
   const heights: { readonly layer: HeightLayer; readonly box: Box }[] = [];
+  const counts: (BuildingCounts | null)[] = [];
   // A table of points is a list of places unless something says otherwise.
   const isTable = /\.csv$/i.test(file.ownPath ?? '');
   const stem = stemOf(file.ownPath ?? file.path);
@@ -555,18 +562,28 @@ async function inspectFeatures(
       fields: layer.fields.map(({ name }) => name),
     };
     const isKnown = shapes !== null || selectionsOf(facts).length > 0;
-    const height = isKnown ? null : heightLayerOf(facts);
+    const isHeights = shapes === 'height';
+    const height = isKnown && !isHeights ? null : heightLayerOf(facts, isHeights);
     if (height !== null && box !== null) heights.push({ layer: height, box });
     if (isTable && !isKnown && height === null) shapes = 'place';
-    const kinds = selectionsOf(facts, shapes).map(({ kind }) => kind);
+    const selections = selectionsOf(facts, shapes);
+    const kinds = selections.map(({ kind }) => kind);
     if (kinds.length === 0 || box === null) {
       leftOut.push(layer.name);
       continue;
     }
     boxes.push(box);
     for (const kind of kinds) holds.add(kind);
+    const outlines = selections.find(({ kind }) => kind === 'building');
+    if (outlines !== undefined) {
+      const geometry = layer.geometryFields[0]?.name ?? '';
+      const from = { name: layer.name, geometry: geometry === '' ? 'GEOMETRY' : geometry };
+      counts.push(await countHeights({ path: file.path, openWith }, from, outlines, runner));
+    }
   }
   const heightBox = joined(heights.map((one) => one.box));
+  const may = new Set(layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? '')));
+  const mayBe = SHAPE_ANSWERS.filter((one) => may.has(one));
   // Beside roads or water the heights are left out: a file is one thing in the window.
   if (holds.size === 0 && heightBox !== null) {
     const wkt = layers[0]?.geometryFields[0]?.coordinateSystem?.wkt ?? '';
@@ -577,12 +594,10 @@ async function inspectFeatures(
     if (found.value === null) return unusable('empty');
     return {
       ...{ ...file, ...set, ...found.value, kind: 'heights', crs: crsName(wkt), box: heightBox },
-      ...{ verticalDatum: statedDatum(wkt), toMetres: 1, isScaled: false, known: null },
+      ...{ verticalDatum: statedDatum(wkt), toMetres: 1, isScaled: false, known: null, mayBe },
     };
   }
   const box = joined(boxes);
-  const may = layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? ''));
-  const mayBe = PACK_SHAPES.filter((one) => may.includes(one));
   if (box === null) return unusable('unknown-features', mayBe);
   return {
     ...file,
@@ -591,6 +606,7 @@ async function inspectFeatures(
     format: vector.driverShortName,
     isOpenStreetMap,
     holds: FEATURE_KINDS.filter((kind) => holds.has(kind)),
+    buildings: addedUp(counts),
     leftOut,
     box,
     openWith,

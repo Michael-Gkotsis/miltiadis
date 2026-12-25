@@ -94,8 +94,8 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
-      const { files, area, picture } = request;
-      const size = estimatePack(files, area);
+      const { files, trees, area, picture } = request;
+      const size = estimatePack(files, area, trees);
       if (picture === null) return { kind: 'preview', size, picture: null };
       const { box, width } = picture;
       const drawn = await previewHeights(picture.files, box, width, own);

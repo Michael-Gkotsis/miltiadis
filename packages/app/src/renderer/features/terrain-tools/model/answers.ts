@@ -9,15 +9,17 @@
  * Runs in: Electron renderer.
  */
 import { geodesicInverse, type Geodetic, type PackFrame } from '@miltiadis/domain';
+import { hasEstimates } from '@/entities/terrain-pack/index.ts';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
 import { gridPointOf, placeOf, type GridPlace } from '@/shared/lib/index.ts';
-import type { Section } from '../lib/section.ts';
+import { stationAt, type Section, type StandingObject } from '../lib/section.ts';
+import { hasObjects, heightCellMm } from '../lib/sources.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
 
 export type Service = Pick<
   TerrainClient,
-  'store' | 'lineOfSight' | 'profile' | 'viewshed' | 'cancelStream'
+  'store' | 'lineOfSight' | 'profile' | 'heightsAt' | 'viewshed' | 'cancelStream'
 >;
 export type Ready = Extract<TerrainState, { readonly status: 'ready' }>;
 
@@ -36,6 +38,10 @@ export interface LineAnswer {
   readonly sight: Sight['fromA'] | null;
   /** The first thing in the way. */
   readonly blockedAt: Geodetic | null;
+  /** What that is, where the pack estimates what stands on the ground; null for the ground. */
+  readonly blockedBy: StandingObject | null;
+  /** Whether each end lies in a cell with a building or trees: the eye and the target are on the ground there. */
+  readonly isInside: { readonly a: boolean; readonly b: boolean };
   /** The place at a part of the length, 0 to 1. */
   readonly placeAt: (part: number) => Geodetic | null;
 }
@@ -51,6 +57,45 @@ export interface LineQuestion extends Pick<
 
 /** Heights under this are marks for a height that is not known. */
 const NO_HEIGHT_MM = -2_000_000_000;
+
+/** Lower than this is grass, a car or the noise of a survey, and nobody is inside of it. */
+const LEAST_OBJECT_MM = 2000;
+
+/** Whether each of `points` lies in a cell with a building or trees, as far as those count. */
+export async function areInside(
+  terrain: Service,
+  points: readonly GridPlace[],
+  blockMode: AnalysisSettings['blockMode'],
+): Promise<readonly boolean[]> {
+  const state = terrain.store.getState();
+  if (blockMode === 'bare' || state.status !== 'ready' || !hasObjects(state.manifest)) {
+    return points.map(() => false);
+  }
+  const found = await terrain.heightsAt(points, { hasWoods: true });
+  return points.map((_, i) => found.ok && (found.value.objectMm[i] ?? 0) >= LEAST_OBJECT_MM);
+}
+
+/** One station of heights of objects for each of `count` at equal distances. */
+const spread = (heights: readonly (number | null)[], count: number): number[] =>
+  Array.from({ length: count }, (_, i) => {
+    const at = Math.round((i / Math.max(1, count - 1)) * (heights.length - 1));
+    // The stations of two calculations lie up to one apart.
+    return Math.max(...[at - 1, at, at + 1].map((near) => heights[near] ?? 0));
+  });
+
+/** What stands at each station, `heightMm` of it, told apart by the heights of the buildings alone. */
+function objectsOf(
+  heightMm: readonly number[],
+  buildings: { readonly objectMm: readonly (number | null)[]; readonly cellMm: number },
+  isCoarse: boolean,
+): (StandingObject | null)[] {
+  const buildingMm = spread(buildings.objectMm, heightMm.length);
+  return heightMm.map((height, i) => {
+    if (height <= 0) return null;
+    const isBuilding = 2 * (buildingMm[i] ?? 0) >= height;
+    return { kind: isCoarse ? 'either' : isBuilding ? 'building' : 'trees', heightMm: height };
+  });
+}
 
 const problemOf = ({ code }: { readonly code: string }): Problem =>
   code === 'terrain.outside' ? 'outside' : 'failed';
@@ -76,42 +121,69 @@ export async function answerLine(
   // 0.1 %, and a sight line runs between the middles of cells.
   const measured = geodesicInverse(question.a, question.b);
   const lengthMm = measured.ok ? measured.value.distanceM * 1000 : 0;
+  const { observerMm, targetMm, blockMode, isCurved } = question;
+  const state = terrain.store.getState();
+  const hasBlocks =
+    blockMode !== 'bare' && state.status === 'ready' && hasEstimates(state.manifest);
+  const nativeMm = state.status === 'ready' ? heightCellMm(state.manifest) : 0;
   if (question.kind === 'profile') {
     const found = await terrain.profile({ a, b });
     if (!found.ok) return problemOf(found.error);
     const { cellMm, groundMm } = found.value;
-    const section = { lengthMm, cellMm, groundMm, lineMm: null };
+    // Trees are left out of the first one.
+    const all = hasBlocks ? await terrain.profile({ a, b }, { hasWoods: true }) : null;
+    if (all?.ok === false) return problemOf(all.error);
+    const heights = all?.value.objectMm.map((mm) => mm ?? 0) ?? [];
+    const objects = objectsOf(heights, found.value, cellMm > nativeMm);
+    const section = { lengthMm, cellMm, groundMm, lineMm: null, ...(hasBlocks && { objects }) };
     return {
-      kind: 'profile',
-      section,
-      sight: null,
-      blockedAt: null,
+      ...{ kind: 'profile', section, sight: null, blockedAt: null, blockedBy: null },
+      isInside: { a: false, b: false },
       placeAt: between(frame, a, b),
     };
   }
-  const { observerMm, targetMm, blockMode, isCurved } = question;
   const heights = { observerHeightMm: observerMm, targetHeightMm: targetMm };
-  const found = await terrain.lineOfSight({
-    a,
-    b,
-    ...heights,
-    blockMode,
-    isCurved,
-    hasProfile: true,
-  });
+  const request = { a, b, ...heights, blockMode, isCurved, hasProfile: true };
+  const found = await terrain.lineOfSight(request);
   if (!found.ok) return problemOf(found.error);
   const { from, to, lengthMm: gridMm, cellMm, dropMm, fromA, profile } = found.value;
   const block = fromA.firstBlockDistMm;
   const part = block === null || gridMm === 0 ? null : block / gridMm;
   const placeAt = between(frame, from, to);
   const blockedAt = part === null ? null : placeAt(part);
-  const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
   // Without the height of one end there is no line at all: every station then has the mark.
   const stations = [...(profile?.lineMm ?? [])];
-  const lineMm = stations.some((mm) => mm < NO_HEIGHT_MM) ? null : stations;
-  const section = { lengthMm, cellMm, groundMm, lineMm, dropMm };
-  const firstBlockDistMm = part === null ? null : part * lengthMm;
-  return { kind: 'sight', section, sight: { ...fromA, firstBlockDistMm }, blockedAt, placeAt };
+  const known = (mm: number): number | null => (mm < NO_HEIGHT_MM ? null : mm);
+  const blockMm = [...(profile?.blockMm ?? [])];
+  const bareMm = profile?.groundMm ?? null;
+  const ground = {
+    groundMm: [...(bareMm ?? blockMm)].map(known),
+    lineMm: stations.some((mm) => mm < NO_HEIGHT_MM) ? null : stations,
+  };
+  let section: Section = { lengthMm, cellMm, dropMm, ...ground };
+  if (bareMm !== null) {
+    const buildings = await terrain.profile({ a: from, b: to });
+    if (!buildings.ok) return problemOf(buildings.error);
+    // Where the ground has no height, neither has what stands on it.
+    const standing = blockMm.map((mm, i) => Math.max(0, mm - (bareMm[i] ?? mm)));
+    const isCoarse = Math.max(cellMm, buildings.value.cellMm) > nativeMm;
+    section = { ...section, objects: objectsOf(standing, buildings.value, isCoarse) };
+  }
+  const blockedBy = part === null ? null : (section.objects?.[stationAt(section, part)] ?? null);
+  const [inA = false, inB = false] = await areInside(terrain, [a, b], blockMode);
+  const onGround = (mm: number | null): number | null =>
+    mm === null || gridMm === 0 ? null : (mm / gridMm) * lengthMm;
+  const over = fromA.overGround;
+  return {
+    kind: 'sight',
+    section,
+    sight: {
+      ...fromA,
+      firstBlockDistMm: onGround(block),
+      overGround: over && { ...over, firstBlockDistMm: onGround(over.firstBlockDistMm) },
+    },
+    ...{ blockedAt, blockedBy, isInside: { a: inA, b: inB }, placeAt },
+  };
 }
 
 /** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */
@@ -128,7 +200,7 @@ export function reachOf(layer: TerrainLayer, { xMm, yMm }: GridPlace): number {
 /** A part as a raster of the map, less what finer parts draw within `reachMm` of `place`. */
 export function rasterOf(
   { frame, engine }: Ready,
-  { cellMm, originCol, originRow, cols, rows, offset }: TerrainLayer,
+  { cellMm, originCol, originRow, cols, rows, offset, overGroundOffset }: TerrainLayer,
   place: GridPlace,
   reachMm: number,
 ): Omit<AnalysisRaster, 'id' | 'order' | 'release'> {
@@ -141,6 +213,9 @@ export function rasterOf(
     cols,
     rows,
     data: new Uint8Array(engine.memory.buffer, offset, cols * rows * 4),
+    ...(overGroundOffset !== null && {
+      overGround: new Uint8Array(engine.memory.buffer, overGroundOffset, cols * rows * 4),
+    }),
     ...(reachMm > 0 ? { hole: { ...place, radiusMm: reachMm } } : {}),
   };
 }
@@ -156,7 +231,12 @@ export function added(
   return {
     seen: so.seen + counts.seen * times,
     marginal: so.marginal + counts.marginal * times,
+    probablyHidden: so.probablyHidden + counts.probablyHidden * times,
     hidden: so.hidden + counts.hidden * times,
     unknown: so.unknown + counts.unknown * times,
   };
 }
+
+/** All cells that were looked at. */
+export const cellsOf = (counts: TerrainLayer['counts']): number =>
+  counts.seen + counts.marginal + counts.probablyHidden + counts.hidden + counts.unknown;

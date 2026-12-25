@@ -28,9 +28,13 @@ export const FEATURE_KINDS = [
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
 /** What a planner may say that a file with shapes holds, when the file does not say it. */
-export type ShapeAnswer = (typeof PACK_SHAPES)[number];
+export type ShapeAnswer = FeatureAnswer | 'height';
+/** An answer that makes the shapes features on the map. */
+type FeatureAnswer = (typeof PACK_SHAPES)[number];
+/** Every answer, in the order of a list to choose from. */
+export const SHAPE_ANSWERS: readonly ShapeAnswer[] = [...PACK_SHAPES, 'height'];
 
-const ANSWERED: Readonly<Record<ShapeAnswer, readonly [FeatureKind, string]>> = {
+const ANSWERED: Readonly<Record<FeatureAnswer, readonly [FeatureKind, string]>> = {
   road: ['road', 'minor'],
   path: ['road', 'path'],
   water: ['water', 'lake'],
@@ -42,8 +46,13 @@ const ANSWERED: Readonly<Record<ShapeAnswer, readonly [FeatureKind, string]>> = 
 };
 
 /** The answers that fit a layer with this geometry. */
-export const answersFor = (geometry: string): ShapeAnswer[] =>
-  PACK_SHAPES.filter((answer) => shapesOf(geometry).includes(SHAPE_OF[ANSWERED[answer][0]]));
+export const answersFor = (geometry: string): ShapeAnswer[] => {
+  const shapes = shapesOf(geometry);
+  const answers: ShapeAnswer[] = PACK_SHAPES.filter((answer) =>
+    shapes.includes(SHAPE_OF[ANSWERED[answer][0]]),
+  );
+  return shapes.some((shape) => shape !== 'area') ? [...answers, 'height'] : answers;
+};
 
 /** What is known of a layer before its features are read. */
 export interface LayerFacts {
@@ -165,6 +174,26 @@ const value = (field: string): string => `lower(CAST(${quoted(field)} AS TEXT))`
 
 const TRUTH = `'yes','true','t','1','viaduct','culvert'`;
 
+/** The names of the columns with the height of a building and with its floors; a shapefile cuts them short. */
+const HEIGHTS = ['height', 'building_height', 'building_h', 'bldg_height', 'ypsos', 'υψοσ'];
+const FLOORS = [
+  ...['building_levels', 'building:levels', 'building_l', 'levels', 'num_floors', 'floors'],
+  ...['storeys', 'stories', 'orofoi', 'οροφοι'],
+];
+
+/** The columns `height`, in metres, and `floors` of buildings; NULL where the file gives no number. */
+function buildingHeights(fields: readonly string[]): string[] {
+  const number = (names: readonly string[], as: string): string => {
+    const field = fieldOf(fields, names);
+    if (field === undefined) return `CAST(NULL AS REAL) AS ${as}`;
+    const text = `replace(${value(field)}, ',', '.')`;
+    // `40 ft` and `40'` are the ways in which OpenStreetMap writes feet.
+    const unit = `CASE WHEN ${text} LIKE '%ft%' OR ${text} LIKE '%''%' THEN 0.3048 ELSE 1.0 END`;
+    return `nullif(max(0.0, CAST(${text} AS REAL) * ${unit}), 0.0) AS ${as}`;
+  };
+  return [number(HEIGHTS, 'height'), number(FLOORS, 'floors')];
+}
+
 /** The text columns of `kind`, taken from whatever the layer calls them. */
 function labels(kind: FeatureKind, fields: readonly string[]): string[] {
   const text = (names: readonly string[], as: string): string => {
@@ -196,6 +225,7 @@ function labels(kind: FeatureKind, fields: readonly string[]): string[] {
     case 'waterway':
       return [truth(['intermittent', 'seasonal'], 'intermittent')];
     case 'building':
+      return buildingHeights(fields);
     case 'landcover':
     case 'water':
       return [];
@@ -266,6 +296,7 @@ const corine = (field: string): string => {
  * of the planner counts before everything that the file says.
  */
 export function selectionsOf(layer: LayerFacts, answer: ShapeAnswer | null = null): Selection[] {
+  if (answer === 'height') return [];
   const shapes = shapesOf(layer.geometry);
   const { fields } = layer;
   const made: Selection[] = [];

@@ -29,8 +29,18 @@ export interface RequestOptions {
   readonly stream?: number;
 }
 
-/** Whether one end sees the other: for certain, by no more than the margin, or not known. */
-export type SightClass = 'visible' | 'marginal-visible' | 'marginal-hidden' | 'hidden' | 'unknown';
+/** How heights at places are read. */
+export interface SampleOptions extends RequestOptions {
+  /** Whether trees count among what stands there; not when left out. */
+  readonly hasWoods?: boolean;
+}
+
+/**
+ * Whether one end sees the other: for certain, by no more than the margin, or not known. In a pack with
+ * estimated objects `hidden` is what the ground hides, and `probably-hidden` what only an object does.
+ */
+export type SightClass =
+  'visible' | 'marginal-visible' | 'marginal-hidden' | 'probably-hidden' | 'hidden' | 'unknown';
 
 /** A sight line between two places. */
 export interface LosRequest {
@@ -59,6 +69,11 @@ export interface SightAnswer {
   readonly firstBlockDistMm: number | null;
   /** The gap within which the class is uncertain; null when a source does not state its error. */
   readonly marginMm: number | null;
+  /**
+   * The same over the bare ground, in a pack whose objects have estimated heights; `class` holds both. Null
+   * without estimates, and when only the ground was asked for.
+   */
+  readonly overGround: Omit<SightAnswer, 'overGround'> | null;
 }
 
 /**
@@ -68,6 +83,8 @@ export interface SightAnswer {
 export interface SightProfile {
   /** Top of what can block. */
   readonly blockMm: Int32Array;
+  /** Height of the bare ground, in a pack whose objects have estimated heights; null as `overGround` is. */
+  readonly groundMm: Int32Array | null;
   /** Height of the line. Where the curve of the earth counts it hangs between its ends: the earth rises to it. */
   readonly lineMm: Int32Array;
 }
@@ -119,7 +136,7 @@ export interface HeightSamples {
   readonly cellMm: number;
   /** Height of the ground; null where it is not known. */
   readonly groundMm: readonly (number | null)[];
-  /** Height of what stands there above the ground, woods left out; null where it is not known. */
+  /** Height of what stands there above the ground, trees only as `hasWoods` says; null where it is not known. */
   readonly objectMm: readonly (number | null)[];
 }
 
@@ -149,6 +166,8 @@ export interface ViewshedRequest {
 export interface ClassCounts {
   readonly seen: number;
   readonly marginal: number;
+  /** Hidden by an estimated object alone; 0 in a pack without estimates. */
+  readonly probablyHidden: number;
   readonly hidden: number;
   readonly unknown: number;
 }
@@ -169,6 +188,8 @@ export interface ViewshedLayer {
   readonly rows: number;
   /** Byte offset in the shared memory of one word for each cell, row by row from the south-west. */
   readonly offset: number;
+  /** The same cells over the bare ground, in a pack whose objects have estimated heights; else null. */
+  readonly overGroundOffset: number | null;
   readonly counts: ClassCounts;
   /** Whether it was kept from an earlier request. */
   readonly isCached: boolean;
@@ -199,7 +220,7 @@ export interface ExposureRequest extends Pick<
   readonly views: readonly ExposureView[];
   /**
    * The classes to tell apart: class i begins at `steps[i]` places that see a cell for certain. Ascending
-   * from 1, at most 13.
+   * from 1, at most 12.
    */
   readonly steps: readonly number[];
 }
@@ -212,7 +233,7 @@ export interface ExposureLayer extends Pick<
   /**
    * Byte offset in the shared memory of one byte for each cell, row by row from the south-west: its class,
    * or 255 where no viewshed reaches. The classes are those of `steps`, then: seen by none for certain but
-   * perhaps by one; hidden from all; not known.
+   * perhaps by one; hidden from all; not known; hidden from all by estimated objects alone.
    */
   readonly offset: number;
   /** Cells of each class. */

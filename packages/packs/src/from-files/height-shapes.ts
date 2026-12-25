@@ -56,13 +56,17 @@ const POINT_WORDS = /spot|height|elevation|levels|survey|trig|υψομετρ|yps
 const BARE_FIELD =
   /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|gpkg_fid)$/;
 
-/** Where the heights of `layer` are, or null when it does not call any number a height. */
-export function heightLayerOf(layer: LayerFacts): HeightLayer | null {
+/**
+ * Where the heights of `layer` are, or null when it does not call any number a height. With `isSaid` the planner
+ * says that the shapes are heights, and only the number is looked for.
+ */
+export function heightLayerOf(layer: LayerFacts, isSaid = false): HeightLayer | null {
   const type = layer.geometry.toUpperCase();
   const fields = layer.fields.map((name) => ({ name, said: plain(name) }));
   const field = fields.find(({ said }) => HEIGHT_FIELD.test(said))?.name ?? null;
   const has3d = / ?Z|25D|3D/.test(type.replace(/^(?:MULTI)?(?:POINT|LINESTRING)/, ''));
   if (field === null && !has3d) return null;
+  if (isSaid) return type.includes('POLYGON') ? null : { name: layer.name, field };
   const named = plain(`${layer.name} ${layer.file}`);
   const isLine = type.includes('LINE');
   const isBare =

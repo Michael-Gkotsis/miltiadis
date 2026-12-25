@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Callout, Checkbox, RadioGroup, TextField } from '@/shared/ui/index.ts';
 import { around, fitting, sizeOf, type Box } from '../model/area.ts';
-import { finestOf, heightsOf, unstatedOf, usableOf } from '../model/files.ts';
+import { finestOf, heightsOf, landOf, unstatedOf, usableOf } from '../model/files.ts';
 import {
   costOf,
   groundOf,
@@ -10,6 +10,7 @@ import {
   type NewPackState,
 } from '../model/new-pack.ts';
 import { AreaPicture } from './area-picture.tsx';
+import { BuildingHeights } from './building-heights.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -27,7 +28,7 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
   const { estimate } = state;
   const size = estimate?.size ?? null;
   const cost = costOf(state);
-  const [finest] = heightsOf(state.files);
+  const [finest] = heightsOf(landOf(state.files, state.roles));
   const rows: readonly (readonly [string, string | null])[] = [
     [
       t('area.fact.area'),
@@ -112,11 +113,12 @@ export function AreaStep({
   const { t } = useTranslation('new-pack');
   const { cell } = useWords();
   const { files, view, area, picture, estimate } = state;
-  const [finest] = heightsOf(files);
+  const land = landOf(files, state.roles);
+  const [finest] = heightsOf(land);
   if (view === null || area === null || finest === undefined) return null;
-  const everything = around(heightsOf(files).map(({ box }) => box));
-  const whole = around(finestOf(files).map(({ box }) => box));
-  const isMixed = finestOf(files).length < heightsOf(files).length;
+  const everything = around(heightsOf(land).map(({ box }) => box));
+  const whole = around(finestOf(land).map(({ box }) => box));
+  const isMixed = finestOf(land).length < heightsOf(land).length;
   const unstated = unstatedOf(files).length;
   const finestCell = cell(finest.cellMm);
   return (
@@ -165,12 +167,13 @@ export function AreaStep({
           onChange={model.setName}
           {...(state.name.trim() === '' ? { error: t('area.nameMissing') } : {})}
         />
-        <DatumField files={files} datum={state.datum} onChange={model.setDatum} />
+        <DatumField files={land} datum={state.datum} onChange={model.setDatum} />
         <ErrorField
           files={groundOf(state)}
           verticalError={state.verticalError}
           onChange={model.setVerticalError}
         />
+        <BuildingHeights model={model} state={state} />
         <QualityFields model={model} state={state} />
         <div className={styles['sources']}>
           <Button onPress={onSources}>

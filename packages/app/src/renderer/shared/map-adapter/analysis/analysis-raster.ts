@@ -10,10 +10,16 @@ import type { PackFrame } from '@miltiadis/domain';
 import type { InColors } from '../style/look.ts';
 
 /** The classes of a viewshed as they are drawn: indices of a look. */
-export const VIEW_CLASS = { seen: 0, marginal: 1, hidden: 2, unknown: 3 } as const;
+export const VIEW_CLASS = {
+  seen: 0,
+  marginal: 1,
+  hidden: 2,
+  unknown: 3,
+  probablyHidden: 4,
+} as const;
 
 /** How a class is filled, so that no class is told by its colour alone. */
-export type ClassPattern = 'solid' | 'stripes' | 'dots';
+export type ClassPattern = 'solid' | 'stripes' | 'broken-stripes' | 'dots';
 
 /** UNITS: red, green, blue and alpha, each 0 to 1; alpha 0 leaves the class out. */
 export interface ClassLook {
@@ -54,6 +60,11 @@ export interface AnalysisRaster {
   readonly margin?: number;
   /** The cells. It may lie in shared memory, and stays as it is until `release`. */
   readonly data: Uint8Array;
+  /**
+   * Of a view, the same cells over the bare ground, where the heights of what stands on it are estimates:
+   * what only that hides then has a class of its own. It lives as long as `data`.
+   */
+  readonly overGround?: Uint8Array;
   /** Left out: what a finer raster draws round `xMm`, `yMm`. */
   readonly hole?: { readonly xMm: number; readonly yMm: number; readonly radiusMm: number };
   /** Its own look, in place of the one of its kind. */
