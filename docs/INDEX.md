@@ -158,6 +158,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Written 10 December 2026.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
+- [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 
@@ -185,6 +186,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.
+- [M2: the application used as a planner would](progress/M2-use-test.md): 25 December 2026, on commit e4c63b3 and the fixes after it (M02-T35).
 - [Delivery status](progress/STATUS.md): Read at the start of every session (the SessionStart hook prints it).
 
 ## Reviews

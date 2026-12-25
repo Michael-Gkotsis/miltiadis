@@ -47,8 +47,11 @@ function label(id: string, role: string, anchor: 'left' | 'center' | 'bottom'): 
       // Each line begins beside the point.
       'text-justify': 'auto',
       'text-offset': anchor === 'left' ? [1, -0.6] : [0, anchor === 'bottom' ? -0.2 : 0],
-      'text-allow-overlap': true,
-      'text-ignore-placement': true,
+      // Of labels in the same place one stays, and the names of the map give way to it; a text is
+      // what the planner wrote, so it always stands.
+      'text-allow-overlap': role === 'text',
+      'text-ignore-placement': false,
+      'symbol-sort-key': ['get', 'rank'],
     },
     paint: {
       'text-color': ['get', 'ink'],

@@ -15,7 +15,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { decimalYearOf } from '../lib/compute.ts';
-import { split, type Line } from '../lib/course.ts';
+import { split, viaOf, type Line } from '../lib/course.ts';
 import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
@@ -153,7 +153,7 @@ export interface MeasureSession {
   /** Starts or ends the bending of legs. */
   readonly setBending: (isOn: boolean) => void;
   /** Holds a leg of the drawing `id` bent through `at` until `endBend` keeps or reverts it. */
-  readonly bend: (id: number, leg: Leg, at: Geodetic) => void;
+  readonly bend: (id: number, leg: Leg & { readonly share?: number }, at: Geodetic) => void;
   readonly endBend: (isKept: boolean) => void;
   /** What a drag from `at` would bend: the handle of a bent leg that is shown, or any leg in turn. */
   readonly bendAt: (at: Geodetic) => (Leg & { readonly id: number }) | null;
@@ -172,7 +172,7 @@ export interface MeasureSession {
   readonly chosenRings: () => Measurement | undefined;
   /** What can be seen under a place of the map: a point of a drawing, or its line. */
   readonly under: (at: Geodetic) => Target | null;
-  /** The line of a distance that runs under a place: its own (0) or a branch; null on a point of it. */
+  /** The line of a distance that runs under a place: its own (0) or a branch. */
   readonly wayUnder: (at: Geodetic) => { readonly id: number; readonly path: number } | null;
   /** Says the climb and the descent of distances beside their lengths, instead of those said before. */
   readonly setRises: (rises: ReadonlyMap<number, Rise>) => void;
@@ -544,11 +544,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       const handle = bendUnder(map.camera, shown, at);
       return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;
     },
-    bend(id, { a, b }, at) {
+    bend(id, { a, b, share = 0.5 }, at) {
+      const via = viaOf({ a, b }, share, at);
       // Back at the middle of the straight leg, it is straight again.
       const middle = { latDeg: (a.latDeg + b.latDeg) / 2, lonDeg: (a.lonDeg + b.lonDeg) / 2 };
-      const isStraight = joined(map.camera, [middle], at, JOIN_PX) !== at;
-      store.setState({ shownId: id, picked: { id }, bent: { a, b, via: isStraight ? null : at } });
+      const isStraight = joined(map.camera, [middle], via, JOIN_PX) !== via;
+      store.setState({ shownId: id, picked: { id }, bent: { a, b, via: isStraight ? null : via } });
     },
     endBend(isKept) {
       const { bent } = store.getState();
@@ -602,7 +603,14 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     wayUnder(at) {
       const target = under(at);
       const found = store.getState().committed.find(({ id }) => id === target?.id);
-      if (found?.kind !== 'distance' || target?.at !== undefined) return null;
+      if (found?.kind !== 'distance') return null;
+      const point = target?.at;
+      if (point !== undefined) {
+        const path = pathsOf(found).findIndex((points) =>
+          points.some((each) => isSamePlace(each, point)),
+        );
+        return { id: found.id, path };
+      }
       const leg = legUnder(map.camera, [found], at);
       if (leg === undefined) return null;
       const path = pathsOf(found).findIndex((points) =>

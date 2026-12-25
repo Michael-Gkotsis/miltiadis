@@ -1,7 +1,7 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
-import { coursePaths, legCourse, split } from './course.ts';
+import { coursePaths, legCourse, split, viaOf } from './course.ts';
 import { ringAround, stepOf, turned, RADIUS_STEPS_M } from './radii.ts';
 import {
   grown,
@@ -86,6 +86,13 @@ test(
     const turns = headings.slice(1).map((heading, i) => Math.abs(heading - (headings[i] ?? 0)));
     expect.soft(Math.max(...turns)).toBeLessThan(0.35);
     expect.soft(coursePaths(zigzag)).toEqual([zigzag.points]);
+    // Over 100 km no two steps show a corner close by either.
+    const [far = []] = coursePaths({
+      ...route,
+      points: [A, at(24.5, 38.3), at(25)],
+      shape: 'curved',
+    });
+    expect.soft(far.length).toBeGreaterThan(400);
 
     // Halfway along the leg lies the handle; the end that moves takes it half as far.
     const via = at(24.015, 38.004);
@@ -95,6 +102,13 @@ test(
     expect.soft(middle?.latDeg).toBeCloseTo(via.latDeg, 9);
     expect.soft(middle?.lonDeg).toBeCloseTo(via.lonDeg, 9);
     expect.soft(legCourse(bent, 0)).toEqual([A, B]);
+    // Pulled at a quarter of its way it passes there; near its very end it is not thrown far out.
+    const pull = at(24.013, 38.002);
+    const pulled = legCourse(withBend(route, { a: B, b: C }, viaOf({ a: B, b: C }, 0.25, pull)), 1);
+    const quarter = pulled?.[(pulled.length - 1) / 4];
+    expect.soft(quarter?.latDeg).toBeCloseTo(pull.latDeg, 9);
+    expect.soft(quarter?.lonDeg).toBeCloseTo(pull.lonDeg, 9);
+    expect.soft(viaOf({ a: B, b: C }, 0.01, pull)).toEqual(viaOf({ a: B, b: C }, 0.25, pull));
     const moved = withMoved(bent, C, at(24.03));
     expect.soft(moved.bends[0]?.b).toEqual(at(24.03));
     expect.soft(moved.bends[0]?.via.lonDeg).toBeCloseTo(24.02, 9);

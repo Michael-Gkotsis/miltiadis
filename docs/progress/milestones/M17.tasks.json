@@ -1,0 +1,139 @@
+{
+  "milestone": "M17",
+  "title": "Buildings in the heights of towns: technical plan",
+  "plan": "docs/plans/M17-buildings-in-towns.md",
+  "branch": "milestone/m17",
+  "status": "not-started",
+  "approvedBy": null,
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M17-T01",
+      "title": "Measure cells of 2, 4 and 8 m and three ways to give heights against laser heights of at least two cities: how often \"visible\" and \"dead ground\" are right, pack size, memory, time; report and go or no-go",
+      "needs": [
+        "M02-T35"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T02",
+      "title": "Design page and decision record: cells, the meeting of two cell sizes, the order of height sources, the margin; mockup of the cards",
+      "needs": [
+        "M17-T01"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T03",
+      "title": "Outlines to the surface layer in the pack builder, with known answers on the synthetic town",
+      "needs": [
+        "M17-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T04",
+      "title": "`packs/make.sh` and \"New pack from files\" take building outlines with their heights; the description says where the heights came from",
+      "needs": [
+        "M17-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T05",
+      "title": "Sight line, viewshed and profile on such a pack: buildings in the section, the margin, a place inside a building",
+      "needs": [
+        "M17-T02",
+        "M17-T03"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T06",
+      "title": "The cards: what the pack knows of buildings, instead of the general warning",
+      "needs": [
+        "M17-T05"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-T07",
+      "title": "The measurement of T01 again with the finished application; journeys, budgets, READMEs, demo script",
+      "needs": [
+        "M17-T04",
+        "M17-T06"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M17-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M17-T01",
+        "M17-T02",
+        "M17-T03",
+        "M17-T04",
+        "M17-T05",
+        "M17-T06",
+        "M17-T07"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    }
+  ],
+  "exit": [
+    {
+      "id": "M17-X01",
+      "text": "On the synthetic town, sight lines and viewsheds equal the independent oracle, buildings included.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X02",
+      "text": "Against laser heights of at least two cities, the share of \"visible\" and of \"dead ground\" that is right is recorded, and is no worse than T01 promised.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X03",
+      "text": "The manifest and the cards say how many buildings have a height from the source, from floors and from an estimate.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X04",
+      "text": "A viewshed in a town pack stays within its time and memory budget.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X05",
+      "text": "In open country the results do not change by one byte.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X06",
+      "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

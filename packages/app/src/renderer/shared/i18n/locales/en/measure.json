@@ -22,6 +22,7 @@
   "alongCurve": "along the curve",
   "endToEnd": "start to end {bearing}",
   "roadless": "{count, plural, one {# leg without a road} other {# legs without a road}}",
+  "tooLongForRoads": "{count, plural, one {# leg too long for the roads: add a point on it} other {# legs too long for the roads: add points on them}}",
   "perimeter": "Perimeter {distance}",
   "crossing": "The edges cross",
   "outOfDate": "Magnetic model out of date",

@@ -627,6 +627,23 @@
       ]
     },
     {
+      "id": "M02-T35",
+      "title": "The application used as a planner would, with every tool together, zoomed out and in, on packs of a dense city, of mountain forest and of open country (owner, 25 December 2026): the figures against separate calculations, the viewshed against laser heights with buildings and trees, and the gaps found, fixed or listed (`docs/progress/M2-use-test.md`)",
+      "needs": [
+        "M02-T34"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; all 10 journeys passed by mouse and all 10 by touch.",
+        "What was used, the figures and the gaps: `docs/progress/M2-use-test.md`."
+      ],
+      "notes": [
+        "25 December 2026, 08:57 and 08:59 UTC, the owner asked for the test in a dense city and a dense forest, with every tool together, before M2 ends. Buildings in the heights of towns come after M2 by the owner's card of 09:42 UTC (M17)."
+      ]
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -713,6 +730,7 @@
         "M02-T32",
         "M02-T33",
         "M02-T34",
+        "M02-T35",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

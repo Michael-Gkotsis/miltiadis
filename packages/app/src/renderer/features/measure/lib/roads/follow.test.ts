@@ -126,7 +126,7 @@ test(
     });
     const across = [placeOf([0, 0]), { latDeg: 41, lonDeg: 23 }];
     const far = await followRoads(tiles, [across], { reachM: 30 });
-    expect.soft(far?.[0]).toMatchObject({ isRoad: false, points: { length: 2 } });
+    expect.soft(far?.[0]).toMatchObject({ isRoad: false, isTooLong: true, points: { length: 2 } });
   },
 );
 

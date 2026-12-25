@@ -20,10 +20,14 @@ function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): nu
   return index === -1 ? null : index;
 }
 
-/** The point of the shown drawing under `at`, which a drag from there moves. */
+/**
+ * The point of the shown drawing under `at`, which a drag from there moves. With a tool in hand that is
+ * so only for a drawing that was chosen: from the points of any other a drag draws.
+ */
 function heldPoint({ store, under }: MeasureSession, at: Geodetic): Geodetic | undefined {
-  const { shownId, draft } = store.getState();
-  if (draft.tool !== 'select' || shownId === null) return undefined;
+  const { shownId, draft, picked } = store.getState();
+  const isChosen = draft.points.length === 0 && picked !== null;
+  if (shownId === null || (draft.tool !== 'select' && !isChosen)) return undefined;
   const found = under(at);
   return found?.id === shownId ? found.at : undefined;
 }
@@ -100,7 +104,12 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
     // A long press is the menu's.
     if (type === 'longPress') return;
     const reach = reachOf(gesture);
-    if (draft.tool === 'select') selectBy(session, gesture, held);
+    // While a tool draws, the press is the tool's and was not asked about.
+    if (type === 'dragStart' && draft.tool !== 'select') {
+      held.claimed = heldPoint(session, gesture.from);
+    }
+    const isMoved = type.startsWith('drag') && (held.from ?? held.claimed) !== undefined;
+    if (draft.tool === 'select' || isMoved) selectBy(session, gesture, held);
     else if (type === 'dragStart') {
       const grab = grabbed(map, draft.points, gesture.from);
       // The point that a leg goes on from is the finished distance's: a drag from it draws.

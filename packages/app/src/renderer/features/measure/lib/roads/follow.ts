@@ -393,6 +393,7 @@ export async function followRoads(
   options: FollowOptions,
 ): Promise<readonly Way[] | null> {
   const all: Way[] = [];
+  const { toUnit, unitsPerMetre: scale } = projection(tiles.zoom);
   const nameOf = ({ latDeg, lonDeg }: Geodetic): string => `${String(latDeg)} ${String(lonDeg)}`;
   const before = new Map(
     (options.known ?? []).map((way) => [`${nameOf(way.a)} ${nameOf(way.b)}`, way]),
@@ -420,7 +421,8 @@ export async function followRoads(
       const way = found[i];
       const from = found[i - 1]?.at(-1) ?? (i === 0 ? start : undefined) ?? a;
       const points = way ?? [from, found[i + 1]?.[0] ?? b];
-      all.push({ a, b, points, isRoad: Boolean(way) });
+      const isTooLong = !way && !addBeside(new Map(), toUnit(a), toUnit(b), scale(a.latDeg));
+      all.push({ a, b, points, isRoad: Boolean(way), ...(isTooLong ? { isTooLong } : {}) });
       const [begin, end] = [points[0], points.at(-1)];
       if (begin !== undefined && i === 0 && start === undefined) wentTo.set(nameOf(a), begin);
       if (end !== undefined) wentTo.set(nameOf(b), end);

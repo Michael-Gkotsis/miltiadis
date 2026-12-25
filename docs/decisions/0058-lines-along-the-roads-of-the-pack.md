@@ -25,7 +25,7 @@ The drawn points are kept. The shape (straight, curved, along roads) and the ben
 - Good, because a leg with no road near it stays straight, and the line says how many legs do. A pack without roads does not offer the choice.
 - Bad, because the line lies on the road of the map and not on the real one, which can be metres away. The application says this beside the choice, and never gives a length along roads as more than "along the map's roads".
 - Bad, because points far apart leave the way open: in a test on real packs, points every 60 m met 96 to 99 % of the road driven, points every kilometre 90 % in open country and 30 % in Athens. More points settle it.
-- Bad, because the work takes time from the interface: on the build machine in the densest part of Athens about 70 ms for a new point, and 0.1 to 0.2 s at a stretch for a leg of 5 km. A leg over about 9 km stays straight.
+- Bad, because the work takes time from the interface: on the build machine in the densest part of Athens about 70 ms for a new point, and 0.1 to 0.2 s at a stretch for a leg of 5 km. A leg over about 9 km stays straight, and its readout says that it needs a point in between.
 - Bad, because a road shown only in part (a crossing without a shared point in the source) does not connect.
 - The routes of M5 are another thing: a cost over terrain cells. M4's snapping of graphics may use this module.
 

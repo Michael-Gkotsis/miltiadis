@@ -29,6 +29,11 @@ export function TextField(all: TextFieldProps) {
   return (
     <AriaTextField
       {...props}
+      // A field keeps the keys to itself, so `Esc` first gives them back to the map or the dialog.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.target instanceof HTMLElement) event.target.blur();
+        event.continuePropagation();
+      }}
       isInvalid={error !== undefined}
       validationBehavior="aria"
       {...NO_AIDS}

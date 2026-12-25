@@ -16,7 +16,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Measurement } from '../model/measurement.ts';
-import { isSamePlace, legsOf, withBend, withPoint } from './shape.ts';
+import { isSamePlace, legsOf, withBend, withPoint, type Leg } from './shape.ts';
 
 /** What decides a course; a line that is still being drawn has it too. */
 export type Line = Pick<Measurement, 'points' | 'branches' | 'shape' | 'bends' | 'ways'>;
@@ -24,18 +24,23 @@ export type Line = Pick<Measurement, 'points' | 'branches' | 'shape' | 'bends' |
 type Places = readonly Geodetic[];
 
 /** Enough that a leg across the whole screen shows no corners. */
-const STEPS = 24;
+const LEAST_STEPS = 24;
+/** A long leg, drawn far out and looked at close by, has a step for each so many metres up to the most. */
+const STEP_M = 100;
+const MOST_STEPS = 240;
+const METRES_PER_DEGREE = 111_320;
 
 const between = (a: Geodetic, b: Geodetic, share: number): Geodetic => ({
   latDeg: a.latDeg + (b.latDeg - a.latDeg) * share,
   lonDeg: a.lonDeg + (b.lonDeg - a.lonDeg) * share,
 });
 
-const steps = (at: (share: number) => Geodetic, a: Geodetic, b: Geodetic): Places => [
-  a,
-  ...Array.from({ length: STEPS - 1 }, (_, i) => at((i + 1) / STEPS)),
-  b,
-];
+function steps(at: (share: number) => Geodetic, a: Geodetic, b: Geodetic): Places {
+  const east = Math.cos((a.latDeg * Math.PI) / 180);
+  const metres = Math.hypot((b.lonDeg - a.lonDeg) * east, b.latDeg - a.latDeg) * METRES_PER_DEGREE;
+  const count = Math.min(MOST_STEPS, Math.max(LEAST_STEPS, 2 * Math.ceil(metres / STEP_M / 2)));
+  return [a, ...Array.from({ length: count - 1 }, (_, i) => at((i + 1) / count)), b];
+}
 
 /** The part of the spline from `a` to `b`, with the points before and after them if there are any. */
 function curveOf(before: Geodetic | undefined, a: Geodetic, b: Geodetic, after?: Geodetic): Places {
@@ -67,6 +72,21 @@ function curveOf(before: Geodetic | undefined, a: Geodetic, b: Geodetic, after?:
 function arcOf(a: Geodetic, via: Geodetic, b: Geodetic): Places {
   const pull = between(between(a, b, 0.5), via, 2);
   return steps((share) => between(between(a, pull, share), between(pull, b, share), share), a, b);
+}
+
+/** A leg is not bent by its very end, where a small pull would throw the rest of it far out. */
+const LEAST_SHARE = 0.25;
+
+/**
+ * Where a leg from `a` to `b` passes halfway if it passes through `at` at about `share` of its way, where
+ * the planner has hold of it.
+ */
+export function viaOf({ a, b }: Leg, share: number, at: Geodetic): Geodetic {
+  const s = Math.min(1 - LEAST_SHARE, Math.max(LEAST_SHARE, share));
+  const pulled = (key: 'latDeg' | 'lonDeg'): number =>
+    (at[key] - (1 - s) ** 2 * a[key] - s ** 2 * b[key]) / (2 * s * (1 - s));
+  const pull = { latDeg: pulled('latDeg'), lonDeg: pulled('lonDeg') };
+  return between(between(a, b, 0.5), pull, 0.5);
 }
 
 /** The course of each leg of one path. */

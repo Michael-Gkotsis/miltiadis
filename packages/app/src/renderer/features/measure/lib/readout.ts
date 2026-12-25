@@ -145,19 +145,21 @@ function roadsText(
     (one: Leg) =>
     ({ a, b }: Leg): boolean =>
       isSamePlace(one.a, a) && isSamePlace(one.b, b);
-  let [along, open] = [0, 0];
+  let [along, open, tooLong] = [0, 0, 0];
   for (const one of legs) {
     const way = line.ways.find(isOf(one));
     if (way === undefined) open += 1;
     // A leg that was bent by hand has left its road.
     else if (way.isRoad && !line.bends.some(isOf(one))) along += 1;
+    else if (way.isTooLong === true) tooLong += 1;
   }
-  const roadless = legs.length - along - open;
+  const roadless = legs.length - along - open - tooLong;
   if (isLive) open -= 1;
   return [
     along > 0 ? t('alongRoads') : null,
     open > 0 ? t('findingRoads') : null,
     roadless > 0 ? t('roadless', { count: roadless }) : null,
+    tooLong > 0 ? t('tooLongForRoads', { count: tooLong }) : null,
   ];
 }
 

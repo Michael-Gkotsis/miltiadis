@@ -368,6 +368,16 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await press(page.getByRole('button', { name: 'Straighten bent legs' }));
     await expect.poll(metres).toBeLessThan(575);
 
+    // With the tool in hand a drag from a point of the chosen drawing moves it, and draws no new line.
+    await tool('Distance (D)');
+    await press(drawing);
+    await shell.drag(to, { x: to.x - 40, y: to.y - 60 });
+    await expect.poll(metres).toBeGreaterThan(600);
+    await expect(row('Distance 11')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await press(page.getByRole('button', { name: 'Select (V)', exact: true }));
+    await press(drawing);
+
     await page.getByRole('textbox', { name: 'Label' }).fill('Δρόμος');
     await press(page.getByRole('button', { name: 'Italic' }));
     await expect(page.getByRole('button', { name: 'Italic' })).toHaveAttribute(

@@ -221,7 +221,10 @@ test(
     expect.soft(drawing(1)?.bends).toEqual([]);
     session.bend(1, leg, C);
     session.endBend(true);
-    expect.soft(drawing(1)?.bends).toEqual([{ a: A, b: end, via: C }]);
+    const [bend] = drawing(1)?.bends ?? [];
+    expect.soft(bend).toMatchObject({ a: A, b: end });
+    expect.soft(bend?.via.latDeg).toBeCloseTo(C.latDeg, 3);
+    expect.soft(bend?.via.lonDeg).toBeCloseTo(C.lonDeg, 3);
     session.bend(1, leg, middle);
     session.endBend(true);
     expect.soft(drawing(1)?.bends).toEqual([]);

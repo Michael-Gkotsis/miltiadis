@@ -46,13 +46,19 @@ const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates 
 const INK = COLORS.dark['paper-ink'];
 const LIGHT = COLORS.dark['map-halo'];
 const OUTLINE_PX = 1.5;
+/** More than a session has drawings. */
+const UNNAMED = 1_000_000;
 
-/** A text at `at`, written as `style` says; without a colour of its own it has `ink`. */
+/**
+ * A text at `at`, written as `style` says; without a colour of its own it has `ink`. Of texts in the same
+ * place the one of the least `rank` is shown.
+ */
 function written(
   role: 'label' | 'area-label' | 'text',
   at: Position,
   text: string,
   { sizePx, isBold, isItalic, outline, paint, turnDeg }: LabelStyle,
+  rank: number,
   ink: string = INK,
 ): OverlayFeature {
   const properties = {
@@ -65,6 +71,7 @@ function written(
     // Larger letters need a wider edge to stand off the ground.
     haloPx: outline === 'none' ? 0 : Math.max(OUTLINE_PX, sizePx / 8),
     turn: role === 'text' ? turnDeg : 0,
+    rank,
   };
   return { type: 'Feature', properties, geometry: point(at) };
 }
@@ -94,12 +101,14 @@ export function measureFeatures(
     committed
       .filter(({ kind }) => kind !== 'rings')
       .flatMap((measurement) => {
-        const { kind, points, paint, labelStyle, shape } = measurement;
+        const { id, kind, points, paint, label, labelStyle, shape } = measurement;
+        // A name of the planner's own goes before a mere length, and the newer drawing before the older.
+        const rank = (label === '' ? UNNAMED : 0) - id;
         const text = textOf(measurement);
         const place = points.at(-1);
         if (place === undefined) return [];
         if (kind === 'text') {
-          return [written('text', positionOf(place), text, labelStyle)];
+          return [written('text', positionOf(place), text, labelStyle, rank)];
         }
         const color = colorOf(paint, COLORS.dark.accent);
         const isArea = kind === 'area';
@@ -122,8 +131,8 @@ export function measureFeatures(
           ...shapes,
           ...corners.map((corner) => feature('vertex', color, point(positionOf(corner)))),
           isArea
-            ? written('area-label', middleOf(points), text, labelStyle)
-            : written('label', positionOf(paths[0]?.at(-1) ?? place), text, labelStyle),
+            ? written('area-label', middleOf(points), text, labelStyle, rank)
+            : written('label', positionOf(paths[0]?.at(-1) ?? place), text, labelStyle, rank),
         ];
       }),
   );
@@ -167,6 +176,7 @@ function ringOfAll(
       corners[0] ?? positionOf(centre),
       text,
       style,
+      -radiusM,
       COLORS.dark['map-key-terrain-ink'],
     ),
   ];

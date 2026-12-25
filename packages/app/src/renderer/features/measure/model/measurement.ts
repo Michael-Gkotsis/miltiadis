@@ -68,6 +68,8 @@ export interface Way {
   readonly points: readonly Geodetic[];
   /** False where no road leads from one end to the other: the leg is then straight. */
   readonly isRoad: boolean;
+  /** Set where no road was looked for, since the leg is too long to follow the roads at once. */
+  readonly isTooLong?: boolean;
 }
 
 export interface Measurement {
