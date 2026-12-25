@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import { titleOf } from '../lib/names.ts';
@@ -21,6 +21,9 @@ export function KeptMenu({ kept, tools, onSeveral }: KeptMenuProps) {
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const { id } = kept;
   const isHidden = isOffMap(kept);
+  /** Not by its own word, so there is nothing to take back here. */
+  const isAwayWithOthers = kept.isAway && !kept.isHidden;
+  const isLocked = useSyncExternalStore(tools.store.subscribe, () => tools.isLocked(id));
   const items: ContextMenuItem[] = [
     ...(onSeveral === undefined
       ? []
@@ -28,6 +31,7 @@ export function KeptMenu({ kept, tools, onSeveral }: KeptMenuProps) {
     {
       id: 'hide',
       label: isHidden ? t('kept.show') : t('kept.hide'),
+      ...(isAwayWithOthers ? { isDisabled: true, description: t('kept.awayWithOthers') } : {}),
       onAction: () => {
         tools.setHidden(id, !isHidden);
       },
@@ -35,6 +39,7 @@ export function KeptMenu({ kept, tools, onSeveral }: KeptMenuProps) {
     {
       id: 'delete',
       label: t('kept.delete'),
+      ...(isLocked ? { isDisabled: true, description: t('kept.groupLocked') } : {}),
       onAction: () => {
         tools.remove(id);
       },

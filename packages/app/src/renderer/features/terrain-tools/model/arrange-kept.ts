@@ -11,9 +11,10 @@
  * They go through the project and not through the tools, so that one step can hold drawings as well.
  */
 import { GROUPS_PART, type ProjectDocument } from '@/entities/map-project/index.ts';
-import { KEPT_PART } from './kept-part.ts';
+import { KEPT_PART, type Asked } from './kept-part.ts';
 
 type Ids = readonly number[];
+type Amended = 'label' | 'isHidden' | 'groupId';
 
 export interface KeptArranging {
   readonly rename: (id: number, label: string) => void;
@@ -24,6 +25,8 @@ export interface KeptArranging {
   readonly remove: (ids: Ids) => void;
   /** Whether any of them is in the group. */
   readonly isUsed: (groupId: number) => boolean;
+  /** Whether its group keeps it from changes. */
+  readonly isLocked: (id: number) => boolean;
 }
 
 /** Works on the kept ones of `document`; those in a locked group stay as they are, but can be hidden. */
@@ -38,18 +41,30 @@ export function createKeptArranging(document: ProjectDocument): KeptArranging {
         .map(({ id }) => id),
     );
   };
+  /** A list with the same ones in the same order is no change, and so no step of the undo. */
   const put = (kept: ReturnType<typeof list>): void => {
-    document.change(KEPT_PART, (state) => ({ ...state, kept }));
+    document.change(KEPT_PART, (state) => {
+      const isSame =
+        kept.length === state.kept.length && kept.every((each, i) => each === state.kept[i]);
+      return isSame ? state : { ...state, kept };
+    });
+  };
+  /** Gives those of `its` other fields; one that has them already stays the same object. */
+  const amend = (its: ReadonlySet<number>, to: Partial<Pick<Asked, Amended>>): void => {
+    // SAFETY: the keys of a part of a kept one are those of its type.
+    const keys = Object.keys(to) as Amended[];
+    put(
+      list().map((each) =>
+        its.has(each.id) && keys.some((key) => each[key] !== to[key]) ? { ...each, ...to } : each,
+      ),
+    );
   };
   return {
     rename(id, label) {
-      const its = free([id]);
-      if (its.size > 0) put(list().map((each) => (its.has(each.id) ? { ...each, label } : each)));
+      amend(free([id]), { label });
     },
     hide(ids, isHidden) {
-      const its = new Set(ids);
-      if (its.size > 0)
-        put(list().map((each) => (its.has(each.id) ? { ...each, isHidden } : each)));
+      amend(new Set(ids), { isHidden });
     },
     place(ids, groupId, beforeId) {
       const its = free(ids);
@@ -59,17 +74,19 @@ export function createKeptArranging(document: ProjectDocument): KeptArranging {
       const before = from < 0 ? undefined : all.slice(from).find(({ id }) => !its.has(id));
       const others = all.filter(({ id }) => !its.has(id));
       const at = before === undefined ? others.length : others.indexOf(before);
-      const moved = all.filter(({ id }) => its.has(id)).map((each) => ({ ...each, groupId }));
+      const moved = all
+        .filter(({ id }) => its.has(id))
+        .map((each) => (each.groupId === groupId ? each : { ...each, groupId }));
       put([...others.slice(0, at), ...moved, ...others.slice(at)]);
     },
     group(ids, groupId) {
-      const its = free(ids);
-      if (its.size > 0) put(list().map((each) => (its.has(each.id) ? { ...each, groupId } : each)));
+      amend(free(ids), { groupId });
     },
+    isLocked: (id) => free([id]).size === 0,
     isUsed: (groupId) => list().some((each) => each.groupId === groupId),
     remove(ids) {
       const its = free(ids);
-      if (its.size > 0) put(list().filter(({ id }) => !its.has(id)));
+      put(list().filter(({ id }) => !its.has(id)));
     },
   };
 }

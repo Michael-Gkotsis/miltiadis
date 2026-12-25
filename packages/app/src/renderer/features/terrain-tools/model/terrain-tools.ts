@@ -79,6 +79,8 @@ export interface ToolsState {
   readonly viewProblem: Problem | null;
   /** What was kept, oldest first, also what is open. */
   readonly kept: readonly Kept[];
+  /** The groups of the project, as `followGroups` said them last. */
+  readonly groups: readonly Group[];
   /** The kept line, and the kept view, that the tools work on. */
   readonly openLine: number | null;
   readonly openView: number | null;
@@ -135,6 +137,10 @@ export interface TerrainTools {
   readonly setNextGroup: (groupId: number | null) => void;
   /** Shows these alone, or with `null` again all that is not hidden; it is not saved. */
   readonly showOnly: (ids: readonly number[] | null) => void;
+  /** Puts these on the map again where they were taken off to spare memory. */
+  readonly bringBack: (ids: readonly number[]) => void;
+  /** Whether its group keeps it from changes: it is then neither renamed nor removed. */
+  readonly isLocked: (id: number) => boolean;
   readonly remove: (id: number) => void;
   /**
    * Puts `kept` in the place of all that is kept: one that asks something new comes without an answer. The
@@ -150,7 +156,7 @@ export interface TerrainTools {
   readonly viewProgress: () => Promise<number | null>;
 }
 
-const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'naming' | 'isPicking'> = {
+const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'groups' | 'naming' | 'isPicking'> = {
   ...{ places: NO_PLACES, loose: null },
   ...{ line: null, lineProblem: null, view: null, viewProblem: null },
   ...{ openLine: null, openView: null },
@@ -170,6 +176,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
   const store = createStore<ToolsState>()(() => ({
     tool: null,
     kept: [],
+    groups: [],
     naming: 0,
     isPicking: false,
     ...NOTHING,
@@ -182,7 +189,11 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
 
   const amend = (id: number, to: Partial<Kept>): void => {
     store.setState(({ kept }) => ({
-      kept: kept.map((each) => (each.id === id ? { ...each, ...to } : each)),
+      kept: kept.map((each) => {
+        if (each.id !== id) return each;
+        const next = { ...each, ...to };
+        return { ...next, isAway: isAwayOf(next) };
+      }),
     }));
   };
   const keptWork = createKeptWork({
@@ -194,12 +205,16 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       return id === openLine || id === openView;
     },
   });
-  let groups: readonly Group[] = [];
-  const groupOf = (id: number | null): Group | undefined => groups.find((each) => each.id === id);
-  /** Whether what is open is kept from this change: it is then let go of, and stays as it is. */
+  const groupOf = (id: number | null): Group | undefined =>
+    store.getState().groups.find((each) => each.id === id);
+  const isLocked = (id: number): boolean => {
+    const its = store.getState().kept.find((each) => each.id === id);
+    return its !== undefined && groupOf(its.groupId)?.isLocked === true;
+  };
+  /** Whether a kept one is kept from this change: what is open is then let go of, and stays as it is. */
   const isHeld = (id: number, to: Partial<Kept>): boolean => {
     const its = store.getState().kept.find((each) => each.id === id);
-    if (its === undefined || groupOf(its.groupId)?.isLocked !== true) return false;
+    if (its === undefined || !isLocked(id)) return false;
     // SAFETY: the keys of a part of a kept one are those of its type.
     return Object.keys(to).some((key) => {
       const [now, next] = [its[key as keyof Kept], to[key as keyof Kept]];
@@ -410,8 +425,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
 
   let nextGroup: number | null = null;
   let onlyIds: ReadonlySet<number> | null = null;
-  const isAwayOf = ({ id, groupId }: Pick<Kept, 'id' | 'groupId'>): boolean =>
-    onlyIds === null ? groupOf(groupId)?.isHidden === true : !onlyIds.has(id);
+  /** What is shown alone is shown whatever it or its group says. */
+  const isAwayOf = ({ id, groupId, isHidden }: Pick<Kept, 'id' | 'groupId' | 'isHidden'>) =>
+    onlyIds === null ? isHidden || groupOf(groupId)?.isHidden === true : !onlyIds.has(id);
   /** Takes off the map what is away now, and puts back what is not. */
   const sortOut = (): void => {
     const before = store.getState().kept;
@@ -698,7 +714,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     keep,
     open,
     rename(id, to) {
-      amend(id, to);
+      if (!isHeld(id, to)) amend(id, to);
     },
     setHidden(id, isHidden) {
       // First, so that its card closes without working it out once more.
@@ -709,15 +725,22 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     setNextGroup(groupId) {
       nextGroup = groupId;
     },
-    followGroups(now) {
-      groups = now;
+    followGroups(groups) {
+      store.setState({ groups });
       sortOut();
     },
     showOnly(ids) {
       onlyIds = ids === null ? null : new Set(ids);
       sortOut();
     },
+    isLocked,
+    bringBack(ids) {
+      const left = store.getState().kept.filter((each) => each.isLeftOut && ids.includes(each.id));
+      for (const { id } of left) amend(id, { isLeftOut: false });
+      keptWork.refresh(left.map(({ id }) => id));
+    },
     remove(id) {
+      if (isLocked(id)) return;
       store.setState(({ kept }) => ({ kept: kept.filter((each) => each.id !== id) }));
       putAway(id);
     },

@@ -36,7 +36,7 @@ The icon of Drawings is a list, not the pencil of the Draw tool, because the str
 ## 3. Groups
 
 - A group has an id, a name, an order, and whether it is hidden and locked. Drawings and kept lines or views name their group by id. All of it is in the project file, changed only by commands, so undo takes back every step.
-- A drawing that is brought in stands in no group. Group names from before this part are not taken over: no build that saves projects was handed out.
+- A drawing that is brought in stands in no group. A project from before this part (version 1 of its drawings) opens with a group for each name that its drawings had.
 - Groups have one level. What has no group stands under "Not in a group", which is always last and cannot be renamed or removed.
 - Hiding a group leaves the choice of each member as it was, and showing it again brings back what was shown before. The same holds for a group of layers, which has a switch like its layers.
 - Removing a group asks nothing, because undo brings it back. Its menu offers both: remove with its drawings, or take apart and keep them.
@@ -66,4 +66,4 @@ With the switch on, the Drawings panel has a section "Plan" above "My drawings",
 
 ## 7. Tests
 
-Eight were allowed and five are written, at the lowest level that can show it: groups through save, open and undo; drawings and kept lines acted on together; a hidden or locked group and its members; the width and the closed panel kept; the rows in sight and where a drop goes. The groups of layers are in the test of the layer store, find is in the journey of the drawings, and so are steps by mouse and touch.
+Eight were allowed and six are written, at the lowest level that can show it: groups through save, open and undo; a project of the first version with the names of its groups; drawings and kept lines acted on together; a hidden or locked group and its members; the width and the closed panel kept; the rows in sight and where a drop goes. The groups of layers are in the test of the layer store, find is in the journey of the drawings, and so are steps by mouse and touch.

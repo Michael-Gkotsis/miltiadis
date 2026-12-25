@@ -93,7 +93,6 @@ export function useMeasureMenu(
           {
             id: 'rest',
             label: t('menu.rest'),
-            shortcut: keyOf('showAll'),
             onAction: () => {
               showOnly(null);
             },
@@ -261,6 +260,7 @@ export function useMeasureMenu(
       label: t('menu.edit'),
       onAction: () => {
         session.pick(target ?? { id });
+        session.store.setState({ isEditAsked: true });
       },
     },
     {

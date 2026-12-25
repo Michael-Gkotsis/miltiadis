@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV1`](../../packages/domain/src/schemas/kept-terrain.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -19,6 +19,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 - `meta.json` is advisory (application version and time of saving) and under no digest.
 - An entry that the application does not know is kept byte for byte and written back.
 - A manifest or a known entry with a `schemaVersion` above the known one is refused as `project.newer-schema`.
+- `drawings.json` and `terrain.json` of version 1, from before `groups.json`, are upgraded as they are read: there a drawing had the name of its group in `group` and what was kept had no group. The names become groups with the ids 1, 2 and so on, in the order of their first drawings.
 - An entry that is left out is one that has nothing in it.
 
 ## `manifest.json`
@@ -83,7 +84,7 @@ Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A
 | Field | Value | Meaning |
 |---|---|---|
 | `kind` | `project-drawings` | Entry kind; always project-drawings. |
-| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `schemaVersion` | `2` | Version of this entry; 1 is upgraded as it is read. |
 | `lastId` | integer, 0 to 1000000000 | The highest id that a drawing has had; no id is used again. |
 | `drawings` | list of object, at most 100000 entries | The drawings, the lowest on the map first. |
 | `drawings[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other drawing ever has it. |
@@ -193,7 +194,7 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 | Field | Value | Meaning |
 |---|---|---|
 | `kind` | `project-terrain` | Entry kind; always project-terrain. |
-| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `schemaVersion` | `2` | Version of this entry; 1 is upgraded as it is read. |
 | `lastId` | integer, 0 to 1000000000 | The highest id that anything kept has had; no id is used again. |
 | `kept` | list of object, at most 10000 entries | What was kept, the oldest first. |
 | `kept[].id` | integer, 1 to 1000000000 | Identifier in this entry; nothing else ever has it. |

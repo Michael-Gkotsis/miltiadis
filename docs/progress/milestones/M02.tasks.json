@@ -724,7 +724,9 @@
       "evidence": [
         "Written by claude-opus-5-6. Commits 01416bb and f99f777.",
         "25 Dec 2026: `relief.journey.ts` passed by mouse (52 s) and by touch (59 s), within the 90 s of the owner's card of 12:28 UTC: a sight line keeps its figures, an end is moved, a line is drawn, axe-core finds nothing. `camera.test.ts`: no place behind the camera is drawn. Looked at in 3D: drawn lines, areas, range rings, a text, the menu of a place, viewshed, slopes, the grid, and the profile card with the place that is read. On a low window (under 960 pixels) the cards stand beside the controls of the map: since T60 they covered the 3D button. Folded, a card says which place is being moved.",
-        "25 Dec 2026, with milestone/m2 at 4964cc3 merged in: the static group ok at 6286690; at c8cfa63, which changes a page of text only, `--group unit` ok (330 passed), all 11 journeys passed by mouse (5.5 minutes), `relief.journey.ts` by touch (58 s), and `--group gates` ok. The full run by touch comes at the close, by the owner's word of 25 December 2026, 14:42 UTC. Looked at in 3D: seen from a line, what is seen along a line, and several places together. The place under the pointer was compared with a program of its own (M2-accuracy.md)."
+        "25 Dec 2026, with milestone/m2 at 4964cc3 merged in: the static group ok at 6286690; at c8cfa63, which changes a page of text only, `--group unit` ok (330 passed), all 11 journeys passed by mouse (5.5 minutes), `relief.journey.ts` by touch (58 s), and `--group gates` ok. The full run by touch comes at the close, by the owner's word of 25 December 2026, 14:42 UTC. Looked at in 3D: seen from a line, what is seen along a line, and several places together. The place under the pointer was compared with a program of its own (M2-accuracy.md).",
+        "25 Dec 2026, after the owner found zooming in 3D slow (16:30 UTC): of what a zoom from 12 to 15 costs, the calculations are a small part, the painting of the ground nearly all. The grid is now painted with the pack, and an overlay sleeps until it has a feature: 85 textures of 2048 pixels painted in place of 168, one kept for each tile in place of two, and the zoom took 48 s in place of 57 s without a graphics card. For the performance check: at a whole zoom step up to 7 new tiles are painted in one frame, which MapLibre does not spread.",
+        "25 Dec 2026, after the owner's pictures of blurred photos and roads in 3D (14:46 and 17:04 UTC): with anisotropic filtering of the graphics card taken away, the application here draws the same blur as on their laptop. It now tries the card when the ground is first raised, and without a working filter blurs the textures of the ground by one halving at most; a raised photo takes tiles as fine across the view as from above (77 in place of 39 in one low view). `sharp-ground.test.ts`; tried in the application with the filter taken away, before and after."
       ]
     },
     {
@@ -853,7 +855,8 @@
       "evidence": [
         "Written by claude-opus-5-6 in 2c2c66e. \"Seen from\", \"several places\" and \"seen along\" are offered on lines, arrows and corridors, and on nothing that has no way along it.",
         "Reviewed independently four times, the last at 814b4b0; the two faults it found are mended in 466c052.",
-        "At 9846fc53, joined with the 3D map: static group ok (22 of 31 steps), unit group ok (5), gates group ok (4), all 13 journeys by mouse. By touch: drawings, meanings and measure at 466c052."
+        "At 9846fc53, joined with the 3D map: static group ok (22 of 31 steps), unit group ok (5), gates group ok (4), all 13 journeys by mouse. By touch: drawings, meanings and measure at 466c052.",
+        "After the merge: the area of a corridor that bends sharply within a few of its widths was up to 20 % off without a word (30,000 random ones against GEOS). Its edge is now held against its ground, and no area is shown where they differ (`docs/progress/M2-accuracy.md`)."
       ]
     },
     {
@@ -1183,6 +1186,47 @@
       ]
     },
     {
+      "id": "M02-T160",
+      "title": "The guide inside the application (ADR-0086; owner's pictures of 25 December 2026): its button in the top bar, beside the map and over the whole window, search, buttons that start the tools, links from windows and result cards; the chapters on what is in M2 by then: the map, drawing, terrain tools, projects, keys",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Commits c60d439 to cc80603. Five tests (`guide.test.ts`: every mark, link, button and section, every shortcut named, the marks, the search; `guide-door.test.ts`) and steps in `startup.journey.ts`. On cc80603, 25 Dec 2026: `node ci/check.mjs` static (22 of 31 steps), unit (374 tests) and gates (entry chunk 449,886 of 450,000 bytes): ok. All 13 journeys pass by mouse (terrain on cc80603; startup and projects on its parent; the other ten on 07133ee), startup by touch on cc80603.",
+        "Three independent reviews (milestone-reviewer, 25 Dec 2026: d95f895, 84b1ce5, 07133ee). All findings are mended, among them: focus lost between steps, a tool started behind an open window, marks shown raw, and sentences on saving and exports that were not true.",
+        "The owner approved the look on pictures (card of 25 Dec 2026, 14:07 UTC).",
+        "Joined with the 3D map, the finished drawings and the shortcuts, 25 Dec 2026: the guide reads each key from the keymap in use. On f1a928d: all 14 journeys by mouse (5.3 min), startup by touch. A fourth independent review (milestone-reviewer) of f1a928d found four untrue sentences; they and the small findings are mended in the commit after it, on which static, unit (386 tests) and gates are ok, and the startup and 3D journeys pass by mouse."
+      ]
+    },
+    {
+      "id": "M02-T161",
+      "title": "The chapters on making map packs: what each tool needs, files and formats, heights and what they are measured from, drone surveys, refused files; the steps inside the application tried with files",
+      "needs": [
+        "M02-T160",
+        "M02-T26",
+        "M02-T22"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "The format tables hold what the shipped GDAL and the pack builder really read: 45 made-up files in 35 formats went through `listPlannerFiles` and `inspectFile` on 25 Dec 2026. Refused for want of a coordinate system also with a `.prj`: `.xyz`, SAGA, Surfer, and pictures with a world file. ERS, DXF, DGN, MapInfo `.mif` and tables are refused too. Not tried: Arc/Info binary grid, USGS DEM.",
+        "A made-up drone survey (heights of 10 cm and a picture with a transparent edge) was built into a pack. The steps in OpenDroneMap follow its documentation; a real survey is tried in T43 and T188, and the chapter is held to the result there."
+      ]
+    },
+    {
+      "id": "M02-T162",
+      "title": "The chapters on what came later: the 3D map, the further drawings, several observers and moving along a line, the studio, print and export; before the Greek of T155",
+      "needs": [
+        "M02-T160"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": [],
+      "notes": "The chapter on the 3D map is written, with T160's branch. The side panel, the studio, print and export are to come."
+    },
+    {
       "id": "M02-T170",
       "title": "Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt",
       "needs": [
@@ -1331,8 +1375,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "widgets/side-panel, shared/ui/icon-strip and split-edge; model/panel-store.test.ts: width, closing by a drag, folds kept. Closed panels have nothing on the page.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map."
+      ]
     },
     {
       "id": "M02-T191",
@@ -1342,8 +1390,11 @@
         "M02-T123"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "entities/map-project/model/groups.ts and packages/domain/src/schemas/project-groups.ts (ADR-0090), within version 1; groups.test.ts and project.test.ts: groups through save, open and undo.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386."
+      ]
     },
     {
       "id": "M02-T192",
@@ -1353,8 +1404,12 @@
         "M02-T191"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "shared/ui/group-list (layout.test.ts) and widgets/side-panel (list-actions.test.ts: drawings and kept lines together, one step of the undo; hidden and locked groups).",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386.",
+        "drawings.journey: new group, moving by menu and by drag, several at once, hide, lock, show only, take apart, find."
+      ]
     },
     {
       "id": "M02-T193",
@@ -1364,8 +1419,11 @@
         "M02-T192"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The views are a panel; Text stands in the Draw card with its key T. Ten keys in shared/lib/keys/shortcuts.ts, listened to in widgets/side-panel/ui/use-panel-keys.ts, also while the panel is closed; drawings.journey presses them.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386."
+      ]
     },
     {
       "id": "M02-T194",
@@ -1374,8 +1432,12 @@
         "M02-T193"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "drawings.journey by mouse and by touch. With 1,000 drawings 12 rows are drawn, and scrolling, choosing and finding gave no task over 50 ms. The application's window is at least 1280 by 720, so that was tried in place of 1024 px.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map.",
+        "READMEs, `docs/plans/left-panel.md` and the demo script are brought to it."
+      ]
     },
     {
       "id": "M02-StopB",
@@ -1503,6 +1565,9 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T160",
+        "M02-T161",
+        "M02-T162",
         "M02-T170",
         "M02-T171",
         "M02-T172",

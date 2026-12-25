@@ -57,6 +57,7 @@
   }
 
   .side {
+    display: flex;
     grid-row: 2;
     grid-column: 3;
     min-height: 0;

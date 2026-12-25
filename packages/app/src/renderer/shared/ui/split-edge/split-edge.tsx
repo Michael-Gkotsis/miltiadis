@@ -52,8 +52,9 @@ export function SplitEdge(props: SplitEdgeProps) {
       onPointerCancel={end}
       onDoubleClick={onReset}
       onKeyDown={({ key }) => {
-        if (key === less) onChange(Math.max(minPx, sizePx - KEY_STEP_PX));
-        if (key === more) onChange(sizePx + KEY_STEP_PX);
+        // From nothing it opens at its least size, and there is no less of nothing.
+        if (key === less && sizePx > 0) onChange(Math.max(minPx, sizePx - KEY_STEP_PX));
+        if (key === more) onChange(Math.max(minPx, sizePx + KEY_STEP_PX));
       }}
     />
   );

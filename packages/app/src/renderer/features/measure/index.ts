@@ -10,7 +10,7 @@
 export { createDrawingExchange, type DrawingExchange } from './model/exchange.ts';
 export { DRAWINGS_PART } from './model/drawings-part.ts';
 export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
-export { type Rise } from './model/measure-state.ts';
+export { idOfChosen, type Rise } from './model/measure-state.ts';
 export type { DrawnGround } from './ui/use-drawn-ground.ts';
 export { followDrawings } from './model/follow-drawings.ts';
 export { ChosenDrawing } from './ui/chosen-drawing.tsx';

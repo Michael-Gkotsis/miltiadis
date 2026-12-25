@@ -48,7 +48,7 @@ export interface Kept {
   readonly groupId: number | null;
   /** Hidden by the planner. */
   readonly isHidden: boolean;
-  /** Its group is hidden, or others alone are shown (`terrain-tools.ts`). */
+  /** Off the map by its own word or that of its group, or since others alone are shown (`terrain-tools.ts`). */
   readonly isAway: boolean;
   /** Taken off the map to spare memory, until it is asked for again; this is not saved. */
   readonly isLeftOut: boolean;
@@ -59,8 +59,7 @@ export interface Kept {
   readonly problem: Problem | null;
 }
 
-export const isOffMap = ({ isHidden, isAway, isLeftOut }: Kept): boolean =>
-  isHidden || isAway || isLeftOut;
+export const isOffMap = ({ isAway, isLeftOut }: Kept): boolean => isAway || isLeftOut;
 
 /** The copies of closed views take no more than this; the oldest go first. */
 const MAX_BYTES = 256 * 1_048_576;
@@ -88,19 +87,9 @@ export interface KeptWork {
 /** Whether two states of one ask the same question and lie on the map alike. */
 export const isSameWork = (one: Kept, other: Kept | undefined): boolean =>
   other !== undefined &&
-  (
-    [
-      'kind',
-      'a',
-      'b',
-      'observerMm',
-      'targetMm',
-      'radiusM',
-      'isHidden',
-      'isAway',
-      'isLeftOut',
-    ] as const
-  ).every((key) => one[key] === other[key]);
+  (['kind', 'a', 'b', 'observerMm', 'targetMm', 'radiusM', 'isAway', 'isLeftOut'] as const).every(
+    (key) => one[key] === other[key],
+  );
 
 export function createKeptWork(deps: KeptDeps): KeptWork {
   const { map, terrain, settings, list, isOpen, amend } = deps;

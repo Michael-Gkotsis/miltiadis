@@ -121,9 +121,9 @@ export type {
 } from './schemas/project.ts';
 export { ProjectGroupsV1 } from './schemas/project-groups.ts';
 export type { ProjectGroups } from './schemas/project-groups.ts';
-export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
+export { ProjectTerrainV2 } from './schemas/kept-terrain.ts';
 export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
-export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV1 } from './schemas/drawings.ts';
+export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV2 } from './schemas/drawings.ts';
 export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
@@ -141,6 +141,7 @@ export {
   projectMapEntry,
   projectTerrainEntry,
   readProject,
+  withNamedGroups,
   writeProject,
   writeProjectManifest,
 } from './formats/project.ts';

@@ -108,6 +108,7 @@ export function useShortcutWords(): ShortcutWords {
     sidePanel: ['application', t('shortcuts.sidePanel')],
     saveFile: ['application', t('shortcuts.saveFile')],
     projects: ['application', t('shortcuts.projects')],
+    guide: ['application', t('shortcuts.guide')],
     help: ['application', t('shortcuts.help')],
     diagnostics: ['application', t('shortcuts.diagnostics')],
     overlay: ['application', t('shortcuts.overlay')],

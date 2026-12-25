@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { datumName, type OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { BuildFailureCode } from '@/shared/api/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, Callout, Dialog, ProgressBar, TextField } from '@/shared/ui/index.ts';
 import {
@@ -233,6 +234,7 @@ export function AddHeightsDialog({
   pack,
 }: StepProps & { readonly pack: OpenPack | null }) {
   const { t } = useTranslation('add-heights');
+  const { t: guide } = useTranslation('guide');
   const { step, files, adding } = state;
   const button = (label: string, onPress: () => void, isPrimary = false, isDisabled = false) => (
     <Button variant={isPrimary ? 'primary' : 'default'} isDisabled={isDisabled} onPress={onPress}>
@@ -298,6 +300,11 @@ export function AddHeightsDialog({
       }}
       size={step === 'add' ? 'wide' : 'large'}
       title={t('title')}
+      headerLink={
+        <GuideLink to="betterHeights" isInWindow>
+          {guide('links.guide')}
+        </GuideLink>
+      }
       closeLabel={t('close')}
       footer={footer}
     >

@@ -17,7 +17,8 @@ Layers, the pack, drawings, kept sight lines and named views had grown into one 
 ## Decision Outcome
 Option (a), chosen by the owner. The four panels are Drawings, Layers, Pack and Views.
 
-- A group is an entry of its own, `groups.json`, with an id that is never given twice. Drawings and kept lines name their group by that id. This changes both parts within version 1, because no build that saves projects has been handed out.
+- A group is an entry of its own, `groups.json`, with an id that is never given twice. Drawings and kept lines name their group by that id. Both parts become version 2 for it, and `groups.json` begins at 1.
+- A test version that was handed out saves version 1, where a drawing has the name of its group. It is upgraded as it is read: each name becomes a group (`packages/domain/src/formats/named-groups.ts`), and the next save writes the groups. That test version says of a project from here on that a newer version made it.
 - Hiding or locking a group changes no member. Whoever draws, exports or prints asks one function whether a drawing is off (`features/measure/model/in-groups.ts`).
 - One action on drawings and kept lines together is one step of the undo.
 - "Show only this" is a way of looking. It is not saved and no step of the undo.
@@ -29,6 +30,7 @@ Option (a), chosen by the owner. The four panels are Drawings, Layers, Pack and 
 - Good, because the map has the whole window when the panel is closed, and the ground stays in place.
 - Good, because a group brought back by an undo has its members again.
 - Bad, because only one panel shows at a time, so layers and drawings are not seen side by side.
+- Bad, because a project saved from here on does not open in that test version.
 - Bad, because the strip takes 64 px of the map, also while the panel is closed.
 
 ### Confirmation

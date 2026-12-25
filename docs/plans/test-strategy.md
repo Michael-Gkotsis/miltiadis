@@ -92,6 +92,8 @@ Going over a ceiling fails CI. The fix is to merge, replace with a property, or 
 | End-to-end journeys | 40 x 30 = 1,200 per project and system | **880** on Linux, mouse and touch-tagged runs together (four shards of 220 s); 90 for the three Windows smoke journeys |
 | Platform canaries | 8 x 60 = 480 | not run |
 
+The tests that make packs with the real GDAL count as contract tests, against an outside program (the owner's card, 25 December 2026, 18:16 UTC): 8 tests, about 17 s. No limit changed.
+
 Tier totals in the same file are wall times: local (`check:changed`) 90 s, pull request 600 s, the engine-path addition 300 s, `main` and milestone pull request 1,500 s; nightly and weekly are reported. The `main` and milestone column of totals is set at M6 from measured times, when the four shards start; until then those tiers are reported against their 25-minute budget.
 
 ### Rule 5: tests are pruned, not only added

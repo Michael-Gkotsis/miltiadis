@@ -5,6 +5,7 @@ import ground from './locales/en/ground.json';
 import heightOrigin from './locales/en/height-origin.json';
 import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
+import guide from './locales/en/guide.json';
 import addHeights from './locales/en/add-heights.json';
 import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
@@ -19,6 +20,7 @@ import type { i18n as I18n } from 'i18next';
 
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
+  guide,
   'manage-projects': manageProjects,
   drawing,
   exchange,

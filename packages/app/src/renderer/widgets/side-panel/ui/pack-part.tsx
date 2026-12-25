@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   AddedHeights,
@@ -10,6 +10,7 @@ import {
   type NewPackDeps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -68,6 +69,19 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
     if (newPack.store.getState().isOpen) newPack.hide();
   });
+  const canAddHeights = useSyncExternalStore(
+    packs.store.subscribe,
+    () => (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null,
+  );
+  const offers = useMemo(
+    () => ({
+      'open-pack': { run: openPackOf(api, packs).show },
+      'new-pack': { run: newPack.show },
+      'better-heights': { run: canAddHeights ? addHeights.show : null },
+    }),
+    [api, packs, newPack, addHeights, canAddHeights],
+  );
+  useGuideOffers(offers);
   return (
     <div className={styles['pack']}>
       <NewPack

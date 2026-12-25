@@ -7,17 +7,18 @@
  * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
 import type { MEASURE_KINDS } from '../model/kinds.ts';
 import { DrawButton, DrawPalette } from './draw-palette.tsx';
-import { GLYPHS } from './tool-glyphs.tsx';
+import { GLYPHS, PENCIL } from './tool-glyphs.tsx';
 import { LabelBox } from './label-box.tsx';
 import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
@@ -32,6 +33,15 @@ import styles from './measure-tools.module.css';
 type RailTool = 'select' | Exclude<(typeof MEASURE_KINDS)[number], 'text'>;
 
 const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
+
+const glyph = (lines: ReactNode) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {lines}
+  </svg>
+);
+
+/** The tools that a chapter of the guide starts: those of the rail, and two of the card. */
+const IN_GUIDE = [...TOOLS, 'freehand', 'marker'] as const;
 
 export interface MeasureToolsProps {
   readonly map: MapAdapter;
@@ -54,6 +64,27 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
   const words = useWording(settings);
   useInput(map, session);
   useDrawingCommands(map, session);
+  const [offers] = useState(() => ({
+    ...Object.fromEntries(
+      IN_GUIDE.map((each) => [
+        each,
+        {
+          icon: glyph(GLYPHS[each]),
+          run: () => {
+            session.send({ type: 'choose', tool: each }, false);
+            map.focus();
+          },
+        },
+      ]),
+    ),
+    draw: {
+      icon: glyph(PENCIL),
+      run: () => {
+        session.store.setState({ isPaletteOpen: true });
+      },
+    },
+  }));
+  useGuideOffers(offers);
   // A key is written out where it is used.
   const names: Readonly<Record<RailTool, string>> = {
     select: t('tools.select'),
@@ -79,11 +110,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
               label={names[each]}
               shortcut={keyOf(each)}
               hint={hints[each]}
-              icon={
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  {GLYPHS[each]}
-                </svg>
-              }
+              icon={glyph(GLYPHS[each])}
               isSelected={tool === each && !isSuspended}
               onPress={() => {
                 // A second press of a tool puts it down.

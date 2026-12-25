@@ -85,7 +85,8 @@ test('with single letters off no sign answers without Ctrl or Alt', { tags: ['ho
   const presses = pressesOf({ distance: 'Ctrl+Shift+KeyD' }, false);
   expect(presses.distance).toEqual([{ code: 'KeyD', ctrl: true, shift: true }]);
   expect(presses.northUp).toEqual([]);
-  expect(presses.help).toEqual([{ key: 'F1' }]);
+  expect(presses.help).toEqual([]);
+  expect(presses.guide).toEqual([{ key: 'F1' }]);
   expect(presses.cancel).toEqual([{ key: 'Escape' }]);
   expect(presses.undoPoint).toEqual([{ key: 'Backspace' }]);
   expect(presses.undo).toEqual([{ code: 'KeyZ', ctrl: true }]);

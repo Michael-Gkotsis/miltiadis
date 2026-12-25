@@ -97,7 +97,7 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
       ? null
       : projectTerrainEntry({
           kind: 'project-terrain',
-          schemaVersion: 1,
+          schemaVersion: 2,
           lastId,
           kept: kept.map(({ names, a, b, ...each }) => ({
             ...each,

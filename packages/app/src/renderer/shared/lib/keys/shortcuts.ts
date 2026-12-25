@@ -121,7 +121,8 @@ const SHORTCUTS = {
   gridLayer: [{ code: 'KeyG', shift: true }],
   drawingsLayer: [{ code: 'KeyM', shift: true }],
   ringsLayer: [{ code: 'KeyO', shift: true }],
-  help: [{ key: 'F1' }, { key: '?', anyShift: true }],
+  guide: [{ key: 'F1' }],
+  help: [{ key: '?', anyShift: true }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
 export type Shortcut = keyof typeof SHORTCUTS;

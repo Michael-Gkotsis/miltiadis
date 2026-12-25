@@ -25,15 +25,15 @@ export interface DrawingItem {
   readonly id: number;
   readonly groupId: number | null;
   readonly name: string;
+  readonly isOff: boolean;
+  /** By its own lock; that of its group shows at the group. */
+  readonly isLocked: boolean;
 }
 
 export interface DrawingRow extends DrawingItem {
   readonly detail: string;
   readonly picture: ReactNode;
   readonly isSelected: boolean;
-  readonly isOff: boolean;
-  /** By its own lock; that of its group shows at the group. */
-  readonly isLocked: boolean;
   readonly onHint: (isOn: boolean) => void;
 }
 
@@ -90,6 +90,8 @@ export function useDrawingRows({ map, api, isOnMap }: DrawingRowsProps): Drawing
       id: each.id,
       groupId: each.groupId,
       name: nameOf(words, each),
+      isOff: isOff({ groups, onlyIds }, each),
+      isLocked: each.isLocked,
     })),
     rowOf(id) {
       const drawing = committed.find((each) => each.id === id);

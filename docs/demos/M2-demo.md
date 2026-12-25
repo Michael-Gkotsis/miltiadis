@@ -30,7 +30,7 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 
 ## Step 1: open a zipped pack
 
-1. Press **Open…** at the foot of the **Layers** panel, then choose `sample-public-01.tpack.zip` as it is,
+1. Press **Open…** in the **Pack** panel, the third button of the strip at the left edge, then choose `sample-public-01.tpack.zip` as it is,
    without unzipping it. Or drop it on the window.
 2. It is unpacked once and opens. The three buttons under the drawing tools become active: **Line of
    sight** (`W`), **Elevation profile** (`P`) and **Viewshed** (`S`).
@@ -98,13 +98,13 @@ Then six small things:
 exist, in the Greek Grid and with cells of 5 m.
 
 1. Draw the sight line from A to B again (`W`), with **Target height** back at 1.
-2. Press **Add better heights…** in the **Layers** panel and drop the file there. The window names its
+2. Press **Add better heights…** in the **Pack** panel and drop the file there. The window names its
    coordinate system and its heights. Press **Next**.
 3. It asks what the heights are measured from, because the file does not say: choose **EGM2008 geoid**.
    Press **Add heights**.
 4. The window says how the new heights meet those of the pack along the edge. Press **Done**. The sight line
    is worked out again by itself and now says **B is hidden from A**, about 270 m from A.
-5. Remove **made-up-hill** in the panel. The old answer comes back. The pack itself was never changed.
+5. Remove **made-up-hill** in the same panel. The old answer comes back. The pack itself was never changed.
 
 ## Step 7: a new pack from files
 
@@ -117,8 +117,8 @@ exist, in the Greek Grid and with cells of 5 m.
 
 ## Step 8: nothing you draw is lost
 
-1. Draw a line, press **Keep on map** on a sight line, and press **Views** under the map controls and **Keep this
-   view…**. The bar at the top says **Saved** within a second of each.
+1. Draw a line, press **Keep on map** on a sight line, and open **Views** at the left edge (`Ctrl+4`) and press
+   **Keep this view…**. The bar at the top says **Saved** within a second of each.
 2. Press **Undo** until the map is empty, then **Redo** until all is back.
 3. End the application in the Task Manager and start it again. **Everything is there**, and the map stands where
    you left it.
@@ -138,6 +138,19 @@ exist, in the Greek Grid and with cells of 5 m.
 1. With the project of step 8 open, open another pack of the same area.
 2. The message says which pack the project was made with and how many answers are different. **Show what
    changed** lists them, and **Use the first pack** goes back.
+
+## Step 11: the panels at the left, and groups
+
+1. Press the four buttons at the left edge in turn: **Drawings**, **Layers**, **Pack**, **Views**. Press the open one
+   again and the panel is gone; the map has the whole window and the ground stays in its place. `Ctrl+B` does the same.
+2. Pull the edge of the panel to make it wider, and pull it all the way to the strip to close it.
+3. In **Drawings** press **Choose several**, tick two drawings and a kept sight line, and press **Make a group**. Type a
+   name. Drag another row into it.
+4. Press the eye of the group, then of a row in it: the group is hidden, then shown again. Lock the group and try to
+   move a drawing of it on the map: it stays.
+5. In the menu of a row choose **Show only this**, then **Show the rest again** above the list. Type a name in **Find a
+   drawing**.
+6. Remove the group with its drawings and press **Undo** once: all of it is back, with its name.
 
 ## Questions for you
 

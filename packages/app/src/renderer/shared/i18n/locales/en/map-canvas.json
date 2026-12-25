@@ -65,6 +65,7 @@
     "redo": "Redo it",
     "saveFile": "Save the project to a file",
     "projects": "Projects",
+    "guide": "The guide",
     "help": "This list",
     "diagnostics": "About and diagnostics",
     "overlay": "Performance overlay",
@@ -169,6 +170,7 @@
     "spaceHeld": "Hold Space and drag",
     "toolHeld": "Hold its key",
     "firstToLast": "{first} … {last}",
+    "fullScreen": "F11",
     "thenLetter": "{key}, then its letter"
   },
   "scale": {
