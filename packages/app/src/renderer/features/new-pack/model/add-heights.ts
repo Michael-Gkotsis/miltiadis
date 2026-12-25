@@ -18,6 +18,7 @@ import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api, BuildFailureCode, BuildStep } from '@/shared/api/index.ts';
 import { around, keptView, overlaps, type Box } from './area.ts';
 import {
+  answerInto,
   boxOf,
   errorMm,
   heightsOf,
@@ -201,6 +202,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       if (get().step === 'details') set({ step: 'files' });
       void read(() => api.newPack.addDropped('heights', files));
     },
+    answer: (id, change) => answerInto(api, 'heights', [id, change], get, set, () => round),
     remove(id) {
       set({ files: get().files.filter((file) => file.id !== id) });
     },
@@ -208,7 +210,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       const heights = heightsOf(get().files);
       const [finest] = heights;
       if (finest === undefined) return;
-      const used = heights.map(({ id }) => id).join(' ');
+      const used = JSON.stringify(heights.map(({ id, box }) => [id, box]));
       set({ step: 'details' });
       if (used === filledFor) return;
       filledFor = used;

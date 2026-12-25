@@ -53,7 +53,11 @@ const number = (least: number, most: number) => z.number().check(z.gte(least), z
 
 const positiveInt = z.number().check(z.int(), z.positive());
 
-const raster = z.nullable(z.strictObject(source));
+const under = z
+  .optional(z.array(path))
+  .check(z.describe('More files of the same kind, which lie under it, the lowest first.'));
+
+const raster = z.nullable(z.strictObject({ ...source, under }));
 
 /** The classes of a land cover raster, as the manifest lists them. */
 const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape;
@@ -175,6 +179,9 @@ export type PackBuildConfig = z.infer<typeof PackBuildConfig>;
 /** The configuration of an analysis grid. */
 export type GridConfig = z.infer<typeof Grid>;
 
+/** A raster of the grid beside the elevation. */
+type GridRaster = NonNullable<GridConfig['dsm']>;
+
 /** The rasters of the grid beside the elevation, in the order of the manifest's sources. */
 export const gridRasters = (config: PackBuildConfig) =>
   (['dsm', 'canopy', 'landcover'] as const).flatMap((key) => {
@@ -251,7 +258,11 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
   if (originals.length > PACK_ORIGINALS_MAX) {
     return invalid('originals.sets', `at most ${String(PACK_ORIGINALS_MAX)} files`);
   }
-  const files = [...paths.map((input) => input.path), ...(imagery?.under ?? []), ...originals];
+  const lower = [
+    ...(imagery?.under ?? []),
+    ...gridRasters(config).flatMap(({ input }) => input.under ?? []),
+  ];
+  const files = [...paths.map((input) => input.path), ...lower, ...originals];
   const virtual = files.find((file) => /^[\\/]+vsi/i.test(file));
   return virtual === undefined ? undefined : invalid('path', 'a /vsi path is not a file');
 }
@@ -286,8 +297,11 @@ export function parsePackBuildConfig(
     ...input,
     path: resolve(folder, input.path),
   });
-  const absoluteOrNull = <T extends { readonly path: string }>(input: T | null): T | null =>
-    input === null ? null : absolute(input);
+  const absoluteOrNull = (input: GridRaster | null): GridRaster | null =>
+    input && {
+      ...absolute(input),
+      ...(input.under && { under: input.under.map((file) => resolve(folder, file)) }),
+    };
   const { grid } = config;
   return ok({
     ...config,

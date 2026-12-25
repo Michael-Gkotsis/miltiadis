@@ -254,8 +254,8 @@ export async function validate(
   const pictures: PicturePixels[] = [];
   const pixelsOf = ({ cellM, turnDeg }: CheckedRaster) => ({ cellMm: inMm(cellM), turnDeg });
   let imageryColours = 0;
-  /** The files of each picture that lies under the first. */
-  const underFiles: string[][] = [];
+  /** What GDAL reads for each file that lies under another of its source. */
+  const lower = new Map<string, string[]>();
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
@@ -267,7 +267,7 @@ export async function validate(
         return invalid(path, 'the pictures of a pack have the same number of colours');
       }
       pictures.push(pixelsOf(under.value));
-      underFiles.push(under.value.files);
+      lower.set(path, under.value.files);
     }
     files.push(raster.value.files);
     imageryColours = raster.value.colours;
@@ -275,12 +275,17 @@ export async function validate(
 
   const extra = gridRasters(config).map(({ input }) => input);
   const extraCells: number[] = [];
-  for (const { path } of extra) {
-    const raster = await checkRaster(runner, path);
-    if (!raster.ok) return raster;
-    if (raster.value.bands !== 1) return invalid(path, 'a raster of the grid has one band');
-    files.push(raster.value.files);
-    extraCells.push(raster.value.cellM);
+  for (const { path, under = [] } of extra) {
+    const layered: CheckedRaster[] = [];
+    for (const one of [path, ...under]) {
+      const raster = await checkRaster(runner, one);
+      if (!raster.ok) return raster;
+      if (raster.value.bands !== 1) return invalid(one, 'a raster of the grid has one band');
+      layered.push(raster.value);
+      if (one === path) files.push(raster.value.files);
+      else lower.set(one, raster.value.files);
+    }
+    extraCells.push(Math.min(...layered.map(({ cellM }) => cellM)));
   }
 
   const hashesOf = async (groups: readonly (readonly string[])[]): Promise<string[][]> => {
@@ -291,7 +296,8 @@ export async function validate(
     return hashes;
   };
   const hashes = await hashesOf(files);
-  const underHashes = await hashesOf(underFiles);
+  const lowerHashes = await hashesOf([...lower.values()]);
+  const byLowerPath = new Map([...lower.keys()].map((path, index) => [path, lowerHashes[index]]));
   const imagery = config.imagery ? [config.imagery] : [];
   const inputs = [...config.elevation, config.vector, ...imagery, ...extra];
   const byPath = new Map(inputs.map((input, index) => [input.path, hashes[index]]));
@@ -300,7 +306,9 @@ export async function validate(
       sortedJson({
         config: JSON.parse(
           JSON.stringify(config, (key, value: unknown) => {
-            if (key === 'under') return underHashes;
+            if (key === 'under' && Array.isArray(value)) {
+              return value.map((path: string) => byLowerPath.get(path));
+            }
             // Where the inputs came from does not change what is made of them.
             if (key === 'originals') return undefined;
             return key === 'path' && typeof value === 'string' ? byPath.get(value) : value;

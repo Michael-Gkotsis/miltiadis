@@ -12,11 +12,13 @@
 import type { ErrorFacts } from '@miltiadis/domain';
 import type {
   Box,
+  FileAnswer,
   HeightsFile,
   InspectedFile,
   PackEstimate,
   PackWishes,
   PatchWishes,
+  PlannerFile,
   Preview,
   SourceText,
 } from '@miltiadis/packs';
@@ -33,6 +35,11 @@ interface Common {
 export type BuilderRequest = Common &
   (
     | { readonly kind: 'inspect'; readonly paths: readonly string[]; readonly mostFiles: number }
+    | {
+        readonly kind: 'inspect-again';
+        readonly file: PlannerFile;
+        readonly answer: FileAnswer;
+      }
     | {
         readonly kind: 'preview';
         readonly files: readonly InspectedFile[];

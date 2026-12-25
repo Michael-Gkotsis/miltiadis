@@ -24,6 +24,7 @@ function aWorld(files: NewPackFile[]) {
   const newPack: NewPack = {
     chooseFiles: () => Promise.resolve(ok({ files })),
     addDropped: () => Promise.resolve(ok({ files })),
+    answer: () => Promise.reject(new Error('not asked')),
     preview: () => Promise.resolve(ok({ size: null, freeBytes: 9, picture: null })),
     build: () => Promise.reject(new Error('not asked')),
     cancel: () => {

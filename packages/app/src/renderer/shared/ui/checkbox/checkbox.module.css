@@ -23,6 +23,13 @@
     overflow-wrap: anywhere;
   }
 
+  .aside {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-left: auto;
+    padding: var(--space-6) 0;
+  }
+
   .description {
     display: block;
     color: var(--muted);

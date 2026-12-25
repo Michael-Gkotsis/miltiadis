@@ -40,6 +40,7 @@ export const CHANNEL_NAMES = {
   packsRemoveHeights: 'packs:removeHeights',
   newPackChooseFiles: 'newPack:chooseFiles',
   newPackAddDropped: 'newPack:addDropped',
+  newPackAnswer: 'newPack:answer',
   newPackPreview: 'newPack:preview',
   newPackBuild: 'newPack:build',
   newPackCancel: 'newPack:cancel',

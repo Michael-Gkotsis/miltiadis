@@ -44,8 +44,11 @@ export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
 export type {
   BuildFailureCode,
   BuildStep,
+  Compared,
   FilesPurpose,
   NewPackFile,
+  PackQuality,
+  Shapes,
 } from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
 export { createIpcDrawings, type DrawingFiles } from './drawings.ts';

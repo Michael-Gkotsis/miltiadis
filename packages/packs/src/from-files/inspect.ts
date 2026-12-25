@@ -14,9 +14,24 @@ import { basename, dirname, extname, join } from 'node:path';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { pictureBands } from './colours.ts';
-import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
+import {
+  answersFor,
+  FEATURE_KINDS,
+  selectionsOf,
+  SHAPE_ANSWERS,
+  type FeatureKind,
+  type ShapeAnswer,
+} from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
 import { stemOf, type PlannerFile } from './planner-files.ts';
+import {
+  isInDegrees,
+  isSystem,
+  placedRaster,
+  placedShapes,
+  prjBeside,
+  tableArguments,
+} from './position.ts';
 
 /** West, south, east and north, in WGS 84 degrees. */
 export type Box = readonly [number, number, number, number];
@@ -27,6 +42,8 @@ export type UnusableReason =
   | 'unreadable'
   /** The file does not say where on the earth it lies. */
   | 'no-position'
+  /** It has coordinates, and does not say in which system. */
+  | 'no-system'
   /** Nothing says what its features are. */
   | 'unknown-features'
   /** It holds no feature and no cell. */
@@ -96,12 +113,18 @@ export interface FeaturesFile extends PlannerFile {
   readonly box: Box;
   /** The arguments that GDAL needs to read the file right. */
   readonly openWith: readonly string[];
+  /** What the planner said that its shapes are. */
+  readonly answer: ShapeAnswer | null;
+  /** What else they may be, for the planner to say. */
+  readonly mayBe: readonly ShapeAnswer[];
 }
 
 /** A file that a pack cannot use, and why. */
 export interface UnusableFile extends PlannerFile {
   readonly kind: 'unusable';
   readonly reason: UnusableReason;
+  /** What its shapes may be, for the planner to say; empty where that does not help. */
+  readonly mayBe: readonly ShapeAnswer[];
 }
 
 /** What a file holds. */
@@ -228,9 +251,28 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   SRTMHGT: 'EPSG:5773',
 };
 
+/** What the planner said of a file that does not say it itself. */
+export interface FileAnswer {
+  /** The coordinate system, such as `EPSG:2100`. */
+  readonly crs: string | null;
+  readonly shapes: ShapeAnswer | null;
+}
+
+const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
+
+const unusableFor = (
+  { path, shownName, ownPath }: PlannerFile,
+  reason: UnusableReason,
+  mayBe: readonly ShapeAnswer[] = [],
+): UnusableFile => ({
+  ...{ kind: 'unusable', path: ownPath ?? path, shownName, reason, mayBe },
+});
+
 async function inspectRaster(
   file: PlannerFile,
+  answer: FileAnswer,
   runner: GdalRunner,
+  workDir: string,
 ): Promise<HeightsFile | PictureFile | UnusableFile | null> {
   const raster = await described(runner, 'gdalinfo', ['-approx_stats', file.path], Raster);
   const [band] = raster?.bands ?? [];
@@ -238,9 +280,20 @@ async function inspectRaster(
   const wkt = raster.coordinateSystem?.wkt ?? '';
   const ring = raster.wgs84Extent?.coordinates[0];
   const box = ring === undefined ? null : boxOf(ring);
-  if (wkt === '' || box === null || raster.geoTransform === undefined) {
-    return { ...file, kind: 'unusable', reason: 'no-position' };
+  if (raster.geoTransform === undefined) return unusableFor(file, 'no-position');
+  if (wkt === '') {
+    const system = answer.crs ?? prjBeside(file.path);
+    if (system === null || file.ownPath !== undefined) return unusableFor(file, 'no-system');
+    const placed = await placedRaster(file.path, system, runner, workDir);
+    if (!placed.ok) return unusableFor(file, 'no-system');
+    return inspectRaster(
+      { ...file, path: placed.value, ownPath: file.path },
+      answer,
+      runner,
+      workDir,
+    );
   }
+  if (box === null) return unusableFor(file, 'no-position');
   const middle = (((box[1] + box[3]) / 2) * Math.PI) / 180;
   const across = ((box[2] - box[0]) * METRES_PER_DEGREE * Math.cos(middle)) / raster.size[0];
   const up = ((box[3] - box[1]) * METRES_PER_DEGREE) / raster.size[1];
@@ -393,16 +446,16 @@ async function boxOfLayer(
 
 async function inspectFeatures(
   file: PlannerFile,
+  answer: FileAnswer,
   runner: GdalRunner,
   workDir: string,
 ): Promise<FeaturesFile | UnusableFile> {
-  const unusable = (reason: UnusableReason): UnusableFile => ({
-    ...file,
-    kind: 'unusable',
-    reason,
-  });
+  const unusable = (reason: UnusableReason, mayBe?: readonly ShapeAnswer[]): UnusableFile =>
+    unusableFor(file, reason, mayBe);
   const isOsm = /\.(?:osm|pbf|osm\.bz2)$/i.test(file.path);
-  const openWith = isOsm ? osmArguments(workDir) : encodingArguments(file.path);
+  const openWith = isOsm
+    ? osmArguments(workDir)
+    : [...encodingArguments(file.path), ...tableArguments(file.path)];
   const vector = await described(runner, 'ogrinfo', [...openWith, file.path], Vector);
   if (vector === null) return unusable('unreadable');
   const isOpenStreetMap = vector.driverShortName === 'OSM';
@@ -414,19 +467,33 @@ async function inspectFeatures(
   );
   if (layers.length === 0) return unusable('empty');
   if (layers.every((layer) => !layer.geometryFields[0]?.coordinateSystem?.wkt)) {
-    return unusable('no-position');
+    const [{ fields, geometryFields } = { fields: [], geometryFields: [] }] = layers;
+    const columns = fields.map(({ name }) => name);
+    const isTable = isInDegrees(columns, geometryFields[0]?.extent ?? []);
+    const system = answer.crs ?? prjBeside(file.path) ?? (isTable ? 'EPSG:4326' : null);
+    if (system === null || file.ownPath !== undefined) return unusable('no-system');
+    const placed = await placedShapes(file.path, system, openWith, runner, workDir);
+    if (!placed.ok) return unusable('no-system');
+    const copy = { ...file, path: placed.value, ownPath: file.path };
+    return inspectFeatures(copy, answer, runner, workDir);
   }
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
   const boxes: Box[] = [];
+  // A table of points is a list of places unless something says otherwise.
+  const isTable = /\.csv$/i.test(file.ownPath ?? '');
+  const stem = stemOf(file.ownPath ?? file.path);
+  let shapes = answer.shapes;
   for (const layer of layers) {
     const box = await boxOfLayer(layer, runner, workDir);
-    const kinds = selectionsOf({
+    const facts = {
       name: layer.name,
-      file: stemOf(file.path),
+      file: stem,
       geometry: layer.geometryFields[0]?.type ?? '',
       fields: layer.fields.map(({ name }) => name),
-    }).map(({ kind }) => kind);
+    };
+    if (isTable && shapes === null && selectionsOf(facts).length === 0) shapes = 'place';
+    const kinds = selectionsOf(facts, shapes).map(({ kind }) => kind);
     if (kinds.length === 0 || box === null) {
       leftOut.push(layer.name);
       continue;
@@ -435,7 +502,9 @@ async function inspectFeatures(
     for (const kind of kinds) holds.add(kind);
   }
   const box = joined(boxes);
-  if (box === null) return unusable('unknown-features');
+  const may = layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? ''));
+  const mayBe = SHAPE_ANSWERS.filter((one) => may.includes(one));
+  if (box === null) return unusable('unknown-features', mayBe);
   return {
     ...file,
     kind: 'features',
@@ -445,15 +514,31 @@ async function inspectFeatures(
     leftOut,
     box,
     openWith,
+    answer: shapes,
+    mayBe,
   };
 }
 
-/** Says what `file` holds. Nothing beside it is written; `workDir` takes small temporary files. */
+/**
+ * Says what `file` holds. Nothing beside it is written; `workDir` takes temporary files, and copies that say
+ * where a file lies, which a build reads later.
+ *
+ * @param file - The file, with the name that is shown for it.
+ * @param runner - Starts the GDAL programs.
+ * @param workDir - A folder that lasts until the pack is built.
+ * @param answer - What the planner said of the file, which counts only where the file is silent about its
+ *   system, and always for its shapes.
+ */
 export async function inspectFile(
   file: PlannerFile,
   runner: GdalRunner,
   workDir: string,
+  answer: FileAnswer = NO_ANSWER,
 ): Promise<InspectedFile> {
-  if (file.isPack === true) return { ...file, kind: 'unusable', reason: 'finished-pack' };
-  return (await inspectRaster(file, runner)) ?? inspectFeatures(file, runner, workDir);
+  if (file.isPack === true) return unusableFor(file, 'finished-pack');
+  const asked = answer.crs !== null && !isSystem(answer.crs) ? { ...answer, crs: null } : answer;
+  return (
+    (await inspectRaster(file, asked, runner, workDir)) ??
+    inspectFeatures(file, asked, runner, workDir)
+  );
 }

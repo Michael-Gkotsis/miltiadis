@@ -19,7 +19,7 @@ import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
-import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID, inspectFile, type FileAnswer, type InspectedFile } from './inspect.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
@@ -47,6 +47,16 @@ const OSM = `<?xml version="1.0" encoding="UTF-8"?>
 </osm>
 `;
 
+const WGS_84 =
+  'GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],' +
+  'PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]';
+/** The Greek Grid as a .prj of ESRI has it, which names no EPSG number. */
+const GREEK_GRID =
+  'PROJCS["Greek_Grid",GEOGCS["GCS_GGRS_1987",DATUM["D_GGRS_1987",SPHEROID["GRS_1980",6378137.0,298.257222101]],' +
+  'PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],' +
+  'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",24.0],' +
+  'PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]';
+
 interface Bench {
   readonly folder: string;
   readonly runner: GdalRunner;
@@ -54,6 +64,8 @@ interface Bench {
   readonly gdal: (program: GdalProgram, ...args: string[]) => Promise<void>;
   /** What the files below hold, by the name that the planner sees. */
   readonly inspect: (...paths: string[]) => Promise<Record<string, InspectedFile>>;
+  /** What one file holds with an answer of the planner. */
+  readonly inspectAs: (path: string, answer: FileAnswer) => Promise<InspectedFile>;
 }
 
 function bench(binDir: string): Bench {
@@ -77,6 +89,7 @@ function bench(binDir: string): Bench {
       for (const file of files) found[file.shownName] = await inspectFile(file, runner, work);
       return found;
     },
+    inspectAs: (path, answer) => inspectFile({ path, shownName: '' }, runner, work, answer),
   };
 }
 
@@ -97,7 +110,7 @@ test(
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
-    const { folder, gdal, inspect } = bench(binDir);
+    const { folder, gdal, inspect, inspectAs } = bench(binDir);
     const chosen = join(folder, 'chosen');
     mkdirSync(chosen);
     const plain = writeHeights(folder, 'plain');
@@ -173,7 +186,39 @@ test(
       holds: ['building', 'landcover', 'place', 'road', 'water', 'waterway'],
     });
     expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
-    expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-position' });
+    // Numbers without a system are not placed until the planner, or a .prj beside a picture, says which it is.
+    expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-system' });
+    const said = { crs: 'EPSG:4326', shapes: null };
+    expect(await inspectAs(join(chosen, 'nowhere.asc'), said)).toMatchObject({
+      kind: 'heights',
+      minM: 100,
+    });
+    expect(await inspectAs(join(chosen, 'nowhere.asc'), { ...said, crs: '/a/file' })).toMatchObject(
+      {
+        reason: 'no-system',
+      },
+    );
+    const beside = join(folder, 'beside');
+    mkdirSync(beside);
+    const [photo, wktFile] = [join(beside, 'photo.png'), join(beside, 'PHOTO.PRJ')];
+    await gdal('gdal', 'raster', 'convert', '-q', tiff('grey.tif'), photo);
+    rmSync(`${photo}.aux.xml`, { force: true });
+    expect((await inspect(photo))['photo.png']).toMatchObject({ reason: 'no-position' });
+    writeFileSync(join(beside, 'photo.pgw'), '35\n0\n0\n-35\n500000\n4200000\n');
+    expect((await inspect(photo))['photo.png']).toMatchObject({ reason: 'no-system' });
+    writeFileSync(wktFile, GREEK_GRID);
+    expect((await inspect(photo))['photo.png']).toMatchObject({ kind: 'picture', ownPath: photo });
+    // A table of points: degrees by the names of its columns, anything else as the planner says.
+    writeFileSync(join(beside, 'points.csv'), 'name;Lon;Lat\nΠηγή;24,001;38,002\n');
+    writeFileSync(join(beside, 'metres.csv'), 'name,x,y\nA,500000,4200000\n');
+    const tables = await inspect(join(beside, 'points.csv'), join(beside, 'metres.csv'));
+    expect(tables['points.csv']).toMatchObject({ kind: 'features', holds: ['place'] });
+    expect(tables['points.csv']).toMatchObject({ box: [24.001, 38.002, 24.001, 38.002] });
+    expect(tables['metres.csv']).toMatchObject({ reason: 'no-system' });
+    const peaks = { crs: 'EPSG:2100', shapes: 'peak' } as const;
+    expect(await inspectAs(join(beside, 'metres.csv'), peaks)).toMatchObject({
+      ...{ kind: 'features', holds: ['place'], answer: 'peak', mayBe: ['place', 'peak'] },
+    });
     expect(found['done.tpack.zip']).toMatchObject({ reason: 'finished-pack' });
     expect((await inspect(pack))['done.tpack']).toMatchObject({ reason: 'finished-pack' });
     expect(found['bomb.zip']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
@@ -254,7 +299,7 @@ test(
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const own = bench(binDir);
-    const { folder, runner } = own;
+    const { folder, runner, inspect } = own;
     const wishes = await smallPack(own);
     const slope = wishes.files.map(({ file }) => file).filter((file) => file.kind === 'heights');
     const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, runner, folder);
@@ -265,13 +310,25 @@ test(
     const middle = 12 * width * 4;
     expect([rgba[middle + 3], rgba[middle + 30 * 4 + 3]]).toEqual([0, 255]);
 
+    // The same ground 4 % higher, as the tops of trees: it lies over the ground and does not replace it.
+    writeHeights(folder, 'tops', 1.04);
+    writeFileSync(join(folder, 'tops.prj'), WGS_84);
+    const [tops] = Object.values(await inspect(join(folder, 'tops.asc')));
+    if (tops === undefined) throw new Error('no surface');
+    const files = [...wishes.files, { file: tops, source: sourceTextOf(tops), isSurface: true }];
+
     const outDir = join(folder, 'made.tpack');
-    const built = await makePack(wishes, { runner, workDir: join(folder, 'work', 'a'), outDir });
+    const built = await makePack(
+      { ...wishes, files },
+      { runner, workDir: join(folder, 'work', 'a'), outDir },
+    );
     if (!built.ok) throw built.error;
     const { manifest } = built.value;
     expect(manifest).toMatchObject({ id: 'voreio-ypsoma', verticalDatum: 'EPSG:5716' });
-    expect(manifest.analysisGrid?.layers).toHaveLength(1);
-    expect(manifest.sources.map(({ licence }) => licence)).toEqual(['Not stated', 'ODbL-1.0']);
+    expect(manifest.analysisGrid?.layers.map(({ key }) => key)).toEqual(['elevation', 'surface']);
+    expect(manifest.sources.map(({ title }) => title)).toEqual([
+      ...['heights.tif', 'OpenStreetMap data, map.osm', 'tops.asc'],
+    ]);
     expect((await verifyPack(outDir)).problems).toEqual([]);
   },
 );

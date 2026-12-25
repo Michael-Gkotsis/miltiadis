@@ -74,6 +74,10 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       }
       return { kind: 'inspect', files };
     }
+    case 'inspect-again': {
+      const file = await inspectFile(request.file, runner, workDir, request.answer);
+      return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
+    }
     case 'preview': {
       const { files, area, picture } = request;
       const size = estimatePack(files, area);

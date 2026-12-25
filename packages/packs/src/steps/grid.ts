@@ -251,7 +251,7 @@ export async function grid(
       const isCodes = key === 'landcover';
       const raster = await warped(
         key,
-        [input.path],
+        [...(input.under ?? []), input.path],
         isCodes ? 'mode' : heightResampling(isExact, cellMm, []),
       );
       if (!raster.ok) return raster;

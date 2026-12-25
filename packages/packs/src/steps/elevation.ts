@@ -10,7 +10,8 @@
  * Runs in: Node 24 and 26 only.
  *
  * Small holes are filled from their edges (`gdal raster fill-nodata`, at most 100 cells away, which
- * needs GDAL 3.11); what is left, and all ground outside the frame, is drawn at 0 m.
+ * needs GDAL 3.11). What is left is drawn at the lowest height of the pack, so that a survey of a hill does
+ * not stand on a cliff down to the sea; around a pack without holes the ground is drawn at 0 m.
  *
  * DETERMINISM: one thread and tiles in tile-id order. Test: `../fixture-pack.golden.test.ts`.
  */
@@ -47,7 +48,11 @@ const NEAR_ENOUGH = 1.1;
 /** What the step reads of `gdalinfo -json -stats`. */
 const Stats = z.object({
   bands: z.array(
-    z.object({ metadata: z.object({ '': z.object({ STATISTICS_VALID_PERCENT: z.string() }) }) }),
+    z.object({
+      metadata: z.object({
+        '': z.object({ STATISTICS_VALID_PERCENT: z.string(), STATISTICS_MINIMUM: z.string() }),
+      }),
+    }),
   ),
 });
 
@@ -58,23 +63,26 @@ export interface ElevationArchive {
   readonly noDataFilled: boolean;
 }
 
-/** The raster to warp from: the working raster, or a copy with its holes filled. */
+/**
+ * The raster to warp from: the working raster, or a copy with its holes filled. `emptyM` is what a cell gets
+ * that has no height even so; the tiles show no data as 0 m.
+ */
 async function filled(
   dem: UtmDem,
   runner: GdalRunner,
   workDir: string,
-): Promise<Result<{ path: string; hadHoles: boolean }, PackError>> {
+): Promise<Result<{ path: string; hadHoles: boolean; emptyM: number }, PackError>> {
   const info = await runner.run('gdalinfo', ['-json', '-stats', dem.path]);
   if (!info.ok) return info;
   const stats = Stats.safeParse(JSON.parse(info.value.stdout));
-  const percent = stats.success
-    ? stats.data.bands[0]?.metadata[''].STATISTICS_VALID_PERCENT
-    : undefined;
-  if (percent === undefined) {
+  const found = stats.success ? stats.data.bands[0]?.metadata[''] : undefined;
+  if (found === undefined) {
     const message = 'the elevation inputs cover no cell of the pack';
     return err(new UserError('pack.input-invalid', { message }));
   }
-  if (Number(percent) >= 100) return ok({ path: dem.path, hadHoles: false });
+  if (Number(found.STATISTICS_VALID_PERCENT) >= 100) {
+    return ok({ path: dem.path, hadHoles: false, emptyM: DEM_NO_DATA });
+  }
 
   const versions = await probeGdal(runner, MIN_GDAL_FILL);
   if (!versions.ok) return versions;
@@ -88,7 +96,9 @@ async function filled(
       path,
     ),
   );
-  return run.ok ? ok({ path, hadHoles: true }) : run;
+  return run.ok
+    ? ok({ path, hadHoles: true, emptyM: Math.floor(Number(found.STATISTICS_MINIMUM)) })
+    : run;
 }
 
 /** Writes `elevation.pmtiles` into `outDir`. */
@@ -147,7 +157,7 @@ export async function elevation(
         '-ot',
         'Float32',
         '-dstnodata',
-        String(DEM_NO_DATA),
+        String(source.value.emptyM),
         '-of',
         'ENVI',
         source.value.path,

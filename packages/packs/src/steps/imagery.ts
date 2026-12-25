@@ -42,7 +42,7 @@ export const IMAGERY_TILE_PX = 256;
  */
 const NEAR_PLACES = ['-et', '0.01'];
 
-/** How several pictures are kept until they are cut into tiles: without loss, and quickly. */
+/** How several pictures without transparency are kept until they are cut: without loss, and quickly. */
 const ONE_FILE = [
   'TILED=YES',
   'COMPRESS=ZSTD',
@@ -88,35 +88,63 @@ export async function imagery(
     : maxZoomFor(finestM, centreLat, IMAGERY_TILE_PX);
   const range = tileRange(extentE7, zMax);
   const under = input.under ?? [];
-  // A virtual raster holds one input only, so several are laid over each other in a file.
-  const isOne = under.length === 0;
-  const warped = join(workDir, isOne ? 'imagery.vrt' : 'imagery.tif');
+  // Several pictures are turned one by one and laid over each other, all virtually: written out they take
+  // several times the room of the pack. Without a transparency band nothing would say where each one ends,
+  // so for JPEG they are laid over each other in a file.
+  const isJpeg = input.format === 'jpeg';
+  const isStack = under.length > 0 && !isJpeg;
+  const isFile = under.length > 0 && isJpeg;
+  const warped = join(workDir, isFile ? 'imagery.tif' : 'imagery.vrt');
   const folder = join(workDir, 'imagery-tiles');
   rmSync(folder, { recursive: true, force: true });
   const { driver, extension } = FORMATS[input.format];
-  const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
+  const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1] as const;
 
   // Named one by one: with `-dstalpha` GDAL takes a transparency band of the input for one more colour.
   const colours = Array.from({ length: validated.imageryColours }, (_, i) => ['-b', String(i + 1)]);
   // The runner sets one thread for every other call.
   const cores = String(availableParallelism());
-  const calls: Parameters<GdalRunner['run']>[] = [
+  const bounds = mercatorBounds(range);
+  const warp = (inputs: readonly string[], place: readonly string[], output: string) =>
     [
       'gdalwarp',
       [
-        '-q',
-        '-overwrite',
-        ...(isOne ? ['-of', 'VRT'] : ONE_FILE.flatMap((option) => ['-co', option])),
-      ].concat(
-        ['-t_srs', 'EPSG:3857', '-te'],
-        mercatorBounds(range).map(String),
-        ['-ts', ...size.map((tiles) => String(tiles * IMAGERY_TILE_PX))],
-        isExact ? ['-r', 'near', ...NEAR_PLACES] : ['-r', 'bilinear'],
-        // JPEG has no transparency.
-        input.format === 'jpeg' ? [] : [...colours.flat(), '-dstalpha'],
-        [...under, input.path, warped],
-      ),
-    ],
+        ...['-q', '-overwrite', '-t_srs', 'EPSG:3857', ...place],
+        ...(isFile ? ONE_FILE.flatMap((option) => ['-co', option]) : ['-of', 'VRT']),
+        ...(isExact ? ['-r', 'near', ...NEAR_PLACES] : ['-r', 'bilinear']),
+        ...(isJpeg ? [] : [...colours.flat(), '-dstalpha']),
+        ...inputs,
+        output,
+      ],
+    ] satisfies Parameters<GdalRunner['run']>;
+  const bandNames = [
+    ...(validated.imageryColours === 1 ? ['gray'] : ['red', 'green', 'blue']),
+    'alpha',
+  ].flatMap((name, i) => ['--color-interpretation', `${String(i + 1)}=${name}`]);
+  const pictureFiles = [...under, input.path];
+  const layers = pictureFiles.map((_, i) => join(workDir, `imagery-${String(i)}.vrt`));
+  // Each picture on the pixels of the tiles, which start at the corner of the world.
+  const pixel = String((bounds[2] - bounds[0]) / (size[0] * IMAGERY_TILE_PX));
+  const place = ['-te', ...bounds.map(String)].concat(
+    '-ts',
+    size.map((tiles) => String(tiles * IMAGERY_TILE_PX)),
+  );
+  const stack: Parameters<GdalRunner['run']>[] = pictureFiles.flatMap((file, i) => {
+    const layer = layers[i] ?? '';
+    return [
+      warp([file], ['-tr', pixel, pixel, '-tap'], layer),
+      // Files name their bands differently, and only bands of the same names are laid over each other.
+      ['gdal', ['raster', 'edit', '--quiet', ...bandNames, layer]],
+    ];
+  });
+  stack.push([
+    'gdal',
+    ['raster', 'mosaic', '--quiet', '--of', 'VRT', '--overwrite']
+      .concat('--resolution', `${pixel},${pixel}`, '--bbox', bounds.join(','))
+      .concat(layers, warped),
+  ]);
+  const calls: Parameters<GdalRunner['run']>[] = [
+    ...(isStack ? stack : [warp(pictureFiles, place, warped)]),
     [
       'gdal',
       ['raster', 'tile', '--quiet', '--tiling-scheme', 'WebMercatorQuad', '--convention', 'xyz']

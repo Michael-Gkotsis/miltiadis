@@ -17,12 +17,16 @@ import type {
   Api,
   BuildFailureCode,
   BuildStep,
+  Compared,
   LibraryRoot,
   NewPackFile,
+  PackQuality,
 } from '@/shared/api/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import { around, fitting, keptView, overlaps, type Box } from './area.ts';
 import {
+  answerInto,
+  askingOf,
   boxOf,
   errorMm,
   finestOf,
@@ -33,23 +37,33 @@ import {
   NO_FILES,
   PICTURE_WIDTH,
   readInto,
+  surfacesOf,
   usableOf,
   type Datum,
   type FilesModel,
   type FilesState,
+  type HeightsRole,
   type Picture,
   type Source,
 } from './files.ts';
 
+/** What a pack of one quality costs. */
+export interface Cost {
+  readonly packBytes: number;
+  /** Needed while it is built, the pack included. */
+  readonly workBytes: number;
+  readonly seconds: number;
+}
+
 /** What main says of a pack in the chosen area; `size` is `null` when no pack can have it. */
 export interface Estimate {
-  readonly size: {
-    readonly utmZone: number;
-    readonly packBytes: number;
-    /** Needed while it is built, the pack included. */
-    readonly workBytes: number;
-    readonly seconds: number;
-  } | null;
+  readonly size:
+    | ({
+        readonly utmZone: number;
+        /** The files themselves, which the pack may keep too. */
+        readonly originalBytes: number;
+      } & Readonly<Record<PackQuality, Cost>>)
+    | null;
   readonly freeBytes: number;
 }
 
@@ -61,13 +75,18 @@ export type Build =
       /** When each step began, in their order; the last one is under way. */
       readonly steps: readonly { readonly step: BuildStep; readonly sinceMs: number }[];
     }
-  | { readonly kind: 'built'; readonly item: ItemId }
+  | { readonly kind: 'built'; readonly item: ItemId; readonly compared: Compared }
   | { readonly kind: 'failed'; readonly code: BuildFailureCode; readonly details: string };
 
 export interface NewPackState extends FilesState {
   readonly isOpen: boolean;
   readonly step: 'files' | 'area' | 'build';
+  /** What the planner said that a file with heights shows, by its number. */
+  readonly roles: Readonly<Partial<Record<number, HeightsRole>>>;
   readonly name: string;
+  readonly quality: PackQuality;
+  /** Whether the pack keeps the files themselves. */
+  readonly isKeepingFiles: boolean;
   readonly datum: Datum;
   /** The vertical error in metres, as it is typed. */
   readonly verticalError: string;
@@ -94,6 +113,10 @@ export interface NewPackModel extends FilesModel {
   /** Goes on from the files to the area. */
   readonly toArea: () => void;
   readonly back: () => void;
+  /** Says what a file with heights shows. */
+  readonly setRole: (id: number, role: HeightsRole) => void;
+  readonly setQuality: (quality: PackQuality) => void;
+  readonly setKeepingFiles: (isKeepingFiles: boolean) => void;
   readonly setName: (name: string) => void;
   readonly setDatum: (datum: Datum) => void;
   readonly setVerticalError: (text: string) => void;
@@ -103,6 +126,8 @@ export interface NewPackModel extends FilesModel {
   /** Asks main for a library folder to put the pack into. */
   readonly chooseFolder: () => Promise<void>;
   readonly build: () => Promise<void>;
+  /** Goes from a finished pack to the answers for a smaller one of the same files, called `name`. */
+  readonly toSmaller: (name: string) => void;
   /** Stops the build; nothing of it stays. */
   readonly stop: () => Promise<void>;
   /** Follows the progress that main tells; returns the stop. */
@@ -115,7 +140,26 @@ export interface NewPackDeps {
   readonly now: () => number;
 }
 
-/** What the area step starts with, for files that were not there yet when it was last shown. */
+/** The files without those that only show what stands on the ground. */
+export function groundOf({ files, roles }: Pick<NewPackState, 'files' | 'roles'>): NewPackFile[] {
+  const surfaces = surfacesOf(files, roles);
+  return files.filter(({ id }) => !surfaces.has(id));
+}
+
+/** What a pack as it is chosen now costs, the kept files included; `null` while it is not known. */
+export function costOf({ estimate, quality, isKeepingFiles }: NewPackState): Cost | null {
+  const size = estimate?.size ?? null;
+  if (size === null) return null;
+  const { packBytes, workBytes, seconds } = size[quality];
+  const kept = isKeepingFiles ? size.originalBytes : 0;
+  return { packBytes: packBytes + kept, workBytes: workBytes + kept, seconds };
+}
+
+/** Whether there are heights, and no file that waits for an answer. */
+export const canGoOn = ({ files, reading }: NewPackState): boolean =>
+  reading === null && heightsOf(files).length > 0 && askingOf(files).length === 0;
+
+/** What the area step starts with, for the ground files that were not there yet when it was last shown. */
 function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   const [finest] = heightsOf(files);
   const everything = around(heightsOf(files).map(boxOf));
@@ -137,7 +181,10 @@ const START: NewPackState = {
   isOpen: false,
   step: 'files',
   ...NO_FILES,
+  roles: {},
   name: '',
+  quality: 'exact',
+  isKeepingFiles: true,
   datum: 'EPSG:5714',
   verticalError: '',
   view: null,
@@ -218,23 +265,34 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       set({ isOpen: true, ...(get().step === 'area' ? { step: 'files' } : {}) });
       void read(() => api.newPack.addDropped('pack', files));
     },
+    answer: (id, change) => answerInto(api, 'pack', [id, change], get, set, () => round),
     remove(id) {
       set({ files: get().files.filter((file) => file.id !== id) });
     },
     toArea() {
-      const { files } = get();
-      const used = usableOf(files)
-        .map(({ id }) => id)
-        .join(' ');
+      const ground = groundOf(get());
+      const used = JSON.stringify([
+        usableOf(get().files).map(({ id, box }) => [id, box]),
+        heightsOf(ground).map(({ id }) => id),
+      ]);
       const isNew = used !== filledFor;
       filledFor = used;
-      set({ step: 'area', ...(isNew ? prefilled(files) : {}) });
+      set({ step: 'area', ...(isNew ? prefilled(ground) : {}) });
       look(isNew);
     },
     back() {
       const { step } = get();
       set(step === 'build' ? { step: 'area', build: null } : { step: 'files' });
       if (step === 'build') look(false);
+    },
+    setRole(id, role) {
+      set({ roles: { ...get().roles, [id]: role } });
+    },
+    setQuality(quality) {
+      set({ quality });
+    },
+    setKeepingFiles(isKeepingFiles) {
+      set({ isKeepingFiles });
     },
     setName(name) {
       set({ name });
@@ -268,19 +326,24 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     },
     async build() {
       const state = get();
-      const { area, name, datum, files } = state;
+      const { area, name, datum, files, quality, isKeepingFiles, roles } = state;
       const verticalErrorMm = errorMm(state.verticalError);
       if (area === null || verticalErrorMm === null || !canBuild(state)) return;
       if (state.build?.kind === 'running') return;
       const mine = round;
+      const surfaces = surfacesOf(files, roles);
       set({ step: 'build', build: { kind: 'running', startedMs: now(), steps: [] } });
       const reply = await api.newPack.build({
         name: name.trim(),
         area: [...area],
-        files: usableOf(files).map(({ id, source }) => ({ id, source })),
+        files: usableOf(files).map(({ id, source }) => ({
+          ...{ id, source },
+          isSurface: surfaces.has(id),
+        })),
         verticalDatum: datum,
         verticalErrorMm,
-        isPublishedError: heightsOf(files)[0]?.verticalErrorMm === verticalErrorMm,
+        isPublishedError: heightsOf(groundOf(state))[0]?.verticalErrorMm === verticalErrorMm,
+        ...{ quality, isKeepingFiles },
         rootId: state.root?.id ?? null,
       });
       if (mine !== round) return;
@@ -293,11 +356,16 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
           set({ build: { kind: 'failed', code: failure, details: code } });
         }
       } else if (reply.value.outcome === 'built') {
-        set({ build: { kind: 'built', item: reply.value.item } });
+        const { item, compared } = reply.value;
+        set({ build: { kind: 'built', item, compared } });
       } else {
         const { code, details } = reply.value;
         set({ build: { kind: 'failed', code, details } });
       }
+    },
+    toSmaller(name) {
+      set({ step: 'area', build: null, quality: 'smaller', isKeepingFiles: false, name });
+      look(false);
     },
     async stop() {
       await api.newPack.cancel('pack', false);

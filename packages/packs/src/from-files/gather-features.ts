@@ -101,11 +101,11 @@ export async function gatherFeatures(
       if (featureCount === 0) continue;
       const facts = {
         name,
-        file: stemOf(file.path),
+        file: stemOf(file.ownPath ?? file.path),
         geometry: geometryFields[0]?.type ?? '',
         fields: fields.map((field) => field.name),
       };
-      for (const { kind, columns, where } of selectionsOf(facts)) {
+      for (const { kind, columns, where } of selectionsOf(facts, file.answer)) {
         const comma = columns === '' ? '' : ', ';
         const sql = `SELECT geom${comma}${columns} FROM ${quoted(name)} WHERE ${where} ORDER BY fid`;
         const added = await runner.run('ogr2ogr', [

@@ -44,6 +44,8 @@ export interface SourceText {
 export interface PackFile {
   readonly file: InspectedFile;
   readonly source: SourceText;
+  /** Heights with trees and buildings, beside others of the bare ground; the ground when left out. */
+  readonly isSurface?: boolean;
 }
 
 /** What the planner decides about a pack. */
@@ -141,7 +143,10 @@ async function configOf(
     );
   const textOf = (file: InspectedFile): SourceText =>
     files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
-  const heights = coarsestFirst(of('heights').map(({ file }) => file satisfies HeightsFile));
+  const ofHeights = (isSurface: boolean) =>
+    of('heights').filter((entry) => (entry.isSurface ?? false) === isSurface);
+  const heights = coarsestFirst(ofHeights(false).map(({ file }) => file satisfies HeightsFile));
+  const surfaces = coarsestFirst(ofHeights(true).map(({ file }) => file satisfies HeightsFile));
   const finest = heights.at(-1);
   if (finest === undefined) {
     return err(
@@ -159,7 +164,7 @@ async function configOf(
   const verticalDatum = packDatum(heights, wishes.verticalDatum) ?? wishes.verticalDatum;
   const isToSea = (file: HeightsFile): boolean =>
     (file.verticalDatum ?? wishes.verticalDatum) === ELLIPSOID;
-  const others = heights.filter(
+  const others = [...heights, ...surfaces].filter(
     (file) =>
       isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
@@ -174,6 +179,14 @@ async function configOf(
       acquiredOn: null,
     });
   }
+
+  const surfacePaths: string[] = [];
+  for (const [i, file] of surfaces.entries()) {
+    const path = await heightsInMetres(file, `surface-${String(i)}`, isToSea(file), context);
+    if (!path.ok) return path;
+    surfacePaths.push(path.value);
+  }
+  const surfaceOnTop = surfacePaths.at(-1);
 
   const featureFiles = of('features');
   const features = await gatherFeatures(
@@ -214,10 +227,10 @@ async function configOf(
   if (!framed.ok) return framed;
   const leastMm = leastGridCellMm(framed.value.frame);
 
-  const setOf = (of: string, { path, shownName }: InspectedFile) => ({
+  const setOf = (of: string, { path, ownPath, shownName }: InspectedFile) => ({
     of,
     name: shownName,
-    files: filesOfSet(path),
+    files: filesOfSet(ownPath ?? path),
   });
   const config = {
     kind: 'pack-build-config',
@@ -255,6 +268,15 @@ async function configOf(
         : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
+      ...(surfaceOnTop === undefined
+        ? {}
+        : {
+            dsm: {
+              ...joined(ofHeights(true), ''),
+              path: surfaceOnTop,
+              ...(surfacePaths.length > 1 ? { under: surfacePaths.slice(0, -1) } : {}),
+            },
+          }),
     },
     licence: together(
       files.map(({ source }) => source.licence),
@@ -266,6 +288,7 @@ async function configOf(
         ...heights.map((file, i) => setOf(`elevation-${String(i + 1)}`, file)),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
+        ...surfaces.map((file) => setOf('dsm', file)),
       ],
     },
   };

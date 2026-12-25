@@ -3,13 +3,20 @@ import { useTranslation } from 'react-i18next';
 import type { ItemId } from '@miltiadis/domain';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Dialog } from '@/shared/ui/index.ts';
-import { heightsOf, usableOf } from '../model/files.ts';
-import { canBuild, type NewPackModel, type NewPackState } from '../model/new-pack.ts';
+import { askingOf, heightsOf, surfacesOf, usableOf } from '../model/files.ts';
+import {
+  canBuild,
+  canGoOn,
+  costOf,
+  type NewPackModel,
+  type NewPackState,
+} from '../model/new-pack.ts';
 import { AreaStep, Sources } from './area-step.tsx';
-import { FailedBuild, RunningBuild } from './build-step.tsx';
+import { BuiltPack, FailedBuild, RunningBuild } from './build-step.tsx';
 import { FilesStep } from './files-step.tsx';
 import { Steps } from './steps.tsx';
 import styles from './new-pack.module.css';
+import { useWords } from './words.ts';
 
 const STEP_ORDER = ['files', 'area', 'build'] as const;
 
@@ -26,6 +33,7 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
   const { t } = useTranslation('new-pack');
   const { t: guide } = useTranslation('guide');
   const [isAtSources, setAtSources] = useState(false);
+  const { bytes } = useWords();
   const { step, build, files, root, name } = state;
   const lead = (text: string): ReactNode => <span className={styles['lead']}>{text}</span>;
   const folderButton = (
@@ -43,13 +51,22 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
   let footer: ReactNode = null;
   if (step === 'files') {
     const used = usableOf(files).length;
-    const isReady = heightsOf(files).length > 0;
+    const isReady = canGoOn(state);
     const count = files.length;
-    content = <FilesStep model={model} state={state} />;
+    const asking = askingOf(files).length;
+    const hasHeights = heightsOf(files).length > 0;
+    const roles = { surfaces: surfacesOf(files, state.roles), onRole: model.setRole };
+    content = <FilesStep model={model} state={state} roles={roles} />;
     footer = (
       <>
-        {lead(count > 0 && !isReady ? t('files.needHeights') : '')}
-        {lead(isReady ? t('files.count', { used, count }) : '')}
+        {lead(
+          asking > 0
+            ? t('files.needAnswer', { asking, count })
+            : count > 0 && !hasHeights
+              ? t('files.needHeights')
+              : '',
+        )}
+        {lead(asking === 0 && hasHeights ? t('files.count', { used, count }) : '')}
         <Button
           onPress={() => {
             void model.discard();
@@ -59,7 +76,7 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
         </Button>
         <Button
           variant="primary"
-          isDisabled={!isReady || state.reading !== null}
+          isDisabled={!isReady}
           onPress={() => {
             setAtSources(false);
             model.toArea();
@@ -108,7 +125,7 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
       </>
     );
   } else if (build?.kind === 'running') {
-    const seconds = state.estimate?.size?.seconds ?? 0;
+    const seconds = costOf(state)?.seconds ?? 0;
     content = <RunningBuild build={build} name={name} seconds={seconds} now={now} />;
     footer = (
       <>
@@ -123,16 +140,22 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
       </>
     );
   } else if (build?.kind === 'built') {
-    const { item } = build;
-    content = (
-      <div role="status">
-        <h3 className={styles['title']}>{t('built.title', { name })}</h3>
-        <p className={styles['text']}>{t('built.text')}</p>
-      </div>
-    );
+    const { item, compared } = build;
+    content = <BuiltPack name={name} compared={compared} />;
     footer = (
       <>
-        <Button onPress={model.hide}>{t('build.close')}</Button>
+        {lead(bytes(compared.bytes))}
+        {state.quality === 'exact' ? (
+          <Button
+            onPress={() => {
+              model.toSmaller(t('built.smallerName', { name }).slice(0, 100));
+            }}
+          >
+            {t('built.smaller')}
+          </Button>
+        ) : (
+          <Button onPress={model.hide}>{t('build.close')}</Button>
+        )}
         <Button
           variant="primary"
           onPress={() => {
@@ -180,7 +203,7 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
     >
       <Steps
         steps={[t('steps.files'), t('steps.area'), t('steps.build')]}
-        at={STEP_ORDER.indexOf(step)}
+        at={build?.kind === 'built' ? STEP_ORDER.length : STEP_ORDER.indexOf(step)}
       />
       {content}
     </Dialog>

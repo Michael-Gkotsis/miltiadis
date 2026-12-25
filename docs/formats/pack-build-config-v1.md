@@ -48,7 +48,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `verticalErrorMm` | Vertical error of the elevation as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
 | `verticalErrorBasis` | `"rmse"`, `"le90-converted"` or `"declared-by-user"` |
 | `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 125, 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
-| `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
+| `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band, with an optional `under` as for pictures. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
 | `classes` | The meaning of each code of `landcover`: `code`, `key`, `label`. Empty exactly without `landcover` |
 
 The data keeps the largest cell of that ladder that is at most 1.1 times its own: 30 m data lies in cells of 32 m, 25 m data in cells of 16 m. A plane has at most 16,384 tiles over all levels, so a pack of about 50 km fits 1 m and one of 100 km fits 2 m. Finer data in a larger pack is refused, unless `frameCellMm` asks for the coarser cell; it is then averaged.

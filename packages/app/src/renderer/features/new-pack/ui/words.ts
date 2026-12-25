@@ -8,6 +8,8 @@ export interface Words {
   readonly bytes: (bytes: number) => string;
   /** A cell of so many millimetres, in metres. */
   readonly cell: (cellMm: number) => string;
+  /** A difference of so many millimetres, with its unit. */
+  readonly difference: (mm: number) => string;
   readonly whole: (value: number) => string;
   readonly kilometres: (metres: number) => string;
 }
@@ -22,9 +24,16 @@ export function useWords(): Words {
     },
     cell(cellMm) {
       const metres = cellMm / 1000;
-      const isWhole = metres >= 10 || Math.abs(metres - Math.round(metres)) < 0.05;
-      return formatMeasure(locale, metres, isWhole ? 0 : 1);
+      // As few digits as say it to a hundredth part: 30, 1.5 and 0.05.
+      const digits = [0, 1, 2].find(
+        (count) => Math.abs(Number(metres.toFixed(count)) - metres) <= metres / 100,
+      );
+      return formatMeasure(locale, metres, metres >= 10 ? 0 : (digits ?? 3));
     },
+    difference: (mm) =>
+      mm < 1000
+        ? t('centimetres', { value: formatMeasure(locale, mm / 10, mm < 100 ? 1 : 0) })
+        : t('area.metres', { value: formatMeasure(locale, mm / 1000, 1) }),
     whole: (value) => formatMeasure(locale, value),
     kilometres: (metres) => formatMeasure(locale, metres / 1000, metres < 10_000 ? 1 : 0),
   };

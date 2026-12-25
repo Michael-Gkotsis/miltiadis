@@ -25,6 +25,7 @@ import {
 } from './library.ts';
 import {
   newPackAddDropped,
+  newPackAnswer,
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
@@ -98,6 +99,7 @@ export {
   libraryRemoveRoot,
   libraryRescan,
   newPackAddDropped,
+  newPackAnswer,
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
@@ -165,6 +167,7 @@ export const ALL_CHANNELS = [
   packsRemoveHeights,
   newPackChooseFiles,
   newPackAddDropped,
+  newPackAnswer,
   newPackPreview,
   newPackBuild,
   newPackCancel,

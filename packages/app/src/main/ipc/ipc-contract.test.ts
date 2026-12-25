@@ -21,10 +21,16 @@ const HEIGHTS = {
 const A_BUILD = {
   name: 'North',
   area: [24, 38, 24.1, 38.1],
-  files: [{ id: 1, source: { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' } }],
+  files: [
+    {
+      ...{ id: 1, isSurface: false },
+      source: { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' },
+    },
+  ],
   verticalDatum: 'EPSG:5716',
   verticalErrorMm: 2000,
   isPublishedError: false,
+  ...{ quality: 'exact', isKeepingFiles: true },
   rootId: 3,
 };
 
@@ -65,6 +71,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'packs:cancelUnpack': {},
   'newPack:chooseFiles': { purpose: 'pack' },
   'newPack:addDropped': { purpose: 'heights', paths: ['/x/heights.tif'] },
+  'newPack:answer': { purpose: 'pack', id: 1, crs: 'EPSG:2100', shapes: null },
   'newPack:preview': {
     purpose: 'pack',
     files: [1, 2],
@@ -159,6 +166,9 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'newPack:addDropped': [[], [''], Array(201).fill('/x')].map((paths) => ({
     purpose: 'pack',
     paths,
+  })),
+  'newPack:answer': ['/vsicurl/http://x', '+proj=longlat +nadgrids=/x', 'EPSG:1'].map((crs) => ({
+    ...{ purpose: 'pack', id: 1, crs, shapes: null },
   })),
   'newPack:preview': [
     { purpose: 'pack', files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },

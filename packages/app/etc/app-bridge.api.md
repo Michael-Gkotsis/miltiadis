@@ -31,6 +31,7 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.removeHeights`: invoke `packs:removeHeights` with `{ mountId, patchId }`
 - `bridge.newPack.chooseFiles`: invoke `newPack:chooseFiles` with `{ purpose }`
 - `bridge.newPack.addDropped`: invoke `newPack:addDropped` with `{ purpose, paths }`
+- `bridge.newPack.answer`: invoke `newPack:answer` with `{ 0 }`
 - `bridge.newPack.preview`: invoke `newPack:preview` with `{ 0 }`
 - `bridge.newPack.build`: invoke `newPack:build` with `{ 0 }`
 - `bridge.newPack.cancel`: invoke `newPack:cancel` with `{ purpose, forget }`

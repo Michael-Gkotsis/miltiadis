@@ -8,8 +8,8 @@
  * Does not own: reading what a file holds (main) or what is made of the files.
  * Runs in: Electron renderer.
  */
-import type { Api, NewPackFile } from '@/shared/api/index.ts';
-import type { Box } from './area.ts';
+import type { Api, FilesPurpose, NewPackFile, Shapes } from '@/shared/api/index.ts';
+import { overlaps, type Box } from './area.ts';
 
 /** A file that a pack can use. */
 export type UsableFile = Exclude<NewPackFile, { kind: 'unusable' }>;
@@ -44,22 +44,39 @@ export interface Picture {
   readonly rgba: Uint8Array;
 }
 
+/** What the planner said of a file that does not say it itself. */
+export interface FileAnswer {
+  /** Its coordinate system, such as `EPSG:2100`. */
+  readonly crs: string | null;
+  /** What its shapes are. */
+  readonly shapes: Shapes | null;
+}
+
 /** The files that were added so far. */
 export interface FilesState {
   /** In the order they were added. */
   readonly files: readonly NewPackFile[];
+  /** By the number of the file. */
+  readonly answers: Readonly<Partial<Record<number, FileAnswer>>>;
   /** How far main is with reading; `null` while it reads none. */
   readonly reading: { readonly done: number; readonly total: number } | null;
   /** The last files could not be read at all. */
   readonly readFailure: 'tools-missing' | 'failed' | null;
 }
 
-export const NO_FILES: FilesState = { files: [], reading: null, readFailure: null };
+export const NO_FILES: FilesState = {
+  files: [],
+  answers: {},
+  reading: null,
+  readFailure: null,
+};
 
 /** What the list of files calls. */
 export interface FilesModel {
   readonly chooseFiles: () => Promise<void>;
   readonly remove: (id: number) => void;
+  /** Says of a file what it does not say itself; main reads it again. */
+  readonly answer: (id: number, change: Partial<FileAnswer>) => Promise<void>;
 }
 
 /** The files that a pack can use. */
@@ -71,6 +88,47 @@ export const heightsOf = (files: readonly NewPackFile[]): HeightsFile[] =>
   files
     .filter((file): file is HeightsFile => file.kind === 'heights')
     .sort((a, b) => a.cellMm - b.cellMm);
+
+/** The system with the typed EPSG number; `null` when it is no such number. */
+export function systemOf(typed: string): string | null {
+  const number = typed.trim();
+  return /^\d{4,6}$/.test(number) ? `EPSG:${number}` : null;
+}
+
+/** The files that only the planner can say something about: nothing is made while there is one. */
+export const askingOf = (files: readonly NewPackFile[]): NewPackFile[] =>
+  files.filter(
+    (file) => file.kind === 'unusable' && (file.reason === 'no-system' || file.mayBe.length > 0),
+  );
+
+/** What a file with heights shows: the bare ground, or what stands on it too. */
+export type HeightsRole = 'ground' | 'surface';
+
+/** How surveys name heights with trees and buildings on them. */
+const SURFACE_NAME = /(?<![a-z])(dsm|surface|ndsm)(?![a-z])/i;
+/** Ground whose cells are larger than this many of the surface says nothing about what stands on it. */
+const MOST_COARSER = 4;
+
+/**
+ * The numbers of the files that are the surface and not the ground: those that the planner said, and those
+ * whose name says it while ground of about the same detail lies under them. Heights that a publisher gives
+ * for the whole world count as ground, and so does everything when nothing else would be the ground.
+ */
+export function surfacesOf(
+  files: readonly NewPackFile[],
+  said: Readonly<Partial<Record<number, HeightsRole>>>,
+): ReadonlySet<number> {
+  const heights = heightsOf(files);
+  const isNamed = ({ id, name, verticalErrorMm }: HeightsFile): boolean =>
+    said[id] === undefined && verticalErrorMm === null && SURFACE_NAME.test(name);
+  const ground = heights.filter((file) => said[file.id] !== 'surface' && !isNamed(file));
+  const hasGround = ({ box, cellMm }: HeightsFile): boolean =>
+    ground.some((under) => overlaps(under.box, box) && under.cellMm <= cellMm * MOST_COARSER);
+  const surfaces = heights.filter(
+    (file) => said[file.id] === 'surface' || (isNamed(file) && hasGround(file)),
+  );
+  return new Set(surfaces.length === heights.length ? [] : surfaces.map(({ id }) => id));
+}
 
 /** The files with the finest cells. */
 export function finestOf(files: readonly NewPackFile[]): HeightsFile[] {
@@ -140,4 +198,38 @@ export async function readInto(
     const isMissing = reply.error.code === 'new-pack.tools-missing';
     set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
   }
+}
+
+/** Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. */
+export async function answerInto(
+  { newPack }: Pick<Api, 'newPack'>,
+  purpose: FilesPurpose,
+  [id, change]: readonly [number, Partial<FileAnswer>],
+  get: () => FilesState,
+  set: (change: Partial<FilesState>) => void,
+  round: () => number,
+): Promise<void> {
+  if (get().reading !== null) return;
+  const answer: FileAnswer = { crs: null, shapes: null, ...get().answers[id], ...change };
+  const mine = round();
+  set({ reading: { done: 0, total: 1 }, readFailure: null });
+  const reply = await newPack.answer({ purpose, id, ...answer });
+  if (mine !== round()) return;
+  set({ reading: null });
+  if (!reply.ok) {
+    set({
+      readFailure: reply.error.code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed',
+    });
+    return;
+  }
+  const { file: read } = reply.value;
+  set({
+    answers: { ...get().answers, [id]: answer },
+    files: get().files.map((file) => {
+      if (file.id !== id) return file;
+      // What was written about its origin stays.
+      const isWritten = file.kind !== 'unusable' && read.kind !== 'unusable';
+      return isWritten ? { ...read, source: file.source } : read;
+    }),
+  });
 }

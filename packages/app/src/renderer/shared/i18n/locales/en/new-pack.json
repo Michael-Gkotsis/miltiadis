@@ -27,7 +27,9 @@
     "count": "{used} of {count, plural, one {# file} other {# files}} will be used",
     "needHeights": "A pack needs at least one file with heights.",
     "cancel": "Cancel",
-    "next": "Next"
+    "next": "Next",
+    "asking": "Need an answer",
+    "needAnswer": "{asking} of {count, plural, one {# file} other {# files}} {asking, plural, one {needs} other {need}} an answer"
   },
   "detail": {
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
@@ -44,10 +46,11 @@
   },
   "reason": {
     "unreadable": "This file cannot be read. Save it as GeoTIFF, GeoPackage or Shapefile and add it again.",
-    "noPosition": "The file does not say where on the earth it lies. For a Shapefile, add its .prj file too, best all together in a zip.",
-    "unknownFeatures": "It holds shapes, but nothing says which are roads, water or buildings.",
+    "noPosition": "The file does not say where on the earth it lies. For a picture, add its world file (such as .tfw or .jgw) and its .prj file too, best all together in a zip.",
+    "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",
-    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Layers panel."
+    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Layers panel.",
+    "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {
     "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",
@@ -136,8 +139,20 @@
   },
   "built": {
     "title": "{name} is ready",
-    "text": "It is in your library.",
-    "open": "Open pack"
+    "text": "It is in your library. It was compared with your files:",
+    "open": "Open pack",
+    "pictures": "Pictures",
+    "everyPixel": "every pixel the same",
+    "compressed": "compressed",
+    "heights": "Heights",
+    "same": "the same, to the centimetre",
+    "within": "usually within {usual}, {most} at most",
+    "originals": "Original files",
+    "kept": "kept in the pack",
+    "notKept": "not in the pack",
+    "why": "Heights differ a little because your file uses another grid than the map.",
+    "smaller": "Make a smaller copy…",
+    "smallerName": "{name} (smaller)"
   },
   "failed": {
     "title": "The pack was not finished",
@@ -159,5 +174,47 @@
     "ready": "{name} is ready",
     "failed": "{name} was not finished",
     "show": "Show"
+  },
+  "centimetres": "{value} cm",
+  "systems": {
+    "label": "Coordinate system of {name}",
+    "choose": "Coordinate system…",
+    "degrees": "WGS 84, degrees",
+    "greekGrid": "Greek Grid (GGRS87)",
+    "utm34": "UTM 34N, WGS 84",
+    "utm35": "UTM 35N, WGS 84",
+    "ed34": "UTM 34N, ED50",
+    "ed35": "UTM 35N, ED50",
+    "other": "Another, by its number…",
+    "number": "EPSG number",
+    "use": "Use"
+  },
+  "shapes": {
+    "label": "What {name} shows",
+    "choose": "What are these?",
+    "file": "As the file says",
+    "road": "Roads",
+    "path": "Tracks and paths",
+    "water": "Lakes and water",
+    "waterway": "Rivers and streams",
+    "building": "Buildings",
+    "wood": "Woods",
+    "place": "Named places",
+    "peak": "Summits"
+  },
+  "role": {
+    "label": "What {name} shows",
+    "ground": "Ground",
+    "surface": "Surface with trees, buildings"
+  },
+  "quality": {
+    "label": "Quality",
+    "exact": "Exact",
+    "exactText": "Every pixel as in your files. Heights as close as the grid allows.",
+    "smaller": "Smaller",
+    "smallerText": "Compressed pictures, heights less exact.",
+    "keep": "Keep the original files in the pack",
+    "keepText": "A smaller pack can then be made from it later.",
+    "more": "+ {size}"
   }
 }

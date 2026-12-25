@@ -16,14 +16,15 @@
  * folder; one that a crash left behind is removed by the next build into the same library folder.
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, statfs } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { err, ok, parsePackManifest, type Result } from '@miltiadis/domain';
-import type { HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
+import { err, ok, parsePackManifest, type PackManifest, type Result } from '@miltiadis/domain';
+import type { FileAnswer, HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
 import type { RequestOf, ResponseOf } from '../../ipc-contract/define-channel.ts';
 import type { packsAddHeights } from '../../ipc-contract/packs.ts';
 import type {
   BuildFailureCode,
+  Compared,
   newPackBuild,
   NewPackFile,
   newPackPreview,
@@ -73,6 +74,11 @@ export interface PackMakerDeps {
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
   readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], MakerFault>>;
+  /** Reads the file with this number again, with what the person says of it. */
+  readonly answer: (
+    id: number,
+    answer: FileAnswer,
+  ) => Promise<Result<{ readonly file: NewPackFile }, MakerFault>>;
   readonly preview: (
     request: RequestOf<typeof newPackPreview>,
   ) => Promise<Result<ResponseOf<typeof newPackPreview>, MakerFault>>;
@@ -113,10 +119,11 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
   const usable = { ...facts, source };
   switch (file.kind) {
     case 'unusable':
-      return { kind: file.kind, ...facts, reason: file.reason };
+      return { kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] };
     case 'features': {
-      const { isOpenStreetMap, holds, box } = file;
-      return { kind: file.kind, ...usable, box: [...box], isOpenStreetMap, holds: [...holds] };
+      const { isOpenStreetMap, holds, box, mayBe } = file;
+      const shapes = { isOpenStreetMap, holds: [...holds], mayBe: [...mayBe] };
+      return { kind: file.kind, ...usable, box: [...box], ...shapes };
     }
     case 'picture':
       return {
@@ -134,6 +141,33 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
     }
   }
 };
+
+/** The file that the person chose; `path` may be a copy that says where it lies. */
+const ownPathOf = ({ path, ownPath }: InspectedFile): string => ownPath ?? path;
+
+/** What a finished pack in `folder` says of itself beside its files. */
+async function comparedWith(manifest: PackManifest, folder: string): Promise<Compared> {
+  const { sources, quality, layers, originals } = manifest;
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  const sizes = await Promise.all(
+    entries
+      .filter((entry) => entry.isFile())
+      .map(async ({ parentPath, name }) => (await stat(join(parentPath, name))).size),
+  );
+  const differences = sources.flatMap(({ difference }) => difference ?? []);
+  return {
+    bytes: sizes.reduce((sum, size) => sum + size, 0),
+    hasEveryPixel: layers.some(({ key }) => key === 'imagery') ? quality === 'exact' : null,
+    heights:
+      differences.length === 0
+        ? null
+        : {
+            p95Mm: Math.max(...differences.map(({ p95Mm }) => p95Mm)),
+            largestMm: Math.max(...differences.map(({ largestMm }) => largestMm)),
+          },
+    originals: originals.length,
+  };
+}
 
 /** The codes of the builder that have words of their own in the window. */
 const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
@@ -222,7 +256,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     used: readonly InspectedFile[],
   ): Promise<Result<FailedAnswer, MakerFault>> {
     const isFull = (await freeBytes(folders[0])) < FULL_BYTES;
-    const known = [...folders, ...used.map(({ path }) => dirname(path))];
+    const known = [
+      ...folders,
+      ...used.flatMap((file) => [dirname(file.path), dirname(ownPathOf(file))]),
+    ];
     const details = `${code}\n${withoutPaths(message, known)}`;
     return failed(isFull ? 'no-space' : (FAILURES[code] ?? 'failed'), details);
   }
@@ -272,11 +309,11 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     request: RequestOf<typeof newPackBuild>,
     signal: AbortSignal,
   ): Promise<Result<BuildAnswer, MakerFault>> {
-    const entries = request.files.flatMap(({ id, source }) => {
+    const entries = request.files.flatMap(({ id, source, isSurface }) => {
       const file = files.get(id)?.file;
-      return file === undefined || file.kind === 'unusable' ? [] : [{ file, source }];
+      return file === undefined || file.kind === 'unusable' ? [] : [{ file, source, isSurface }];
     });
-    const { area, name } = request;
+    const { area, name, quality, isKeepingFiles } = request;
     const used = entries.map(({ file }) => file);
     // Asked first, so that a full disk is said in a second and not after minutes.
     const looked = await send(
@@ -287,7 +324,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     if (looked.value.kind === 'preview') {
       const { size } = looked.value;
       if (size === null) return failed('no-heights', '');
-      if ((await freeBytes(library)) < size.workBytes + SPARE_BYTES) return failed('no-space', '');
+      const kept = isKeepingFiles ? size.originalBytes : 0;
+      const needed = size[quality].workBytes + kept + SPARE_BYTES;
+      if ((await freeBytes(library)) < needed) return failed('no-space', '');
     }
 
     for (const left of await readdir(library)) {
@@ -308,7 +347,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           geoidFile: deps.geoidFile,
           wishes: {
             name,
-            box: area,
+            ...{ box: area, quality, isKeepingFiles },
             verticalDatum: request.verticalDatum,
             verticalErrorMm: request.verticalErrorMm,
             verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
@@ -331,7 +370,8 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         if (!(error instanceof Error && 'code' in error)) throw error;
         if (!['ENOTEMPTY', 'EEXIST', 'EPERM'].includes(String(error.code))) throw error;
       });
-      return ok({ outcome: 'built', item: await deps.addPack(folder) });
+      const compared = await comparedWith(manifest.value, folder);
+      return ok({ outcome: 'built', item: await deps.addPack(folder), compared });
     } finally {
       await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
     }
@@ -359,12 +399,36 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const added: NewPackFile[] = [];
           for (const { file, source } of reply.value.files) {
             // The same file twice is one file and keeps its number.
-            const known = [...files].find(([, entry]) => entry.file.path === file.path)?.[0];
+            const known = [...files].find(
+              ([, entry]) => ownPathOf(entry.file) === ownPathOf(file),
+            )?.[0];
             const id = known ?? (lastId += 1);
             files.set(id, { file, source });
             added.push(describe(id, file, source));
           }
           return ok(added);
+        })(),
+      ),
+
+    answer: (id, answer) =>
+      track(
+        (async (): Promise<Result<{ file: NewPackFile }, MakerFault>> => {
+          const known = files.get(id);
+          if (known === undefined) return err('failed');
+          const { shownName } = known.file;
+          const reply = await send(
+            {
+              ...{ kind: 'inspect-again', gdal: null, answer },
+              workDir: join(filesFolder, randomUUID().slice(0, 8)),
+              file: { path: ownPathOf(known.file), shownName },
+            },
+            stop.signal,
+          );
+          if (!reply.ok) return reply;
+          const read = reply.value.kind === 'inspect' ? reply.value.files[0] : undefined;
+          if (read === undefined) return err('failed');
+          files.set(id, read);
+          return ok({ file: describe(id, read.file, read.source) });
         })(),
       ),
 

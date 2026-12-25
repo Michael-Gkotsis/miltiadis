@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import type { FilesModel, FilesState } from '../model/files.ts';
+import { askingOf, type FilesModel, type FilesState } from '../model/files.ts';
+import { FileAnswer, type Roles } from './file-answer.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
@@ -17,6 +18,8 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.unreadable');
     case 'no-position':
       return t('reason.noPosition');
+    case 'no-system':
+      return t('reason.noSystem');
     case 'unknown-features':
       return t('reason.unknownFeatures');
     case 'empty':
@@ -65,16 +68,27 @@ function Detail({ file }: { readonly file: NewPackFile }) {
   }
 }
 
+const isAsking = (file: NewPackFile): boolean => askingOf([file]).length > 0;
+
+/** Whether the planner can say something of `file`: what it does not say, or something else. */
+function hasAnswer(file: NewPackFile, state: FilesState, roles: Roles | undefined): boolean {
+  if (isAsking(file) || (state.answers[file.id]?.crs ?? null) !== null) return true;
+  if (file.kind === 'heights') return roles !== undefined;
+  return file.kind === 'features' && !file.isOpenStreetMap && file.mayBe.length > 0;
+}
+
 interface GroupProps {
   readonly title: string;
   /** False for files that this dialog has no use for. */
   readonly isUsed: boolean;
   readonly files: readonly NewPackFile[];
-  readonly onRemove: (id: number) => void;
+  readonly model: FilesModel;
+  readonly state: FilesState;
+  readonly roles?: Roles | undefined;
 }
 
 /** The files of one kind; nothing while there is none. */
-function Group({ title, isUsed, files, onRemove }: GroupProps) {
+function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
   const { t } = useTranslation('new-pack');
   const { t: guide } = useTranslation('guide');
   const titleId = useId();
@@ -89,11 +103,13 @@ function Group({ title, isUsed, files, onRemove }: GroupProps) {
           <li key={file.id} className={styles['file']}>
             <div className={styles['fileText']}>
               <span className={styles['fileName']}>{file.name}</span>
-              <span className={styles['muted']}>
+              <span className={styles[isAsking(file) ? 'asking' : 'muted']}>
                 <Detail file={file} />
               </span>
             </div>
-            {file.kind === 'unusable' ? (
+            {isUsed && hasAnswer(file, state, roles) ? (
+              <FileAnswer model={model} file={file} state={state} roles={roles} />
+            ) : file.kind === 'unusable' ? (
               <GuideLink
                 to="refusedFile"
                 label={guide('links.refusedLabel', { name: file.name })}
@@ -110,7 +126,7 @@ function Group({ title, isUsed, files, onRemove }: GroupProps) {
               label={t('files.remove', { name: file.name })}
               icon={CLOSE_GLYPH}
               onPress={() => {
-                onRemove(file.id);
+                model.remove(file.id);
               }}
             />
           </li>
@@ -125,17 +141,21 @@ export function FilesStep({
   model,
   state,
   isHeightsOnly = false,
+  roles,
 }: {
   readonly model: FilesModel;
   readonly state: FilesState;
   /** The dialog takes heights and leaves everything else out. */
   readonly isHeightsOnly?: boolean;
+  /** Where ground and surface are told apart. */
+  readonly roles?: Roles;
 }) {
   const { t } = useTranslation('new-pack');
   const { t: guide } = useTranslation('guide');
   const { files, reading, readFailure } = state;
   const of = (kind: NewPackFile['kind']): NewPackFile[] =>
-    files.filter((file) => file.kind === kind);
+    files.filter((file) => file.kind === kind && !isAsking(file));
+  const row = { model, state };
   return (
     <>
       <div className={styles['drop']}>
@@ -175,25 +195,16 @@ export function FilesStep({
             : t('readFailure.failed')}
         </Callout>
       )}
-      <Group title={t('files.heights')} isUsed files={of('heights')} onRemove={model.remove} />
-      <Group
-        title={t('files.features')}
-        isUsed={!isHeightsOnly}
-        files={of('features')}
-        onRemove={model.remove}
-      />
+      <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />
+      <Group title={t('files.heights')} isUsed files={of('heights')} roles={roles} {...row} />
+      <Group title={t('files.features')} isUsed={!isHeightsOnly} files={of('features')} {...row} />
       <Group
         title={isHeightsOnly ? t('files.pictureOnly') : t('files.picture')}
         isUsed={!isHeightsOnly}
         files={of('picture')}
-        onRemove={model.remove}
+        {...row}
       />
-      <Group
-        title={t('files.unusable')}
-        isUsed={false}
-        files={of('unusable')}
-        onRemove={model.remove}
-      />
+      <Group title={t('files.unusable')} isUsed={false} files={of('unusable')} {...row} />
     </>
   );
 }

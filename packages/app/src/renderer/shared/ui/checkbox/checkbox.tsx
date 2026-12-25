@@ -6,6 +6,8 @@ export interface CheckboxProps {
   readonly label: string;
   /** A line under the label. */
   readonly description?: string;
+  /** A short fact at the end of the row, such as what it costs. */
+  readonly aside?: string;
   /** What it stands for, before its label; the label says it in words. */
   readonly picture?: ReactNode;
   readonly isSelected: boolean;
@@ -17,18 +19,24 @@ export interface CheckboxProps {
 export function Checkbox({
   label,
   description,
+  aside,
   picture,
   isDisabled = false,
   ...props
 }: CheckboxProps) {
   const labelId = useId();
   const descriptionId = useId();
+  const asideId = useId();
+  const described = [
+    ...(description === undefined ? [] : [descriptionId]),
+    ...(aside === undefined ? [] : [asideId]),
+  ].join(' ');
   return (
     <CheckboxField
       {...props}
       isDisabled={isDisabled}
       aria-labelledby={labelId}
-      {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
+      {...(described === '' ? {} : { 'aria-describedby': described })}
     >
       <CheckboxButton className={styles['row'] ?? ''}>
         <span className={styles['box']} aria-hidden="true">
@@ -51,6 +59,11 @@ export function Checkbox({
             </span>
           )}
         </span>
+        {aside !== undefined && (
+          <span id={asideId} className={styles['aside']}>
+            {aside}
+          </span>
+        )}
       </CheckboxButton>
     </CheckboxField>
   );

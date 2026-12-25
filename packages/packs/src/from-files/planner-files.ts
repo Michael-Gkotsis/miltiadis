@@ -21,6 +21,8 @@ import { hasRoom } from './make-pack.ts';
 export interface PlannerFile {
   readonly path: string;
   readonly shownName: string;
+  /** The planner's own file, where `path` is a copy that was made of it. */
+  readonly ownPath?: string;
   /** A folder or zip that is a finished pack already; it is not looked into. */
   readonly isPack?: true;
 }

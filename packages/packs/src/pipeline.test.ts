@@ -45,7 +45,9 @@ const RECORDED = {
   }),
   vector: { layers: [{ name: 'osm', geometryFields: [{ coordinateSystem: { wkt: WGS84 } }] }] },
   counts: { layers: [{ featureCount: 4 }, { featureCount: 11 }, { featureCount: 60 }] },
-  stats: { bands: [{ metadata: { '': { STATISTICS_VALID_PERCENT: '100' } } }] },
+  stats: {
+    bands: [{ metadata: { '': { STATISTICS_VALID_PERCENT: '100', STATISTICS_MINIMUM: '0' } } }],
+  },
 };
 
 /** A vector archive of one tile, for the call that would have GDAL write one. */

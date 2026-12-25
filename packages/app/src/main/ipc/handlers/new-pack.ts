@@ -11,6 +11,7 @@ import { err, ok, type Result } from '@miltiadis/domain';
 import type { IpcError } from '../../../ipc-contract/errors.ts';
 import {
   newPackAddDropped,
+  newPackAnswer,
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
@@ -52,6 +53,9 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
     const added = await makers[purpose].add(paths);
     return reply(newPackAddDropped.name, added.ok ? ok({ files: added.value }) : added);
   });
+  register(newPackAnswer, async ({ purpose, id, crs, shapes }) =>
+    reply(newPackAnswer.name, await makers[purpose].answer(id, { crs, shapes })),
+  );
   register(newPackPreview, async (request) =>
     reply(newPackPreview.name, await makers[request.purpose].preview(request)),
   );

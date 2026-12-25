@@ -15,10 +15,21 @@ export interface SelectProps<T extends string> {
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly options: readonly SelectOption<T>[];
+  /** In a row that says what it is about: `label` is then only read aloud. */
+  readonly isInRow?: boolean;
+  /** Nothing goes on before this is chosen. */
+  readonly isAsking?: boolean;
 }
 
 /** One choice of several in the room of a text field. Few choices that matter are a `RadioGroup`. */
-export function Select<T extends string>({ label, value, onChange, options }: SelectProps<T>) {
+export function Select<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  isInRow = false,
+  isAsking = false,
+}: SelectProps<T>) {
   return (
     <AriaSelect
       value={value}
@@ -27,9 +38,10 @@ export function Select<T extends string>({ label, value, onChange, options }: Se
         if (chosen !== undefined) onChange(chosen.value);
       }}
       className={styles['select'] ?? ''}
+      {...(isInRow ? { 'aria-label': label } : {})}
     >
-      <Label className={styles['label'] ?? ''}>{label}</Label>
-      <Button className={styles['control'] ?? ''}>
+      {!isInRow && <Label className={styles['label'] ?? ''}>{label}</Label>}
+      <Button className={styles['control'] ?? ''} {...(isAsking ? { 'data-asking': true } : {})}>
         <SelectValue className={styles['value'] ?? ''} />
         <svg className={styles['arrow']} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
