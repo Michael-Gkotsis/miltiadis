@@ -34,7 +34,7 @@ import type { ElevationArchive } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
 import type { BuiltGrid } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
-import { IMAGERY_TILE_PX } from './imagery.ts';
+import { TILE_PX } from '../raster/tile-archive.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
 import { BUILDER_VERSION, type Validated } from './validate.ts';
 
@@ -129,7 +129,7 @@ async function layersOf(
       await layerOf(archives.imagery.path, {
         key: 'imagery',
         encoding: config.imagery.format,
-        tileSizePx: IMAGERY_TILE_PX,
+        tileSizePx: TILE_PX,
         sourceCellMm: Math.min(...validated.pictures.map(({ cellMm }) => cellMm)),
         demStepInv: null,
         noDataFilled: false,

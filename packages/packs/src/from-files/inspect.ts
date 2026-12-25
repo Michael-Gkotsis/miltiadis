@@ -13,7 +13,7 @@ import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node
 import { basename, dirname, extname, join } from 'node:path';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { pictureBands } from './colours.ts';
+import { pictureBands, type BandNames } from './colours.ts';
 import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
 import { stemOf, type PlannerFile } from './planner-files.ts';
@@ -228,6 +228,25 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   SRTMHGT: 'EPSG:5773',
 };
 
+const isEightBits = ({ type }: { readonly type: string }): boolean =>
+  type === 'Byte' || type === 'UInt8';
+
+/** What has to change before the bands of a file are red, green, blue and transparency of 8 bits. */
+export function pictureChanges(
+  bands: readonly (BandNames & { readonly type: string })[],
+): readonly PictureChange[] {
+  const [band] = bands;
+  if (band?.colorInterpretation === 'Palette') return [{ how: 'colour-table' }];
+  const changes: PictureChange[] = [];
+  const { colours, transparency } = pictureBands(bands);
+  const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
+  if (wanted.length !== bands.length || wanted.some((number, i) => number !== i + 1)) {
+    changes.push({ how: 'pick-bands', bands: wanted });
+  }
+  if (band !== undefined && !isEightBits(band)) changes.push({ how: 'eight-bits' });
+  return changes;
+}
+
 async function inspectRaster(
   file: PlannerFile,
   runner: GdalRunner,
@@ -256,20 +275,8 @@ async function inspectRaster(
   const common = { ...file, crs: crsName(wkt), cellMm, box };
   const picture = { ...common, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
-  const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
-  const count = raster.bands.length;
-  if (band.colorInterpretation === 'Palette') {
-    return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
-  }
-  if (count > 1 || isEightBits) {
-    const changes: PictureChange[] = [];
-    const { colours, transparency } = pictureBands(raster.bands);
-    const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
-    if (wanted.length !== count || wanted.some((number, i) => number !== i + 1)) {
-      changes.push({ how: 'pick-bands', bands: wanted });
-    }
-    if (!isEightBits) changes.push({ how: 'eight-bits' });
-    return { ...picture, kind: 'picture', changes };
+  if (raster.bands.length > 1 || isEightBits(band) || band.colorInterpretation === 'Palette') {
+    return { ...picture, kind: 'picture', changes: pictureChanges(raster.bands) };
   }
 
   const vertical = verticalPart(wkt);

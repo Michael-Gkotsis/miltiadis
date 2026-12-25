@@ -140,10 +140,11 @@ export function gridFromGeodetic(
 }
 
 /**
- * Finds the WGS 84 position of coordinates in the grid of a sheet north of the equator.
+ * Finds the WGS 84 position of coordinates in the grid of a sheet.
  *
  * @remarks
  * The caller owns `out`, which has at least two elements and holds a result only when the answer is `Ok`.
+ * `isSouth` says that a zone of UTM is meant south of the equator, where northings have a false northing.
  *
  * UNITS: `x` and `y` are laid out as `gridFromGeodetic` writes them; `out` is [0] latitude and [1]
  * longitude in degrees.
@@ -158,12 +159,13 @@ export function geodeticFromGrid(
   x: number,
   y: number,
   out: Float64Array,
+  isSouth = false,
 ): GeoStatus {
   const { datum, tm, lon0Deg } = GRID_DEFINITIONS[grid.id];
   if (tm === null) return wgs84FromDatum(datum, y, x, out);
   if (lon0Deg !== null) return geodeticFromTm(datum, tm, lon0Deg, false, x, y, out);
   if (grid.utmZone === null) return GeoStatus.OutOfZone;
-  return geodeticFromTm(datum, tm, centralMeridianOf(grid.utmZone), false, x, y, out);
+  return geodeticFromTm(datum, tm, centralMeridianOf(grid.utmZone), isSouth, x, y, out);
 }
 
 /**
