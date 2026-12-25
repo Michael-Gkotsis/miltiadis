@@ -229,6 +229,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(viewshed).toContainText(/[\d.]+ % visible/);
     await press(viewshed.getByRole('button', { name: 'Unfold Viewshed' }));
     const first = await seen();
+    await shell.drag(alpha, aside);
     await expect(viewshed).toContainText('Worked out');
     await expect.poll(seen).not.toBe(first);
     await expectAccessible(page);
