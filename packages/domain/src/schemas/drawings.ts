@@ -46,8 +46,8 @@ const KINDS = {
 const Kind = z.enum(Object.keys(KINDS) as (keyof typeof KINDS)[]);
 
 /** Further than any two places on the globe are apart, in millimetres. */
-const MOST_MM = 40_100_000_000;
-const lengthMm = whole(0, MOST_MM);
+export const DRAWN_LENGTH_MAX_MM = 40_100_000_000;
+const lengthMm = whole(0, DRAWN_LENGTH_MAX_MM);
 const angleMilliDeg = whole(0, 359_999);
 const id = whole(1, 1_000_000_000);
 

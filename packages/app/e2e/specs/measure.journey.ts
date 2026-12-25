@@ -343,14 +343,14 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   await test.step('a point is added to a leg where the menu was opened, and taken out again', async () => {
     const [a, b] = [await pointOf(map, LANDMARKS.alpha), await pointOf(map, LANDMARKS.bravo)];
     // Away from the points of the other drawings; the baseline lies under the same line, and the newest is meant.
-    const part = { x: a.x + (b.x - a.x) * 0.8, y: a.y + (b.y - a.y) * 0.8 };
+    const part = { x: a.x + (b.x - a.x) * 0.87, y: a.y + (b.y - a.y) * 0.87 };
     await press(page.getByRole('button', { name: 'Select (V)', exact: true }));
     await openMenu(part);
     await press(page.getByRole('menuitem', { name: /^Add a point here/ }));
     // Two legs, within the pixel that was pressed.
     await expect(legs('Distance 9')).toHaveCount(2);
-    await expect(legs('Distance 9').first()).toContainText(/^Leg 1(19|20)\d m /);
-    await expect(legs('Distance 9').last()).toContainText(/^Leg 2(79|80)\d m /);
+    await expect(legs('Distance 9').first()).toContainText(/^Leg 1(12|13)\d m /);
+    await expect(legs('Distance 9').last()).toContainText(/^Leg 2(86|87)\d m /);
     await openMenu(part);
     await press(page.getByRole('menuitem', { name: 'Take this point out' }));
     await expect(legs('Distance 9')).toHaveCount(0);

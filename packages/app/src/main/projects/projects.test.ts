@@ -65,17 +65,17 @@ test(
     const file = join(base, 'ridge.miltiadis');
     const a = computer('a');
     const b = computer('b');
-    await a.projects.create(head, [entry('one')]);
+    const uid = await a.projects.create(head, [entry('one')]);
     expect(await a.projects.saveFile(asBefore)).toEqual({ outcome: 'cancelled', file: null });
     expect(a.answers.offered).toBe('North ridge.miltiadis');
     a.answers.file = file;
     const facts = { name: 'ridge.miltiadis', isCurrent: true, isForeign: false };
     expect(await a.projects.saveFile(asBefore)).toEqual({ outcome: 'saved', file: facts });
-    await a.projects.save(change('two, only here'));
+    await a.projects.save(uid, change('two, only here'));
 
     b.answers.file = file;
     expect(await b.openFile()).toBe('one');
-    await b.projects.save(change('three'));
+    await b.projects.save(uid, change('three'));
     // Leaving a project writes its file.
     await b.projects.close();
     const written = await readProjectFile(file);
@@ -93,10 +93,10 @@ test(
     expect(await a.openFile()).toBe('three');
 
     writeFileSync(file, 'somebody else');
-    await a.projects.save(change('four'));
+    await a.projects.save(uid, change('four'));
     expect((await a.projects.saveFile({ ...asBefore, mayReplace: true })).outcome).toBe('saved');
     rmSync(file);
-    await a.projects.save(change('five'));
+    await a.projects.save(uid, change('five'));
     expect((await a.projects.saveFile(asBefore)).outcome).toBe('saved');
     expect(readdirSync(base).filter((name) => name.endsWith('.tmp'))).toEqual([]);
   },

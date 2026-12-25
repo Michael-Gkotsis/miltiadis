@@ -7,12 +7,18 @@
  * Does not own: the shape of the entry (`@miltiadis/domain`), or when anything is written
  * (`keep-in-project.ts`).
  * Runs in: Electron renderer, without the DOM.
+ *
+ * INVARIANT: whatever is kept can be saved: a figure or a name outside what the entry takes is held at its
+ * end, and never refused.
  */
 import {
+  heldWhole,
   ok,
   parseProjectTerrain,
+  placeOfSaved,
   projectTerrainEntry,
-  type Geodetic,
+  savedPlace,
+  savedText,
   type ProjectTerrain,
   type SavedKept,
 } from '@miltiadis/domain';
@@ -59,15 +65,9 @@ export interface KeptInProject extends OpenQuestions {
   readonly kept: readonly Asked[];
 }
 
-const E8 = 100_000_000;
-const savedPlace = ({ latDeg, lonDeg }: Geodetic): number[] => [
-  Math.round(latDeg * E8),
-  Math.round(lonDeg * E8),
-];
-const placeOf = ([latE8 = 0, lonE8 = 0]: readonly number[]): Geodetic => ({
-  latDeg: latE8 / E8,
-  lonDeg: lonE8 / E8,
-});
+const NAME_LETTERS = 400;
+const MOST_HEIGHT_MM = 100_000_000;
+const MOST_RANGE_M = 1_000_000;
 
 const MILLION = 1_000_000;
 function savedOverview(overview: Overview | null): ProjectTerrain['overview'] {
@@ -76,7 +76,7 @@ function savedOverview(overview: Overview | null): ProjectTerrain['overview'] {
   const { line, isWhole, part } = overview;
   return {
     ...{ kind: 'along', line: line.id, path: line.path, isWhole },
-    partE6: Math.round(part * MILLION),
+    partE6: heldWhole(part * MILLION, 0, MILLION),
   };
 }
 function overviewOf(saved: ProjectTerrain['overview']): Overview | null {
@@ -97,8 +97,12 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
           lastId,
           kept: kept.map(({ names, a, b, ...each }) => ({
             ...each,
-            nameA: names.a,
-            nameB: names.b,
+            label: savedText(each.label, NAME_LETTERS),
+            nameA: savedText(names.a, NAME_LETTERS),
+            nameB: savedText(names.b, NAME_LETTERS),
+            observerMm: heldWhole(each.observerMm, 0, MOST_HEIGHT_MM),
+            targetMm: heldWhole(each.targetMm, 0, MOST_HEIGHT_MM),
+            radiusM: heldWhole(each.radiusM, 1, MOST_RANGE_M),
             a: savedPlace(a),
             b: b && savedPlace(b),
           })),
@@ -119,13 +123,13 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
       kept: kept.map(({ nameA, nameB, a, b, ...each }) => ({
         ...each,
         names: { a: nameA, b: nameB },
-        a: placeOf(a),
-        b: b && placeOf(b),
+        a: placeOfSaved(a),
+        b: b && placeOfSaved(b),
       })),
       overview: overviewOf(overview),
       seenFrom: seenFrom && {
         line: { id: seenFrom.line, path: seenFrom.path },
-        eye: { at: placeOf(seenFrom.place), keptId: seenFrom.keptId },
+        eye: { at: placeOfSaved(seenFrom.place), keptId: seenFrom.keptId },
       },
     });
   },

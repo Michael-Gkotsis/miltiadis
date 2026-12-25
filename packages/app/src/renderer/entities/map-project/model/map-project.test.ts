@@ -1,4 +1,4 @@
-import { ok, type ProjectEntry } from '@miltiadis/domain';
+import { DataError, err, ok, type ProjectEntry } from '@miltiadis/domain';
 import { seededInts } from '@miltiadis/domain/testing';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ProjectChange, Projects } from '@/shared/api/index.ts';
@@ -172,6 +172,48 @@ test(
     await vi.advanceTimersByTimeAsync(6000);
     expect(project.store.getState().save.kind).toBe('saved');
     expect(sent.every((text) => text === 'save a.json')).toBe(true);
+    project.destroy();
+  },
+);
+
+test(
+  'a part that throws or writes what it cannot read holds back that save only, and work outlives an opening',
+  { tags: ['format'] },
+  async () => {
+    const { projects, sent, state } = main();
+    const fault = { kind: '' };
+    const project = createMapProject(projects, [
+      {
+        ...A,
+        write: (notes) => {
+          if (fault.kind === 'throws') throw new Error('no whole number');
+          return A.write(notes);
+        },
+        read: (data) => (fault.kind === 'unreadable' ? err(new DataError('x.y')) : A.read(data)),
+      },
+    ]);
+    const { document } = project;
+    for (const kind of ['throws', 'unreadable']) {
+      fault.kind = kind;
+      document.change(A, add);
+      expect((await project.flush()).ok, kind).toBe(false);
+      expect(project.store.getState().save).toEqual({ kind: 'failed', code: 'project.invalid' });
+      expect(sent.splice(0)).toEqual([]);
+      fault.kind = '';
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(project.store.getState().save.kind, kind).toBe('saved');
+      expect(sent.splice(0), kind).toHaveLength(1);
+    }
+
+    state.delayMs = 50;
+    const opening = project.open('b'.repeat(32));
+    await vi.advanceTimersByTimeAsync(25);
+    document.change(A, add);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await opening).toMatchObject({ ok: false, error: { code: 'user.cancelled' } });
+    expect(document.get(A).ids).toEqual([1, 2, 3]);
+    // The project of that work is opened again before it is saved.
+    expect(sent).toEqual(['open', 'open', 'save a.json']);
     project.destroy();
   },
 );

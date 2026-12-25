@@ -22,6 +22,7 @@ import {
   writeProject,
   type Project,
   type Result,
+  PROJECT_ENTRY_MAX_BYTES,
 } from '@miltiadis/domain';
 import { zipStore } from '../diagnostics/zip-store.ts';
 import { listZip, readEntry, ZipEntryError } from '../storage/zip.ts';
@@ -30,8 +31,7 @@ import { writeWhole, type DiskSteps } from './disk-steps.ts';
 /** The ending of a project file, without the dot. */
 export const PROJECT_FILE_ENDING = 'miltiadis';
 
-/** UNITS: bytes. The largest entry that a manifest may state, and the most of a whole project. */
-const MAX_ENTRY_BYTES = 64 * 1024 * 1024;
+/** UNITS: bytes. The most of a whole project. */
 const MAX_PROJECT_BYTES = 256 * 1024 * 1024;
 
 /** Every entry has this date, so that one project gives one list of entries. */
@@ -58,7 +58,8 @@ export async function readProjectFile(path: string): Promise<Result<Project, Dat
     let total = 0;
     for (const entry of list.value) {
       total += entry.bytes;
-      if (entry.bytes > MAX_ENTRY_BYTES || total > MAX_PROJECT_BYTES) return refused('too-large');
+      if (entry.bytes > PROJECT_ENTRY_MAX_BYTES || total > MAX_PROJECT_BYTES)
+        return refused('too-large');
       const chunks: Uint8Array[] = [];
       for await (const chunk of readEntry(handle, entry, new AbortController().signal)) {
         chunks.push(chunk);

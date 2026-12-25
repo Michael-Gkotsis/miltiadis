@@ -330,6 +330,9 @@ test(
     await settle();
     expect.soft(saved().kept).toEqual([]);
     tools.keep('line');
+    // A question that is noted in the same moment does not take it away.
+    const overview = { kind: 'several', ids: [1] } as const;
+    document.note(KEPT_PART, (now) => ({ ...now, overview }));
     await settle();
     const { line } = state().places;
     expect.soft(saved().kept[0]?.answer).toMatchObject({ pack: PACK, lowestMm: 1000 });
@@ -361,6 +364,8 @@ test(
     await settle();
     expect.soft([state().openLine, state().places.line?.b === line?.b]).toEqual([1, true]);
     expect.soft([state().kept[0]?.label, profiles.at(-1)]).toEqual(['', 500]);
+    // The answers that came back meanwhile are no new step, which would end the way forward.
+    expect.soft(document.store.getState().canRedo).toBe(true);
     document.undo();
     expect.soft([state().kept, state().openLine]).toEqual([[], null]);
     // The number of what was taken back is not given again.
@@ -373,6 +378,14 @@ test(
 
     // Read back on another pack, what the first one said stays until the question changes.
     const entry = KEPT_PART.write(saved());
+    // Odd values are held at the end of what is saved, so that they are read again.
+    const odd = saved().kept.map((each) => ({
+      ...each,
+      ...{ label: `${'x'.repeat(399)}😀`, names: { a: '\ud800', b: 'y'.repeat(999) } },
+      ...{ a: { latDeg: 90.1, lonDeg: Number.NaN }, observerMm: -0.4, radiusM: 1e12 },
+    }));
+    const oddEntry = KEPT_PART.write({ ...saved(), kept: odd });
+    expect.soft(oddEntry && KEPT_PART.read(oddEntry.data).ok).toBe(true);
     document.load(new Map());
     expect.soft([state().kept, state().places.line]).toEqual([[], null]);
     const openedWith = pack;

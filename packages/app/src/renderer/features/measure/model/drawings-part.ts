@@ -12,9 +12,15 @@
  * never refused.
  */
 import {
+  DRAWN_LENGTH_MAX_MM,
+  heldWhole,
   ok,
   parseProjectDrawings,
+  placeOfSaved,
   projectDrawingsEntry,
+  savedPlace,
+  savedText,
+  savedTurn,
   type Geodetic,
   type SavedDrawing,
   type SavedDrawingType,
@@ -49,38 +55,17 @@ export const withoutBlanks = (drawings: Drawings, but: number | null = null): Dr
 export const withoutWays = (drawings: Drawings): Drawings =>
   drawings.map((each) => (each.ways.length === 0 ? each : { ...each, ways: [] }));
 
-const E8 = 100_000_000;
 const THOUSANDTHS = 1_000;
-const MOST_MM = 40_100_000_000;
+const mm = (metres: number): number => heldWhole(metres * THOUSANDTHS, 0, DRAWN_LENGTH_MAX_MM);
 
-const held = (value: number, least: number, most: number): number =>
-  Math.min(most, Math.max(least, Math.round(value)));
-const mm = (metres: number): number => held(metres * THOUSANDTHS, 0, MOST_MM);
-const milliDeg = (deg: number): number => {
-  const full = 360 * THOUSANDTHS;
-  return ((Math.round(deg * THOUSANDTHS) % full) + full) % full;
-};
-const words = (typed: string, most: number): string => typed.slice(0, most).toWellFormed();
-
-const flat = (points: readonly Geodetic[]): number[] =>
-  points.flatMap(({ latDeg, lonDeg }) => [
-    held(latDeg * E8, -90 * E8, 90 * E8),
-    held(lonDeg * E8, -180 * E8, 180 * E8),
-  ]);
+const flat = (points: readonly Geodetic[]): number[] => points.flatMap(savedPlace);
 const placesOf = (list: readonly number[]): Geodetic[] =>
-  Array.from({ length: list.length / 2 }, (_, i) => ({
-    latDeg: (list[2 * i] ?? 0) / E8,
-    lonDeg: (list[2 * i + 1] ?? 0) / E8,
-  }));
-const placeOf = ([latE8 = 0, lonE8 = 0]: readonly number[]): Geodetic => ({
-  latDeg: latE8 / E8,
-  lonDeg: lonE8 / E8,
-});
+  Array.from({ length: list.length / 2 }, (_, i) => placeOfSaved(list.slice(2 * i, 2 * i + 2)));
 
 const savedStyle = ({ turnDeg, sizePx, ...style }: LabelStyle): SavedDrawing['labelStyle'] => ({
   ...style,
-  sizePx: held(sizePx, 1, 500),
-  turnMilliDeg: milliDeg(turnDeg),
+  sizePx: heldWhole(sizePx, 1, 500),
+  turnMilliDeg: savedTurn(turnDeg),
 });
 const styleOf = ({ turnMilliDeg, ...style }: SavedDrawing['labelStyle']): LabelStyle => ({
   ...style,
@@ -89,8 +74,8 @@ const styleOf = ({ turnMilliDeg, ...style }: SavedDrawing['labelStyle']): LabelS
 
 const savedLook = (look: Measurement['look']): SavedDrawing['look'] => ({
   ...look,
-  widthPx: held(look.widthPx, 1, 100),
-  strengthPct: held(look.strengthPct, 0, 100),
+  widthPx: heldWhole(look.widthPx, 1, 100),
+  strengthPct: heldWhole(look.strengthPct, 0, 100),
 });
 
 const foundOf = ({ isRoad, isTooLong }: Way): SavedDrawing['ways'][number]['found'] =>
@@ -104,12 +89,12 @@ function savedExtent(extent: Extent | null): Pick<SavedDrawing, 'box' | 'sector'
       return none;
     case 'box': {
       const { lengthM, widthM, turnDeg } = extent;
-      const box = { lengthMm: mm(lengthM), widthMm: mm(widthM), turnMilliDeg: milliDeg(turnDeg) };
+      const box = { lengthMm: mm(lengthM), widthMm: mm(widthM), turnMilliDeg: savedTurn(turnDeg) };
       return { ...none, box };
     }
     case 'sector': {
       const { fromDeg, toDeg, nearM, farM } = extent;
-      const edges = { fromMilliDeg: milliDeg(fromDeg), toMilliDeg: milliDeg(toDeg) };
+      const edges = { fromMilliDeg: savedTurn(fromDeg), toMilliDeg: savedTurn(toDeg) };
       return { ...none, sector: { ...edges, nearMm: mm(nearM), farMm: mm(farM) } };
     }
     case 'strip': {
@@ -150,7 +135,7 @@ function extentOf({ box, sector, strip }: SavedDrawing): Extent | null {
 export const savedOf = (drawing: Measurement, waysPack: string | null): SavedDrawing => ({
   id: drawing.id,
   kind: drawing.kind,
-  label: words(drawing.label, 20_000),
+  label: savedText(drawing.label, 20_000),
   labelStyle: savedStyle(drawing.labelStyle),
   paint: drawing.paint,
   look: savedLook(drawing.look),
@@ -169,15 +154,15 @@ export const savedOf = (drawing: Measurement, waysPack: string | null): SavedDra
   ...savedExtent(drawing.extent),
   marker: drawing.marker && {
     icon: drawing.marker.icon,
-    sizePx: held(drawing.marker.sizePx, 1, 500),
-    number: held(drawing.marker.number, 0, 1_000_000_000),
+    sizePx: heldWhole(drawing.marker.sizePx, 1, 500),
+    number: heldWhole(drawing.marker.number, 0, 1_000_000_000),
   },
   rings: drawing.rings.map(({ radiusM, paint, label }) => ({
     radiusMm: mm(radiusM),
     paint,
-    label: words(label, 400),
+    label: savedText(label, 400),
   })),
-  group: drawing.group === null ? null : words(drawing.group, 400),
+  group: drawing.group === null ? null : savedText(drawing.group, 400),
   typeId: drawing.typeId,
   isLocked: drawing.isLocked,
   isHidden: drawing.isHidden === true,
@@ -198,13 +183,13 @@ export const drawingOf = (drawing: SavedDrawing): Measurement => ({
   branches: drawing.branches.map(placesOf),
   shape: drawing.shape,
   bends: drawing.bends.map(({ a, b, via }) => ({
-    a: placeOf(a),
-    b: placeOf(b),
-    via: placeOf(via),
+    a: placeOfSaved(a),
+    b: placeOfSaved(b),
+    via: placeOfSaved(via),
   })),
   ways: drawing.ways.map(({ a, b, found, points }) => ({
-    a: placeOf(a),
-    b: placeOf(b),
+    a: placeOfSaved(a),
+    b: placeOfSaved(b),
     points: placesOf(points),
     isRoad: found === 'road',
     ...(found === 'too-long' ? { isTooLong: true } : {}),
@@ -222,13 +207,13 @@ export const drawingOf = (drawing: SavedDrawing): Measurement => ({
 
 const savedType = (type: OwnType): SavedDrawingType => ({
   id: type.id,
-  name: words(type.name, 400),
-  meaning: words(type.meaning, 20_000),
+  name: savedText(type.name, 400),
+  meaning: savedText(type.meaning, 20_000),
   kind: type.kind,
   look: savedLook(type.look),
   paint: type.paint,
   labelStyle: savedStyle(type.labelStyle),
-  marker: type.marker && { icon: type.marker.icon, sizePx: held(type.marker.sizePx, 1, 500) },
+  marker: type.marker && { icon: type.marker.icon, sizePx: heldWhole(type.marker.sizePx, 1, 500) },
 });
 
 export const DRAWINGS_PART: ProjectPart<DrawnInProject> = {
