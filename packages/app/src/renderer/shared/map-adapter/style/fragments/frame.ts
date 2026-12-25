@@ -74,7 +74,7 @@ export function frameLayers(palette: MapPalette, demMaxZoom: number): LayerSpeci
       type: 'fill',
       source: 'frame',
       filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: { 'fill-color': palette.workspace },
+      paint: { 'fill-color': palette['map-outside'] },
     },
     {
       id: 'frame-edge',
@@ -83,7 +83,7 @@ export function frameLayers(palette: MapPalette, demMaxZoom: number): LayerSpeci
       filter: ['==', ['geometry-type'], 'LineString'],
       layout: { 'line-join': 'miter' },
       paint: {
-        'line-color': palette.workspace,
+        'line-color': palette['map-outside'],
         'line-width': [
           'interpolate',
           ['exponential', 2],
