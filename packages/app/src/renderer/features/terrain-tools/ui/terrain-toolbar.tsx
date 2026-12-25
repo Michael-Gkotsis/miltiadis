@@ -12,7 +12,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { useTranslation } from 'react-i18next';
 import { useHeights } from '@/entities/height-origin/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import { formatMeasure } from '@/shared/lib/index.ts';
+import { formatMeasure, useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -65,6 +65,7 @@ const TOOLS: readonly TerrainTool[] = ['sight', 'profile', 'view'];
 export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const heights = useHeights(api.settings);
+  const keyOf = useKeyOf();
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
@@ -163,18 +164,13 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
     profile: t('hints.profile'),
     view: t('hints.view'),
   };
-  const shortcuts: Readonly<Record<TerrainTool, string>> = {
-    sight: t('keys.sight'),
-    profile: t('keys.profile'),
-    view: t('keys.view'),
-  };
   return (
     <Toolbar label={t('tools.label')} orientation="vertical">
       {TOOLS.map((each) => (
         <IconButton
           key={each}
           label={names[each]}
-          shortcut={shortcuts[each]}
+          shortcut={keyOf(each)}
           hint={unready ?? hints[each]}
           icon={
             <svg viewBox="0 0 24 24" aria-hidden="true">

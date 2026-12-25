@@ -14,9 +14,16 @@ export interface DrawnDistance {
   readonly name: string;
   /** The course of each leg, of its own line first and then of each branch. */
   readonly paths: readonly (readonly (readonly Geodetic[])[])[];
-  /** Another object once anything of the distance is another. */
+  /** Another object once the distance runs elsewhere. */
   readonly key: object;
 }
+
+const runsAlike = (a: Measurement, b: Measurement): boolean =>
+  a.points === b.points &&
+  a.branches === b.branches &&
+  a.shape === b.shape &&
+  a.bends === b.bends &&
+  a.ways === b.ways;
 
 /**
  * Hands `give` every finished distance, at once and after each change; `isHeld` while a point or a leg
@@ -29,6 +36,7 @@ export function useDistances(
   const { t } = useTranslation('measure');
   useEffect(() => {
     let last: MeasureState | null = null;
+    let given: ReadonlyMap<number, Measurement> = new Map();
     const tell = (state: MeasureState): void => {
       const isSame =
         last?.committed === state.committed &&
@@ -39,16 +47,19 @@ export function useDistances(
       const isHeld = state.moving !== null || state.bent !== null;
       const shown = isHeld ? shownOf(state) : undefined;
       const now = (each: Measurement): Measurement => (each.id === shown?.id ? shown : each);
+      const lines = state.committed.filter(({ kind }) => isPath(kind)).map(now);
+      // Another colour or label leaves a line where it was, so nothing is worked out again for that.
+      given = new Map(
+        lines.map((each) => {
+          const before = given.get(each.id);
+          return [each.id, before !== undefined && runsAlike(before, each) ? before : each];
+        }),
+      );
       give(
-        state.committed
-          .filter(({ kind }) => isPath(kind))
-          .map(now)
-          .map((each) => ({
-            id: each.id,
-            name: nameOf({ t }, each),
-            paths: courseOf(each),
-            key: each,
-          })),
+        lines.map((each) => {
+          const key = given.get(each.id) ?? each;
+          return { id: each.id, name: nameOf({ t }, each), paths: courseOf(key), key };
+        }),
         isHeld,
       );
     };

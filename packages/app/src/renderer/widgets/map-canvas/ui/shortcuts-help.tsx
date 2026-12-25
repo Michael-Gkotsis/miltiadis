@@ -1,13 +1,28 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { shortcutOf, type Shortcut, type WindowShortcut } from '@/shared/lib/index.ts';
-import { Dialog, IconButton, Toolbar } from '@/shared/ui/index.ts';
+import { useStore } from 'zustand';
+import type { Api } from '@/shared/api/index.ts';
+import { followKeysOnButtons, keymapSettingsOf } from '@/shared/config/index.ts';
+import {
+  isChangeable,
+  shortcutOf,
+  textOfPress,
+  useKeymap,
+  useKeyOf,
+  WINDOW_SHORTCUTS,
+  type Shortcut,
+  type WindowShortcut,
+} from '@/shared/lib/index.ts';
+import { Button, Dialog, IconButton, Switch, Toolbar } from '@/shared/ui/index.ts';
+import { OwnKey } from './own-key.tsx';
 import styles from './shortcuts-help.module.css';
 
 interface Row {
   readonly label: string;
   /** Each way to do it, any of which is enough. */
   readonly ways: readonly string[];
+  /** The shortcut whose key can be changed here. */
+  readonly shortcut?: Shortcut;
 }
 
 interface Group {
@@ -24,46 +39,55 @@ const HELP = (
 
 type GroupId = 'tools' | 'drawing' | 'editing' | 'map' | 'application';
 
+const isOfWindow = (name: string): name is WindowShortcut => name in WINDOW_SHORTCUTS;
+
 /** Everything that a key, the mouse or a finger does on the map, in the order it is learnt. */
-function useGroups(): readonly Group[] {
+function useGroups(): {
+  readonly groups: readonly Group[];
+  readonly names: Readonly<Record<Shortcut, string>>;
+} {
+  const { presses } = useKeymap();
   const { t } = useTranslation('map-canvas');
   const row = (group: GroupId, label: string, ...ways: string[]) => ({ group, label, ways });
   // A shortcut without words and a group here is a type error, so that none is left out of the help.
-  const keyed: Readonly<Record<Shortcut | WindowShortcut, Row & { readonly group: GroupId }>> = {
-    select: row('tools', t('shortcuts.select'), t('press.letterV')),
-    distance: row('tools', t('shortcuts.distance'), t('press.letterD')),
-    bearing: row('tools', t('shortcuts.bearing'), t('press.letterN')),
-    area: row('tools', t('shortcuts.area'), t('press.letterA')),
-    rings: row('tools', t('shortcuts.rings'), t('press.letterC')),
-    text: row('tools', t('shortcuts.text'), t('press.letterT')),
-    draw: row('tools', t('shortcuts.draw'), t('press.letterX')),
-    freehand: row('tools', t('shortcuts.freehand'), t('press.letterQ')),
-    marker: row('tools', t('shortcuts.marker'), t('press.letterM')),
-    sight: row('tools', t('shortcuts.sight'), t('press.letterL')),
-    profile: row('tools', t('shortcuts.profile'), t('press.letterP')),
-    view: row('tools', t('shortcuts.view'), t('press.letterS')),
-    finish: row('drawing', t('shortcuts.finish'), t('press.enter'), t('press.doubleClick')),
-    undoPoint: row('drawing', t('shortcuts.undoPoint'), t('press.backspace'), t('press.ctrlZ')),
-    undo: row('application', t('shortcuts.undo'), t('press.ctrlZ')),
-    redo: row('application', t('shortcuts.redo'), t('press.ctrlY'), t('press.ctrlShiftZ')),
-    duplicate: row('editing', t('shortcuts.duplicate'), t('press.ctrlD')),
-    cancel: row('drawing', t('shortcuts.cancel'), t('press.escape')),
-    addLeg: row('drawing', t('shortcuts.addLeg'), t('press.letterE')),
-    curved: row('drawing', t('shortcuts.curved'), t('press.letterU')),
-    roads: row('drawing', t('shortcuts.roads'), t('press.letterH')),
-    addPoint: row('editing', t('shortcuts.insertPoint'), t('press.letterI')),
-    bend: row('editing', t('shortcuts.bend'), t('press.letterK')),
-    remove: row('editing', t('shortcuts.remove'), t('press.delete')),
-    wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),
-    relief: row('map', t('shortcuts.relief'), t('press.letterZ')),
-    saveFile: row('application', t('shortcuts.saveFile'), t('press.ctrlS')),
-    projects: row('application', t('shortcuts.projects'), t('press.ctrlO')),
-    help: row('application', t('shortcuts.help'), t('press.f1'), t('press.question')),
-    diagnostics: row('application', t('shortcuts.diagnostics'), t('press.ctrlAltD')),
-    overlay: row('application', t('shortcuts.overlay'), t('press.ctrlAltP')),
+  const keyed: Readonly<Record<Shortcut | WindowShortcut, readonly [GroupId, string]>> = {
+    select: ['tools', t('shortcuts.select')],
+    distance: ['tools', t('shortcuts.distance')],
+    bearing: ['tools', t('shortcuts.bearing')],
+    area: ['tools', t('shortcuts.area')],
+    rings: ['tools', t('shortcuts.rings')],
+    text: ['tools', t('shortcuts.text')],
+    draw: ['tools', t('shortcuts.draw')],
+    freehand: ['tools', t('shortcuts.freehand')],
+    marker: ['tools', t('shortcuts.marker')],
+    sight: ['tools', t('shortcuts.sight')],
+    profile: ['tools', t('shortcuts.profile')],
+    view: ['tools', t('shortcuts.view')],
+    finish: ['drawing', t('shortcuts.finish')],
+    undoPoint: ['drawing', t('shortcuts.undoPoint')],
+    undo: ['editing', t('shortcuts.undo')],
+    redo: ['editing', t('shortcuts.redo')],
+    duplicate: ['editing', t('shortcuts.duplicate')],
+    cancel: ['drawing', t('shortcuts.cancel')],
+    addLeg: ['drawing', t('shortcuts.addLeg')],
+    curved: ['drawing', t('shortcuts.curved')],
+    roads: ['drawing', t('shortcuts.roads')],
+    addPoint: ['editing', t('shortcuts.insertPoint')],
+    bend: ['editing', t('shortcuts.bend')],
+    remove: ['editing', t('shortcuts.remove')],
+    wholeMap: ['map', t('shortcuts.wholeMap')],
+    relief: ['map', t('shortcuts.relief')],
+    northUp: ['map', t('shortcuts.northUp')],
+    tilt: ['map', t('shortcuts.tilt')],
+    saveFile: ['application', t('shortcuts.saveFile')],
+    projects: ['application', t('shortcuts.projects')],
+    help: ['application', t('shortcuts.help')],
+    diagnostics: ['application', t('shortcuts.diagnostics')],
+    overlay: ['application', t('shortcuts.overlay')],
   };
   // What no key does, and the map library's own keys.
   const others: readonly (Row & { readonly group: GroupId })[] = [
+    row('tools', t('shortcuts.borrow'), t('press.toolHeld')),
     row('drawing', t('shortcuts.addPoint'), t('press.click')),
     row('drawing', t('shortcuts.angles'), t('press.ctrlHeld')),
     row('drawing', t('shortcuts.noJoin'), t('press.altHeld')),
@@ -74,7 +98,7 @@ function useGroups(): readonly Group[] {
     row('editing', t('shortcuts.moveWhole'), t('press.drag')),
     row('editing', t('shortcuts.ring'), t('press.wheelOver')),
     row('editing', t('shortcuts.movePlace'), t('press.arrows'), t('press.shiftArrows')),
-    row('map', t('shortcuts.pan'), t('press.wheelHeld'), t('press.arrows')),
+    row('map', t('shortcuts.pan'), t('press.spaceHeld'), t('press.wheelHeld'), t('press.arrows')),
     row('map', t('shortcuts.zoom'), t('press.wheel'), t('press.plusMinus')),
     row('map', t('shortcuts.rotate'), t('press.rightDrag'), t('press.shiftSideways')),
     row('map', t('shortcuts.tiltMap'), t('press.rightDrag'), t('press.shiftUpDown')),
@@ -86,19 +110,65 @@ function useGroups(): readonly Group[] {
     map: t('shortcuts.map'),
     application: t('shortcuts.application'),
   };
-  const rows = [...Object.values(keyed), ...others];
-  return Object.entries(titles).map(([id, title]) => ({
+  const [undo] = presses.undo;
+  // While something is being drawn, the key that takes a change back takes its last point back.
+  const doubled: Partial<Record<Shortcut, string>> = {
+    finish: t('press.doubleClick'),
+    ...(undo === undefined ? {} : { undoPoint: textOfPress(undo) }),
+  };
+  // SAFETY: the entries of a record of these names.
+  const entries = Object.entries(keyed) as [
+    Shortcut | WindowShortcut,
+    readonly [GroupId, string],
+  ][];
+  const rows = [
+    ...entries.map(([name, [group, label]]) => {
+      if (isOfWindow(name)) {
+        return row(group, label, `Ctrl + Alt + ${WINDOW_SHORTCUTS[name].replace('Key', '')}`);
+      }
+      const other = doubled[name];
+      const ways = [...presses[name].map(textOfPress), ...(other === undefined ? [] : [other])];
+      return { ...row(group, label, ...ways), ...(isChangeable(name) ? { shortcut: name } : {}) };
+    }),
+    ...others,
+  ];
+  const groups = Object.entries(titles).map(([id, title]) => ({
     title,
     rows: rows.filter(({ group }) => group === id),
   }));
+  // SAFETY: one entry for each shortcut, as `keyed` holds them.
+  const names = Object.fromEntries(entries.map(([name, [, label]]) => [name, label])) as Record<
+    Shortcut,
+    string
+  >;
+  return { groups, names };
 }
 
-/** The button with the question mark and the list of every shortcut that it opens. */
-export function ShortcutsHelp() {
+interface ShortcutsHelpProps {
+  readonly api: Pick<Api, 'settings'>;
+}
+
+function Ways({ ways }: Pick<Row, 'ways'>) {
+  const { t } = useTranslation('map-canvas');
+  return ways.map((way, i) => (
+    <Fragment key={way}>
+      {i > 0 && <span className={styles['or']}>{t('shortcuts.or')}</span>}
+      <kbd className={styles['key']}>{way}</kbd>
+    </Fragment>
+  ));
+}
+
+/** The button with the question mark and the list of every shortcut, where the keys can be changed. */
+export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
   const { t } = useTranslation('map-canvas');
   const [isOpen, setIsOpen] = useState(false);
-  const groups = useGroups();
+  const { groups, names } = useGroups();
+  const [settings] = useState(() => keymapSettingsOf(api.settings));
+  const { hasLetters, isOnButtons } = useStore(settings.store);
+  const keyOf = useKeyOf();
 
+  // From here and not from the start of the window: the keys are no part of the entry chunk.
+  useEffect(() => followKeysOnButtons(api.settings, document.documentElement), [api]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (shortcutOf(event) !== 'help') return;
@@ -116,8 +186,9 @@ export function ShortcutsHelp() {
       <Toolbar label={t('shortcuts.group')} orientation="vertical">
         <IconButton
           label={t('shortcuts.button')}
-          shortcut={t('press.f1')}
+          shortcut={keyOf('help')}
           icon={HELP}
+          preventFocusOnPress
           onPress={() => {
             setIsOpen(true);
           }}
@@ -129,7 +200,29 @@ export function ShortcutsHelp() {
         title={t('shortcuts.title')}
         closeLabel={t('shortcuts.close')}
         size="wide"
+        footer={
+          <Button
+            onPress={() => {
+              settings.setOwn({});
+            }}
+          >
+            {t('ownKeys.allBack')}
+          </Button>
+        }
       >
+        <div className={styles['switches']}>
+          <Switch
+            label={t('ownKeys.letters')}
+            description={t('ownKeys.lettersHelp')}
+            isSelected={hasLetters}
+            onChange={settings.setLetters}
+          />
+          <Switch
+            label={t('ownKeys.onButtons')}
+            isSelected={isOnButtons}
+            onChange={settings.setOnButtons}
+          />
+        </div>
         {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
         <div
           className={styles['groups']}
@@ -141,16 +234,15 @@ export function ShortcutsHelp() {
             <section key={title} className={styles['group']}>
               <h3 className={styles['title']}>{title}</h3>
               <dl className={styles['rows']}>
-                {rows.map(({ label, ways }) => (
+                {rows.map(({ label, ways, shortcut }) => (
                   <div key={label} className={styles['row']}>
                     <dt>{label}</dt>
                     <dd className={styles['ways']}>
-                      {ways.map((way, i) => (
-                        <Fragment key={way}>
-                          {i > 0 && <span className={styles['or']}>{t('shortcuts.or')}</span>}
-                          <kbd className={styles['key']}>{way}</kbd>
-                        </Fragment>
-                      ))}
+                      {shortcut === undefined ? (
+                        <Ways ways={ways} />
+                      ) : (
+                        <OwnKey shortcut={shortcut} names={names} settings={settings} />
+                      )}
                     </dd>
                   </div>
                 ))}

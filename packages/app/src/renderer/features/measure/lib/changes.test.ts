@@ -87,6 +87,10 @@ test(
     expect(factorWithin([figure], at(26), 100) * 400).toBeCloseTo(40_000, 6);
     expect(factorWithin([figure], at(26), 10_000) * 400).toBeCloseTo(1_000_000, 6);
     expect(factorWithin([figure], at(26), 0.001) * 100).toBeCloseTo(1, 6);
+    // A line has its limit in how far it reaches, and what is too small already is not made larger.
+    expect(factorWithin([line], centre, 1e-9)).toBeGreaterThan(1e-5);
+    const small = drawing('rectangle', [at(26)], { ...box, lengthM: 0.6, widthM: 0.5 });
+    expect(factorWithin([small], at(26), 0.5)).toBe(1);
   },
 );
 
