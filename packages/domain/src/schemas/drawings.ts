@@ -1,6 +1,6 @@
 /**
  * The entry `drawings.json` of a project, version 1: what was drawn on the map, and the planner's own
- * types of drawings (`docs/plans/map-projects.md` section 2; ADR-0074).
+ * types of drawings (`docs/plans/map-projects.md` section 2; ADR-0075).
  *
  * @remarks
  * Owns: `ProjectDrawingsV1`, and what a drawing of each kind has: its points, its size, its marker.
