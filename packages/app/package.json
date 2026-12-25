@@ -32,6 +32,7 @@
     "i18next-icu": "catalog:",
     "intl-messageformat": "catalog:",
     "maplibre-gl": "catalog:",
+    "pdfjs-dist": "catalog:",
     "pmtiles": "catalog:",
     "react": "catalog:",
     "react-aria-components": "catalog:",

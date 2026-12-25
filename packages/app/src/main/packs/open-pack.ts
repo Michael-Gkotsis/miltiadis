@@ -15,12 +15,21 @@
  * up the map (M1 plan 3.7 leaves them to the library's indexer).
  */
 import { realpath, stat } from 'node:fs/promises';
-import { err, ok, type PackManifest, type Result, type TerrainPatch } from '@miltiadis/domain';
+import {
+  err,
+  ok,
+  type MapSheet,
+  type PackManifest,
+  type Result,
+  type TerrainPatch,
+} from '@miltiadis/domain';
 import type { PackErrorCode } from '../../ipc-contract/errors.ts';
+import { shelfRoots } from './beside-pack.ts';
 import { isAsListed, listedFiles } from './listed-files.ts';
 import { closeArchives, type PackMounts } from './mounts.ts';
 import { isAbsent, openFile, openPackFile, type OpenFile, type PackFile } from './pack-file.ts';
-import { openPatches, patchRoots } from './patches.ts';
+import { openPatches } from './patches.ts';
+import { openSheets } from '../sheets/sheets.ts';
 import { readPackManifest } from './read-manifest.ts';
 
 /** An opened pack: the answer of `packs:open`. */
@@ -30,6 +39,8 @@ export interface OpenedPack {
   readonly manifest: PackManifest;
   /** The better heights that were added to it, in that order. */
   readonly patches: TerrainPatch[];
+  /** The map sheets that lie beside it, in the order in which they were added. */
+  readonly sheets: MapSheet[];
 }
 
 /** The folder with its links resolved, or `null` when there is no folder. */
@@ -70,8 +81,8 @@ async function openArchives(
 }
 
 export interface OpenPackOptions {
-  /** The folder of the application for heights that were added to packs which cannot be written. */
-  readonly patchesFolder: string;
+  /** The folder of the application for what was added to packs which cannot be written. */
+  readonly addedFolder: string;
   readonly openPath?: OpenFile | undefined;
 }
 
@@ -82,7 +93,7 @@ export interface OpenPackOptions {
 export async function openPack(
   folder: string,
   mounts: PackMounts,
-  { openPath = openFile, patchesFolder }: OpenPackOptions,
+  { openPath = openFile, addedFolder }: OpenPackOptions,
 ): Promise<Result<OpenedPack, PackErrorCode>> {
   const realDir = await realFolder(folder);
   if (realDir === null) return err('pack.missing');
@@ -99,14 +110,19 @@ export async function openPack(
   try {
     const fault = await openArchives(realDir, manifest, openPath, archives);
     if (fault !== null) return err(fault);
-    const roots = patchRoots(realDir, manifest, patchesFolder);
+    const roots = shelfRoots(realDir, manifest, addedFolder);
     const added = await openPatches(roots, manifest, openPath);
     for (const { path, file } of added) archives.set(path, file);
+    const sheets = await openSheets(roots, manifest, openPath);
+    for (const { path, file } of sheets) archives.set(path, file);
     held = true;
     const mounted = await mounts.add({ mountId, realDir, archives });
     // Refused: another folder holds this id (`mounts.ts`).
     return mounted
-      ? ok({ mountId, manifest, patches: added.map(({ patch }) => patch) })
+      ? ok({
+          ...{ mountId, manifest, patches: added.map(({ patch }) => patch) },
+          sheets: sheets.map(({ sheet }) => sheet),
+        })
       : err('pack.invalid');
   } finally {
     if (!held) await closeArchives(archives);

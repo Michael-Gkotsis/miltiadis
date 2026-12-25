@@ -20,6 +20,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +38,7 @@ import {
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import type { ExportKind, VideoKind } from '../ipc-contract/export.ts';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
+import { SHEET_VIEW_ROOT } from '../ipc-contract/sheets.ts';
 import type { FilesPurpose } from '../ipc-contract/new-pack.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
@@ -62,9 +64,11 @@ import { registerPerfHandlers } from './ipc/handlers/perf.ts';
 import { registerPrintHandlers } from './ipc/handlers/print.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
 import { registerProjectHandlers } from './ipc/handlers/projects.ts';
+import { registerSheetHandlers } from './ipc/handlers/sheets.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
+import type { BuilderCallDeps } from './pack-builder/builder-call.ts';
 import { createBuilderClient } from './pack-builder/builder-client.ts';
 import { checkGdalFiles } from './pack-builder/gdal-files.ts';
 import { createPackMaker, type PackMaker } from './pack-builder/pack-maker.ts';
@@ -83,6 +87,10 @@ import { createPackRange } from './protocol/pack-range.ts';
 import { createRootRegistry, type RootRegistry } from './protocol/roots.ts';
 import { APP_ORIGIN, APP_SCHEME, registerSchemePrivileges } from './protocol/scheme.ts';
 import { applyLockdown } from './security/lockdown.ts';
+import { createPdfFiles } from './sheets/pdf-files.ts';
+import { createPdfReader, previewFolderIn } from './sheets/pdf-window-reader.ts';
+import { createPdfWindows } from './sheets/pdf-window.ts';
+import { createSheetMaker, type SheetMaker } from './sheets/sheet-maker.ts';
 import { applySwitches } from './security/switches.ts';
 import {
   isMainSpike,
@@ -118,6 +126,8 @@ const bundleDir = join(mainDir, '..', 'renderer');
 const kernelsFile = join(bundleDir, 'kernels.wasm');
 /** The geoid with which the pack builder turns heights above the ellipsoid into heights above the sea. */
 const geoidFile = join(mainDir, 'egm96-15.tif');
+/** The data of the reader of PDF files. */
+const pdfDataDir = join(mainDir, 'pdf-data');
 /** The entry of the probe utility process, a file of its own in the build. */
 const utilityEntry = join(mainDir, 'utility-entry.js');
 /** The entry of the pack builder process. */
@@ -154,6 +164,8 @@ function reportStorage(entry: StorageReport): void {
 
 /** Stops a build that is under way; nothing until the maker of packs is there. */
 let stopBuilding = (): Promise<void> => Promise.resolve();
+/** Forgets the sheet that is worked on and closes its hidden window; nothing until its maker is there. */
+let endSheets = (): void => undefined;
 
 /** What the running application takes from the database thread. */
 interface Storage {
@@ -271,6 +283,24 @@ async function chooseProject(): Promise<string | null> {
   return choice.canceled ? null : (choice.filePaths[0] ?? null);
 }
 
+/** Asks the person for a map sheet; `null` when they cancel. */
+async function chooseSheet(): Promise<string | null> {
+  // Drawings of other programs are offered too: the window says how to save them as PDF.
+  const sheets = 'pdf png jpg jpeg tif tiff bmp webp mbtiles cdr odg fodg'.split(' ');
+  const options = {
+    properties: ['openFile' as const],
+    filters: [
+      { name: 'PDF, PNG, JPEG, TIFF, BMP, WebP, MBTiles', extensions: sheets },
+      { name: '*', extensions: ['*'] },
+    ],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
 /** Asks the person for a file with drawings; `null` when they cancel. */
 async function chooseDrawings(): Promise<string | null> {
   const options = {
@@ -337,16 +367,52 @@ async function gdalFolder(): Promise<string | null> {
   return folder;
 }
 
-/** Makes what builds packs, and heights for them, from files; quitting stops a build. */
-function startPackMakers(
-  catalogue: CatalogueCall,
-  packsFolder: string,
-): Record<FilesPurpose, PackMaker> {
+/** What asks the builder process. */
+function builderCalls(): BuilderCallDeps {
   let gdal: Promise<string | null> | undefined;
-  const deps = {
+  return {
     ask: createBuilderClient(builderEntry),
     // Compared once in a run, before the first start.
     gdal: () => (gdal ??= gdalFolder()),
+  };
+}
+
+/** Makes what makes map sheets, whose view the window reads below `~sheet`. */
+function startSheetMaker(
+  calls: BuilderCallDeps,
+  packsFolder: string,
+  roots: RootRegistry,
+): SheetMaker {
+  const filesFolder = join(packsFolder, '.sheet-files');
+  const viewsFolder = join(packsFolder, '.sheet-views');
+  mkdirSync(viewsFolder, { recursive: true });
+  roots.mount(SHEET_VIEW_ROOT, viewsFolder);
+  const files = createPdfFiles(bundleDir, pdfDataDir, () => {
+    log('warn', 'main', 'protocol.rejected', { status: 404, reason: 'not-found' });
+  });
+  const pdf = createPdfReader({
+    files,
+    openWindow: createPdfWindows(files, reportBlocked),
+    previewFolder: previewFolderIn(filesFolder),
+    freeMemory: freemem,
+  });
+  return createSheetMaker({
+    ...calls,
+    ...{ pdf, filesFolder, viewsFolder },
+    report: (reason) => {
+      log('warn', 'main', 'pack.open-failed', { code: `sheet.${reason}` });
+    },
+  });
+}
+
+/** Makes what builds packs, and heights for them, from files; quitting stops a build. */
+function startPackMakers(
+  calls: BuilderCallDeps,
+  catalogue: CatalogueCall,
+  packsFolder: string,
+): Record<FilesPurpose, PackMaker> {
+  const deps = {
+    ...calls,
     kernelsFile,
     geoidFile,
     packsFolder,
@@ -373,9 +439,6 @@ function startPackMakers(
   const makers = {
     pack: make('pack', '.new-pack-files'),
     heights: make('heights', '.added-heights-files'),
-  };
-  stopBuilding = async () => {
-    await Promise.all([makers.pack.cancel(true), makers.heights.cancel(true)]);
   };
   return makers;
 }
@@ -522,14 +585,26 @@ function registerIpc(
   registerProjectHandlers(register, { projects: startProjects(), now: Date.now });
   registerPrintHandlers(register, print);
   const packsFolder = join(app.getPath('userData'), 'packs');
-  const patchesFolder = join(app.getPath('userData'), 'terrain-patches');
-  const makers = startPackMakers(catalogue, packsFolder);
+  const addedFolder = join(app.getPath('userData'), 'terrain-patches');
+  const calls = builderCalls();
+  const makers = startPackMakers(calls, catalogue, packsFolder);
+  const sheets = startSheetMaker(calls, packsFolder, roots);
+  stopBuilding = async () => {
+    await Promise.all([makers.pack, makers.heights, sheets].map((maker) => maker.cancel(true)));
+  };
+  endSheets = () => void sheets.cancel(true);
+  registerSheetHandlers(register, {
+    maker: sheets,
+    mounts: packMounts,
+    chooseFile: chooseSheet,
+    addedFolder,
+  });
   registerNewPackHandlers(register, { makers, chooseFiles });
   registerAddedHeights(register, {
     maker: makers.heights,
     mounts: packMounts,
     catalogue,
-    patchesFolder,
+    addedFolder,
     now: Date.now,
   });
   registerPackHandlers(register, {
@@ -538,7 +613,7 @@ function registerIpc(
     chooseFolder,
     chooseZip,
     packsFolder,
-    patchesFolder,
+    addedFolder,
     unpacking: (progress) => {
       sendToWindow(EVENT_NAMES.packUnpacking, progress);
     },
@@ -655,10 +730,15 @@ async function main(): Promise<void> {
   const print = startPrint();
   registerIpc(storage, roots, packMounts, print);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
-  mainWindow.once('closed', print.close);
+  // A hidden window that is open would keep the application from ending.
+  const endHidden = (): void => {
+    print.close();
+    endSheets();
+  };
+  mainWindow.once('closed', endHidden);
   // A page that is gone or loaded again no longer knows its job, whose pictures would stay in memory.
-  mainWindow.webContents.on('render-process-gone', print.close);
-  mainWindow.webContents.on('did-finish-load', print.close);
+  mainWindow.webContents.on('render-process-gone', endHidden);
+  mainWindow.webContents.on('did-finish-load', endHidden);
   // The page's script has run by then, so a fault that came before is not sent into nothing.
   mainWindow.webContents.once('did-finish-load', faultNotice.windowReady);
   log('info', 'main', 'window.created', {});

@@ -10,7 +10,8 @@
  * the page, where a worker fetches it); and the list of third-party modules that the bundler took
  * (`out/bundled-modules.json`), which the packaging holds against the licence report. A Web Worker is a bundle of its own, asked for with
  * `?worker&url`. The performance scenarios are an entry of their own, `assets/perf-scenarios.js`, which
- * no page names: a bench run loads it (M1 plan 5.5). A build made with `--mode spike` adds the spike
+ * no page names: a bench run loads it (M1 plan 5.5). So is the page that reads PDF files,
+ * `assets/pdf-page.js` (`src/pdf-page/`), whose data lies beside main in `pdf-data/`. A build made with `--mode spike` adds the spike
  * pages, the entries of the S-04 and S-12 processes and threads, and the vector files of `det-math` as
  * a constant.
  * Does not own: packaging (`electron-builder.json`; `packages/tools/src/release/`) or the content policy (`src/main/protocol/headers.ts`).
@@ -64,6 +65,29 @@ const geoidPlugin = () => ({
   name: 'miltiadis:geoid',
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'egm96-15.tif', source: readFileSync(GEOID) });
+  },
+});
+
+/** What pdf.js loads while it reads a document: character maps, fonts, decoders and a colour profile. */
+const PDF_DATA = ['cmaps', 'iccs', 'standard_fonts', 'wasm'];
+
+/**
+ * Puts the data of the PDF reader beside main as `pdf-data/`, from where the closed-off window gets it. The
+ * engine that would run scripts of a document is left out.
+ *
+ * @returns {import('vite').Plugin}
+ */
+const pdfDataPlugin = () => ({
+  name: 'miltiadis:pdf-data',
+  generateBundle() {
+    const root = new URL('node_modules/pdfjs-dist/', import.meta.url);
+    for (const folder of PDF_DATA) {
+      for (const file of readdirSync(new URL(`${folder}/`, root))) {
+        if (/^(LICENSE|quickjs)/.test(file)) continue;
+        const source = readFileSync(new URL(`${folder}/${file}`, root));
+        this.emitFile({ type: 'asset', fileName: `pdf-data/${folder}/${file}`, source });
+      }
+    }
   },
 });
 
@@ -126,7 +150,7 @@ export default defineConfig(({ mode }) => {
     mode === 'spike' ? { __DET_MATH_VECTORS_HEX__: JSON.stringify(detMathVectorsHex()) } : {};
   return {
     main: {
-      plugins: [geoidPlugin(), moduleListPlugin()],
+      plugins: [geoidPlugin(), pdfDataPlugin(), moduleListPlugin()],
       define: spikeConstants,
       // The Node build of fflate (of `pmtiles`) declares a `require` of its own, and electron-vite adds
       // another: the process would not start. Its other build is the same code without worker threads.
@@ -181,6 +205,7 @@ export default defineConfig(({ mode }) => {
           input: {
             index: renderer('index.html'),
             'perf-scenarios': renderer('app/perf-scenarios/index.ts'),
+            'pdf-page': resolve(import.meta.dirname, 'src/pdf-page/index.ts'),
             ...(mode === 'spike'
               ? {
                   s01: renderer('spikes/s01.html'),
@@ -191,9 +216,11 @@ export default defineConfig(({ mode }) => {
               : {}),
           },
           output: {
-            // A name without a hash, so that a bench run can ask for it.
+            // Names without a hash, so that a bench run and the window for PDF files can ask for them.
             entryFileNames: (chunk) =>
-              chunk.name === 'perf-scenarios' ? 'assets/[name].js' : 'assets/[name]-[hash].js',
+              ['perf-scenarios', 'pdf-page'].includes(chunk.name)
+                ? 'assets/[name].js'
+                : 'assets/[name]-[hash].js',
           },
         },
       },

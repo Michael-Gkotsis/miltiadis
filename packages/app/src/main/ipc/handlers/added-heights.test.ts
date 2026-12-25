@@ -7,7 +7,8 @@ import { createPackMounts } from '../../packs/mounts.ts';
 import { openPack } from '../../packs/open-pack.ts';
 import { addGrid, packShelf, recordingOpen, writePatch } from '../../packs/pack-folder.testing.ts';
 import { openFile } from '../../packs/pack-file.ts';
-import { openPatches, patchRoots, placePatch, removePatch } from '../../packs/patches.ts';
+import { shelfRoots } from '../../packs/beside-pack.ts';
+import { openPatches, PATCH_SHELF } from '../../packs/patches.ts';
 import type { CatalogueCall } from '../../storage/operations.ts';
 import { createRegisterChannel } from '../register.ts';
 import type { SenderEvent } from '../sender.ts';
@@ -45,16 +46,16 @@ test(
         const place = await makePlace();
         if (place === null) throw new Error('no place');
         const built = join(place.temporary, 'patch');
-        writePatch(pack, built, place.patchId);
+        writePatch(pack, built, place.id);
         await place.keep(built);
-        return ok({ outcome: 'added', patchId: place.patchId });
+        return ok({ outcome: 'added', patchId: place.id });
       },
     };
     registerAddedHeights(register, {
       maker,
       mounts,
       catalogue: ((op: string) => Promise.resolve(indexed.push(op))) as unknown as CatalogueCall,
-      patchesFolder: appFolder,
+      addedFolder: appFolder,
       now: () => 0,
       open: files.open,
     });
@@ -73,7 +74,7 @@ test(
 
     const opened = await openPack(pack.folder, mounts, {
       openPath: files.open,
-      patchesFolder: appFolder,
+      addedFolder: appFolder,
     });
     expect(opened).toMatchObject({ ok: true, value: { mountId, patches: [] } });
     const before = files.stillOpen();
@@ -106,7 +107,7 @@ test(
   async () => {
     const { shelf, pack, appFolder } = aPack();
     const patches = join(pack.folder, 'patches');
-    const roots = patchRoots(pack.folder, pack.manifest, appFolder);
+    const roots = shelfRoots(pack.folder, pack.manifest, appFolder);
     writePatch(pack, join(patches, 'p0001'), 'p0001');
     writePatch(pack, join(patches, 'p0002'), 'p0002', { packId: 'another-pack' });
     writePatch(pack, join(patches, 'p0003'), 'p0003', { frameHash: 'f'.repeat(64) });
@@ -124,8 +125,8 @@ test(
 
     // The next number is above every one that is taken, wherever it lies, and what a crash left goes.
     mkdirSync(join(patches, '.building', 'half'), { recursive: true });
-    const place = await placePatch(roots);
-    expect(place).toMatchObject({ patchId: 'p0009', temporary: join(patches, '.building') });
+    const place = await PATCH_SHELF.place(roots);
+    expect(place).toMatchObject({ id: 'p0009', temporary: join(patches, '.building') });
     expect(existsSync(join(patches, '.building', 'half'))).toBe(false);
   },
 );
@@ -136,22 +137,22 @@ test(
   async () => {
     const { shelf, pack, appFolder } = aPack();
     const patches = join(pack.folder, 'patches');
-    const roots = patchRoots(pack.folder, pack.manifest, appFolder);
+    const roots = shelfRoots(pack.folder, pack.manifest, appFolder);
     const elsewhere = join(shelf.root, 'elsewhere');
     writePatch(pack, join(elsewhere, 'p0003'), 'p0003');
     mkdirSync(join(elsewhere, '.building'));
     const before = readdirSync(elsewhere, { recursive: true });
 
     symlinkSync(elsewhere, patches, 'junction');
-    await removePatch(roots, 'p0003');
-    expect(await placePatch(roots)).toMatchObject({
+    await PATCH_SHELF.remove(roots, 'p0003');
+    expect(await PATCH_SHELF.place(roots)).toMatchObject({
       temporary: join(roots[1], 'patches', '.building'),
     });
     // A single patch that is a link: the link goes, and what it leads to stays.
     renameSync(patches, join(shelf.root, 'link'));
     mkdirSync(patches);
     symlinkSync(join(elsewhere, 'p0003'), join(patches, 'p0003'), 'junction');
-    await removePatch(roots, 'p0003');
+    await PATCH_SHELF.remove(roots, 'p0003');
     expect(readdirSync(patches)).toEqual([]);
     expect(readdirSync(elsewhere, { recursive: true })).toEqual(before);
   },

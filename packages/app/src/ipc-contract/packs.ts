@@ -19,6 +19,7 @@ import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 import { BuildFailureCode, FileId, MAX_FILES, SourceText } from './new-pack.ts';
+import { Sheets } from './sheets.ts';
 
 const Int = z.number().check(z.int());
 const Count = z.number().check(z.int(), z.gte(0));
@@ -102,7 +103,7 @@ export const packsRecent = defineChannel({
 const Patches = z.array(TerrainPatchV1).check(z.maxLength(64));
 
 /** A mounted pack. */
-const mounted = { mountId: MountId, manifest: PackManifestV2, patches: Patches };
+const mounted = { mountId: MountId, manifest: PackManifestV2, patches: Patches, sheets: Sheets };
 
 /** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
 export const packsOpen = defineChannel({

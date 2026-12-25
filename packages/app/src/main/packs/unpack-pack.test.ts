@@ -80,7 +80,7 @@ test(
       expect(existsSync(join(folder, 'licences', 'a.txt'))).toBe(i === 1);
       expect(seen).toEqual(seen.toSorted((a, b) => a - b));
       const mounts = createPackMounts();
-      expect(await openPack(folder, mounts, { patchesFolder: '' })).toMatchObject({ ok: true });
+      expect(await openPack(folder, mounts, { addedFolder: '' })).toMatchObject({ ok: true });
       await mounts.closeAll();
       // A second time the folder is there, and nothing is written.
       seen.length = 0;

@@ -56,8 +56,8 @@ export interface PackHandlerDeps {
   readonly chooseZip: () => Promise<string | null>;
   /** The application's own library folder, for unpacked packs. */
   readonly packsFolder: string;
-  /** Its folder for heights that were added to packs which cannot be written. */
-  readonly patchesFolder: string;
+  /** Its folder for what was added to packs which cannot be written. */
+  readonly addedFolder: string;
   readonly unpacking: (progress: UnpackProgress) => void;
   /** Moves a folder to the system's recycle bin; it rejects when that cannot be. */
   readonly trash: (folder: string) => Promise<void>;
@@ -77,7 +77,7 @@ type PackCursor = NonNullable<RequestOf<typeof packsList>['after']>;
 /** Registers the pack channels. */
 export function registerPackHandlers(register: RegisterChannel, deps: PackHandlerDeps): void {
   const { catalogue, mounts, chooseFolder, now, log } = deps;
-  const options = { patchesFolder: deps.patchesFolder, openPath: deps.open };
+  const options = { addedFolder: deps.addedFolder, openPath: deps.open };
   let unpacking: AbortController | null = null;
   const failed = (code: PackErrorCode | ZipErrorCode) => {
     log('warn', 'main', 'pack.open-failed', { code });

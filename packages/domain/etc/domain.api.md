@@ -2323,7 +2323,7 @@ export declare function fromHex(hex: string): Result<Uint8Array, DataError>;
 export declare const fround: (x: number) => number;
 export declare function geodesicDirect(a: Geodetic, bearing: TrueBearing, distanceM: number): Result<Geodetic, GeoError>;
 export declare function geodesicInverse(a: Geodetic, b: Geodetic): Result<GeodesicLine, GeoError>;
-export declare function geodeticFromGrid(grid: SheetGrid, x: number, y: number, out: Float64Array): GeoStatus;
+export declare function geodeticFromGrid(grid: SheetGrid, x: number, y: number, out: Float64Array, isSouth?: boolean): GeoStatus;
 export declare function geodeticFromGridMm(f: PackFrame, xMm: number, yMm: number, out: Float64Array): GeoStatus;
 export declare function geodeticFromUtm(u: UtmPoint): Result<Geodetic, GeoError>;
 export declare function gridBearing(a: Geodetic, b: Geodetic): Result<GridBearing, GeoError>;

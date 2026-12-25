@@ -19,7 +19,6 @@
  */
 import type { FileHandle } from 'node:fs/promises';
 import type { PackArchives } from '../protocol/pack-range.ts';
-import { PATCHES } from './patches.ts';
 
 /** How many packs can be mounted at once. */
 export const MAX_MOUNTS = 2;
@@ -43,10 +42,11 @@ export interface PackMounts extends PackArchives {
   /** The folder of a mounted pack. SECURITY: for main alone. */
   folderOf(mountId: string): string | undefined;
   /**
-   * Puts the files of the added heights in place of those that the mount has, whose handles are closed; the
-   * other files stay open. Answers false, with the new handles closed, when `realDir` is not mounted.
+   * Puts the files below `folder`, such as `patches`, in place of those that the mount has there, whose
+   * handles are closed; the other files stay open. Answers false, with the new handles closed, when `realDir`
+   * is not mounted.
    */
-  renewPatches(mount: PackMount): Promise<boolean>;
+  renew(folder: string, mount: PackMount): Promise<boolean>;
   /** Closes a mount and its handles; an id that is not mounted is ignored. */
   close(mountId: string): Promise<void>;
   /** Closes the mounts of the pack folder `realDir`, so that no handle holds its files. */
@@ -77,19 +77,19 @@ export function createPackMounts(): PackMounts {
   return {
     find: (mountId) => table.get(mountId)?.archives,
     folderOf: (mountId) => table.get(mountId)?.realDir,
-    async renewPatches({ mountId, realDir, archives }) {
+    async renew(folder, { mountId, realDir, archives }) {
       const held = table.get(mountId);
       if (held?.realDir !== realDir) {
         await closeArchives(archives);
         return false;
       }
-      const isPatch = ([path]: readonly [string, unknown]): boolean =>
-        path.startsWith(`${PATCHES}/`);
+      const isReplaced = ([path]: readonly [string, unknown]): boolean =>
+        path.startsWith(`${folder}/`);
       const files = [...held.archives];
-      const kept = files.filter((file) => !isPatch(file));
+      const kept = files.filter((file) => !isReplaced(file));
       // Before anything is awaited, so that no request finds a closed file.
       table.set(mountId, { ...held, archives: new Map([...kept, ...archives]) });
-      await closeArchives(new Map(files.filter(isPatch)));
+      await closeArchives(new Map(files.filter(isReplaced)));
       return true;
     },
     async add(mount) {

@@ -119,6 +119,23 @@ export interface Bridge {
     readonly send: (job: string) => Promise<unknown>;
     readonly cancel: (job: string) => Promise<unknown>;
   };
+  readonly sheets: {
+    /**
+     * Takes the file of a sheet: `by` is `dialog`, `drop` for `file`, which the person dropped, or `sheet` for
+     * the kept copy of the sheet `kept`. The page passes the file and never learns where it lies.
+     */
+    readonly choose: (
+      by: string,
+      file: File | null,
+      kept: { readonly mountId: string; readonly sheetId: string } | null,
+    ) => Promise<unknown>;
+    readonly look: (page: number, layersOff: readonly string[] | null) => Promise<unknown>;
+    readonly prepare: (drawing: unknown) => Promise<unknown>;
+    readonly build: (request: unknown) => Promise<unknown>;
+    readonly cancel: (forget: boolean) => Promise<unknown>;
+    readonly change: (request: unknown) => Promise<unknown>;
+    readonly remove: (mountId: string, sheetId: string) => Promise<unknown>;
+  };
 }
 
 /**
@@ -264,6 +281,26 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       savePdf: (job: string, name: string) => ipc.invoke(CHANNEL_NAMES.printSavePdf, { job, name }),
       send: (job: string) => ipc.invoke(CHANNEL_NAMES.printSend, { job }),
       cancel: (job: string) => ipc.invoke(CHANNEL_NAMES.printCancel, { job }),
+    }),
+    sheets: Object.freeze({
+      choose: (
+        by: string,
+        file: File | null,
+        kept: { readonly mountId: string; readonly sheetId: string } | null,
+      ) => {
+        const more = by === 'drop' && file !== null ? { path: pathOf(file) } : {};
+        const { mountId, sheetId } = kept ?? {};
+        const from = by === 'sheet' ? { by, mountId, sheetId } : { by, ...more };
+        return ipc.invoke(CHANNEL_NAMES.sheetsChoose, { from });
+      },
+      look: (page: number, layersOff: readonly string[] | null) =>
+        ipc.invoke(CHANNEL_NAMES.sheetsLook, { page, layersOff }),
+      prepare: (drawing: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsPrepare, { drawing }),
+      build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsBuild, request),
+      cancel: (forget: boolean) => ipc.invoke(CHANNEL_NAMES.sheetsCancel, { forget }),
+      change: (request: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsChange, request),
+      remove: (mountId: string, sheetId: string) =>
+        ipc.invoke(CHANNEL_NAMES.sheetsRemove, { mountId, sheetId }),
     }),
   });
 }

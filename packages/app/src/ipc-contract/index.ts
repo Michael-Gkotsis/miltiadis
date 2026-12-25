@@ -8,8 +8,8 @@
  * (`../renderer/shared/api/`).
  * Runs in: Electron main and renderer. The preload imports `names.ts` alone.
  *
- * No channel takes SQL text or a table name, and one takes a path, which the preload fills in
- * (`packs:openDropped`).
+ * No channel takes SQL text or a table name, and a path is taken only where the preload fills it in
+ * (`packs:openDropped`, `newPack:addDropped`, `sheets:choose`).
  */
 import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
@@ -62,6 +62,15 @@ import {
   projectsVersions,
 } from './projects.ts';
 import { settingsGet, settingsSet } from './settings.ts';
+import {
+  sheetsBuild,
+  sheetsCancel,
+  sheetsChange,
+  sheetsChoose,
+  sheetsLook,
+  sheetsPrepare,
+  sheetsRemove,
+} from './sheets.ts';
 
 export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
 export { defineChannel } from './define-channel.ts';
@@ -71,6 +80,15 @@ export type { DrawingFileFault } from './drawings.ts';
 export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
+export { sheetTileUrl, SHEET_VIEW_TILE_PX } from './sheets.ts';
+export type {
+  ChosenSheet,
+  PreparedSheet,
+  RefusedSheet,
+  SheetDrawing,
+  SheetFault,
+  SheetPage,
+} from './sheets.ts';
 export type {
   OpenedProject,
   ProjectChange,
@@ -138,6 +156,13 @@ export {
   projectsChangeVersion,
   projectsGoBack,
   projectsOpenVersion,
+  sheetsBuild,
+  sheetsCancel,
+  sheetsChange,
+  sheetsChoose,
+  sheetsLook,
+  sheetsPrepare,
+  sheetsRemove,
 };
 
 /** Every request channel, in the order of `CHANNEL_NAMES`. */
@@ -195,4 +220,11 @@ export const ALL_CHANNELS = [
   printSavePdf,
   printSend,
   printCancel,
+  sheetsChoose,
+  sheetsLook,
+  sheetsPrepare,
+  sheetsBuild,
+  sheetsCancel,
+  sheetsChange,
+  sheetsRemove,
 ] as const;
