@@ -41,8 +41,9 @@ interface GroupFieldProps {
 }
 
 /**
- * The name of a group; it counts from `Enter`, or when the field is left. A letter that counted at once would
- * move the drawing into another group of the list, and this field with it.
+ * The name of a group; it counts from `Enter`, as the help under it says. A letter that counted at once would move
+ * the drawing into another group of the list, and this field with it; so would leaving it for a button, which
+ * would be gone before it is let go.
  */
 function GroupField({ value, onChange }: GroupFieldProps) {
   const { t } = useTranslation('drawing');
@@ -58,7 +59,9 @@ function GroupField({ value, onChange }: GroupFieldProps) {
         event.preventDefault();
         set();
       }}
-      onBlur={set}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setTyped(null);
+      }}
     >
       <TextField
         label={t('change.group')}

@@ -245,7 +245,7 @@ function useRows(props: TerrainToolsProps, drawing: DrawnGround) {
   const shares = area?.ground ?? ground;
   if (shares !== null) add(t('tells.ground'), groundText(shares));
 
-  const cells = [area?.cellMm ?? 0, ...(ways ?? []).map(({ section }) => section.cellMm)];
+  const cells = [area?.everyMm ?? 0, ...(ways ?? []).map(({ section }) => section.cellMm)];
   const cellMm = Math.max(...cells);
   const hasGaps = area?.hasGaps === true || ways?.some((way) => way.hasGaps) === true;
   const trouble =

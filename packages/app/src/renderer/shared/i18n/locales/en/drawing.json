@@ -147,7 +147,7 @@
     "along": "Markers every, in metres",
     "alongGroup": "Along {name}",
     "group": "Group name",
-    "groupHelp": "Drawings with the same group name are listed and chosen together.",
+    "groupHelp": "Enter keeps it. Drawings with the same group name are listed and chosen together.",
     "locked": "Locked: nothing changes it until it is unlocked.",
     "remove": "Remove"
   },

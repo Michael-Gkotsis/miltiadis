@@ -255,28 +255,28 @@ export function shapedReadoutOf(
 
 const wholeDegrees = (deg: number): string => String(Math.round(deg) % 360).padStart(3, '0');
 
-/** The square metres that a drawing covers, or `null` where that cannot be said. */
-function coveredM2(measurement: Measurement): number | null {
-  const { kind, extent } = measurement;
+/** The square metres that a figure covers; null for one whose edge has to be measured. */
+function exactM2({ kind, extent }: Measurement): number | null {
   // The edge of what is round is drawn with corners, which leave a little of its ground out.
   if (extent?.kind === 'box' && kind !== 'rectangle') {
     return (Math.PI * extent.lengthM * extent.widthM) / 4;
   }
-  if (extent?.kind === 'sector') {
-    const { nearM, farM } = extent;
-    return (openingOf(extent) / 360) * Math.PI * (farM ** 2 - nearM ** 2);
-  }
-  const [edge = []] = edgesOf(measurement);
-  const area = measuredOf(edge);
-  // Where it lies over itself the ground would count twice, or not at all.
-  return area === null || area.selfIntersecting ? null : area.areaM2;
+  if (extent?.kind !== 'sector') return null;
+  return (openingOf(extent) / 360) * Math.PI * (extent.farM ** 2 - extent.nearM ** 2);
 }
 
+/** How much ground a figure covers, or that its edges cross; `null` where neither can be said. */
 function coveredText(words: Wording, measurement: Measurement): string | null {
-  const squareMetres = coveredM2(measurement);
-  return squareMetres === null
+  const { t } = words;
+  const [edge = []] = edgesOf(measurement);
+  const exact = exactM2(measurement);
+  const area = exact === null ? measuredOf(edge) : null;
+  // Where it lies over itself the ground would count twice, or not at all.
+  if (area?.selfIntersecting === true) return t('crossing');
+  const squareMetres = exact ?? area?.areaM2;
+  return squareMetres === undefined
     ? null
-    : words.t('figures.area', { area: areaText(words, squareMetres) });
+    : t('figures.area', { area: areaText(words, squareMetres) });
 }
 
 /** The size of a circle, a rectangle, an ellipse or a sector, as it was typed or drawn. */

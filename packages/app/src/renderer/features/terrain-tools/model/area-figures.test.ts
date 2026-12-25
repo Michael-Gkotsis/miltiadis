@@ -76,7 +76,7 @@ test(
     // The lowest and the highest cell have their middles 1 m inside the edge.
     expect(found).toMatchObject({ lowestMm: 50_100, highestMm: 79_900, hasGaps: false });
     expect(found.meanMm).toBeCloseTo(65_000, 0);
-    expect(found.cellMm).toBe(2000);
+    expect(found.everyMm).toBe(2000);
     expect(found.slopes.map(({ kind, share }) => [kind, share.toFixed(2)]).sort()).toEqual([
       ['flat', '0.50'],
       ['steep', '0.50'],
@@ -105,6 +105,10 @@ test(
     const eight = [at(0, 0), at(3999, 3999), at(3999, 0), at(0, 3999), at(0, 0)];
     const halves = cellsWithin(frame, [eight], grid);
     expect(halves?.cellMm).toBe(32_000);
+    // With no coarser level, places further apart are read.
+    const whole = cellsWithin(frame, [box(0, 0, 3999, 3999)], { ...grid, levelCount: 3 });
+    expect(whole?.everyMm).toBe(32_000);
+    expect(whole?.cells.length).toBeLessThanOrEqual(MOST_CELLS);
     expect(halves?.cells.length).toBeGreaterThan(7_000);
     // What is narrower than a cell is read all along, not in one cell.
     expect(cellsWithin(frame, [box(100, 100.1, 700, 100.7)], grid)?.cells.length).toBe(301);
