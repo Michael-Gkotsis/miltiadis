@@ -2,6 +2,7 @@ import type { Settings } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lookSettingOf, type LookId } from '@/shared/config/index.ts';
+import { useCommands } from '@/shared/lib/index.ts';
 import { Button, Popover, RadioGroup, type RadioOption } from '@/shared/ui/index.ts';
 
 const HALF_LIT = (
@@ -29,6 +30,15 @@ export function DisplayMenu({ settings }: { readonly settings: Settings }) {
       description: t('display.looks.night.use'),
     },
   ];
+  useCommands({
+    // The next one, and after the last the first; the short line names it.
+    display() {
+      const now = options.findIndex(({ value }) => value === look);
+      const next = options[(now + 1) % options.length];
+      if (next !== undefined) set(next.value);
+      return next?.label;
+    },
+  });
   return (
     <Popover
       label={t('display.button')}

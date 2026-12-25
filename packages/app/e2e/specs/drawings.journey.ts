@@ -304,7 +304,9 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(false);
     await expectAccessible(page);
     await look('night');
-    await choose('Dark');
+    // By key the next look comes: Day after Night, then Dark.
+    await page.keyboard.press('Shift+Y');
+    await page.keyboard.press('Shift+Y');
     await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(true);
     await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
   });
