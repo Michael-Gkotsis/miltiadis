@@ -71,7 +71,7 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
 
-`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `useKeptRows` (`{ map, terrain, api }`), `createKeptArranging(document)`, `SlopeSwitch({ map, terrain })`,
 `OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place.
 `KEPT_PART`, `keepInProject(tools, terrain, project, packOnMap)` and `keepQuestions(areas, tools, drawn, project)`: what is

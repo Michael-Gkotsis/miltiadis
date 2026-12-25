@@ -1,24 +1,21 @@
 @layer components {
-  .title {
-    margin: 0;
-    color: var(--ink);
-    font-size: var(--type-body-font-size);
-    font-weight: var(--type-label-font-weight);
-    line-height: var(--type-body-line-height);
+  .part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding: var(--space-10) 0;
+  }
+
+  .keep {
+    display: grid;
+    padding: 0 var(--space-14);
   }
 
   .note {
-    max-width: calc(var(--size-panel) - 2 * var(--space-12) - 2 * var(--size-border));
     margin: 0;
+    padding: 0 var(--space-14);
     color: var(--muted);
     font-size: var(--type-caption-font-size);
     line-height: var(--type-caption-line-height);
-  }
-
-  /* A long list scrolls, so that the button under it stays in view. */
-  .rows {
-    width: calc(var(--size-panel) - 2 * var(--space-12) - 2 * var(--size-border));
-    min-height: 0;
-    overflow: auto;
   }
 }

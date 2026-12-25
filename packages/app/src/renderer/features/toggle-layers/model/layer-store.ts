@@ -1,31 +1,53 @@
 /**
- * Which layer groups of the map are shown: the setting `map.layers.visible` and the map that follows
- * it (M1 plan 7.2, 8).
+ * Which layer groups of the map are shown: the settings `map.layers.visible` and
+ * `map.layers.hiddenSections`, and the map that follows them (M1 plan 7.2, 8; `docs/plans/left-panel.md`).
  *
  * @remarks
- * Owns: the one read of the stored choice, each change of it and telling the map.
+ * Owns: the one read of the stored choices, each change of them, which groups stand in which section,
+ * and telling the map. A hidden section leaves the choice of each of its groups as it was.
  * Does not own: the storage (main, over `shared/api`), the layers of a group (`shared/map-adapter`)
  * or the switches (`../ui/layer-switch.tsx`).
  * Runs in: Electron renderer.
  *
- * This is the one writer of the setting, so a change is shown at once and then written.
+ * This is the one writer of both settings, so a change is shown at once and then written.
  *
  * A photo of the ground is shown by itself: the map draws it over land cover, shading and buildings, and
  * contours are off while it is shown, whatever the setting says. A planner can lay them over the photo;
  * that lasts until the photo is switched or another pack is opened, and is not stored.
  */
-import { LAYER_GROUP_IDS, type LayerGroupId, type Settings } from '@miltiadis/domain';
+import {
+  LAYER_GROUP_IDS,
+  type LayerGroupId,
+  type LayerSectionId,
+  type Settings,
+} from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 
 const KEY = 'map.layers.visible';
+const SECTIONS_KEY = 'map.layers.hiddenSections';
+
+/** The groups of each section, in the order of their switches; `analysis` has switches of its own. */
+export const LAYER_SECTIONS = {
+  ground: ['hillshade', 'contours', 'landcover', 'imagery'],
+  ways: ['roads', 'water', 'buildings'],
+  names: ['labels', 'mgrs-grid'],
+  drawings: ['measure', 'range-rings'],
+} as const satisfies Record<LayerSectionId, readonly LayerGroupId[]>;
 
 type Visible = Partial<Record<LayerGroupId, boolean>>;
 
+export interface LayerChoice {
+  /** What each group shows; `null` until the stored choices have been read. One it does not name is shown. */
+  readonly visible: Visible | null;
+  readonly hiddenSections: readonly LayerSectionId[];
+}
+
 export interface LayerStore {
-  /** What the map shows; `null` until the stored choice has been read. A group it does not name is shown. */
-  readonly store: StoreApi<{ readonly visible: Visible | null }>;
+  readonly store: StoreApi<LayerChoice>;
   readonly set: (group: LayerGroupId, isVisible: boolean) => void;
+  /** Hides a section, or shows of it what was shown before. */
+  readonly setSection: (section: LayerSectionId, isVisible: boolean) => void;
   /** Says whether the pack that was opened brings a photo of the ground. */
   readonly setHasPhoto: (hasPhoto: boolean) => void;
   /** Shows on `map` what is chosen, now and after each change; returns the stop. */
@@ -33,7 +55,7 @@ export interface LayerStore {
 }
 
 export function createLayerStore(settings: Settings): LayerStore {
-  const store = createStore<{ readonly visible: Visible | null }>()(() => ({ visible: null }));
+  const store = createStore<LayerChoice>()(() => ({ visible: null, hiddenSections: [] }));
   let stored: Visible | null = null;
   let hasPhoto = false;
   /** The planner laid the contours over the photo. */
@@ -45,9 +67,10 @@ export function createLayerStore(settings: Settings): LayerStore {
       visible: isPhotoShown() ? { ...stored, contours: hasContoursOver } : { ...stored },
     });
   };
-  void settings.get(KEY).then((read) => {
+  void Promise.all([settings.get(KEY), settings.get(SECTIONS_KEY)]).then(([groups, sections]) => {
     // A choice that cannot be read shows everything.
-    stored = read.ok ? read.value : {};
+    stored = groups.ok ? groups.value : {};
+    store.setState({ hiddenSections: sections.ok ? sections.value : [] });
     publish();
   });
   return {
@@ -68,11 +91,24 @@ export function createLayerStore(settings: Settings): LayerStore {
       hasContoursOver = false;
       publish();
     },
+    setSection(section, isVisible) {
+      const { visible, hiddenSections } = store.getState();
+      if (visible === null) return;
+      const others = hiddenSections.filter((each) => each !== section);
+      const next = isVisible ? others : [...others, section];
+      store.setState({ hiddenSections: next });
+      void settings.set(SECTIONS_KEY, next);
+    },
     follow(map) {
       const apply = (): void => {
-        const { visible } = store.getState();
+        const { visible, hiddenSections } = store.getState();
         if (visible === null) return;
-        for (const group of LAYER_GROUP_IDS) map.setGroupVisible(group, visible[group] !== false);
+        const hidden = new Set<LayerGroupId>(
+          hiddenSections.flatMap((section) => LAYER_SECTIONS[section]),
+        );
+        for (const group of LAYER_GROUP_IDS) {
+          map.setGroupVisible(group, visible[group] !== false && !hidden.has(group));
+        }
       };
       apply();
       return store.subscribe(apply);

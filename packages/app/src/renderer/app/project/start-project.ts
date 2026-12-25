@@ -13,6 +13,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
+  GROUPS_PART,
   TITLE,
   type AnyProjectPart,
   type ProjectPack,
@@ -62,6 +63,7 @@ import { followProject, type PackOfProject } from './pack-of-project.ts';
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
 const PARTS: readonly AnyProjectPart[] = [
   MAP_PART,
+  GROUPS_PART,
   DRAWINGS_PART,
   KEPT_PART,
   STUDIO_PART,

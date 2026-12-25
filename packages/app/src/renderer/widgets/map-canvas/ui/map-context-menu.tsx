@@ -14,7 +14,7 @@ import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
-import { useTerrainMenu } from '@/features/terrain-tools/index.ts';
+import { terrainToolsOf, useTerrainMenu } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { degreesText, positionCopyText, positionText } from '@/shared/lib/index.ts';
@@ -33,6 +33,11 @@ interface Place {
   readonly at: Geodetic;
 }
 
+interface Notice {
+  readonly text: string;
+  readonly middlePx: number;
+}
+
 interface MapContextMenuProps {
   readonly map: MapAdapter;
   readonly api: Api;
@@ -47,7 +52,12 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
     settings.store.getState,
   );
   const [place, setPlace] = useState<Place | null>(null);
-  const [notice, setNotice] = useState<{ readonly text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  /** Over the middle of the map, wherever the panels beside it leave it now. */
+  const say = (text: string): void => {
+    const { left, width } = map.getBox();
+    setNotice({ text, middlePx: left + width / 2 });
+  };
 
   useEffect(() => {
     if (notice === null) return undefined;
@@ -70,13 +80,14 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   );
 
   const session = measureSessionOf(map, api.settings);
-  const measuring = useMeasureMenu(session, place?.at ?? null);
+  const measuring = useMeasureMenu(session, place?.at ?? null, (ids) => {
+    session.showOnly(ids);
+    terrainToolsOf(map, terrain, api.settings).showOnly(ids === null ? null : []);
+  });
   // On a point that was drawn, what looks from here starts exactly there.
   const from = place === null ? null : (session.under(place.at)?.at ?? place.at);
   const way = place === null ? null : session.wayUnder(place.at);
-  const looking = useTerrainMenu({ map, terrain, api }, from, way, (text) => {
-    setNotice({ text });
-  });
+  const looking = useTerrainMenu({ map, terrain, api }, from, way, say);
   const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (text: string | null): Promise<void> => {
@@ -84,8 +95,8 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
     // Emptied first, so that the same reference copied again is said again.
     setNotice(null);
     const written = await api.clipboard.writeText(text);
-    if (!written.ok) setNotice({ text: t('menu.copyFailed') });
-    else setNotice({ text: t('menu.copied', { text }) });
+    if (!written.ok) say(t('menu.copyFailed'));
+    else say(t('menu.copied', { text }));
   };
 
   /** "Copy" in the words of the system, disabled with the reason where it has no reference. */
@@ -157,7 +168,11 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
           setPlace(null);
         }}
       />
-      <p className={styles['notice']} role="status">
+      <p
+        className={styles['notice']}
+        role="status"
+        style={notice === null ? {} : { left: notice.middlePx }}
+      >
         {notice?.text}
       </p>
     </>

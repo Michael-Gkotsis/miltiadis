@@ -13,7 +13,7 @@
 import type { Locator } from '@playwright/test';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf, type Place } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel, type Place } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
 
@@ -178,11 +178,13 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     await press(row.getByRole('button', { name: /^Hide/ }));
     await expect(row).toContainText('not shown');
     await press(row.getByRole('button', { name: /^Show/ }));
-    await press(row.getByRole('button', { name: /^Remove/ }));
+    await press(row.getByRole('button', { name: /^More for/ }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(row).toHaveCount(0);
     await page.keyboard.press('Control+z');
     await expect(row).toContainText('250 m · 060° grid');
-    await press(row.getByRole('button', { name: /^Remove/ }));
+    await press(row.getByRole('button', { name: /^More for/ }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await page.keyboard.press('Escape');
   });
 
@@ -197,6 +199,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
         width: box.width,
         height: box.height / 3,
       };
+      await showPanel(shell, 'Layers');
       const picture = (): Promise<Buffer> => page.screenshot({ clip });
       const before = await drawn(picture);
 
@@ -206,7 +209,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
       await press(page.getByText(choice, { exact: true }));
       await page.keyboard.press('Escape');
       await expect(page.getByRole('radio')).toHaveCount(0);
-      // Its grid takes the place of the earlier one, and the layers panel names it.
+      // Its grid takes the place of the earlier one, and the panel Layers names it.
       await expect(page.getByText(grid)).toBeVisible();
       await expect.poll(async () => (await picture()).equals(before)).toBe(false);
       await expect(

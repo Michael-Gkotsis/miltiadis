@@ -6,7 +6,7 @@ Open a map, measure a way, and ask the ground a question. Leave this guide open 
 
 Everything on the map comes from a **map pack**: a folder with the heights, roads, water and names of one area. Nothing is loaded from the internet.
 
-1. At the foot of {{layers-panel:title}}, press {{open-pack:switcher.open}}.
+1. Open {{side-panel:pack}} at the left edge, and press {{open-pack:switcher.openLabel}}.
 2. Choose a pack in the list, or press {{open-pack:actions.openZip}} for a pack that you were given as a zip.
 3. The whole map appears. The next time, the same pack opens by itself.
 

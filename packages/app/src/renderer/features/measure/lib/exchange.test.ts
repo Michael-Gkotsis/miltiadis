@@ -21,7 +21,15 @@ const [A, B, C] = [at(24.1), at(24.2), at(24.15, 38.1)];
 const drawing = (id: number, more: Partial<Measurement>): Measurement => ({
   ...{ id, kind: 'line', label: `n ${String(id)}`, labelStyle: FIGURE_STYLE, paint: 'red' },
   ...{ look: firstLookOf('line'), hasFigures: false, extent: null, marker: null, points: [A, B] },
-  ...{ branches: [], shape: 'straight', bends: [], ways: [], rings: [], group: null, typeId: null },
+  ...{
+    branches: [],
+    shape: 'straight',
+    bends: [],
+    ways: [],
+    rings: [],
+    groupId: null,
+    typeId: null,
+  },
   isLocked: false,
   ...more,
 });
@@ -47,7 +55,7 @@ test(
   'a drawing of every form goes out as a plain shape and comes back as it was, by each format',
   { tags: ['format'] },
   () => {
-    const features = featuresOf([...DRAWN, drawing(7, { isHidden: true })], LOOK);
+    const features = featuresOf([...DRAWN, drawing(7, { isHidden: true })], [], LOOK);
     expect(features.map(({ shape }) => shape).join(' ')).toBe(
       'line line area area area area point point',
     );
@@ -82,7 +90,7 @@ test(
     expect(spring).toMatchObject({ kind: 'marker', label: 'Spring', paint: 'red' });
     expect(way?.points.length).toBeLessThanOrEqual(MOST_POINTS_IN);
 
-    const [out] = featuresOf([drawing(1, {})], LOOK);
+    const [out] = featuresOf([drawing(1, {})], [], LOOK);
     if (out === undefined) throw new Error('nothing went out');
     const [moved] = from([{ ...out, points: [place(1), place(2)] }]);
     expect(moved?.points[0]).toEqual({ latDeg: 38.000_01, lonDeg: 24.000_09 });
@@ -114,7 +122,9 @@ test(
         [writeGeoJson, readGeoJson],
         [writeGpx, readGpx],
       ] as const) {
-        const file = read(write({ title: '', marking: '', features: featuresOf([drawn], LOOK) }));
+        const file = read(
+          write({ title: '', marking: '', features: featuresOf([drawn], [], LOOK) }),
+        );
         // Nothing more is lost on the way through a file, which may go round an area the other way.
         const back = file.ok ? from(file.value.features)[0]?.points : undefined;
         expect(inOrder(back ?? [])).toEqual(inOrder(saved.points));

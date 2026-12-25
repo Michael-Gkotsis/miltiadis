@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '@/shared/ui/index.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
@@ -17,6 +18,7 @@ interface KeptNamesProps {
 export function KeptNames({ kept, tools, isNaming }: KeptNamesProps) {
   const { t } = useTranslation('terrain-tools');
   const words = useNames();
+  const isDisabled = useSyncExternalStore(tools.store.subscribe, () => tools.isLocked(kept.id));
   const { id, kind, label, names } = kept;
   const usual = placeNames({ kind, names: { a: '', b: '' } }, words);
   const isView = kind === 'view';
@@ -24,6 +26,7 @@ export function KeptNames({ kept, tools, isNaming }: KeptNamesProps) {
     <div className={styles['fields']}>
       <TextField
         label={isView ? t('kept.label') : t('kept.lineLabel')}
+        isDisabled={isDisabled}
         value={label}
         placeholder={titleOf({ ...kept, label: '' }, words)}
         autoFocus={isNaming}
@@ -33,6 +36,7 @@ export function KeptNames({ kept, tools, isNaming }: KeptNamesProps) {
       />
       <TextField
         label={isView ? t('kept.nameOfPlace') : t('kept.nameOf', { end: 'A' })}
+        isDisabled={isDisabled}
         value={names.a}
         placeholder={usual.a}
         onChange={(a) => {
@@ -42,6 +46,7 @@ export function KeptNames({ kept, tools, isNaming }: KeptNamesProps) {
       {!isView && (
         <TextField
           label={t('kept.nameOf', { end: 'B' })}
+          isDisabled={isDisabled}
           value={names.b}
           placeholder={usual.b}
           onChange={(b) => {

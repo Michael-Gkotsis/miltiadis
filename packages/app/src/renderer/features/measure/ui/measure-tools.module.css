@@ -24,6 +24,7 @@
     /* Many rings scroll in the card, which never covers the readout below it. */
     max-height: 60vh;
     overflow: auto;
+    pointer-events: auto;
   }
 
   .card[data-wide] {
@@ -66,5 +67,6 @@
     border-radius: var(--radius-md);
     background: var(--surface);
     box-shadow: var(--shadow-menu);
+    pointer-events: auto;
   }
 }

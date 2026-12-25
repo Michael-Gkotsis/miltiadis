@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts), [`ProjectTerrainV1`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -19,6 +19,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 - `meta.json` is advisory (application version and time of saving) and under no digest.
 - An entry that the application does not know is kept byte for byte and written back.
 - A manifest or a known entry with a `schemaVersion` above the known one is refused as `project.newer-schema`.
+- `drawings.json` and `terrain.json` of version 1, from before `groups.json`, are upgraded as they are read: there a drawing had the name of its group in `group` and what was kept had no group. The names become groups with the ids 1, 2 and so on, in the order of their first drawings.
 - An entry that is left out is one that has nothing in it.
 
 ## `manifest.json`
@@ -83,7 +84,7 @@ Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A
 | Field | Value | Meaning |
 |---|---|---|
 | `kind` | `project-drawings` | Entry kind; always project-drawings. |
-| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `schemaVersion` | `2` | Version of this entry; 1 is upgraded as it is read. |
 | `lastId` | integer, 0 to 1000000000 | The highest id that a drawing has had; no id is used again. |
 | `drawings` | list of object, at most 100000 entries | The drawings, the lowest on the map first. |
 | `drawings[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other drawing ever has it. |
@@ -140,7 +141,7 @@ Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A
 | `drawings[].rings[].radiusMm` | integer, 0 to 40100000000 | Radius, in millimetres. |
 | `drawings[].rings[].paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | What it is filled with; null for nothing. |
 | `drawings[].rings[].label` | text, at most 400 characters | What stands before the radius; may be empty. |
-| `drawings[].group` | text, at most 400 characters or null | Name of its group; null for none. |
+| `drawings[].groupId` | integer, 1 to 1000000000 or null | Identifier of its group in `groups.json`; null for none. |
 | `drawings[].typeId` | integer, 1 to 1000000000 or null | Identifier of the type in `types` that it is of; null for none. |
 | `drawings[].isLocked` | true or false | Whether it is kept from changes. |
 | `drawings[].isHidden` | true or false | Whether it is left off the map. |
@@ -171,6 +172,21 @@ Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A
 | `types[].marker.icon` | `dot` or `ring` or `triangle` or `cross` or `star` or `flag` or `house` or `number` | Its sign. |
 | `types[].marker.sizePx` | integer, 1 to 500 | Its size, in pixels of the screen. |
 
+## `groups.json`
+
+Of class `map`. Every field is required. Drawings and what is kept name their group by its id; an id that is not here counts as none. An id that is there twice or above the highest is refused.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-groups` | Entry kind; always project-groups. |
+| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `lastId` | integer, 0 to 1000000000 | The highest id that a group has had; no id is used again. |
+| `groups` | list of object, at most 10000 entries | The groups, in the order of their list. |
+| `groups[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other group ever has it. |
+| `groups[].name` | text, at most 400 characters | Name that the planner gave. |
+| `groups[].isHidden` | true or false | Whether its members are left off the map, whatever each of them says. |
+| `groups[].isLocked` | true or false | Whether its members are kept from changes, whatever each of them says. |
+
 ## `terrain.json`
 
 Of class `map`. Every field is required. The answers are worked out anew at every opening; the saved one only tells what another pack changed.
@@ -178,7 +194,7 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 | Field | Value | Meaning |
 |---|---|---|
 | `kind` | `project-terrain` | Entry kind; always project-terrain. |
-| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `schemaVersion` | `2` | Version of this entry; 1 is upgraded as it is read. |
 | `lastId` | integer, 0 to 1000000000 | The highest id that anything kept has had; no id is used again. |
 | `kept` | list of object, at most 10000 entries | What was kept, the oldest first. |
 | `kept[].id` | integer, 1 to 1000000000 | Identifier in this entry; nothing else ever has it. |
@@ -192,6 +208,7 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 | `kept[].observerMm` | integer, 0 to 100000000 | Height of the eye above the ground, in millimetres. |
 | `kept[].targetMm` | integer, 0 to 100000000 | Height of the target above the ground, in millimetres. |
 | `kept[].radiusM` | integer, 1 to 1000000 | How far a view looks, in metres. |
+| `kept[].groupId` | integer, 1 to 1000000000 or null | Identifier of its group in `groups.json`; null for none. |
 | `kept[].isHidden` | true or false | Whether it is left off the map. |
 | `kept[].answer` | object or null | The last answer; null for none. |
 | `kept[].answer.pack` | text, matching `^[0-9a-f]{64}$` | Content hash of the pack that gave it. |

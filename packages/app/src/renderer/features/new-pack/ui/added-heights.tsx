@@ -11,6 +11,8 @@ import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
 export interface AddedHeightsProps {
+  /** The list shows; else only the outlines and the dialog do. */
+  readonly isListed: boolean;
   readonly model: AddHeightsModel;
   readonly packs: PackStore;
   readonly terrain: Pick<TerrainClient, 'store'>;
@@ -38,7 +40,7 @@ export function AddHeightsButton({ model, packs }: Pick<AddedHeightsProps, 'mode
  * The better heights that lie over the open pack, the way to take them away, their outlines on the
  * map and the dialog that adds some. Nothing for a pack that only shows a map.
  */
-export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) {
+export function AddedHeights({ isListed, model, packs, terrain, map }: AddedHeightsProps) {
   const { t } = useTranslation('add-heights');
   const { cell } = useWords();
   const headingId = useId();
@@ -72,7 +74,7 @@ export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) 
           failed: t('status.failed'),
         }[adding.kind];
   const dialog = <AddHeightsDialog model={model} state={state} pack={pack} />;
-  if (patches.length === 0 && !state.isRemoveFailed && said === null) return dialog;
+  if (!isListed || (patches.length === 0 && !state.isRemoveFailed && said === null)) return dialog;
   return (
     <section className={styles['added']} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles['heading']}>

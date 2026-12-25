@@ -10,11 +10,13 @@
 export { createDrawingExchange, type DrawingExchange } from './model/exchange.ts';
 export { DRAWINGS_PART } from './model/drawings-part.ts';
 export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
-export { type Rise } from './model/measure-state.ts';
+export { idOfChosen, type Rise } from './model/measure-state.ts';
 export type { DrawnGround } from './ui/use-drawn-ground.ts';
 export { drawingsAt, followDrawings } from './model/follow-drawings.ts';
+export { ChosenDrawing } from './ui/chosen-drawing.tsx';
+export { SeveralLook } from './ui/several-look.tsx';
+export { bringDrawing, useDrawingRows, type DrawingRows } from './ui/use-drawing-rows.tsx';
 export { canFinish } from './model/tool-machine.ts';
-export { MeasureList, type MeasureListProps } from './ui/measure-list.tsx';
 export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
 export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';

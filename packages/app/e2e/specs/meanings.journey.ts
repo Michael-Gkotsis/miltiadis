@@ -18,9 +18,9 @@ test('meanings: own types of drawings, and the card that says what each means @j
   const map = await openPack(shell);
   const alpha = await pointOf(map, LANDMARKS.alpha);
   const bravo = await pointOf(map, LANDMARKS.bravo);
-  const list = page.getByRole('list', { name: 'Measurements' });
+  const chosen = page.getByRole('region', { name: 'The chosen drawing' });
   const card = page.getByRole('region', { name: 'What it means' });
-  const palette = page.getByRole('region', { name: 'Draw' });
+  const palette = page.getByRole('region', { name: 'Draw', exact: true });
   const openPalette = () => press(page.getByRole('button', { name: 'Draw (X)' }));
   const look = async (name: string): Promise<void> => {
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -50,8 +50,8 @@ test('meanings: own types of drawings, and the card that says what each means @j
     await drag(alpha, bravo);
     await page.keyboard.press('v');
     await pressAt({ x: (alpha.x + bravo.x) / 2, y: (alpha.y + bravo.y) / 2 });
-    await press(list.getByRole('button', { name: 'What it means' }));
-    await expect(list).toContainText('Line 1');
+    await press(chosen.getByRole('button', { name: 'What it means' }));
+    await expect(chosen).toContainText('Line 1');
     await expect(card).toContainText('Planned way');
     await expect(card).toContainText('A way we mean to take. Your own type.');
     await expect(card).toContainText('Line: Dashed');
@@ -61,7 +61,7 @@ test('meanings: own types of drawings, and the card that says what each means @j
   });
 
   await test.step('changed, the type changes its drawings, and one undo takes both back', async () => {
-    await press(list.getByRole('button', { name: 'Change the type…' }));
+    await press(chosen.getByRole('button', { name: 'Change the type…' }));
     const dialog = page.getByRole('dialog', { name: 'Change a type' });
     await dialog.getByRole('textbox', { name: 'What it means' }).fill('Cut by snow.');
     await press(dialog.getByRole('button', { name: /^Line: Dashed/ }));
@@ -70,7 +70,7 @@ test('meanings: own types of drawings, and the card that says what each means @j
     await press(dialog.getByRole('button', { name: 'Keep the type' }));
     await expect(card).toContainText('Line: Dotted');
     await expect(card).toContainText('Cut by snow.');
-    await press(page.getByRole('button', { name: 'Undo', exact: true }));
+    await press(page.getByRole('button', { name: /^Undo/ }));
     await expect(card).toContainText('Line: Dashed');
     await expect(card).toContainText('A way we mean to take.');
   });

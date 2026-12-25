@@ -658,7 +658,14 @@ export declare const LAYER_GROUP_IDS: readonly [
     'range-rings',
     'analysis'
 ];
+export declare const LAYER_SECTION_IDS: readonly [
+    'ground',
+    'ways',
+    'names',
+    'drawings'
+];
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
+export type LayerSectionId = (typeof LAYER_SECTION_IDS)[number];
 export interface LineFigure {
     readonly small: string;
     readonly main: string;
@@ -1188,13 +1195,14 @@ export interface Project {
     readonly entries: readonly ProjectEntry[];
     readonly map: ProjectMap | null;
     readonly drawings: ProjectDrawings | null;
+    readonly groups: ProjectGroups | null;
     readonly terrain: ProjectTerrain | null;
     readonly studio: ProjectStudio | null;
 }
-export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
-export declare const ProjectDrawingsV1: z.ZodMiniObject<{
+export type ProjectDrawings = z.infer<typeof ProjectDrawingsV2>;
+export declare const ProjectDrawingsV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-drawings">;
-    schemaVersion: z.ZodMiniLiteral<1>;
+    schemaVersion: z.ZodMiniLiteral<2>;
     lastId: z.ZodMiniNumber<unknown>;
     drawings: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniNumber<unknown>;
@@ -1361,7 +1369,7 @@ export declare const ProjectDrawingsV1: z.ZodMiniObject<{
             }>>;
             label: z.ZodMiniString<unknown>;
         }, z.core.$strict>>;
-        group: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+        groupId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         typeId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         isLocked: z.ZodMiniBoolean<boolean>;
         isHidden: z.ZodMiniBoolean<boolean>;
@@ -1484,6 +1492,18 @@ export interface ProjectEntry extends Pick<ProjectEntryFacts, 'path' | 'class' |
     readonly data: Uint8Array;
 }
 export type ProjectEntryFacts = z.infer<typeof EntryV1>;
+export type ProjectGroups = z.infer<typeof ProjectGroupsV1>;
+export declare const ProjectGroupsV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-groups">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    groups: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        isHidden: z.ZodMiniBoolean<boolean>;
+        isLocked: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
 export type ProjectManifest = z.infer<typeof ProjectManifestV1>;
 export declare const ProjectManifestV1: z.ZodMiniObject<{
@@ -1685,10 +1705,10 @@ export declare const ProjectStudioV1: z.ZodMiniObject<{
         }, z.core.$strict>>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
-export type ProjectTerrain = z.infer<typeof ProjectTerrainV1>;
-export declare const ProjectTerrainV1: z.ZodMiniObject<{
+export type ProjectTerrain = z.infer<typeof ProjectTerrainV2>;
+export declare const ProjectTerrainV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-terrain">;
-    schemaVersion: z.ZodMiniLiteral<1>;
+    schemaVersion: z.ZodMiniLiteral<2>;
     lastId: z.ZodMiniNumber<unknown>;
     kept: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniNumber<unknown>;
@@ -1706,6 +1726,7 @@ export declare const ProjectTerrainV1: z.ZodMiniObject<{
         observerMm: z.ZodMiniNumber<unknown>;
         targetMm: z.ZodMiniNumber<unknown>;
         radiusM: z.ZodMiniNumber<unknown>;
+        groupId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         isHidden: z.ZodMiniBoolean<boolean>;
         answer: z.ZodMiniNullable<z.ZodMiniObject<{
             pack: z.ZodMiniString<string>;
@@ -1765,6 +1786,12 @@ export type Result<T, E> = {
     readonly error: E;
 };
 export declare const SHARED_UM = 20000;
+export declare const SIDE_PANEL_IDS: readonly [
+    'drawings',
+    'layers',
+    'pack',
+    'views'
+];
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
 export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
@@ -1784,6 +1811,15 @@ export declare const SettingDefaults: {
     };
     readonly 'library.lastPack': null;
     readonly 'map.layers.visible': {};
+    readonly 'map.layers.hiddenSections': [
+    ];
+    readonly 'ui.sidePanel': {
+        readonly panel: 'drawings';
+        readonly isOpen: true;
+        readonly widthPx: null;
+        readonly folded: [
+        ];
+    };
     readonly 'map.reference.system': 'wgs84-mgrs';
     readonly 'map.mgrs.digits': 5;
     readonly 'map.bearing.reference': 'grid';
@@ -1847,6 +1883,23 @@ export declare const SettingSchemas: {
         roads: "roads";
         water: "water";
     }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
+    readonly 'map.layers.hiddenSections': z.ZodMiniArray<z.ZodMiniEnum<{
+        drawings: "drawings";
+        ground: "ground";
+        names: "names";
+        ways: "ways";
+    }>>;
+    readonly 'ui.sidePanel': z.ZodMiniObject<{
+        panel: z.ZodMiniEnum<{
+            drawings: "drawings";
+            layers: "layers";
+            pack: "pack";
+            views: "views";
+        }>;
+        isOpen: z.ZodMiniBoolean<boolean>;
+        widthPx: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        folded: z.ZodMiniArray<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
     readonly 'map.reference.system': z.ZodMiniEnum<{
         "ed50-mgrs": "ed50-mgrs";
         "ggrs87-tm87": "ggrs87-tm87";
@@ -1942,6 +1995,7 @@ export interface SheetPlan {
     readonly across: number;
     readonly down: number;
 }
+export type SidePanelId = (typeof SIDE_PANEL_IDS)[number];
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -2165,6 +2219,7 @@ export declare function parseCoordinateText(text: string, grid: SheetGrid): Answ
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
+export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGroups, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
 export declare const parseProjectPrint: (bytes: Uint8Array) => Result<PrintSettings, DataError>;
@@ -2182,6 +2237,7 @@ export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMe
 export declare const printGridSpacingM: (scale: PrintScale) => number;
 export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
+export declare function projectGroupsEntry(groups: ProjectGroups): ProjectEntry;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
 export declare const projectPrintEntry: (print: PrintSettings) => ProjectEntry;
 export declare function projectStudioEntry(studio: ProjectStudio): ProjectEntry;
@@ -2226,6 +2282,7 @@ export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<Utm
 export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
 export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare function withNamedGroups(entries: readonly ProjectEntry[]): readonly ProjectEntry[];
 export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
 export declare function writeProject(head: ProjectHead, entries: readonly ProjectEntry[]): ReadonlyMap<string, Uint8Array>;
 export declare function writeProjectManifest({ uid, name, marking, pack }: ProjectHead, facts: readonly ProjectEntryFacts[]): Uint8Array;

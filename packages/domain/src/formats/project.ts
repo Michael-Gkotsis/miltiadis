@@ -23,13 +23,14 @@ import { DataError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
 import { sha256 } from '../hash/sha256.ts';
 import {
-  ProjectDrawingsV1,
+  ProjectDrawingsV2,
   SavedDrawingV1,
   type ProjectDrawings,
   type SavedDrawing,
 } from '../schemas/drawings.ts';
-import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import { PrintSettings } from '../schemas/print.ts';
+import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
+import { ProjectTerrainV2, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
   PROJECT_ENTRY_MAX_BYTES,
   ProjectManifestV1,
@@ -42,6 +43,7 @@ import {
 } from '../schemas/project.ts';
 import { ProjectStudioV1, type ProjectStudio } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
+import { drawingsFromV1, groupNamesOf, terrainFromV1 } from './named-groups.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
 
 /** The largest `manifest.json` that is read, in bytes. */
@@ -49,6 +51,9 @@ export const PROJECT_MANIFEST_MAX_BYTES = 262_144;
 
 /** The largest `map.json` that is read, in bytes. */
 const MAP_MAX_BYTES = 4_194_304;
+
+/** The largest `groups.json` that is read, in bytes. */
+const GROUPS_MAX_BYTES = 8_388_608;
 
 /** The largest `terrain.json` that is read, in bytes. */
 const TERRAIN_MAX_BYTES = 33_554_432;
@@ -65,6 +70,7 @@ const MANIFEST = 'manifest.json';
 const META = 'meta.json';
 const MAP = 'map.json';
 const DRAWINGS = 'drawings.json';
+const GROUPS = 'groups.json';
 const TERRAIN = 'terrain.json';
 const PRINT = 'print.json';
 const STUDIO = 'studio.json';
@@ -86,6 +92,8 @@ export interface Project {
   readonly map: ProjectMap | null;
   /** The parsed `drawings.json`; null when the file has none. */
   readonly drawings: ProjectDrawings | null;
+  /** The parsed `groups.json`, or the groups that older drawings name; null when the file has none. */
+  readonly groups: ProjectGroups | null;
   /** The parsed `terrain.json`; null when the file has none. */
   readonly terrain: ProjectTerrain | null;
   /** The parsed `studio.json`; null when the file has none. */
@@ -100,22 +108,28 @@ function invalid(file: string, reason: Reason, field = ''): Result<never, DataEr
   return err(new DataError('project.invalid', where, { data: { reason } }));
 }
 
-/** The JSON file `file` of a project, of `kind` and at most version 1. */
+/**
+ * The JSON file `file` of a project, of `kind`. This version knows version 1 of it, and where `fromV1` makes
+ * version 2 of that, version 2.
+ */
 function readEntry<T>(
   file: string,
   kind: string,
   schema: z.ZodMiniType<T>,
   maxBytes: number,
   bytes: Uint8Array,
+  fromV1?: (json: unknown) => unknown,
 ): Result<T, DataError> {
   const json = readJson(bytes, maxBytes);
   if (!json.ok) return invalid(file, json.error);
   const schemaVersion = versionOf(json.value, kind);
-  if (schemaVersion !== undefined && schemaVersion > 1) {
+  if (schemaVersion !== undefined && schemaVersion > (fromV1 === undefined ? 1 : 2)) {
     const where = { file, field: 'schemaVersion' };
     return err(new DataError('project.newer-schema', where, { data: { schemaVersion } }));
   }
-  const parsed = schema.safeParse(json.value);
+  const parsed = schema.safeParse(
+    fromV1 !== undefined && schemaVersion === 1 ? fromV1(json.value) : json.value,
+  );
   return parsed.success
     ? ok(parsed.data)
     : invalid(file, 'schema', parsed.error.issues[0]?.path.join('.'));
@@ -147,13 +161,29 @@ export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
 
 /** Reads the bytes of a `drawings.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectDrawings = (bytes: Uint8Array): Result<ProjectDrawings, DataError> =>
-  readEntry(DRAWINGS, 'project-drawings', ProjectDrawingsV1, PROJECT_ENTRY_MAX_BYTES, bytes);
+  readEntry(
+    DRAWINGS,
+    'project-drawings',
+    ProjectDrawingsV2,
+    PROJECT_ENTRY_MAX_BYTES,
+    bytes,
+    drawingsFromV1,
+  );
 
 /** `fields` as one drawing of a project; null when they are not one. For drawings from another file. */
 export function savedDrawingOf(fields: unknown): SavedDrawing | null {
   const parsed = SavedDrawingV1.safeParse(fields);
   return parsed.success ? parsed.data : null;
 }
+
+/** `groups` as an entry of a project. */
+export function projectGroupsEntry(groups: ProjectGroups): ProjectEntry {
+  return { path: GROUPS, class: 'map', items: groups.groups.length, data: canonicalJson(groups) };
+}
+
+/** Reads the bytes of a `groups.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectGroups = (bytes: Uint8Array): Result<ProjectGroups, DataError> =>
+  readEntry(GROUPS, 'project-groups', ProjectGroupsV1, GROUPS_MAX_BYTES, bytes);
 
 /** `terrain` as an entry of a project. */
 export function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry {
@@ -167,7 +197,27 @@ export function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry {
 
 /** Reads the bytes of a `terrain.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectTerrain = (bytes: Uint8Array): Result<ProjectTerrain, DataError> =>
-  readEntry(TERRAIN, 'project-terrain', ProjectTerrainV1, TERRAIN_MAX_BYTES, bytes);
+  readEntry(TERRAIN, 'project-terrain', ProjectTerrainV2, TERRAIN_MAX_BYTES, bytes, terrainFromV1);
+
+/**
+ * `entries` with a `groups.json` for the groups that an older `drawings.json` only names; `entries` itself
+ * where there is one, or no name.
+ */
+export function withNamedGroups(entries: readonly ProjectEntry[]): readonly ProjectEntry[] {
+  const drawings = entries.find(({ path }) => path === DRAWINGS);
+  if (drawings === undefined || entries.some(({ path }) => path === GROUPS)) return entries;
+  const json = readJson(drawings.data, PROJECT_ENTRY_MAX_BYTES);
+  const names = json.ok ? groupNamesOf(json.value) : [];
+  if (names.length === 0) return entries;
+  const groups = names.map((name, i) => ({ id: i + 1, name, isHidden: false, isLocked: false }));
+  const entry = projectGroupsEntry({
+    kind: 'project-groups',
+    schemaVersion: 1,
+    lastId: groups.length,
+    groups,
+  });
+  return [...entries, entry].sort(byPath);
+}
 
 /** `studio` as an entry of a project. */
 export function projectStudioEntry(studio: ProjectStudio): ProjectEntry {
@@ -269,6 +319,8 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!map.ok) return map;
   const drawings = mapPart(held, DRAWINGS, parseProjectDrawings);
   if (!drawings.ok) return drawings;
+  const groups = mapPart(withNamedGroups(held), GROUPS, parseProjectGroups);
+  if (!groups.ok) return groups;
   const terrain = mapPart(held, TERRAIN, parseProjectTerrain);
   if (!terrain.ok) return terrain;
   const print = mapPart(held, PRINT, parseProjectPrint);
@@ -281,6 +333,7 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     entries: held,
     map: map.value,
     drawings: drawings.value,
+    groups: groups.value,
     terrain: terrain.value,
     studio: studio.value,
   });

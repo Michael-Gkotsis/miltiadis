@@ -21,9 +21,9 @@ import { PALETTE } from '../lib/paints.ts';
 import { distanceOf } from '../lib/compute.ts';
 import { drawingPicture } from '../lib/pictures.ts';
 import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
+import { isOff } from './in-groups.ts';
 import type { MeasureSession } from './measure-session.ts';
 import { riseOf, type MeasureState } from './measure-state.ts';
-import type { Drawings } from './drawings-part.ts';
 import type { Measurement, Ring } from './measurement.ts';
 
 /** A label above the figures; any of them may be empty. */
@@ -47,7 +47,11 @@ const LEAST_ZOOM = 0.05;
 const hasMarks = ({ look }: Measurement): boolean =>
   look.line === 'arrows' || look.start !== 'none' || look.end !== 'none';
 
-const isDrawn = ({ isHidden }: Measurement): boolean => isHidden !== true;
+type Shown = Pick<MeasureState, 'committed' | 'rises' | 'groups' | 'onlyIds'>;
+
+/** Neither hidden by itself nor with its group. */
+const drawn = (state: Shown): readonly Measurement[] =>
+  state.committed.filter((each) => !isOff(state, each));
 
 const LINES = 'measure';
 const RINGS = 'range-rings';
@@ -55,11 +59,11 @@ const RINGS = 'range-rings';
 /** What the overlay of the drawings holds; all of them whole where there is no moment. */
 function linesOn(
   words: Wording,
-  state: Pick<MeasureState, 'committed' | 'rises'>,
+  state: Shown,
   moment: Moment | null,
   metresPerPx: number,
 ): OverlayData {
-  const shown = state.committed.filter(isDrawn);
+  const shown = drawn(state);
   const text = (drawing: Measurement): string => textOf(words, state, drawing);
   if (moment === null) return measureFeatures(shown, text, { metresPerPx, palette: PALETTE });
   const lengthOf = (places: readonly Geodetic[]): string =>
@@ -72,8 +76,8 @@ function linesOn(
   );
 }
 
-function ringsOn(words: Wording, committed: Drawings, moment: Moment | null): OverlayData {
-  const shown = committed.filter(isDrawn);
+function ringsOn(words: Wording, state: Shown, moment: Moment | null): OverlayData {
+  const shown = drawn(state);
   const text = ({ label, radiusM }: Ring): string => linesOf(label, metresText(words, radiusM));
   if (moment === null) return ringFeatures(shown, text, PALETTE);
   return collection(
@@ -102,7 +106,7 @@ export function drawingsAt(
   const state = store.getState();
   return new Map([
     [LINES, linesOn(words, state, moment, metresPerPx)],
-    [RINGS, ringsOn(words, state.committed, moment)],
+    [RINGS, ringsOn(words, state, moment)],
   ]);
 }
 
@@ -126,7 +130,7 @@ export function followDrawings(
     lines.setData(linesOn(words, store.getState(), at.getState().moment, metresPerPx));
   };
   const writeRings = (): void => {
-    rings.setData(ringsOn(words, store.getState().committed, at.getState().moment));
+    rings.setData(ringsOn(words, store.getState(), at.getState().moment));
   };
   const writeAll = (): void => {
     words = wordsNow(settings, i18n);
@@ -148,10 +152,12 @@ export function followDrawings(
       metresPerPx = metresPerPixel;
       if (store.getState().committed.some(hasMarks)) writeLines();
     }),
-    store.subscribe(({ committed, rises }, before) => {
-      if (committed === before.committed && rises === before.rises) return;
+    store.subscribe(({ committed, groups, onlyIds, rises }, before) => {
+      const isSame =
+        committed === before.committed && groups === before.groups && onlyIds === before.onlyIds;
+      if (isSame && rises === before.rises) return;
       writeLines();
-      if (committed !== before.committed) writeRings();
+      if (!isSame) writeRings();
     }),
     () => {
       i18n.off('languageChanged', writeAll);
