@@ -14,13 +14,12 @@ export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
 export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
-export { SHAPE_ANSWERS, type FeatureKind, type ShapeAnswer } from './from-files/feature-rules.ts';
+export type { FeatureKind, ShapeAnswer } from './from-files/feature-rules.ts';
 export {
   ELLIPSOID,
   inspectFile,
   type Box,
   type FeaturesFile,
-  type FileAnswer,
   type HeightsFile,
   type InspectedFile,
   type PictureFile,
@@ -35,7 +34,13 @@ export {
   type PackWishes,
   type SourceText,
 } from './from-files/make-pack.ts';
-export { listPlannerFiles, MAX_FILES, type PlannerFile } from './from-files/planner-files.ts';
+export { keptFiles, type KeptFile } from './from-files/from-pack.ts';
+export {
+  listPlannerFiles,
+  MAX_FILES,
+  type FileAnswer,
+  type PlannerFile,
+} from './from-files/planner-files.ts';
 export { previewHeights, type Preview } from './from-files/preview.ts';
 export { GridFile } from './grid/grid-file.ts';
 export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';

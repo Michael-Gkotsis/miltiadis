@@ -718,6 +718,16 @@ export interface MgrsSquareLabel {
 export declare const PACK_ATTRIBUTION_MAX = 2000;
 export declare const PACK_MANIFEST_MAX_BYTES = 8388608;
 export declare const PACK_ORIGINALS_MAX = 10000;
+export declare const PACK_SHAPES: readonly [
+    'road',
+    'path',
+    'water',
+    'waterway',
+    'building',
+    'wood',
+    'place',
+    'peak'
+];
 export declare const PACK_ZOOM_MAX = 24;
 export declare const PRINT_PAPERS: readonly [
     'a4',
@@ -1300,6 +1310,20 @@ export declare const PackManifestV3: z.ZodMiniObject<{
         path: z.ZodMiniString<string>;
         bytes: z.ZodMiniNumber<number>;
         sha256: z.ZodMiniString<string>;
+        said: z.ZodMiniNullable<z.ZodMiniObject<{
+            crs: z.ZodMiniNullable<z.ZodMiniString<string>>;
+            shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
+                building: "building";
+                path: "path";
+                peak: "peak";
+                place: "place";
+                road: "road";
+                water: "water";
+                waterway: "waterway";
+                wood: "wood";
+            }>>;
+            verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
 }, z.core.$strict>;
 export type PackSort = 'recent' | 'name';

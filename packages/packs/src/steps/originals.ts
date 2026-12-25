@@ -101,7 +101,7 @@ export async function originals(
   const { isKept, sets } = config.originals;
   const hashes = new Map<string, string[]>();
   const kept: Originals['kept'][number][] = [];
-  for (const [index, { of, name, files }] of sets.entries()) {
+  for (const [index, { of, name, said = null, files }] of sets.entries()) {
     const folder = `${ORIGINALS_FOLDER}/${String(index)}`;
     const places = placesOf(files);
     const own = hashes.get(of) ?? [];
@@ -119,7 +119,10 @@ export async function originals(
       own.push(sha256);
       if (!isKept) continue;
       const shown = i === 0 && name !== undefined ? name : basename(file);
-      kept.push({ of, name: shown.slice(0, 255), path, bytes: statSync(from).size, sha256 });
+      kept.push({
+        ...{ of, name: shown.slice(0, 255), path, bytes: statSync(from).size, sha256 },
+        said: i === 0 ? said : null,
+      });
     }
   }
   const sources = [...hashes].map(([of, own]) => ({

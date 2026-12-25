@@ -1,5 +1,7 @@
 import { err, ok } from '@miltiadis/domain';
+import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
+import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
 import { errorMm, surfacesOf, unstatedOf } from './files.ts';
 import { canBuild, canGoOn, costOf, createNewPack, groundOf } from './new-pack.ts';
@@ -52,6 +54,15 @@ function aWorld(files: NewPackFile[]) {
   const newPack = {
     chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
     addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
+    addKept: vi.fn<NewPack['addKept']>(() => {
+      const kept = { crs: null, shapes: null };
+      const usable = files.filter(({ kind }) => kind !== 'unusable');
+      return Promise.resolve(
+        ok({
+          files: usable.map((file) => ({ file, ...kept, isSurface: file.name.includes('dsm') })),
+        }),
+      );
+    }),
     answer: vi.fn<NewPack['answer']>(({ id }) => Promise.resolve(ok({ file: heights(id) }))),
     preview: vi.fn<NewPack['preview']>(() =>
       Promise.resolve(ok({ size, freeBytes: 9, picture: null })),
@@ -164,6 +175,15 @@ test(
     expect([...surfacesOf([dtm, world], {})]).toEqual([]);
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);
+    // The files that a pack kept make a smaller one on the same ground, without asking anything again.
+    const manifest = aPackManifest();
+    const open: OpenPack = { item: 1, mountId: 'mounted', manifest };
+    await model.showSmaller(open, 'Site (smaller)');
+    expect(get()).toMatchObject({
+      ...{ step: 'area', name: 'Site (smaller)', quality: 'smaller', isKeepingFiles: false },
+      ...{ roles: { 4: 'ground', 5: 'surface' } },
+    });
+    expect(get().area?.[0]).toBe(manifest.extentE7.minLonE7 / 1e7);
     // When everything is called a surface there is nothing below it: it stands for the ground.
     expect([...surfacesOf([dsm], { 5: 'surface' })]).toEqual([]);
   },

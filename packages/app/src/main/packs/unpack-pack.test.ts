@@ -17,6 +17,7 @@ beforeAll(() => {
   const original = {
     ...{ sourceIx: 0, name: 'Υψόμετρα.asc', path: 'originals/0/Ypsometra.asc' },
     ...{ bytes: kept.length, sha256: createHash('sha256').update(kept).digest('hex') },
+    said: null,
   };
   pack = shelf.pack('source', { manifest: { originals: [original] } });
   mkdirSync(join(pack.folder, 'originals', '0'), { recursive: true });

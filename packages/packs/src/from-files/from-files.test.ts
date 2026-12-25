@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
@@ -19,9 +19,10 @@ import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
-import { ELLIPSOID, inspectFile, type FileAnswer, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
+import { keptFiles } from './from-pack.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
-import { listPlannerFiles } from './planner-files.ts';
+import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
 
 /** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
@@ -559,6 +560,17 @@ test(
       ['originals/2/coarse.hdr', 2],
     ]);
     expect(originals[0]?.name).toBe('Έδαφος 1.tif');
+    // Another pack can be made of them: one file for each set, and what the planner said of the heights.
+    expect(originals.map(({ said }) => said?.verticalDatum ?? null)).toEqual([
+      ...['EPSG:5716', null, null, null],
+    ]);
+    const again = keptFiles(built.value.manifest, outDir);
+    expect(again.map(({ file, isSurface }) => [basename(file.path), isSurface])).toEqual([
+      ['Edafos_1.tif', false],
+      ['photo.tif', false],
+      ['coarse.bin', false],
+    ]);
+    expect(again[0]?.file.shownName).toBe('Έδαφος 1.tif');
     const kept = join(outDir, originals[0]?.path ?? '');
     expect(readFileSync(kept)).toEqual(readFileSync(ground));
     writeFileSync(kept, 'another file');

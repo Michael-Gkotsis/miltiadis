@@ -300,6 +300,7 @@ test(
       path: 'originals/0/dem.tif',
       bytes: 10,
       sha256: manifest.contentHash,
+      said: { crs: 'EPSG:2100', shapes: null, verticalDatum: null },
     };
     const coarse = { ...gridFrameOf(packFrameOf(manifest), 2000) };
     const withLayer = (change: object): object => ({

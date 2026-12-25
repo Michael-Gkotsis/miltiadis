@@ -75,6 +75,29 @@ export const TerrainSourceV3 = z.extend(TerrainSourceV2, {
     ),
 });
 
+/** What the shapes of a file may be, when the planner had to say it. */
+export const PACK_SHAPES = [
+  'road',
+  'path',
+  'water',
+  'waterway',
+  'building',
+  'wood',
+  'place',
+  'peak',
+] as const;
+
+/** What the planner said of a file, without which it could not be read again in the same way. */
+const Said = z.strictObject({
+  crs: z
+    .nullable(z.string().check(z.regex(/^EPSG:\d{4,6}$/)))
+    .check(z.describe('Coordinate system of a file that names none.')),
+  shapes: z.nullable(z.enum(PACK_SHAPES)).check(z.describe('What its shapes are.')),
+  verticalDatum: z
+    .nullable(z.string().check(z.minLength(1), z.maxLength(40)))
+    .check(z.describe('From where its heights are measured, for a file that does not say it.')),
+});
+
 /** A file that the pack was made of, kept byte for byte. */
 const Original = z.strictObject({
   sourceIx: Count.check(
@@ -91,6 +114,9 @@ const Original = z.strictObject({
     ),
   bytes: Count.check(z.describe('Size of the file, in bytes.')),
   sha256: Sha256Hex.check(z.describe('SHA-256 of the bytes of the file.')),
+  said: z
+    .nullable(Said)
+    .check(z.describe('What the planner said of it; null when the file says everything itself.')),
 });
 
 /** The analysis grid of version 2, which is null for a pack that only shows a map. */

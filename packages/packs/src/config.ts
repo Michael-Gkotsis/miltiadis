@@ -23,6 +23,7 @@ import {
   PACK_ORIGINALS_MAX,
   PackManifestV1,
   PackManifestV2,
+  PackManifestV3,
   type Result,
 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
@@ -92,6 +93,9 @@ const Originals = z.strictObject({
       name: z
         .optional(z.string())
         .check(z.describe('Name of the first file as shown; that of the file when left out.')),
+      said: z
+        .optional(PackManifestV3.shape.originals.def.element.shape.said)
+        .check(z.describe('What the planner said of the files; it goes into the manifest.')),
       files: z
         .array(path)
         .check(z.minLength(1), z.describe('Files that belong together, the main one first.')),

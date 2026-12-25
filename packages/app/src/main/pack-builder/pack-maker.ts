@@ -25,6 +25,7 @@ import type { packsAddHeights } from '../../ipc-contract/packs.ts';
 import type {
   BuildFailureCode,
   Compared,
+  newPackAddKept,
   newPackBuild,
   NewPackFile,
   newPackPreview,
@@ -74,6 +75,10 @@ export interface PackMakerDeps {
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
   readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], MakerFault>>;
+  /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
+  readonly addKept: (
+    packDir: string,
+  ) => Promise<Result<ResponseOf<typeof newPackAddKept>['files'], MakerFault>>;
   /** Reads the file with this number again, with what the person says of it. */
   readonly answer: (
     id: number,
@@ -407,6 +412,31 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
             added.push(describe(id, file, source));
           }
           return ok(added);
+        })(),
+      ),
+
+    addKept: (packDir) =>
+      track(
+        (async () => {
+          files.clear();
+          const reply = await send(
+            {
+              ...{ kind: 'inspect-kept', gdal: null, packDir },
+              workDir: join(filesFolder, randomUUID().slice(0, 8)),
+            },
+            stop.signal,
+          );
+          if (!reply.ok) return reply;
+          if (reply.value.kind !== 'inspect') return err('failed');
+          const kept = reply.value.files.slice(0, MOST_FILES);
+          return ok(
+            kept.map(({ file, source, isSurface = false }) => {
+              const id = (lastId += 1);
+              files.set(id, { file, source });
+              const { crs, shapes } = file.said ?? { crs: null, shapes: null };
+              return { file: describe(id, file, source), isSurface, crs, shapes };
+            }),
+          );
         })(),
       ),
 

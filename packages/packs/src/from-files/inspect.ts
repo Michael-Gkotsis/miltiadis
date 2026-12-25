@@ -11,6 +11,7 @@
  */
 import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
+import { PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { pictureBands } from './colours.ts';
@@ -18,12 +19,11 @@ import {
   answersFor,
   FEATURE_KINDS,
   selectionsOf,
-  SHAPE_ANSWERS,
   type FeatureKind,
   type ShapeAnswer,
 } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
-import { stemOf, type PlannerFile } from './planner-files.ts';
+import { stemOf, type FileAnswer, type PlannerFile } from './planner-files.ts';
 import {
   isInDegrees,
   isSystem,
@@ -250,13 +250,6 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   DTED: 'EPSG:5773',
   SRTMHGT: 'EPSG:5773',
 };
-
-/** What the planner said of a file that does not say it itself. */
-export interface FileAnswer {
-  /** The coordinate system, such as `EPSG:2100`. */
-  readonly crs: string | null;
-  readonly shapes: ShapeAnswer | null;
-}
 
 const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
 
@@ -503,7 +496,7 @@ async function inspectFeatures(
   }
   const box = joined(boxes);
   const may = layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? ''));
-  const mayBe = SHAPE_ANSWERS.filter((one) => may.includes(one));
+  const mayBe = PACK_SHAPES.filter((one) => may.includes(one));
   if (box === null) return unusable('unknown-features', mayBe);
   return {
     ...file,
@@ -537,8 +530,10 @@ export async function inspectFile(
 ): Promise<InspectedFile> {
   if (file.isPack === true) return unusableFor(file, 'finished-pack');
   const asked = answer.crs !== null && !isSystem(answer.crs) ? { ...answer, crs: null } : answer;
+  const isSaid = asked.crs !== null || asked.shapes !== null;
+  const own = isSaid ? { ...file, said: asked } : file;
   return (
-    (await inspectRaster(file, asked, runner, workDir)) ??
-    inspectFeatures(file, asked, runner, workDir)
+    (await inspectRaster(own, asked, runner, workDir)) ??
+    inspectFeatures(own, asked, runner, workDir)
   );
 }

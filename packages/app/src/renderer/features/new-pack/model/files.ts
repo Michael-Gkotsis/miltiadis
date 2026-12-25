@@ -64,6 +64,9 @@ export interface FilesState {
   readonly readFailure: 'tools-missing' | 'failed' | null;
 }
 
+/** Whether the window offers this reference. */
+export const isDatum = (text: string): text is Datum => DATUMS.some((datum) => datum === text);
+
 export const NO_FILES: FilesState = {
   files: [],
   answers: {},

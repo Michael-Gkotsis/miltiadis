@@ -8,6 +8,7 @@ import {
   createAddHeights,
   createNewPack,
   NewPack,
+  SmallerCopyButton,
   type AddHeightsDeps,
   type NewPackDeps,
 } from '@/features/new-pack/index.ts';
@@ -181,7 +182,12 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
           onMapFiles={isAddingHeights ? addHeights.takeDropped : newPack.takeDropped}
           isMakingPack={isMakingPack || isAddingHeights}
           onFinishedPack={isAddingHeights ? null : leaveNewPack}
-          actions={<AddHeightsButton model={addHeights} packs={packs} />}
+          actions={
+            <>
+              <AddHeightsButton model={addHeights} packs={packs} />
+              <SmallerCopyButton model={newPack} packs={packs} />
+            </>
+          }
         />
         <AddedHeights model={addHeights} packs={packs} terrain={terrain} map={map} />
       </div>

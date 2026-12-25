@@ -71,6 +71,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'packs:cancelUnpack': {},
   'newPack:chooseFiles': { purpose: 'pack' },
   'newPack:addDropped': { purpose: 'heights', paths: ['/x/heights.tif'] },
+  'newPack:addKept': { mountId: '0123456789abcdef' },
   'newPack:answer': { purpose: 'pack', id: 1, crs: 'EPSG:2100', shapes: null },
   'newPack:preview': {
     purpose: 'pack',
@@ -167,6 +168,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     purpose: 'pack',
     paths,
   })),
+  'newPack:addKept': [{ mountId: '/x' }],
   'newPack:answer': ['/vsicurl/http://x', '+proj=longlat +nadgrids=/x', 'EPSG:1'].map((crs) => ({
     ...{ purpose: 'pack', id: 1, crs, shapes: null },
   })),

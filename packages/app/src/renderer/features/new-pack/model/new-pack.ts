@@ -11,7 +11,7 @@
  * INVARIANT: a build belongs to the model and not to the dialog: closing the dialog leaves it running, and
  * the dialog shows it when it is opened again.
  */
-import type { ItemId } from '@miltiadis/domain';
+import type { ItemId, PackManifest } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type {
   Api,
@@ -22,6 +22,7 @@ import type {
   NewPackFile,
   PackQuality,
 } from '@/shared/api/index.ts';
+import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import { around, fitting, keptView, overlaps, type Box } from './area.ts';
 import {
@@ -31,6 +32,7 @@ import {
   errorMm,
   finestOf,
   heightsOf,
+  isDatum,
   likelyDatum,
   likelyErrorMm,
   nameFrom,
@@ -126,6 +128,8 @@ export interface NewPackModel extends FilesModel {
   /** Asks main for a library folder to put the pack into. */
   readonly chooseFolder: () => Promise<void>;
   readonly build: () => Promise<void>;
+  /** Shows the answers for a smaller pack, called `name`, of the files that the open pack `from` kept. */
+  readonly showSmaller: (from: OpenPack, name: string) => Promise<void>;
   /** Goes from a finished pack to the answers for a smaller one of the same files, called `name`. */
   readonly toSmaller: (name: string) => void;
   /** Stops the build; nothing of it stays. */
@@ -177,6 +181,19 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   };
 }
 
+/** The answers with which a pack was made that kept its files, as far as its manifest has them. */
+function answersOf({ extentE7, originals, analysisGrid }: PackManifest): Partial<NewPackState> {
+  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = extentE7;
+  const area: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
+  const datum = originals.flatMap(({ said }) => said?.verticalDatum ?? [])[0];
+  const own = analysisGrid?.layers.find(({ key }) => key === 'elevation')?.verticalErrorMm ?? null;
+  return {
+    ...{ area, view: keptView(null, area, area) },
+    ...(datum !== undefined && isDatum(datum) ? { datum } : {}),
+    ...(own === null ? {} : { verticalError: String(own / 1000) }),
+  };
+}
+
 const START: NewPackState = {
   isOpen: false,
   step: 'files',
@@ -215,6 +232,12 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
   };
   /** The files that the answers of the area step were filled in for. */
   let filledFor = '';
+  /** The files that are used now, with where they lie and which of them are the ground. */
+  const usedNow = (): string =>
+    JSON.stringify([
+      usableOf(get().files).map(({ id, box }) => [id, box]),
+      heightsOf(groundOf(get())).map(({ id }) => id),
+    ]);
   /** Raised by `discard`: an answer that comes after it is about nothing any more. */
   let round = 0;
 
@@ -270,14 +293,10 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       set({ files: get().files.filter((file) => file.id !== id) });
     },
     toArea() {
-      const ground = groundOf(get());
-      const used = JSON.stringify([
-        usableOf(get().files).map(({ id, box }) => [id, box]),
-        heightsOf(ground).map(({ id }) => id),
-      ]);
+      const used = usedNow();
       const isNew = used !== filledFor;
       filledFor = used;
-      set({ step: 'area', ...(isNew ? prefilled(ground) : {}) });
+      set({ step: 'area', ...(isNew ? prefilled(groundOf(get())) : {}) });
       look(isNew);
     },
     back() {
@@ -362,6 +381,45 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
         const { code, details } = reply.value;
         set({ build: { kind: 'failed', code, details } });
       }
+    },
+    async showSmaller({ mountId, manifest }, name) {
+      const { build, reading } = get();
+      // One pack is built at a time: the dialog shows how that one stands.
+      if (build?.kind === 'running' || reading !== null) {
+        set({ isOpen: true });
+        return;
+      }
+      round += 1;
+      const mine = round;
+      set({ ...START, root: get().root, isOpen: true, reading: { done: 0, total: 0 } });
+      const reply = await api.newPack.addKept(mountId);
+      if (mine !== round) return;
+      set({ reading: null });
+      if (!reply.ok) {
+        const isMissing = reply.error.code === 'new-pack.tools-missing';
+        set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
+        return;
+      }
+      const kept = reply.value.files;
+      set({
+        files: kept.map(({ file }) => file),
+        answers: Object.fromEntries(
+          kept.map(({ file, crs, shapes }) => [file.id, { crs, shapes }]),
+        ),
+        roles: Object.fromEntries(
+          kept.map(({ file, isSurface }) => [file.id, isSurface ? 'surface' : 'ground']),
+        ),
+      });
+      if (!canGoOn(get())) return;
+      set({
+        step: 'area',
+        ...answersOf(manifest),
+        name,
+        quality: 'smaller',
+        isKeepingFiles: false,
+      });
+      filledFor = usedNow();
+      look(true);
     },
     toSmaller(name) {
       set({ step: 'area', build: null, quality: 'smaller', isKeepingFiles: false, name });

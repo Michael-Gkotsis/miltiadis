@@ -10,6 +10,7 @@ import type { RequestOf } from '../../../ipc-contract/define-channel.ts';
 import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import {
   newPackAddDropped,
+  newPackAddKept,
   newPackAnswer,
   newPackBuild,
   newPackCancel,
@@ -29,6 +30,8 @@ export interface NewPack {
     purpose: FilesPurpose,
     files: readonly File[],
   ) => Promise<IpcReply<typeof newPackAddDropped>>;
+  /** Reads the files that an open pack kept; those of before are forgotten. */
+  readonly addKept: (mountId: string) => Promise<IpcReply<typeof newPackAddKept>>;
   /** Reads one file again with what the planner says of it. */
   readonly answer: (
     request: RequestOf<typeof newPackAnswer>,
@@ -58,6 +61,7 @@ export function createIpcNewPack(bridge: Bridge): NewPack {
       receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
     addDropped: (purpose, files) =>
       receive(newPackAddDropped, () => bridge.newPack.addDropped(purpose, files)),
+    addKept: (mountId) => receive(newPackAddKept, () => bridge.newPack.addKept(mountId)),
     answer: (request) => receive(newPackAnswer, () => bridge.newPack.answer(request)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),
     build: (request) => receive(newPackBuild, () => bridge.newPack.build(request)),

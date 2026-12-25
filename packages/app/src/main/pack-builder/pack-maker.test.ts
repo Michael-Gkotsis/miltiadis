@@ -57,6 +57,8 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           const costs = { exact: cost, smaller: cost, originalBytes: 10 };
           return { kind: 'preview', size: { ...size, ...costs }, picture: null };
         }
+        case 'inspect-kept':
+          return { kind: 'inspect', files: [] };
         case 'inspect-again': {
           // The copy that says where the file lies.
           const file = { ...heights('/tmp/copy.vrt'), ownPath: request.file.path };

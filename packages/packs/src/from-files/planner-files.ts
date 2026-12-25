@@ -15,7 +15,15 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
+import type { ShapeAnswer } from './feature-rules.ts';
 import { hasRoom } from './make-pack.ts';
+
+/** What the planner says of a file that does not say it itself. */
+export interface FileAnswer {
+  /** The coordinate system, such as `EPSG:2100`. */
+  readonly crs: string | null;
+  readonly shapes: ShapeAnswer | null;
+}
 
 /** A file to look at. `shownName` is what the planner knows it by. */
 export interface PlannerFile {
@@ -23,6 +31,8 @@ export interface PlannerFile {
   readonly shownName: string;
   /** The planner's own file, where `path` is a copy that was made of it. */
   readonly ownPath?: string;
+  /** What the planner said of it. */
+  readonly said?: FileAnswer;
   /** A folder or zip that is a finished pack already; it is not looked into. */
   readonly isPack?: true;
 }

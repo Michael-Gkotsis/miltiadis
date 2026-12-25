@@ -12,8 +12,10 @@
  * dialog, and for what was dropped the preload asks Electron where it lies; the page neither chooses a
  * path nor sees one. The one text that comes from a program, `details`, has every path cut out by main.
  */
+import { PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
+import { MountId } from './mount-id.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 
 const Count = z.number().check(z.int(), z.gte(0));
@@ -40,7 +42,7 @@ export const SourceText = z.strictObject({
 });
 
 /** What a planner may say that the shapes of a file are, when the file does not say it. */
-const Shapes = z.enum(['road', 'path', 'water', 'waterway', 'building', 'wood', 'place', 'peak']);
+const Shapes = z.enum(PACK_SHAPES);
 /** What shapes may be. */
 export type Shapes = z.infer<typeof Shapes>;
 
@@ -127,6 +129,28 @@ export const newPackAddDropped = defineChannel({
       .check(z.minLength(1), z.maxLength(MAX_FILES)),
   }),
   response: AddedFiles,
+});
+
+/**
+ * `newPack:addKept`: reads the files that an open pack kept, to make another pack of them. What was there
+ * before is forgotten.
+ */
+export const newPackAddKept = defineChannel({
+  name: CHANNEL_NAMES.newPackAddKept,
+  request: z.strictObject({ mountId: MountId }),
+  response: z.strictObject({
+    files: z
+      .array(
+        z.strictObject({
+          file: NewPackFile,
+          isSurface: z.boolean(),
+          /** What the person said of it when the pack was made. */
+          crs: z.nullable(z.string()),
+          shapes: z.nullable(Shapes),
+        }),
+      )
+      .check(z.maxLength(MAX_FILES)),
+  }),
 });
 
 /**

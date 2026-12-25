@@ -74,6 +74,7 @@ export interface Bridge {
     readonly chooseFiles: (purpose: string) => Promise<unknown>;
     /** Reads what the person dropped; the page passes the files and never learns where they lie. */
     readonly addDropped: (purpose: string, files: readonly File[]) => Promise<unknown>;
+    readonly addKept: (mountId: string) => Promise<unknown>;
     readonly answer: (request: unknown) => Promise<unknown>;
     readonly preview: (request: unknown) => Promise<unknown>;
     readonly build: (request: unknown) => Promise<unknown>;
@@ -204,6 +205,7 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       chooseFiles: (purpose: string) => ipc.invoke(CHANNEL_NAMES.newPackChooseFiles, { purpose }),
       addDropped: (purpose: string, files: readonly File[]) =>
         ipc.invoke(CHANNEL_NAMES.newPackAddDropped, { purpose, paths: Array.from(files, pathOf) }),
+      addKept: (mountId: string) => ipc.invoke(CHANNEL_NAMES.newPackAddKept, { mountId }),
       answer: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackAnswer, request),
       preview: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackPreview, request),
       build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackBuild, request),

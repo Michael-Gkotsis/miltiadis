@@ -142,3 +142,7 @@ Every field is required.
 | `originals[].path` | text, matching `^originals\/\d{1,5}(?:\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}){1,2}$` | Place in the pack folder; files that belong together share a numbered folder. |
 | `originals[].bytes` | integer, at least 0 | Size of the file, in bytes. |
 | `originals[].sha256` | text, matching `^[0-9a-f]{64}$` | SHA-256 of the bytes of the file. |
+| `originals[].said` | object or null | What the planner said of it; null when the file says everything itself. |
+| `originals[].said.crs` | text, matching `^EPSG:\d{4,6}$` or null | Coordinate system of a file that names none. |
+| `originals[].said.shapes` | `road` or `path` or `water` or `waterway` or `building` or `wood` or `place` or `peak` or null | What its shapes are. |
+| `originals[].said.verticalDatum` | text, 1 to 40 characters or null | From where its heights are measured, for a file that does not say it. |
