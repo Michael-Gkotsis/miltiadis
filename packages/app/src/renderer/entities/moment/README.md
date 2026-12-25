@@ -8,7 +8,8 @@ studio makes it and every tool with things on the map paints by it.
   `placeOn` gives the places of a drawn line that the view follows.
 - `shownOf(moment, thing)`: what it says of one thing; all of it where no step is of the thing.
 - `isSameOnMap(a, b)`: whether nothing but the view differs.
-- `viewBetween(a, b, share)`: a view on the way from one to another.
+- `viewBetween(a, b, share)`: a view on the way from one to another; flat ground rises evenly to the heights of
+  a raised view.
 - `momentOnMapOf(map)`: where the studio says which moment the map of the window shows; `null` for none.
 
 ## Invariants

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, Checkbox, RadioGroup, TextField } from '@/shared/ui/index.ts';
 import { around, fitting, sizeOf, type Box } from '../model/area.ts';
 import { finestOf, heightsOf, unstatedOf, usableOf } from '../model/files.ts';
@@ -64,6 +65,7 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
 /** How much of the files the pack keeps, and what that costs. */
 function QualityFields({ model, state }: StepProps) {
   const { t } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const { bytes } = useWords();
   const size = state.estimate?.size ?? null;
   const about = (amount: number | undefined) =>
@@ -99,6 +101,11 @@ function QualityFields({ model, state }: StepProps) {
           ? {}
           : { aside: t('quality.more', { size: bytes(size.originalBytes) }) })}
       />
+      <div>
+        <GuideLink to="quality" isInWindow>
+          {guide('links.quality')}
+        </GuideLink>
+      </div>
     </>
   );
 }

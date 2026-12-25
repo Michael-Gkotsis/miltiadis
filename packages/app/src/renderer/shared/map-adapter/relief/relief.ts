@@ -53,11 +53,15 @@ export interface ReliefControl extends Relief {
   destroy(): void;
 }
 
-/** Makes the part; `archive` has the heights of the packs on the map, `redraw` puts the style of now on it. */
+/**
+ * Makes the part; `archive` has the heights of the packs on the map, `redraw` puts the style of now on it, and
+ * `rescale` only raises the raised ground of the map anew.
+ */
 export function createRelief(
   protocol: Pick<PackProtocol, 'load'>,
   archive: () => Archive | undefined,
   redraw: () => void,
+  rescale: (times: number) => void,
 ): ReliefControl {
   const listeners = new Set<() => void>();
   let wanted: number | null = null;
@@ -114,8 +118,10 @@ export function createRelief(
     style: () => ({ relief: get(), ground }),
     set(times) {
       if (times === wanted) return;
+      const before = get();
       wanted = times;
-      redraw();
+      if (before !== null && times !== null) rescale(times);
+      else redraw();
       tell();
     },
     setHeights(better) {

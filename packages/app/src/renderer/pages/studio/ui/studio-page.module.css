@@ -3,7 +3,7 @@
   .page {
     display: grid;
     grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     width: 100%;
     height: 100%;
   }
@@ -19,10 +19,20 @@
     white-space: nowrap;
   }
 
-  .top,
-  .foot {
+  .top {
     grid-column: 1 / -1;
     min-width: 0;
+  }
+
+  .foot {
+    grid-column: 1 / 4;
+    min-width: 0;
+  }
+
+  .side {
+    grid-row: 2 / -1;
+    grid-column: 4;
+    min-height: 0;
   }
 
   .list,

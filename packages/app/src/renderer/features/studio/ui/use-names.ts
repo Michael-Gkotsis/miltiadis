@@ -1,6 +1,7 @@
 import type { SavedStep, SavedVideo } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
-import type { StudioThing } from '../model/studio.ts';
+import type { Studio } from '../model/studio.ts';
+import { useThings } from './use-studio.ts';
 
 type Way = SavedStep['way'];
 
@@ -19,8 +20,9 @@ export function clockOf(ms: number, hasTenths = true): string {
 export const lengthText = (ms: number): string => clockOf(ms, ms % 1000 !== 0);
 
 /** What the things, the parts and the steps of a video are called. */
-export function useNames(things: readonly StudioThing[]) {
+export function useNames(studio: Studio) {
   const { t } = useTranslation('studio');
+  const things = useThings(studio);
   const coming: Readonly<Record<Way, string>> = {
     fade: t('ways.fade'),
     along: t('ways.along'),
@@ -54,7 +56,7 @@ export function useNames(things: readonly StudioThing[]) {
       case 'view':
         return t('list.viewName');
       case 'layer':
-        return thing.layer;
+        return studio.layers().find(({ layer }) => layer === thing.layer)?.name ?? thing.layer;
       case 'words':
         return words.find(({ id }) => id === thing.id)?.text ?? t('list.gone');
       case 'drawing':

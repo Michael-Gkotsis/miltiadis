@@ -10,11 +10,11 @@ import {
   Switch,
   TextField,
 } from '@/shared/ui/index.ts';
-import { useKeyOf } from '@/shared/lib/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
+import { studioKeyText, useKeyOf } from '@/shared/lib/index.ts';
 import type { Studio } from '../model/studio.ts';
 import type { Saving } from '../model/saving.ts';
 import type { VideoShape } from '../lib/video-size.ts';
-import { studioKeyText } from '../lib/studio-keys.ts';
 import { ADD, BACK, FILM, HELP, PICTURE, REDO, UNDO } from './glyphs.tsx';
 import styles from './studio-bar.module.css';
 import { lengthText } from './use-names.ts';
@@ -106,6 +106,7 @@ function AboutVideo({ studio, video }: { readonly studio: Studio; readonly video
 /** The bar across the top of the studio. */
 export function StudioBar({ studio, saving, onHelp }: StudioBarProps) {
   const { t } = useTranslation('studio');
+  const { t: guide } = useTranslation('guide');
   const { video } = useVideo(studio);
   const keyOf = useKeyOf();
   const { document } = studio;
@@ -149,6 +150,7 @@ export function StudioBar({ studio, saving, onHelp }: StudioBarProps) {
         </>
       )}
       <span className={styles['space']} />
+      <GuideLink to="studio">{guide('links.guide')}</GuideLink>
       <IconButton
         label={t('bar.undo')}
         shortcut={keyOf('undo')}

@@ -2,7 +2,8 @@
  * The line and the places of the terrain tools on the map.
  *
  * @remarks
- * Owns: their layers, and the features for what the tools have and for what is kept.
+ * Owns: their layers, and the features for what the tools have and for what is kept, also when only a part of
+ * a line is there or all of it faintly, as in a video.
  * Does not own: the overlay (`shared/map-adapter`) or the classes of a view (`looks.ts`).
  * Runs in: Electron renderer.
  */
@@ -15,19 +16,20 @@ import type {
 } from '@/shared/map-adapter/index.ts';
 import type { PlaceName } from '../model/tool-points.ts';
 import type { LineAnswer } from '../model/answers.ts';
-
-/** `open`: seen from A up to here; `blocked`: what lies behind the first thing in the way. */
-export type Part = 'open' | 'blocked' | 'plain';
+import { piecesOf, type Part } from './pieces.ts';
 
 const LABEL_LAYOUT = {
   'text-size': 13,
   'text-allow-overlap': true,
   'text-ignore-placement': true,
 } as const;
-const labelPaint = (color: MapPalette) => ({
+const labelPaint = (
+  color: MapPalette,
+): NonNullable<Extract<OverlayLayerSpec, { type: 'symbol' }>['paint']> => ({
   'text-color': color['map-ink'],
   'text-halo-color': color['map-halo'],
   'text-halo-width': 2,
+  'text-opacity': ['get', 'opacity'],
 });
 
 export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
@@ -36,7 +38,7 @@ export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
     type: 'line',
     filter: ['==', ['get', 'role'], 'line'],
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': color['map-edge'], 'line-width': 6 },
+    paint: { 'line-color': color['map-edge'], 'line-width': 6, 'line-opacity': ['get', 'opacity'] },
   },
   {
     id: 'terrain-line',
@@ -46,13 +48,19 @@ export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
     paint: {
       'line-color': ['match', ['get', 'part'], 'open', color['map-seen'], color['map-drawing']],
       'line-width': 3,
+      'line-opacity': ['get', 'opacity'],
     },
   },
   {
     id: 'terrain-line-blocked',
     type: 'line',
     filter: ['all', ['==', ['get', 'role'], 'line'], ['==', ['get', 'part'], 'blocked']],
-    paint: { 'line-color': color['map-blocked'], 'line-width': 3, 'line-dasharray': [2, 1.5] },
+    paint: {
+      'line-color': color['map-blocked'],
+      'line-width': 3,
+      'line-dasharray': [2, 1.5],
+      'line-opacity': ['get', 'opacity'],
+    },
   },
   {
     id: 'terrain-beyond-edge',
@@ -75,6 +83,8 @@ export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
       'circle-color': color['map-drawing'],
       'circle-stroke-color': color['map-edge'],
       'circle-stroke-width': 2,
+      'circle-opacity': ['get', 'opacity'],
+      'circle-stroke-opacity': ['get', 'opacity'],
     },
   },
   {
@@ -86,6 +96,8 @@ export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
       'circle-color': color['map-halo'],
       'circle-stroke-color': color['map-blocked'],
       'circle-stroke-width': 3,
+      'circle-opacity': ['get', 'opacity'],
+      'circle-stroke-opacity': ['get', 'opacity'],
     },
   },
   {
@@ -146,11 +158,16 @@ export const isSeen = ({ sight }: LineAnswer): boolean =>
 
 type Properties = OverlayFeature['properties'];
 
-const point = ({ lonDeg, latDeg }: Geodetic, properties: Properties): OverlayFeature => ({
+const placed = (
+  coordinates: readonly [number, number],
+  properties: Properties,
+): OverlayFeature => ({
   type: 'Feature',
   properties,
-  geometry: { type: 'Point', coordinates: [lonDeg, latDeg] },
+  geometry: { type: 'Point', coordinates },
 });
+const point = ({ lonDeg, latDeg }: Geodetic, properties: Properties): OverlayFeature =>
+  placed([lonDeg, latDeg], properties);
 
 const segment = (from: Geodetic, to: Geodetic, properties: Properties): OverlayFeature => ({
   type: 'Feature',
@@ -160,6 +177,17 @@ const segment = (from: Geodetic, to: Geodetic, properties: Properties): OverlayF
     coordinates: [from, to].map(({ lonDeg, latDeg }) => [lonDeg, latDeg] as const),
   },
 });
+
+/** How much of it a video shows at a moment. UNITS: 0 to 1; `from` and `to` are parts of the line. */
+export interface PartShown {
+  readonly opacity: number;
+  readonly from: number;
+  readonly to: number;
+  /** Whether the rest of the line is there faintly. */
+  readonly hasRest: boolean;
+  /** At the tip of the line while it runs; empty for none. */
+  readonly tipLabel: string;
+}
 
 export interface Drawn {
   readonly line: { readonly a: Geodetic; readonly b: Geodetic | null } | null;
@@ -176,42 +204,81 @@ export interface Drawn {
   /** In 3D: what the place says where the line meets the ground, and under B. */
   readonly hitLabel?: string;
   readonly mastLabel?: string;
+  /** All of it when left out. */
+  readonly shown?: PartShown;
+}
+
+export const ALL_SHOWN: PartShown = { opacity: 1, from: 0, to: 1, hasRest: false, tipLabel: '' };
+/** How strongly the part of a line that is still to come is there. */
+const REST = 0.45;
+
+/** Where the first thing in the way stands, as a part of the length; null for a line that is free. */
+export function blockShareOf({
+  sight,
+  section,
+}: Pick<LineAnswer, 'sight' | 'section'>): number | null {
+  const block = sight?.firstBlockDistMm ?? null;
+  if (block === null) return null;
+  return section.lengthMm === 0 ? 0 : Math.min(1, block / section.lengthMm);
+}
+
+/** The features of a line from `a` to `b`, but for its places. */
+function lineFeatures(
+  { a, b }: { readonly a: Geodetic; readonly b: Geodetic },
+  { answer, lineLabel, hitLabel, mastLabel, shown = ALL_SHOWN }: Drawn,
+): readonly OverlayFeature[] {
+  const { opacity, from, to, hasRest, tipLabel } = shown;
+  const blockShare = answer === null ? null : blockShareOf(answer);
+  const blockedAt = answer?.blockedAt ?? null;
+  const usual: Part = answer !== null && isSeen(answer) ? 'open' : 'plain';
+  const block = blockedAt === null || blockShare === null ? null : { at: blockedAt, blockShare };
+  const pieces = (first: number, last: number, strength: number): OverlayFeature[] =>
+    piecesOf({ a, b, block, usual }, first, last).map((piece) =>
+      segment(piece.from, piece.to, { role: 'line', part: piece.part, opacity: strength }),
+    );
+  const drawn = pieces(from, to, opacity);
+  const isWhole = from <= 0 && to >= 1;
+  const tip = drawn.at(-1)?.geometry.coordinates.at(-1);
+  const isHitThere = block !== null && from <= block.blockShare && block.blockShare <= to;
+  return [
+    ...(hasRest && !isWhole ? pieces(0, 1, opacity * REST) : []),
+    ...drawn,
+    ...(isHitThere
+      ? [point(block.at, { role: 'mark', opacity, ...(hitLabel && { label: hitLabel }) })]
+      : []),
+    ...(isHitThere && isWhole && mastLabel !== undefined
+      ? [point(b, { role: 'spot', label: mastLabel, opacity })]
+      : []),
+    ...(isWhole && lineLabel !== ''
+      ? [segment(a, b, { role: 'label', label: lineLabel, opacity })]
+      : []),
+    ...(tipLabel !== '' && Array.isArray(tip)
+      ? [placed([Number(tip[0]), Number(tip[1])], { role: 'spot', label: tipLabel, opacity })]
+      : []),
+  ];
 }
 
 /** The features of all of `drawn`; a place that several share, by one name, is drawn once. */
 export function featuresOf(drawn: readonly Drawn[]): OverlayData {
   const lines: OverlayFeature[] = [];
-  const places = new Map<string, OverlayFeature>();
-  const place = (at: Geodetic, name: string, isHeld: boolean): void => {
+  const places = new Map<string, { readonly opacity: number; readonly feature: OverlayFeature }>();
+  const place = (at: Geodetic, name: string, isHeld: boolean, opacity: number): void => {
     const key = `${String(at.lonDeg)} ${String(at.latDeg)} ${name}`;
-    if (isHeld || !places.has(key)) places.set(key, point(at, { role: 'place', name, isHeld }));
+    const before = places.get(key);
+    if (before !== undefined && !isHeld && before.opacity >= opacity) return;
+    places.set(key, { opacity, feature: point(at, { role: 'place', name, isHeld, opacity }) });
   };
   for (const each of drawn) {
-    const { line, answer, observer, held, names, lineLabel, viewLabel } = each;
+    const { line, observer, held, names, viewLabel, shown = ALL_SHOWN } = each;
+    const { opacity, from, to } = shown;
+    if (opacity <= 0) continue;
     if (line !== null) {
       const { a, b } = line;
       if (b !== null) {
-        const blockedAt = answer?.blockedAt ?? null;
-        const piece = (from: Geodetic, to: Geodetic, part: Part): void => {
-          lines.push(segment(from, to, { role: 'line', part }));
-        };
-        if (blockedAt !== null) {
-          piece(a, blockedAt, 'open');
-          piece(blockedAt, b, 'blocked');
-          lines.push(
-            point(blockedAt, {
-              role: 'mark',
-              ...(each.hitLabel === undefined ? {} : { label: each.hitLabel }),
-            }),
-          );
-          if (each.mastLabel !== undefined) {
-            lines.push(point(b, { role: 'spot', label: each.mastLabel }));
-          }
-        } else piece(a, b, answer !== null && isSeen(answer) ? 'open' : 'plain');
-        if (lineLabel !== '') lines.push(segment(a, b, { role: 'label', label: lineLabel }));
-        place(b, names.b, held === 'b');
+        lines.push(...lineFeatures({ a, b }, each));
+        if (to >= 1) place(b, names.b, held === 'b', opacity);
       }
-      place(a, names.a, held === 'a');
+      if (from <= 0) place(a, names.a, held === 'a', opacity);
     }
     for (const arc of each.beyond ?? []) {
       const coordinates = arc.map(({ lonDeg, latDeg }) => [lonDeg, latDeg] as const);
@@ -222,9 +289,11 @@ export function featuresOf(drawn: readonly Drawn[]): OverlayData {
       });
     }
     if (observer !== null) {
-      place(observer, names.observer, held === 'observer');
-      if (viewLabel !== '') lines.push(point(observer, { role: 'spot', label: viewLabel }));
+      place(observer, names.observer, held === 'observer', opacity);
+      if (viewLabel !== '')
+        lines.push(point(observer, { role: 'spot', label: viewLabel, opacity }));
     }
   }
-  return { type: 'FeatureCollection', features: [...lines, ...places.values()] };
+  const features = [...lines, ...[...places.values()].map(({ feature }) => feature)];
+  return { type: 'FeatureCollection', features };
 }

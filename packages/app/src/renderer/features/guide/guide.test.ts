@@ -3,7 +3,7 @@ import { GUIDE_CHAPTERS, GUIDE_LINKS } from '@/shared/guide-door/index.ts';
 import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import { chaptersIn, LANGUAGES } from './config/chapters.ts';
 import { CONTENTS } from './config/contents.ts';
-import { pressesOf, WINDOW_SHORTCUTS } from '@/shared/lib/index.ts';
+import { pressesOf, STUDIO_KEYS, WINDOW_SHORTCUTS } from '@/shared/lib/index.ts';
 import { ACTION_LABELS, wordsOfMark, type AppWords } from './lib/marks.ts';
 import { parseChapter, type Block, type ChapterText, type Inline } from './lib/parse.ts';
 import { indexOf, searchGuide } from './lib/search.ts';
@@ -82,17 +82,21 @@ test(
 );
 
 test(
-  'the chapter of the keys names every shortcut of the application',
+  'the guide names every shortcut of the application and every key of the studio',
   { tags: ['format'] },
   () => {
-    const keys = chaptersIn('en').get('keys');
-    const named = new Set(
-      (keys === undefined ? [] : blocksOf(keys))
-        .flatMap(piecesOf)
-        .flatMap((piece) => (piece.kind === 'mark' && piece.name === 'key' ? [piece.value] : [])),
-    );
+    const missing = (id: 'keys' | 'studio', mark: string, all: readonly string[]) => {
+      const chapter = chaptersIn('en').get(id);
+      const named = new Set(
+        (chapter === undefined ? [] : blocksOf(chapter))
+          .flatMap(piecesOf)
+          .flatMap((piece) => (piece.kind === 'mark' && piece.name === mark ? [piece.value] : [])),
+      );
+      return all.filter((each) => !named.has(each));
+    };
     const shortcuts = [...Object.keys(words.presses), ...Object.keys(WINDOW_SHORTCUTS)];
-    expect(shortcuts.filter((id) => !named.has(id))).toEqual([]);
+    expect(missing('keys', 'key', shortcuts)).toEqual([]);
+    expect(missing('studio', 'studio-key', Object.keys(STUDIO_KEYS))).toEqual([]);
     // A planner's own key is said, and that there is none.
     const own = { ...words, presses: pressesOf({ distance: 'KeyW', sight: '' }) };
     expect(wordsOfMark(own, 'key', 'distance')?.text).toBe('W');

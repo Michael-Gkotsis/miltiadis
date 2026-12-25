@@ -10,4 +10,5 @@
 export { heightOriginOf, zeroMmOf } from './model/height-origin.ts';
 export { OriginChoice } from './ui/origin-choice.tsx';
 export { OriginMark } from './ui/origin-mark.tsx';
-export { useHeights, type Heights } from './ui/use-heights.ts';
+export { heightsOf, type Heights } from './lib/heights.ts';
+export { useHeights } from './ui/use-heights.ts';

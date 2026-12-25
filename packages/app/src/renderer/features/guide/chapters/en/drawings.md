@@ -24,7 +24,7 @@ The measuring tools say how far and how large. The tools on the {{tool:draw}} ca
 | {{drawing:tools.marker}} | Press a place. Its key is {{key:marker}} |
 | {{drawing:tools.note}} | Press a place, then where the words go |
 
-A corridor and a wide arrow have a width in metres, so they keep their true size on the ground when you zoom.
+A corridor and a wide arrow have a width in metres, so they keep their true size on the ground when you zoom. If one says {{measure:figures.noArea}}, make it narrower or its bend wider.
 
 ## Change how it looks {#look}
 
@@ -120,7 +120,7 @@ Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: low
 | {{exchange:export.geojson}} | QGIS and web maps |
 | {{exchange:export.gpx}} | Hand-held GPS devices. An area becomes a closed track |
 
-Drawings that you hid with the eye are left out. Those that are only switched off in {{side-panel:layers}} are still in the file. Sight lines and viewsheds are never in it.
+Drawings that you hid with the eye are left out. Those that are only switched off in {{side-panel:layers}} are still in the file. Sight lines and viewsheds are never in it: they go into [a picture](#studio/picture) or [a print](#print).
 
 > The file says where you work, and carries your names and notes, the meanings of your types and the [marking](#projects/name) of the project. Think about who gets it.
 

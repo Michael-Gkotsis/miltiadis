@@ -3,11 +3,11 @@
  *
  * @remarks
  * Owns: which key does what while the studio is open, where the letters have uses of their own.
- * Does not own: how a key is read and written (`shared/lib/keys`), undo and saving the project, which keep their
- * keys everywhere, or what each does (`../ui/use-studio-keys.ts`).
+ * Does not own: how a key is read and written (`shortcuts.ts`), undo and saving the project, which keep their
+ * keys everywhere, or what each does (`features/studio/ui/use-studio-keys.ts`). They stand here because the guide names them too.
  * Runs in: Electron renderer.
  */
-import { textOfPress, type Press } from '@/shared/lib/index.ts';
+import { textOfPress, type Press } from './shortcuts.ts';
 
 export const STUDIO_KEYS = {
   play: [{ key: ' ' }],
