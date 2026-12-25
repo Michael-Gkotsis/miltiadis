@@ -36,11 +36,17 @@ function useGroups(): readonly Group[] {
     area: row('tools', t('shortcuts.area'), t('press.letterA')),
     rings: row('tools', t('shortcuts.rings'), t('press.letterC')),
     text: row('tools', t('shortcuts.text'), t('press.letterT')),
+    draw: row('tools', t('shortcuts.draw'), t('press.letterX')),
+    freehand: row('tools', t('shortcuts.freehand'), t('press.letterQ')),
+    marker: row('tools', t('shortcuts.marker'), t('press.letterM')),
     sight: row('tools', t('shortcuts.sight'), t('press.letterL')),
     profile: row('tools', t('shortcuts.profile'), t('press.letterP')),
     view: row('tools', t('shortcuts.view'), t('press.letterS')),
     finish: row('drawing', t('shortcuts.finish'), t('press.enter'), t('press.doubleClick')),
     undoPoint: row('drawing', t('shortcuts.undoPoint'), t('press.backspace'), t('press.ctrlZ')),
+    undo: row('application', t('shortcuts.undo'), t('press.ctrlZ')),
+    redo: row('application', t('shortcuts.redo'), t('press.ctrlY'), t('press.ctrlShiftZ')),
+    duplicate: row('editing', t('shortcuts.duplicate'), t('press.ctrlD')),
     cancel: row('drawing', t('shortcuts.cancel'), t('press.escape')),
     addLeg: row('drawing', t('shortcuts.addLeg'), t('press.letterE')),
     curved: row('drawing', t('shortcuts.curved'), t('press.letterU')),
@@ -49,8 +55,6 @@ function useGroups(): readonly Group[] {
     bend: row('editing', t('shortcuts.bend'), t('press.letterK')),
     remove: row('editing', t('shortcuts.remove'), t('press.delete')),
     wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),
-    undo: row('application', t('shortcuts.undo'), t('press.ctrlZ')),
-    redo: row('application', t('shortcuts.redo'), t('press.ctrlY'), t('press.ctrlShiftZ')),
     saveFile: row('application', t('shortcuts.saveFile'), t('press.ctrlS')),
     projects: row('application', t('shortcuts.projects'), t('press.ctrlO')),
     help: row('application', t('shortcuts.help'), t('press.f1'), t('press.question')),
@@ -64,7 +68,9 @@ function useGroups(): readonly Group[] {
     row('drawing', t('shortcuts.noJoin'), t('press.altHeld')),
     row('drawing', t('shortcuts.place'), t('press.rightClick'), t('press.hold')),
     row('editing', t('shortcuts.choose'), t('press.click')),
+    row('editing', t('shortcuts.chooseSeveral'), t('press.ctrlClick')),
     row('editing', t('shortcuts.movePoint'), t('press.drag')),
+    row('editing', t('shortcuts.moveWhole'), t('press.drag')),
     row('editing', t('shortcuts.ring'), t('press.wheelOver')),
     row('editing', t('shortcuts.movePlace'), t('press.arrows'), t('press.shiftArrows')),
     row('map', t('shortcuts.pan'), t('press.wheelHeld'), t('press.arrows')),
@@ -123,7 +129,13 @@ export function ShortcutsHelp() {
         closeLabel={t('shortcuts.close')}
         size="wide"
       >
-        <div className={styles['groups']}>
+        {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
+        <div
+          className={styles['groups']}
+          role="group"
+          aria-label={t('shortcuts.title')}
+          tabIndex={0}
+        >
           {groups.map(({ title, rows }) => (
             <section key={title} className={styles['group']}>
               <h3 className={styles['title']}>{title}</h3>

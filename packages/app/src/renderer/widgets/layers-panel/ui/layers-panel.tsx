@@ -20,6 +20,7 @@ import {
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
 import {
+  DrawnFigures,
   KeptList,
   SlopeSwitch,
   useHasKept,
@@ -65,7 +66,12 @@ function Drawn(props: TerrainToolsProps) {
   return (
     <>
       <KeptList {...props} />
-      <MeasureList map={props.map} api={props.api} isAmongOthers={hasKept} />
+      <MeasureList
+        map={props.map}
+        api={props.api}
+        isAmongOthers={hasKept}
+        tells={(ground) => <DrawnFigures {...props} drawing={ground} />}
+      />
     </>
   );
 }

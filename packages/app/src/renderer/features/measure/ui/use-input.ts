@@ -25,18 +25,30 @@ function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): nu
  * so only for a drawing that was chosen: from the points of any other a drag draws.
  */
 function heldPoint({ store, under }: MeasureSession, at: Geodetic): Geodetic | undefined {
-  const { shownId, draft, picked } = store.getState();
+  const { shownId, draft, picked, several } = store.getState();
+  if (several.length > 0) return undefined;
   const isChosen = draft.points.length === 0 && picked !== null;
   if (shownId === null || (draft.tool !== 'select' && !isChosen)) return undefined;
   const found = under(at);
   return found?.id === shownId ? found.at : undefined;
 }
 
+/** Whether `at` is on a drawing that was chosen before: a drag from there takes along all that are. */
+function isOnChosen({ store, under, chosenIds }: MeasureSession, at: Geodetic): boolean {
+  const id = under(at)?.id;
+  const found = store.getState().committed.find((each) => each.id === id);
+  return found !== undefined && !found.isLocked && chosenIds().includes(found.id);
+}
+
 /** Chooses what is tapped, and lets go of what was chosen by a tap on bare ground. */
-function choose({ store, under, pick, dismiss }: MeasureSession, at: Geodetic): void {
+function choose(session: MeasureSession, at: Geodetic): void {
+  const { store, under, pick, pickAlso, dismiss, chosenIds } = session;
+  const { isCtrlHeld, isChoosingSeveral } = store.getState();
   const found = under(at);
-  if (found !== null) pick(found);
-  else if (store.getState().picked !== null) dismiss();
+  if (isCtrlHeld || isChoosingSeveral) {
+    if (found !== null) pickAlso(found.id);
+  } else if (found !== null) pick(found);
+  else if (chosenIds().length > 0) dismiss();
 }
 
 /** How near a point must come to another to join it: a finger is less exact. */
@@ -52,6 +64,12 @@ function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): voi
     if (type.startsWith('drag')) session.bend(held.leg.id, held.leg, gesture.at);
     if (type === 'dragEnd') session.endBend(true);
     if (type === 'dragEnd' || type === 'tap') held.leg = undefined;
+    if (type !== 'tap') return;
+  }
+  if (held.carried !== undefined) {
+    if (type.startsWith('drag')) session.carry(held.carried, gesture.at);
+    if (type === 'dragEnd') session.endCarry(true);
+    if (type === 'dragEnd' || type === 'tap') held.carried = undefined;
     if (type !== 'tap') return;
   }
   if (type === 'tap') choose(session, gesture.at);
@@ -74,11 +92,13 @@ interface Held {
   from: Geodetic | undefined;
   /** The leg that a drag bends. */
   leg: (Leg & { readonly id: number }) | undefined;
+  /** Where it has hold of whole drawings. */
+  carried: Geodetic | undefined;
 }
 
 /** Feeds the tools from the gestures of the map. */
 function followGestures(map: MapAdapter, session: MeasureSession): () => void {
-  const held: Held = { claimed: undefined, from: undefined, leg: undefined };
+  const held: Held = { claimed: undefined, from: undefined, leg: undefined, carried: undefined };
   const stopClaim = map.pointer.addClaim((at) => {
     const { draft, isBending, isSuspended } = session.store.getState();
     if (isSuspended) return false;
@@ -87,13 +107,17 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
       draft.tool !== 'select' || held.claimed !== undefined
         ? undefined
         : (session.bendAt(at) ?? undefined);
-    return held.claimed !== undefined || held.leg !== undefined;
+    const isFree = draft.tool === 'select' && held.claimed === undefined && held.leg === undefined;
+    held.carried = isFree && isOnChosen(session, at) ? at : undefined;
+    return [held.claimed, held.leg, held.carried].some((each) => each !== undefined);
   });
   const stopGestures = map.pointer.onGesture((gesture) => {
     if (session.store.getState().isSuspended) return;
     if (gesture.type === 'cancel') {
       held.from = undefined;
       held.leg = undefined;
+      held.carried = undefined;
+      session.endCarry(false);
       session.endMove(false);
       session.endBend(false);
       session.send({ type: 'abort' });
@@ -185,7 +209,9 @@ function followWheel(map: MapAdapter, session: MeasureSession): () => void {
 /** Whether a key chooses one of these tools, which it does whatever is in use. */
 const isTool = (shortcut: Shortcut | null): boolean =>
   shortcut !== null &&
-  ['select', 'distance', 'bearing', 'area', 'rings', 'text'].includes(shortcut);
+  ['select', 'distance', 'bearing', 'area', 'rings', 'text', 'freehand', 'marker', 'draw'].includes(
+    shortcut,
+  );
 
 /** Starts a leg at the point nearest to the pointer; who draws by key goes on at the last one. */
 function addLeg(map: MapAdapter, session: MeasureSession): void {
@@ -201,7 +227,7 @@ function addLeg(map: MapAdapter, session: MeasureSession): void {
 
 /**
  * The keys of the tools: a letter chooses one; `Enter` finishes what the pointer draws; `Backspace`
- * or `Ctrl`+`Z` takes the last point; `E` draws a leg from the point nearest to the pointer, or from
+ * or `Ctrl`+`Z` takes the last point, and with nothing under way `Ctrl`+`Z` and `Ctrl`+`Y` undo and redo; `E` draws a leg from the point nearest to the pointer, or from
  * the chosen one; `I` puts a point on the line under the pointer; `U` curves a distance and `H` leads it along roads, or make it straight again; `K`
  * starts and ends the bending of legs; `Delete` removes what is lit up, else the chosen leg or the shown drawing;
  * `Esc` lets go of what is drawn, then of the readout, then of the tool. Who draws by key puts a point at the centre of the map with `Enter`, and finishes with a
@@ -240,10 +266,18 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'area':
       case 'rings':
       case 'text':
+      case 'freehand':
+      case 'marker':
         event.preventDefault();
         session.send({ type: 'choose', tool: shortcut }, true);
         map.focus();
         return;
+      case 'draw': {
+        event.preventDefault();
+        const { isPaletteOpen } = session.store.getState();
+        session.store.setState({ isPaletteOpen: !isPaletteOpen });
+        return;
+      }
       case 'finish':
         onEnter(event);
         return;
@@ -253,6 +287,21 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         event.preventDefault();
         session.send({ type: 'back' });
         return;
+      case 'undo':
+        event.preventDefault();
+        if (isDrawing) session.send({ type: 'back' });
+        else session.undo();
+        return;
+      case 'redo':
+        event.preventDefault();
+        if (!isDrawing) session.redo();
+        return;
+      case 'duplicate': {
+        const ids = session.chosenIds();
+        event.preventDefault();
+        if (!isDrawing && ids.length > 0 && !event.repeat) session.arrange.duplicate(ids);
+        return;
+      }
       case 'addLeg':
         if (session.nextLeg() === undefined) return;
         event.preventDefault();
@@ -284,9 +333,14 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         session.setBending(!session.store.getState().isBending);
         return;
       case 'cancel':
-        if (session.store.getState().isBending) session.setBending(false);
-        else if (isDrawing) session.send({ type: 'cancel' });
-        else if (shownId !== null) session.dismiss();
+        if (session.store.getState().isPaletteOpen) {
+          session.store.setState({ isPaletteOpen: false });
+        } else if (session.store.getState().isBending) session.setBending(false);
+        else if (session.store.getState().carrying !== null) session.endCarry(false);
+        else if (session.store.getState().isChoosingSeveral) {
+          session.store.setState({ isChoosingSeveral: false });
+        } else if (isDrawing) session.send({ type: 'cancel' });
+        else if (shownId !== null || session.chosenIds().length > 0) session.dismiss();
         else if (draft.tool !== 'select') session.send({ type: 'choose', tool: 'select' });
         return;
       case 'sight':

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { Geodetic } from '@miltiadis/domain';
 import { courseOf } from '../lib/course.ts';
 import { nameOf } from '../lib/readout.ts';
-import { shownOf, type MeasureSession, type MeasureState } from '../model/measure-session.ts';
+import { shownOf, type MeasureState } from '../model/measure-state.ts';
+import { type MeasureSession } from '../model/measure-session.ts';
+import { isPath } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 
 /** A distance as other features read it. */
@@ -39,10 +41,13 @@ export function useDistances(
       const now = (each: Measurement): Measurement => (each.id === shown?.id ? shown : each);
       give(
         state.committed
-          .filter(({ kind }) => kind === 'distance')
+          .filter(({ kind }) => isPath(kind))
           .map(now)
           .map((each) => ({
-            ...{ id: each.id, name: nameOf({ t }, each), paths: courseOf(each), key: each },
+            id: each.id,
+            name: nameOf({ t }, each),
+            paths: courseOf(each),
+            key: each,
           })),
         isHeld,
       );

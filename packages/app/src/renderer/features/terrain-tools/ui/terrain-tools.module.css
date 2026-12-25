@@ -55,6 +55,7 @@
 
   .header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-8);
   }
@@ -291,5 +292,48 @@
     min-width: 12ch;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .tells {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .tellsTitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    letter-spacing: var(--type-label-letter-spacing);
+    line-height: var(--type-label-line-height);
+    text-transform: uppercase;
+  }
+
+  .figures {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .figures > div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: var(--space-8);
+  }
+
+  .figures dt {
+    color: var(--muted);
+  }
+
+  .figures dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .tellsButtons {
+    display: grid;
+    gap: var(--space-8);
   }
 }

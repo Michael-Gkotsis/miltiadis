@@ -13,6 +13,8 @@
   }
 
   .row {
+    /* Its hidden input stays with it: else it hangs on the page, which could then scroll. */
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-8);

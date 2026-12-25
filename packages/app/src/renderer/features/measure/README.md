@@ -1,21 +1,37 @@
 # features/measure
 
-Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing
-with mils, area, range rings and text; what was drawn is changed on the map and in the list.
+Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches),
+bearing with mils, area, range rings and text; lines, arrows, areas, figures, markers and notes, each with a
+look of its own; and the planner's own types with what they mean.
 
-- `model/tool-machine.ts`: a pure transition function over taps, drags and keys.
-- `model/measure-session.ts`: one store for each map, kept in memory; finished measurements are
-  GeoJSON overlays of the groups `measure` and `range-rings`, so a new style has them again.
-- `lib/`: the figures (geodesic length, the grid length when it differs by 0.5 m or more, the bearing
-  from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
-  that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
-  so a bearing from grid north agrees with the grid lines on the map.
-- `lib/shape.ts`: legs added at any point or taken out, and a point moved, put into a leg or taken out; `lib/under-pointer.ts`: what
-  lies under a place of the screen; `lib/radii.ts`: the steps of a slider and of the wheel.
-- `ui/`: the tool rail, the readout chip (in the bottom left corner of the map, off the ground being
-  drawn on), the card of the next rings, the
-  list with the editor of the chosen drawing, and the field of a label on the map.
+## How it is put together
+- `model/drawings.ts` holds the document: the drawings and the types, one way to change them (`apply`), the
+  undo and the numbers it gives out. It knows nothing of tools, the map or the page.
+- `model/measure-session.ts` holds what a person is doing with it on one map, put together from its parts:
+  `drafting.ts` (something new), `pick.ts` (what lies under the pointer), `joining.ts` (where a point goes),
+  `selecting.ts`, `holding.ts` (what a drag holds), `editing.ts` (one drawing), `arranging.ts` (whole
+  drawings) and `type-keeping.ts`. `desk.ts` is what they share: it writes a change of the drawings and of
+  the selection in one step. `tool-machine.ts` is a pure transition function over taps, drags and keys.
+- `model/follow-drawings.ts` puts the drawings on the map as GeoJSON overlays of the groups `measure` and
+  `range-rings`. It needs no tool bar; `widgets/map-canvas` starts it.
+- `lib/drawn-look.ts`: `lookOf(drawing, palette)` gives colours, widths, dashes and fill as plain data, for
+  everything that shows or writes a drawing. `lib/features.ts` turns a drawing into features from it, whole or
+  a part of its line (`from`, `share`, `opacity`). `lib/paints.ts` is the one place that names the colours.
+- `lib/figures.ts` and `lib/marks.ts`: the outlines of figures, and arrow heads and ticks as shapes on the
+  ground, so that they lie on a slope in 3D as their line does. `lib/changes.ts`: moving, turning, sizing,
+  splitting, joining and converting whole drawings.
+- `lib/readout.ts` and `lib/compute.ts`: the figures (geodesic length, the grid length when it differs by
+  0.5 m or more, the bearing from grid, true or magnetic north) and their words. The grid is that of the
+  chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`).
+- `config/official-meanings.json`: what the signs mean officially, with the source and its edition. None is
+  given yet; a line of that file fills one in, without a change of the code.
+- `ui/`: the tool rail, the card of drawings to choose from, the readout chip (in the bottom left corner, off
+  the ground being drawn on), the list with the editor of the chosen drawing, and the card "What it means".
 
+Drawings of one list lie over each other in its order, area over area and line over line of the same look;
+every line lies over every area, and every label over both, since each is a layer of the map.
+
+## How it is used
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
@@ -41,13 +57,14 @@ comes before that. A label and a text have a `LabelStyle`: size, bold, italic, o
 `useDistances` hands the finished distances to who asks (`widgets/map-canvas`, for their heights), and
 `setRises` takes their climb and descent, which the label and the list then say beside the length.
 
-One drawing can be hidden in the list: it stays there, faded, and takes no press. The one removed last can be
-brought back. "By numbers" gives the next leg as a bearing, from the north in use, and a length
+One drawing can be hidden in the list: it stays there, faded, and takes no press. `Ctrl`+`Z` undoes any change
+of the drawings, a removal too, and `Ctrl`+`Y` makes it again. "By numbers" gives the next leg as a bearing, from the north in use, and a length
 (`lib/typed-leg.ts`, `ui/numbers-card.tsx`): it starts at the last point and joins nothing. A length reads in
 kilometres from ten on.
 
 ## Public interface
-`MeasureTools({ map, api })`, `MeasureList({ map, api })`, `measureSessionOf(map, settings)`,
+`MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
+`measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n)`,
 `useMeasureMenu(session, at)`, `useDistances(session, give)`.
 
 ## Must not import

@@ -11,6 +11,7 @@ const [A, B, C] = [at(24), at(24.01), at(24.02)];
 function setUp(shown: { isOn: boolean }) {
   const map = {
     camera: {
+      view: () => ({ bearingDeg: 0, metresPerPixel: 10 }),
       project: (lonDeg: number, latDeg: number, out: Float64Array) => {
         out.set([lonDeg * 10_000, -latDeg * 10_000]);
       },
@@ -127,8 +128,7 @@ test(
     byNumbers.pick({ id: 1 });
     byNumbers.removeShown();
     expect.soft(drawn().map(({ id }) => id)).toEqual([2]);
-    byNumbers.bringBack();
-    byNumbers.bringBack();
+    byNumbers.undo();
     expect.soft(drawn().map(({ id }) => id)).toEqual([1, 2]);
     expect.soft(drawn()[0]?.points).toEqual(whole);
 
@@ -268,5 +268,69 @@ test(
     session.bend(1, leg, middle);
     session.endBend(true);
     expect.soft(drawing(1)?.bends).toEqual([]);
+  },
+);
+
+test(
+  'undo and redo go through every change, several at once are one step, and what is locked stays',
+  { tags: ['hot:view'] },
+  () => {
+    const session = setUp({ isOn: true });
+    const { store, arrange } = session;
+    const list = () => store.getState().committed;
+    const draw = (tool: 'line' | 'text', ...points: Geodetic[]): void => {
+      session.send({ type: 'choose', tool });
+      for (const point of points) session.send({ type: 'tap', at: point });
+      session.send({ type: 'finish' });
+    };
+    draw('line', A, B);
+    draw('line', at(24, 39), at(24.01, 39));
+    session.update(2, { label: 'f' });
+    session.update(2, { label: 'ford' });
+    session.pickAll([1, 2]);
+    arrange.duplicate([1, 2]);
+    expect(list().map(({ id }) => id)).toEqual([1, 2, 3, 4]);
+    expect(session.chosenIds()).toEqual([3, 4]);
+    const full = list();
+
+    session.undo();
+    expect(list().map(({ id, label }) => [id, label])).toEqual([
+      [1, ''],
+      [2, 'ford'],
+    ]);
+    // What was typed in one go is one step.
+    session.undo();
+    expect(list()[1]?.label).toBe('');
+    session.redo();
+    session.redo();
+    expect(list()).toEqual(full);
+    // A new drawing never takes the number of one that was undone, and ends the redo.
+    session.undo();
+    draw('line', B, C);
+    expect(list().at(-1)?.id).toBe(5);
+    expect(store.getState().canRedo).toBe(false);
+
+    // A text that was never written is no step of its own.
+    draw('text', at(24, 38.5));
+    session.dismiss();
+    session.undo();
+    expect(list().map(({ id }) => id)).toEqual([1, 2]);
+
+    session.update(1, { isLocked: true });
+    const before = list()[0];
+    session.pickAll([1, 2]);
+    session.carry(A, at(24.5));
+    session.endCarry(true);
+    session.removeShown();
+    session.remove(1);
+    session.update(1, { label: 'no' });
+    expect(list()).toEqual([before]);
+    session.update(1, { isLocked: false });
+    session.remove(1);
+    expect(list()).toEqual([]);
+
+    session.replaceAll({ committed: full, ownTypes: [] });
+    session.undo();
+    expect(list()).toEqual(full);
   },
 );

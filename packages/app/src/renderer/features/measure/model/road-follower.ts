@@ -14,7 +14,9 @@ import type { Geodetic } from '@miltiadis/domain';
 import type { StoreApi } from 'zustand/vanilla';
 import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
-import type { MeasureState } from './measure-session.ts';
+import type { MeasureState } from './measure-state.ts';
+import type { DrawingsStore } from './drawings.ts';
+import { isPath } from './kinds.ts';
 import type { Measurement, Way } from './measurement.ts';
 
 /** How far a hand misses a road on the screen; on the ground it is held between these two. */
@@ -49,7 +51,11 @@ interface Asked extends Pick<Measurement, 'points' | 'branches'> {
   hasFailed: boolean;
 }
 
-export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState>) {
+export function createRoadFollower(
+  map: MapAdapter,
+  store: StoreApi<MeasureState>,
+  refine: DrawingsStore['refine'],
+) {
   /** What was last looked up for each drawing, and the reach it was drawn with. */
   const asked = new Map<number, Asked>();
   let askedDraft: Asked | null = null;
@@ -91,11 +97,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
     const isKnown = last === undefined || (last.tiles === tiles && !last.hasFailed);
     const ways = await find([points, ...branches], now, isKnown ? before : [], isOver);
     if (ways === null || isOver()) return;
-    store.setState({
-      committed: store
-        .getState()
-        .committed.map((each) => (each.id === id ? { ...each, ways } : each)),
-    });
+    refine((committed) => committed.map((each) => (each.id === id ? { ...each, ways } : each)));
   };
 
   const followDraft = async (points: readonly Geodetic[]): Promise<void> => {
@@ -123,7 +125,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
         void followDrawing(drawing);
       }
     }
-    if (nextShape !== 'roads' || draft.tool !== 'distance' || draft.points.length === 0) {
+    if (nextShape !== 'roads' || !isPath(draft.tool) || draft.points.length === 0) {
       askedDraft = null;
     } else if (
       draft.points.length > 1 &&
@@ -136,10 +138,10 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
   store.subscribe(followAll);
   map.onBasePack(() => {
     // The ways are those of the pack before, and so is what a draft was told.
-    store.setState(({ committed }) => ({
-      draftWays: [],
-      committed: committed.map((each) => (each.ways.length === 0 ? each : { ...each, ways: [] })),
-    }));
+    store.setState({ draftWays: [] });
+    refine((committed) =>
+      committed.map((each) => (each.ways.length === 0 ? each : { ...each, ways: [] })),
+    );
     askedDraft = null;
     followAll(store.getState());
   });

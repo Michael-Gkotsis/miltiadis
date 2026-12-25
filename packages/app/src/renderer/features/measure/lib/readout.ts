@@ -17,13 +17,21 @@ import {
   type ReferenceSystemId,
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
-import type { BearingReference } from '@/shared/config/index.ts';
-import { bearingOf, formatMeasure, isLong, roundedRise, type Bearing } from '@/shared/lib/index.ts';
-import type { MeasureKind } from '../model/tool-machine.ts';
-import type { Rise } from '../model/measure-session.ts';
-import type { Measurement } from '../model/measurement.ts';
+import type { BearingReference, MapSettings } from '@/shared/config/index.ts';
+import {
+  bearingOf,
+  decimalYearOf,
+  formatMeasure,
+  isLong,
+  roundedRise,
+  type Bearing,
+} from '@/shared/lib/index.ts';
+import type { Rise } from '../model/measure-state.ts';
+import type { Measurement, Strip } from '../model/measurement.ts';
+import { isEdge, isOfOne, isPath, type MeasureKind } from '../model/kinds.ts';
 import { distanceOf, distanceOfCourse } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
+import { edgesOf, openingOf } from './figures.ts';
 import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';
 
 export interface Wording {
@@ -34,6 +42,20 @@ export interface Wording {
   readonly system: ReferenceSystemId;
   readonly decimalYear: number;
 }
+
+/** What a readout is written with now: the language, the north and the date. */
+export const wordingOf = (
+  t: Wording['t'],
+  locale: string,
+  { bearing, system }: Pick<MapSettings, 'bearing' | 'system'>,
+): Wording => ({
+  t,
+  locale,
+  reference: bearing,
+  system,
+  // To a few days, which the model does not tell apart, so that nothing is redone at each render.
+  decimalYear: Math.round(decimalYearOf(new Date()) * 100) / 100,
+});
 
 export interface Readout {
   readonly main: string;
@@ -113,9 +135,9 @@ export function readoutOf(
 ): Readout | null {
   const { t, system } = words;
   const [a, b] = points.slice(-2);
-  if (kind === 'rings' || kind === 'text' || a === undefined || b === undefined) return null;
+  if (isOfOne(kind) || kind === 'note' || a === undefined || b === undefined) return null;
   const { geodesicM, gridM } = distanceOf([points], system);
-  if (kind === 'area' && points.length >= 3) {
+  if (isEdge(kind) && points.length >= 3) {
     const area = polygonArea(points);
     if (!area.ok) return null;
     const { areaM2, perimeterM, selfIntersecting } = area.value;
@@ -211,6 +233,62 @@ export function shapedReadoutOf(
   };
 }
 
+const wholeDegrees = (deg: number): string => String(Math.round(deg) % 360).padStart(3, '0');
+
+/** How much ground the edges cover, or `null` where that cannot be said. */
+function coveredText(words: Wording, measurement: Measurement): string | null {
+  const [edge = []] = edgesOf(measurement);
+  const area = polygonArea(edge.slice(0, -1));
+  return area.ok ? words.t('figures.area', { area: areaText(words, area.value.areaM2) }) : null;
+}
+
+/** The size of a circle, a rectangle, an ellipse or a sector, as it was typed or drawn. */
+function sizedReadoutOf(words: Wording, measurement: Measurement): Readout | null {
+  const { t } = words;
+  const { kind, extent } = measurement;
+  const metres = (value: number): string => metresText(words, value);
+  const area = coveredText(words, measurement);
+  if (extent?.kind === 'sector') {
+    const { fromDeg, toDeg, nearM, farM } = extent;
+    const degrees = String(Math.round(openingOf(extent)));
+    return {
+      main: t('figures.opening', { degrees, distance: metres(farM) }),
+      detail: parts([
+        t('figures.between', { from: wholeDegrees(fromDeg), to: wholeDegrees(toDeg) }),
+        nearM === 0 ? null : t('figures.from', { distance: metres(nearM) }),
+        area,
+      ]),
+    };
+  }
+  if (extent?.kind !== 'box') return null;
+  const { lengthM, widthM, turnDeg } = extent;
+  if (kind === 'circle') {
+    return { main: t('figures.radius', { distance: metres(lengthM / 2) }), detail: area ?? '' };
+  }
+  return {
+    main: t('figures.sides', { length: metres(lengthM), width: metres(widthM) }),
+    detail: parts([
+      area,
+      wholeDegrees(turnDeg) === '000'
+        ? null
+        : t('figures.turned', { degrees: wholeDegrees(turnDeg) }),
+    ]),
+  };
+}
+
+/** The length of a corridor or a wide arrow, and how wide it is. */
+function stripReadoutOf(
+  words: Wording,
+  measurement: Measurement,
+  { widthM }: Strip,
+): Readout | null {
+  const line = lineReadoutOf(words, measurement, null);
+  if (line === null) return null;
+  const wide = words.t('figures.wide', { width: metresText(words, widthM) });
+  const area = measurement.branches.length > 0 ? null : coveredText(words, measurement);
+  return { main: parts([line.main, wide]), detail: parts([area, line.detail || null]) };
+}
+
 /**
  * The readout of a finished measurement, or of its leg number `leg`. A distance of several legs has no
  * one bearing: it says how many legs it has, and each leg says its own.
@@ -220,7 +298,19 @@ export function summaryOf(
   measurement: Measurement,
   leg: number | null = null,
 ): Readout | null {
-  if (measurement.kind === 'distance' && isShaped(measurement)) {
+  const { kind, extent } = measurement;
+  if (extent?.kind === 'box' || extent?.kind === 'sector')
+    return sizedReadoutOf(words, measurement);
+  if (extent?.kind === 'strip' && leg === null) return stripReadoutOf(words, measurement, extent);
+  if (isEdge(kind)) {
+    // Closed again by the reader of its corners.
+    return readoutOf(words, kind, edgesOf(measurement)[0]?.slice(0, -1) ?? measurement.points);
+  }
+  return lineReadoutOf(words, measurement, leg);
+}
+
+function lineReadoutOf(words: Wording, measurement: Measurement, leg: number | null) {
+  if (isPath(measurement.kind) && isShaped(measurement)) {
     return shapedReadoutOf(words, measurement, leg);
   }
   const legs = legsOf(measurement);
@@ -244,6 +334,19 @@ export function nameOf({ t }: Pick<Wording, 't'>, { kind, id, label }: Measureme
     area: t('list.area', { number }),
     rings: t('list.rings', { number }),
     text: t('list.text', { number }),
+    line: t('list.line', { number }),
+    freehand: t('list.freehand', { number }),
+    arrow: t('list.arrow', { number }),
+    corridor: t('list.corridor', { number }),
+    closed: t('list.closed', { number }),
+    'free-area': t('list.freeArea', { number }),
+    rectangle: t('list.rectangle', { number }),
+    circle: t('list.circle', { number }),
+    ellipse: t('list.ellipse', { number }),
+    sector: t('list.sector', { number }),
+    'wide-arrow': t('list.wideArrow', { number }),
+    marker: t('list.marker', { number }),
+    note: t('list.note', { number }),
   };
   return names[kind];
 }
