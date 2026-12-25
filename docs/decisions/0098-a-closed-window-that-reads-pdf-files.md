@@ -18,7 +18,7 @@ CorelDRAW and LibreOffice Draw save a map as PDF. GDAL's readers of PDF were lef
 ## Decision Outcome
 Option (a), with `pdfjs-dist` 6.5.438, exactly pinned. It is the second exception to the rule of one window (STD-SEC-01), after ADR-0083, with these limits: not shown, sandboxed, isolated, no preload, no channel, no navigation, no new window; a session in memory that answers only for the reader's own files and the one document. The reader runs without scripting, without forms and annotations, and without the module that would run scripts of a document, which is not shipped.
 
-Main calls four functions of its page and checks each answer. The page is drawn in squares of 2,048 pixels, always on white. The window ends with the file, when it takes too long or too much memory, and when its process dies; the planner is then told, and the application goes on.
+Main calls four functions of its page and checks each answer. The page is drawn in squares of 2,048 pixels, always on white. The window ends with the file, when the planner cancels, and when its process dies, as it does without memory; the planner is then told, and the application goes on. There is no time limit: a sheet may honestly take a minute, and a page that never ends keeps the window drawing until the planner cancels.
 
 ### Consequences
 - Good, because a fault in the reader reaches a page that has no files, no network and no project.
