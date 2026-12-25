@@ -4,7 +4,7 @@
  * @remarks
  * Owns: `putFrame`, which writes tiles and their page words, and the description of a layer.
  * Does not own: how the application gets tiles there (`cache/`).
- * Runs in: Vitest workers only; never imported by product code.
+ * Runs in: Vitest workers and the threads of `kernel:fuzz`; never imported by product code.
  */
 import { GRID_TILE_CELLS, max, min } from '@miltiadis/domain';
 import { divFloor } from '@miltiadis/domain/det-math';

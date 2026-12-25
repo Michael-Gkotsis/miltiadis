@@ -22,6 +22,10 @@
       "types": "./src/testing/analytic.ts",
       "default": "./src/testing/analytic.ts"
     },
+    "./testing/frame": {
+      "types": "./src/testing/frame.ts",
+      "default": "./src/testing/frame.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

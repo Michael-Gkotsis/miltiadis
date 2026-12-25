@@ -816,3 +816,37 @@ export type GroundCm = (col: number, row: number) => number | null;
 export declare const analyticGround: Readonly<Record<'plane' | 'tilted' | 'steep' | 'cone' | 'ridge' | 'wall' | 'hole' | 'sea', GroundCm>>;
 export declare function analyticPackCell(col: number, row: number): AnalyticCell;
 ```
+
+## `@miltiadis/terrain/testing/frame`
+
+```ts
+export interface CellsSpec {
+    readonly cols: number;
+    readonly cells: readonly (number | null)[];
+}
+export interface FramePages {
+    readonly groundPage: number;
+    readonly surfacePage: number;
+    readonly canopyPage: number;
+}
+export interface FrameSpec {
+    readonly cols: number;
+    readonly rows: number;
+    readonly ground: LayerSpec;
+    readonly surface?: LayerSpec | null;
+    readonly canopy?: LayerSpec | null;
+    readonly ranks?: readonly number[];
+}
+export type LayerSpec = PlaneSpec | CellsSpec;
+export interface PlaneSpec {
+    readonly fill: number | null;
+    readonly spots: readonly (readonly [
+        number,
+        number,
+        number,
+        number,
+        number | null
+    ])[];
+}
+export declare function putFrame(memory: WasmMemory, spec: FrameSpec): FramePages;
+```

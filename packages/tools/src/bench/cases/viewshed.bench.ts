@@ -115,7 +115,7 @@ const checksum = ({ out }: HillsState): string => toHex(sha256(out.slice()));
 
 const SUMS = {
   800: '778bbe6ad6f7d040628640a32f6d29c2c3af9575ef26ecb90faef2c1c22c1234',
-  2000: '4efe2b223677428bbdd18587ca7c07a05825254d9d5abb131e3996a9f6a4fc89',
+  2000: '46c562a33dad9b9a960f59592e0d0944e7cab2b98cae03a274fcde71fbe14c94',
 } as const;
 /** What the budgets call the two radii, with cells of 1 m. */
 const NAMES = { 800: 'terrain.viewshed.r2-800m', 2000: 'terrain.viewshed.r2-2km' } as const;

@@ -310,8 +310,14 @@
         "M02-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`pnpm tools kernel:fuzz`: random terrain with relief from 3 cm to 6 km, holes, surface and canopy; nine kernels called with both sets, one record in eight with a wrong word; status, output bytes and counters compared. Seed 1: 512 terrains, seed 77: 1,550 terrains, no difference. With the fault of 0ffc563 put back into the twin it reports the first terrains, and `kernel:replay` repeats the kept call.",
+        "`viewshed.golden.test.ts`: digest 3c570214… of five viewsheds by rays and by sight lines, the same with both kernel sets on Node 24.24.0, Node 26.15.1 (`bash ci/second-node.sh`) and Node 24 without its optimising compilers (`--no-opt --no-maglev --no-sparkplug`). `--jitless` cannot run it: Node strips types with a WebAssembly module. An Electron worker, the utility process and Windows are open under X04.",
+        "New law in `viewshed-r2.parity.test.ts`: raising cells reveals no other cell.",
+        "The gates found one stale known answer of 0ffc563: the checksum of the benchmark `terrain.viewshed.r2-2km`. Before it was changed, the kernels of before and after 0ffc563 ran on the same hills: the old one gave the old checksum, and the 4,674,572 of 16,008,001 cells that differ all have a height cut at the limit, differ only in `crit`, and never have a smaller one.",
+        "Static, unit and gates groups ok (25 Dec 2026). Nightly runs do not exist without hosted CI: see `docs/progress/M2-reconcile.md` for X03. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T18",
@@ -321,11 +327,12 @@
         "M02-T16"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "The service runs in a worker of its own and the window asks it (`docs/progress/M2-reconcile.md`). One test holds the chain from the window to the pool on fixture-tiny: heights, a sight line, a viewshed layer by layer, a slope tile, a change of pack, a pack that does not answer, and a worker that fails.",
         "Tried in the packaged application (`pnpm package:e2e`, 24 Dec 2026) on fixture-tiny and on a 100 km pack: height and slope follow the pointer, the overlay shows workers, kernels and memory, `shell.problems()` empty, network log clean.",
-        "`node ci/check.mjs --group static` ok; `--group unit` ok. `--group gates` is still to run, with T19. Written by claude-opus-5-6."
+        "`node ci/check.mjs --group static` ok; `--group unit` ok. `--group gates` is still to run, with T19. Written by claude-opus-5-6.",
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
       ]
     },
     {
@@ -335,11 +342,12 @@
         "M02-T18"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "One custom layer under the contours draws the rasters of the terrain service (`shared/map-adapter/analysis/`). One test: a raster stays until the next one of its name is sent, a large one takes several frames, a new graphics context is filled again, and each hold on shared memory ends once. Differences from section 7.5 are in `docs/progress/M2-reconcile.md`.",
         "Looked at in the packaged application on fixture-tiny and on a 100 km pack with the software renderer: slopes and what can be seen lie where the contours say. The shader's classes were compared with the counts by eye only.",
-        "`node ci/check.mjs --group static` ok, `--group unit` ok (24 Dec 2026). `--group gates` runs next. Written by claude-opus-5-6."
+        "`node ci/check.mjs --group static` ok, `--group unit` ok (24 Dec 2026). `--group gates` runs next. Written by claude-opus-5-6.",
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
       ]
     },
     {
@@ -349,10 +357,11 @@
         "M02-T19"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "Sight line and height profile in `features/terrain-tools`, with the keys `L` and `P`, the menu of a place, a chart and a table. One test (a line follows the pointer, only its newest end is asked for, unknown heights are skipped) and a part of `terrain.journey.ts`, which passed (mouse, 14.9 s).",
-        "Checks as for T19. Written by claude-opus-5-6."
+        "Checks as for T19. Written by claude-opus-5-6.",
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
       ]
     },
     {
@@ -362,10 +371,11 @@
         "M02-T19"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "Viewshed (key `S`) with quick answer, bands, shares, progress and stop, and the slope switch with its legend. One test (every part of the shared memory is given back: a finer part, a drag, another pack) and a part of `terrain.journey.ts`.",
-        "Checks as for T19. Written by claude-opus-5-6."
+        "Checks as for T19. Written by claude-opus-5-6.",
+        "`node ci/check.mjs --group gates` ok on 25 Dec 2026, with all counters."
       ]
     },
     {

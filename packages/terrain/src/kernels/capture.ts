@@ -178,6 +178,9 @@ export function captureCall(
   const read = (field: number): number => record[field / 4] ?? 0;
   const { inputs, outputs } = regionsOf(kernel, params, read);
   const tiles = status === STATUS.ok ? tilesOf(memory, kernel, read) : [];
+  // A record that was refused may name places that do not exist.
+  const isInMemory = ({ offset, bytes }: Region): boolean =>
+    offset >= 0 && bytes >= 0 && offset + bytes <= memory.buffer.byteLength;
   const copy = (region: Region): CapturedRegion => ({
     ...region,
     data: u8At(memory, region.offset, region.bytes).slice(),
@@ -186,7 +189,7 @@ export function captureCall(
     kernel,
     moduleSha256,
     params,
-    inputs: [...inputs, ...tiles].map(copy),
+    inputs: [...inputs, ...tiles].filter(isInMemory).map(copy),
     outputs: status === STATUS.ok ? outputs.map(copy) : [],
   };
 }

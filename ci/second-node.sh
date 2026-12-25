@@ -2,7 +2,8 @@
 # The tests that must give the same answer on a second Node major (M0 plan 10.3 and 10.7; exit item
 # M00-X04): the known answers of SHA-256 with the golden value, on the TypeScript and the Wasm
 # implementation, the outputs of the float functions of det-math (M01-T01) and of the
-# geodesy built on them (M01-T05), and the fingerprint of the catalogue's schema.
+# geodesy built on them (M01-T05), the fingerprint of the catalogue's schema, and the digest of
+# five viewsheds with both kernel sets (M02-T17).
 #
 # Usage: bash ci/second-node.sh      after `pnpm install` and `pnpm kernels:build`; Linux, or Git Bash on Windows
 #
@@ -42,4 +43,5 @@ cd "$root"
   packages/domain/src/det-math/det-math.golden.test.ts \
   packages/domain/src/geo/geo.golden.test.ts \
   packages/sim/src/digest/sha256-wasm.test.ts \
+  packages/terrain/src/kernels/ts/viewshed.golden.test.ts \
   packages/app/src/main/storage/catalogue.test.ts

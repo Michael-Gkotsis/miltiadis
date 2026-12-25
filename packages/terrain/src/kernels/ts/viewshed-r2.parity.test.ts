@@ -165,7 +165,7 @@ test(
 );
 
 test(
-  'over rough hills the twins agree, turning and mirroring the land turns the view, a higher eye needs no higher target, limits only leave cells out, and neither tile edges nor ranks of other tiles matter',
+  'over rough hills the twins agree, turning and mirroring the land turns the view, higher ground reveals nothing, a higher eye needs no higher target, limits only leave cells out, and neither tile edges nor ranks of other tiles matter',
   { tags: ['determinism', 'slow'] },
   async () => {
     const [wasm, ts] = await viewBenches();
@@ -196,6 +196,16 @@ test(
 
     const higher = wasm.view(pages, size, { ...asked, eyeMm: 4000 }).out;
     expect(higher.every((texel, i) => requiredOf(texel) <= requiredOf(found[i] ?? 0))).toBe(true);
+
+    // Higher ground reveals nothing: only the cell itself is easier to see.
+    const raised = [40, 77, 120].map((x) => straight(x, x + 9));
+    const cells = heights.map((cm, i) => (raised.includes(i) ? cm + 4000 : cm));
+    const behind = wasm.view(wasm.put({ ...size, ground: { cols: side, cells } }), size, asked).out;
+    expect(
+      behind.every((now, i) => raised.includes(i) || requiredOf(now) >= requiredOf(found[i] ?? 0)),
+    ).toBe(true);
+    expect(areEqual(behind, found)).toBe(false);
+    wasm.put(spec(straight));
 
     const limits = [
       [500, 866],
