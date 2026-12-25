@@ -165,6 +165,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
       />
       {only !== undefined && lines.length === 1 && (
         <NumberField
+          key={only.id}
           label={t('change.along')}
           value={ALONG_M}
           least={leastApartOf(only)}

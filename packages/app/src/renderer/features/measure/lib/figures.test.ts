@@ -174,6 +174,14 @@ test(
       expect.soft(area.value.areaM2 / (lengthM * 100)).toBeGreaterThan(least);
       expect.soft(area.value.areaM2 / (lengthM * 100)).toBeLessThan(1.01);
     }
+    // Wound up on itself it says so, and is no larger than what can be drawn.
+    const coil = Array.from({ length: 1_000 }, (_, i) =>
+      at(40 * Math.cos(i / 53), 40 * Math.sin(i / 53)),
+    );
+    const [wound = []] = edgesOf(
+      drawing('corridor', coil, { kind: 'strip', widthM: 100, headM: null }),
+    );
+    expect(wound.length).toBeLessThan(10_000);
     // The tip of a wide arrow is where the line ends.
     const arrow = drawing('wide-arrow', line.slice(0, 2), {
       kind: 'strip',

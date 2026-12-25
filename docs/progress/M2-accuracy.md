@@ -4,6 +4,8 @@ The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results. So e
 
 Each figure was worked out a second time by programs that share no code with the application, from the original height files and not from the pack ([how](../../packages/tools/src/accuracy/README.md)). First round: 25 December 2026, on two packs of 30 m heights, one of high mountains (38 by 36 km) and one of hills and plains (92 by 87 km). **Open: the second round, with every part of M2 in, also in 3D, in saved projects, in exports and on paper.**
 
+The drawings were checked by a script of their own, against GeographicLib, PROJ and GEOS (shapely 2.1.2), on random shapes from 20 m to some 50 km between 35° and 42° north. It reads the drawing code of the renderer, which `packages/tools` may not, so it is kept with the project's files (`m2-build/accuracy-drawings/`) and not here.
+
 ## Results
 
 "Typical" is the root mean square, "95 %" the size that 95 of 100 errors stay under.
@@ -17,7 +19,7 @@ Each figure was worked out a second time by programs that share no code with the
 | Drawings: length of lines, corridors and arrows, straight and smooth | 3,600 lines | under 0.01 mm | under 0.01 mm | under 0.01 mm |
 | Drawings: closed areas, straight and smooth | 1,200 areas | 0.00001 % | 0.00001 % | 0.00002 % |
 | Drawings: circles, ellipses, rectangles, sectors: radii, sides and areas | 2,400 figures | under 0.00001 % | 0.00001 % | 0.00003 % |
-| Drawings: area of a corridor, up to 9 bends | 1,200 corridors | 0.004 % | 0.01 % | 0.02 % |
+| Drawings: area of a corridor, up to 8 bends | 1,200 corridors | 0.004 % | 0.01 % | 0.02 % |
 | Drawings: area of a wide arrow | 1,200 arrows | 0.04 % | 0.03 % | 1.1 % |
 | Drawings: legs after moving, turning or resizing | 7,200 legs | under 0.00001 % | 0.00001 % | 0.00002 % |
 | Height at a place, mountains | 990 places | 0.5 m | 1.1 m | 3.4 m |
@@ -44,6 +46,6 @@ The same figures were then read off the screen for 25 places, 5 lines and 3 area
 
 - **The height data itself** is the largest error by far. Copernicus states that 90 % of its heights are within 4 m, which is 2.4 m as a typical error; the cards say "Typical error 2.4 m; single places can be further off". It is measured from above, so trees and roofs are in it, and it rounds off sharp summits: 400 peaks of OpenStreetMap read about 3 m lower than their published height in low hills, and in the high mountains between 27 m lower and 27 m higher, part of which is the published figures' own error. Better heights, such as a drone survey or laser data, are the only cure.
 - **From the file to the pack** heights move by 0.3 to 0.5 m, because they are turned from degrees onto the grid of metres. Most of the "typical" errors above are this. Exact packs (T180 to T188) take it down to about 0.03 m.
-- **A wide arrow whose head starts in a bend** has a small wedge between its body and its head. The application fills it; the reference leaves it open. That is the 1.1 % above; elsewhere the two agree to 0.03 %. A corridor that lies over itself shows no area and says that its edges cross.
+- **A wide arrow whose head starts in a bend** has a small wedge between its body and its head. The application fills it; the reference leaves it open. That is the 1.1 % above; elsewhere the two agree to 0.03 %. A corridor is laid off with the length that a degree has at its middle: one that runs 30 km north to south is 0.2 % too wide at one end and as much too narrow at the other, and its area stays right. A corridor that lies over itself shows no area and says that its edges cross.
 - **Metres climbed** depend on how finely a line is read; small steps of the ground that lie within a cell do not count. Hence "about" on the cards.
 - **What can be seen** is right for the heights in the pack, not for what stands on the ground: see the [measurements in towns and woods](M2-use-test.md).

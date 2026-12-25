@@ -28,6 +28,8 @@ const LEAST_LOOP_M = 1e-6;
 const JOINED_M = 0.01;
 /** The longest piece at an end that may be left out, in halves of the width. */
 const MOST_LOST_END = 3;
+/** A side that crosses itself more often than this is left as it is. */
+const MOST_CUTS = 10_000;
 
 /** East and north of `from`, in metres on flat ground. */
 type Flat = readonly [number, number];
@@ -214,8 +216,9 @@ function beside(line: readonly Flat[], half: number): readonly Flat[] {
     });
 
   const out: Flat[] = [];
-  /** What was left out since the last that was kept. */
+  /** The corners that were left out since the last that was kept. */
   let left: Flat[] = [];
+  let cutCount = 0;
   let leftM = 0;
   const isShort = (): boolean => leftM <= MOST_LOST_END * half;
   for (const [i, { at: a, round }] of raw.entries()) {
@@ -228,8 +231,11 @@ function beside(line: readonly Flat[], half: number): readonly Flat[] {
         const met = crossingOf(a, b, c, d);
         if (met !== null) cuts.push(met);
       }
-      return false;
+      return cutCount + cuts.length > MOST_CUTS;
     });
+    cutCount += cuts.length - 2;
+    // Wound up like this it lies over itself many times.
+    if (cutCount >= MOST_CUTS - 2) return apart(path);
     cuts.sort((one, other) => lengthOf(a, one) - lengthOf(a, other));
     for (const [k, to] of cuts.entries()) {
       const from = cuts[k - 1];
@@ -240,20 +246,21 @@ function beside(line: readonly Flat[], half: number): readonly Flat[] {
       const seen: Flat =
         round === undefined ? middle : [round[0] + dx * half, round[1] + dy * half];
       if (isNear(seen)) {
-        left.push(from, to);
+        if (left.length === 0) left.push(from);
+        if (to === b) left.push(to);
         leftM += lengthOf(from, to);
         continue;
       }
       const last = out.at(-1);
       const isJoined = last === undefined ? isShort() : lengthOf(last, from) < JOINED_M;
-      if (!isJoined) out.push(...left);
+      if (!isJoined) for (const at of left) out.push(at);
       out.push(from, to);
       left = [];
       leftM = 0;
     }
   }
   // An end that is shorter than the strip is wide may lie within it.
-  if (!isShort() || out.length === 0) out.push(...left);
+  if (!isShort() || out.length === 0) for (const at of left) out.push(at);
   return apart(out);
 }
 
