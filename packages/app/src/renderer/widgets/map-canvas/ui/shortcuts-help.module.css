@@ -42,6 +42,33 @@
     margin: 0;
   }
 
+  .switches {
+    margin-bottom: var(--space-16);
+  }
+
+  .own {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-6);
+  }
+
+  .said {
+    color: var(--accent);
+    font-size: var(--type-small-font-size);
+    text-align: end;
+  }
+
+  .said:empty {
+    display: none;
+  }
+
   .or {
     color: var(--muted);
     font-size: var(--type-small-font-size);

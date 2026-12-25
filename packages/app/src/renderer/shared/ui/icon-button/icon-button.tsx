@@ -7,8 +7,11 @@ import styles from './icon-button.module.css';
 export interface IconButtonProps {
   /** The accessible name, and the text shown beside the glyph on a device with touch. */
   readonly label: string;
-  /** The key that does the same: in the tooltip and, in brackets, in the accessible name. */
-  readonly shortcut?: string;
+  /**
+   * The key that does the same: in the tooltip, in brackets in the accessible name and, if it is a
+   * single one, in the corner of the button.
+   */
+  readonly shortcut?: string | undefined;
   /** What it is for, in the tooltip, where the name alone does not say. */
   readonly hint?: string;
   /** A 24-unit stroke glyph with `aria-hidden`. */
@@ -43,6 +46,11 @@ export function IconButton(all: IconButtonProps) {
         >
           <span className={styles['icon']}>{icon}</span>
           <span className={styles['label']}>{label}</span>
+          {shortcut?.length === 1 && (
+            <kbd aria-hidden="true" className={styles['key']}>
+              {shortcut}
+            </kbd>
+          )}
         </Element>
       )}
     </Tooltip>

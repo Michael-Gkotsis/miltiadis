@@ -97,6 +97,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
+- [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 
 ## Decision sources
 

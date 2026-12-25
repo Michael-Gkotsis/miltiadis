@@ -1016,7 +1016,7 @@ Client to worker: `init { module, memory, kernelPref, checked }` (validated once
 
 ## 8. User interface
 
-**Screens** (approved mock-ups): Map workspace (tool rail entries Elevation profile `P`, Line of sight `L`, Viewshed `S`; the profile panel); Terrain analysis and routes (the Viewshed block and the Slope row of the left panel; the map legend); Import terrain data (the three-step dialog). The Mobility and Exposure rows, the route planner and "Combine all observers" stay disabled until M5.
+**Screens** (approved mock-ups): Map workspace (tool rail entries Elevation profile `P`, Line of sight `W`, Viewshed `S`; the profile panel); Terrain analysis and routes (the Viewshed block and the Slope row of the left panel; the map legend); Import terrain data (the three-step dialog). The Mobility and Exposure rows, the route planner and "Combine all observers" stay disabled until M5.
 
 | Component | Slice | Notes |
 |---|---|---|
@@ -1313,7 +1313,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 | Slope layer | The toggle shows four classes; the status-bar slope reads the band under the pointer |
 | Import a patch | Three steps; the seam report; the viewshed over the mound recomputes and its summary changes; the patch is listed |
 | Refused patch | The wrong-zone file is offered for conversion, converted and added |
-| Keyboard only | `L`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
+| Keyboard only | `W`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
 | Kernel set | One journey runs with `terrain.kernelSet` = `ts` and passes, and the overlay says so; the other flows are not repeated on `ts` (`test-strategy.md` C9) |
 | Offline | Zero non-local requests and zero `csp.violation` while a viewshed, a profile and an import run |
 
@@ -1411,6 +1411,10 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
 | T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
+| T170 | Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt | T61 |
+| T171 | Shortcuts, part 2: the keys of `docs/design/keys.md` for drawings, layers, views, project, files and the side panel, with cut, copy and paste, full screen, and the short line that says what a key did | T170, T127, T129 |
+| T172 | The box that finds commands, places and positions (`Ctrl+K`), which shows the key of each command | T171 |
+| T173 | The keys of the studio, together with its screen | T106, T171 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
@@ -1459,7 +1463,7 @@ Where this table and an earlier section differ, this table wins.
 | `app://bundle/~pack/<id>/…` | `~pack/<mountId>/<file>`, manifest-named flat names only | The allow-list extension of section 11 |
 | Long-press map menu | `widgets/map-canvas/ui/map-context-menu.tsx` on `shared/ui/context-menu`; right click and the context-menu key open it too | M2 adds its two items there |
 | `entities/terrain-pack`, `features/toggle-layers` | Exist (`model/pack-store.ts`, `model/layer-store.ts`); the layers panel defers "Analysis" and "Elevation source" to M2 | Extended as planned; those two panel sections arrive with the slope toggle and the patch list |
-| Tool keys `P`, `L`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
+| Tool keys `P`, `W`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
 | Two new menu items | The map menu begins with the actions on a drawing while they apply (`useMeasureMenu`) | M2's items come after them; the tools follow shared decisions 6.3, so the profile panel and the readouts stand at the edge of the map |
 | One feature drags on the map | `MapPointer.setClaim` holds one claimant, and M1's drawings set it | M2's handles need it too: it becomes an ordered list of claimants, as `onWheel` already is |
 | `fixture-tiny` | 4,096 m at 2 m cells, zone 34 forced, committed | Rebuilt with grids, plus a copy with patch `p0001`, through `pnpm golden:update` |
@@ -1472,7 +1476,7 @@ Where this table and an earlier section differ, this table wins.
 4. **Q4 The marginal factor.** "Within twice the stated vertical error" (PA-9). Fixed, or a user setting saved with each product? Answered on 25 December 2026 (owner, card): within half of it (ADR-0064), and fixed.
 5. **Q5 Viewshed range.** Default 800 m; the interface allows up to 5 km through range bands. Is a longer maximum needed?
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
-7. **Q7 Keys.** Answered on 24 December 2026: line of sight has `L`, route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
+7. **Q7 Keys.** Answered on 24 December 2026: line of sight had `L` (`W` since ADR-0087), route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
 8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Answered on 24 December 2026 (owner, card): the application converts the file itself and then adds it. Where a later section still names a command to copy, this answer replaces it.
 9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 
@@ -1500,7 +1504,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 **Demo script** (`docs/demos/M2-demo.md`).
 
 1. On a connected machine, rebuild the public sample pack with its `grid` block (`pnpm tools pack build --config packs/sample-public-01.json --out out/sample-public-01.tpack`), run `pnpm tools pack verify`, and note the content hash. Copy it and `fixture-analytic` to the target machine and disconnect every network.
-2. Open `fixture-analytic`. Press `L` and draw a sight line across the ridge from x = 0 to x = 1,000 with eye 2 m and target 1 m: the readout says hidden, with a required target height of 38.03 m (38.00 m with curvature off), as the script states [C].
+2. Open `fixture-analytic`. Press `W` and draw a sight line across the ridge from x = 0 to x = 1,000 with eye 2 m and target 1 m: the readout says hidden, with a required target height of 38.03 m (38.00 m with curvature off), as the script states [C].
 3. Press `P` and drag the target along the ridge, by mouse and then by touch: the profile follows inside a frame.
 4. Open the sample pack. Press `S`, place an observer, and run 800 m and then 2 km viewsheds. Read the timing line and the performance overlay; repeat one and see "Computed earlier · 0 ms".
 5. Move the target-height slider: dead ground and the marginal band change at once, with no recomputation.

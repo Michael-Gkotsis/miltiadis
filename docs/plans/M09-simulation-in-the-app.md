@@ -775,7 +775,7 @@ Tier 1, run state: shared memory, never in React. Tier 2, readouts: frame bus th
 | Speed | Selector; `,` slower and `.` faster (`+` and `−` zoom the map; `docs/design/keys.md`) | Tap |
 | Next turn, run to | Button; Enter in turn mode, when nothing is being drawn; drag the slider thumb forward | Tap; drag forward |
 | Select | Click a symbol | Tap |
-| Inspector | Arrow keys, Home and End, `W` toggles follow (`F` shows the whole map) | Swipe scroll; follow toggle |
+| Inspector | Arrow keys, Home and End, `Shift+J` toggles follow (`F` shows the whole map) | Swipe scroll; follow toggle |
 
 Nothing is hover-only. A drag on the map never issues an order.
 

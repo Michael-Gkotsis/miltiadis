@@ -955,6 +955,49 @@
       ]
     },
     {
+      "id": "M02-T170",
+      "title": "Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T171",
+      "title": "Shortcuts, part 2: the keys of `docs/design/keys.md` for drawings, layers, views, project, files and the side panel, with cut, copy and paste, full screen, and the short line that says what a key did",
+      "needs": [
+        "M02-T170",
+        "M02-T127",
+        "M02-T129"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T172",
+      "title": "The box that finds commands, places and positions (`Ctrl+K`), which shows the key of each command",
+      "needs": [
+        "M02-T171"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T173",
+      "title": "The keys of the studio, together with its screen",
+      "needs": [
+        "M02-T171"
+      ],
+      "needsNote": "T106, T171",
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1068,6 +1111,10 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T170",
+        "M02-T171",
+        "M02-T172",
+        "M02-T173",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

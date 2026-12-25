@@ -18,11 +18,6 @@
     "opening": "The heights of the pack are being opened.",
     "failed": "The heights of the pack could not be opened. Open the pack again."
   },
-  "keys": {
-    "sight": "L",
-    "profile": "P",
-    "view": "S"
-  },
   "menu": {
     "profile": "Elevation profile of this line",
     "sight": "Line of sight from here",

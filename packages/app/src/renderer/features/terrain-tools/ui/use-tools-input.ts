@@ -86,7 +86,7 @@ function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools):
 }
 
 /**
- * The keys: `L`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
+ * The keys: `W`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
  * of an end that was picked up, then of what the tool has made, then of the tool.
  */
 function followKeys(map: MapAdapter, tools: TerrainTools): () => void {

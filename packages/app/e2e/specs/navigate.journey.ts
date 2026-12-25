@@ -103,7 +103,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
   await test.step('the tilt button goes through its three tilts', async () => {
     for (const degrees of [45, 60, 0]) {
       await press(tilt);
-      await expect(tilt).toHaveAccessibleName(`Tilt ${String(degrees)}°`);
+      await expect(tilt).toHaveAccessibleName(`Tilt ${String(degrees)}° (Shift + T)`);
     }
   });
 
@@ -121,7 +121,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
       await page.mouse.up();
       await page.keyboard.up('Control');
     }
-    await expect(tilt).toHaveAccessibleName(/^Tilt [1-9]\d*°$/);
+    await expect(tilt).toHaveAccessibleName(/^Tilt [1-9]\d*° /);
     await expectAccessible(page);
   });
 
@@ -137,8 +137,52 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     expect(await zoom()).toBe(zoomMilli);
     await page.keyboard.press('F1');
     await expect(help).toBeVisible();
+    // A key of the planner's own: `Esc` only gives up asking, and a key that is taken can be swapped.
+    const own = (name: string) => help.getByRole('button', { name: `${name} Change the key` });
+    await press(own('Whole map: F.'));
+    await page.keyboard.press('Escape');
+    await expect(help).toBeVisible();
+    await press(own('Whole map: F.'));
+    await page.keyboard.press('KeyD');
+    await expect(help.getByText('D is taken by Distance.')).toBeVisible();
+    await expectAccessible(page);
+    await press(help.getByRole('button', { name: 'Swap' }));
+    await expect(own('Distance: F.')).toBeVisible();
     await press(help.getByRole('button', { name: 'Close' }));
     await expect(help).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Whole map (D)' })).toBeVisible();
+    await page.keyboard.press('F1');
+    await press(help.getByRole('button', { name: 'Put all keys back' }));
+    await expect(own('Distance: D.')).toBeVisible();
+    await press(help.getByRole('button', { name: 'Close' }));
+  });
+
+  await test.step('a held key borrows a tool, and Space with a drag moves the map with a tool in hand', async () => {
+    if (input === 'touch') return;
+    const tool = (name: string) => page.getByRole('button', { name, exact: true });
+    const isOn = ['aria-pressed', 'true'] as const;
+    await page.keyboard.press('KeyF');
+    await page.keyboard.press('KeyW');
+    await expect(tool('Line of sight (W)')).toHaveAttribute(...isOn);
+    await page.keyboard.down('KeyD');
+    await expect(tool('Distance (D)')).toHaveAttribute(...isOn);
+    await shell.drag(at(-100, 0), at(0, 80));
+    await page.keyboard.up('KeyD');
+    await expect(tool('Line of sight (W)')).toHaveAttribute(...isOn);
+    await page.keyboard.press('KeyV');
+    await expect(tool('Select (V)')).toHaveAttribute(...isOn);
+    // Select has the pointer again, though a terrain tool had it before: a drag moves the map.
+    const first = await view(map);
+    await shell.drag(at(-150, 150), at(-50, 150));
+    await soon(async () => (await view(map)).lonE7).toBeLessThan(first.lonE7);
+
+    await page.keyboard.press('KeyA');
+    const { lonE7 } = await view(map);
+    await page.keyboard.down('Space');
+    await shell.drag(at(-150, 150), at(-50, 150));
+    await page.keyboard.up('Space');
+    await soon(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
+    await page.keyboard.press('Escape');
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

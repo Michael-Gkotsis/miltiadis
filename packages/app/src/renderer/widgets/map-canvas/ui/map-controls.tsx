@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure, shortcutOf, watchGestures } from '@/shared/lib/index.ts';
+import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg } from '../lib/map-readings.ts';
@@ -23,8 +23,9 @@ const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
 /** Zoom, the whole map, north and tilt, and the help (M1 plan 8), at the top right of the map. */
-export const MapControls: FC<MapPartProps> = ({ map }) => {
+export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   const { t, i18n } = useTranslation('map-canvas');
+  const keyOf = useKeyOf();
   const [pitchDeg, setPitchDeg] = useState(0);
   const needle = useRef<SVGPathElement>(null);
   const compass = useRef<HTMLDivElement>(null);
@@ -44,13 +45,17 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
     };
   }, [map]);
 
-  // The key brings the whole map back from anywhere, as the button does.
+  // The keys work from anywhere, as the buttons do.
   useEffect(() => {
     if (map === null) return undefined;
     const onKey = (event: KeyboardEvent): void => {
-      if (shortcutOf(event) !== 'wholeMap') return;
+      const shortcut = shortcutOf(event);
+      if (shortcut === 'wholeMap') map.camera.fitFrame();
+      else if (shortcut === 'northUp') map.camera.resetNorth();
+      else if (shortcut === 'tilt' && !event.repeat) {
+        map.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg));
+      } else return;
       event.preventDefault();
-      map.camera.fitFrame();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -92,19 +97,21 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
       <Toolbar label={t('controls.zoom')} orientation="vertical">
         <IconButton
           label={t('controls.zoomIn')}
+          shortcut="+"
           icon={PLUS}
           isDisabled={isDisabled}
           onPress={() => map?.camera.zoomBy(1)}
         />
         <IconButton
           label={t('controls.zoomOut')}
+          shortcut="−"
           icon={MINUS}
           isDisabled={isDisabled}
           onPress={() => map?.camera.zoomBy(-1)}
         />
         <IconButton
           label={t('controls.wholeMap')}
-          shortcut={t('press.letterF')}
+          shortcut={keyOf('wholeMap')}
           icon={WHOLE}
           isDisabled={isDisabled}
           onPress={() => map?.camera.fitFrame()}
@@ -114,6 +121,7 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
         <div ref={compass} className={styles['compass']}>
           <IconButton
             label={t('controls.resetNorth')}
+            shortcut={keyOf('northUp')}
             icon={
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
@@ -130,13 +138,14 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
         </div>
         <IconButton
           label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
+          shortcut={keyOf('tilt')}
           icon={TILT}
           isSelected={pitchDeg > 0}
           isDisabled={isDisabled}
           onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
         />
       </Toolbar>
-      <ShortcutsHelp />
+      <ShortcutsHelp api={api} />
     </div>
   );
 };

@@ -5,7 +5,7 @@
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
  * message catalogue and its language, the graphics check, the map host and React's root with its error
  * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
- * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
+ * frame ring and counter block, the overlay's setting, the planner's keys, the store of the diagnostics dialog, the pack
  * store, the terrain client that follows it, the listening for main's background faults, and the shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
@@ -25,7 +25,7 @@ import { createBackgroundFaults } from './app/notices/background-faults.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createPackStore } from './entities/terrain-pack/index.ts';
 import { createApi } from './shared/api/index.ts';
-import { createOverlaySetting } from './shared/config/index.ts';
+import { createOverlaySetting, followKeysOnButtons } from './shared/config/index.ts';
 import { createGpuCheck } from './shared/gpu-probe/index.ts';
 import { detectGraphics, graphicsClassOf } from './shared/graphics/index.ts';
 import { createI18n, followLocale } from './shared/i18n/index.ts';
@@ -62,6 +62,7 @@ openTerrain(terrain, packs);
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
 followLocale(i18n, api.settings, document.documentElement);
+followKeysOnButtons(api.settings, document.documentElement);
 
 const host = createMapHost({
   check: () => {

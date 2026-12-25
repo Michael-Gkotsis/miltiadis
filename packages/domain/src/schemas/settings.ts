@@ -83,6 +83,22 @@ export const SettingSchemas = {
   'map.strengths': z
     .strictObject({ slopes: Strength, viewshed: Strength, imagery: Strength })
     .check(z.describe('How strongly slopes, viewsheds and imagery are drawn, in percent.')),
+  'keys.singleLetters': z
+    .boolean()
+    .check(z.describe('Whether a letter without Ctrl or Alt is a shortcut (WCAG 2.2, 2.1.4).')),
+  'keys.onButtons': z
+    .boolean()
+    .check(z.describe('Whether buttons show the key that does the same.')),
+  'keys.own': z
+    .record(
+      z.string().check(z.maxLength(32)),
+      z.string().check(z.regex(/^(Shift\+|Ctrl\+|Ctrl\+Shift\+|Alt\+)?Key[A-Z]$/)),
+    )
+    .check(
+      z.describe(
+        "The shortcuts with a key of the person's own, by the place of the letter on the keyboard: `KeyD`, or with `Shift+`, `Ctrl+`, `Ctrl+Shift+` or `Alt+` before it.",
+      ),
+    ),
   'terrain.kernelSet': z
     .enum(['auto', 'wasm', 'ts'])
     .check(
@@ -138,6 +154,9 @@ export const SettingDefaults = {
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
   'map.strengths': { slopes: 60, viewshed: 60, imagery: 100 },
+  'keys.singleLetters': true,
+  'keys.onButtons': true,
+  'keys.own': {},
   'terrain.kernelSet': 'auto',
   'terrain.memoryClass': 'auto',
   // Placeholders of the mock-up, not values of a unit: a person sets their own.

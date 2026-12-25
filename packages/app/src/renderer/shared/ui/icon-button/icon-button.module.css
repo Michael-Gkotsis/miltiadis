@@ -1,6 +1,7 @@
 /* The design system's `IconButton`. */
 @layer components {
   .button {
+    position: relative;
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
@@ -46,6 +47,27 @@
   }
 
   .label {
+    display: none;
+  }
+
+  /* Seen on the button, a key is learnt while the button is used (ADR-0087). */
+  .key {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-2);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: 1;
+  }
+
+  .button[data-selected] .key {
+    color: var(--accent);
+  }
+
+  /* The switch in the list of keys (`shared/config/keymap-settings.ts`). */
+  :global(:root[data-keys='off']) .key {
     display: none;
   }
 
