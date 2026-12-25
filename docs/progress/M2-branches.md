@@ -29,7 +29,7 @@ or changes places here first, never by itself.
 | 16 | More source files: JPEG 2000, laser point clouds, heights from points and lines ([M18](../plans/M18-more-source-files.md)) | M18-T01 to T07 | 0095, 0096 | the session of part 14, after its open work |
 | 17 | Neighbouring packs as one map, joining, splitting ([M16](../plans/M16-neighbouring-packs.md)). Its measurement T01 comes first, and may end it | M16-T01 to T16 | 0091 to 0093 | `claude/project-thread-pqetv0` |
 | 18 | Map sheets ([M15](../plans/M15-map-sheet-import.md)), unless the owner leaves them for later | M15-T01 to T12 | 0097 to 0099 | `claude/project-thread-pp6jxz`, started: comparison, trial and mockups |
-| 19 | Buildings in towns ([M17](../plans/M17-buildings-in-towns.md)): only the measurement T01, then the owner decides | M17-T01 | 0094 | its own |
+| 19 | Buildings in towns ([M17](../plans/M17-buildings-in-towns.md)): T01 *in, 25 December* ([measurement](M17-measurement.md): buildings only with woods); the owner decides on a card whether they are built | M17-T01 | 0094 | its own |
 | 20 | One performance pass over the whole application (shared decisions 2.23) | Close | none | `milestone/m2` |
 | 21 | Close: the plans M3 to M14 adjusted to what M2 became, the accuracy of every figure once more with all parts in (T65), full check with touch, one independent review of everything, the owner's approval | Close | none | `milestone/m2` |
 
