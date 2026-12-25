@@ -23,3 +23,13 @@ python packages/tools/src/accuracy/check_picture.py map.svg drawings.geojson [ma
 ```
 
 The PNG needs `ffmpeg` and `ffprobe` on the path.
+
+## A printed map
+
+`check_print.py` checks places, grid lines, lengths, the scale bar and the ruler line of a PDF that the application saved. Bring in a GeoJSON file with one line of any corners as its first feature, choose the system, fit the sheet to the drawing and save the PDF:
+
+```
+python packages/tools/src/accuracy/check_print.py map.pdf line.geojson wgs84|ed50|tm87 <UTM zone> [page]
+```
+
+It needs `pdftocairo` and `pdftotext` (poppler) on the path.

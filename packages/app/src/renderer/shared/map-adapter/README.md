@@ -77,7 +77,7 @@ fixed size with what is on the first one now: pack, groups shown, overlays and r
 until every tile, name and raster is in and gives the frame as a canvas, or rejects; `setData` changes an
 overlay there alone. `hasGround: false` leaves the drawings on a clear ground, `without` leaves out layers
 by id, and `grow` makes lines and letters larger for a view closer than its scale (`style/grown.ts`). It
-shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture. A
+shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture, which also empties the canvas that `draw` gave. A
 size above what the graphics card draws is refused before anything is made.
 
 `drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all

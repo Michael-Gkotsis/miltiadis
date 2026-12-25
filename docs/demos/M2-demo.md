@@ -139,6 +139,15 @@ exist, in the Greek Grid and with cells of 5 m.
 2. The message says which pack the project was made with and how many answers are different. **Show what
    changed** lists them, and **Use the first pack** goes back.
 
+## Step 11: the map on paper
+
+1. Press **Export**, then **Print or PDF…** (or Ctrl+P). Drag the map until the ground you want lies under the sheet.
+2. Press **Save PDF…**, open the file and print it at **100 %** ("Actual size"). Lay a ruler on the line of 100 mm at
+   the bottom: it must be 100 mm long. A kilometre of the grid is 40 mm at 1:25 000.
+3. Choose **Several, to join** with 2 across and 1 down, and save again. The first page shows how the sheets lie;
+   neighbours share 20 mm of paper.
+4. Press **Print…** to send the same pages to your printer.
+
 ## Questions for you
 
 1. Are the three answers (seen, uncertain, hidden) clear, and is **uncertain** useful or in the way?

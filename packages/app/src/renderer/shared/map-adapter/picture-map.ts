@@ -89,7 +89,7 @@ export interface PictureMap {
    * UNITS: the nodes are in CSS pixels of the picture, from its left upper corner.
    */
   drawShapes(pose: CameraPose, prefix: string, signal?: AbortSignal): Promise<PictureShapes>;
-  /** Gives the graphics memory back. */
+  /** Gives the graphics memory back, and empties the canvas that `draw` gave. */
   destroy(): void;
 }
 
@@ -377,6 +377,8 @@ export function createPictureMap(
     destroy() {
       map.remove();
       host.remove();
+      // Else their dots are held until the next garbage collection, which does not know how large they are.
+      for (const each of [canvas, picture]) Object.assign(each, { width: 0, height: 0 });
     },
   };
 }

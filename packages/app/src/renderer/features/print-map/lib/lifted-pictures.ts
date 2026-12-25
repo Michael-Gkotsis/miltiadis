@@ -11,6 +11,7 @@
  */
 import type { SvgNode } from '@/shared/lib/index.ts';
 
+/** Between quotation marks: those that a person writes are escaped. */
 const WRITTEN_IN = /(?<=")data:image\/png;base64,([\w+/=]+)(?=")/g;
 
 /** The pictures in `nodes`, each once, by the address that holds it. */

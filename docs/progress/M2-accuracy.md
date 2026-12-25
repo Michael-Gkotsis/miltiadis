@@ -38,7 +38,20 @@ A saved picture of the map was checked on 25 December 2026 with [`check_picture.
 | Scale bar, across the middle | 2 views | 0.14 % |
 | North arrow | 2 views | under 0.01° |
 
-Open: pictures of the 3D map, other places on the earth, and frames of a video.
+A printed map was checked on 25 December 2026 with [`check_print.py`](../../packages/tools/src/accuracy/check_print.py): six wide sheets of A3 and A4, each with a line of 14 corners over the whole sheet, read from the finished PDF.
+
+| On paper | Scale | Typical | Worst |
+|---|---|---|---|
+| Places, WGS 84, middle of a zone | 1:25 000 | 0.02 mm (0.5 m) | 0.04 mm (1.0 m) |
+| Places, WGS 84, near the edge of a zone | 1:25 000 | 0.03 mm (0.8 m) | 0.07 mm (1.7 m) |
+| Places, Greek Grid | 1:25 000 | 0.02 mm (0.6 m) | 0.04 mm (1.0 m) |
+| Places, ED50 | 1:50 000 | 0.03 mm (1.7 m) | 0.07 mm (3.7 m) |
+| Places, WGS 84 and Greek Grid | 1:100 000 | 0.06 mm (6.3 m) | 0.13 mm (12.5 m) |
+| Scale bar, grid lines, line of 100 mm, length of the drawn line | all | 0.01 % short | 0.02 % |
+
+A sharp pencil line is 0.2 mm wide, so nothing of this can be seen or measured by hand. It is the line of the drawing against the grid of the sheet; the ground under it is a picture, fitted to within 0.3 mm. What a printer adds is its own: the line of 100 mm shows it.
+
+Open: pictures of the 3D map, paper from a real printer, other places on the earth, and frames of a video.
 
 ## What was wrong, and is mended
 

@@ -19,6 +19,8 @@ Written 25 December 2026. Part of M2, tasks T140 to T145; `map-finish.md` sectio
 - **Can be left out:** drawings and sight lines, the explanation of the signs. "Lighter hills" is off at first.
 - **Several sheets:** neighbours share 20 mm. An overview page comes first, and each sheet names its neighbours in the margin.
 - Contours that a sheet's explanation names are the ones that it draws.
+- **Colours of a calculation** (slopes, a viewshed, a seen line) come with a key in the lower left corner of the map, made from the words of the card that shows them. It is there only while such colours are. The owner has not seen it on the approved picture.
+- The sources are those of the pack and of heights that were added to it, each once.
 
 ## 3. True to scale
 
@@ -34,12 +36,16 @@ A printer can still shrink a page. The line of 100 mm shows it, and the text bes
 
 The map picture has 300 dots per inch. A sheet is drawn at a closer zoom than a screen of the same scale would use, because the pack holds its closest contours only from zoom 14 on; widths, letters and spacings of the style grow by the same measure, so that they come out at their size on paper. Letters on the map are at least 6 points.
 
-The picture is drawn in one piece, with the canvas limit of MapLibre raised, because names would be placed differently in each piece. Where the graphics card cannot hold it, the sheet has fewer dots per inch and the window says so. Sheets are drawn one after the other, and each picture is given up before the next, so memory does not grow with their number.
+The picture is drawn in one piece, with the canvas limit of MapLibre raised, because names would be placed differently in each piece. Where the graphics card cannot hold it, the sheet has fewer dots per inch and the window says so. Sheets are drawn one after the other, and each picture is given up and its canvases emptied before the next, so memory does not grow with their number.
+
+Without a graphics card a drawing of every dot takes seconds. So the tiles are awaited with few dots, and the rasters of calculations are added for the last drawing only.
+
+Measured on 25 December 2026, software graphics on 4 cores, 1:25 000 with a line drawn: one A4 with drawings 7.1 s, without 2.4 s; with slopes and a viewshed 21.9 and 6.1 s. The overview and 25 sheets of A3: 286 s and a file of 53 MB; all processes together held 1.3 GB before, 1.9 GB at most while drawing and 2.2 GB while the PDF is written. Not measured: a graphics card, the reference machine.
 
 ## 5. From the window to the PDF
 
-1. The map at a fixed size comes from the studio (T103), the shapes of drawings from its SVG writer (T104).
-2. The renderer composes each sheet as one SVG. It sets the look by SVG attributes: the content policy of the hidden window allows no `style`. Its map pictures are JPEG, which the PDF takes over unchanged.
+1. The map at a fixed size comes from the studio (T103), the drawings and seen lines as shapes over it (T104), sharp at any size.
+2. The renderer composes each sheet as one SVG. It sets the look by SVG attributes: the content policy of the hidden window allows no `style`. Its map pictures are JPEG, which the PDF takes over unchanged. The policy lets no address hold a picture, so the small PNGs of patterns and marks go beside the page, each once.
 3. Main lays the sheets out in a hidden window and calls `printToPDF`, or the printer of the system (ADR-0083).
 4. Main shows the save dialog and writes the file. The renderer never sees a path.
 
