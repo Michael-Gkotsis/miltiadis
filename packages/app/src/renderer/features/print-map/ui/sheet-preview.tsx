@@ -32,6 +32,8 @@ function MapUnder({ map, plan, ground, box, isHidden }: MapUnderProps) {
     return () => {
       giveBack();
       map.camera.jumpTo(before);
+      // It lost the focus with its place, and the keys of the map with that.
+      map.focus();
     };
   }, [map]);
   const { left, top, width, height } = box;

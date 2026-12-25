@@ -112,6 +112,9 @@ const fitSize = (text: string, width: number): { readonly size: number } => ({
   size: fitted(text, width, LETTER.text).size,
 });
 
+/** From the left of its room to the foot of the arms: one that leans to the west stays clear of the bar. */
+const ARMS_AT = 1.2;
+
 const sideOf = (deg: number): string => (deg < 0 ? 'west' : 'east');
 
 /** Three arms from one point, spread for the eye, and the angles in words. */
@@ -149,9 +152,11 @@ function norths(map: PrintedMap, angles: Norths): SvgNode {
   return svg(
     'g',
     {},
-    arm(0, 15.5, t('north.gridLetter')),
-    trueArm,
-    arm(24 * Math.sign(gridToMagneticDeg), 14, t('north.magneticLetter')),
+    at(ARMS_AT, 0, [
+      arm(0, 15.5, t('north.gridLetter')),
+      trueArm,
+      arm(21 * Math.sign(gridToMagneticDeg), 14, t('north.magneticLetter')),
+    ]),
     lines.map(([y, text, isStrong]) =>
       textAt(10.5, y, text, {
         ...fitSize(text, 46),
