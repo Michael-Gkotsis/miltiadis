@@ -13,6 +13,7 @@
   "groups": {
     "start": "Start here",
     "map": "Use the map",
+    "show": "Show and print",
     "packs": "Make map packs",
     "lookUp": "Look up"
   },
@@ -22,7 +23,7 @@
   "start": {
     "tool": "Start this tool",
     "toolLabel": "Start this tool: {name}",
-    "notNow": "This works once a map pack with heights is open.",
+    "notNow": "Not possible now. Go to the map first; most tools also need a map pack with heights.",
     "overWindow": "Close the guide and the window under it first."
   },
   "noKey": "no key set",
@@ -31,7 +32,8 @@
     "files": "What files can I use?",
     "refused": "Why, and what to do",
     "refusedLabel": "Why, and what to do: {name}",
-    "heightsFrom": "What does this mean?"
+    "heightsFrom": "What does this mean?",
+    "quality": "Which one should I take?"
   },
   "figures": {
     "screen": {

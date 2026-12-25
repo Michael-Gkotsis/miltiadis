@@ -137,10 +137,12 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The arrows and the plus and minus keys work once you have pressed on the map.
 - [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
 - [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
+- [Print the map](../packages/app/src/renderer/features/guide/chapters/en/print.md): A printed sheet is true to scale: you can measure on it with a ruler, and read positions from its grid.
 - [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
 - [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
 - [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills by the heights in the pack.
 - [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
+- [Videos and pictures](../packages/app/src/renderer/features/guide/chapters/en/studio.md): The studio makes a video of what you drew: a route fills along its way, rings grow, names appear in their turn.
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
 - [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.

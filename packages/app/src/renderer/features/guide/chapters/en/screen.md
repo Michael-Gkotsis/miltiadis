@@ -6,7 +6,7 @@
 
 | Part | What it is for |
 |---|---|
-| **1 Project bar** | The name of your project with its menu, undo and redo, whether the project is saved, the exports, and this guide |
+| **1 Project bar** | The name of your project with its menu, undo and redo, whether the project is saved, the [studio](#studio), the exports, how the application [looks](#screen/look), and this guide |
 | **2 Panels** | Four buttons at the left edge, each with [its panel](#screen/panels) |
 | **3 Tools** | Drawing and measuring on top, the terrain tools under them |
 | **4 Map controls** | Zoom, whole map, north, [3D](#relief), tilt, and the list of keys |
@@ -30,6 +30,18 @@ One panel is open at a time. Press its button again to close it, and the map has
 - Fold a card with the arrow in its corner. One line of it stays.
 - On a small screen, the card that opens folds the others by itself.
 - Close this guide with {{key:cancel}} while you are in it, or with {{guide:button}} in the bar.
+
+## Bright day or dark night {#look}
+
+Press {{top-bar:display.button}} in the bar at the top, or {{key:display}} for the next look.
+
+| Look | For |
+|---|---|
+| {{top-bar:display.looks.day.name}} | Bright surroundings: light panels and a light map |
+| {{top-bar:display.looks.dark.name}} | A normal room: dark panels and a light map |
+| {{top-bar:display.looks.night.name}} | The dark: the panels and the map are dimmed |
+
+This changes only what you see. Prints, pictures and videos always have the usual colours.
 
 ## Fingers instead of a mouse {#touch}
 

@@ -49,4 +49,4 @@ There is nothing to save by hand. What you draw, and what you kept with {{terrai
 
 > A sight line, profile or viewshed that you did not keep goes when you close its card.
 
-Read next: [everything on the screen](#screen), or [the measuring tools](#draw), or [lines, areas and markers](#drawings).
+Read next: [everything on the screen](#screen), or [the measuring tools](#draw), or [lines, areas and markers](#drawings). To show your work to others, [print it](#print) or [make a video](#studio).

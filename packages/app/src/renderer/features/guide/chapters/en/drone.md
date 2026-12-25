@@ -1,6 +1,6 @@
 # Make a pack from a drone survey
 
-Miltiadis does not read the photographs themselves. Another program turns them into heights and one aerial picture, and Miltiadis makes the pack from those two files.
+Miltiadis does not read the photographs themselves. Another program turns them into heights and one aerial picture, and Miltiadis makes the pack from those files.
 
 {{figure:drone-survey}}
 
@@ -10,9 +10,9 @@ Miltiadis does not read the photographs themselves. Another program turns them i
 |---|---|---|
 | A drone with a camera that writes its position into each photograph | The survey | Yes |
 | A program that calculates | OpenDroneMap is free and works without the internet. Pix4D, Metashape and DJI Terra do the same | Yes |
-| `dsm.tif` | Heights with roofs and trees, for sight lines | One of |
-| `dtm.tif` | Bare ground, for slopes | the two |
-| `odm_orthophoto.tif` | The picture under the map | No |
+| `dtm.tif` | Bare ground: slopes, and where an observer stands | One of the two. |
+| `dsm.tif` | Heights with roofs and trees: what stands in the way, and houses in 3D | Best both |
+| `odm_orthophoto.tif` | The picture on the map | No |
 | Roads and names, such as an OpenStreetMap extract | A drone does not give them | No |
 | Points on the ground that were measured with a survey GNSS | Heights that fit other maps | No, but much better |
 
@@ -40,7 +40,7 @@ Keep about 100 GB of the disk free. A few hundred photographs take hours.
 Water, snow, bare sand and moving leaves have nothing that the program can recognise. Expect holes and wrong heights there.
 
 ::: How high to fly
-Lower is finer, and takes more photographs. A common small camera gives about 3 cm for each pixel from 100 m, and about half of that from 50 m. Heights come out a few times coarser than the pixels. For sight lines, cells of 10 to 25 cm are plenty, because calculations use 25 cm at best.
+Lower is finer, and takes more photographs. A common small camera gives about 3 cm for each pixel from 100 m, and about half of that from 50 m. Heights come out a few times coarser than the pixels. For sight lines, cells of 10 to 25 cm are plenty, because calculations use 12.5 cm at best.
 :::
 
 ## Measure points on the ground {#ground-points}
@@ -80,7 +80,7 @@ In WebODM, download the surface or terrain model as **raw** GeoTIFF. The coloure
 
 In another program, export the DSM or DTM as GeoTIFF with 32-bit heights, and the orthomosaic as GeoTIFF, both with their coordinate system.
 
-## Check the two files {#check}
+## Check the files {#check}
 
 Before you rely on them, compare them with something that you know.
 
@@ -92,15 +92,31 @@ Before you rely on them, compare them with something that you know.
 
 ## Build the pack {#build}
 
-1. Drop the heights and the picture on the map together, with roads and names if you have them.
-2. Check that the first says {{new-pack:files.heights}} and the second {{new-pack:files.picture}}, and press {{new-pack:files.next}}.
+1. Drop `dtm.tif`, `dsm.tif` and the picture on the map together, with roads and names if you have them.
+2. Check the list: `dtm.tif` is {{new-pack:role.ground}}, `dsm.tif` is {{new-pack:role.surface}}, and the picture stands under {{new-pack:files.pictureOnly}}. Press {{new-pack:files.next}}.
 3. For {{new-pack:area.datum}}, choose what you found out. Raw GNSS heights are {{new-pack:datums.ellipsoid}}.
 4. For {{new-pack:area.error}}, type the difference that you saw at your check points. Without ground points, type a few metres.
-5. Press {{new-pack:area.build}}.
+5. Under {{new-pack:quality.label}}, leave {{new-pack:quality.exact}}. It keeps every pixel of the picture. [More about this](#pack/quality).
+6. Press {{new-pack:area.build}}.
 
 {{start:new-pack}}
 
-A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better). Added to a pack, its cells become 1 m or 2 m. A pack of the survey alone keeps 25 cm.
+A survey is small. To see the ground around it too, give coarser heights of the region in the same step, or [add the survey to a pack that you have](#heights/better). Added to a pack, its cells become 1 m or 2 m, and only one file of heights is taken, without the picture. A pack of the survey alone keeps cells of 12.5 cm.
+
+::: An example: 225 photographs of a quarry
+These files came from OpenDroneMap for an area of 630 by 620 m, without ground points, and were made into an exact pack.
+
+| File | Detail | Size |
+|---|---|---|
+| `dtm.tif`, `dsm.tif` | Cells of 10 cm | About 50 MB each |
+| `odm_orthophoto.tif` | Pixels of 5 cm | 177 MB |
+
+- No pixel of the picture was lost.
+- Heights were within 1.1 cm of the file at 95 of 100 places, and 2 m off at the most, beside sheer edges.
+- The heights fit each other well. All together they can be tens of metres off, because no ground points were measured.
+- Some bushes and trees were still in the ground model.
+- At the edge, where few photographs overlap, the heights had stripes.
+:::
 
 ## If something is wrong {#wrong}
 
@@ -110,5 +126,7 @@ A survey is small. To see the ground around it too, give coarser heights of the 
 | Everything is tens of metres too high or too low | Wrong choice for what heights are measured from. Build again |
 | The ground is shaped like a bowl or a dome | Too few ground points or too little overlap. Add points in the middle and a second flight across |
 | Steps along the edge with other heights | The two are measured from different heights, or the survey has no ground points |
-| Nothing is seen past the first trees | That is what a surface model says. For bare ground, use the ground model |
+| Nothing is seen past the first trees | That is what the surface model says. To see as if nothing stood there, build a pack from the ground model alone |
+| Walls look smeared in 3D | Heights have no walls, and the photographs were taken from above. This is normal |
+| Stripes along the edge | Too few photographs overlap there. Fly farther beyond the edge, or pull the area in |
 | It takes very long or the disk fills up | Take 25 cm cells, or a smaller area |
