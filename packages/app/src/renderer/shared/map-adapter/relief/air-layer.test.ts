@@ -4,7 +4,7 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import { expect, test } from 'vitest';
-import { COLORS } from '@/shared/ui/index.ts';
+import { COLORS } from '../../ui/tokens.ts';
 import { createAirLayer } from './air-layer.ts';
 
 test(
