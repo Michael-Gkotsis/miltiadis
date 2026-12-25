@@ -71,7 +71,9 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
   let from = { part: document.get(SHEETS_PART), sheets: packs.store.getState().sheets };
   const rowsNow = () => sheetRows(from.part.sheets, from.sheets);
   const store = createStore<SheetsState>()(() => ({
-    ...{ isShown: from.part.isShown, rows: rowsNow(), hasFailed: false },
+    isShown: from.part.isShown,
+    rows: rowsNow(),
+    hasFailed: false,
   }));
   let map: Pick<MapAdapter, 'setSheets'> | null = null;
   let heldBack: string | null = null;

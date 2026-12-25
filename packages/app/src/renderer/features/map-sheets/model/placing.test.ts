@@ -76,7 +76,9 @@ test(
     // What did not work is said, and everything stays as it was.
     await placing.build();
     expect.soft(built[0]).toMatchObject({
-      ...{ mountId: '0a', name: 'Crossing', margin: null },
+      mountId: '0a',
+      name: 'Crossing',
+      margin: null,
       placed: { by: 'points', grid: 'wgs84-utm', utmZone: 34, points: { length: 5 } },
     });
     expect.soft(now()).toMatchObject({ isOpen: true, work: null, fault: { reason: 'no-space' } });

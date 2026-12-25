@@ -11,10 +11,18 @@ import { SHEETS_PART } from './sheets-part.ts';
 const sheetOf = (sheetId: string, letter: string, words: Partial<MapSheet> = {}): MapSheet =>
   // SAFETY: the list of sheets asks for no more than stands here.
   ({
-    ...{ sheetId, name: `Sheet ${letter}`, source: '', marking: '', isWhiteClear: false },
-    ...{ file: { sha256: letter.repeat(64) }, placed: { by: 'file', crs: 'WGS 84' }, margin: null },
+    sheetId,
+    name: `Sheet ${letter}`,
+    source: '',
+    marking: '',
+    isWhiteClear: false,
+    file: { sha256: letter.repeat(64) },
+    placed: { by: 'file', crs: 'WGS 84' },
+    margin: null,
     picture: {
-      ...{ sha256: letter.repeat(64), minZoom: 10, maxZoom: 16 },
+      sha256: letter.repeat(64),
+      minZoom: 10,
+      maxZoom: 16,
       extentE7: { minLonE7: 0, minLatE7: 0, maxLonE7: 1e7, maxLatE7: 1e7 },
     },
     ...words,

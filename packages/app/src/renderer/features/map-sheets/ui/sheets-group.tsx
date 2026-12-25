@@ -202,7 +202,10 @@ export function SheetsGroup(props: SheetsGroupProps) {
           {rows.map((row, at) => (
             <Row
               key={row.shown.sheetId}
-              {...{ sheets, row, at, placeAt }}
+              sheets={sheets}
+              row={row}
+              at={at}
+              placeAt={placeAt}
               onDrop={(to) => {
                 setDrop(to === null ? null : { topPx: topOf(to) });
               }}
@@ -225,7 +228,10 @@ export function SheetsGroup(props: SheetsGroupProps) {
       </div>
       {chosen !== undefined && (
         <SheetMenu
-          {...{ sheets, placing, onAsk, onSavePoints }}
+          sheets={sheets}
+          placing={placing}
+          onAsk={onAsk}
+          onSavePoints={onSavePoints}
           row={chosen}
           at={menu}
           onClose={() => {

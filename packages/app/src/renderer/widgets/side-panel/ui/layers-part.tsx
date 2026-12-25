@@ -109,7 +109,11 @@ export function LayersPart(props: LayersPartProps) {
   // The window that places a sheet stays open when the panel closes.
   const sheetsPart = (
     <SheetsPart
-      {...{ sheets, placing, packs, map, isOpen }}
+      sheets={sheets}
+      placing={placing}
+      packs={packs}
+      map={map}
+      isOpen={isOpen}
       saves={api.export}
       {...fold('sheets')}
     />

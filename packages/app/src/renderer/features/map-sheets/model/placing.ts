@@ -145,8 +145,13 @@ const zoneOf = ({ frame }: PackManifest): number => frame.utmZone;
 
 /** What stands in the second step before anything is said. */
 const UNPLACED = {
-  ...{ points: [], margin: null, active: null, isCutting: false, canUndo: false },
-  ...{ paper: 'flat', isByFile: false },
+  points: [],
+  margin: null,
+  active: null,
+  isCutting: false,
+  canUndo: false,
+  paper: 'flat',
+  isByFile: false,
 } as const satisfies Partial<PlacingState>;
 
 export interface PlacingDeps {
@@ -164,9 +169,21 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       utmZone: pack === null ? 1 : zoneOf(pack.manifest),
     };
     return {
-      ...{ isOpen: false, step: 'file', work: null, fault: null, saveFirst: null, file: null },
-      ...{ page: 1, look: null, layersOff: [], dpi: FIRST_DPI, words: NO_WORDS },
-      ...{ isWhiteClear: false, replaces: null, sheet: null, grid },
+      isOpen: false,
+      step: 'file',
+      work: null,
+      fault: null,
+      saveFirst: null,
+      file: null,
+      page: 1,
+      look: null,
+      layersOff: [],
+      dpi: FIRST_DPI,
+      words: NO_WORDS,
+      isWhiteClear: false,
+      replaces: null,
+      sheet: null,
+      grid,
       ...UNPLACED,
       judged: judge([], grid, 'flat'),
     };
@@ -314,8 +331,12 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       past = [];
       const { name, source, marking, sheetId, isWhiteClear } = sheet;
       store.setState({
-        ...{ ...closed(), isOpen: true, step: 'place', words: { name, source, marking } },
-        ...{ isWhiteClear, replaces: sheetId },
+        ...closed(),
+        isOpen: true,
+        step: 'place',
+        words: { name, source, marking },
+        isWhiteClear,
+        replaces: sheetId,
       });
       const run = async (): Promise<void> => {
         const origin = { by: 'sheet', mountId: pack.mountId, sheetId } as const;
@@ -323,7 +344,9 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         if (chosen?.outcome !== 'pdf' && chosen?.outcome !== 'picture') return;
         store.setState({
           file: chosen,
-          ...{ page: file.page ?? 1, dpi: file.dpi ?? FIRST_DPI, layersOff: file.layersOff },
+          page: file.page ?? 1,
+          dpi: file.dpi ?? FIRST_DPI,
+          layersOff: file.layersOff,
         });
         const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
         if (ready === null) return;
@@ -454,7 +477,10 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       const placed: MapSheet['placed'] =
         own === null
           ? {
-              ...{ by: 'points', grid: grid.id, utmZone: on.utmZone, paper },
+              by: 'points',
+              grid: grid.id,
+              utmZone: on.utmZone,
+              paper,
               points: points.flatMap((point) => savedPoint(point, on) ?? []),
               offMm: Math.ceil(judged.worstM * 1000),
             }
@@ -468,8 +494,13 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         'building',
         () =>
           api.build({
-            ...{ mountId, replaces, placed, isWhiteClear, margin: corners ?? null },
-            ...{ name: words.name.trim(), source: words.source.trim() },
+            mountId,
+            replaces,
+            placed,
+            isWhiteClear,
+            margin: corners ?? null,
+            name: words.name.trim(),
+            source: words.source.trim(),
             marking: words.marking.trim(),
           }),
       );

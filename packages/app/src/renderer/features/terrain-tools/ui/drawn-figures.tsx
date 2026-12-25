@@ -23,7 +23,7 @@ import type { Problem } from '../model/answers.ts';
 import { areaFiguresOf, sharesOf, type AreaFigures, type Share } from '../model/area-figures.ts';
 import { drawnLinesOf, type PathAnswer } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 import styles from './terrain-tools.module.css';
 import { useMetres } from './use-metres.ts';
 

@@ -78,8 +78,11 @@ function bench(binDir: string) {
       const built = await buildSheet(
         picture,
         {
-          ...{ placed: { by: 'file', crs: '' }, margin: null, isWhiteClear: false },
-          ...{ isSouth: false, isLossless: true },
+          placed: { by: 'file', crs: '' },
+          margin: null,
+          isWhiteClear: false,
+          isSouth: false,
+          isLossless: true,
           ...wishes,
         },
         path('sheet.pmtiles'),
@@ -144,12 +147,19 @@ const placedBy = (
   paper: 'flat' | 'angled' | 'bent',
   toGrid: (place: Pair) => Pair,
 ): Extract<MapSheet['placed'], { by: 'points' }> => ({
-  ...{ by: 'points', grid, utmZone: grid === 'ggrs87-tm87' ? null : 34, paper, offMm: 0 },
+  by: 'points',
+  grid,
+  utmZone: grid === 'ggrs87-tm87' ? null : 34,
+  paper,
+  offMm: 0,
   points: MARKS.map((mark, i) => {
     const [e, n] = toGrid(mark);
     return {
-      ...{ id: i + 1, at: { xMilli: mark[0] * 1000, yMilli: mark[1] * 1000 }, isUsed: true },
-      ...{ east: Math.round(e * 1000), north: Math.round(n * 1000) },
+      id: i + 1,
+      at: { xMilli: mark[0] * 1000, yMilli: mark[1] * 1000 },
+      isUsed: true,
+      east: Math.round(e * 1000),
+      north: Math.round(n * 1000),
     };
   }),
 });

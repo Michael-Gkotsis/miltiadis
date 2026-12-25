@@ -105,7 +105,8 @@ export function savedPoint(point: SheetPoint, grid: SheetGrid): SavedSheetPoint 
   return {
     id: point.id,
     at: { xMilli: Math.round(x * 1000), yMilli: Math.round(y * 1000) },
-    ...{ east: Math.round(value[0] * units), north: Math.round(value[1] * units) },
+    east: Math.round(value[0] * units),
+    north: Math.round(value[1] * units),
     isUsed: point.isUsed,
   };
 }
@@ -120,7 +121,9 @@ export function pointOf(
     ? `${(north / 1e8).toFixed(8)}, ${(east / 1e8).toFixed(8)}`
     : `${String(east / 1000)} ${String(north / 1000)}`;
   return {
-    ...{ id, at: [at.xMilli / 1000, at.yMilli / 1000], isUsed },
+    id,
+    at: [at.xMilli / 1000, at.yMilli / 1000],
+    isUsed,
     said: { by: 'text', text, isSuggested: false },
   };
 }
@@ -151,7 +154,12 @@ export interface Judgement {
 }
 
 const NOTHING: Judgement = {
-  ...{ placement: null, error: null, offM: new Map(), worstM: 0, isTested: false, odd: null },
+  placement: null,
+  error: null,
+  offM: new Map(),
+  worstM: 0,
+  isTested: false,
+  odd: null,
 };
 
 /** The place that the used points with a known place on the ground give. */
@@ -165,7 +173,10 @@ export function judge(points: readonly SheetPoint[], choice: GridChoice, paper: 
   const { check } = placement;
   const offM = new Map(used.map(({ id }, i) => [id, check.offM[i] ?? 0]));
   return {
-    ...{ placement, error: null, offM, worstM: Math.max(0, ...check.offM) },
+    placement,
+    error: null,
+    offM,
+    worstM: Math.max(0, ...check.offM),
     isTested: used.length > LEAST_POINTS[modelOf(paper, used.length)],
     odd: check.odd && oddOf(check.odd, placed, placement, grid),
   };
@@ -193,7 +204,9 @@ function oddOf(
     }
   }
   return {
-    ...{ id, others: others.length, text: textOf(meant, grid) },
+    id,
+    others: others.length,
+    text: textOf(meant, grid),
     othersOffM: rest.ok ? Math.max(0, ...rest.value.check.offM) : 0,
   };
 }

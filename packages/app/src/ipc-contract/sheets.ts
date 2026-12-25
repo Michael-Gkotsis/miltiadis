@@ -177,7 +177,9 @@ export const sheetsBuild = defineChannel({
     mountId: MountId,
     /** The sheet that is placed anew; null for a new one. */
     replaces: z.nullable(SheetId),
-    ...{ name, source, marking },
+    name,
+    source,
+    marking,
     placed: MapSheetV1.shape.placed,
     margin: MapSheetV1.shape.margin,
     isWhiteClear: MapSheetV1.shape.isWhiteClear,

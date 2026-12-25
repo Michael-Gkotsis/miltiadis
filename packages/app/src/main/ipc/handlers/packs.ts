@@ -2,8 +2,9 @@
  * The handlers of the `packs:*` channels (M1 plan 2.5, 7.4).
  *
  * @remarks
- * Owns: the answers of the channels, from an item id to the mounted pack or to the recycle bin, the folder dialog of
- * `packs:openFolder`, one unpacking at a time with its progress and cancel, the record of what was opened and the pack events of the log.
+ * Owns: the answers of the channels, from an item id to the mounted pack or to the recycle bin, the folder
+ * dialog of `packs:openFolder`, one unpacking at a time with its progress and cancel, the record of what was
+ * opened and the pack events of the log.
  * Does not own: checking and mounting a pack (`../../packs/`), the catalogue that knows the ids
  * (`../../storage/`), the schemas (`../../../ipc-contract/`) or the sender check (`../register.ts`).
  * Runs in: Electron main.

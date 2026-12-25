@@ -102,7 +102,12 @@ export function SidePanel(props: SidePanelProps) {
         return (
           map !== null && (
             <DrawingsPart
-              {...{ map, packs, terrain, api, panels, isOpen }}
+              map={map}
+              packs={packs}
+              terrain={terrain}
+              api={api}
+              panels={panels}
+              isOpen={isOpen}
               document={views.document}
               folded={state?.folded ?? []}
             />
@@ -111,12 +116,28 @@ export function SidePanel(props: SidePanelProps) {
       case 'layers':
         return (
           <LayersPart
-            {...{ map, packs, terrain, api, panels, isOpen, sheets, placing }}
+            map={map}
+            packs={packs}
+            terrain={terrain}
+            api={api}
+            panels={panels}
+            isOpen={isOpen}
+            sheets={sheets}
+            placing={placing}
             folded={state?.folded ?? []}
           />
         );
       case 'pack':
-        return <PackPart {...{ map, packs, terrain, api, isOpen }} onWork={showPack} />;
+        return (
+          <PackPart
+            map={map}
+            packs={packs}
+            terrain={terrain}
+            api={api}
+            isOpen={isOpen}
+            onWork={showPack}
+          />
+        );
       case 'views':
         return <ViewsPart views={views} isOpen={isOpen} />;
     }

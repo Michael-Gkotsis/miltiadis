@@ -231,7 +231,9 @@ export function createTerrainClient({
     try {
       const running = await hostNow();
       const opened = await running.ask({
-        ...{ kind: 'open', mountId, patches },
+        kind: 'open',
+        mountId,
+        patches,
         pack: { analysisGrid, sources },
       });
       if (mine !== epoch) return;

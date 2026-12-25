@@ -20,11 +20,11 @@
  * Before the lock-down had its switches, the same page sent datagrams and DNS queries. The addresses are
  * reserved for documentation and tests (RFC 5737, RFC 6761).
  *
- * The pack is the committed fixture unless `--pack` names one, such as the public sample pack of the
- * exit check. A release takes no automation that could choose a folder in main's dialog, so a first
- * start makes the catalogue, the pack's folder is written into it as a library folder
- * (`app/e2e/fixtures/seed-library.ts`), and the session then presses the pack's "Open" in the dialog
- * through the debugger, as the control does its requests. The camera path is that of the performance scenarios, loaded as a bench run loads them.
+ * The pack is the committed fixture unless `--pack` names one, such as the public sample pack of the exit
+ * check. A release takes no automation that could choose a folder in main's dialog, so a first start makes the
+ * catalogue, the pack's folder is written into it as a library folder (`app/e2e/fixtures/seed-library.ts`),
+ * and the session then presses the pack's "Open" in the dialog through the debugger, as the control does its
+ * requests. The camera path is that of the performance scenarios, loaded as a bench run loads them.
  *
  * The S-18 record is written only where all three layers ran: with `--netns` on Linux, and on Windows,
  * where the audit always runs and needs administrator rights.

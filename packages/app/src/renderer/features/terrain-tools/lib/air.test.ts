@@ -13,19 +13,27 @@ function drawnWith(ridge: number | null): Drawn {
     answer: {
       kind: 'sight',
       section: {
-        ...{ lengthMm: 1e7, cellMm: 2000 },
+        lengthMm: 1e7,
+        cellMm: 2000,
         groundMm: steps.map((i) => (i === ridge ? 90_000 : 0)),
         lineMm: steps.map((i) => 100_000 - 10_000 * i - sagMm(i)),
       },
       sight: {
-        ...{ class: block === null ? 'visible' : 'hidden', minClearMm: 0, critDistMm: 0 },
-        ...{ requiredMm: 25_000, firstBlockDistMm: block, marginMm: 0 },
+        class: block === null ? 'visible' : 'hidden',
+        minClearMm: 0,
+        critDistMm: 0,
+        requiredMm: 25_000,
+        firstBlockDistMm: block,
+        marginMm: 0,
       },
       blockedAt: null,
       // A little beside the places that were pressed: between the middles of their cells.
       placeAt: (part) => ({ latDeg: 38 + part / 10, lonDeg: 24.001 }),
     },
-    ...{ observer: null, held: null, lineLabel: '', viewLabel: '' },
+    observer: null,
+    held: null,
+    lineLabel: '',
+    viewLabel: '',
     names: { a: 'A', b: 'B', observer: '' },
   };
 }

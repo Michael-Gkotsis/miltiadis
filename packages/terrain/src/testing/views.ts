@@ -103,8 +103,19 @@ function bench(
     const call = {
       ...pages,
       meanPage: meanPage ?? 0,
-      ...{ cols, rows, flags, obsCol, obsRow, blk, obj, ranks, out },
-      ...{ winCol: winCol ?? 0, winRow: winRow ?? 0, winCols, winRows },
+      cols,
+      rows,
+      flags,
+      obsCol,
+      obsRow,
+      blk,
+      obj,
+      ranks,
+      out,
+      winCol: winCol ?? 0,
+      winRow: winRow ?? 0,
+      winCols,
+      winRows,
       cellMm: asked.cellMm ?? 1000,
       eyeMm: asked.eyeMm,
       radiusCells: radius,
@@ -164,7 +175,10 @@ function bench(
     writeRecord(memory, params, CLASSIFY_PARAMS, {
       texels: texels.byteOffset,
       count: texels.length,
-      ...{ out, result, targetMm, margins: marginsAt },
+      out,
+      result,
+      targetMm,
+      margins: marginsAt,
     });
     expect(set.classify(ctx, params), `classify of ${set.id}`).toBe(STATUS.ok);
     const [seen = 0, marginal = 0, hidden = 0, unknown = 0, notComputed = 0] = u32At(

@@ -22,8 +22,11 @@ export interface SheetRow {
 
 /** How a sheet is listed that the project says nothing of. */
 export const newEntry = (sheet: MapSheet, isShown: boolean): ShownSheet => ({
-  ...{ sheetId: sheet.sheetId, sha256: sheet.file.sha256, name: sheet.name },
-  ...{ isShown, strengthPct: 100 },
+  sheetId: sheet.sheetId,
+  sha256: sheet.file.sha256,
+  name: sheet.name,
+  isShown,
+  strengthPct: 100,
   // Through a drawing whose white is clear the map is meant to be seen.
   hidesMap: !sheet.isWhiteClear,
 });

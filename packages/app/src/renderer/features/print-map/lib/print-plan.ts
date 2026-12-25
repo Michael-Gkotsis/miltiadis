@@ -145,8 +145,10 @@ export function fitted(
   }
   const [freeEast, freeNorth] = [(eastMm - westMm) * MARGIN, (northMm - southMm) * MARGIN];
   const area: GridRectMm = {
-    ...{ westMm: westMm - freeEast, eastMm: eastMm + freeEast },
-    ...{ southMm: southMm - freeNorth, northMm: northMm + freeNorth },
+    westMm: westMm - freeEast,
+    eastMm: eastMm + freeEast,
+    southMm: southMm - freeNorth,
+    northMm: northMm + freeNorth,
   };
   const middle = [(westMm + eastMm) / 2000, (southMm + northMm) / 2000] as const;
   if (geodeticFromGrid(grid, ...middle, place) !== GeoStatus.Ok) return null;

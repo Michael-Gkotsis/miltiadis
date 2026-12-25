@@ -26,7 +26,9 @@ const DIGEST = 'a'.repeat(64);
 const PLACED = { by: 'file' as const, crs: 'ED50 / UTM zone 34N' };
 const TEXTS = { name: 'North', source: 'Own drawing', marking: '' };
 const BUILT = {
-  ...{ minZoom: 8, maxZoom: 15, pixelMm: 2100 },
+  minZoom: 8,
+  maxZoom: 15,
+  pixelMm: 2100,
   extentE7: { minLonE7: 1, minLatE7: 1, maxLonE7: 2, maxLatE7: 2 },
 };
 const PICTURE = { size: [100, 80] as const, parts: [], hasAlpha: false, own: null };
@@ -64,7 +66,8 @@ async function harness(
     ask: (request, _tell, signal) => answer(request, signal),
     gdal: () => Promise.resolve(null),
     pdf: noPdf,
-    ...{ filesFolder: folder('files'), viewsFolder: folder('views') },
+    filesFolder: folder('files'),
+    viewsFolder: folder('views'),
     report: () => undefined,
   });
   const addedFolder = folder('app');
@@ -167,7 +170,8 @@ test(
     mode = 'refuse';
     expect(await place('s0001')).toMatchObject({
       value: {
-        ...{ outcome: 'refused', reason: 'failed' },
+        outcome: 'refused',
+        reason: 'failed',
         details: 'pack.gdal-failed\nsheet of a planner.png: bad',
       },
     });

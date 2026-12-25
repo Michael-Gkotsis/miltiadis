@@ -340,7 +340,7 @@ export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProp
               {t('place.statedAgain')}
             </Button>
           )}
-          <GridField {...{ placing, state, packZone }} />
+          <GridField placing={placing} state={state} packZone={packZone} />
           {points.length > 0 && (
             <div>
               <p className={styles['heads']} aria-hidden="true">
@@ -351,7 +351,7 @@ export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProp
               </p>
               <ul className={styles['points']} aria-label={t('place.points')}>
                 {points.map((point) => (
-                  <PointRow key={point.id} {...{ placing, state, point }} />
+                  <PointRow key={point.id} placing={placing} state={state} point={point} />
                 ))}
               </ul>
             </div>
@@ -360,10 +360,10 @@ export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProp
             {undo}
             <OpenPoints placing={placing} />
           </div>
-          <Verdict {...{ placing, state, sheet }} />
+          <Verdict placing={placing} state={state} sheet={sheet} />
         </>
       )}
-      <PaperAndMargin {...{ placing, state, sheet }} />
+      <PaperAndMargin placing={placing} state={state} sheet={sheet} />
     </div>
   );
 }

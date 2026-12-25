@@ -144,12 +144,23 @@ const viewOf = (mode: number, observer: readonly [number, number], band: ViewBan
   const box = { winCol, winRow, winCols, winRows };
   const call = {
     ...pagesOf(mode, level, band.isHighest ? 1 : 0),
-    ...{ ...box, cols, rows, obsCol, obsRow, radiusCells },
-    ...{ innerRadiusCells: band.innerRadiusCells, eyeMm: EYE_MM, sectorsPerOctant: 1 },
+    ...box,
+    cols,
+    rows,
+    obsCol,
+    obsRow,
+    radiusCells,
+    innerRadiusCells: band.innerRadiusCells,
+    eyeMm: EYE_MM,
+    sectorsPerOctant: 1,
     cellMm: 1000 * 2 ** level,
     flags: band.isHighest ? 5 : 1,
-    ...{ blk: heap, out: heap + 4 * cells, obj: heap + 8 * cells, ranks: heap + 12 * cells },
-    ...{ targetMm: 0xffff_ffff, margins },
+    blk: heap,
+    out: heap + 4 * cells,
+    obj: heap + 8 * cells,
+    ranks: heap + 12 * cells,
+    targetMm: 0xffff_ffff,
+    margins,
   };
   return { box: { level, ...box }, cells, call };
 };
@@ -197,7 +208,10 @@ for (;;) {
   const observer = placeOf(n, job.radius, 0x6167_7265);
   for (const [mode] of MODES.entries()) {
     const band = {
-      ...{ level: 0, radiusCells: job.radius, innerRadiusCells: 0, isHighest: false },
+      level: 0,
+      radiusCells: job.radius,
+      innerRadiusCells: 0,
+      isHighest: false,
     };
     const asked = viewOf(mode, observer, band);
     await pin(asked.box, planesOf(mode, 0));
@@ -263,19 +277,34 @@ for (;;) {
     for (const [col, row, required] of pairs) {
       const [west, south] = [Math.min(col, observer[0]), Math.min(row, observer[1])];
       const box = {
-        ...{ level: 0, winCol: west, winRow: south },
+        level: 0,
+        winCol: west,
+        winRow: south,
         winCols: Math.abs(col - observer[0]) + 1,
         winRows: Math.abs(row - observer[1]) + 1,
       };
       await pinAlong(observer, [col, row], box);
       const [pair, out] = [params + 1024, params + 2048];
       writeRecord(memory.value, pair, LOS_PAIR, {
-        ...{ ax: observer[0], ay: observer[1], bx: col, by: row },
-        ...{ eyeAMm: EYE_MM, tgtBMm: 0, eyeBMm: -1, tgtAMm: 0 },
+        ax: observer[0],
+        ay: observer[1],
+        bx: col,
+        by: row,
+        eyeAMm: EYE_MM,
+        tgtBMm: 0,
+        eyeBMm: -1,
+        tgtAMm: 0,
       });
       run('losBatch', LOS_PARAMS, {
-        ...{ pairs: pair, count: 1, out, outBytes: 2 * LOS_OUT.BYTES, margins },
-        ...{ cols: frame.cols, rows: frame.rows, cellMm: 1000, flags: 1 },
+        pairs: pair,
+        count: 1,
+        out,
+        outBytes: 2 * LOS_OUT.BYTES,
+        margins,
+        cols: frame.cols,
+        rows: frame.rows,
+        cellMm: 1000,
+        flags: 1,
         ...pagesOf(1, 0, 0),
       });
       release();

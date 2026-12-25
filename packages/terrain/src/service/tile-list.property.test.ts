@@ -7,8 +7,14 @@ import { tileKey } from '../gridstore/format.ts';
 import { packTile, tilesDigest, tilesOf, tilesOfLine, unpackTile } from './tile-list.ts';
 
 const FRAME = {
-  ...{ utmZone: 34, hemisphere: 'N', originEastingMm: 0, originNorthingMm: 0 },
-  ...{ cellMm: 1000, cols: 5000, rows: 4000, levelCount: 5 },
+  utmZone: 34,
+  hemisphere: 'N',
+  originEastingMm: 0,
+  originNorthingMm: 0,
+  cellMm: 1000,
+  cols: 5000,
+  rows: 4000,
+  levelCount: 5,
 } as GridFrame;
 
 test(
@@ -59,14 +65,13 @@ test(
       const keys = Uint32Array.from({ length: 20 }, (_, tile) => tileKey(0, 1, tile));
       const zero = new Uint8Array(20);
       const index = {
-        ...{ keys, crcs: Uint32Array.from(keys, (_, i) => (i === changed ? 99 : i)) },
-        ...{
-          flags: zero,
-          sourceIxs: zero,
-          shifts: zero,
-          bases: new Int32Array(20),
-          minQs: new Uint16Array(20),
-        },
+        keys,
+        crcs: Uint32Array.from(keys, (_, i) => (i === changed ? 99 : i)),
+        flags: zero,
+        sourceIxs: zero,
+        shifts: zero,
+        bases: new Int32Array(20),
+        minQs: new Uint16Array(20),
       };
       const file = { header: { layer: 'elevation' }, index, sourceRanks: [2] };
       const files = [file] as unknown as OpenGridFile[];

@@ -131,8 +131,15 @@ export async function readSheet(
   if (isHuge && own?.by !== 'file') return invalid('size');
   const [, , turnX = 0, , turnY = 0] = own?.by === 'file' ? own.geoTransform : [];
   const file: PictureFile = {
-    ...{ kind: 'picture', path, shownName: '', crs: '', cellMm: 1, box: [0, 0, 0, 0] },
-    ...{ size, isStraight: turnX === 0 && turnY === 0, changes: pictureChanges(bands) },
+    kind: 'picture',
+    path,
+    shownName: '',
+    crs: '',
+    cellMm: 1,
+    box: [0, 0, 0, 0],
+    size,
+    isStraight: turnX === 0 && turnY === 0,
+    changes: pictureChanges(bands),
   };
   const plain = await plainPictures([file], runner, workDir);
   if (!plain.ok) return plain;

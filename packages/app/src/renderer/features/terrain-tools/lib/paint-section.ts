@@ -5,7 +5,8 @@
  * Owns: the ground with its classes of slope, the line of sight, the parts in the way, the two ends with
  * their names or the points of a drawn line with their numbers, its steepest part, the chosen part, the
  * strip of the kinds of ground, the scale of heights and the cursor.
- * Does not own: the colours of the look, which it is given, where things stand (`section-layout.ts`) or the canvas and its size (`../ui/section-chart.tsx`).
+ * Does not own: the colours of the look, which it is given, where things stand (`section-layout.ts`) or the
+ * canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
  */
 import type { GroundKind } from '@/entities/ground/index.ts';

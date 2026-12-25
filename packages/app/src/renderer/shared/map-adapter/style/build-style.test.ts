@@ -238,7 +238,11 @@ test(
       [24, 38],
     ] as const;
     const sheet = {
-      ...{ minZoom: 10, maxZoom: 16, outline, strength: 1, hidesMap: false },
+      minZoom: 10,
+      maxZoom: 16,
+      outline,
+      strength: 1,
+      hidesMap: false,
       bounds: [24, 38, 24.01, 38.01],
     } as const;
     const lower = { ...sheet, key: 's0001-aa', path: 'sheets/s0001/sheet.pmtiles', strength: 0.4 };

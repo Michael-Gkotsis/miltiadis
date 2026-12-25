@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: which tools the card offers and in what order, and the planner's own types under them.
- * Does not own: the names of the tools (`draw-tools.ts`), what a tool does (`../model`) or the measuring tools (`measure-tools.tsx`).
+ * Does not own: the names of the tools (`draw-tools.ts`), what a tool does (`../model`) or the measuring tools
+ * (`measure-tools.tsx`).
  * Runs in: Electron renderer.
  */
 import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';

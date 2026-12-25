@@ -213,9 +213,13 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
 
   const mapSettings = mapSettingsOf(api.settings);
   const print = createPrintSession({
-    ...{ document: project.document, packs, settings: mapSettings },
+    document: project.document,
+    packs,
+    settings: mapSettings,
     print: createIpcPrint(),
-    ...{ mapNow: () => host.store.getState().map, creditsNow, markingNow },
+    mapNow: () => host.store.getState().map,
+    creditsNow,
+    markingNow,
     drawings: (i18n, metresPerPx) =>
       session === null
         ? {}
@@ -242,7 +246,10 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     return new Map([...gridFor(pose, size), ...(drawn ?? [])]);
   };
   const pictures = createPictures({
-    ...{ mapNow, overlaysFor, creditsNow, markingNow },
+    mapNow,
+    overlaysFor,
+    creditsNow,
+    markingNow,
     saves: api.export,
   });
 

@@ -49,8 +49,12 @@ export const sheetSources = (
     sheets.map(({ key, minZoom, maxZoom, bounds }) => [
       sheetLayerId(key),
       {
-        ...{ type: 'raster', tileSize: 256, tiles: [tileUrl(key)] },
-        ...{ minzoom: minZoom, maxzoom: maxZoom, bounds: [...bounds] },
+        type: 'raster',
+        tileSize: 256,
+        tiles: [tileUrl(key)],
+        minzoom: minZoom,
+        maxzoom: maxZoom,
+        bounds: [...bounds],
       },
     ]),
   );
@@ -63,13 +67,17 @@ export const sheetLayers = (
   sheets.flatMap(({ key, strength, hidesMap }) => {
     const id = sheetLayerId(key);
     const sheet: LayerSpecification = {
-      ...{ id, type: 'raster', source: id },
+      id,
+      type: 'raster',
+      source: id,
       paint: { 'raster-opacity': strength, 'raster-brightness-max': light },
     };
     if (!hidesMap) return [sheet];
     // The sheet once more, all of it white: so the map is hidden just where the sheet is, whatever its shape.
     const ground: LayerSpecification = {
-      ...{ id: `${id}-ground`, type: 'raster', source: id },
+      id: `${id}-ground`,
+      type: 'raster',
+      source: id,
       paint: { 'raster-brightness-min': light, 'raster-brightness-max': light },
     };
     return [ground, sheet];

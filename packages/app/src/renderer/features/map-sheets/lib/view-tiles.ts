@@ -39,7 +39,9 @@ export function tilesOver(
     for (let column = from(area.left); column < to(area.right, widthPx); column += 1) {
       tiles.push({
         url: sheetTileUrl(view, zoom, column, row),
-        ...{ x: column * sizePx, y: row * sizePx, sizePx },
+        x: column * sizePx,
+        y: row * sizePx,
+        sizePx,
       });
     }
   }

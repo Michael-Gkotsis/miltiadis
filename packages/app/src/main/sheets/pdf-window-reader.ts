@@ -185,7 +185,9 @@ export function createPdfReader(deps: PdfReaderDeps): PdfReader {
           Math.floor(index / columns) * PDF_BLOCK_PX,
         ];
         return {
-          ...{ path: blockFile(folder, index), x, y },
+          path: blockFile(folder, index),
+          x,
+          y,
           width: Math.min(PDF_BLOCK_PX, widthPx - x),
           height: Math.min(PDF_BLOCK_PX, heightPx - y),
         };

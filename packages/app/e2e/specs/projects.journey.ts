@@ -1,7 +1,7 @@
 /**
- * The journey of a map project (`docs/plans/map-projects.md` section 6): a planner draws, keeps a sight
- * line, takes a step back and makes it again, keeps a view, and finds all of it after the application was ended by force,
- * with what another map pack changed;
+ * The journey of a map project (`docs/plans/map-projects.md` section 6): a planner draws, keeps a sight line,
+ * takes a step back and makes it again, keeps a view, and finds all of it after the application was ended by
+ * force, with what another map pack changed;
  * names a version, changes the map, goes back, saves the project to a file, and exchanges drawings with
  * another map program.
  */

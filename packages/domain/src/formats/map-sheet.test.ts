@@ -7,12 +7,19 @@ import { MAP_SHEET_MAX_BYTES, parseMapSheet } from './map-sheet.ts';
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 
 const point = (id: number, x: number, y: number): object => ({
-  ...{ id, at: { xMilli: x * 1000, yMilli: y * 1000 }, isUsed: true },
-  ...{ east: 512_000_000 + x * 2000, north: 4_096_000_000 - y * 2000 },
+  id,
+  at: { xMilli: x * 1000, yMilli: y * 1000 },
+  isUsed: true,
+  east: 512_000_000 + x * 2000,
+  north: 4_096_000_000 - y * 2000,
 });
 
 const placed = {
-  ...{ by: 'points', grid: 'wgs84-utm', utmZone: 34, paper: 'flat', offMm: 1200 },
+  by: 'points',
+  grid: 'wgs84-utm',
+  utmZone: 34,
+  paper: 'flat',
+  offMm: 1200,
   points: [point(1, 100, 100), point(2, 900, 100), point(3, 100, 700)],
 };
 
@@ -25,17 +32,31 @@ const sheet = {
   source: 'Own drawing',
   marking: '',
   file: {
-    ...{ format: 'pdf', name: 'sheet.pdf', bytes: 1000, sha256: 'a'.repeat(64) },
-    ...{ page: 1, dpi: 300, layersOff: [], widthPx: 1000, heightPx: 800, isKept: true },
+    format: 'pdf',
+    name: 'sheet.pdf',
+    bytes: 1000,
+    sha256: 'a'.repeat(64),
+    page: 1,
+    dpi: 300,
+    layersOff: [],
+    widthPx: 1000,
+    heightPx: 800,
+    isKept: true,
   },
   placed,
   margin: null,
   isWhiteClear: false,
   picture: {
-    ...{ bytes: 5000, sha256: 'b'.repeat(64), minZoom: 5, maxZoom: 16, pixelMm: 2000 },
+    bytes: 5000,
+    sha256: 'b'.repeat(64),
+    minZoom: 5,
+    maxZoom: 16,
+    pixelMm: 2000,
     extentE7: {
-      ...{ minLonE7: 211_300_000, minLatE7: 370_000_000 },
-      ...{ maxLonE7: 211_500_000, maxLatE7: 370_200_000 },
+      minLonE7: 211_300_000,
+      minLatE7: 370_000_000,
+      maxLonE7: 211_500_000,
+      maxLatE7: 370_200_000,
     },
   },
 } as unknown as MapSheet;

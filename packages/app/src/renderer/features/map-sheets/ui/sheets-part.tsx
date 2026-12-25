@@ -50,7 +50,10 @@ export function SheetsPart(props: SheetsPartProps) {
     <>
       {isOpen && (
         <SheetsGroup
-          {...{ sheets, placing, isFolded, onToggle }}
+          sheets={sheets}
+          placing={placing}
+          isFolded={isFolded}
+          onToggle={onToggle}
           hasPack={pack !== null}
           onAsk={setAsked}
           onSavePoints={(sheet) => {
@@ -79,7 +82,7 @@ export function SheetsPart(props: SheetsPartProps) {
           <p>{t('removeFailed')}</p>
         </Dialog>
       )}
-      {map !== null && pack !== null && <ImportWindow {...{ placing, map, pack }} />}
+      {map !== null && pack !== null && <ImportWindow placing={placing} map={map} pack={pack} />}
     </>
   );
 }

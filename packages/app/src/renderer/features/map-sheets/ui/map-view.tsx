@@ -83,7 +83,9 @@ export function MapView({ map, isSouth, placing, sheet, state }: MapViewProps) {
     return {
       tiles: groundOf === null ? [] : laidTiles(tiles, images, groundOf),
       outline: groundOf === null ? [] : outlineOn(sheet, margin, groundOf),
-      ...{ strength: strength / 100, isWhiteClear, points: said },
+      strength: strength / 100,
+      isWhiteClear,
+      points: said,
     };
   }, [
     tiles,
@@ -116,8 +118,10 @@ export function MapView({ map, isSouth, placing, sheet, state }: MapViewProps) {
     const { outline } = latest.current;
     const [lons, lats] = [outline.map(([lon]) => lon), outline.map(([, lat]) => lat)];
     map.camera.fitBox({
-      ...{ west: Math.min(...lons), east: Math.max(...lons) },
-      ...{ south: Math.min(...lats), north: Math.max(...lats) },
+      west: Math.min(...lons),
+      east: Math.max(...lons),
+      south: Math.min(...lats),
+      north: Math.max(...lats),
     });
   }, [map, isPlaced]);
 

@@ -9,10 +9,17 @@ const manifest = aPackManifest();
 const { minLonE7, minLatE7 } = manifest.extentE7;
 const [lon, lat] = [minLonE7 / 1e7, minLatE7 / 1e7];
 const survey = (id: number, west: number): NewPackFile => ({
-  ...{ kind: 'heights', id, name: 'mound_survey.tif', crs: 'GGRS87 / Greek Grid' },
+  kind: 'heights',
+  id,
+  name: 'mound_survey.tif',
+  crs: 'GGRS87 / Greek Grid',
   box: [west, lat, west + 0.01, lat + 0.01],
   source: { title: 'survey', licence: 'Not stated', attribution: '' },
-  ...{ cellMm: 1000, minM: 0, maxM: 100, verticalDatum: null, verticalErrorMm: null },
+  cellMm: 1000,
+  minM: 0,
+  maxM: 100,
+  verticalDatum: null,
+  verticalErrorMm: null,
 });
 
 type Reply = Awaited<ReturnType<Packs['addHeights']>>;
@@ -48,7 +55,11 @@ function aWorld(files: NewPackFile[]) {
   const model = createAddHeights({ api: { newPack, packs: { addHeights, removeHeights } }, packs });
   const isReady = (): boolean => canAdd(model.store.getState(), packs.store.getState().pack);
   return {
-    ...{ model, packs, addHeights, get: model.store.getState, isReady },
+    model,
+    packs,
+    addHeights,
+    get: model.store.getState,
+    isReady,
     end: (reply: Reply) => {
       end(reply);
     },
@@ -72,8 +83,13 @@ test(
     void model.add();
     expect(addHeights).toHaveBeenCalledWith(
       expect.objectContaining({
-        ...{ mountId: 'mounted', files: [4], name: 'mound survey', verticalDatum: 'EPSG:5716' },
-        ...{ acquiredOn: '2024-02-29', verticalErrorMm: 100, isPublishedError: false },
+        mountId: 'mounted',
+        files: [4],
+        name: 'mound survey',
+        verticalDatum: 'EPSG:5716',
+        acquiredOn: '2024-02-29',
+        verticalErrorMm: 100,
+        isPublishedError: false,
       }),
     );
     await model.stop();

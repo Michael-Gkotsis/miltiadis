@@ -27,8 +27,11 @@ export function keepBusy(
       const run = terrain.viewshed(
         {
           observer: { xMm: widthM * 500 + step, yMm: heightM * 500 + step },
-          ...{ observerHeightMm: 2000, targetHeightMm: 1500, radiusMm: RADIUS_MM },
-          ...{ blockMode: 'surface', isCurved: true },
+          observerHeightMm: 2000,
+          targetHeightMm: 1500,
+          radiusMm: RADIUS_MM,
+          blockMode: 'surface',
+          isCurved: true,
         },
         (layer) => {
           layer.release();

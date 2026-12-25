@@ -169,8 +169,10 @@ export function SheetView({ placing, sheet, state }: SheetViewProps) {
                 alt=""
                 draggable={false}
                 style={{
-                  ...{ left: pose.left + x * pose.scale, top: pose.top + y * pose.scale },
-                  ...{ width: sizePx * pose.scale, height: sizePx * pose.scale },
+                  left: pose.left + x * pose.scale,
+                  top: pose.top + y * pose.scale,
+                  width: sizePx * pose.scale,
+                  height: sizePx * pose.scale,
                 }}
               />
             ))}
@@ -201,7 +203,8 @@ export function SheetView({ placing, sheet, state }: SheetViewProps) {
               key={id}
               label={t('place.point', { id })}
               text={String(id)}
-              {...{ at, pose }}
+              at={at}
+              pose={pose}
               state={
                 judged.odd?.id === id
                   ? 'odd'
@@ -228,7 +231,8 @@ export function SheetView({ placing, sheet, state }: SheetViewProps) {
               isCorner
               label={t('place.corner', { id: i + 1 })}
               text=""
-              {...{ at, pose }}
+              at={at}
+              pose={pose}
               onMove={([x, y]) => {
                 const corner: Place = [
                   Math.min(Math.max(x, 0), sheet.widthPx),

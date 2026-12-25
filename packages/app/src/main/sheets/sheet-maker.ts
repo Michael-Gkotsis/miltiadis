@@ -172,12 +172,24 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
     return {
       kind: 'map-sheet',
       schemaVersion: 1,
-      ...{ sheetId, packId, name, source: origin, marking },
-      ...{ placed, margin, isWhiteClear },
+      sheetId,
+      packId,
+      name,
+      source: origin,
+      marking,
+      placed,
+      margin,
+      isWhiteClear,
       file: {
-        ...{ format, name: fileName, ...source, page, dpi },
+        format,
+        name: fileName,
+        ...source,
+        page,
+        dpi,
         layersOff: [...layersOff],
-        ...{ widthPx, heightPx, isKept },
+        widthPx,
+        heightPx,
+        isKept,
       },
       picture: { ...tiles, ...built },
     };
@@ -237,8 +249,11 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         const view = randomUUID().slice(0, 8);
         const reply = await send(
           {
-            ...{ kind: 'sheet-view', gdal: null, from },
-            ...{ workDir: join(filesFolder, 'read'), viewDir: join(viewsFolder, view) },
+            kind: 'sheet-view',
+            gdal: null,
+            from,
+            workDir: join(filesFolder, 'read'),
+            viewDir: join(viewsFolder, view),
           },
           signal,
         );
@@ -276,7 +291,9 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
           const isLossless = !PHOTOGRAPHS.has(sheet.format);
           const reply = await send(
             {
-              ...{ kind: 'sheet-build', gdal: null, workDir: join(temporary, 'work') },
+              kind: 'sheet-build',
+              gdal: null,
+              workDir: join(temporary, 'work'),
               picture: sheet.prepared.picture,
               wishes: { placed, margin, isWhiteClear, isSouth, isLossless },
               tilesPath: join(folder, SHEET_FILES.tiles),

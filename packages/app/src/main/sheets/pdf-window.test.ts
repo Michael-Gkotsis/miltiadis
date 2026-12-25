@@ -18,7 +18,8 @@ function aFolder(): string {
 }
 
 const post = (url: string, bytes: number) => ({
-  ...{ method: 'POST', url },
+  method: 'POST',
+  url,
   arrayBuffer: () => Promise.resolve(new ArrayBuffer(bytes)),
 });
 const get = (url: string) => ({ ...post(url, 0), method: 'GET' });
@@ -30,8 +31,13 @@ test(
     const { show, webPreferences } = pdfWindowOptions({ name: 'pdf' } as unknown as Session);
     expect(show).toBe(false);
     expect(webPreferences).toMatchObject({
-      ...{ sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true },
-      ...{ nodeIntegrationInWorker: false, nodeIntegrationInSubFrames: false, webviewTag: false },
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      webviewTag: false,
     });
     expect(webPreferences).not.toHaveProperty('preload');
 

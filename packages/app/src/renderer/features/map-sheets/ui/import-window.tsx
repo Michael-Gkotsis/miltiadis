@@ -182,9 +182,15 @@ function Content({ placing, map, pack, state }: ImportWindowProps & PartProps): 
           {sheet !== null && (
             <>
               {/* Another picture is another sheet: it is shown whole again. */}
-              <SheetView key={sheet.view} {...{ placing, sheet, state }} />
-              <MapView {...{ map, placing, sheet, state }} isSouth={hemisphere === 'S'} />
-              <PointsPanel {...{ placing, sheet, state }} packZone={utmZone} />
+              <SheetView key={sheet.view} placing={placing} sheet={sheet} state={state} />
+              <MapView
+                map={map}
+                placing={placing}
+                sheet={sheet}
+                state={state}
+                isSouth={hemisphere === 'S'}
+              />
+              <PointsPanel placing={placing} sheet={sheet} state={state} packZone={utmZone} />
             </>
           )}
         </div>
@@ -202,7 +208,7 @@ export function ImportWindow({ placing, map, pack }: ImportWindowProps) {
     <ModalOverlay isOpen onOpenChange={placing.close} className={styles['overlay'] ?? ''}>
       <Modal className={styles['modal'] ?? ''} data-step={state.step}>
         <WholeWindow className={styles['dialog'] ?? ''}>
-          <Content {...{ placing, map, pack, state }} />
+          <Content placing={placing} map={map} pack={pack} state={state} />
         </WholeWindow>
       </Modal>
     </ModalOverlay>

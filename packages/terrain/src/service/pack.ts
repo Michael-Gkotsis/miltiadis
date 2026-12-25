@@ -3,8 +3,8 @@
  * 2.5, 3.5).
  *
  * @remarks
- * Owns: `PackDescriptor`, and the one of a manifest (`packDescriptorOf`); `openGrid`, which reads the head of every file; the margin of each rank
- * (`marginsOf`).
+ * Owns: `PackDescriptor`, and the one of a manifest (`packDescriptorOf`); `openGrid`, which reads the head of
+ * every file; the margin of each rank (`marginsOf`).
  * Does not own: reading and checking the manifest (`domain`); reading tiles
  * (`../cache/grid-file-source.ts`).
  * Runs in: terrain workers and the thread of the service, Node. No DOM, no Node imports.

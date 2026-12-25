@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: their edges, the points by which each is changed, and what a moved point does to the size.
- * Does not own: the course of a line (`course.ts`), the edge of a strip along it (`strip.ts`), the look (`features.ts`) or the pointer.
+ * Does not own: the course of a line (`course.ts`), the edge of a strip along it (`strip.ts`), the look
+ * (`features.ts`) or the pointer.
  * Runs in: Electron renderer, without the DOM.
  *
  * Sizes and bearings are laid off on the ellipsoid, so a circle of 500 m has 500 m to every side.

@@ -3,17 +3,18 @@
  *
  * @remarks
  * Owns: the order of a package (kernels, electron-vite build, the check of what the bundler took, facts,
- * staging, electron-builder, the notices beside the program, the GDAL beside the archive, the check of the result), the settings that are not product settings, the removal of Electron's sample
- * application, the `afterPack` step that writes the fuses, and the packaged spike build.
- * Does not own: the product settings (`packages/app/electron-builder.json`), the icons (`packages/app/build/`), the fuse values
- * (`fuses.ts`), the manifest (`build-manifest.ts`), what a package must be (`check-fuses.ts`) or the
- * notices (`../licences/`).
+ * staging, electron-builder, the notices beside the program, the GDAL beside the archive, the check of the
+ * result), the settings that are not product settings, the removal of Electron's sample application, the
+ * `afterPack` step that writes the fuses, and the packaged spike build.
+ * Does not own: the product settings (`packages/app/electron-builder.json`), the icons
+ * (`packages/app/build/`), the fuse values (`fuses.ts`), the manifest (`build-manifest.ts`), what a package
+ * must be (`check-fuses.ts`) or the notices (`../licences/`).
  * Runs in: Node 24 and 26 only. Builds for the system it runs on, or on Linux for Windows
  * (`cross-windows.ts`); unsigned; publishes nothing.
  *
- * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or
- * `win-unpacked/`, and with `installer` what people get: the AppImage and the Debian package
- * (`deb.ts`), or the NSIS installer and the portable zip. The first use of an installer target downloads its tools from electron-builder's release
+ * The output of a flavour is `packages/app/out/package/<flavour>/`: `linux-unpacked/` or `win-unpacked/`, and
+ * with `installer` what people get: the AppImage and the Debian package (`deb.ts`), or the NSIS installer and
+ * the portable zip. The first use of an installer target downloads its tools from electron-builder's release
  * page, each held to a SHA-256 value inside the locked `app-builder-lib` package.
  *
  * The runtime is the one that `packages/app/node_modules/electron/install.js` downloaded and checked,

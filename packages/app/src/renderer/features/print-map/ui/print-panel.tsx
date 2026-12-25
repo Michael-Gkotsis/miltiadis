@@ -62,7 +62,8 @@ export function PrintPanel({ session, settings, system, plan }: PrintPanelProps)
   const km = (mm: number): string =>
     t('sheet.kilometres', { value: formatMeasure(i18n.language, mm / MM_PER_KM, isMany ? 1 : 2) });
   const ground = {
-    ...{ width: km(widthMm), height: km(heightMm) },
+    width: km(widthMm),
+    height: km(heightMm),
     centimetre: lengthText(words, settings.scale / 100),
   };
   const countOf = (side: 'across' | 'down') => (

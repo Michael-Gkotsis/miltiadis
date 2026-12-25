@@ -24,8 +24,10 @@ export const SHEETS_PART: ProjectPart<SheetsInProject> = {
     isShown && sheets.length === 0
       ? null
       : projectSheetsEntry({
-          ...{ kind: 'project-sheets', schemaVersion: 1 },
-          ...{ isShown, sheets: [...sheets] },
+          kind: 'project-sheets',
+          schemaVersion: 1,
+          isShown,
+          sheets: [...sheets],
         }),
   read(data) {
     const read = parseProjectSheets(data);

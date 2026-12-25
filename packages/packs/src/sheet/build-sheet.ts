@@ -226,8 +226,14 @@ export async function buildSheet(
   ]);
   if (!warp.ok) return warp;
   const count = await writeTileArchive(runner, {
-    ...{ picture: warped, folder: file('tiles'), path, name: 'sheet', format: 'webp' },
-    ...{ isLossless, resampling: 'cubic', extentE7 },
+    picture: warped,
+    folder: file('tiles'),
+    path,
+    name: 'sheet',
+    format: 'webp',
+    isLossless,
+    resampling: 'cubic',
+    extentE7,
     zooms: { min: RASTER_MIN_ZOOM, max: zoom },
   });
   if (!count.ok) return count;

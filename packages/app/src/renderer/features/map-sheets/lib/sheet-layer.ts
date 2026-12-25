@@ -87,7 +87,9 @@ function fixedOf(sheet: MapSheet, isSouth: boolean): Fixed {
     // A sheet that was placed anew keeps its number and has other tiles.
     key: `${sheetId}-${picture.sha256.slice(0, 8)}`,
     path: `sheets/${sheetId}/sheet.pmtiles`,
-    ...{ minZoom: picture.minZoom, maxZoom: picture.maxZoom, bounds },
+    minZoom: picture.minZoom,
+    maxZoom: picture.maxZoom,
+    bounds,
     outline: outlineOf(sheet, bounds, isSouth),
   };
   known.set(sheet, fixed);

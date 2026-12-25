@@ -26,8 +26,12 @@ const COLS = GRID_TILE_CELLS;
 /** 1,000 m on a side with cells of 1 m: four tiles, then one. */
 const FRAME: GridFrame = gridFrameOf(
   {
-    ...{ utmZone: 34, hemisphere: 'N', originEastingM: 740_000, originNorthingM: 4_260_000 },
-    ...{ widthM: 1000, heightM: 1000 },
+    utmZone: 34,
+    hemisphere: 'N',
+    originEastingM: 740_000,
+    originNorthingM: 4_260_000,
+    widthM: 1000,
+    heightM: 1000,
   } as Parameters<typeof gridFrameOf>[0],
   1000,
 );
@@ -35,8 +39,12 @@ const FRAME: GridFrame = gridFrameOf(
 /** 22 km of 1 m cells, one tile high: longer than a sight line may have steps. */
 const STRIP: GridFrame = gridFrameOf(
   {
-    ...{ utmZone: 34, hemisphere: 'N', originEastingM: 740_000, originNorthingM: 4_260_000 },
-    ...{ widthM: 22_016, heightM: 512 },
+    utmZone: 34,
+    hemisphere: 'N',
+    originEastingM: 740_000,
+    originNorthingM: 4_260_000,
+    widthM: 22_016,
+    heightM: 512,
   } as Parameters<typeof gridFrameOf>[0],
   1000,
 );
@@ -159,8 +167,12 @@ async function serviceOf(
 /** The centre of a cell. */
 const at = (col: number, row: number) => ({ xMm: 1000 * col + 500, yMm: 1000 * row + 500 });
 const VIEW: ViewshedRequest = {
-  ...{ observer: at(420, 500), observerHeightMm: 2000, targetHeightMm: 1500, radiusMm: 200_000 },
-  ...{ blockMode: 'surface', isCurved: false },
+  observer: at(420, 500),
+  observerHeightMm: 2000,
+  targetHeightMm: 1500,
+  radiusMm: 200_000,
+  blockMode: 'surface',
+  isCurved: false,
 };
 
 test(
@@ -170,8 +182,13 @@ test(
     const { service } = await serviceOf();
     const heights = { observerHeightMm: 2000, targetHeightMm: 1500 };
     const found = await service.lineOfSight({
-      ...{ a: at(420, 300), b: at(620, 300), ...heights, blockMode: 'surface', isCurved: false },
-      ...{ isBothWays: true, hasProfile: true },
+      a: at(420, 300),
+      b: at(620, 300),
+      ...heights,
+      blockMode: 'surface',
+      isCurved: false,
+      isBothWays: true,
+      hasProfile: true,
     });
     if (!found.ok) throw new Error(found.error.code);
     const { fromA, fromB, profile, ...line } = found.value;
