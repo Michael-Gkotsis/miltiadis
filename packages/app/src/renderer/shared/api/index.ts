@@ -29,6 +29,7 @@ import { createIpcExport, type FileExport } from './export.ts';
 import { createIpcLibrary, type Library } from './library.ts';
 import { createIpcNewPack, type NewPack } from './new-pack.ts';
 import { createIpcPacks, type Packs } from './packs.ts';
+import { createIpcProjects, type Projects } from './projects.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
 
@@ -46,6 +47,15 @@ export type {
   NewPackFile,
 } from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
+export type { Projects } from './projects.ts';
+export type {
+  OpenedProject,
+  ProjectChange,
+  ProjectErrorCode,
+  ProjectFileFacts,
+  ProjectRow,
+  ProjectVersionRow,
+} from '../../../ipc-contract/projects.ts';
 export type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 
 declare global {
@@ -63,6 +73,7 @@ export interface Api {
   readonly library: Library;
   readonly clipboard: Clipboard;
   readonly export: FileExport;
+  readonly projects: Projects;
   readonly app: {
     readonly getBuildInfo: () => Promise<IpcReply<typeof getBuildInfo>>;
     /** Quits the application and starts it again. */
@@ -100,6 +111,7 @@ export function createApi(bridge: Bridge = window.bridge): Api {
     library: createIpcLibrary(bridge),
     clipboard: createIpcClipboard(bridge),
     export: createIpcExport(bridge),
+    projects: createIpcProjects(bridge),
     app: {
       getBuildInfo: () => receive(getBuildInfo, () => bridge.app.getBuildInfo()),
       restart: () => receive(appRestart, () => bridge.app.restart()),

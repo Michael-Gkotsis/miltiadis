@@ -40,7 +40,7 @@ import {
   type ProjectState,
   type Result,
 } from '@miltiadis/domain';
-import { diskSteps, type DiskSteps } from './disk-steps.ts';
+import { diskSteps, writeWhole, type DiskSteps } from './disk-steps.ts';
 import { versionsToDrop } from './kept-versions.ts';
 
 /** What the store takes from outside. */
@@ -99,6 +99,17 @@ export interface ProjectStore {
     entries: readonly ProjectEntry[],
   ) => Promise<string>;
   readonly open: (uid: string) => Promise<Result<OpenedProject, DataError>>;
+  /**
+   * Opens `project`, which comes from a project file. When the store has the project already and in another
+   * state, that state is kept as a version.
+   */
+  readonly bringIn: (project: Project) => Promise<Result<'same' | 'new' | 'replaced', DataError>>;
+  /** The open project as it was saved last; null when none is open. */
+  readonly present: () => Promise<Project | null>;
+  /** The project `uid` as it was saved last, without opening it. */
+  readonly read: (uid: string) => Promise<Result<Project, DataError>>;
+  /** Runs `discard`, which puts the project elsewhere, then removes its folder with every version. */
+  readonly remove: (uid: string, discard: (folder: string) => Promise<void>) => Promise<void>;
   /** Saves a change of the open project. When the promise is fulfilled, the change is on the disk. */
   readonly save: (change: ProjectChange) => Promise<void>;
   /** Keeps the present state of the open project as a version, with a name or as an automatic one. */
@@ -260,8 +271,7 @@ export function createProjectStore({
   ): Promise<void> {
     if (held.has(digest)) return;
     const path = join(folder, OBJECTS, digest);
-    await steps.write(`${path}.tmp`, data);
-    await steps.rename(`${path}.tmp`, path);
+    await writeWhole(steps, path, data);
     held.add(digest);
   }
 
@@ -284,8 +294,7 @@ export function createProjectStore({
     const before = latest === 0 ? null : await readState(versionFile(folder, latest));
     if (name !== null || before?.ok !== true || before.value.manifest !== manifest) {
       const file = versionFile(folder, latest + 1);
-      await steps.write(`${file}.tmp`, stateBytes(manifest, name));
-      await steps.rename(`${file}.tmp`, file);
+      await writeWhole(steps, file, stateBytes(manifest, name));
     }
     project.hasWork = false;
     project.versionAtMs = now();
@@ -342,7 +351,10 @@ export function createProjectStore({
     for (const { sha256: digest } of project.facts.values()) project.held.add(digest);
   }
 
-  async function openProject(uid: string): Promise<Result<OpenedProject, DataError>> {
+  /** The latest whole state of the project `uid`, and which of the files held it. */
+  async function findWhole(
+    uid: string,
+  ): Promise<Result<{ project: Project; state: ProjectState; from: number }, DataError>> {
     const folder = folderOf(uid);
     let first: Result<never, DataError> | null = null;
     const kept = await versionNumbers(folder).catch((error: unknown) => {
@@ -355,15 +367,7 @@ export function createProjectStore({
       if (state === null) continue;
       const read = state.ok ? await readWhole(folder, state.value.manifest) : state;
       if (state.ok && read.ok) {
-        const project = begin(uid, folder);
-        const { manifest, savedAtMs } = state.value;
-        // The last save was cut short between its two renames, or its result was damaged since.
-        if (i === 1) await steps.rename(join(folder, NEXT), join(folder, HEAD));
-        project.isHeadWhole = i <= 1;
-        project.manifest = manifest;
-        hold(project, manifest, read.value);
-        current = project;
-        return ok({ project: read.value, savedAtMs, isOlder: i > 1 });
+        return ok({ project: read.value, state: state.value, from: i });
       }
       if (read.ok) continue;
       // A newer application wrote it: nothing older is opened in its place, and nothing is written.
@@ -371,6 +375,41 @@ export function createProjectStore({
       first ??= read;
     }
     return first ?? err(new DataError('project.missing'));
+  }
+
+  async function openProject(uid: string): Promise<Result<OpenedProject, DataError>> {
+    const found = await findWhole(uid);
+    if (!found.ok) return found;
+    const { project: content, state, from } = found.value;
+    const project = begin(uid, folderOf(uid));
+    // The last save was cut short between its two renames, or its result was damaged since.
+    if (from === 1) await steps.rename(join(project.folder, NEXT), join(project.folder, HEAD));
+    project.isHeadWhole = from <= 1;
+    project.manifest = state.manifest;
+    hold(project, state.manifest, content);
+    current = project;
+    return ok({ project: content, savedAtMs: state.savedAtMs, isOlder: from > 1 });
+  }
+
+  /** Makes the folder of `uid` where it is missing, and the content of `project` its present state. */
+  async function start(
+    uid: string,
+    { head, entries }: Pick<ProjectChange, 'head' | 'entries'>,
+  ): Promise<void> {
+    const folder = folderOf(uid);
+    for (const name of [OBJECTS, VERSIONS]) {
+      await mkdir(join(folder, name), { recursive: true, mode: 0o700 });
+    }
+    const project = begin(uid, folder);
+    await saveChange(project, { head, entries, removed: [], isWork: true });
+    current = project;
+  }
+
+  /** Makes `content` the present state of `project`, after keeping what is present as a version. */
+  async function replace(project: Open, { head, entries }: Project): Promise<void> {
+    await writeVersion(project, null);
+    const removed = [...project.facts.keys()];
+    await saveChange(project, { head, entries, removed, isWork: true });
   }
 
   /** Removes the objects that no state names; none, when a state cannot be read. */
@@ -437,19 +476,49 @@ export function createProjectStore({
       inTurn(async () => {
         await closeProject();
         const uid = newUid();
-        const folder = folderOf(uid);
-        for (const name of [OBJECTS, VERSIONS]) {
-          await mkdir(join(folder, name), { recursive: true, mode: 0o700 });
-        }
-        const project = begin(uid, folder);
-        await saveChange(project, { head, entries, removed: [], isWork: true });
-        current = project;
+        await start(uid, { head, entries });
         return uid;
       }),
     open: (uid) =>
       inTurn(async () => {
         await closeProject();
         return openProject(uid);
+      }),
+    bringIn: (project) =>
+      inTurn(async () => {
+        await closeProject();
+        const { uid } = project.head;
+        const found = await openProject(uid);
+        if (!found.ok) {
+          if (found.error.code === 'project.newer-schema') return found;
+          await start(uid, project);
+          return ok('new');
+        }
+        const facts = project.entries.map(projectEntryFacts);
+        const manifest = toHex(sha256(writeProjectManifest(project.head, facts)));
+        const open = opened();
+        if (open.manifest === manifest) return ok('same');
+        await replace(open, project);
+        return ok('replaced');
+      }),
+    present: () =>
+      inTurn(async () => {
+        if (current === null) return null;
+        const read = await readWhole(current.folder, current.manifest);
+        if (!read.ok) throw read.error;
+        return read.value;
+      }),
+    read: (uid) =>
+      inTurn(async () => {
+        const found = await findWhole(uid);
+        return found.ok ? ok(found.value.project) : found;
+      }),
+    remove: (uid, discard) =>
+      inTurn(async () => {
+        const folder = folderOf(uid);
+        await discard(folder);
+        if (current?.uid === uid) current = null;
+        await rm(folder, { recursive: true, force: true });
       }),
     save: (change) => inTurn(() => saveChange(opened(), change)),
     keepVersion: (name) => inTurn(() => writeVersion(opened(), name)),
@@ -472,13 +541,7 @@ export function createProjectStore({
         const project = opened();
         const read = await readKept(project, n);
         if (!read.ok) return read;
-        await writeVersion(project, null);
-        await saveChange(project, {
-          head: read.value.head,
-          entries: read.value.entries,
-          removed: [...project.facts.keys()],
-          isWork: true,
-        });
+        await replace(project, read.value);
         return read;
       }),
     renameVersion: (n, name) =>
@@ -486,8 +549,7 @@ export function createProjectStore({
         const file = versionFile(opened().folder, n);
         const state = await readState(file);
         if (state?.ok !== true) throw new InvariantError('project-store.no-version');
-        await steps.write(`${file}.tmp`, canonicalJson({ ...state.value, name }));
-        await steps.rename(`${file}.tmp`, file);
+        await writeWhole(steps, file, canonicalJson({ ...state.value, name }));
       }),
     deleteVersion: (n) => inTurn(() => rm(versionFile(opened().folder, n), { force: true })),
     close: () => inTurn(closeProject),

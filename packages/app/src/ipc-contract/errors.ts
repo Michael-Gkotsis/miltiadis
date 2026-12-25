@@ -32,6 +32,11 @@ const IPC_ERROR_CODES = [
   'zip.no-pack',
   'zip.several-packs',
   'zip.no-space',
+  'project.missing',
+  'project.invalid',
+  'project.newer-schema',
+  'project.no-space',
+  'project.not-saved',
   'new-pack.tools-missing',
   'new-pack.failed',
 ] as const;

@@ -2,7 +2,8 @@
  * The two steps by which the store of projects changes the disk, each of them whole or not at all.
  *
  * @remarks
- * Owns: writing a file so that it is on the disk when the call returns, and renaming one over another.
+ * Owns: writing a file so that it is on the disk when the call returns, renaming one over another, and
+ * the two together.
  * Does not own: the order of the steps (`project-store.ts`), which is what makes a save whole.
  * Runs in: Electron main.
  */
@@ -34,7 +35,8 @@ async function flushFolder(folder: string): Promise<void> {
   if (isWindows) return;
   const handle = await open(folder, 'r');
   try {
-    await handle.sync();
+    // Some network and USB file systems flush no folder. The rename is done all the same.
+    await handle.sync().catch(() => undefined);
   } finally {
     await handle.close();
   }
@@ -65,3 +67,9 @@ export const diskSteps: DiskSteps = {
     await flushFolder(dirname(to));
   },
 };
+
+/** Puts `data` at `path` in one step, so that a file of that name is never half written. */
+export async function writeWhole(steps: DiskSteps, path: string, data: Uint8Array): Promise<void> {
+  await steps.write(`${path}.tmp`, data);
+  await steps.rename(`${path}.tmp`, path);
+}

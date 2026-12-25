@@ -45,6 +45,20 @@ import {
 } from './packs.ts';
 import { perfMark } from './perf.ts';
 import { probeBegin, probeFinish, probeSample } from './probe.ts';
+import {
+  projectsAutosave,
+  projectsChangeVersion,
+  projectsCreate,
+  projectsGoBack,
+  projectsKeepVersion,
+  projectsList,
+  projectsOpen,
+  projectsOpenFile,
+  projectsOpenVersion,
+  projectsRemove,
+  projectsSaveFile,
+  projectsVersions,
+} from './projects.ts';
 import { settingsGet, settingsSet } from './settings.ts';
 
 export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channel.ts';
@@ -54,6 +68,14 @@ export { replySchema } from './errors.ts';
 export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
+export type {
+  OpenedProject,
+  ProjectChange,
+  ProjectErrorCode,
+  ProjectFileFacts,
+  ProjectRow,
+  ProjectVersionRow,
+} from './projects.ts';
 export { catalogueChanged, packUnpacking } from './packs.ts';
 export { newPackProgress } from './new-pack.ts';
 export { diagnosticsFault, type FaultSource } from './diagnostics.ts';
@@ -94,6 +116,18 @@ export {
   probeSample,
   settingsGet,
   settingsSet,
+  projectsList,
+  projectsCreate,
+  projectsOpen,
+  projectsOpenFile,
+  projectsAutosave,
+  projectsSaveFile,
+  projectsRemove,
+  projectsVersions,
+  projectsKeepVersion,
+  projectsChangeVersion,
+  projectsGoBack,
+  projectsOpenVersion,
 };
 
 /** Every request channel, in the order of `CHANNEL_NAMES`. */
@@ -132,4 +166,16 @@ export const ALL_CHANNELS = [
   libraryListProblems,
   clipboardWriteText,
   exportSaveFile,
+  projectsList,
+  projectsCreate,
+  projectsOpen,
+  projectsOpenFile,
+  projectsAutosave,
+  projectsSaveFile,
+  projectsRemove,
+  projectsVersions,
+  projectsKeepVersion,
+  projectsChangeVersion,
+  projectsGoBack,
+  projectsOpenVersion,
 ] as const;
