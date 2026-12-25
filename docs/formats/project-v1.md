@@ -268,6 +268,9 @@ Of class `map`. Every field is required. A step names a thing by its id; one who
 | `videos[].steps[].way` | `fade` or `along` or `grow` or `letters` | `fade`: more and more of all of it; `along`: from the start of the line to its end; `grow`: out of its middle; `letters`: one letter after the other. |
 | `videos[].steps[].fromShare` | integer, 0 to 65536 | Where a line begins to be there, in 65,536ths of its length. |
 | `videos[].steps[].toShare` | integer, 0 to 65536 | Up to where it is there at the end of the step. |
+| `videos[].steps[].isBackwards` | true or false | Whether a line runs from its end to its start. |
+| `videos[].steps[].hasRest` | true or false | Whether the part of a line that is not there yet is shown faintly. |
+| `videos[].steps[].hasLength` | true or false | Whether the length so far stands at the tip of a line while it runs. |
 | `videos[].steps[].change` | object or null | What a step that changes a drawing or words gives it; else null. |
 | `videos[].steps[].change.paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour. |
 | `videos[].steps[].change.line` | `solid` or `dashed` or `dotted` or `dash-dot` or `dash-dot-dot` or `double` or `ticks` or `arrows` or null | How the line is drawn. |
@@ -276,6 +279,8 @@ Of class `map`. Every field is required. A step names a thing by its id; one who
 | `videos[].steps[].change.strengthPct` | integer, 0 to 100 or null | How much of the ground the fill covers, in percent. |
 | `videos[].steps[].change.text` | text, at most 20000 characters or null | What is written on it. |
 | `videos[].steps[].change.sizePx` | integer, 1 to 500 or null | Height of the letters, in pixels of the screen. |
+| `videos[].steps[].change.radiusMm` | integer, 1 to 40100000000 or null | Radius of the range ring that the step is of, in millimetres. |
+| `videos[].steps[].change.place` | list of integer, -18000000000 to 18000000000, 2 to 2 entries or null | Where a drawing of one point stands, latitude and longitude, in 10^-8 degree. |
 | `videos[].steps[].view` | object or null | Where the map is seen from at the end of a step of the view; else null. |
 | `videos[].steps[].view.latE8` | integer, -9000000000 to 9000000000 | Latitude of the centre on WGS 84, in 10^-8 degree. |
 | `videos[].steps[].view.lonE8` | integer, -18000000000 to 18000000000 | Longitude of the centre on WGS 84, in 10^-8 degree. |

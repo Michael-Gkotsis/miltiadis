@@ -4,7 +4,8 @@ What of the map is there at one moment of a video (M2 plan 1.11, T105; ADR-0080)
 studio makes it and every tool with things on the map paints by it.
 
 ## Public interface
-- `momentOf(video, atMs)`: how much of each thing is there, which changes have begun, and the view.
+- `momentOf(video, atMs, placeOn)`: how much of each thing is there, which changes have begun, and the view;
+  `placeOn` gives the places of a drawn line that the view follows.
 - `shownOf(moment, thing)`: what it says of one thing; all of it where no step is of the thing.
 - `isSameOnMap(a, b)`: whether nothing but the view differs.
 - `viewBetween(a, b, share)`: a view on the way from one to another.

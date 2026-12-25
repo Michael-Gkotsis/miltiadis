@@ -9,6 +9,7 @@
  * Runs in: Electron renderer, without the DOM.
  */
 import {
+  DRAWN_LENGTH_MAX_MM,
   heldWhole,
   savedText,
   VIDEO_MAX_MS,
@@ -70,6 +71,9 @@ const STEP: Omit<NewStep, 'thing' | 'startMs'> = {
   way: 'fade',
   fromShare: 0,
   toShare: WHOLE_SHARE,
+  isBackwards: false,
+  hasRest: false,
+  hasLength: false,
   change: null,
   view: null,
   follows: null,
@@ -146,6 +150,8 @@ function heldStep(step: SavedStep): SavedStep {
       widthPx: change.widthPx === null ? null : heldWhole(change.widthPx, 1, 100),
       strengthPct: change.strengthPct === null ? null : heldWhole(change.strengthPct, 0, 100),
       sizePx: change.sizePx === null ? null : heldWhole(change.sizePx, 1, 500),
+      radiusMm:
+        change.radiusMm === null ? null : heldWhole(change.radiusMm, 1, DRAWN_LENGTH_MAX_MM),
     },
   };
 }

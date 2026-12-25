@@ -1632,6 +1632,9 @@ export declare const ProjectStudioV1: z.ZodMiniObject<{
             }>;
             fromShare: z.ZodMiniNumber<unknown>;
             toShare: z.ZodMiniNumber<unknown>;
+            isBackwards: z.ZodMiniBoolean<boolean>;
+            hasRest: z.ZodMiniBoolean<boolean>;
+            hasLength: z.ZodMiniBoolean<boolean>;
             change: z.ZodMiniNullable<z.ZodMiniObject<{
                 paint: z.ZodMiniNullable<z.ZodMiniEnum<{
                     black: "black";
@@ -1665,6 +1668,8 @@ export declare const ProjectStudioV1: z.ZodMiniObject<{
                 strengthPct: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
                 text: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
                 sizePx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                radiusMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                place: z.ZodMiniNullable<z.ZodMiniArray<z.ZodMiniNumber<unknown>>>;
             }, z.core.$strict>>;
             view: z.ZodMiniNullable<z.ZodMiniObject<{
                 latE8: z.ZodMiniNumber<unknown>;

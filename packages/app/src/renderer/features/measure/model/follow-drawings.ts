@@ -8,6 +8,7 @@
  * under way, which is painted by the readout (`../ui/readout-chip.tsx`).
  * Runs in: Electron renderer. It needs no part of the page but the map.
  */
+import type { Geodetic } from '@miltiadis/domain';
 import type { i18n as I18n } from 'i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
@@ -17,6 +18,7 @@ import { collection, measureFeatures } from '../lib/features.ts';
 import { ringFeatures } from '../lib/ring-features.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
 import { PALETTE } from '../lib/paints.ts';
+import { distanceOf } from '../lib/compute.ts';
 import { drawingPicture } from '../lib/pictures.ts';
 import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
 import type { MeasureSession } from './measure-session.ts';
@@ -59,12 +61,14 @@ function linesOn(
 ): OverlayData {
   const shown = state.committed.filter(isDrawn);
   const text = (drawing: Measurement): string => textOf(words, state, drawing);
-  const scene = { metresPerPx, palette: PALETTE };
-  if (moment === null) return measureFeatures(shown, text, scene);
+  if (moment === null) return measureFeatures(shown, text, { metresPerPx, palette: PALETTE });
+  const lengthOf = (places: readonly Geodetic[]): string =>
+    metresText(words, distanceOf([places], words.system).geodesicM);
+  const scene = { metresPerPx, palette: PALETTE, textOf: text, lengthOf };
   return collection(
     shown
       .filter(({ kind }) => kind !== 'rings')
-      .flatMap((each, height) => drawingAt(each, moment, text, scene, height)),
+      .flatMap((each, height) => drawingAt(each, moment, scene, height)),
   );
 }
 
