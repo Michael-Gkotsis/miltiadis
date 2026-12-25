@@ -18,6 +18,7 @@ import frozenV3AsV4 from './migrations/terrain-pack-manifest-v3-as-v4.json?raw';
 import frozenV3 from './migrations/terrain-pack-manifest-v3.json?raw';
 import { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './pack-manifest.ts';
 import { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './terrain-patch.ts';
+import { packFieldsV4, storedPackManifest, type PackFieldV4 } from './written-manifest.ts';
 
 /** `TextEncoder` is in every runtime, but not in the language library that `domain` compiles with. */
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -238,6 +239,23 @@ test(
     ] as const) {
       const read = parsePackManifest(utf8(old));
       expect(read).toEqual({ ok: true, value: JSON.parse(asV4) as unknown });
+    }
+    // The way back: what uses nothing new is stored as version 3, and anything new keeps version 4.
+    const plain = JSON.parse(frozenV3AsV4) as PackManifest;
+    expect(storedPackManifest(plain)).toEqual(JSON.parse(frozenV3));
+    const part = { id: 'west', name: 'West', contentHash: plain.contentHash };
+    const said = { crs: null, shapes: 'height', verticalDatum: null } as const;
+    const news: readonly (readonly [PackFieldV4, Partial<PackManifest>])[] = [
+      ['isEstimate', { sources: plain.sources.map((one) => ({ ...one, isEstimate: true })) }],
+      ['objects', { layers: [...plain.layers, { ...basemap, key: 'objects' }] }],
+      ['joinedFrom', { joinedFrom: [part] }],
+      ['area', { area: { id: 'large', name: 'Large', part: 1, parts: 2 } }],
+      ['height', { originals: plain.originals.map((one) => ({ ...one, said })) }],
+    ];
+    for (const [field, change] of news) {
+      const changed = { ...plain, ...change };
+      expect.soft(packFieldsV4(changed)).toEqual([field]);
+      expect.soft(storedPackManifest(changed)).toBe(changed);
     }
   },
 );
@@ -652,6 +670,7 @@ The rules of [version 3](terrain-pack-manifest-v3.md) and the versions before it
 - \`isEstimate\` is general: it marks the canopy map and the outlines whose heights were worked out, and also ground that a filter found among laser points.
 - The counts of a joined pack are the sums of its parts, so a building across a border may count twice.
 - \`area.part\` is at most \`area.parts\`.
+- A builder writes version 3 for a pack that uses none of the new fields (\`storedPackManifest\`). The application refuses a pack with a field that it cannot show yet as one of a newer version.
 - \`contentHash\` covers \`analysisGrid.objects\` where it is not null; \`isEstimate\`, \`joinedFrom\` and \`area\` are outside it.
 
 ## Fields

@@ -4,7 +4,7 @@
  * @remarks
  * Owns: finding, size-limiting and reading the file.
  * Does not own: its format and the rules across its fields (`parsePackManifest` in
- * `@miltiadis/domain`) or the archives beside it (`open-pack.ts`).
+ * `@miltiadis/domain`), what the application can show (`shown-manifest.ts`) or the archives beside it (`open-pack.ts`).
  * Runs in: Electron main.
  *
  * SECURITY: the size is taken from the open handle and checked against `PACK_MANIFEST_MAX_BYTES`
@@ -15,12 +15,12 @@ import {
   DataError,
   err,
   PACK_MANIFEST_MAX_BYTES,
-  parsePackManifest,
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import { readAt } from '../protocol/pack-range.ts';
 import { openPackFile, type OpenFile } from './pack-file.ts';
+import { parseShownManifest } from './shown-manifest.ts';
 
 const FILE = 'manifest.json';
 
@@ -44,7 +44,7 @@ export async function readPackManifest(
     }
     const content = new Uint8Array(bytes);
     const length = await readAt(handle, content, 0);
-    return parsePackManifest(content.subarray(0, length));
+    return parseShownManifest(content.subarray(0, length));
   } finally {
     await handle.close();
   }
