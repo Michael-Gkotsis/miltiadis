@@ -5,8 +5,6 @@ packages:
 
 # Hardening (STD-DEP-01)
 minimumReleaseAge: 10080 # minutes: a release must be 7 days old (shared decisions 6.1)
-minimumReleaseAgeExclude: # exact versions the owner admitted early, the same as in ci/supply-chain.json
-  - electron@45.8.2 # owner, 22 Dec 2026: security fixes; remove on 25 Dec 2026, when it is 7 days old
 blockExoticSubdeps: true # no git or tarball transitive dependencies
 strictDepBuilds: true # an install script that is not allowed below fails the install
 allowBuilds: # the complete list of packages allowed to run install scripts

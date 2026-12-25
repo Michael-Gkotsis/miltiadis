@@ -153,12 +153,13 @@ release (18 Dec 2026), because it carries the Chromium security fixes of Decembe
 exception covers this one version: `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` and
 `releaseAgeExceptions` in `ci/supply-chain.json` name it exactly, the offline check fails when the two lists
 differ or an entry is not an exact version, and every other check of section 1 was made (addendum "Node 24.24.0,
-Electron 45.8.2 and @types/node"). **Recheck on 25 Dec 2026** and remove both entries.
+Electron 45.8.2 and @types/node"). Rechecked on 25 Dec 2026, at 7 days: clean; both entries are removed and the
+exception is closed.
 
 **Exception, 23 Dec 2026 (owner, Michael, in the project chat).** Node 26.15.1, the second Node of the known
 answers (`ci/second-node-version`), is admitted five days after its release (17 Dec 2026): 26.15.0 has a critical
 flaw that it fixes. The other checks of section 4 were made (addendum "Node 26.15.1 as the second Node").
-**Recheck on 25 Dec 2026.**
+Rechecked on 25 Dec 2026, at 7 days: clean; the exception is closed.
 
 ## The pnpm settings that enforce it
 

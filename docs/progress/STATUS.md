@@ -9,7 +9,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - By card, 24 Dec 2026: the mockup of "New pack from files" and of opening a zip is approved as drawn (T26, T28); fixture-tiny was renewed with its analysis grid
 - T29 is written (`docs/design/neighbouring-packs.md`). Stop B, owner's card, 25 Dec 2026, 06:18 UTC: neighbours drawn as one map, an overview, and joined packs; built after M2 is approved and before M3, memory measured first. Left before the close: the plan of that work, the gates group, `pnpm check:full` and the final review; `docs/progress/M2-report.md` lists what stays open
 - M2 start: reconcile in `docs/progress/M2-reconcile.md`
-- **On 25 Dec 2026** recheck Electron 45.8.2 and remove its release-age exception (`pnpm-workspace.yaml`, `ci/supply-chain.json`); recheck Node 26.15.1 (`ci/second-node-version`) the same day. i18next 27.2.16 may be taken from 27 Dec
+- Electron 45.8.2 and Node 26.15.1 were rechecked on 25 Dec 2026 at 7 days: clean, both release-age exceptions closed (audit, last addendum). i18next 27.2.16 may be taken from 27 Dec
 - Open from M1, accepted by the owner: the laptop's figures (M01-T25, M01-T26 in part, M01-X06, M01-X07, M00-X09). The run is made when the owner says they are at the laptop, not before, and before M03-T14
 - **No status check may be required on `main`**: no job reports one any more (ADR-0043)
 - Models (Michael, 11 and 22 Dec 2026): Sonnet 5.6 at high effort writes most tasks; Opus 5.6 at high effort takes the Rust/Wasm kernels, simulation core, determinism and any task Sonnet fails twice; independent reviews on Fable. Each task's notes record the model used
@@ -51,7 +51,7 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 - 22 Dec 2026 (Michael, cards): Node 24.24.0 and Electron 45.8.2 now, with a one-time exception to the 7-day rule for Electron 45.8.2 only; `@types/node` declared directly (it replaced the hand-written Node types of the tools)
 - 23 Dec 2026 (Michael, card): four development packages allowed by name under licences outside the list of shared decisions 2.10: `argparse` (PSF-2.0), `prexit` and `truncate-utf8-bytes` (WTFPL), `spdx-exceptions` (CC-BY-3.0); ADR-0040
 - 23 Dec 2026 (Michael, card): `@vitest/coverage-v8` added for the 80 % line floor of the engine packages (plan 10.1)
-- 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only
+- 23 Dec 2026 (Michael): Node 26.15.1 for the known answers in CI before it was 7 days old, an exception for this version only (closed on 25 Dec)
 - 23 Dec 2026 (Michael, card): M0 goes on without the laptop's benchmark run; it is due before M1 closes, and M00-X09 stays open until then
 - 23 Dec 2026 (Michael, cards): Stop A approved as recommended; the M8 speed targets stay until M8 can time them
 - 23 Dec 2026 (Michael): no hosted CI; installers and portables are made in the agent's session (ADR-0043). It ends the rule of 11 Dec that CI makes a Linux build on every run. Michael tried both Windows builds of 623ec3e on a Windows PC: they work
