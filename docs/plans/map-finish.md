@@ -49,6 +49,8 @@ The design is M4 plan 3.10, 4.8 and 7.5: `domain/exchange/` with its own XML tok
 
 The owner chose one sheet and several, on A4 and A3, as a PDF or to the printer, on 25 December 2026 (12:55 UTC). The design is the page `map-print.md`, with ADR-0082 and ADR-0083; both come in with the printing branch. It holds the sheet, its trueness to scale, the hidden window and its channels, the tests and what M6 gives up. 3D is not printed to scale; a picture of a 3D view is the studio's.
 
+From M6 T17, for drawings on paper: label sizes given in pixels become points, a length along roads keeps its words "along the map's roads", and the letters include the italic face of M1. The marking, where the project has one, is shown to be on every sheet, in English and Greek, by a test: in the finished PDF if the owner approves pdf.js, else in the document that is printed.
+
 ## 6. Colours and Greek (T150, T155)
 
 - T150 fills the themes `day` and `night-map` of the tokens (shared decisions 2.10). Every pair of colours meets the contrast rule in each theme. The terrain colours stay apart from each other in each, also for colour-blind readers.

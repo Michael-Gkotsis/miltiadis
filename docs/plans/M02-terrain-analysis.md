@@ -1405,7 +1405,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T129 | Named views in the project (`map-finish.md` section 4) | T125 |
 | T140 | The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
 | T141 | The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio | T140 |
-| T142 | The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings; after T104 of the studio | T141 |
+| T142 | The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings with their sizes and words on paper (`map-finish.md` section 5); after T104 of the studio | T141 |
 | T143 | First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5) | T140 |
 | T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
 | T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
@@ -1495,7 +1495,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
-14. The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
+14. The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

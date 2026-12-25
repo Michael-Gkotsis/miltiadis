@@ -874,7 +874,7 @@
     },
     {
       "id": "M02-T142",
-      "title": "The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings; after T104 of the studio",
+      "title": "The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings with their sizes and words on paper (`map-finish.md` section 5); after T104 of the studio",
       "needs": [
         "M02-T141"
       ],
@@ -1147,7 +1147,7 @@
     },
     {
       "id": "M02-X14",
-      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
       "passes": false,
       "evidence": []
     }
