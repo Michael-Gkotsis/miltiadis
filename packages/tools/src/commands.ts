@@ -18,6 +18,7 @@
  *
  * @packageDocumentation
  */
+import { runAccuracyAnswers } from './accuracy/answers.ts';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -149,6 +150,10 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
   'layout:gen': {
     help: 'writes the shared memory layout for TypeScript and Rust and its format page [--check]',
     run: (args) => Promise.resolve(runGenLayout(root, args)),
+  },
+  'accuracy:answers': {
+    help: 'what the application says about random places of a pack, for the check in packages/tools/src/accuracy <pack> --out <file> [--seed 1]',
+    run: runAccuracyAnswers,
   },
   'terrain:los': {
     help: `a sight line both ways --a e,n --b e,n ${TERRAIN_HELP}`,
