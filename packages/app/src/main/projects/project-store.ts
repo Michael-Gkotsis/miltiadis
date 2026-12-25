@@ -98,6 +98,7 @@ export interface ProjectStore {
     head: Omit<ProjectHead, 'uid'>,
     entries: readonly ProjectEntry[],
   ) => Promise<string>;
+  /** Closes the open project and opens `uid`; one that is refused leaves the other open. */
   readonly open: (uid: string) => Promise<Result<OpenedProject, DataError>>;
   /**
    * Opens `project`, which comes from a project file. When the store has the project already and in another
@@ -481,19 +482,24 @@ export function createProjectStore({
       }),
     open: (uid) =>
       inTurn(async () => {
+        // The project that is open stays open when the other one cannot be.
+        const found = await findWhole(uid);
+        if (!found.ok) return found;
         await closeProject();
         return openProject(uid);
       }),
     bringIn: (project) =>
       inTurn(async () => {
-        await closeProject();
         const { uid } = project.head;
-        const found = await openProject(uid);
+        const found = await findWhole(uid);
+        if (!found.ok && found.error.code === 'project.newer-schema') return found;
+        await closeProject();
         if (!found.ok) {
-          if (found.error.code === 'project.newer-schema') return found;
           await start(uid, project);
           return ok('new');
         }
+        const again = await openProject(uid);
+        if (!again.ok) return again;
         const facts = project.entries.map(projectEntryFacts);
         const manifest = toHex(sha256(writeProjectManifest(project.head, facts)));
         const open = opened();
