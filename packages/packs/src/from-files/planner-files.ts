@@ -32,8 +32,11 @@ export interface PlannerFile {
   readonly shownName: string;
   /** The planner's own file, where `path` is a copy that was made of it. */
   readonly ownPath?: string;
-  /** The pixels of the picture at `path` are still packed in `ownPath` (`packed-pictures.ts`). */
-  readonly isPacked?: true;
+  /**
+   * `path` is a frame without values, which are still in `ownPath`: the pixels of a picture
+   * (`packed-pictures.ts`) or laser points (`point-files.ts`).
+   */
+  readonly packed?: 'pixels' | 'points';
   /** What the planner said of it. */
   readonly said?: FileAnswer;
   /** Files that GDAL reads with it although they do not carry its name. */

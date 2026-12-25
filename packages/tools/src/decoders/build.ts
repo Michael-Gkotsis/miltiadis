@@ -21,7 +21,15 @@ const MOST_MEMORY_BYTES = 2 * 1024 * 1024 * 1024;
 
 /** What the host gives and gets (`decoders/src/exports.rs`); anything else in the module is a mistake. */
 const IMPORTS = ['env.read_file'];
-const EXPORTS = ['decode_tile', 'memory', 'open_points', 'read_points', 'release', 'reserve'];
+const EXPORTS = [
+  'decode_tile',
+  'memory',
+  'open_points',
+  'read_points',
+  'release',
+  'reserve',
+  'seek_points',
+];
 
 /** The lines that say how the interface of `module` differs from what the host expects. */
 function interfaceProblems(module: WebAssembly.Module): string[] {

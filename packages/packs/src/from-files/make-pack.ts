@@ -192,7 +192,7 @@ async function configOf(
   const leastMm = leastGridCellMm(framed.value.frame);
   const detail = { leastCellMm: leastMm };
 
-  const ground = await readableHeights(heights, box, detail, runner, workDir);
+  const ground = await readableHeights(heights, box, detail, context);
   if (!ground.ok) return ground;
   const elevation: PackBuildConfig['elevation'] = [];
   for (const [i, { files: own, raster }] of ground.value.entries()) {
@@ -207,9 +207,17 @@ async function configOf(
   }
 
   const surfacePaths: string[] = [];
-  const above = await readableHeights(surfaces, box, detail, runner, workDir);
+  const above = await readableHeights(surfaces, box, detail, context);
   if (!above.ok) return above;
-  for (const [i, { raster }] of above.value.entries()) {
+  // Laser points give the heights of trees and buildings too.
+  const withSurface = ground.value.flatMap(({ surface }) =>
+    surface === undefined ? [] : [surface],
+  );
+  const tops = coarsestFirst([
+    ...withSurface,
+    ...above.value.map(({ raster, surface }) => surface ?? raster),
+  ]);
+  for (const [i, raster] of tops.entries()) {
     const path = await heightsInMetres(raster, `surface-${String(i)}`, isToSea(raster), context);
     if (!path.ok) return path;
     surfacePaths.push(path.value);
@@ -286,7 +294,13 @@ async function configOf(
         ? {}
         : {
             dsm: {
-              ...joined(ofHeights(true), ''),
+              ...joined(
+                [
+                  ...ofHeights(true),
+                  ...ofHeights(false).filter(({ file }) => file.points !== undefined),
+                ],
+                '',
+              ),
               path: surfaceOnTop,
               ...(surfacePaths.length > 1 ? { under: surfacePaths.slice(0, -1) } : {}),
             },

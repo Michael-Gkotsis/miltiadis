@@ -114,3 +114,14 @@ pub unsafe extern "C" fn read_points(points: *mut core::ffi::c_void, out: *mut u
     let out = unsafe { slice::from_raw_parts_mut(out, out_length) };
     points.read(out).map_or(1, |()| 0)
 }
+
+/// Goes to the point with the number `point`, counted from 0.
+///
+/// # Safety
+/// `points` comes from `open_points`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seek_points(points: *mut core::ffi::c_void, point: f64) -> u32 {
+    // SAFETY: as the function asks; the module has one thread, so nothing else uses the points.
+    let points = unsafe { &mut *points.cast::<Points<HostFile>>() };
+    points.seek(point as u64).map_or(1, |()| 0)
+}

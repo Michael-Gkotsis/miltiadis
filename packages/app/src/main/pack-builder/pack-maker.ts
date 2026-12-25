@@ -34,7 +34,7 @@ import type {
 import { folderNameOf } from '../packs/unpack-pack.ts';
 import type { PatchPlace } from '../packs/patches.ts';
 import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
+import type { BuilderReply, BuilderRequest, BuilderTask } from './builder-messages.ts';
 
 /** Why a call gave nothing: the person stopped it, or it broke. */
 export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
@@ -252,7 +252,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
 
   /** Asks a builder process with the programs of this build. */
   async function send(
-    request: { gdal: null } & BuilderRequest,
+    request: BuilderTask,
     signal: AbortSignal,
   ): Promise<Result<BuilderReply, MakerFault>> {
     let gdal: string | null;
@@ -262,7 +262,11 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       return err('tools-missing');
     }
     if (signal.aborted) return err('cancelled');
-    const reply = await ask({ ...request, gdal }, deps.tell, signal);
+    const reply = await ask(
+      { ...request, gdal, decodersFile: deps.decodersFile },
+      deps.tell,
+      signal,
+    );
     return isStopped(signal) ? err('cancelled') : ok(reply);
   }
 
@@ -301,7 +305,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       const reply = await send(
         {
           kind: 'patch',
-          gdal: null,
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
@@ -339,7 +342,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     const used = entries.map(({ file }) => file);
     // Asked first, so that a full disk is said in a second and not after minutes.
     const looked = await send(
-      { kind: 'preview', gdal: null, workDir: filesFolder, files: used, area, picture: null },
+      { kind: 'preview', workDir: filesFolder, files: used, area, picture: null },
       signal,
     );
     if (!looked.ok) return looked;
@@ -362,12 +365,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       const reply = await send(
         {
           kind: 'build',
-          gdal: null,
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
           geoidFile: deps.geoidFile,
-          decodersFile: deps.decodersFile,
           wishes: {
             name,
             box: area,
@@ -414,7 +415,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect',
-              gdal: null,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
               paths,
               mostFiles: MOST_FILES - files.size,
@@ -444,7 +444,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect-kept',
-              gdal: null,
               packDir,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
             },
@@ -472,7 +471,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect-again',
-              gdal: null,
               answer,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
               file: { path: ownPathOf(known.file), shownName },
@@ -497,7 +495,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'preview',
-              gdal: null,
               workDir: join(filesFolder, 'preview'),
               files: used,
               area,

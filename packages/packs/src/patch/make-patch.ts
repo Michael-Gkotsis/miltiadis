@@ -170,7 +170,7 @@ async function build(
   onStep?.('gather');
   const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = manifest.extentE7;
   const extent: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
-  const readable = await readableHeights(files, extent, { leastCellMm: cellMm }, runner, workDir);
+  const readable = await readableHeights(files, extent, { leastCellMm: cellMm }, context);
   if (!readable.ok) return readable;
   const paths: string[] = [];
   for (const [i, { raster: file }] of readable.value.entries()) {

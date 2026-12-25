@@ -29,6 +29,7 @@ test(
     const work = join(folder, 'work');
     mkdirSync(work);
     const runner = createProcessRunner({ binDir, env: process.env });
+    const context = { runner, workDir: work };
 
     // A line every 5 m of height, on both sides, and none on the floor.
     const lines = Array.from({ length: 8 }, (_, i) => 205 + 5 * i).flatMap((height) =>
@@ -49,7 +50,7 @@ test(
     writeFileSync(spots, `lon;lat;z\n${floor.join('\n')}\n`);
 
     const found = await Promise.all(
-      [contours, spots].map((path) => inspectFile({ path, shownName: '' }, runner, work)),
+      [contours, spots].map((path) => inspectFile({ path, shownName: '' }, context)),
     );
     expect(found).toMatchObject([
       { kind: 'heights', minM: 205, maxM: 240, shapes: { layers: [{ field: 'ELEV_M' }] } },
@@ -64,7 +65,7 @@ test(
     const box = [24.013, 38.001, 24.027, 38.018] as const;
     // Cut into several blocks, as a large area is.
     const detail = { leastCellMm: 1000, blockPoints: 700 };
-    const read = await readableHeights(files, box, detail, runner, work);
+    const read = await readableHeights(files, box, detail, context);
     if (!read.ok) throw read.error;
     expect(read.value).toHaveLength(1);
     const size = 40;

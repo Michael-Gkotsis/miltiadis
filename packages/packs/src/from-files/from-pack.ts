@@ -16,7 +16,7 @@ import { closeSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path';
 import type { PackManifest } from '@miltiadis/domain';
 import { isInDataset } from '../file-names.ts';
-import type { GdalRunner } from '../gdal/runner.ts';
+import type { BuildContext } from '../pipeline.ts';
 import { extentOf } from '../steps/frame.ts';
 import { hashFile } from '../steps/originals.ts';
 import { errorBeforeMm } from './above-sea.ts';
@@ -142,8 +142,7 @@ function answersOf(manifest: PackManifest, ground: readonly InspectedFile[]): Ke
 export async function inspectKept(
   manifest: PackManifest,
   folder: string,
-  runner: GdalRunner,
-  workDir: string,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
   onFile: (done: number, total: number) => void = () => undefined,
 ): Promise<KeptInPack> {
   const kept = keptFiles(manifest, folder);
@@ -151,7 +150,7 @@ export async function inspectKept(
   for (const { file, originals, source, isSurface } of kept) {
     onFile(files.length, kept.length);
     const inspected: InspectedFile = (await isTrusted(originals, folder))
-      ? await inspectFile(file, runner, workDir, file.said)
+      ? await inspectFile(file, context, file.said)
       : { ...file, kind: 'unusable', reason: 'unreadable', mayBe: [] };
     files.push({ file: inspected, source, isSurface });
   }

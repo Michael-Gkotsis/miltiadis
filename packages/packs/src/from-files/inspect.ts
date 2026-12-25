@@ -27,8 +27,10 @@ import {
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
 import { framePacked, isPackedPicture } from './packed-pictures.ts';
 import { filesOfSet, type FileAnswer, type PlannerFile } from './planner-files.ts';
+import type { BuildContext } from '../pipeline.ts';
 import type { HeightLayer } from '../from-shapes/vertices.ts';
 import { heightLayerOf, inspectShapes, type HeightShapes } from './height-shapes.ts';
+import { isLas, lookAtPoints, type PointFacts } from './point-files.ts';
 import {
   isInDegrees,
   isPlaceIn,
@@ -57,7 +59,9 @@ export type UnusableReason =
   /** It is a finished pack already. */
   | 'finished-pack'
   /** Its pixels come in one piece that is too large to unpack. */
-  | 'one-piece';
+  | 'one-piece'
+  /** Laser points that nobody sorted into ground and what stands on it. */
+  | 'unsorted-points';
 
 /** What is known of a published elevation model. */
 export interface KnownSource {
@@ -86,6 +90,10 @@ export interface HeightsFile extends PlannerFile {
   readonly known: KnownSource | null;
   /** The lines or points that give the heights, when the file holds no raster. */
   readonly shapes?: HeightShapes;
+  /** What is known of the laser points that give the heights, when the file holds no raster. */
+  readonly points?: PointFacts;
+  /** The corners in degrees, as those of a picture. */
+  readonly corners?: PictureFile['corners'];
 }
 
 /**
@@ -315,8 +323,8 @@ async function inspectRaster(
   runner: GdalRunner,
   workDir: string,
 ): Promise<HeightsFile | PictureFile | UnusableFile | null> {
-  // The range of the values is for heights; pixels that are still packed have none.
-  const wanted = file.isPacked === true ? [file.path] : ['-approx_stats', file.path];
+  // The range of the values is for heights; values that are still packed have none.
+  const wanted = file.packed !== undefined ? [file.path] : ['-approx_stats', file.path];
   const raster = await described(runner, 'gdalinfo', wanted, Raster);
   const [band] = raster?.bands ?? [];
   if (raster === null || band === undefined) return null;
@@ -367,7 +375,7 @@ async function inspectRaster(
   if (band.colorInterpretation === 'Palette') {
     return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
   }
-  if (count > 1 || isEightBits || file.isPacked === true) {
+  if (count > 1 || isEightBits || file.packed === 'pixels') {
     const changes: PictureChange[] = [];
     const { colours, transparency } = pictureBands(raster.bands);
     const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
@@ -392,6 +400,7 @@ async function inspectRaster(
   const known = knownSource(basename(file.path), raster.driverShortName);
   return {
     ...common,
+    corners,
     kind: 'heights',
     minM: shown(band.minimum ?? band.min),
     maxM: shown(band.maximum ?? band.max),
@@ -592,26 +601,47 @@ async function inspectFeatures(
   };
 }
 
+/** A file with laser points: heights of the ground, and of what stands on it. */
+async function inspectPoints(
+  file: PlannerFile,
+  answer: FileAnswer,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
+): Promise<HeightsFile | UnusableFile> {
+  const found = await lookAtPoints(file, answer, context);
+  if (typeof found === 'string') return unusableFor(file, found);
+  const { points, minZ, maxZ } = found;
+  const frame = await inspectRaster(found.file, answer, context.runner, context.workDir);
+  if (frame?.kind !== 'heights') {
+    return frame?.kind === 'unusable' ? frame : unusableFor(file, 'unreadable');
+  }
+  // Heights have the unit of the coordinates unless the file says otherwise.
+  const isInFeet = Math.abs(frame.cellMm / 1000 / points.cell - METRES_PER_FOOT) < 0.02;
+  const isSilent = frame.toMetres === 1 && frame.verticalDatum === null;
+  const toMetres = isSilent && isInFeet ? METRES_PER_SURVEY_FOOT : frame.toMetres;
+  const [minM, maxM] = [Math.round(minZ * toMetres), Math.round(maxZ * toMetres)];
+  return { ...frame, points, toMetres, minM, maxM };
+}
+
 /**
  * Says what `file` holds. Nothing beside it is written; `workDir` takes temporary files, and copies that say
  * where a file lies, which a build reads later.
  *
  * @param file - The file, with the name that is shown for it.
- * @param runner - Starts the GDAL programs.
- * @param workDir - A folder that lasts until the pack is built.
+ * @param context - What a build has too; its `workDir` lasts until the pack is built.
  * @param answer - What the planner said of the file, which counts only where the file is silent about its
  *   system, and always for its shapes.
  */
 export async function inspectFile(
   file: PlannerFile,
-  runner: GdalRunner,
-  workDir: string,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
   answer: FileAnswer = NO_ANSWER,
 ): Promise<InspectedFile> {
+  const { runner, workDir } = context;
   if (file.isPack === true) return unusableFor(file, 'finished-pack');
   const asked = answer.crs !== null && !isSystem(answer.crs) ? { ...answer, crs: null } : answer;
   const isSaid = asked.crs !== null || asked.shapes !== null;
   const own = isSaid ? { ...file, said: asked } : file;
+  if (isLas(file.path)) return inspectPoints(own, asked, context);
   if (isPackedPicture(file.path)) {
     const framed = await framePacked(own, asked, runner, workDir);
     if (typeof framed === 'string') return unusableFor(own, framed);

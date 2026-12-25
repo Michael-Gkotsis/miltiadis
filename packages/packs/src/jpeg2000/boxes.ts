@@ -7,42 +7,11 @@
  * Does not own: the codestream (`codestream.ts`) or a position beside the file (`../from-files/`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
-import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { DataError } from '@miltiadis/domain';
+import type { GeoTransform } from '../from-files/frames.ts';
+import type { Bytes } from '../open-file.ts';
 import { openCodestream, type Codestream } from './codestream.ts';
-
-/** The bytes of an open file. */
-export interface Bytes {
-  readonly length: number;
-  /** Exactly `length` bytes from `at`; throws `DataError` when the file is shorter. */
-  readonly read: (at: number, length: number) => Buffer;
-}
-
-/** Opens the file at `path` for `use`, and closes it. */
-export async function withFile<T>(path: string, use: (file: Bytes) => T | Promise<T>): Promise<T> {
-  const own = openSync(path, 'r');
-  try {
-    const { size } = fstatSync(own);
-    return await use({
-      length: size,
-      read: (at, length) => {
-        if (at < 0 || at + length > size) {
-          throw new DataError('jpeg2000.damaged', {}, { message: 'the file ends too early' });
-        }
-        const bytes = Buffer.alloc(length);
-        if (readSync(own, bytes, 0, length, at) !== length) {
-          throw new DataError('jpeg2000.damaged', {}, { message: 'the file ends too early' });
-        }
-        return bytes;
-      },
-    });
-  } finally {
-    closeSync(own);
-  }
-}
-
-/** Six numbers that turn a column and a row into coordinates, in the order of GDAL. */
-export type GeoTransform = readonly [number, number, number, number, number, number];
 
 /** A picture: its codestream and what the file says of it. */
 export interface Jpeg2000 {

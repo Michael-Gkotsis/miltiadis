@@ -45,6 +45,8 @@ export interface TriangleOptions {
   readonly mostPoints?: number;
   /** Points that one block is worked out from, about. */
   readonly blockPoints?: number;
+  /** How far from a measured point a cell gets a height, in metres, where the distance of the points says little. */
+  readonly reachM?: number;
 }
 
 /** Points that one block is worked out from, about. */
@@ -84,7 +86,7 @@ export const cellFor = ({ spacingM }: VertexFacts): number =>
 function planOf(
   sources: readonly Vertices[],
   raster: TriangleRaster,
-  blockPoints = BLOCK_POINTS,
+  { blockPoints = BLOCK_POINTS, reachM }: TriangleOptions = {},
 ): Plan {
   const count = sources.reduce((sum, { facts }) => sum + facts.count, 0);
   const sides = Math.ceil(Math.sqrt(count / blockPoints));
@@ -102,7 +104,7 @@ function planOf(
   const reaches = sources.map(
     ({ facts }) => facts.spacingM * (facts.isLines ? REACH.lines : REACH.points),
   );
-  return { raster, blocks, reachM: Math.max(...reaches) };
+  return { raster, blocks, reachM: reachM ?? Math.max(...reaches) };
 }
 
 /** Squares as wide as the reach, marked where a measured point lies in them or in one beside them. */
@@ -222,12 +224,12 @@ export async function rasterOfTriangles(
   raster: TriangleRaster,
   runner: GdalRunner,
   workDir: string,
-  { mostPoints = Infinity, blockPoints }: TriangleOptions = {},
+  options: TriangleOptions = {},
 ): Promise<Result<string, UserError>> {
   const count = sources.reduce((sum, { facts }) => sum + facts.count, 0);
-  const every = Math.max(1, Math.ceil(count / mostPoints));
+  const every = Math.max(1, Math.ceil(count / (options.mostPoints ?? Infinity)));
   const isTaken = (_piece: number, index: number): boolean => index % every === 0;
-  const plan = planOf(sources, raster, blockPoints);
+  const plan = planOf(sources, raster, options);
   const own = join(workDir, `triangles-${randomUUID().slice(0, 8)}`);
   const parts: string[] = [];
   // Only a few tables are open at once.
@@ -284,8 +286,9 @@ export async function leftOutErrorMm(
   raster: TriangleRaster,
   runner: GdalRunner,
   workDir: string,
+  options: TriangleOptions = {},
 ): Promise<Result<number | null, UserError>> {
-  const plan = planOf(sources, raster);
+  const plan = planOf(sources, raster, options);
   const step = Math.max(1, plan.blocks.length / TRIED_BLOCKS);
   const count = Math.min(TRIED_BLOCKS, plan.blocks.length);
   const blocks = Array.from(

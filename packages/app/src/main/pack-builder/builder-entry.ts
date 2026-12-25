@@ -64,7 +64,8 @@ const onStep = (name: string): void => {
 };
 
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
-  const { workDir } = request;
+  const { workDir, decodersFile } = request;
+  const own = { runner, workDir, decodersFile, signal: stop.signal };
   mkdirSync(workDir, { recursive: true });
   switch (request.kind) {
     case 'inspect': {
@@ -73,7 +74,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const total = Math.min(found.length, request.mostFiles);
       for (const file of found.slice(0, total)) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });
-        const inspected = await inspectFile(file, runner, workDir);
+        const inspected = await inspectFile(file, own);
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
       return { kind: 'inspect', files };
@@ -83,13 +84,13 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       if (typeof manifest === 'string') {
         return { kind: 'refused', code: 'pack.manifest-invalid', message: manifest };
       }
-      const kept = await inspectKept(manifest, request.packDir, runner, workDir, (done, total) => {
+      const kept = await inspectKept(manifest, request.packDir, own, (done, total) => {
         send({ kind: 'progress', progress: { kind: 'reading', done, total } });
       });
       return { kind: 'inspect-kept', kept };
     }
     case 'inspect-again': {
-      const file = await inspectFile(request.file, runner, workDir, request.answer);
+      const file = await inspectFile(request.file, own, request.answer);
       return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
@@ -97,20 +98,19 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const size = estimatePack(files, area);
       if (picture === null) return { kind: 'preview', size, picture: null };
       const { box, width } = picture;
-      const drawn = await previewHeights(picture.files, box, width, runner, workDir);
+      const drawn = await previewHeights(picture.files, box, width, own);
       if (!drawn.ok) return refused(drawn.error);
       return { kind: 'preview', size, picture: drawn.value };
     }
     case 'build': {
-      const { wishes, outDir, kernelsFile, geoidFile, decodersFile } = request;
-      const files = { kernelsFile, geoidFile, decodersFile };
-      const context = { runner, workDir, outDir, ...files, signal: stop.signal, onStep };
+      const { wishes, outDir, kernelsFile, geoidFile } = request;
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const built = await makePack(wishes, context);
       return built.ok ? { kind: 'build' } : refused(built.error);
     }
     case 'patch': {
       const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const made = await makePatch(packDir, wishes, context);
       return made.ok ? { kind: 'patch' } : refused(made.error);
     }

@@ -87,10 +87,12 @@ function bench(binDir: string): Bench {
     async inspect(...paths) {
       const files = await listPlannerFiles(paths, runner, work);
       const found: Record<string, InspectedFile> = {};
-      for (const file of files) found[file.shownName] = await inspectFile(file, runner, work);
+      for (const file of files)
+        found[file.shownName] = await inspectFile(file, { runner, workDir: work });
       return found;
     },
-    inspectAs: (path, answer) => inspectFile({ path, shownName: '' }, runner, work, answer),
+    inspectAs: (path, answer) =>
+      inspectFile({ path, shownName: '' }, { runner, workDir: work }, answer),
   };
 }
 
@@ -325,7 +327,10 @@ test(
     const { folder, runner, inspect } = own;
     const wishes = await smallPack(own);
     const slope = wishes.files.map(({ file }) => file).filter((file) => file.kind === 'heights');
-    const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, runner, folder);
+    const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, {
+      runner,
+      workDir: folder,
+    });
     if (!drawn.ok) throw drawn.error;
     const { width, height, rgba } = drawn.value;
     expect([width, height]).toEqual([40, 25]);
@@ -596,7 +601,8 @@ test(
     expect(originals.map(({ said }) => said?.verticalDatum ?? null)).toEqual([
       ...['EPSG:5716', null, null, null],
     ]);
-    const read = () => inspectKept(built.value.manifest, outDir, runner, join(folder, 'work'));
+    const read = () =>
+      inspectKept(built.value.manifest, outDir, { runner, workDir: join(folder, 'work') });
     const again = await read();
     expect(again.files.map(({ file, isSurface }) => [file.kind, file.path, isSurface])).toEqual([
       ['heights', join(outDir, 'originals/0/Edafos_1.tif'), false],
@@ -619,7 +625,7 @@ test(
     if (first === undefined) throw new Error('nothing kept');
     const honest = { bytes: list.length, sha256: createHash('sha256').update(list).digest('hex') };
     const listed = { ...built.value.manifest, originals: [{ ...first, ...honest }] };
-    const named = await inspectKept(listed, outDir, runner, join(folder, 'work'));
+    const named = await inspectKept(listed, outDir, { runner, workDir: join(folder, 'work') });
     expect(named.files[0]?.file).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
     const said = await verifyPack(outDir);
     expect(said.problems).toEqual([

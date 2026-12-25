@@ -31,7 +31,10 @@ import {
 import type { GdalRunner } from '../gdal/runner.ts';
 import { boundsIn, utmEpsg } from '../steps/frame.ts';
 import { plain, type LayerFacts } from './feature-rules.ts';
+import type { BuildContext } from '../pipeline.ts';
 import type { Box, HeightsFile } from './inspect.ts';
+import { sampledGround } from './point-files.ts';
+import { rastersOfPoints } from './point-rasters.ts';
 
 /** The shapes behind the heights of a file, and their points as the inspection wrote them. */
 export interface HeightShapes extends ShapesFile {
@@ -152,6 +155,8 @@ export async function inspectShapes(
 export interface ReadableHeights {
   readonly files: readonly HeightsFile[];
   readonly raster: HeightsFile;
+  /** Heights with trees and buildings that the same files give, as laser points do. */
+  readonly surface?: HeightsFile;
 }
 
 /** How closely the raster of shapes is worked out. */
@@ -168,13 +173,24 @@ export async function readableHeights(
   files: readonly HeightsFile[],
   area: Box,
   detail: ShapeDetail,
-  runner: GdalRunner,
-  workDir: string,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile' | 'signal'>,
 ): Promise<Result<ReadableHeights[], UserError | DataError>> {
+  const { runner, workDir } = context;
   const readable: ReadableHeights[] = [];
   const isDone = new Set<HeightsFile>();
   for (const file of files) {
     if (isDone.has(file)) continue;
+    if (file.points !== undefined) {
+      const same = files.filter(
+        ({ points, crs, verticalDatum }) =>
+          points && crs === file.crs && verticalDatum === file.verticalDatum,
+      );
+      for (const one of same) isDone.add(one);
+      const made = await pointHeights(same, area, detail, context);
+      if (!made.ok) return made;
+      readable.push({ files: same, ...made.value });
+      continue;
+    }
     const together =
       file.shapes === undefined
         ? [file]
@@ -189,6 +205,22 @@ export async function readableHeights(
     readable.push({ files: together, raster: raster.value });
   }
   return ok(readable);
+}
+
+/** The heights that laser points give: from a part of them for a small picture, else from all. */
+async function pointHeights(
+  files: readonly HeightsFile[],
+  area: Box,
+  { leastCellMm, ...options }: ShapeDetail,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile' | 'signal'>,
+): Promise<Result<Pick<ReadableHeights, 'raster' | 'surface'>, UserError | DataError>> {
+  if (options.mostPoints !== undefined) {
+    const raster = await sampledGround(files, leastCellMm, options, context);
+    return raster.ok ? ok({ raster: raster.value }) : raster;
+  }
+  const rasters = await rastersOfPoints(files, area, leastCellMm, context);
+  if (!rasters.ok) return rasters;
+  return ok({ raster: rasters.value.ground, surface: rasters.value.surface });
 }
 
 /** One raster of the shapes of `files`, as far as they reach into `area`. */

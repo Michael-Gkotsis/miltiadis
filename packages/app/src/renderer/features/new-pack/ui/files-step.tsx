@@ -28,6 +28,8 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.finishedPack');
     case 'one-piece':
       return t('reason.onePiece');
+    case 'unsorted-points':
+      return t('reason.unsortedPoints');
   }
 }
 

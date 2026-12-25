@@ -47,6 +47,7 @@
   },
   "reason": {
     "unreadable": "This file cannot be read. Save it as GeoTIFF, GeoPackage or Shapefile and add it again.",
+    "unsortedPoints": "Nobody has sorted these laser points into ground, trees and buildings yet. Add the terrain raster (DTM) made from them, or a file of points with ground marked.",
     "noPosition": "The file does not say where on the earth it lies. For a picture, add its world file (such as .tfw or .jgw) and its .prj file too, best all together in a zip.",
     "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",

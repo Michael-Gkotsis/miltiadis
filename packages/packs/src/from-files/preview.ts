@@ -9,7 +9,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ok, type DataError, type Result, type UserError } from '@miltiadis/domain';
-import type { GdalRunner } from '../gdal/runner.ts';
+import type { BuildContext } from '../pipeline.ts';
 import { coarsestFirst } from './gather-rasters.ts';
 import { readableHeights } from './height-shapes.ts';
 import type { Box, HeightsFile } from './inspect.ts';
@@ -81,9 +81,9 @@ export async function previewHeights(
   files: readonly HeightsFile[],
   box: Box,
   width: number,
-  runner: GdalRunner,
-  workDir: string,
+  context: Pick<BuildContext, 'runner' | 'workDir'>,
 ): Promise<Result<Preview, UserError | DataError>> {
+  const { runner, workDir } = context;
   const [west, south, east, north] = box;
   const narrowing = Math.cos((((south + north) / 2) * Math.PI) / 180);
   const cellX = ((east - west) * METRES_PER_DEGREE * narrowing) / width;
@@ -93,7 +93,7 @@ export async function previewHeights(
   );
   const cellY = ((north - south) * METRES_PER_DEGREE) / height;
   const detail = { leastCellMm: Math.max(1, Math.round(cellX * 1000)), mostPoints: MOST_POINTS };
-  const readable = await readableHeights(files, box, detail, runner, workDir);
+  const readable = await readableHeights(files, box, detail, context);
   if (!readable.ok) return readable;
   const rasters = readable.value.map(({ raster }) => raster);
   const heights = new Float32Array(width * height).fill(NOTHING);

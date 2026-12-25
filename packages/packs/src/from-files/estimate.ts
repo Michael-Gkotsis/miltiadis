@@ -111,7 +111,7 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
   );
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
   const unpacked = pictures.reduce(
-    (sum, { file: { isPacked, size } }) => sum + (isPacked === true ? size[0] * size[1] : 0),
+    (sum, { file: { packed, size } }) => sum + (packed === 'pixels' ? size[0] * size[1] : 0),
     0,
   );
   const featureBytes = shares.reduce(

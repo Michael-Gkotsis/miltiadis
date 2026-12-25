@@ -9,7 +9,7 @@
  * A picture of 100 km would take gigabytes when decoded whole. Its tiles are independent of each other, so one
  * after another needs the memory of one.
  */
-import type { Bytes } from './boxes.ts';
+import type { Bytes } from '../open-file.ts';
 
 /** Markers of a codestream. */
 const MARK = { soc: 0xff4f, siz: 0xff51, sot: 0xff90, eoc: 0xffd9 } as const;

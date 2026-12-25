@@ -57,7 +57,7 @@ const COVER_SQUARES = 64;
 const COVER_SPACINGS = 4;
 
 /** Collects records and writes them in large blocks. */
-class VertexWriter {
+export class VertexWriter {
   readonly #file: number;
   readonly #block = new Float64Array(RECORD * RECORDS_AT_ONCE);
   #filled = 0;

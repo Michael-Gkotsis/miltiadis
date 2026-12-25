@@ -31,4 +31,9 @@ impl<R: Read + Seek + Send + Sync + 'static> Points<R> {
     pub fn read(&mut self, out: &mut [u8]) -> Option<()> {
         self.source.decompress_many(out).ok()
     }
+
+    /// Goes to the point with this number, counted from 0; the next `read` starts there.
+    pub fn seek(&mut self, point: u64) -> Option<()> {
+        self.source.seek(point).ok()
+    }
 }

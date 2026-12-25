@@ -7,7 +7,8 @@ import { join, resolve } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 import { openDecoders } from '../decoders.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
-import { openJpeg2000, withFile } from '../jpeg2000/boxes.ts';
+import { openJpeg2000 } from '../jpeg2000/boxes.ts';
+import { withFile } from '../open-file.ts';
 import { tileOf } from '../jpeg2000/codestream.ts';
 import { gdalBin } from '../testing.ts';
 import { inspectFile, type Box } from './inspect.ts';
@@ -41,7 +42,10 @@ test(
     const work = aFolder();
     const runner = createProcessRunner({ binDir, env: process.env });
     const unpacked = async (area?: Box): Promise<Buffer> => {
-      const file = await inspectFile({ path: SLOPE, shownName: 'slope' }, runner, work);
+      const file = await inspectFile(
+        { path: SLOPE, shownName: 'slope' },
+        { runner, workDir: work },
+      );
       if (file.kind !== 'picture') throw new Error(`it is ${file.kind}`);
       expect(file).toMatchObject({ crs: 'WGS 84 / UTM zone 34N', cellMm: 10_000, changes: [] });
       expect(file.corners[0]?.[0]).toBeCloseTo(21, 6);
