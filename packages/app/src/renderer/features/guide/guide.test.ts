@@ -1,0 +1,179 @@
+import { expect, test } from 'vitest';
+import { GUIDE_CHAPTERS, GUIDE_LINKS } from '@/shared/guide-door/index.ts';
+import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
+import { chaptersIn, LANGUAGES } from './config/chapters.ts';
+import { CONTENTS } from './config/contents.ts';
+import { ACTION_LABELS, KEY_IDS, wordsOfMark, type Messages } from './lib/marks.ts';
+import { parseChapter, type Block, type ChapterText, type Inline } from './lib/parse.ts';
+import { indexOf, searchGuide } from './lib/search.ts';
+import { FIGURES } from './ui/figures.tsx';
+
+const i18n = createI18n();
+addWorkspaceMessages(i18n);
+const messages: Messages = (namespace, key) => {
+  const text: unknown = i18n.getResource('en', namespace, key);
+  return typeof text === 'string' ? text : undefined;
+};
+
+/** Every block of a chapter, those in folds too. */
+const blocksOf = ({ lead, sections }: ChapterText): readonly Block[] =>
+  [...lead, ...sections.flatMap(({ blocks }) => blocks)].flatMap((block) =>
+    block.kind === 'fold' ? [block, ...block.blocks] : [block],
+  );
+
+function piecesOf(block: Block): readonly Inline[] {
+  if (block.kind === 'paragraph' || block.kind === 'note') return block.line;
+  if (block.kind === 'steps' || block.kind === 'list') return block.items.flat();
+  if (block.kind === 'table') return [block.head, ...block.rows].flat(2);
+  return [];
+}
+
+test(
+  'every mark, link, button and picture of every chapter leads somewhere',
+  { tags: ['format'] },
+  () => {
+    for (const language of LANGUAGES) {
+      const chapters = chaptersIn(language);
+      const places = new Set(
+        [...chapters].flatMap(([id, { sections }]) => [
+          id,
+          ...sections.map((section) => `${id}/${section.id}`),
+        ]),
+      );
+      for (const [id, chapter] of chapters) {
+        const where = `${language}/${id}`;
+        // The same sections in every language, since links name them.
+        expect
+          .soft(
+            chapter.sections.map((section) => section.id),
+            where,
+          )
+          .toEqual(
+            chaptersIn('en')
+              .get(id)
+              ?.sections.map((section) => section.id),
+          );
+        for (const block of blocksOf(chapter)) {
+          if (block.kind === 'start') expect.soft(ACTION_LABELS, where).toHaveProperty(block.id);
+          if (block.kind === 'figure') expect.soft(FIGURES, where).toHaveProperty(block.id);
+          if (block.kind === 'table') {
+            const widths = new Set([block.head, ...block.rows].map((row) => row.length));
+            expect.soft(widths.size, `${where}: a table with rows of one length`).toBe(1);
+          }
+          for (const piece of piecesOf(block)) {
+            if (piece.kind === 'link') expect.soft([...places], where).toContain(piece.to);
+            if (piece.kind === 'mark') {
+              const words = wordsOfMark(messages, piece.name, piece.value);
+              expect
+                .soft(words?.text, `${where}: ${piece.name}:${piece.value}`)
+                .toMatch(/^[^{}]+$/);
+            }
+          }
+        }
+      }
+      for (const { chapter, section } of Object.values(GUIDE_LINKS)) {
+        expect.soft([...places]).toContain(section === null ? chapter : `${chapter}/${section}`);
+      }
+    }
+    expect(CONTENTS.flatMap(({ chapters }) => chapters)).toEqual([...GUIDE_CHAPTERS]);
+  },
+);
+
+test(
+  'the chapter of the keys names every shortcut of the application',
+  { tags: ['format'] },
+  () => {
+    const keys = chaptersIn('en').get('keys');
+    const named = new Set(
+      (keys === undefined ? [] : blocksOf(keys))
+        .flatMap(piecesOf)
+        .flatMap((piece) => (piece.kind === 'mark' && piece.name === 'key' ? [piece.value] : [])),
+    );
+    expect(KEY_IDS.filter((id) => !named.has(id))).toEqual([]);
+  },
+);
+
+test(
+  'a chapter is read into its blocks, and a slip of the pen is refused',
+  { tags: ['format'] },
+  () => {
+    const chapter = parseChapter(
+      [
+        '# Title',
+        'Two lines,',
+        'one paragraph.',
+        '',
+        '## First {#first}',
+        '1. Press {{key:sight}}.',
+        '2. Go on',
+        '   here.',
+        '',
+        '::: More',
+        '| A | B |',
+        '|---|---|',
+        '| **x** | [y](#draw) |',
+        ':::',
+      ].join('\n'),
+    );
+    expect(chapter).toEqual({
+      title: 'Title',
+      lead: [{ kind: 'paragraph', line: [{ kind: 'text', text: 'Two lines, one paragraph.' }] }],
+      sections: [
+        {
+          id: 'first',
+          title: 'First',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                [
+                  { kind: 'text', text: 'Press ' },
+                  { kind: 'mark', name: 'key', value: 'sight' },
+                  { kind: 'text', text: '.' },
+                ],
+                [{ kind: 'text', text: 'Go on here.' }],
+              ],
+            },
+            {
+              kind: 'fold',
+              title: 'More',
+              blocks: [
+                {
+                  kind: 'table',
+                  head: [[{ kind: 'text', text: 'A' }], [{ kind: 'text', text: 'B' }]],
+                  rows: [
+                    [[{ kind: 'strong', text: 'x' }], [{ kind: 'link', text: 'y', to: 'draw' }]],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    for (const slip of [
+      'No title',
+      '# T\n## No id',
+      '# T\n::: Open',
+      '# T\n**half',
+      '# T\n{{key:x',
+    ]) {
+      expect(() => parseChapter(slip), slip).toThrow();
+    }
+  },
+);
+
+test(
+  'a search finds sections by words, in any order, those with the word in the title first',
+  { tags: ['format'] },
+  () => {
+    const entries = indexOf(chaptersIn('en'), messages);
+    const first = (query: string) => searchGuide(entries, query)[0]?.place;
+    expect(first('ground points')).toEqual({ chapter: 'drone', section: 'ground-points' });
+    expect(first('ROADS curves')).toEqual({ chapter: 'draw', section: 'shape' });
+    // The words of a mark are found, although the file of the chapter does not hold them.
+    expect(searchGuide(entries, 'viewshed').length).toBeGreaterThan(2);
+    expect(searchGuide(entries, 'geopackage shapefile')[0]?.place.chapter).toBe('pack-files');
+    expect(searchGuide(entries, 'zzz')).toEqual([]);
+  },
+);

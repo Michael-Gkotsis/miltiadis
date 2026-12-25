@@ -42,6 +42,7 @@ export const loadProject = (deps: ProjectDeps): Promise<ProjectWindows> =>
 
 const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
 const VersionsPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.VersionsPanel })));
+const Guide = lazy(() => chrome().then((loaded) => ({ default: loaded.Guide })));
 const ProjectMessages = lazy(() =>
   chrome().then((loaded) => ({ default: loaded.ProjectMessages })),
 );
@@ -74,7 +75,12 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<ProjectWi
   const ofProject = { project, packs: props.packs };
   return {
     topBar: slot(<Bar {...ofProject} />),
-    side: slot(<Versions {...ofProject} />),
+    side: (
+      <>
+        {slot(<Versions {...ofProject} />)}
+        {slot(<Guide />)}
+      </>
+    ),
     messages: slot(<Messages {...ofProject} />),
     panel: slot(<LayersPanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),

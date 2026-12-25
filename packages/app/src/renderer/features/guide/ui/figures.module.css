@@ -1,0 +1,84 @@
+@layer components {
+  .figure {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--size-dialog);
+    padding: var(--space-14);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+  }
+
+  .plain {
+    fill: var(--surface-raised);
+    stroke: var(--line-control);
+  }
+
+  .map {
+    fill: none;
+    stroke: var(--line);
+  }
+
+  .file {
+    fill: var(--surface-raised);
+    stroke: var(--accent);
+  }
+
+  .result {
+    fill: var(--accent);
+  }
+
+  .words,
+  .onResult,
+  .faint {
+    fill: var(--ink);
+    font-size: 12px;
+    text-anchor: middle;
+  }
+
+  .onResult {
+    fill: var(--on-accent);
+    font-weight: var(--type-title-font-weight);
+  }
+
+  .faint {
+    fill: var(--muted);
+  }
+
+  .arrow,
+  .drone {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .drone {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+
+  .view {
+    fill: color-mix(in srgb, var(--info) 14%, transparent);
+    stroke: var(--info);
+  }
+
+  .things {
+    fill: var(--surface-raised);
+    stroke: var(--line-control);
+  }
+
+  .ground,
+  .surfaceLine {
+    fill: none;
+    stroke: var(--success);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .surfaceLine {
+    stroke: var(--accent);
+  }
+}

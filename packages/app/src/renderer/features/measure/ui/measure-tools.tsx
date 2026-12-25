@@ -11,6 +11,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
@@ -53,6 +54,12 @@ const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
 
 const TOOLS: readonly Tool[] = ['select', 'distance', 'bearing', 'area', 'rings', 'text'];
 
+const glyphOf = (tool: Tool): ReactNode => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {GLYPHS[tool]}
+  </svg>
+);
+
 export interface MeasureToolsProps {
   readonly map: MapAdapter;
   readonly api: Pick<Api, 'settings'>;
@@ -73,6 +80,21 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
   const words = useWording(settings);
   useInput(map, session);
   useOverlays(session, words);
+  const [offers] = useState(() =>
+    Object.fromEntries(
+      TOOLS.map((each) => [
+        each,
+        {
+          icon: glyphOf(each),
+          run: () => {
+            session.send({ type: 'choose', tool: each }, false);
+            map.focus();
+          },
+        },
+      ]),
+    ),
+  );
+  useGuideOffers(offers);
   // A key is written out where it is used.
   const names: Readonly<Record<Tool, string>> = {
     select: t('tools.select'),
@@ -107,11 +129,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
             label={names[each]}
             shortcut={shortcuts[each]}
             hint={hints[each]}
-            icon={
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                {GLYPHS[each]}
-              </svg>
-            }
+            icon={glyphOf(each)}
             isSelected={tool === each && !isSuspended}
             onPress={() => {
               // A second press of a tool puts it down.

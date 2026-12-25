@@ -17,6 +17,8 @@ export interface DialogProps {
   readonly size?: 'default' | 'wide' | 'large';
   /** Short text before the close button, such as the shortcut that opens the dialog. */
   readonly headerNote?: string;
+  /** One link before the close button, such as the way to an explanation. */
+  readonly headerLink?: ReactNode;
   /** Buttons under the content, the primary one last. */
   readonly footer?: ReactNode;
 }
@@ -33,6 +35,7 @@ export function Dialog({
   children,
   size = 'default',
   headerNote,
+  headerLink,
   footer,
 }: DialogProps) {
   return (
@@ -50,6 +53,7 @@ export function Dialog({
             </Heading>
             <span className={styles['aside']}>
               {headerNote !== undefined && <span className={styles['note']}>{headerNote}</span>}
+              {headerLink}
               <IconButton slot="close" label={closeLabel} icon={CLOSE_GLYPH} />
             </span>
           </div>

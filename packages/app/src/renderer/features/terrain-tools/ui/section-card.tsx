@@ -9,6 +9,7 @@
  */
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button } from '@/shared/ui/index.ts';
 import { figuresOf } from '../lib/section.ts';
 import { placeNames, titleOf, type PlaceNames } from '../lib/names.ts';
@@ -88,6 +89,7 @@ function useShown(line: LineAnswer | null, a: string, b: string): ShownSection |
 export function SectionCard(props: SectionCardProps) {
   const { map, terrain, api } = props;
   const { t } = useTranslation('terrain-tools');
+  const { t: guide } = useTranslation('guide');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
   const { tool, places, line, lineProblem, openLine, naming } = state;
@@ -245,6 +247,11 @@ export function SectionCard(props: SectionCardProps) {
               <HeightFields settings={tools.settings} />
             </div>
           )}
+          <div>
+            <GuideLink to={kind === 'sight' ? 'sight' : 'profile'}>
+              {guide('links.guide')}
+            </GuideLink>
+          </div>
         </>
       )}
     </section>

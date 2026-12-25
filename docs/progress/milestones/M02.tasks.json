@@ -984,6 +984,38 @@
       ]
     },
     {
+      "id": "M02-T160",
+      "title": "The guide inside the application (ADR-0086; owner's pictures of 25 December 2026): its button in the top bar, beside the map and over the whole window, search, buttons that start the tools, links from windows and result cards; the chapters on what is in M2 by then: the map, drawing, terrain tools, projects, keys",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T161",
+      "title": "The chapters on making map packs: what each tool needs, files and formats, heights and what they are measured from, drone surveys, refused files; the steps inside the application tried with files",
+      "needs": [
+        "M02-T160",
+        "M02-T26",
+        "M02-T22"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T162",
+      "title": "The chapters on what came later: the 3D map, the further drawings, several observers and moving along a line, the studio, print and export; before the Greek of T155",
+      "needs": [
+        "M02-T160"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1097,6 +1129,9 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T160",
+        "M02-T161",
+        "M02-T162",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

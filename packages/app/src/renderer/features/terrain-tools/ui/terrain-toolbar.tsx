@@ -8,9 +8,10 @@
  * (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -54,6 +55,12 @@ const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {
 };
 const TOOLS: readonly TerrainTool[] = ['sight', 'profile', 'view'];
 
+const glyphOf = (tool: TerrainTool): ReactNode => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {GLYPHS[tool]}
+  </svg>
+);
+
 export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
@@ -62,6 +69,20 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const isReady = unready === null;
   const words = useNames();
   useToolsInput(map, tools);
+  const offers = useMemo(
+    () =>
+      Object.fromEntries(
+        TOOLS.map((each) => {
+          const start = (): void => {
+            tools.choose(each);
+            map.focus();
+          };
+          return [each, { icon: glyphOf(each), run: isReady ? start : null }];
+        }),
+      ),
+    [map, tools, isReady],
+  );
+  useGuideOffers(offers);
 
   useEffect(() => {
     const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
@@ -125,11 +146,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
           label={names[each]}
           shortcut={shortcuts[each]}
           hint={unready ?? hints[each]}
-          icon={
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              {GLYPHS[each]}
-            </svg>
-          }
+          icon={glyphOf(each)}
           isSelected={tool === each}
           isDisabled={!isReady}
           onPress={() => {

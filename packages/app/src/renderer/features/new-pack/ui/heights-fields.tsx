@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Callout, Select, TextField } from '@/shared/ui/index.ts';
 import { DATUMS, errorMm, heightsOf, type Datum, type Source } from '../model/files.ts';
 import { useWords } from './words.ts';
@@ -15,6 +16,7 @@ export function DatumField({
   readonly onChange: (datum: Datum) => void;
 }) {
   const { t } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const silent = heightsOf(files).filter(({ verticalDatum }) => verticalDatum === null);
   const labels: Readonly<Record<Datum, string>> = {
     'EPSG:5714': t('datums.msl'),
@@ -38,6 +40,11 @@ export function DatumField({
       <Callout tone="warning">
         {t('area.ask', { names: shown.join(', '), count: names.length })}
       </Callout>
+      <div>
+        <GuideLink to="heightsFrom" isInWindow>
+          {guide('links.heightsFrom')}
+        </GuideLink>
+      </div>
     </>
   );
 }

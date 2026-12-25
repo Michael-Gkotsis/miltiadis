@@ -1,11 +1,13 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GuideButton } from '@/features/guide/index.ts';
 import {
   ProjectMenu,
   ProjectWindow,
   SaveMark,
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import { IconButton } from '@/shared/ui/index.ts';
 import styles from './top-bar.module.css';
@@ -65,6 +67,14 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
 
 /** The bar across the top, and the windows for projects that it opens. */
 export function TopBar({ windows }: TopBarProps) {
+  const [offers] = useState(() => ({
+    projects: {
+      run: () => {
+        windows.show({ kind: 'projects' });
+      },
+    },
+  }));
+  useGuideOffers(offers);
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');
   const { canUndo, canRedo } = useSyncExternalStore(
@@ -98,6 +108,7 @@ export function TopBar({ windows }: TopBarProps) {
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
+      <GuideButton />
       <ProjectWindow windows={windows} />
     </header>
   );

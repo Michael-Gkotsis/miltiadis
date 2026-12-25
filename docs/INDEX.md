@@ -95,6 +95,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
 - [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
+- [Keep the guide inside the application, as Markdown that takes labels and keys from the application](decisions/0086-a-guide-inside-the-application.md): The owner wants a guide inside the application, opened by buttons, that teaches all of it and says in full how to make map packs: files, formats, heights, drone surveys.
 
 ## Decision sources
 
@@ -110,6 +111,22 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [entities/map-project](../packages/app/src/renderer/entities/map-project/README.md): The open project: what a planner made on the map, undo and redo for all of it, and saving it after every change (docs/plans/map-projects.md, M02-T123).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
+- [features/guide](../packages/app/src/renderer/features/guide/README.md): The guide inside the application: how it is used, and how map packs are made (ADR-0086).
+- [The chapters of the guide](../packages/app/src/renderer/features/guide/chapters/README.md): One Markdown file for each chapter, in a folder for each language.
+- [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
+- [Draw and measure](../packages/app/src/renderer/features/guide/chapters/en/draw.md): One tool is in your hand at a time.
+- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): Miltiadis does not read the photographs themselves.
+- [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
+- [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
+- [Every key](../packages/app/src/renderer/features/guide/chapters/en/keys.md): The letters work whenever you are not typing in a field.
+- [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The keys work once you have pressed on the map.
+- [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
+- [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
+- [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
+- [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
+- [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
+- [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
+- [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing with mils, area, range rings and text; what was drawn is changed on the...
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).

@@ -1,5 +1,6 @@
 import manageProjects from './locales/en/manage-projects.json';
 import measure from './locales/en/measure.json';
+import guide from './locales/en/guide.json';
 import addHeights from './locales/en/add-heights.json';
 import newPack from './locales/en/new-pack.json';
 import statusBar from './locales/en/status-bar.json';
@@ -9,6 +10,7 @@ import type { i18n as I18n } from 'i18next';
 
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
+  guide,
   'manage-projects': manageProjects,
   measure,
   'add-heights': addHeights,

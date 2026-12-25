@@ -1,0 +1,14 @@
+import type { GuideChapter } from '@/shared/guide-door/index.ts';
+
+export type GroupId = 'start' | 'map' | 'packs' | 'lookUp';
+
+/** The contents: every chapter once, in the order in which it is read. */
+export const CONTENTS: readonly {
+  readonly group: GroupId;
+  readonly chapters: readonly GuideChapter[];
+}[] = [
+  { group: 'start', chapters: ['first-steps', 'screen'] },
+  { group: 'map', chapters: ['move', 'draw', 'terrain', 'projects'] },
+  { group: 'packs', chapters: ['pack', 'pack-files', 'heights', 'drone', 'refused'] },
+  { group: 'lookUp', chapters: ['keys', 'buttons', 'words'] },
+];
