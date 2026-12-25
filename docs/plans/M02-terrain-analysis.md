@@ -162,8 +162,8 @@ The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the qu
 - **Two steps of rounding stay and are stated:** whole centimetres, and the turning of heights that lie on another grid. The kept original has neither.
 - **Finer cells cost memory.** T180 measures sight lines and viewsheds on 4 m cells before the rule for the cell is fixed. On cells far below 1 m a centimetre of rounding is a visible slope, so T180 also fixes the length over which a slope is measured there.
 - **A smaller pack out of an exact one** is built from its kept originals. An exact pack cannot be made out of a smaller one, and the window says so.
-- **What a file is** can be said by the planner: ground, surface with trees and buildings, land cover, picture, roads and so on; and its coordinate system, when the file has none. A drone survey needs both.
-- **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The window needs a picture first.
+- **The application works out what a file is,** as before, and fills it in: ground, surface with trees and buildings, land cover, picture, roads and so on. Of two height files over one place, the one that lies higher is the surface. The planner can say otherwise for every file (owner, 25 December 2026, 14:34 UTC). It asks only for what a file leaves out, such as its coordinate system.
+- **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The picture of the window was approved at 14:34 UTC.
 
 ### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
 
