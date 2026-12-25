@@ -70,7 +70,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(alpha);
     await expect(sight).toContainText('B is hidden from A');
     await expect(sight).toContainText(/a height of [\d.]+ m would be seen/);
-    await expect(sight).toContainText('Heights: Synthetic surface. Error up to 0.1 m.');
+    await expect(sight).toContainText('Heights: Synthetic surface. Typical error 0.1 m;');
     await expectAccessible(page);
   });
 
