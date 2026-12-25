@@ -35,7 +35,7 @@ import {
 import { i32At, u32At, u8At } from '../memory/views.ts';
 import { ABI_VERSION, EXPORT_NAMES, STATUS } from './abi.generated.ts';
 import { KERNELS, type KernelName, type KernelSet } from './kernel-set.ts';
-import { PARAMS_BYTES, regionsOf, type ReadField, type Region } from './regions.ts';
+import { exposureViews, PARAMS_BYTES, regionsOf, type ReadField, type Region } from './regions.ts';
 import { NO_PAGE, pinnedRegions } from './ts/pinned-tiles.ts';
 import { REQUIRED_CM } from './ts/viewshed-r2.ts';
 import { crc32Ts } from './ts/crc32.ts';
@@ -155,11 +155,12 @@ function sampleTiles(
   return pinnedRegions(memory, pages, size[0] ?? 1, { cols: cells[0], rows: cells[1] });
 }
 
-/** What a call reads through the page table. */
+/** What a call reads through the page table, or through records of its own. */
 function tilesOf(memory: WasmMemory, kernel: KernelName, read: ReadField): Region[] {
   if (kernel === 'losBatch' || kernel === 'losProfile') return losTiles(memory, read);
   if (kernel === 'windowBuild') return windowTiles(memory, read);
   if (kernel === 'slope') return slopeTiles(memory, read);
+  if (kernel === 'exposure') return exposureViews(memory, read).map(({ texels }) => texels);
   return kernel === 'profile' || kernel === 'samplePoints' ? sampleTiles(memory, kernel, read) : [];
 }
 

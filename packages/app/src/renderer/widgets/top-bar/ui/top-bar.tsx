@@ -1,5 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TITLE } from '@/entities/map-project/index.ts';
+import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { GuideButton } from '@/features/guide/index.ts';
 import {
   ProjectMenu,
@@ -7,13 +9,19 @@ import {
   SaveMark,
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
+import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
+import type { Api } from '@/shared/api/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
-import { IconButton } from '@/shared/ui/index.ts';
+import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import styles from './top-bar.module.css';
 
 export interface TopBarProps {
   readonly windows: ProjectWindows;
+  readonly exchange: DrawingExchange;
+  readonly packs: PackStore;
+  readonly api: Pick<Api, 'settings'>;
 }
 
 const UNDO = (
@@ -25,6 +33,12 @@ const UNDO = (
 const REDO = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
+  </svg>
+);
+
+const EXPORT = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 15V4M7 8l5-5 5 5M4 14v6h16v-6" />
   </svg>
 );
 
@@ -86,8 +100,39 @@ function useOneAtTheSide({ store, showVersions }: ProjectWindows): void {
   }, [door, store, showVersions]);
 }
 
+/** The first entry takes the focus, so that the arrows go on from there. */
+const BY_KEY = 'keyboard';
+
+/** The button for everything that leaves the application as a file, with its menu. */
+function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
+  const { t } = useTranslation('exchange');
+  const box = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number; pointer: string } | null>(null);
+  return (
+    <div ref={box}>
+      <Button
+        icon={EXPORT}
+        onPress={() => {
+          const { left = 0, bottom = 0 } = box.current?.getBoundingClientRect() ?? {};
+          setAt({ x: left, y: bottom, pointer: BY_KEY });
+        }}
+      >
+        {t('export.button')}
+      </Button>
+      <ContextMenu
+        at={at}
+        label={t('export.button')}
+        items={items}
+        onClose={() => {
+          setAt(null);
+        }}
+      />
+    </div>
+  );
+}
+
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows }: TopBarProps) {
+export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
   const [offers] = useState(() => ({
     projects: {
       run: () => {
@@ -104,8 +149,16 @@ export function TopBar({ windows }: TopBarProps) {
   );
   useKeys(windows);
   useOneAtTheSide(windows);
+  const { t: tx } = useTranslation('exchange');
+  const settings = mapSettingsOf(api.settings);
+  const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
+  const exports = useExportItems(exchange, settings, {
+    title: title.name === '' ? t('unnamed') : title.name,
+    marking: title.marking,
+  });
+  const bringIn = { id: 'bring-in', label: tx('bringIn'), onAction: () => void exchange.open() };
   return (
-    <header className={styles['bar']} aria-label={t('label')}>
+    <section className={styles['bar']} aria-label={t('label')}>
       <span className={styles['product']}>
         {MARK}
         {t('product')}
@@ -113,7 +166,7 @@ export function TopBar({ windows }: TopBarProps) {
       <span className={styles['slash']} aria-hidden="true">
         /
       </span>
-      <ProjectMenu windows={windows} />
+      <ProjectMenu windows={windows} more={[bringIn]} />
       <span className={styles['space']} />
       <IconButton
         label={t('undo')}
@@ -130,8 +183,18 @@ export function TopBar({ windows }: TopBarProps) {
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
+      <ExportMenu items={exports} />
       <GuideButton />
       <ProjectWindow windows={windows} />
-    </header>
+      <BringInWindow
+        exchange={exchange}
+        settings={settings}
+        isOnMap={(at) => {
+          const { pack } = packs.store.getState();
+          // Without a pack nothing is outside.
+          return pack === null || isOnPack(pack.manifest, at);
+        }}
+      />
+    </section>
   );
 }

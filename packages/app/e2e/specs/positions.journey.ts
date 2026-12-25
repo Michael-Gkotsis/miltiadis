@@ -121,6 +121,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
       'Measure from here',
       'Range rings here',
       'Centre here',
+      'Signs of the map',
     ]);
     for (const item of await items.all()) {
       const box = await item.boundingBox();
@@ -179,7 +180,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
     await press(row.getByRole('button', { name: /^Show/ }));
     await press(row.getByRole('button', { name: /^Remove/ }));
     await expect(row).toHaveCount(0);
-    await press(page.getByRole('button', { name: /^Bring back/ }));
+    await page.keyboard.press('Control+z');
     await expect(row).toContainText('250 m · 060° grid');
     await press(row.getByRole('button', { name: /^Remove/ }));
     await page.keyboard.press('Escape');

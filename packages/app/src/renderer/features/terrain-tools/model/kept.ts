@@ -8,7 +8,7 @@
  * Does not own: the list and which one is open (`terrain-tools.ts`), or drawing the lines (`../lib/overlay.ts`).
  * Runs in: Electron renderer. The project saves them (`keep-in-project.ts`).
  *
- * INVARIANT: only a view that is shown and closed has rasters here.
+ * INVARIANT: only a view that is shown and closed has rasters here, and none has while they are set aside.
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { AnalysisRaster, MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -76,6 +76,8 @@ export interface KeptWork {
   readonly refresh: (ids: readonly number[]) => void;
   /** Takes the rasters of a view off the map. */
   readonly drop: (id: number) => void;
+  /** Takes the rasters of all views off the map while something else shows what they see together. */
+  readonly setAside: (isAside: boolean) => void;
 }
 
 /** Whether two states of one ask the same question and lie on the map alike. */
@@ -91,6 +93,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
   /** The rasters of each view, oldest view first. */
   const shown = new Map<number, { readonly ids: readonly string[]; readonly bytes: number }>();
   let isBusy = false;
+  let areAside = false;
 
   const drop = (id: number): void => {
     for (const raster of shown.get(id)?.ids ?? []) map.analysis.remove(raster);
@@ -154,7 +157,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
       amend(id, { counts: null, problem: 'failed' });
       return;
     }
-    put(kept, parts, state);
+    if (!areAside) put(kept, parts, state);
     amend(id, { counts: so.counts ?? null, problem: null });
   };
 
@@ -167,7 +170,9 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     const isCurrent = (): boolean =>
       terrain.store.getState() === state && !isOpen(id) && isSameWork(kept, find());
     if (kept.kind === 'view') {
-      if (!isOffMap(kept)) await workOutView(kept, state, isCurrent);
+      // Set aside, only its figures are wanted, once.
+      const isWanted = !isOffMap(kept) && !(areAside && kept.counts !== null);
+      if (isWanted) await workOutView(kept, state, isCurrent);
       return;
     }
     if (kept.b === null) return;
@@ -200,5 +205,9 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
       void go();
     },
     drop,
+    setAside(isAside) {
+      areAside = isAside;
+      if (isAside) for (const id of [...shown.keys()]) drop(id);
+    },
   };
 }

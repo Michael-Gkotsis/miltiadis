@@ -7,13 +7,15 @@ import { useWords } from './use-words.ts';
 
 interface ProjectMenuProps {
   readonly windows: ProjectWindows;
+  /** What else can be done with the open project, before saving it. */
+  readonly more?: readonly ContextMenuItem[];
 }
 
 /** The first item takes the focus, so that the arrows go on from there. */
 const BY_KEY = 'keyboard';
 
 /** The name of the open project; a press opens what can be done with projects. */
-export function ProjectMenu({ windows }: ProjectMenuProps) {
+export function ProjectMenu({ windows, more = [] }: ProjectMenuProps) {
   const { project, show, showVersions, startNew, saveFile } = windows;
   const { t, nameOf } = useWords();
   const { isVersionsShown } = useSyncExternalStore(windows.store.subscribe, windows.store.getState);
@@ -48,6 +50,7 @@ export function ProjectMenu({ windows }: ProjectMenuProps) {
         showVersions(!isVersionsShown);
       },
     },
+    ...more,
     {
       id: 'save',
       label: file === null ? t('menu.save') : t('menu.saveTo', { file: file.name }),

@@ -7,6 +7,7 @@ export const GUIDE_CHAPTERS = [
   'screen',
   'move',
   'draw',
+  'drawings',
   'terrain',
   'projects',
   'pack',
@@ -49,6 +50,9 @@ export type GuideAction =
   | 'area'
   | 'rings'
   | 'text'
+  | 'draw'
+  | 'freehand'
+  | 'marker'
   | 'sight'
   | 'profile'
   | 'view'

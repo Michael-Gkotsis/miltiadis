@@ -716,6 +716,56 @@
       ]
     },
     {
+      "id": "M02-T80",
+      "title": "The drawing standard (owner, 25 December 2026, 12:02 UTC, by card \"Build all of it\", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T81",
+      "title": "The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T82",
+      "title": "What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock",
+      "needs": [
+        "M02-T81"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T83",
+      "title": "Types of the planner's own, with a look and a meaning, and the card \"What it means\". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file",
+      "needs": [
+        "M02-T82"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T84",
+      "title": "What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch",
+      "needs": [
+        "M02-T83"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-T120",
       "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
       "needs": [
@@ -817,8 +867,11 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "Built: openedWith in entities/map-project, changed-answers.ts, pack-of-project.ts, the messages; terrain-tools.test.ts and the journey projects.journey.ts. Waits for the full check."
+      ]
     },
     {
       "id": "M02-T127",
@@ -841,8 +894,13 @@
         "M02-T61"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "The kernel `tk_los_batch` for all stations in one question (`sightsFrom`); `terrain-service.test.ts` holds it to single sight lines.",
+        "Tried on a pack of 100 km by mouse, also with a kept viewshed as the place and with keys on the slider; the terrain journey asks for it by mouse and by touch.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T63",
@@ -851,8 +909,13 @@
         "M02-T62"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "`tk_exposure_accumulate` in Rust and TypeScript with vectors, parity and fuzz case; assumption `TER-EXPOSURE-V1` (ADR-0081, proposed, for the owner at the close).",
+        "The terrain journey keeps a place, adds a second one and reads the count by mouse and by touch. By touch it found rows squeezed by long button texts: `IconButton` now takes a shorter text (`words`).",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T64",
@@ -860,6 +923,21 @@
       "needs": [
         "M02-T63",
         "M02-T122"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "One place by a slider and by dragging the eye, and the whole line from at most 32 places, tried on a pack of 100 km: about 1.5 s for a whole line on heights of 30 m. In the terrain journey by mouse and by touch.",
+        "Open: keeping what was asked in the project, with M02-T122.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
+    },
+    {
+      "id": "M02-T65",
+      "title": "Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not",
+      "needs": [
+        "M02-T64"
       ],
       "kind": "task",
       "status": "todo",
@@ -887,8 +965,11 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "Built: features/named-views, with the view that a project opens from; named-views.test.ts (2) and the journey. The relief of the view follows with 3D. Waits for the full check."
+      ]
     },
     {
       "id": "M02-T140",
@@ -897,8 +978,11 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits afe6b40 and e35d1ed. Five tests (`sheet-layout.test.ts`, `marking.test.ts`) and the row of `formats.test.ts`. On e35d1ed, 25 Dec 2026: `node ci/check.mjs` groups static (22 of 31 steps), gates (5 of 31) and unit: ok.",
+        "Independent review (milestone-reviewer, 25 Dec 2026, 38be3b0): 7 findings on T140 and T143, all fixed in e35d1ed. For T140: at 1:5 000 a sheet could lie between two kilometres without a figure; every line has one now."
+      ]
     },
     {
       "id": "M02-T141",
@@ -927,8 +1011,14 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Commit e35d1ed. Spike S-M6-1 passed with Electron 45.8.2 on Linux: Greek in the header of every page. In the built application: 26 pages of A3 saved in 1.0 s; a line of 100 mm measured 100.1 mm (at 100 dots per inch) after CUPS, for a wide A3 and a standing A4; no request left the application; it ends with its own window.",
+        "Three tests (`print.test.ts`) and the rows of `ipc-contract.test.ts`. On e35d1ed: checks as for T140; the ten journeys on the end-to-end package of e35d1ed, by mouse and by touch: 10 passed each, 13 network logs each, 0 findings."
+      ],
+      "notes": [
+        "Open: the print dialog on Windows, which the owner tries with the next test version. Nothing in the window calls the channels before T144."
+      ]
     },
     {
       "id": "M02-T144",
@@ -1108,6 +1198,11 @@
         "M02-T38",
         "M02-T60",
         "M02-T61",
+        "M02-T80",
+        "M02-T81",
+        "M02-T82",
+        "M02-T83",
+        "M02-T84",
         "M02-T120",
         "M02-T121",
         "M02-T122",
@@ -1119,6 +1214,7 @@
         "M02-T62",
         "M02-T63",
         "M02-T64",
+        "M02-T65",
         "M02-T128",
         "M02-T129",
         "M02-T140",
@@ -1227,6 +1323,12 @@
     {
       "id": "M02-X14",
       "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X15",
+      "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
       "passes": false,
       "evidence": []
     }

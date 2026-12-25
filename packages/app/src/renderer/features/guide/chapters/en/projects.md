@@ -1,14 +1,16 @@
 # Projects and versions
 
-A project holds the lines of sight, profiles and viewsheds that you [keep on the map](#terrain/keep), with their names. It is saved on this computer as you work, named or not.
+A project holds your work on a map. It is saved on this computer as you work, named or not.
 
-> Ways, areas, rings and texts that you draw are not part of the project in this version. They go when you close the application.
+In it are your drawings and types, the sight lines, profiles and viewsheds that you [kept](#terrain/keep), your [named views](#move/views), and where the map stood.
 
 ## Name your project {#name}
 
 1. In the bar at the top, press the name of the project. A project without a name says {{manage-projects:unnamed}}.
 2. Choose {{manage-projects:menu.details}}.
 3. Type the name, and press {{manage-projects:details.apply}}.
+
+The same window has {{manage-projects:details.marking}}: a line that is written on what leaves the application.
 
 ## Open another project {#open}
 
@@ -17,11 +19,11 @@ A project holds the lines of sight, profiles and viewsheds that you [keep on the
 
 {{start:projects}}
 
-A project remembers its map pack. If another pack is open, the application says so. Your work stays at the same places.
+A project remembers its map pack. If another pack is open, the application says so. Drawings stay at the same places. Kept sight lines and viewsheds are worked out again with the heights of this pack, and {{manage-projects:otherPack.show}} lists the answers that are different now.
 
 ## Undo {#undo}
 
-{{key:undo}} takes the last change of the project back and {{key:redo}} brings it again. While you draw, {{key:undo}} takes the last point instead. A finished drawing is not undone this way: choose it and delete it.
+{{key:undo}} takes the last change of the project back and {{key:redo}} brings it again. While you draw, {{key:undo}} takes the last point instead.
 
 ## Go back to an earlier version {#versions}
 
@@ -39,7 +41,7 @@ Going back keeps today's work as a version too, so nothing is lost. {{manage-pro
 2. Choose a place. The file ends in `.miltiadis`.
 3. On the other computer, open {{manage-projects:menu.projects}} and press {{manage-projects:projects.openFile}}.
 
-The file holds the project and the name of the map pack. It holds neither the pack itself nor, in this version, your drawings. Copy the pack as well.
+The file holds the project and the name of the map pack, not the pack itself. Copy the pack as well.
 
 ## If something is wrong {#wrong}
 

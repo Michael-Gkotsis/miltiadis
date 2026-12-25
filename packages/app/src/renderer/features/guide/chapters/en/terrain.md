@@ -59,6 +59,25 @@ A coarse picture comes at once and the exact one replaces it.
 
 > For a place that matters, check it with {{tool:sight}} too. It follows that one line exactly.
 
+## What several places see together {#several}
+
+1. Get the viewshed of the first place, and press {{terrain-tools:view.several}} in its card.
+2. Press {{terrain-tools:several.add}}, then the next place on the map, or one that you kept.
+3. Read the colours: they say whether nobody, one, two or more of the places see a spot.
+
+Each place keeps its own eye height and range. Up to 64 places can be counted together.
+
+## What is seen from a line, and of a line {#along}
+
+Draw a line first. Then right click it, or hold a finger on it.
+
+| Choose | You learn |
+|---|---|
+| {{terrain-tools:menu.seenAlong}} | What someone sees who goes along it. {{terrain-tools:along.one}} follows a slider; {{terrain-tools:along.whole}} shows from how much of the line each spot is seen |
+| {{terrain-tools:menu.seenFrom}} | Which parts of the line an observer sees. Press the place of the observer next |
+
+> For the whole line, the view is worked out at up to 32 places on it. The card says how far apart they are. What lies between them was not looked at.
+
 ## See how steep the ground is {#slopes}
 
 In {{layers-panel:title}}, switch on {{terrain-tools:slope.label}}. The classes are 6 to 13°, 13 to 24° and over 24°. The status bar reads the slope under the pointer.
@@ -87,6 +106,8 @@ An answer is a calculation from the heights in the pack. It is not a promise abo
 
 - A new building, a felled wood, a parked vehicle, haze and darkness are not in it.
 - A wall or a ditch narrower than one cell may be missing.
+- The heights of a pack are as good as the files that it was made from. This is by far the largest error. Free heights with 30 m cells are typically 2 to 3 m off, include trees and roofs, and cut off sharp summits.
+- The answer "seen" is right for the heights in the pack, not for what stands on the ground today.
 - A line in each card says which heights were used and how large their error is.
 - If the heights show bare ground only, less is seen in towns and woods than the map shows.
 

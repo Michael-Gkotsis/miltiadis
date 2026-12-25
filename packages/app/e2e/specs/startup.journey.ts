@@ -182,7 +182,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await expectAccessible(page);
       // A tool that is started here has the map in sight, and the keys at once.
       await whole.getByRole('textbox', { name: 'Search the guide' }).fill('');
-      await shell.press(whole.getByRole('button', { name: 'Draw and measure' }));
+      await shell.press(whole.getByRole('button', { name: 'Measure on the map' }));
       await shell.press(whole.getByRole('button', { name: /^Start this tool: Area/ }).first());
       await expect(whole).toHaveCount(0);
       await expect(page.locator('canvas:focus')).toHaveCount(1);
@@ -190,6 +190,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await shell.press(whole.getByRole('button', { name: 'Close the guide' }));
       await expect(whole).toHaveCount(0);
       await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await expect(button).toBeFocused();
       await page.keyboard.press('Control+Alt+KeyP');
       await expect(overlay).toBeVisible();
     });

@@ -98,7 +98,7 @@ Effect on size: the build plan calls M8 XL. Items 5, 8, 11 and 13 add about 10 %
 | `sim` | Simulation schedule and systems, command queue, effects wheel, Threefry, draw function, model API and registry, placeholder detection module, movement, visibility facade and TypeScript twin, perception, log, track and snapshot writers, runner core, every-pair reference | Changed (most of M8) |
 | `crates/sk-core` | Visibility service (grids, teams, cull, merge, walk, finish, rebuild), Threefry | Changed |
 | `crates/tk-core` | Unchanged; `sk-core` calls its LOS walker | Unchanged |
-| `crates/kernels-wasm` | Exports `sk_vis_*`, `sk_threefry4x32_fill`; ABI version 4 | Changed |
+| `crates/kernels-wasm` | Exports `sk_vis_*`, `sk_threefry4x32_fill`; ABI version 5 | Changed |
 | `tools` | `sim:*` commands, digest matrix driver, step-size study, PractRand stream, fixtures | Changed |
 | `app` | `run-headless` message in the sim worker; `main/utility/sim-runner.ts`; "Engine check" in the diagnostics dialog | Changed (small) |
 
@@ -603,7 +603,7 @@ CREATE INDEX run_manifest ON run(manifest_digest);
 | Layout | v5 (hash) | Any change refuses attach; snapshots name the hash |
 | Schedule | schedule hash | In `simVersion = sim/<semver>+sched.<12 hex>` |
 | Assumption document | 2 | v1 kept for scenarios |
-| Kernel ABI | 4 | Attach refuses a mismatch |
+| Kernel ABI | 5 | Attach refuses a mismatch |
 | Catalogue | `0006_runs` | Forward-only (DB-39) |
 
 **Final run-format versions, in build order** (reconciled 10 December 2026; this table is the one reference, the later plans cite it). A later milestone that only fills fields M8 defined does not change a version.
@@ -620,7 +620,7 @@ CREATE INDEX run_manifest ON run(manifest_digest);
 | `GZM-V1` | M8 | | | Reader side (block reads) M12 |
 | Assumption document | M3 | M8 | M10 | |
 | Layout | M0 | M2 | M5 | v4 M7, v5 M8, v6 M10 (section 3.8) |
-| Kernel ABI | M0 | M2 | M5 | 4 M8, 5 M10 |
+| Kernel ABI | M0 | M2 (3 since T63) | M5 (4) | 5 M8, 6 M10 |
 
 ---
 
@@ -905,7 +905,7 @@ export function prepareRunTerrain(t: TerrainService, req: { pack: PackHandle; ar
   blockMode: BlockMode; moveClasses: readonly number[] }): Promise<Result<PinnedTerrain, TerrainError>>;
 ```
 
-### 7.2 Wasm exports (ABI version 4; imports exactly `env.memory`)
+### 7.2 Wasm exports (ABI version 5; imports exactly `env.memory`)
 
 | Export | Arguments | Note |
 |---|---|---|

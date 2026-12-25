@@ -4,15 +4,23 @@
  *
  * @remarks
  * Owns: which changes of the kept lines and views are one step of the undo, putting back what an undo or
- * another project brings, and noting the last answers.
+ * another project brings, noting the last answers, and telling which of them another pack changed.
  * Does not own: the tools (`terrain-tools.ts`), the form in which it is saved (`kept-part.ts`) or the
  * project (`entities/map-project`).
  * Runs in: Electron renderer.
  *
  * All changes of one event are taken together, and those of a drag at its end, so a drag is one step.
  */
+import type { StoreApi } from 'zustand/vanilla';
 import type { MapProject, ProjectPack } from '@/entities/map-project/index.ts';
 import type { Service } from './answers.ts';
+import {
+  isSamePack,
+  packOf,
+  readsSame,
+  type AnswerChanges,
+  type ChangedAnswer,
+} from './changed-answers.ts';
 import type { Kept } from './kept.ts';
 import {
   answerOf,
@@ -55,8 +63,9 @@ function gestureOf(before: readonly Asked[], after: readonly Asked[]): string | 
 export function keepInProject(
   tools: TerrainTools,
   terrain: Pick<Service, 'store'>,
-  { document }: Pick<MapProject, 'document'>,
+  { document, store: opened }: Pick<MapProject, 'document' | 'store'>,
   packOnMap: () => ProjectPack,
+  changes: StoreApi<AnswerChanges>,
 ): void {
   /** Answers of a question, a setting or a pack that is no more; the next one takes their place. */
   const old = new WeakSet();
@@ -73,19 +82,33 @@ export function keepInProject(
     if (now.status !== 'ready' || now.manifest.contentHash !== pack?.contentHash) return;
     const settings = tools.settings.store.getState();
     const { kept } = tools.store.getState();
+    const { openedWith } = opened.getState();
+    const isItsOwn = openedWith === null || isSamePack(openedWith, pack);
+    let again = 0;
+    const changed: ChangedAnswer[] = [];
     document.note(KEPT_PART, (state) => {
       const next = state.kept.map((asked) => {
         const its = kept.find(({ id }) => id === asked.id);
         if (its === undefined || isOld(its) || !isSameQuestion(asked, its)) return asked;
         const answer = answerOf(its, settings, pack);
         const { answer: saved } = asked;
-        if (answer === null) return asked;
-        // What another pack said stays, to be compared with, until the question changes.
-        const isKept = saved !== null && (!isOfSamePack(saved, answer) || saysSame(saved, answer));
-        return isKept ? asked : { ...asked, answer };
+        const isOther = !isItsOwn && saved !== null && !isSamePack(packOf(saved), pack);
+        if (isOther && (answer !== null || its.problem === 'outside')) {
+          again += 1;
+          const isChanged = answer === null || !readsSame(saved, answer);
+          if (isChanged) changed.push({ ...questionOf(asked), was: saved, now: answer });
+        }
+        // What the pack of the opened project said stays, to be compared with, until the question changes.
+        if (answer === null || isOther) return asked;
+        const isSame = saved !== null && isOfSamePack(saved, answer) && saysSame(saved, answer);
+        return isSame ? asked : { ...asked, answer };
       });
       return next.every((each, i) => each === state.kept[i]) ? state : { ...state, kept: next };
     });
+    const before = changes.getState();
+    if (before.again === again && JSON.stringify(before.changed) === JSON.stringify(changed))
+      return;
+    changes.setState({ again, changed });
   };
 
   const toProject = (): void => {
@@ -103,7 +126,11 @@ export function keepInProject(
       next.length === before.kept.length && next.every((each, i) => each === before.kept[i]);
     if (!isSameList) {
       const lastId = next.reduce((most, { id }) => Math.max(most, id), before.lastId);
-      document.change(KEPT_PART, () => ({ lastId, kept: next }), gestureOf(before.kept, next));
+      document.change(
+        KEPT_PART,
+        (state) => ({ ...state, lastId, kept: next }),
+        gestureOf(before.kept, next),
+      );
     }
     noteAnswers();
   };
@@ -146,6 +173,10 @@ export function keepInProject(
   };
 
   if (seen !== KEPT_PART.empty) fromProject();
+  // Another project, or the pack that it was made with.
+  opened.subscribe((state, before) => {
+    if (state.openings !== before.openings) soon();
+  });
   document.store.subscribe(() => {
     const now = document.get(KEPT_PART);
     if (now === seen) return;

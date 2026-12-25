@@ -15,7 +15,7 @@ The format is one that the application does not know, or the file is damaged.
 The coordinates are there, but not the system that they belong to.
 
 - **Shapefile:** add the `.prj` file with the same name. If you have all parts, drop them together or as one zip.
-- **ASCII grid** (`.asc`): add a `.prj` file with the same name.
+- **ASCII or ESRI grid** (`.asc`, `.bil`): add a `.prj` file with the same name.
 - **Any other file**, such as a picture with a world file, points of heights as text, or a CAD drawing: a `.prj` beside it does not help. In a map program, assign the coordinate system to the file, and save it as GeoTIFF or GeoPackage.
 - **You do not know the system:** ask whoever made the file.
 

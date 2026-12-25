@@ -176,6 +176,7 @@ export default defineConfig({
       katLosText: vectorText('los.json'),
       katViewshedR2Text: vectorText('viewshed-r2.json'),
       katViewshedR3Text: vectorText('viewshed-r3.json'),
+      katExposureText: vectorText('exposure.json'),
       katSlopeText: vectorText('slope.json'),
       katSampleText: vectorText('sample.json'),
       kernelsWasmHex: kernelsWasmHex(),

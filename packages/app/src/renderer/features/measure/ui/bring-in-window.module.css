@@ -1,0 +1,39 @@
+/* The list of a file that is brought in, as the owner's picture of 25 December 2026 shows it. */
+@layer components {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-14);
+    padding: var(--space-6) var(--space-14);
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .chip,
+  .outside {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-8);
+    border: var(--size-border) solid var(--line-chip);
+    border-radius: var(--radius-pill);
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  .outside {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .note {
+    margin: var(--space-14) 0 0;
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+}

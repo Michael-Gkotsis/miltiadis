@@ -29,6 +29,7 @@ import type { KernelName, KernelSet } from '../kernel-set.ts';
 import { PARAMS_BYTES, regionsOf, type ReadField, type Region } from '../regions.ts';
 import type { WasmMemory } from '../wasm-types.ts';
 import { crc32Ts } from './crc32.ts';
+import { exposureCall } from './exposure-call.ts';
 import { losBatchCall, losProfileCall } from './los-calls.ts';
 import type { TileCells } from './predictor.ts';
 import { PYRAMID_RULE, reduceTilesTs, type ChildTile, type ReducedTile } from './pyramid.ts';
@@ -282,5 +283,6 @@ export function tsKernelSet(memory: WasmMemory): KernelSet {
     slope: call('slope', (ctx, params) => slopeCall(memory, ctx, params)),
     profile: call('profile', (ctx, params) => profileCall(memory, ctx, params)),
     samplePoints: call('samplePoints', (ctx, params) => samplePointsCall(memory, ctx, params)),
+    exposure: call('exposure', (ctx, params) => exposureCall(memory, ctx, params)),
   };
 }

@@ -45,8 +45,8 @@ The label says how long the way is and about how much it goes up and down. A wro
 
 ## Find your work again {#saved}
 
-What you kept with {{terrain-tools:kept.keep}} is saved by itself as you work, and the bar at the top says {{manage-projects:saved.saved}}. You find it again in {{layers-panel:title}}, also after a restart.
+There is nothing to save by hand. What you draw, and what you kept with {{terrain-tools:kept.keep}}, is saved as you work, and the bar at the top says {{manage-projects:saved.saved}}. The next time, the application opens where you left it.
 
-> The way that you measured is not saved yet. In this version, drawings go when you close the application.
+> A sight line, profile or viewshed that you did not keep goes when you close its card.
 
-Read next: [everything on the screen](#screen), or [the drawing tools](#draw).
+Read next: [everything on the screen](#screen), or [the measuring tools](#draw), or [lines, areas and markers](#drawings).

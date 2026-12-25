@@ -13,12 +13,16 @@ import {
   parseProjectTerrain,
   projectTerrainEntry,
   type Geodetic,
+  type ProjectTerrain,
   type SavedKept,
 } from '@miltiadis/domain';
 import type { ProjectPart } from '@/entities/map-project/index.ts';
 import { figuresOf } from '../lib/section.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
+import type { OpenPath } from './drawn-lines.ts';
 import type { Kept } from './kept.ts';
+import type { Overview } from './overview.ts';
+import type { SeenFromState } from './seen-from.ts';
 
 /** The short form of an answer, with the pack and the settings that it holds for. */
 export type SavedAnswer = NonNullable<SavedKept['answer']>;
@@ -39,7 +43,18 @@ export type Asked = Pick<
   | 'isHidden'
 > & { readonly answer: SavedAnswer | null };
 
-export interface KeptInProject {
+/** What was asked of several places together, or of a drawn line; the answers are worked out again. */
+export interface OpenQuestions {
+  readonly overview: Overview | null;
+  readonly seenFrom: Seen | null;
+}
+/** A drawn line and the place that it is looked at from. */
+export interface Seen {
+  readonly line: OpenPath;
+  readonly eye: NonNullable<SeenFromState['eye']>;
+}
+
+export interface KeptInProject extends OpenQuestions {
   readonly lastId: number;
   readonly kept: readonly Asked[];
 }
@@ -54,11 +69,27 @@ const placeOf = ([latE8 = 0, lonE8 = 0]: readonly number[]): Geodetic => ({
   lonDeg: lonE8 / E8,
 });
 
+const MILLION = 1_000_000;
+function savedOverview(overview: Overview | null): ProjectTerrain['overview'] {
+  if (overview === null) return null;
+  if (overview.kind === 'several') return { kind: 'several', ids: [...overview.ids] };
+  const { line, isWhole, part } = overview;
+  return {
+    ...{ kind: 'along', line: line.id, path: line.path, isWhole },
+    partE6: Math.round(part * MILLION),
+  };
+}
+function overviewOf(saved: ProjectTerrain['overview']): Overview | null {
+  if (saved?.kind !== 'along') return saved;
+  const { line, path, isWhole, partE6 } = saved;
+  return { kind: 'along', line: { id: line, path }, isWhole, part: partE6 / MILLION };
+}
+
 export const KEPT_PART: ProjectPart<KeptInProject> = {
   path: 'terrain.json',
-  empty: { lastId: 0, kept: [] },
-  write: ({ lastId, kept }) =>
-    lastId === 0
+  empty: { lastId: 0, kept: [], overview: null, seenFrom: null },
+  write: ({ lastId, kept, overview, seenFrom }) =>
+    lastId === 0 && overview === null && seenFrom === null
       ? null
       : projectTerrainEntry({
           kind: 'project-terrain',
@@ -71,11 +102,18 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
             a: savedPlace(a),
             b: b && savedPlace(b),
           })),
+          overview: savedOverview(overview),
+          seenFrom: seenFrom && {
+            line: seenFrom.line.id,
+            path: seenFrom.line.path,
+            place: savedPlace(seenFrom.eye.at),
+            keptId: seenFrom.eye.keptId,
+          },
         }),
   read(data) {
     const read = parseProjectTerrain(data);
     if (!read.ok) return read;
-    const { lastId, kept } = read.value;
+    const { lastId, kept, overview, seenFrom } = read.value;
     return ok({
       lastId,
       kept: kept.map(({ nameA, nameB, a, b, ...each }) => ({
@@ -84,9 +122,18 @@ export const KEPT_PART: ProjectPart<KeptInProject> = {
         a: placeOf(a),
         b: b && placeOf(b),
       })),
+      overview: overviewOf(overview),
+      seenFrom: seenFrom && {
+        line: { id: seenFrom.line, path: seenFrom.path },
+        eye: { at: placeOf(seenFrom.place), keptId: seenFrom.keptId },
+      },
     });
   },
-  settle: (restored, { lastId }) => ({ ...restored, lastId }),
+  // What is being looked at is no work, so an undo leaves it as it is.
+  settle: (restored, { lastId, overview, seenFrom }) => ({
+    ...restored,
+    ...{ lastId, overview, seenFrom },
+  }),
 };
 
 const QUESTION = ['kind', 'a', 'b', 'observerMm', 'targetMm', 'radiusM'] as const;

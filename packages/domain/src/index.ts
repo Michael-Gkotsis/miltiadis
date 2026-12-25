@@ -54,6 +54,13 @@ export type {
   PackSummary,
 } from './ports/pack-catalogue.ts';
 export { catalogueSources } from './ports/pack-catalogue.ts';
+export {
+  MOST_SHEETS,
+  PRINT_PAPERS,
+  PRINT_SCALES,
+  PRINT_TURNS,
+  PrintSettings,
+} from './schemas/print.ts';
 export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
@@ -95,8 +102,10 @@ export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
   parseProjectDrawings,
   parseProjectManifest,
+  parseProjectMap,
   parseProjectState,
   parseProjectTerrain,
+  savedDrawingOf,
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectEntryFacts,
@@ -190,3 +199,26 @@ export {
 } from './geo/crs.ts';
 export type { CoordError, CoordinateText } from './geo/coordinate-text.ts';
 export { parseCoordinateText, parseReferenceText } from './geo/coordinate-text.ts';
+export type {
+  GridRectMm,
+  LineFigure,
+  PaperId,
+  PaperRect,
+  PaperTurn,
+  PrintScale,
+  Sheet,
+  SheetFormat,
+  SheetLine,
+  SheetPlan,
+} from './print/sheet-layout.ts';
+export {
+  figureOf,
+  plannedGroundMm,
+  printGridSpacingM,
+  scaleForOneSheet,
+  sheetFormat,
+  sheetGridLines,
+  sheetsFor,
+  sheetsOf,
+} from './print/sheet-layout.ts';
+export { outputMarking } from './core/marking.ts';

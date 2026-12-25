@@ -10,6 +10,7 @@
 | {{tool:area}} | [How large](#draw/area): a shape of three corners or more |
 | {{tool:rings}} | [Circles round a point](#draw/rings) |
 | {{tool:text}} | [Write on the map](#draw/text) |
+| {{tool:draw}} | [Lines, areas, markers and notes](#drawings) |
 | {{tool:sight}} | [Whether one place is seen from another](#terrain/sight) |
 | {{tool:profile}} | [Heights along a line](#terrain/profile) |
 | {{tool:view}} | [What can be seen from a place](#terrain/view) |
@@ -22,6 +23,7 @@
 | {{map-canvas:controls.wholeMap}} | The whole pack in view |
 | {{map-canvas:controls.resetNorth}} | North up. Drag it sideways to turn the map |
 | {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
+| {{named-views:button}} | [Keeps a view of the map](#move/views), and goes back to it |
 | {{map-canvas:shortcuts.button}} | The list of keys |
 
 ## Project bar, across the top {#bar}
@@ -30,7 +32,8 @@
 |---|---|
 | The name of the project | [Its menu](#projects): projects, name, versions, file |
 | {{top-bar:undo}}, {{top-bar:redo}} | One change back, or again |
-| {{manage-projects:saved.saved}} | Every change is on the disk |
+| {{manage-projects:saved.saved}} | Every change of the project is on the disk |
+| {{exchange:export.button}} | [Drawings as a file](#drawings/send) for other programs |
 | {{guide:button}} | This guide |
 
 ## Status bar, at the foot {#status}

@@ -12,6 +12,9 @@ The letters work whenever you are not typing in a field. They are the places of 
 | {{key:area}} | {{tool:area}} |
 | {{key:rings}} | {{tool:rings}} |
 | {{key:text}} | {{tool:text}} |
+| {{key:draw}} | {{tool:draw}}: the card with all kinds of drawings |
+| {{key:freehand}} | {{tool:freehand}} |
+| {{key:marker}} | {{tool:marker}} |
 | {{key:sight}} | {{tool:sight}} |
 | {{key:profile}} | {{tool:profile}} |
 | {{key:view}} | {{tool:view}} |
@@ -37,6 +40,8 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{press:en
 | {{key:addLeg}} | Starts a leg from the point nearest the pointer |
 | {{key:addPoint}} | Adds a point on the line under the pointer |
 | {{key:bend}} | Bends legs: pull one |
+| {{key:duplicate}} | Makes copies of what is chosen |
+| {{press:ctrlClick}} | Chooses several |
 | {{key:remove}} | Removes the chosen leg or drawing |
 | {{press:wheelOver}} | Resizes a ring |
 | {{press:arrows}} | Moves a place that Tab went to by one cell, with Shift by ten |

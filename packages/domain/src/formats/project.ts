@@ -22,7 +22,12 @@ import { toHex } from '../bytes/hex.ts';
 import { DataError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
 import { sha256 } from '../hash/sha256.ts';
-import { ProjectDrawingsV1, type ProjectDrawings } from '../schemas/drawings.ts';
+import {
+  ProjectDrawingsV1,
+  SavedDrawingV1,
+  type ProjectDrawings,
+  type SavedDrawing,
+} from '../schemas/drawings.ts';
 import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
   ProjectManifestV1,
@@ -112,6 +117,10 @@ export function projectMapEntry(map: ProjectMap): ProjectEntry {
   return { path: MAP, class: 'map', items: map.views.length, data: canonicalJson(map) };
 }
 
+/** Reads the bytes of a `map.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectMap = (bytes: Uint8Array): Result<ProjectMap, DataError> =>
+  readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, bytes);
+
 /** `drawings` as an entry of a project. */
 export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
   const items = drawings.drawings.length;
@@ -121,6 +130,12 @@ export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
 /** Reads the bytes of a `drawings.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectDrawings = (bytes: Uint8Array): Result<ProjectDrawings, DataError> =>
   readEntry(DRAWINGS, 'project-drawings', ProjectDrawingsV1, DRAWINGS_MAX_BYTES, bytes);
+
+/** `fields` as one drawing of a project; null when they are not one. For drawings from another file. */
+export function savedDrawingOf(fields: unknown): SavedDrawing | null {
+  const parsed = SavedDrawingV1.safeParse(fields);
+  return parsed.success ? parsed.data : null;
+}
 
 /** `terrain` as an entry of a project. */
 export function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry {

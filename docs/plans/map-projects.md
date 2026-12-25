@@ -59,9 +59,10 @@ SECURITY: a project comes from another person's machine. The zip is read by the 
 - The manifest names the pack by id, name and content hash. Many projects may name one pack.
 - Every place is on WGS 84, so a project opens on any pack that covers it.
 - With another pack than the one named, or the same one with other heights, the application says so. Kept sight lines and views are worked out again; those whose answer differs from the saved one are listed. The new pack is recorded with the next change, not by looking.
-- A line along roads keeps its saved course, says that the course is of another pack, and offers to look again.
+- A line along roads keeps its points and follows the roads of the pack that is on the map; the message says so. On the first pack it runs as before.
 - Drawings outside the pack stay in the project and are named in the list as outside the map.
 - With the pack missing the project opens without a map and asks for one.
+- An answer counts as changed when it reads otherwise: another word, a metre of height, one per cent of a view.
 
 ## 4. No work is lost
 

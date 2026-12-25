@@ -110,6 +110,13 @@ export interface Bridge {
     readonly goBack: (n: number) => Promise<unknown>;
     readonly openVersion: (n: number, name: string) => Promise<unknown>;
   };
+  readonly print: {
+    readonly begin: (setup: unknown) => Promise<unknown>;
+    readonly page: (page: unknown) => Promise<unknown>;
+    readonly savePdf: (job: string, name: string) => Promise<unknown>;
+    readonly send: (job: string) => Promise<unknown>;
+    readonly cancel: (job: string) => Promise<unknown>;
+  };
 }
 
 /**
@@ -247,6 +254,13 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       goBack: (n: number) => ipc.invoke(CHANNEL_NAMES.projectsGoBack, { n }),
       openVersion: (n: number, name: string) =>
         ipc.invoke(CHANNEL_NAMES.projectsOpenVersion, { n, name }),
+    }),
+    print: Object.freeze({
+      begin: (setup: unknown) => ipc.invoke(CHANNEL_NAMES.printBegin, setup),
+      page: (page: unknown) => ipc.invoke(CHANNEL_NAMES.printPage, page),
+      savePdf: (job: string, name: string) => ipc.invoke(CHANNEL_NAMES.printSavePdf, { job, name }),
+      send: (job: string) => ipc.invoke(CHANNEL_NAMES.printSend, { job }),
+      cancel: (job: string) => ipc.invoke(CHANNEL_NAMES.printCancel, { job }),
     }),
   });
 }

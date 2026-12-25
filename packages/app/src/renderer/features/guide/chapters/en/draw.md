@@ -1,4 +1,6 @@
-# Draw and measure
+# Measure on the map
+
+These tools say how far, how large and in which direction. To show something, such as an arrow or a shaded area, use [the drawing tools](#drawings).
 
 One tool is in your hand at a time. Its button is lit. {{key:select}} puts it down and lets you change what is drawn.
 
@@ -109,8 +111,8 @@ Every drawing stands in the list of {{layers-panel:title}}.
 
 - The eye hides one drawing. It stays in the list, faded.
 - {{measure:list.remove}} takes it away.
-- {{measure:list.bringBack}} brings the last removed one back.
+- {{key:undo}} brings back what you removed or changed, step by step.
 
 The switches {{toggle-layers:measure.label}} and {{toggle-layers:rangeRings.label}} hide all of them at once.
 
-> Drawings of this version stay until you close the application. Lines of sight, profiles and viewsheds that you keep on the map are saved with the project.
+Drawings are saved with [the project](#projects) as you work.

@@ -1,8 +1,8 @@
 # M2 demo: what can be seen from where
 
-For the owner. About 25 minutes, on Windows with the installed application.
+For the owner. About 35 minutes, on Windows with the installed application.
 M2 calculates with the heights of a terrain pack: sight lines, height profiles, what can be seen from a
-place, and slopes. It also makes packs from your own files and opens zipped packs. Every result is a
+place, and slopes. It also makes packs from your own files, opens zipped packs, and saves everything that you draw or keep. Every result is a
 calculation from the heights in the pack: [what it takes for granted](../assumptions/terrain.md).
 
 No source code and no command line are needed. The steps that need them are in the
@@ -114,6 +114,30 @@ exist, in the Greek Grid and with cells of 5 m.
    because the file holds heights alone. The tools of steps 2 to 5 work in it.
 4. Do the same with files of your own, such as heights and roads of an area that you know. Whatever does not
    work is the most useful thing you can report.
+
+## Step 8: nothing you draw is lost
+
+1. Draw a line, press **Keep on map** on a sight line, and press **Views** under the map controls and **Keep this
+   view…**. The bar at the top says **Saved** within a second of each.
+2. Press **Undo** until the map is empty, then **Redo** until all is back.
+3. End the application in the Task Manager and start it again. **Everything is there**, and the map stands where
+   you left it.
+4. Press the name of the project at the top left, then **Versions** and **Name a version now…**. Delete the line,
+   choose the version and press **Go back to**: the line is back.
+5. **Save to a file** in the same menu writes a `.miltiadis` file, which another computer with the application opens.
+
+## Step 9: drawings for other programs
+
+1. Press **Export**, then the entry for KML, GeoJSON or GPX. Open the file in a program that you use for maps.
+2. Press the name of the project, then **Bring in drawings…**, and choose a KML, KMZ, GeoJSON or GPX file. The window
+   lists what comes in, what lies **outside this map** and what cannot be drawn. A point becomes a marker with its
+   name. One **Undo** takes all of it back.
+
+## Step 10: the same project on another map pack
+
+1. With the project of step 8 open, open another pack of the same area.
+2. The message says which pack the project was made with and how many answers are different. **Show what
+   changed** lists them, and **Use the first pack** goes back.
 
 ## Questions for you
 

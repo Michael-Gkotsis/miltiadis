@@ -59,7 +59,7 @@ pub fn class_of_sight(flags: u8) -> u8 {
 
 /// The class of a texel for a target `target_mm` above the ground, up to `los::MAX_ABOVE_MM`.
 #[inline(always)]
-fn class_of(texel: u32, target_mm: i32, margins: &[u32; 16]) -> u8 {
+pub(crate) fn class_of(texel: u32, target_mm: i32, margins: &[u32; 16]) -> u8 {
     let required = i32::from(texel as u16 as i16);
     if required == i32::from(NOT_COMPUTED as u16 as i16) {
         return UNASKED;

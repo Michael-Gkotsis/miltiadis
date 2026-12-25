@@ -119,7 +119,17 @@
   },
   "otherPack": {
     "title": "This project was made with another map pack",
-    "text": "Made with “{made}”. The map shows “{shown}”. The drawings are in the same places."
+    "text": "Made with “{made}”. The map shows “{shown}”. The drawings are in the same places, and lines along roads follow the roads of this map.",
+    "heights": "The heights of the map pack have changed",
+    "heightsText": "Heights were added to “{shown}” or taken away since this project was last changed.",
+    "again": "{again, plural, one {1 kept line or view was} other {{again} kept lines and views were}} worked out again; {changed, plural, =0 {all answers are the same} one {1 has a different answer} other {{changed} have different answers}}.",
+    "show": "Show what changed",
+    "first": "Use the first pack",
+    "changed": "What changed",
+    "wasNow": "Was: {was}. Now: {now}.",
+    "missing": "The map pack of this project is not here",
+    "missingText": "It was made with “{made}”. Open that pack or another one of the same area; the drawings keep their places.",
+    "choose": "Open a pack…"
   },
   "refused": {
     "title": "That did not work",

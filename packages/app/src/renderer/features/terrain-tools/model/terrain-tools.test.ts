@@ -7,6 +7,7 @@ import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
 import { gridPointOf, placeOf } from '../lib/places.ts';
 import { figuresOf, stationsOf } from '../lib/section.ts';
+import { createAnswerChanges } from './changed-answers.ts';
 import { keepInProject } from './keep-in-project.ts';
 import { KEPT_PART } from './kept-part.ts';
 import { terrainToolsOf } from './terrain-tools.ts';
@@ -303,7 +304,13 @@ test(
     const { tools, service, profiles } = setUp();
     const document = createProjectDocument();
     let pack = { id: 'p', name: 'P', contentHash: PACK, patches: [] as string[] };
-    keepInProject(tools, service, { document }, () => pack);
+    const opened = createStore<{ openings: number; openedWith: typeof pack | null }>()(() => ({
+      openings: 0,
+      openedWith: null,
+    }));
+    const project = { document, store: opened } as unknown as Parameters<typeof keepInProject>[2];
+    const changes = createAnswerChanges();
+    keepInProject(tools, service, project, () => pack, changes);
     const state = () => tools.store.getState();
     const saved = () => document.get(KEPT_PART);
     /** How many steps can be taken back, which are then made again. */
@@ -368,10 +375,17 @@ test(
     const entry = KEPT_PART.write(saved());
     document.load(new Map());
     expect.soft([state().kept, state().places.line]).toEqual([[], null]);
+    const openedWith = pack;
     pack = { ...pack, contentHash: 'b'.repeat(64) };
     const read = entry === null ? null : KEPT_PART.read(entry.data);
     if (read?.ok !== true) throw new Error('not read');
-    document.load(new Map([[KEPT_PART.path, read.value]]));
+    const [first] = read.value.kept;
+    const was = first?.answer;
+    if (was == null) throw new Error('no answer');
+    const higher = { ...was, highestMm: (was.highestMm ?? 0) + 5000 };
+    const kept = [first, { ...first, id: 3, answer: higher }] as typeof read.value.kept;
+    document.load(new Map([[KEPT_PART.path, { ...read.value, lastId: 3, kept }]]));
+    opened.setState({ openings: 1, openedWith });
     service.store.setState({
       manifest: { contentHash: 'b'.repeat(64) },
     } as unknown as TerrainState);
@@ -379,5 +393,14 @@ test(
     expect.soft(state().kept[0]?.line?.section.lengthMm).toBeCloseTo(300_000, -1);
     expect.soft(saved().kept[0]?.answer?.pack).toBe(PACK);
     expect.soft(document.store.getState()).toMatchObject({ work: 0, canUndo: false });
+    // Only what reads otherwise is told, and nothing once the project is that pack's own.
+    const { highestMm } = was;
+    expect
+      .soft(changes.getState())
+      .toMatchObject({ again: 2, changed: [{ id: 3, was: higher, now: { highestMm } }] });
+    opened.setState({ openings: 2, openedWith: pack });
+    await settle();
+    expect.soft(changes.getState()).toEqual({ again: 0, changed: [] });
+    expect.soft(saved().kept[1]?.answer).toMatchObject({ pack: pack.contentHash, highestMm });
   },
 );

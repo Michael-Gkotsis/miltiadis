@@ -72,3 +72,13 @@ Heights read from sea level. To read how far above or below a spot everything li
 2. Choose {{terrain-tools:menu.origin}}.
 
 The status bar now says the height from that spot, with the elevation beside it. Press the height to name the spot, to type a height that reads as 0, or to go back to {{terrain-tools:origin.sea}}. This changes only how heights read, never a result.
+
+## Keep a view of the map {#views}
+
+A view is a place, a scale and a tilt with a name, so that one press brings you back.
+
+1. Move the map until it shows what you want.
+2. Press {{named-views:button}} at the right of the map, then {{named-views:keep}}.
+3. Type a name, and press {{named-views:save}}.
+
+Press a view in the list to go there. {{named-views:moreWords}} renames it, puts the present view in its place, moves it in the list or deletes it. Views are saved with the project.

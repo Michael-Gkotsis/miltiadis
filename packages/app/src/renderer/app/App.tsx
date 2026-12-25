@@ -1,7 +1,7 @@
 import type { i18n as I18n } from 'i18next';
 import { useState } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import type { ProjectWindows } from '@/features/manage-projects/index.ts';
+import type { WindowProject } from './project/start-project.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { OverlaySetting } from '@/shared/config/index.ts';
 import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
@@ -33,7 +33,7 @@ interface AppProps {
   readonly gpu: GpuCheck;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
-  readonly project: Promise<ProjectWindows>;
+  readonly project: Promise<WindowProject>;
   readonly faults: BackgroundFaults;
   readonly onExportDiagnostics: () => void;
 }

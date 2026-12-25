@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react';
-import type { GuideDoor } from '@/shared/guide-door/index.ts';
+import type { GuideDoor, GuidePlace } from '@/shared/guide-door/index.ts';
 import { BesideMap } from './beside-map.tsx';
 import { useGuide } from './use-guide.ts';
 import { WholeWindow } from './whole-window.tsx';
+
+/** What the whole window shows until a chapter is chosen. */
+const FIRST: GuidePlace = { chapter: 'first-steps', section: null };
 
 /** Gives the focus back to what had it before the guide opened, if it is lost with the guide. */
 function useFocusBack(): void {
   useEffect(() => {
     const before = document.activeElement;
     return () => {
-      if (document.activeElement === document.body && before instanceof HTMLElement) before.focus();
+      // A frame later: until then the page under a guide over the whole window takes no focus.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && before instanceof HTMLElement) {
+          before.focus();
+        }
+      });
     };
   }, []);
 }
@@ -25,10 +33,7 @@ export function OpenGuide({ door }: { readonly door: GuideDoor }) {
     <>
       {mode === 'side' && <BesideMap {...shared} place={place} />}
       {(mode === 'whole' || over !== null) && (
-        <WholeWindow
-          {...shared}
-          place={over ?? place ?? { chapter: 'first-steps', section: null }}
-        />
+        <WholeWindow {...shared} place={over ?? place ?? FIRST} />
       )}
     </>
   );

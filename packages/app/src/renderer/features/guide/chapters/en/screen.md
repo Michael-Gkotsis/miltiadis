@@ -6,7 +6,7 @@
 
 | Part | What it is for |
 |---|---|
-| **1 Project bar** | The name of your project with its menu, undo and redo, whether everything is saved, and this guide |
+| **1 Project bar** | The name of your project with its menu, undo and redo, whether the project is saved, the exports, and this guide |
 | **2 Layers** | What the map shows, and the list of what you drew |
 | **3 Map pack** | Which pack is open, the way to another one, to a new one, and to better heights |
 | **4 Tools** | Drawing and measuring on top, the terrain tools under them |

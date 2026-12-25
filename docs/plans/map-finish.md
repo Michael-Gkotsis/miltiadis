@@ -71,4 +71,4 @@ T62, T129 and T150 need nothing from each other. T128 uses the marking of T140. 
 - `hot:los`: a line's seen and hidden parts equal single sight lines along it (moved from M5's exit); counts of observers do not depend on their order, and one more never lowers a count; both kernel sets agree.
 - `hot:formats`: each kind of drawing out and in again in the three formats is the same drawing; foreign files; the hostile set of M4 (X-5 to X-10). The budget `m4.import.parse-ms` comes with the work and keeps its name, which M14 looks for.
 - Printing: `map-print.md` section 6.
-- **Open, for the owner:** `test-strategy.md` section 7 gives these tests to M3 to M6. They move with the work and the total stays. Proposed: 12 tests and 1 journey from M4, 8 tests from M5, 8 from M6, 4 from M3. That table is changed only after the owner's yes.
+- **Tests.** The owner allowed M2 up to 80 more tests and one more journey on 25 December 2026 (13:12 UTC). The work that moved leaves 12 tests and 1 journey of M4, 8 tests of M5, 8 of M6 and 4 of M3 without a use. Whether those limits go down to match is asked at the start of each of those milestones.

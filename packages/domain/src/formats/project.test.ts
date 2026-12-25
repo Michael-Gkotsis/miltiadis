@@ -166,6 +166,8 @@ const terrain: ProjectTerrain = {
       },
     },
   ],
+  overview: { kind: 'along', line: 4, path: 0, isWhole: false, partE6: 250_000 },
+  seenFrom: { line: 4, path: 0, place: [...a], keptId: 3 },
 };
 
 const head: ProjectHead = {

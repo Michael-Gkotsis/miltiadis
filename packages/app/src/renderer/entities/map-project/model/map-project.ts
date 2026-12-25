@@ -56,6 +56,8 @@ export interface MapProjectState {
   readonly openings: number;
   /** The pack of the last work; looking at the project on another pack does not change it. */
   readonly pack: ProjectPack;
+  /** The pack that it named when it was opened; null for a new project. */
+  readonly openedWith: ProjectPack;
   readonly save: SaveState;
   /** The project file; null for none. What it says of being current is of the last opening or saving. */
   readonly file: ProjectFileFacts;
@@ -100,6 +102,7 @@ const NONE: MapProjectState = {
   uid: null,
   openings: 0,
   pack: null,
+  openedWith: null,
   save: { kind: 'nothing' },
   file: null,
   isOlder: false,
@@ -200,8 +203,16 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     return left.ok ? alone(work) : left;
   }
 
-  const stopWatching = document.store.subscribe(() => {
-    if (isBehind()) later(SAVE_AFTER_MS);
+  const stopWatching = document.store.subscribe(({ work }) => {
+    const { kind } = store.getState().save;
+    if (isBehind()) {
+      later(SAVE_AFTER_MS);
+      // At once, so that nothing says "saved" of work that is not; a view alone is not worth a word.
+      if (work !== saved.work && kind !== 'failed') store.setState({ save: { kind: 'saving' } });
+    } else if (kind === 'saving' && underWay === null) {
+      // An undo came back to what is on the disk.
+      store.setState({ save: { kind: 'saved', atMs: Date.now() } });
+    }
   });
 
   /** The states in `entries`; an entry of a part that is not known here stays with main. */
@@ -236,6 +247,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       show(states.value, {
         uid,
         pack: head.pack,
+        openedWith: head.pack,
         save: { kind: 'saved', atMs: savedAtMs },
         file,
         isOlder,
