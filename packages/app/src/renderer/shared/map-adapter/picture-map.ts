@@ -112,7 +112,7 @@ const TRIES = 8;
 /** UNITS: ms. How long a frame waits for tiles before it is drawn again all the same. */
 const WAIT_MS = 1000;
 /** Dots to a CSS pixel while tiles come in. */
-const ROUGH_RATIO = 0.5;
+const ROUGH_RATIO = 0.25;
 const TOO_LARGE = 'picture: too large for the graphics card';
 
 /**
@@ -304,8 +304,10 @@ export function createPictureMap(
       const { failure, isIdle } = redrawn();
       if (failure !== null) throw failure;
       if (isIdle) {
-        if (isRough || areRastersSent?.() === true) return;
+        if (isRough) return;
+        // With none to send, what is drawn is whole.
         areRastersSent ??= addRasters(map);
+        if (areRastersSent()) return;
       }
       // With all tiles in, one more drawing is mostly all that is missing, as names take their places in it.
       isAtOnce = !isAtOnce && map.areTilesLoaded();
@@ -341,7 +343,6 @@ export function createPictureMap(
     async drawShapes(pose, prefix, signal) {
       if (pose.pitchDeg !== 0) throw new Error('picture: a tilted view has no shapes');
       await settle(pose, 'rough', signal);
-      isFirst = false;
       const edge = [
         Math.floor((dots[0] - widthPx) / 2) / pixelRatio,
         Math.floor((dots[1] - heightPx) / 2) / pixelRatio,
@@ -355,6 +356,8 @@ export function createPictureMap(
       const seeThrough = seenThrough(style.layers, overlays);
       for (const [id, property] of seeThrough) map.setPaintProperty(id, property, 0);
       try {
+        // Without the overlays it is drawn a few times again until it is still, so with few dots first.
+        isFirst = true;
         const ground = await draw(pose, signal);
         return { ground, nodes, width: widthPx / pixelRatio, height: heightPx / pixelRatio };
       } finally {

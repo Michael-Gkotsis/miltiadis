@@ -8,7 +8,7 @@ Written 25 December 2026. Part of M2, tasks T140 to T145; `map-finish.md` sectio
 
 "Print or PDF…" in the Export menu, or Ctrl+P, opens the print window with the sheet over the middle of the view. The planner chooses paper, scale and title, moves the map under the sheet, and saves a PDF or prints. "Several, to join" divides the ground into up to 5 by 5 sheets that move as one. "Fit drawings" and "Fit my view" take the largest scale that holds them; with several sheets, the fewest sheets at the scale chosen.
 
-3D is not printed to scale; the window prints the 2D map. A place outside the pack prints as empty ground.
+3D is not printed to scale: the window prints the flat map, and gives the 3D view back as it was when it closes. A place outside the pack prints as empty ground.
 
 ## 2. The sheet
 
@@ -40,7 +40,15 @@ The picture is drawn in one piece, with the canvas limit of MapLibre raised, bec
 
 Without a graphics card a drawing of every dot takes seconds. So the tiles are awaited with few dots, and the rasters of calculations are added for the last drawing only.
 
-Measured on 25 December 2026, software graphics on 4 cores, 1:25 000 with a line drawn: one A4 with drawings 7.1 s, without 2.4 s; with slopes and a viewshed 21.9 and 6.1 s. The overview and 25 sheets of A3: 286 s and a file of 53 MB; all processes together held 1.3 GB before, 1.9 GB at most while drawing and 2.2 GB while the PDF is written. Not measured: a graphics card, the reference machine.
+Measured on 25 December 2026 with software graphics on 4 cores, one A4 from "Save PDF…" to the save dialog:
+
+| Sheet | With the drawings | Without |
+|---|---|---|
+| 1:25 000 | 4.3 s | 1.7 s |
+| 1:25 000 with slopes and a viewshed | 16 to 19 s | 6.3 s |
+| 1:100 000 | 7 s | |
+
+An overview and 25 sheets of A3 with a drawing: 286 s before the last improvement of the drawing, and a file of 53 MB. All processes together held 1.3 GB before, 1.9 GB at most while drawing and 2.2 GB while the PDF is written. Not measured: a graphics card, the reference machine.
 
 ## 5. From the window to the PDF
 

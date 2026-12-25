@@ -1202,8 +1202,14 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb8, 23650075, 1f540441, 677cc3e7. `sheet-picture.test.ts`: every place of a sheet within 0.5 mm in all three systems.",
+        "Read from the finished PDF against PROJ, six sheets, 14 places each (`docs/progress/M2-accuracy.md`): at most 0.13 mm off; grid lines and scale bar 0.01 % short."
+      ],
+      "notes": [
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T142",
@@ -1212,8 +1218,15 @@
         "M02-T141"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb8, e9174546, 677cc3e7. `sheet-page.test.ts` (the marking on every sheet and the overview, in English and Greek; no text becomes markup) and `lifted-pictures.test.ts`.",
+        "Looked at: A4 and A3, wide and tall, four joined sheets with their overview, with slopes and a viewshed."
+      ],
+      "notes": [
+        "The key to the colours of a calculation is an addition to the picture that the owner approved; it is shown to him with the pull request.",
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T143",
@@ -1240,8 +1253,13 @@
         "M02-T143"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c37bcdb8 to 98b1ef5e. By mouse, touch and keyboard in the end-to-end package, with cancelling and the settings kept in the project; with the map in 3D the sheet is flat and the view comes back as it was."
+      ],
+      "notes": [
+        "claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T145",
@@ -1250,8 +1268,14 @@
         "M02-T144"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Commit 958dfad5: `print.journey.ts` by mouse and by touch, 26 s each. The overview and 25 sheets of A3: 286 s without a graphics card, at most 2.2 GB in all processes; before 677cc3e7 memory grew by about 60 MB a sheet.",
+        "Demo step 11 in `docs/demos/M2-demo.md`; how a PDF is checked: `packages/tools/src/accuracy/check_print.py`."
+      ],
+      "notes": [
+        "Open: a print of the owner checked with a ruler, and the part of the guide on printing (T160 on). claude-opus-5-6"
+      ]
     },
     {
       "id": "M02-T150",
@@ -1324,9 +1348,9 @@
       "id": "M02-T173",
       "title": "The keys of the studio, together with its screen",
       "needs": [
+        "M02-T106",
         "M02-T171"
       ],
-      "needsNote": "T106, T171",
       "kind": "task",
       "status": "todo",
       "evidence": []
