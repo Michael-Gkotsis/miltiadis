@@ -465,7 +465,7 @@ export interface PassabilityMask {
 }
 ```
 
-A tile that is all passable or all impassable is a constant and takes no storage (the constant-tile flyweight of PERF-FLY-07). A cell outside every corridor reads as impassable. The cap is 1,024 stored tiles (32 MB); a plan that needs more is refused with a clear message (risk R6). A mask tile is built from M5's cost tile (palette index 255 is impassable, which already includes stamped obstacles) and keyed by pack hash, movement class, `tableRev`, the tile's `obstacleRev` and tile id, so the terrain service can cache it (IMP-07).
+A tile that is all passable or all impassable is a constant and takes no storage (the constant-tile flyweight of PERF-FLY-07). A cell outside every corridor reads as impassable. The cap is 1,024 stored tiles (32 MB); a plan that needs more is refused with a clear message (risk R6). A mask tile is built from M5's cost tile (palette index 255 is impassable, which already includes stamped obstacles) and keyed by pack hash, movement class, M5's `tileRev`, the tile's `obstacleRev` and tile id, so the terrain service can cache it (IMP-07).
 
 ### 3.7 Position stream (canonical bytes for the digest; never written to disk by the app)
 

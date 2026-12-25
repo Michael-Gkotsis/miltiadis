@@ -19,7 +19,7 @@
     },
     {
       "id": "M11-T02",
-      "title": "Front end: validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check`",
+      "title": "Front end (weather facts included): validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check`",
       "needs": [
         "M11-T01"
       ],
@@ -39,7 +39,7 @@
     },
     {
       "id": "M11-T04",
-      "title": "Sim: own-unit bridge, track grid, fact builders, evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests",
+      "title": "Sim: own-unit bridge, track grid, fact builders (weather facts included), evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests",
       "needs": [
         "M11-T02",
         "M11-T03"

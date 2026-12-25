@@ -41,6 +41,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Map sheet import wizard | M15 (after M2) | mockup needed |
 | Georeference workspace (blocks M15 T07, question A1-6) | M15 (after M2) | mockup needed |
 | Settings | M3 | compose from components |
+| Conditions panel with weather periods and versions (the panel in `s_main.py` shows one moment) | M3 | mockup needed |
 | Scenario new, open, save as and recover dialogs | M3 | compose from components |
 | Capability CSV import | M3 | mockup needed |
 | History drawer | M3 | mockup needed |
@@ -48,6 +49,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Graphics import preview | M4 | mockup needed |
 | Graphics export dialog | M4 | compose from components |
 | GPU setting states | M5 | compose from components |
+| Pasted forecast, weather effects chart, fog area editor | M6 | mockup needed |
 | Print package dialog | M6 | mockup needed |
 | Override editor | M10 | mockup needed |
 | Assumptions panel | M10 | mockup needed |

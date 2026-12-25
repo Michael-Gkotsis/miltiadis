@@ -87,7 +87,7 @@ Effect on size: the build plan says L. Items 6, 9 and 10 add about 10 % [E]; no 
 |---|---|---|
 | `domain` | `BatchSpecV1`, `BatchManifestV1`, `BatchSummaryV1`, `MeasureDefV1`; results file `BRS1`, heatmap file `HMG1`, aggregates document; record layout and its hash; design-point canonical form | Changed |
 | `sim` | `batch/` (coordinator, worker loop, reset, stop rule, reduction, heatmap blocks), `measures/` (collectors), `design/` (OAT, Morris, LHS, nested generators), `stats/` (exact moments, intervals, bootstrap, paired, decomposition, sensitivity indices); `Simulation` extensions | Changed (most of M13) |
-| `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility` hash) | Changed (one module) |
+| `terrain` | `prepareBatchTerrain` (one pinned window for all points; mobility variants keyed by `CompiledMobility.tileHash`) | Changed (one module) |
 | `crates/*` | No change. `sk_threefry4x32_fill` is not needed: bootstrap draws stay TypeScript (section 4.7) | Unchanged |
 | `tools` | `batch:*` and `stats:*` commands; `src/batch/host/` (Node adapters: `worker_threads`, files, journal) exported as `@miltiadis/tools/batch-host` | Changed |
 | `app` | Main: batch service, IPC, `app://bundle/~batch/` route, batch indexer, `0008_batch`; utility process `batch-runner.ts`; renderer stats worker; FSD slices below | Changed |
@@ -267,7 +267,7 @@ export const BatchSpecV1 = z.strictObject({
   tickMs: z.union([z.literal(250), z.literal(500), z.literal(1000)]),
   endTick: z.int().min(1).max(345_600),
   visibilitySchedule: z.enum(['VIS-SCHED-V1', 'VIS-SCHED-EVERY']),
-  conditions: z.strictObject({ weatherVisM: z.int().min(0).max(100_000) }),
+  weatherVersionIds: z.array(Id).min(1).max(4),       // every pairing runs under each, same seeds (weather-and-conditions.md 9)
   measures: z.array(MeasureDefV1).min(1).max(64),
   stopRule: z.strictObject({ targets: z.array(StopTarget).min(1).max(8), confidencePermille: z.literal(950) }).nullable(),
   heatmaps: z.array(HeatmapDefV1).max(4),
@@ -285,6 +285,7 @@ export const BatchSpecV1 = z.strictObject({
 export interface DesignPointV1 {
   index: number;                         // 0-based, dense, in design order (section 4.2)
   pairing: { friendly: string; enemy: string | null };
+  weatherVersionId: number;
   paramSet: number;                      // 0 = base set
   overrides: [table: string, row: string, col: string, valueScaled: number][];   // sorted, unique; base value excluded
   role: 'base' | 'pairing' | 'nested-set' | 'oat-low' | 'oat-high' | 'morris' | 'morris-dummy' | 'lhs';
@@ -331,7 +332,7 @@ export const MeasureDefV1 = z.strictObject({
 
 | Id | Choice |
 |---|---|
-| `MEAS-EXPOSURE-V1` | An entity accrues `tickMs` of exposure in a tick when at least one observer of `bySide` has its matrix bit set (sight, range and arc, M8 section 4.8.3); sub-tick `visMs` is not used |
+| `MEAS-EXPOSURE-V1` | An entity accrues `tickMs` of exposure in a tick when at least one observer of `bySide` has its bit set in `seen` (sight, range, arc and weather, M8 row 5a); sub-tick `visMs` is not used |
 | `MEAS-AREA-V1` | "Inside" is the integer point-in-polygon test at the committed position at each tick (section 4.4); `quorum` entities must be inside at the same tick |
 | `MEAS-CENSOR-V1` | A time measure with no event by `endTick` (or by a `run/end` record) is censored: stored as the run's end time with its censoring bit set, counted and never dropped (accuracy 7) |
 | `MEAS-DIST-V1` | Distance per tick is `isqrt53(dx² + dy²)` of the committed chord (`prevX`, `prevY` to `posX`, `posY`), floor |
@@ -371,7 +372,8 @@ export const BatchInputsV1 = z.strictObject({
   replications: z.strictObject({ max: z.int(), min: z.int(), checkpointEvery: z.int() }),
   seed: z.strictObject({ batchSeedHex: Hex16, rule: z.literal('RUNSEED-V1'), designRule: z.literal('DESIGN-RNG-V1') }),
   run: z.strictObject({ tickMs: z.int(), endTick: z.int(), visibilitySchedule: z.string(),
-                        conditions: z.strictObject({ weatherVisM: z.int() }), record: z.literal('log-only') }),
+                        weather: z.array(WeatherVersion).min(1).max(4), fogAreas: z.array(FogArea).max(64),   // resolved, whole
+                        record: z.literal('log-only') }),
   engine: RunInputsV1.shape.engine,                    // M8: simVersion, scheduleHash, layoutHash, formats, eventSchema
   modules: RunInputsV1.shape.modules,
   baseAssumptionHash: Hex64,
@@ -386,7 +388,7 @@ export const BatchManifestV1 = z.strictObject({
 });
 ```
 
-`MeasureDefCanon` drops `label` (display text must not change a digest). **`AggregatesV1`** (canonical): for each (measure, point) and for each measure pooled over points (`point: -1`, only when all points share one assumption hash): `n`, `nCensored`, `nFailed`, `sum`, `sumSq`, `min`, `max` (integers; values beyond 2^53 written as decimal strings, a rule of the type), and `bins: { lo, width, counts[] }` with underflow and overflow counts. Flags get `n` and `sum` only (the share is `sum / n`).
+`MeasureDefCanon` drops `label` (display text must not change a digest). **`AggregatesV1`** (canonical): for each (measure, point) and for each measure pooled over points (only over points that share one assumption hash and one weather version; the row of the version at place v of `weatherVersionIds` has `point: -1 - v`): `n`, `nCensored`, `nFailed`, `sum`, `sumSq`, `min`, `max` (integers; values beyond 2^53 written as decimal strings, a rule of the type), and `bins: { lo, width, counts[] }` with underflow and overflow counts. Flags get `n` and `sum` only (the share is `sum / n`).
 
 ```ts
 export const BatchSummaryV1 = z.strictObject({
@@ -484,6 +486,7 @@ CREATE INDEX batch_scenario   ON batch(scenario_item_pk, finished_at_ms DESC);
 CREATE INDEX batch_comparable ON batch(scenario_hash, assumption_pk);
 CREATE TABLE batch_point (item_pk INTEGER NOT NULL REFERENCES batch(item_pk) ON DELETE CASCADE,
   point_index INTEGER NOT NULL CHECK (point_index >= 0), coa_uid TEXT, enemy_coa_uid TEXT,
+  weather_version INTEGER NOT NULL,
   param_set INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL CHECK (role IN ('base','pairing','nested-set','oat-low','oat-high','morris','morris-dummy','lhs')),
   assumption_hash BLOB NOT NULL CHECK (length(assumption_hash) = 32),
@@ -495,7 +498,7 @@ CREATE TABLE batch_point_override (item_pk INTEGER NOT NULL, point_index INTEGER
   FOREIGN KEY (item_pk, point_index) REFERENCES batch_point(item_pk, point_index) ON DELETE CASCADE) STRICT, WITHOUT ROWID;
 CREATE INDEX batch_override_param ON batch_point_override(table_key, row_key, col_key, item_pk);
 CREATE TABLE batch_aggregate (item_pk INTEGER NOT NULL REFERENCES batch(item_pk) ON DELETE CASCADE,
-  measure_index INTEGER NOT NULL, point_index INTEGER NOT NULL CHECK (point_index >= -1),
+  measure_index INTEGER NOT NULL, point_index INTEGER NOT NULL CHECK (point_index >= -4),   -- -1 - v: pooled over the points of weather version v
   n INTEGER NOT NULL CHECK (n >= 0), n_censored INTEGER NOT NULL DEFAULT 0,
   sum INTEGER NOT NULL, sum_sq TEXT NOT NULL CHECK (sum_sq NOT GLOB '*[^0-9]*'),
   min INTEGER, max INTEGER, PRIMARY KEY (item_pk, measure_index, point_index)) STRICT, WITHOUT ROWID;
@@ -562,6 +565,8 @@ Everything that decides a digested byte is integer arithmetic or exact-subset fl
 | `morris` | r(k + 1), plus r with `dummy` | point-major | No |
 | `latin-hypercube` | N | point-major | No |
 
+**Weather versions.** With V versions the table's points are repeated V times: point `v × P + j` is point j of the P above under version v, and the orders above then run over all V × P points (a paired design has m × V points, so its replications stay adjacent and one stop position serves every version). Paired differences, sensitivity measures and the stop rule are computed for each version alone; a stop rule must hold in every version. The limit of 2^20 runs counts V × P points.
+
 Every point uses replications 0 to S − 1, so CRN holds across all points of a batch (SIM-RNG-06, -07): run seed depends on the replication only.
 
 **Integer levels** (`param-grid.ts`). A parameter's range `[lo, hi]` in its unit's scaled integers (M3 section 3.4). From the CSV's `range_lo` and `range_hi`; when absent, `lo = base − divRound(|base|, 4)`, `hi = base + divRound(|base|, 4)`, and the point is labelled `rangeSource: 'arbitrary-25pct'` on every chart (accuracy 8). Level `i` of `L` levels: `lo + divRound((hi − lo) × i, L − 1)`.
@@ -580,7 +585,7 @@ DETERMINISM: the decision uses integer prefix sums and exact-subset float operat
 
 ### 4.4 Measure collectors (`measures/`)
 
-A compiled `MeasureSet` is one `TickObserver` (section 7.1) called after M8's `record.emit` with read-only views: the tick's binary record arena, the committed store columns, the visibility matrix, and the tick. It holds one accumulator row per measure in a preallocated `Float64Array` of integers (exact below 2^53, asserted) and a `u64` censoring mask. Per kind:
+A compiled `MeasureSet` is one `TickObserver` (section 7.1) called after M8's `record.emit` with read-only views: the tick's binary record arena, the committed store columns, the visibility matrix, `seen`, and the tick. It holds one accumulator row per measure in a preallocated `Float64Array` of integers (exact below 2^53, asserted) and a `u64` censoring mask. Per kind:
 
 | Kind | Per-tick work | Finalise |
 |---|---|---|
@@ -588,7 +593,7 @@ A compiled `MeasureSet` is one `TickObserver` (section 7.1) called after M8's `r
 | `state-at-end` | None | Reduce the named `state` column over the selector's entities at the last tick |
 | `distance-moved` | Selected entities with `moveState = moving`: `isqrt53` of the chord | Sum |
 | `area-first-entry`, `area-dwell` | Selected entities inside the polygon's bounding box, then the integer crossing-number test (cross products of mm offsets below 2^50) | First tick with `quorum` inside, × `tickMs`; dwell sums `tickMs` |
-| `exposure` | OR the matrix rows of `bySide`'s observers into a 4,096-bit scratch (128 words), test selected targets | Sum `tickMs` per exposed entity-tick (`MEAS-EXPOSURE-V1`) |
+| `exposure` | OR the `seen` rows of `bySide`'s observers into a 4,096-bit scratch (128 words), test selected targets | Sum `tickMs` per exposed entity-tick (`MEAS-EXPOSURE-V1`) |
 | `end-code` | None | 1 if the `run/end` code is listed |
 
 Selectors are compiled to a sorted `Uint16Array` of slots per selector (by ascending stable id) at reset. Heatmap collectors add into the worker's current block grid: `presence` +1 per selected entity-tick at its cell; `detected-at` +1 at the target's true cell on each `per/track-new`; `exposure` +1 per exposed entity-tick (the header's tick length converts to time).
@@ -723,7 +728,7 @@ At 0.22 ms: 500 × 9,000 × 0.22 ms = 990 s of work; on 5 workers at 0.8, 248 s 
 |---|---|
 | M2 fixed part | 28 MiB |
 | Sim reservations, W = 3 / 5 (pair tables mostly untouched at platoon size; Windows commits the whole reservation, WASM-14) | 96 / 160 MiB |
-| Tile pool: 5 × 5 km window 150 MiB, coarse tier 49 MiB, up to W + 1 mobility variants × 25 MiB | 200 to 350 MiB |
+| Tile pool: 5 × 5 km window 150 MiB, coarse tier 49 MiB, up to W + 1 mobility variants × 25 MiB (a variant is a `tileHash`; with weather, one for each distinct ground state in the versions as well; light and load add none) | 200 to 350 MiB |
 | Work heap | 64 MiB |
 | Worker isolates and heaps, about 40 MB each [E] | 120 / 200 MB |
 | Results columns, journal, block grids (8,000 runs × 250 B; 4 grids × 160 KB × 2 per worker) | under 10 MB |
@@ -997,18 +1002,18 @@ New inputs: batch specs (Zod, size caps), results, heatmap and journal files rea
 
 | # | Task | Depends on |
 |---|---|---|
-| 1 | `domain` formats: spec, manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates; dump commands; frozen fixtures | M8 |
+| 1 | `domain` formats: spec (with its weather versions), manifest, summary, design point, measures, layout, `BRS1`, `HMG1`, `BPJ1`, aggregates; dump commands; frozen fixtures | M8 |
 | 2 | Batch host over M8's observers, relocatable `simBase`, `buildResetImage` and `resetForReplication` (built at M8): W reservations, per-point images, reset-completeness check per run | 1 |
 | 3 | Measure collectors and polygon test; equality with log-and-track recomputation | 2 |
 | 4 | Batch memory layout, control block, `prepareBatchTerrain` with mobility variants | 2 |
-| 5 | Coordinator, worker loop, `@miltiadis/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests | 3, 4 |
+| 5 | Coordinator (points over pairings and weather versions), worker loop, `@miltiadis/tools/batch-host`, `batch:run`, journal, cancel, resume; identity and reset tests | 3, 4 |
 | 6 | Designs (paired, nested, OAT, Morris with dummy, LHS), `DESIGN-RNG-V1`, `batch:design` | 1 |
 | 7 | Stop rule, reduction, histograms, heatmap blocks, batch digest, log-only digest of regenerated runs | 5 |
 | **Stop A** | **Owner review: formats, determinism (identity, app and Node), measure set, measured per-tick cost against the 4-core gate and the lever chosen** | 1 to 7 |
 | 8 | `@miltiadis/sim/stats`: moments, Wilson, t table generator, order statistics, bootstrap, paired, spread, sensitivity; coverage job | 1 |
 | 9 | Utility process host, batch service, IPC, `app://` route, `0008_batch`, indexer | 5, 7 |
 | 10 | Stats worker, `BatchFigure`, chart kit with table views | 8 |
-| 11 | Pages and widgets: Monte Carlo batch, Run statistics, Compare, Sensitivity, result matrix, capability-row rank; Greek | 9, 10 |
+| 11 | Pages and widgets (each figure names its weather version, and none is averaged over versions): Monte Carlo batch, Run statistics, Compare, Sensitivity, result matrix, capability-row rank; Greek | 9, 10 |
 | 12 | Heatmap layer kind and shader | 7, 10 |
 | 13 | Open-run flow to M12; Run statistics by verified re-simulation | 9 |
 | 14 | Benchmarks, scaling, gates, tuning (levers of 13.1 R1 if needed) | 7 |

@@ -18,7 +18,7 @@
     },
     {
       "id": "M06-T01",
-      "title": "Scenario v4 schemas, ids, validation, `v3-to-v4` migration with fixture and golden",
+      "title": "Scenario v4 schemas (`conditions/fog-areas.json` and the table `weather-effects` among them; the time plan's zone offsets start from `conditions.json`), ids, validation, `v3-to-v4` migration with fixture and golden",
       "needs": [
         "M06-T00"
       ],
@@ -120,12 +120,47 @@
       "evidence": []
     },
     {
+      "id": "M06-T22",
+      "title": "Weather, light and legs (`weather-and-conditions.md` sections 4.4, 5): night light estimate with cloud, wind chill, movement legs read the period and light at their start time",
+      "needs": [
+        "M06-T07",
+        "M06-T09"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M06-T24",
+      "title": "Weather, pasted forecast (`weather-and-conditions.md` section 7): the reader of TAF and METAR text in `domain`, the dialog with the periods beside the text",
+      "needs": [
+        "M06-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M06-T25",
+      "title": "Weather, fog areas (`weather-and-conditions.md` section 2.2): drawing and editing them by mouse and touch, commands with undo",
+      "needs": [
+        "M06-T01",
+        "M06-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M06-T11",
       "title": "Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit",
       "needs": [
         "M06-T08",
         "M06-T09",
-        "M06-T10"
+        "M06-T10",
+        "M06-T22",
+        "M06-T24",
+        "M06-T25"
       ],
       "kind": "task",
       "status": "todo",
@@ -181,11 +216,24 @@
       "evidence": []
     },
     {
+      "id": "M06-T23",
+      "title": "Weather, products (`weather-and-conditions.md` sections 6, 8): weather effects chart, weather in the order, visibility limit on range cards, all in the products' input hashes",
+      "needs": [
+        "M06-T13",
+        "M06-T15",
+        "M06-T22"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M06-T16",
       "title": "Generated products screen, preview, badges, idle hash task",
       "needs": [
         "M06-T14",
-        "M06-T15"
+        "M06-T15",
+        "M06-T23"
       ],
       "kind": "task",
       "status": "todo",
@@ -247,12 +295,16 @@
         "M06-T08",
         "M06-T09",
         "M06-T10",
+        "M06-T22",
+        "M06-T24",
+        "M06-T25",
         "M06-T11",
         "M06-RS1",
         "M06-T12",
         "M06-T13",
         "M06-T14",
         "M06-T15",
+        "M06-T23",
         "M06-T16",
         "M06-T17",
         "M06-T18",
@@ -278,12 +330,16 @@
         "M06-T08",
         "M06-T09",
         "M06-T10",
+        "M06-T22",
+        "M06-T24",
+        "M06-T25",
         "M06-T11",
         "M06-RS1",
         "M06-T12",
         "M06-T13",
         "M06-T14",
         "M06-T15",
+        "M06-T23",
         "M06-T16",
         "M06-T17",
         "M06-T18",
@@ -348,12 +404,18 @@
     },
     {
       "id": "M06-X09",
-      "text": "Owner review at RS1 and RS2.",
+      "text": "A pasted forecast becomes periods that the planner confirms, with every group that was not understood listed; the weather effects chart names the value behind each cell; the night light estimate agrees with a published table.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M06-X10",
+      "text": "Owner review at RS1 and RS2.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M06-X11",
       "text": "A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.",
       "passes": false,
       "evidence": []

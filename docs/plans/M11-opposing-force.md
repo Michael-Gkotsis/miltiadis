@@ -190,7 +190,7 @@ packages/tools/src/e2e/red-cell-handover.spec.ts, heap-canary.ts
 
 **Run start.** `compileRun` (M8) calls `compileRules`: the `domain` front end validates and interns rule sets, drill assignments and DP triggers into a `RuleIR`; `sim/rules/compile.ts` resolves ids to unit indices, legs and routes to paths, slot ids to slot indices, and builds the scope index. A setup error refuses the run before tick 0, naming the rule. A `rule/set` record logs the program hash.
 
-**Tick t.** `rules.evaluate` (intent) picks the units to evaluate (wake index), builds facts from `SideView` only (pictures and own-unit tables committed in t − 1), runs the programs and selects one rule per unit. `drill.advance` (intent) checks running drill steps. `rules.commit` (commit) applies rule, drill and flag state and puts every resulting order on the wheel at its effective tick, with its records. `sideview.own` (commit) refreshes the own-unit tables for t + 1. No rule sees its own output in the tick it fired.
+**Tick t.** `rules.evaluate` (intent) picks the units to evaluate (wake index), builds facts from `SideView` (pictures and own-unit tables committed in t − 1) and the weather in force, which both sides know, runs the programs and selects one rule per unit. `drill.advance` (intent) checks running drill steps. `rules.commit` (commit) applies rule, drill and flag state and puts every resulting order on the wheel at its effective tick, with its records. `sideview.own` (commit) refreshes the own-unit tables for t + 1. No rule sees its own output in the tick it fired.
 
 **Red-cell turn.** Main blanks the window by killing its renderer, reloads a fresh one on the handover page, and on confirmation opens the side session, which receives only the side projection (`side:open`) and side frames from the utility process over a port that main tagged with the side. "End turn" merges the projection back (`side:commit`); after the last side, main runs the turn while the handover page shows "Running turn n".
 
@@ -306,7 +306,7 @@ A rule's side is its COA's side. Hard rules (`rules/validate.ts`; a command that
 
 ### 3.4 Fact catalogue `FACTS-V1` (`domain/src/rules/facts.ts`)
 
-Facts are integers computed only from the side's picture, the side's own-unit table, own counters, flags and enums (M10), the side's flags and the clock. File units are what the editor and files hold; engine units are what the evaluator compares; compile converts constants once. "Temporal" facts change with time alone and feed the wake horizon (section 4.4). Unknown is a value, never an error.
+Facts are integers computed only from the side's picture, the side's own-unit table, own counters, flags and enums (M10), the side's flags, the weather and the clock. File units are what the editor and files hold; engine units are what the evaluator compares; compile converts constants once. "Temporal" facts change with time alone and feed the wake horizon (section 4.4). Unknown is a value, never an error.
 
 | Key | Args | File unit, engine unit | Group | Temporal | Unknown when |
 |---|---|---|---|---|---|
@@ -330,6 +330,7 @@ Facts are integers computed only from the side's picture, the side's own-unit ta
 | `pic.past-line` | age, line graphic, left or right | count (side-level) | PIC | | |
 | `side.flag` | key | bool | SIDE | | |
 | `side.dp` | decision point | bool, sticky | SIDE | | |
+| `cond.visibility`, `cond.light`, `cond.precip`, `cond.ground` | | m, enum, enum, enum; visibility at the unit, fog areas included (`weather-and-conditions.md` section 9) | COND, dirty at `cond/changed`; with fog areas present, visibility is part of `ownSig` too, so a moving unit wakes | | |
 | `time.coa` | | s (HS in the COA's time base), ms | TIME | yes | time base unset |
 | `rule.since-fired` | rule, self or side | s, ms | RULE | yes | never fired |
 
@@ -445,7 +446,7 @@ M3 command conventions (results, not intentions; explicit ids; one command per g
 | `atomFact`, `atomOp`, `atomK`, `atomMask` | `u16`, `u8`, `i32`, `u32` | Interned atoms: slot, comparison, constant in engine units, or enum bit mask |
 | `prog`, `progStart` | `i32`, `u32` | Bytecode of every rule, concatenated (section 4.2) |
 | `ruleSide`, `rulePrio`, `ruleId`, `ruleFlags`, `ruleDelayTicks`, `ruleCooldownTicks` | `u8`, `u16`, `u32`, `u8`, `u16`, `u32` | Per compiled rule; flags: once, enabled, kind (0 rule, 1 drill trigger, 2 DP) |
-| `ruleDeps` | `u8` | OR of the groups its atoms read: OWN 1, PIC 2, SIDE 4, RULE 8, TEMPORAL 16 |
+| `ruleDeps` | `u8` | OR of the groups its atoms read: OWN 1, PIC 2, SIDE 4, RULE 8, TEMPORAL 16, COND 32 |
 | `actStart`, `actWords` | `u16`, `i32` | Actions as fixed 6-word records `[kind, a0..a4]` |
 | `unitRulesStart`, `unitRules` | `u32`, `u16` | Scope index: each unit's applicable rules sorted (priority desc, id asc) |
 | `unitFacts` | `u16` | Each unit's fact slots, deduplicated |
@@ -526,7 +527,7 @@ Cost: O(R × N + nodes) for R rules and N units; 200 × 100 is 20,000 scope test
 
 For each side s with rules, for each unit u of s in ascending stable id:
 
-1. **Wake test.** Evaluate u when `(ruleDeps(u) & dirty(s, u)) ≠ 0` or `t ≥ wakeTick[u]`, where `dirty` has OWN if `ownSig[u]` changed (a 32-bit multiply-xor over the own-unit row, the unit's counter sums, flag counts and enum counts), PIC if `pictureEpoch[s]` changed, SIDE if the side's flag or DP bits changed, RULE if any rule of s fired at t − 1. Otherwise skip: by construction its inputs are unchanged, so its selection is unchanged.
+1. **Wake test.** Evaluate u when `(ruleDeps(u) & dirty(s, u)) ≠ 0` or `t ≥ wakeTick[u]`, where `dirty` has OWN if `ownSig[u]` changed (a 32-bit multiply-xor over the own-unit row, the unit's counter sums, flag counts and enum counts), PIC if `pictureEpoch[s]` changed, SIDE if the side's flag or DP bits changed, COND if `cond/changed` was written in this tick (a period, a fog area or the light band), RULE if any rule of s fired at t − 1. Otherwise skip: by construction its inputs are unchanged, so its selection is unchanged.
 2. **Facts.** Fill u's fact slots into a scratch `Int32Array` (section 4.3); unknown is `−2^31`.
 3. **Atoms** are evaluated lazily with a per-tick stamp: an atom read by several rules of u is computed once.
 4. **Programs** of u's rules run in scope order. The first rule that is enabled, not exhausted, past its cooldown (`t − lastFiredTick ≥ cooldownTicks`) and returns true is the selection; later rules are not run.
@@ -717,7 +718,7 @@ Schedule rows (M8 table, extended; M10's rows assumed as its plan states):
 
 | Row | Phase | Position | Reads (state at t) | Writes |
 |---|---|---|---|---|
-| `rules.evaluate` | intent | after `detect.evaluate`, before `adj.request` (M10) and `guide.pace` | `SideView` of each side, rule state, compiled rules | Fire intents, scratch facts, `wakeTick` intents |
+| `rules.evaluate` | intent | after `detect.evaluate`, before `adj.request` (M10) and `guide.pace` | `SideView` of each side, conditions (common to all sides), rule state, compiled rules | Fire intents, scratch facts, `wakeTick` intents |
 | `drill.advance` | intent | after `rules.evaluate` | Drill state, own-unit table, completed orders at t | Step intents |
 | `rules.commit` | commit | after `perception.commit` and M10's `adj.apply` | Fire and step intents; `order.resolve` winners of kind `order/start-drill` | Rule and drill state, side flags, wheel items, `rule/*`, `drill/*`, `side/*` records |
 | `sideview.own` | commit | after `rules.commit`, before `record.emit` | Committed units, guides, M10 columns | Own-unit tables (cache) |
@@ -945,9 +946,9 @@ M11 adds IPC channels and a new process role, but no network use and no dependen
 | # | Task | Depends on |
 |---|---|---|
 | 1 | Schemas: rules, facts, actions, scenario v5, COA v2, `v4-to-v5` with frozen fixture; drills v2 and migration; enemy template schema | M10 |
-| 2 | Front end: validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check` | 1 |
+| 2 | Front end (weather facts included): validation, `TRIG-MAP-V1` lowering, interning, bytecode, unreachable check, renderer of sentences; `rules:check` | 1 |
 | 3 | Spike: closures against bytecode on F-rules-200x100; decision record | 2 |
-| 4 | Sim: own-unit bridge, track grid, fact builders, evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests | 2, 3 |
+| 4 | Sim: own-unit bridge, track grid, fact builders (weather facts included), evaluator, selection, wake index, temporal horizon; reference interpreter; differential tests | 2, 3 |
 | 5 | Sim: command kinds, `rule/command`, `rules.commit`, drill executor, records, snapshot section 14 (`SNP1` v3), schedule rows | 4 |
 | 6 | Blind-change, permutation, mirrored and rules-off tests; goldens; digest matrix entries; benchmarks and counters | 5 |
 | 7 | Template library content (fictional), `applyEnemyTemplate`, `opfor:apply-template`; doctrine pack indexer v2; scenario indexer v5 | 1 |

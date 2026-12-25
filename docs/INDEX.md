@@ -141,6 +141,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
+- [Weather and conditions: design across M3 to M13](plans/weather-and-conditions.md): Written 24 December 2026.
 
 ## Research
 

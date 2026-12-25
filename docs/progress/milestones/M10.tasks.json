@@ -29,7 +29,7 @@
     },
     {
       "id": "M10-T03",
-      "title": "`compile.ts`, providers, input builder, triggers, preconditions, pending table; `adj.request` row",
+      "title": "`compile.ts`, providers (weather among them), input builder, triggers, preconditions, pending table; `adj.request` row",
       "needs": [
         "M10-T01",
         "M10-T02"

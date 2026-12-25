@@ -875,7 +875,7 @@ New surface: the `~runs/<mountId>/` mount (read-only; `run-range.ts` allows only
 | 6 | `KEYEV-V1` extractor, key-event registry and queries; `review:key-events` | 3 |
 | 7 | `~runs` mount, review service, indexer v2, view-filtered statements | 3, 6 |
 | 8 | Replay host in the sim worker, projector (truth and side), seek and play through M7 control words | 4 |
-| 9 | Review page shell, time-slider lanes and flags, `features/scrub-timeline`; bookmark on `B`; scrub and open gates measured | 7, 8 |
+| 9 | Review page shell, time-slider lanes and flags (weather periods among them, from `cond/changed`), `features/scrub-timeline`; bookmark on `B`; scrub and open gates measured | 7, 8 |
 | 10 | Record table windows, filters, event inspector source, `features/filter-events` | 8 |
 | 11 | Notes: schema, operations, main store and journal, `features/annotate-run`, map annotations (label style and line shapes from `shared`, moved there at M4) | 7 |
 | 12 | Plan overlay: M7 ghosts, trails, leg table | 8 |

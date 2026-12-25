@@ -220,7 +220,7 @@ fixtures/commands/m9-app-session.jsonl              command script v1 (M8 3.2) f
 
 ### 2.6 Data flow
 
-**Start.** The page requires a saved scenario (runs are stored beside it). It builds a `RunSpecV1` (course of action per side, seed, tick length, end tick, visibility schedule, `record: 'full'`) and calls `run:open-sink`; main resolves `<dir>/<name>.runs/`, creates the run folder sink and a `MessageChannelMain`, and sends one port to the page. The page transfers the port, the scenario files and the spec to the sim worker in `run-start`. The worker compiles the run (M8 `compileRun`), imports the terrain window into the sim memory (4.8), attaches helpers, creates the simulation, writes `run.json` through the sink, publishes tick 0 in the current view and answers `run-ready`.
+**Start.** The page requires a saved scenario (runs are stored beside it). It builds a `RunSpecV1` (course of action per side, weather version, seed, tick length, end tick, visibility schedule, `record: 'full'`) and calls `run:open-sink`; main resolves `<dir>/<name>.runs/`, creates the run folder sink and a `MessageChannelMain`, and sends one port to the page. The page transfers the port, the scenario files and the spec to the sim worker in `run-start`. The worker compiles the run (M8 `compileRun`), imports the terrain window into the sim memory (4.8), attaches helpers, creates the simulation, writes `run.json` through the sink, publishes tick 0 in the current view and answers `run-ready`.
 
 **Tick.** The pacing loop (4.1) drains `cmdBuf` into `Simulation.submit`, steps when a tick is due, and after each step the `ViewPublisher` projects the current view into the next display slot, maps the tick's log records into UI events for that view, and refreshes the selection card. Closed segments go to main through the sink port; main checks, gzips and writes them.
 
@@ -756,7 +756,7 @@ export const runStore: StoreApi<RunSession>;   // Zustand vanilla: state, spec, 
 | Bottom bar | Play or pause, Next turn, speed (1, 2, 5, 10, 30, 60, Max), "60× requested · 41× achieved", clock, time slider in live-run mode | `widgets/time-slider`, `features/control-time` |
 | Runs list | Earlier runs of this scenario from `catalogue:runs` | `pages/simulate/ui/RunsDrawer` |
 
-"Move to…" asks for a destination tap, plans the path with `MobilityService.planLeg` from the unit's displayed guide position (fastest variant), shows it, and sends it on confirm. Units of another side are not offered orders in a side view; in ground truth any unit can be ordered for its own side.
+"Move to…" asks for a destination tap, plans the path with `MobilityService.planLeg` from the unit's displayed guide position (fastest variant, with the run's weather and light at the current tick), shows it, and sends it on confirm. Units of another side are not offered orders in a side view; in ground truth any unit can be ordered for its own side.
 
 ### 8.2 State
 
@@ -938,7 +938,8 @@ No new dependency, network use or file type outside the run folder. The offline 
 | T12 | `features/control-time`, `switch-view`, `issue-order` | T11 |
 | T13 | `widgets/event-inspector`, time-slider live mode, track styling | T05, T11 |
 | T14 | Simulate page, runs drawer, English and Greek | T12, T13 |
-| T15 | End-to-end E1 to E6 in both projects; leak harness | T14 |
+| T18 | Choice of the weather version at the start of a run, weather beside the clock and period changes on the time bar, for every view (`weather-and-conditions.md` section 8) | T12, T13 |
+| T15 | End-to-end E1 to E6 in both projects; leak harness | T14, T18 |
 | T16 | Benchmarks, counters, soak job | T14 |
 | T17 | Documents, decision records, demo | all |
 
