@@ -23,3 +23,5 @@ For the close of M2. The results of the checks are in `milestones/M02.tasks.json
 - Five nights of fuzzing: nothing runs at night without hosted CI. `kernel:fuzz` runs by command.
 - Kernel captures written by the application: the setting has no effect yet.
 - The questions Q1 to Q6 and Q9 of section 13.4.
+- No check finds a style name (`var(--…)`) that is defined nowhere. Two had slipped in by 25 December 2026 and are mended. A check for it is a change to a gate, so the owner decides (section "Ask the owner first" of `AGENTS.md`).
+- Videos: the profile cannot be drawn beside the map, and slopes have no steps of their own (M02-T107).
