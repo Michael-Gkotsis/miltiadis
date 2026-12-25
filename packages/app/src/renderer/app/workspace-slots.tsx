@@ -23,15 +23,18 @@ interface ProjectProps {
 }
 
 const chrome = () => import('./workspace-chrome.ts');
-const LayersPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.LayersPanel })));
-const MapControls = lazy(() => chrome().then((loaded) => ({ default: loaded.MapControls })));
-const ScaleBar = lazy(() => chrome().then((loaded) => ({ default: loaded.ScaleBar })));
-const StatusBar = lazy(() => chrome().then((loaded) => ({ default: loaded.StatusBar })));
-const TerrainResults = lazy(() => chrome().then((loaded) => ({ default: loaded.TerrainResults })));
-const WorkspaceMessages = lazy(() =>
-  chrome().then((loaded) => ({ default: loaded.WorkspaceMessages })),
-);
-const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRail })));
+type PartName = Exclude<keyof Awaited<ReturnType<typeof chrome>>, 'startProject'>;
+/** A part by its name; once for all, since every byte here is in the entry chunk. */
+const part = <Name extends PartName>(name: Name) =>
+  lazy(() => chrome().then((loaded) => ({ default: loaded[name] })));
+
+const LayersPanel = part('LayersPanel');
+const MapControls = part('MapControls');
+const ScaleBar = part('ScaleBar');
+const StatusBar = part('StatusBar');
+const TerrainResults = part('TerrainResults');
+const WorkspaceMessages = part('WorkspaceMessages');
+const ToolRail = part('ToolRail');
 
 /**
  * The project of the window. It comes with the parts round the map, so that what it needs stays out of the
@@ -40,11 +43,10 @@ const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRai
 export const loadProject = (deps: ProjectDeps): Promise<WindowProject> =>
   chrome().then((loaded) => loaded.startProject(deps));
 
-const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
-const VersionsPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.VersionsPanel })));
-const MessagesOfProject = lazy(() =>
-  chrome().then((loaded) => ({ default: loaded.MessagesOfProject })),
-);
+const TopBar = part('TopBar');
+const VersionsPanel = part('VersionsPanel');
+const Guide = part('Guide');
+const MessagesOfProject = part('MessagesOfProject');
 
 function Bar({ project, packs, api }: ProjectProps) {
   const { windows, exchange, print, pictures } = use(project);
@@ -83,7 +85,12 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
   const ofProject = { project, packs: props.packs, api: props.api };
   return {
     topBar: slot(<Bar {...ofProject} />),
-    side: slot(<Versions {...ofProject} />),
+    side: (
+      <>
+        {slot(<Versions {...ofProject} />)}
+        {slot(<Guide />)}
+      </>
+    ),
     messages: slot(<Messages {...ofProject} />),
     panel: slot(<LayersPanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),

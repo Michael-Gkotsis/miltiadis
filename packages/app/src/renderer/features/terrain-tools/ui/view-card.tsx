@@ -9,6 +9,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
@@ -67,6 +68,7 @@ function ViewProgress({ tools }: { readonly tools: TerrainTools }) {
 
 export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
   const { t, i18n } = useTranslation('terrain-tools');
+  const { t: guide } = useTranslation('guide');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
   const { tool, places, view, viewProblem, openView, naming } = state;
@@ -210,13 +212,17 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
             />
           </div>
           <StrengthSlider settings={api.settings} of="viewshed" />
-          <Switch
-            label={t('view.showHidden')}
-            isSelected={showDeadGround}
-            onChange={(isOn) => {
-              tools.settings.change({ showDeadGround: isOn });
-            }}
-          />
+          {/* In one row, so that the link does not make the card taller. */}
+          <div className={styles['foot']}>
+            <Switch
+              label={t('view.showHidden')}
+              isSelected={showDeadGround}
+              onChange={(isOn) => {
+                tools.settings.change({ showDeadGround: isOn });
+              }}
+            />
+            <GuideLink to="view">{guide('links.guide')}</GuideLink>
+          </div>
           {view !== null && along === null && (
             <Button
               variant="ghost"

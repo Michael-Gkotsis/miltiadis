@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { MeasureList } from '@/features/measure/index.ts';
@@ -28,6 +28,7 @@ import {
 } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import styles from './layers-panel.module.css';
@@ -100,6 +101,16 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
     // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
     if (newPack.store.getState().isOpen) newPack.hide();
   });
+  const canAddHeights = (pack?.manifest.analysisGrid ?? null) !== null;
+  const offers = useMemo(
+    () => ({
+      'open-pack': { run: openPackOf(api, packs).show },
+      'new-pack': { run: newPack.show },
+      'better-heights': { run: canAddHeights ? addHeights.show : null },
+    }),
+    [api, packs, newPack, addHeights, canAddHeights],
+  );
+  useGuideOffers(offers);
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
