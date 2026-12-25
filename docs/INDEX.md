@@ -226,6 +226,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [M15 reconcile: map sheets, the old design against the application of today](progress/M15-reconcile.md): Started 25 December 2026 on milestone/m2 at b4b49eb.
 - [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
