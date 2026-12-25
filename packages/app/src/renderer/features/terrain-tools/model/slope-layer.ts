@@ -13,7 +13,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { SLOPE_LOOKS } from '../lib/looks.ts';
 import { boxInView, type GridBox } from '../lib/places.ts';
-import { slopeViewOf, TILE_CELLS } from './slope-tiles.ts';
+import { slopeViewOf, TILE_CELLS, WIDE_CELLS, withMargin } from './slope-tiles.ts';
 
 export interface SlopeState {
   readonly isOn: boolean;
@@ -45,9 +45,10 @@ function levelsIn(patches: readonly TerrainPatch[], cellMm: number, box: GridBox
 
 function create(map: Shows, terrain: Wants): SlopeLayer {
   const store = createStore<SlopeState>()(() => ({ isOn: false, cellMm: null }));
-  const drawn = new Set<string>();
+  /** The bands of each tile on the map, and which neighbours it was drawn with. */
+  const drawn = new Map<string, { readonly data: Uint8Array; neighbours: string }>();
   const clear = (kept: ReadonlySet<string> = new Set()): void => {
-    for (const id of drawn) {
+    for (const id of drawn.keys()) {
       if (kept.has(id)) continue;
       drawn.delete(id);
       map.analysis.remove(id);
@@ -84,13 +85,27 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
     if (!made.ok || terrain.store.getState() !== state || !store.getState().isOn) return;
     for (const [i, tile] of missing.entries()) {
       const data = made.value[i];
-      if (data === undefined) continue;
-      map.analysis.upsert({
-        ...{ id: idOf(tile), order: 0, kind: 'classes', frame, cellMm, data },
-        ...{ originCol: tile.col * TILE_CELLS, originRow: tile.row * TILE_CELLS },
-        ...{ cols: TILE_CELLS, rows: TILE_CELLS },
+      if (data !== undefined) drawn.set(idOf(tile), { data, neighbours: 'none yet' });
+    }
+    for (const tile of tiles) {
+      const held = drawn.get(idOf(tile));
+      if (held === undefined) continue;
+      const { level, col, row } = tile;
+      const near: string[] = [];
+      const data = withMargin((dCol, dRow) => {
+        const id = idOf({ level, col: col + dCol, row: row + dRow });
+        const found = drawn.get(id);
+        if (found !== undefined) near.push(id);
+        return found?.data;
       });
-      drawn.add(idOf(tile));
+      const neighbours = near.join(' ');
+      if (neighbours === held.neighbours) continue;
+      held.neighbours = neighbours;
+      map.analysis.upsert({
+        ...{ id: idOf(tile), order: 0, kind: 'classes', frame, cellMm, data, margin: 1 },
+        ...{ originCol: col * TILE_CELLS - 1, originRow: row * TILE_CELLS - 1 },
+        ...{ cols: WIDE_CELLS, rows: WIDE_CELLS },
+      });
     }
     clear(new Set(tiles.map(idOf)));
     store.setState({ cellMm });

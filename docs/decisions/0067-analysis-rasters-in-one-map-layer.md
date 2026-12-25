@@ -16,6 +16,8 @@ A viewshed has millions of cells, and the target height, the margins and the dea
 ## Decision Outcome
 Option (b). A raster goes to the graphics card once, over several frames when it is large. The shader works out the class of a cell as `classify.ts` does, in whole numbers. A class has a pattern as well as a colour. Rasters lie under the contours and the lines of the map.
 
+The edges between classes are drawn smooth, and a switch shows the exact cells (owner, 25 December 2026). The shader weighs the nine cells round a place; the numbers in the cards stay those of the cells. A slope that stands alone keeps its class at the middle of its cell, so a steep cell is never smoothed away. Slope tiles carry a margin of one cell of their neighbours, or their edges would show.
+
 Features draw through the port of `shared/map-adapter/analysis` and never see WebGL.
 
 ### Consequences

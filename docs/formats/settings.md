@@ -28,6 +28,7 @@ The application settings: one key each, with a typed value. They are stored in t
 | `analysis.heights` | `{ observerMm, targetMm }`, whole numbers from 0 to 500000: heights above the ground in millimetres (M2). The defaults are placeholders, not values of a unit | `{ observerMm: 2000, targetMm: 1000 }` |
 | `analysis.viewshed` | `{ radiusM, showDeadGround, blockMode }`: 50 to 10000 metres, a boolean, and `bare`, `surface` or `structures` (M2) | `{ radiusM: 800, showDeadGround: true, blockMode: 'surface' }` |
 | `analysis.curvature` | boolean: whether sight lines take in the curvature of the earth and refraction (M2) | `true` |
+| `analysis.exactCells` | boolean: whether slopes and viewsheds are drawn as the squares they were worked out in, without smooth edges (M2) | `false` |
 | `diagnostics.captureKernelFaults` | boolean: whether a failed terrain calculation is kept in a file for a report (M2) | `false` |
 
 ## Rules

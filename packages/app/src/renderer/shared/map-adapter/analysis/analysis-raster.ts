@@ -45,6 +45,8 @@ export interface AnalysisRaster {
   readonly originRow: number;
   readonly cols: number;
   readonly rows: number;
+  /** Cells on each side that are in `data` for smooth edges and are not drawn; 0 when left out. */
+  readonly margin?: number;
   /** The cells. It may lie in shared memory, and stays as it is until `release`. */
   readonly data: Uint8Array;
   /** Left out: what a finer raster draws round `xMm`, `yMm`. */
@@ -57,6 +59,8 @@ export interface AnalysisRaster {
 export interface AnalysisLayer {
   upsert(raster: AnalysisRaster): void;
   remove(id: string): void;
+  /** Whether the edges between classes are drawn smooth; else every cell is a square. */
+  setSmooth(isSmooth: boolean): void;
   /** Changes the look of every raster of a kind without reading its cells again. */
   setStyle(kind: RasterKind, style: AnalysisStyle): void;
 }

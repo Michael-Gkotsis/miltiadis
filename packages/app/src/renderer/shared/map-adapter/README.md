@@ -67,7 +67,9 @@ or replaces the one of its `id`, `remove(id)` takes it away, `setStyle(kind, sty
 looks. All lie in one custom layer under the contours. A raster is a view of shared memory: it is held
 until its `release` is called, which the adapter does when the raster is replaced or removed. The one before
 stays on the map until the next is sent, 16 MB a frame. Classes of a viewshed are worked out on the graphics
-card from the target height that a cell needs, so that another target height sends nothing.
+card from the target height that a cell needs, so that another target height sends nothing. `setSmooth`
+draws the edges between classes smooth or as the cells are; a raster with a `margin` holds cells of its
+neighbours, so that the edges run on from one to the next.
 
 ## Point paths
 `addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:

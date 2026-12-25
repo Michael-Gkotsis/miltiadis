@@ -52,6 +52,7 @@ const UNIFORMS = [
   'u_patterns',
   'u_pixel_ratio',
   'u_hole',
+  'u_is_smooth',
 ] as const;
 
 /** What the program needs in one context. */
@@ -132,8 +133,9 @@ export function meshOf(raster: AnalysisRaster): {
   readonly origin: WorldPoint;
   readonly vertices: Float32Array<ArrayBuffer>;
 } {
-  const { frame, cellMm, originCol, originRow, cols, rows } = raster;
-  const [eastMm, northMm] = [originCol * cellMm, originRow * cellMm];
+  const { frame, cellMm, originCol, originRow, margin = 0 } = raster;
+  const [cols, rows] = [raster.cols - 2 * margin, raster.rows - 2 * margin];
+  const [eastMm, northMm] = [(originCol + margin) * cellMm, (originRow + margin) * cellMm];
   const grid = createMercatorGrid(frame, {
     ...{ eastMm, northMm, widthMm: cols * cellMm, heightMm: rows * cellMm },
   });
@@ -144,7 +146,7 @@ export function meshOf(raster: AnalysisRaster): {
     for (let i = 0; i < NODES; i += 1) {
       const [x, y] = [(cols * i) / QUADS, (rows * j) / QUADS];
       grid.offset(eastMm + x * cellMm, northMm + y * cellMm, offset);
-      vertices.set([offset[0] ?? 0, offset[1] ?? 0, x, y], at);
+      vertices.set([offset[0] ?? 0, offset[1] ?? 0, margin + x, margin + y], at);
       at += 4;
     }
   }
@@ -228,6 +230,7 @@ export function createAnalysisLayer(
   const matrix = new Float32Array(16);
   const staging = new Uint8Array(STAGING_BYTES);
   let shared: Shared | null = null;
+  let isSmooth = false;
   /** Objects of rasters that are gone, freed in the next frame. */
   const gone: Loaded[] = [];
 
@@ -318,6 +321,7 @@ export function createAnalysisLayer(
     gl.useProgram(held.program);
     gl.uniform1i(held.uniforms.get('u_raster') ?? null, 0);
     gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, map.getPixelRatio());
+    gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let kind: RasterKind | null = null;
     let isStyled = false;
     const sorted = [...entries.values()].sort((a, b) => a.raster.order - b.raster.order);
@@ -384,6 +388,10 @@ export function createAnalysisLayer(
       entries.delete(id);
       drop(entry);
       map.triggerRepaint();
+    },
+    setSmooth(to) {
+      isSmooth = to;
+      if (entries.size > 0) map.triggerRepaint();
     },
     setStyle(kind, style) {
       styles.set(kind, style);

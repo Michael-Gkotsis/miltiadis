@@ -105,5 +105,9 @@
     "legend": "Classes of slope",
     "between": "{from}–{to}°",
     "over": "Over {from}°"
+  },
+  "exact": {
+    "label": "Exact cells",
+    "description": "Slope and viewshed as the squares of the calculation"
   }
 }

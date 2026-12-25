@@ -2,12 +2,18 @@
  * The shaders of the analysis layer (M2 plan 7.5).
  *
  * @remarks
- * Owns: reading a cell of a raster, its class for the height of the target, and the look of a class.
+ * Owns: reading a cell of a raster, its class for the height of the target, the smooth edge between classes,
+ * and the look of a class.
  * Does not own: the textures, the mesh and the uniforms (`analysis-layer.ts`).
  * Runs in: the graphics processor of the Electron renderer.
  *
  * The class of a texel is worked out as `classify.ts` of `@miltiadis/terrain` does it, in whole numbers:
  * 10 * 32,768 cm * 255 stays below 2^31. A class is a number of `VIEW_CLASS`.
+ *
+ * Smooth edges change what is drawn, never a class that is told in words. A place takes from the nine cells
+ * round it, by the weights of a quadratic B-spline. Bands of slope are in order, so their mean is drawn; of the
+ * classes of a view the one with the most weight. A cell on its own never disappears: at its middle a view has
+ * more than half of the weight, and a slope is never drawn flatter there than it is.
  *
  * Stripes and dots lie on the screen, not on the ground, so they look the same at every zoom, and the
  * classes are told apart without their colours.
@@ -40,6 +46,7 @@ uniform int u_margins_mm[16];
 uniform vec4 u_colors[16];
 uniform int u_patterns[16];
 uniform float u_pixel_ratio;
+uniform bool u_is_smooth;
 // Centre and radius of what a finer raster draws, in cells; a radius of 0 for none.
 uniform vec3 u_hole;
 
@@ -64,12 +71,51 @@ int viewClass(uvec4 texel) {
   return spare >= 0 ? 0 : 2;
 }
 
+int classAt(ivec2 cell, ivec2 size) {
+  uvec4 texel = texelFetch(u_raster, clamp(cell, ivec2(0), size - 1), 0);
+  return u_is_view ? viewClass(texel) : (texel.r < 16u ? int(texel.r) : NONE);
+}
+
+vec3 weights(float at) {
+  return vec3(0.5 * (1.0 - at) * (1.0 - at), 0.75 - (at - 0.5) * (at - 0.5), 0.5 * at * at);
+}
+
+int smoothClass(ivec2 cell, ivec2 size) {
+  vec2 at = v_cell - vec2(cell);
+  vec3 across = weights(at.x);
+  vec3 up = weights(at.y);
+  // By class; the last is for cells without one.
+  float share[17];
+  for (int i = 0; i < 17; i += 1) share[i] = 0.0;
+  float sum = 0.0;
+  for (int j = 0; j < 3; j += 1) {
+    for (int i = 0; i < 3; i += 1) {
+      int found = classAt(cell + ivec2(i, j) - 1, size);
+      float weight = across[i] * up[j];
+      if (found == NONE) share[16] += weight;
+      else {
+        share[found] += weight;
+        sum += weight * float(found);
+      }
+    }
+  }
+  if (u_is_view) {
+    int most = 16;
+    for (int i = 0; i < 4; i += 1) if (share[i] > share[most]) most = i;
+    return most == 16 ? NONE : most;
+  }
+  if (share[16] > 0.5) return NONE;
+  int band = int(floor(sum / (1.0 - share[16]) + 0.5));
+  return distance(at, vec2(0.5)) < 0.35 ? max(band, classAt(cell, size)) : band;
+}
+
 void main() {
+  // Before anything is left out: neighbouring pixels must agree on it. Cells smaller than a pixel have no edge.
+  bool isLarge = max(fwidth(v_cell.x), fwidth(v_cell.y)) < 1.0;
   if (u_hole.z > 0.0 && distance(v_cell, u_hole.xy) < u_hole.z) discard;
   ivec2 size = textureSize(u_raster, 0);
   ivec2 cell = clamp(ivec2(floor(v_cell)), ivec2(0), size - 1);
-  uvec4 texel = texelFetch(u_raster, cell, 0);
-  int found = u_is_view ? viewClass(texel) : (texel.r < 16u ? int(texel.r) : NONE);
+  int found = u_is_smooth && isLarge ? smoothClass(cell, size) : classAt(cell, size);
   if (found == NONE) discard;
   vec4 color = u_colors[found];
   vec2 px = gl_FragCoord.xy / u_pixel_ratio;

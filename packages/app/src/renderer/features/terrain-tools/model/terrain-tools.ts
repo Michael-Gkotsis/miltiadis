@@ -209,7 +209,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
 
   const setLook = (): void => {
     const state = terrain.store.getState();
-    const { targetMm, showDeadGround } = settings.store.getState();
+    const { targetMm, showDeadGround, isExact } = settings.store.getState();
+    map.analysis.setSmooth(!isExact);
     const marginsMm = state.status === 'ready' ? state.marginsMm : [];
     map.analysis.setStyle('view', { looks: viewLooks(showDeadGround), targetMm, marginsMm });
   };

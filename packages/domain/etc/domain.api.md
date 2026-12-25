@@ -1153,6 +1153,7 @@ export declare const SettingDefaults: {
         readonly blockMode: 'surface';
     };
     readonly 'analysis.curvature': true;
+    readonly 'analysis.exactCells': false;
     readonly 'diagnostics.captureKernelFaults': false;
 };
 export type SettingKey = keyof typeof SettingSchemas;
@@ -1228,6 +1229,7 @@ export declare const SettingSchemas: {
         }>;
     }, z.core.$strict>;
     readonly 'analysis.curvature': z.ZodMiniBoolean<boolean>;
+    readonly 'analysis.exactCells': z.ZodMiniBoolean<boolean>;
     readonly 'diagnostics.captureKernelFaults': z.ZodMiniBoolean<boolean>;
 };
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SettingSchemas)[K]>;

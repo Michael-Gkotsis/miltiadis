@@ -8,7 +8,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
   when a place or a setting changes, one question at a time and always the newest, and puts what can be
   seen on the map as rasters (`shared/map-adapter`, `analysis`).
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
-  about as large as a pixel.
+  about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
+  (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
 - `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
 - `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
   chart along a line.

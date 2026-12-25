@@ -42,6 +42,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'analysis.heights'
     | 'analysis.viewshed'
     | 'analysis.curvature'
+    | 'analysis.exactCells'
     | 'diagnostics.captureKernelFaults'
   >();
 

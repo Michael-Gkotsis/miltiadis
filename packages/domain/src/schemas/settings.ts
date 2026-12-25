@@ -106,6 +106,11 @@ export const SettingSchemas = {
   'analysis.curvature': z
     .boolean()
     .check(z.describe('Whether sight lines take in the curvature of the earth and refraction.')),
+  'analysis.exactCells': z
+    .boolean()
+    .check(
+      z.describe('Whether slopes and viewsheds are drawn as the squares they were worked out in.'),
+    ),
   'diagnostics.captureKernelFaults': z
     .boolean()
     .check(z.describe('Whether a failed terrain calculation is kept in a file for a report.')),
@@ -134,5 +139,6 @@ export const SettingDefaults = {
   'analysis.heights': { observerMm: 2000, targetMm: 1000 },
   'analysis.viewshed': { radiusM: 800, showDeadGround: true, blockMode: 'surface' },
   'analysis.curvature': true,
+  'analysis.exactCells': false,
   'diagnostics.captureKernelFaults': false,
 } as const satisfies { [K in SettingKey]: SettingValue<K> };

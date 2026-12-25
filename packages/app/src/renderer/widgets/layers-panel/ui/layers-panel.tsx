@@ -103,7 +103,7 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
           <>
             <h3 className={styles['caption']}>{t('analysis')}</h3>
             <div className={styles['row']}>
-              <SlopeSwitch map={map} terrain={terrain} />
+              <SlopeSwitch map={map} terrain={terrain} api={api} />
             </div>
           </>
         )}

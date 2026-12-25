@@ -92,6 +92,7 @@ function setUp() {
       },
       remove: drop,
       setStyle: () => undefined,
+      setSmooth: () => undefined,
     },
     pointer: { setMode: () => undefined },
   };
