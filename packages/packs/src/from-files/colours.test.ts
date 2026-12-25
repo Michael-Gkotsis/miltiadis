@@ -25,6 +25,6 @@ test(
     const half = full.map((value, i) => (i % 100 < 50 ? (i < 300 ? 65_535 : 0) : value));
     expect(brightnessRange([full])).toEqual([1001, 1097]);
     expect(brightnessRange([full, half])).toEqual([1002, 1098]);
-    expect(brightnessRange([])).toEqual([0, 1]);
+    expect(brightnessRange([full.fill(0, 300)])).toBeNull();
   },
 );

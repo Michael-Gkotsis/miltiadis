@@ -315,7 +315,12 @@ export function createMapAdapter({
   const analysis = createAnalysisLayer(
     map,
     // Under the contours, roads and names, which stay readable.
-    () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
+    () => {
+      const order = map.getLayersOrder();
+      // Over a photo as well, which has the buildings under it.
+      const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
+      return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {})));
+    },
     () => isStyleLoaded,
   );
 

@@ -10,8 +10,8 @@
  *
  * This is the one writer of the setting, so a change is shown at once and then written.
  *
- * A photo of the ground stands for the whole ground: while one is shown, the groups that would cover it
- * are off, whatever the setting says, and come back with it. A planner can lay one of them over the photo;
+ * A photo of the ground is shown by itself: the map draws it over land cover, shading and buildings, and
+ * contours are off while it is shown, whatever the setting says. A planner can lay them over the photo;
  * that lasts until the photo is switched or another pack is opened, and is not stored.
  */
 import { LAYER_GROUP_IDS, type LayerGroupId, type Settings } from '@miltiadis/domain';
@@ -21,15 +21,6 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 const KEY = 'map.layers.visible';
 
 type Visible = Partial<Record<LayerGroupId, boolean>>;
-
-/** The groups that lie over a photo and show what it shows itself. */
-const COVERS_PHOTO: ReadonlySet<LayerGroupId> = new Set([
-  'landcover',
-  'water',
-  'hillshade',
-  'contours',
-  'buildings',
-]);
 
 export interface LayerStore {
   /** What the map shows; `null` until the stored choice has been read. A group it does not name is shown. */
@@ -45,14 +36,14 @@ export function createLayerStore(settings: Settings): LayerStore {
   const store = createStore<{ readonly visible: Visible | null }>()(() => ({ visible: null }));
   let stored: Visible | null = null;
   let hasPhoto = false;
-  /** The groups that the planner laid over the photo. */
-  let laidOver: ReadonlySet<LayerGroupId> = new Set();
+  /** The planner laid the contours over the photo. */
+  let hasContoursOver = false;
   const isPhotoShown = (): boolean => hasPhoto && stored?.imagery !== false;
   const publish = (): void => {
     if (stored === null) return;
-    const visible = { ...stored };
-    if (isPhotoShown()) for (const group of COVERS_PHOTO) visible[group] = laidOver.has(group);
-    store.setState({ visible });
+    store.setState({
+      visible: isPhotoShown() ? { ...stored, contours: hasContoursOver } : { ...stored },
+    });
   };
   void settings.get(KEY).then((read) => {
     // A choice that cannot be read shows everything.
@@ -63,11 +54,10 @@ export function createLayerStore(settings: Settings): LayerStore {
     store,
     set(group, isVisible) {
       if (stored === null) return;
-      if (isPhotoShown() && COVERS_PHOTO.has(group)) {
-        const others = [...laidOver].filter((other) => other !== group);
-        laidOver = new Set(isVisible ? [...others, group] : others);
+      if (isPhotoShown() && group === 'contours') {
+        hasContoursOver = isVisible;
       } else {
-        if (group === 'imagery') laidOver = new Set();
+        if (group === 'imagery') hasContoursOver = false;
         stored = { ...stored, [group]: isVisible };
         void settings.set(KEY, stored);
       }
@@ -75,7 +65,7 @@ export function createLayerStore(settings: Settings): LayerStore {
     },
     setHasPhoto(has) {
       hasPhoto = has;
-      laidOver = new Set();
+      hasContoursOver = false;
       publish();
     },
     follow(map) {

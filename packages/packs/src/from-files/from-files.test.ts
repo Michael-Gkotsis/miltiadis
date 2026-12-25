@@ -19,6 +19,7 @@ import { makePatch } from '../patch/make-patch.ts';
 import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
+import { plainPictures } from './gather-rasters.ts';
 import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles } from './planner-files.ts';
@@ -426,10 +427,11 @@ function writeUtm(
   folder: string,
   name: string,
   { west, north, cell }: { readonly west: number; readonly north: number; readonly cell: number },
-  bands: readonly (Uint8Array | Float32Array)[],
+  bands: readonly (Uint8Array | Uint16Array | Float32Array)[],
 ): string {
   const side = Math.sqrt(bands[0]?.length ?? 0);
-  const type = bands[0] instanceof Uint8Array ? 1 : 4;
+  // The numbers that ENVI gives to its types.
+  const type = bands[0] instanceof Uint8Array ? 1 : bands[0] instanceof Uint16Array ? 12 : 4;
   const place = ['UTM', 1, 1, west, north, cell, cell, 34, 'North', 'WGS-84'].join(', ');
   const header = ['ENVI', `samples = ${String(side)}`, `lines = ${String(side)}`];
   header.push(`bands = ${String(bands.length)}`, `data type = ${String(type)}`);
@@ -552,5 +554,82 @@ test(
       });
     });
     expect(compared).toBeGreaterThan(50_000);
+  },
+);
+
+test(
+  'a drone survey keeps the slope of the coarse heights around it, and its 16-bit picture keeps its colours',
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const { folder, runner, gdal, inspect } = bench(binDir);
+    // An even slope of half a metre in every metre to the east, in cells of 20 m and of 10 cm.
+    const [west, north] = [760_000, 4_211_000];
+    const slope = (side: number, cell: number, from: number) =>
+      Float32Array.from(
+        { length: side * side },
+        (_, i) => 100 + (from + ((i % side) + 0.5) * cell) / 2,
+      );
+    const paths = [
+      writeUtm(folder, 'around', { west, north, cell: 20 }, [slope(60, 20, 0)]),
+      writeUtm(folder, 'survey', { west: west + 600, north: north - 600, cell: 0.1 }, [
+        slope(400, 0.1, 600),
+      ]),
+    ];
+    const files = Object.values(await inspect(...paths));
+    const outDir = join(folder, 'survey.tpack');
+    const built = await makePack(
+      {
+        ...{ name: 'survey', quality: 'exact', box: [23.967, 38.0, 23.969, 38.002] },
+        ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
+        verticalErrorBasis: 'declared-by-user',
+        files: files.map((file) => ({ file, source: sourceTextOf(file) })),
+      },
+      { runner, workDir: join(folder, 'work', 'survey'), outDir },
+    );
+    if (!built.ok) throw built.error;
+    expect(built.value.manifest.analysisGrid?.frame.cellMm).toBe(250);
+    // The tile of 128 m with the survey in it: every cell of it lies 12.5 cm above its neighbour.
+    const rows = await dumpGrid(join(outDir, 'grid', 'elevation.tgs'), '0/2/5');
+    const steps = rows.flatMap((line) => {
+      const cells = line.split(' ');
+      return cells.flatMap((cm, i) => {
+        const before = cells[i - 1];
+        return before === undefined || cm === '-' || before === '-'
+          ? []
+          : [Number(cm) - Number(before)];
+      });
+    });
+    expect(steps.length).toBe(512 * 511);
+    expect(new Set(steps)).toEqual(new Set([12, 13]));
+
+    // Colours of 16 bits with a transparency that counts to 255, as some programs write it; the left half is a gap.
+    const side = 100;
+    const band = (of: (col: number) => number) =>
+      Uint16Array.from({ length: side * side }, (_, i) => of(i % side));
+    const colour = band((col) => (col < 50 ? 0 : 1000 + 20 * col));
+    const opacity = band((col) => (col < 50 ? 0 : 255));
+    const raw = writeUtm(folder, 'deep', { west, north, cell: 2 }, [
+      colour,
+      colour,
+      colour,
+      opacity,
+    ]);
+    const deep = join(folder, 'deep.tif');
+    const names = ['edit', '--color-interpretation', 'red,green,blue,alpha'];
+    await gdal('gdal', 'raster', 'pipeline', '-q', 'read', raw, '!', ...names, '!', 'write', deep);
+    const pictures = Object.values(await inspect(deep)).filter((file) => file.kind === 'picture');
+    const made = await plainPictures(pictures, runner, folder);
+    if (!made.ok) throw made.error;
+    const plain = join(folder, 'plain.raw');
+    await gdal('gdalwarp', '-q', '-nosrcalpha', '-of', 'ENVI', made.value[0] ?? '', plain);
+    const bytes = readFileSync(plain);
+    const at = (col: number) => [0, 3].map((of) => bytes[of * side * side + col]);
+    expect(at(10)[1]).toBe(0);
+    expect(at(50)).toEqual([1, 255]);
+    expect(at(99)).toEqual([255, 255]);
+    expect(at(75)[0]).toBeGreaterThan(110);
+    expect(at(75)[0]).toBeLessThan(150);
   },
 );

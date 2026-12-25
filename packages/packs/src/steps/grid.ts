@@ -204,7 +204,9 @@ export async function grid(
   };
 
   try {
-    const isAveraged = cellMm > validated.finestCellMm * CELL_TOLERANCE;
+    // In a smaller pack finer heights are averaged. An average leaves heights coarser than the cell as steps, and
+    // an exact pack may hold a fine survey inside such heights; there the curve widens to the cell by itself.
+    const isAveraged = !isExact && cellMm > validated.finestCellMm * CELL_TOLERANCE;
     // The working raster already has these cells: warping the inputs again would give the same heights.
     const isDem = dem.cellM * 1000 === cellMm;
     const between = isExact ? 'cubic' : 'bilinear';

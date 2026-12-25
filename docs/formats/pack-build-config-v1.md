@@ -22,7 +22,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `utmZone` | `"auto"` (the zone of the centre) or 1 to 60 |
 | `elevation` | One source or more; a later one lies over an earlier one |
 | `vector` | One source with its `layers` |
-| `imagery` | A source with `format` (`"webp"`, `"jpeg"` or `"png"`), or `null`. Optional `under`: paths of more pictures with as many colours, which lie under it, the lowest first |
+| `imagery` | A source with `format` (`"webp"`, `"jpeg"` or `"png"`), or `null`. Optional `under`: paths of more pictures with as many colours, which lie under it, the lowest first; the manifest gives the hash of the one on top |
 | `contours` | `intervalM` (metres, whole), `indexEvery` (every how many contours is an index one), `fromCellM` (cell of the smoothed raster the contours are cut from, metres) |
 | `quality` | Optional, `"smaller"`: `"exact"` keeps every pixel of the pictures and the finest worthwhile cells of the heights ([ADR-0088](../decisions/0088-exact-packs-beside-smaller-ones.md)) |
 | `demStepInv` | Optional, 64: steps of 1/64 m in the display elevation. A power of two up to 256 |

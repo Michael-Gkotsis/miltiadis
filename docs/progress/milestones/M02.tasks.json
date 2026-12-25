@@ -1113,8 +1113,10 @@
         "M02-T26"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "ADR-0088: the rule for the cell, measured on public data. Viewshed of 15 km: 0.4 to 1.5 s on 4 m cells against 0.04 to 0.07 s on 16 m (build container, 25 Dec 2026). The reference machine and the length over which a slope is measured are still to do. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T181",
@@ -1134,8 +1136,10 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, tests \"an exact pack holds every pixel…\" and \"a drone survey keeps the slope…\". 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T183",
@@ -1144,8 +1148,10 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 16 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T184",

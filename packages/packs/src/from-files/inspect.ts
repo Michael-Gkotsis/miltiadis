@@ -78,6 +78,8 @@ export interface PictureFile extends PlannerFile {
   readonly box: Box;
   /** Pixels across and down. */
   readonly size: readonly [number, number];
+  /** Its rows and columns run along the axes of its own coordinate system. */
+  readonly isStraight: boolean;
   /** What GDAL has to change, in this order, before tiles can be cut from it. */
   readonly changes: readonly PictureChange[];
 }
@@ -252,11 +254,12 @@ async function inspectRaster(
     : Math.min(across, up);
   const cellMm = Math.max(1, Math.round(cellM * 1000));
   const common = { ...file, crs: crsName(wkt), cellMm, box };
+  const picture = { ...common, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
   const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
   const count = raster.bands.length;
   if (band.colorInterpretation === 'Palette') {
-    return { ...common, kind: 'picture', size: raster.size, changes: [{ how: 'colour-table' }] };
+    return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
   }
   if (count > 1 || isEightBits) {
     const changes: PictureChange[] = [];
@@ -266,7 +269,7 @@ async function inspectRaster(
       changes.push({ how: 'pick-bands', bands: wanted });
     }
     if (!isEightBits) changes.push({ how: 'eight-bits' });
-    return { ...common, kind: 'picture', size: raster.size, changes };
+    return { ...picture, kind: 'picture', changes };
   }
 
   const vertical = verticalPart(wkt);

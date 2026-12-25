@@ -48,12 +48,12 @@ export type Brightness = readonly [darkest: number, brightest: number];
 const CUT_OFF = 0.02;
 
 /**
- * The range that holds nearly all the ground of some pictures.
+ * The range that holds nearly all the ground of some pictures, or null when none shows any.
  *
  * @param samples - One for each picture: all values of the red band, then green, blue and the transparency.
  *   Values where the transparency is 0 do not count.
  */
-export function brightnessRange(samples: readonly Float32Array[]): Brightness {
+export function brightnessRange(samples: readonly Float32Array[]): Brightness | null {
   const seen = samples.map((sample) => {
     const pixels = sample.length / 4;
     return sample.filter(
@@ -67,6 +67,7 @@ export function brightnessRange(samples: readonly Float32Array[]): Brightness {
     all.set(values, from);
     from += values.length;
   }
+  if (all.length === 0) return null;
   all.sort();
   const at = (share: number): number => all[Math.floor(share * (all.length - 1))] ?? 0;
   const darkest = at(CUT_OFF);

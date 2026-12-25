@@ -175,16 +175,20 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   );
   for (const { id, data } of overlays) sources[id] = { type: 'geojson', data };
 
+  const hasPhoto = archives.has('imagery');
   const layers = [
     background,
-    ...(archives.has('imagery') ? imageryLayers(options.imageryOpacity ?? 1) : []),
     ...landcoverLayers(palette),
     ...waterLayers(palette),
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),
+    // A photo lies over what it shows itself, so that the map goes on where the photo ends or is transparent.
+    ...(hasPhoto
+      ? [...buildingLayers(palette), ...imageryLayers(options.imageryOpacity ?? 1)]
+      : []),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),
     ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
-    ...buildingLayers(palette),
+    ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),
   ];

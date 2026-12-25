@@ -18,6 +18,7 @@ The owner wants a pack with exactly the quality of the files, and a smaller one 
 Option (b). The build configuration has `quality`; without it a pack is smaller. A smaller pack without a picture, or with one plain picture of 8 bits, has the same bytes as before, so the fixture and the packs of `packs/make.sh` do not change and the version of the builder stays. Pictures of more than 8 bits, several pictures and pictures with transparency do change: they came out wrong or were refused.
 
 - **Pictures:** the first zoom that skips no pixel of any picture, the nearest pixel, WebP without loss. A picture turned by t against the map needs pixels of at most 1 / (cos t + sin t) of its own: 0.98 for one that lies straight, 0.69 at 45 degrees, both with 2 % for rounding. Pictures of more than 8 bits have to be cut to 8 for the screen.
+- **On the map** a photo lies over land cover, water, shading and buildings, so the map goes on where the photo ends. Contours are off while it is shown and can be laid over it; roads become thinner.
 - **Heights on whole cells of the pack's zone** keep their cells, and every height is equal to the file, to whole centimetres.
 - **Other heights** are turned by a cubic curve at exact positions, onto cells of at most a fifth of the source's: 30 m heights onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Files with cells of 1 m or less keep their own cell. A pack never gets finer cells than its size has room for.
 - **The finest file counts** at each place, for heights and for pictures.
@@ -39,4 +40,4 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - Heights finer than 0.25 m are still averaged, and pictures finer than about 28 mm still lose pixels, because the manifest allows zoom 22 at most. Finer cells and the kept original files need manifest version 3 (T181).
 
 ### Confirmation
-`from-files.test.ts`: an exact pack holds all 40,000 colours of a picture and every height of a file on its grid. The table was measured with scripts outside the repository, on public data.
+`from-files.test.ts`: an exact pack holds all 40,000 colours of a picture and every height of a file on its grid. A survey of 10 cm inside heights of 20 m keeps their even slope, and a 16-bit picture its colours and gaps. The table was measured with scripts outside the repository, on public data.

@@ -95,6 +95,26 @@ test(
     expect.soft(kinds.indexOf(true)).toBe(kinds.lastIndexOf(false) + 1);
     expect.soft(new Set(raised.layers)).toEqual(new Set(style.layers));
 
+    // A photo lies over what it shows itself and under the roads, which are thinner while it is shown.
+    const [elevation] = manifest.layers;
+    if (elevation === undefined) throw new Error('the fixture has layers');
+    const photo = { ...elevation, key: 'imagery', path: 'imagery.pmtiles' } as const;
+    const withPhoto = { ...pack, manifest: { ...manifest, layers: [...manifest.layers, photo] } };
+    const over = buildStyle(withPhoto, OPTIONS).layers;
+    const order = [...new Set(over.map(groupOf))].filter((group) => group !== undefined);
+    const at = order.indexOf('imagery');
+    expect
+      .soft(order.slice(0, at).sort())
+      .toEqual(['buildings', 'hillshade', 'landcover', 'water']);
+    const paints = (layers: typeof over) =>
+      layers.filter((layer) => groupOf(layer) === 'roads').map(({ paint }) => paint ?? {});
+    const plain = buildStyle(withPhoto, { ...OPTIONS, hidden: new Set(['imagery']) }).layers;
+    expect.soft(paints(plain)).toEqual(paints(style.layers));
+    expect.soft(paints(over)).not.toEqual(paints(plain));
+    // Switching sets the same properties one by one, so neither look may name one that the other lacks.
+    const names = (layers: typeof over) => paints(layers).map((paint) => Object.keys(paint));
+    expect.soft(names(over)).toEqual(names(plain));
+
     // With no pack there is only the ground, and what an overlay puts on it.
     expect.soft(buildStyle(null, OPTIONS)).toMatchObject({
       sources: {},

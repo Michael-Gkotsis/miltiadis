@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ok, type Result, type UserError } from '@miltiadis/domain';
+import { DataError, err, ok, type Result, type UserError } from '@miltiadis/domain';
 import type { BuildContext } from '../pipeline.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { aboveSea } from './above-sea.ts';
@@ -59,9 +59,6 @@ export async function heightsInMetres(
 /** Pixels on the longer side of the copy from which the brightness is read, and of the smallest such copy. */
 const SAMPLE_PX = { most: 1024, least: 64 } as const;
 
-/** The colours of a deep picture; a fourth band is its transparency. */
-const COLOUR_BANDS = [1, 2, 3] as const;
-
 /** Runs `gdal raster` and gives back the file it wrote. */
 async function made(
   runner: GdalRunner,
@@ -72,47 +69,81 @@ async function made(
   return run.ok ? ok(path) : run;
 }
 
+/** A picture with numbers of more than 8 bits, once its bands are picked. */
+interface DeepPicture extends Pick<PictureFile, 'size' | 'isStraight'> {
+  readonly path: string;
+}
+
+/**
+ * A copy of `deep` with a fourth band that is above 0 where the picture shows ground. The file may say so with
+ * a value for gaps, a mask or a transparency of any depth.
+ */
+async function withTransparency(
+  { path, isStraight }: DeepPicture,
+  to: string,
+  runner: GdalRunner,
+): Promise<Result<string, UserError>> {
+  // Not a straight picture: a warp would lay it on new cells and lose some. Its gaps are those of its red band.
+  if (!isStraight) {
+    return made(
+      runner,
+      ['select', '-q', '--overwrite', ...FAST_TIFF, path, to, '1', '2', '3', 'mask'],
+      to,
+    );
+  }
+  // With the same system and cells a warp moves nothing. A pixel is a gap where all its colours are.
+  const run = await runner.run('gdalwarp', [
+    ...['-q', '-overwrite', '-r', 'near', '-dstalpha', '-wo', 'DST_ALPHA_MAX=65535'],
+    ...FAST_TIFF.map((word) => (word === '--co' ? '-co' : word)),
+    ...[path, to],
+  ]);
+  return run.ok ? ok(to) : run;
+}
+
 /**
  * The brightness at which deep pictures are cut to 8 bits, one for all of them, so that neighbours match and
  * colours stay as they are. Each is read from a small copy; many pictures get smaller ones.
  */
 async function brightnessOf(
-  pictures: readonly { readonly path: string; readonly size: readonly [number, number] }[],
+  pictures: readonly DeepPicture[],
   runner: GdalRunner,
   workDir: string,
-): Promise<Result<Brightness, UserError>> {
+): Promise<Result<Brightness, UserError | DataError>> {
   const samples: Float32Array[] = [];
   const share = Math.floor(SAMPLE_PX.most / Math.ceil(Math.sqrt(pictures.length)));
   const longest = Math.max(SAMPLE_PX.least, share);
-  for (const [i, { path, size }] of pictures.entries()) {
+  const sample = join(workDir, 'brightness.bin');
+  for (const { path, size } of pictures) {
     const [across, down] = size;
-    const isWide = across >= down;
-    const smaller = isWide ? [longest, 0] : [0, longest];
-    const sample = join(workDir, `brightness-${String(i)}.bin`);
+    const smaller = across >= down ? [longest, 0] : [0, longest];
     const run = await runner.run('gdalwarp', [
-      ...['-q', '-overwrite', '-r', 'near', '-dstalpha', '-ot', 'Float32', '-of', 'ENVI'],
+      ...['-q', '-overwrite', '-r', 'near', '-nosrcalpha', '-ot', 'Float32', '-of', 'ENVI'],
       ...(Math.max(across, down) > longest ? ['-ts', ...smaller.map(String)] : []),
       ...[path, sample],
     ]);
     if (!run.ok) return run;
     samples.push(new Float32Array(new Uint8Array(readFileSync(sample)).buffer));
   }
-  return ok(brightnessRange(samples));
+  const range = brightnessRange(samples);
+  if (range !== null) return ok(range);
+  const message = 'the pictures show no ground';
+  return err(new DataError('pack.input-invalid', { field: 'imagery' }, { message }));
 }
 
-/**
- * The steps that bring the colours of a deep picture to 1 to 255. Gaps that the file marks with a value become
- * transparent first: they would get a colour once the numbers change.
- */
-const toEightBits = (from: string, to: string, [darkest, brightest]: Brightness): string[] => [
-  ...['pipeline', '-q', 'read', from, '!', 'nodata-to-alpha'],
-  ...COLOUR_BANDS.flatMap((band) => [
-    ...['!', 'scale', '--band', String(band), '--input-min', String(darkest)],
-    ...['--input-max', String(brightest), '--output-min', '1', '--output-max', '255'],
-  ]),
-  // A number over 255 becomes 255, so ground that shows stays opaque whatever the depth of its band.
-  ...['!', 'set-type', '--ot', 'Byte', '!', 'write', '--overwrite', ...FAST_TIFF, to],
-];
+/** The arguments that bring the colours of a deep picture to 1 to 255 and its transparency to 0 or 255. */
+function toEightBits(from: string, to: string, brightness: Brightness): string[] {
+  const scale = (band: number, [least, most]: Brightness, lowest: number): string[] => [
+    ...['!', 'scale', '--band', String(band), '--input-min', String(least)],
+    ...['--input-max', String(most), '--output-min', String(lowest), '--output-max', '255'],
+  ];
+  return [
+    ...['pipeline', '-q', 'read', from],
+    ...[1, 2, 3].flatMap((band) => scale(band, brightness, 1)),
+    ...scale(4, [0, 1], 0),
+    ...['!', 'edit', '--nodata', 'none', '--color-interpretation', 'red,green,blue,alpha'],
+    ...['!', 'set-type', '--ot', 'Byte', '!', 'write', '--overwrite', ...FAST_TIFF, to],
+  ];
+}
 
 /**
  * The path of each picture as a build reads it: with colours of 8 bits and bands for red, green, blue and
@@ -122,14 +153,17 @@ export async function plainPictures(
   files: readonly PictureFile[],
   runner: GdalRunner,
   workDir: string,
-): Promise<Result<string[], UserError>> {
+): Promise<Result<string[], UserError | DataError>> {
   const paths: string[] = [];
-  const deep: { index: number; path: string; size: PictureFile['size'] }[] = [];
-  for (const [index, { path, size, changes }] of files.entries()) {
+  const deep: (DeepPicture & { readonly index: number })[] = [];
+  for (const [index, { path, size, isStraight, changes }] of files.entries()) {
     let last = path;
     for (const change of changes) {
       if (change.how === 'eight-bits') {
-        deep.push({ index, path: last, size });
+        const to = join(workDir, `picture-${String(index)}-deep.tif`);
+        const run = await withTransparency({ path: last, size, isStraight }, to, runner);
+        if (!run.ok) return run;
+        deep.push({ index, path: run.value, size, isStraight });
         continue;
       }
       const to = join(workDir, `picture-${String(index)}-${change.how}.tif`);
