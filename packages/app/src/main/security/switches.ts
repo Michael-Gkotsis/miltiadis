@@ -9,11 +9,15 @@
  * Runs in: Electron main.
  *
  * SECURITY: the filter of the session (`lockdown.ts`) does not see every way out: a page's
- * `dns-prefetch` asks a resolver, and WebRTC opens sockets of its own. The two switches close them below
+ * `dns-prefetch` asks a resolver, and WebRTC opens sockets of its own. The first two switches close them below
  * the filter, with the WebRTC policy of `lockdown.ts`. Every host name resolves to nothing, and every
  * connection goes to a proxy that does not exist; a set proxy also keeps the system's proxy settings,
  * their script and its discovery on the network out of the application. `app://` needs neither.
  * `pnpm tools offline` plants such requests in the release and fails when one reaches a socket.
+ *
+ * On a computer with two graphics cards the system may give a new program the one that saves power.
+ * `force_high_performance_gpu` asks for the stronger one, which raised ground needs. It costs battery on
+ * a laptop with two cards.
  *
  * Spike S-01 passed with the isolation headers alone, so the plan's fallback
  * (`enable-features=SharedArrayBuffer`) is not applied.
@@ -28,6 +32,7 @@ export interface CommandLine {
 export const APP_SWITCHES: readonly (readonly [name: string, value?: string])[] = [
   ['host-resolver-rules', 'MAP * ~NOTFOUND'],
   ['proxy-server', 'http://127.0.0.1:9'],
+  ['force_high_performance_gpu'],
 ];
 
 /** Applies {@link APP_SWITCHES}; call before `ready`. */
