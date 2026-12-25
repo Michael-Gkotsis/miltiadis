@@ -1360,7 +1360,8 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: d60f2c1d: position.ts, answers in the window, exact or smaller, original files; packs and app tests pass; the window was driven with files that need an answer, built exact (every pixel the same) and smaller; a real drone survey went through it at the first try (2 min 18 s, 450 MB with the files)"
+        "25 Dec 2026: d60f2c1d: position.ts, answers in the window, exact or smaller, original files; packs and app tests pass; the window was driven with files that need an answer, built exact (every pixel the same) and smaller; a real drone survey went through it at the first try (2 min 18 s, 450 MB with the files)",
+        "25 Dec 2026: 47413fa2, after the independent review: every layer in another system is placed (only the first was), a system that cannot be right for the numbers is asked for again, layers left out are named, files with a dot in their name keep their ending"
       ]
     },
     {
@@ -1372,7 +1373,8 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: ADR-0089: archive `surface`, map in 3D raised to it, stated error for both; checked on a drone survey and on laser heights of a town: houses and trees stand up, a sight line behind a house is blocked by it. Open: land cover as a raster from the window"
+        "25 Dec 2026: ADR-0089: archive `surface`, map in 3D raised to it, stated error for both; checked on a drone survey and on laser heights of a town: houses and trees stand up, a sight line behind a house is blocked by it. Open: land cover as a raster from the window",
+        "25 Dec 2026: 47413fa2: the heights of the surface are compared with their files too, and their cells count for the grid"
       ]
     },
     {
@@ -1386,7 +1388,8 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: 960d36cb: `said` in the manifest, from-pack.ts, `newPack:addKept`, button beside the open pack; driven in the application from a built exact pack to an open smaller one"
+        "25 Dec 2026: 960d36cb: `said` in the manifest, from-pack.ts, `newPack:addKept`, button beside the open pack; driven in the application from a built exact pack to an open smaller one",
+        "25 Dec 2026: 47413fa2, after the independent review: kept files are read only when they lie in the pack, match the manifest and name no other file; the copy keeps the frame and the stated error; an unfinished new pack is asked about. On 8e78422d static 22 of 22, unit 5 of 5, gates 4 of 4 steps and all 14 mouse journeys"
       ]
     },
     {
