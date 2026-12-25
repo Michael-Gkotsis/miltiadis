@@ -12,7 +12,7 @@ or changes places here first, never by itself.
 | Order | Part | Tasks | Decision records | Branch |
 | --- | --- | --- | --- | --- |
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
-| 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T142, T150, T155 | none | its own |
+| 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
 | 3 | 3D map | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
 | 4 | `features/measure` split into its parts, without a change that anyone sees | none | none | `milestone/m2` |
 | 5 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
