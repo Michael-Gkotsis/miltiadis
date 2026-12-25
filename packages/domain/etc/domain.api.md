@@ -786,6 +786,7 @@ export interface PackDetailLayer {
     readonly bytes: number;
     readonly contentHash: string;
 }
+export type PackFieldV4 = 'isEstimate' | 'objects' | 'joinedFrom' | 'area' | 'height';
 export interface PackFrame {
     readonly utmZone: UtmZone;
     readonly hemisphere: 'N' | 'S';
@@ -2507,6 +2508,7 @@ export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
 export declare function outputMarking(ofProject: string): string | null;
+export declare function packFieldsV4(manifest: PackManifest): PackFieldV4[];
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
@@ -2561,6 +2563,7 @@ export declare function sheetsOf(plan: SheetPlan, eastingMm: number, northingMm:
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
 export declare function stepShareAt({ startMs, lengthMs, pace }: StepTime, atMs: number): number;
+export declare function storedPackManifest(manifest: PackManifest): PackManifest | PackManifestAsV3;
 export declare function tileCountOf(frame: GridFrame): number;
 export declare const tilesAtLevel: (cells: number, level: number) => number;
 export declare function timelineStateAt<S extends TimelineStep>(steps: readonly S[], atMs: number): TimelineState<S>;

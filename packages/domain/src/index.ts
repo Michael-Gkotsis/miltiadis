@@ -182,6 +182,8 @@ export {
 } from './formats/project.ts';
 export { canonicalJson } from './formats/canonical-json.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
+export type { PackFieldV4 } from './formats/written-manifest.ts';
+export { packFieldsV4, storedPackManifest } from './formats/written-manifest.ts';
 export type { Ellipsoid } from './geo/ellipsoid.ts';
 export type { TmGrid } from './geo/transverse-mercator.ts';
 export {

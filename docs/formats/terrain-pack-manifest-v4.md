@@ -22,6 +22,7 @@ The rules of [version 3](terrain-pack-manifest-v3.md) and the versions before it
 - `isEstimate` is general: it marks the canopy map and the outlines whose heights were worked out, and also ground that a filter found among laser points.
 - The counts of a joined pack are the sums of its parts, so a building across a border may count twice.
 - `area.part` is at most `area.parts`.
+- A builder writes version 3 for a pack that uses none of the new fields (`storedPackManifest`). The application refuses a pack with a field that it cannot show yet as one of a newer version.
 - `contentHash` covers `analysisGrid.objects` where it is not null; `isEstimate`, `joinedFrom` and `area` are outside it.
 
 ## Fields

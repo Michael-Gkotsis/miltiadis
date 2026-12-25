@@ -20,6 +20,7 @@ import {
   frameHashOf,
   ok,
   parsePackManifest,
+  storedPackManifest,
   type DataError,
   type PackLayer,
   type PackManifest,
@@ -278,7 +279,7 @@ export async function writeManifest(
     joinedFrom: [],
     area: null,
   };
-  const text = stableJson(manifest);
+  const text = stableJson(storedPackManifest(manifest));
   // The same door as the application's, so a pack that is built can be opened.
   const checked = parsePackManifest(new TextEncoder().encode(text));
   if (!checked.ok) return err(checked.error);
