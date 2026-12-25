@@ -1,7 +1,6 @@
 /**
  * Packs from a planner's own files, with a real GDAL. Skipped, with a note, where no GDAL is installed.
  */
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -14,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
@@ -24,6 +23,7 @@ import { dumpGrid, gridLayerFacts } from '../grid/read-layer.ts';
 import { tileRange } from '../raster/mercator.ts';
 import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { makePatch } from '../patch/make-patch.ts';
+import { gdalBin } from '../testing.ts';
 import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
@@ -33,15 +33,6 @@ import { inspectKept } from './from-pack.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
-
-/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
-function gdalBin(): string | undefined {
-  const named = process.env['MILTIADIS_GDAL_BIN'];
-  if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../../..', 'ci/gdal.sh');
-  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
-  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
-}
 
 /** A small place with every kind of feature, tagged as OpenStreetMap does. */
 const OSM = `<?xml version="1.0" encoding="UTF-8"?>

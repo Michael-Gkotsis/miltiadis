@@ -1,0 +1,90 @@
+/**
+ * Contour lines and spot heights as heights of a pack, with a real GDAL. Skipped, with a note, where no GDAL
+ * is installed.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished, test } from 'vitest';
+import { createProcessRunner } from '../gdal/process-runner.ts';
+import { gdalBin } from '../testing.ts';
+import { heightLayerOf, readableHeights } from './height-shapes.ts';
+import { inspectFile } from './inspect.ts';
+
+/** A valley that runs north: 200 m at its floor and rising 1 m every 20 m to both sides. */
+const VALLEY = { lon: 24.02, lat: 38.01, metresPerDegree: 87_800 } as const;
+const groundAt = (lon: number): number =>
+  200 + (Math.abs(lon - VALLEY.lon) * VALLEY.metresPerDegree) / 20;
+
+test(
+  'contour lines and spot heights of two files give one ground, with an error that holds',
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const folder = mkdtempSync(join(tmpdir(), 'height-shapes-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    const work = join(folder, 'work');
+    mkdirSync(work);
+    const runner = createProcessRunner({ binDir, env: process.env });
+
+    // A line every 5 m of height, on both sides, and none on the floor.
+    const lines = Array.from({ length: 8 }, (_, i) => 205 + 5 * i).flatMap((height) =>
+      [-1, 1].map((side) => {
+        const lon = VALLEY.lon + (side * (height - 200) * 20) / VALLEY.metresPerDegree;
+        const coordinates = Array.from({ length: 201 }, (_, i) => [lon, 38 + i * 0.0001]);
+        const geometry = { type: 'LineString', coordinates };
+        return { type: 'Feature', properties: { ID: height, ELEV_M: height }, geometry };
+      }),
+    );
+    const contours = join(folder, 'contours.geojson');
+    writeFileSync(contours, JSON.stringify({ type: 'FeatureCollection', features: lines }));
+    const floor = Array.from(
+      { length: 50 },
+      (_, i) => `${String(VALLEY.lon)};${String(38 + i * 0.0004)};200,0`,
+    );
+    const spots = join(folder, 'points.csv');
+    writeFileSync(spots, `lon;lat;z\n${floor.join('\n')}\n`);
+
+    const found = await Promise.all(
+      [contours, spots].map((path) => inspectFile({ path, shownName: '' }, runner, work)),
+    );
+    expect(found).toMatchObject([
+      { kind: 'heights', minM: 205, maxM: 240, shapes: { layers: [{ field: 'ELEV_M' }] } },
+      { kind: 'heights', minM: 200, maxM: 200, shapes: { layers: [{ field: 'z' }] } },
+    ]);
+    const files = found.filter((file) => file.kind === 'heights');
+    const statedM = (files[0]?.shapes?.errorMm ?? 0) / 1000;
+    // At most the height between two lines, and more than nothing.
+    expect(statedM).toBeGreaterThan(0);
+    expect(statedM).toBeLessThan(5);
+
+    const box = [24.013, 38.001, 24.027, 38.018] as const;
+    // Cut into several blocks, as a large area is.
+    const detail = { leastCellMm: 1000, blockPoints: 700 };
+    const read = await readableHeights(files, box, detail, runner, work);
+    if (!read.ok) throw read.error;
+    expect(read.value).toHaveLength(1);
+    const size = 40;
+    const raw = join(work, 'ground.bin');
+    const warped = await runner.run('gdalwarp', [
+      ...['-q', '-of', 'ENVI', '-r', 'bilinear', '-t_srs', 'EPSG:4326', '-te', ...box.map(String)],
+      ...['-ts', String(size), '1', read.value[0]?.raster.path ?? '', raw],
+    ]);
+    if (!warped.ok) throw warped.error;
+    const heights = new Float32Array(new Uint8Array(readFileSync(raw)).buffer);
+    // The floor comes from the other file: with the lines alone it would lie at 205 m.
+    for (const [i, height] of heights.entries()) {
+      const lon = box[0] + ((i + 0.5) * (box[2] - box[0])) / size;
+      expect(Math.abs(height - groundAt(lon)), `at ${String(lon)}`).toBeLessThan(0.6);
+    }
+
+    // Only what a file calls a height counts as one.
+    const road = { name: 'roads', file: 'roads', geometry: 'LineString', fields: ['level', 'z'] };
+    expect(heightLayerOf(road)).toBeNull();
+    const peaks = { name: 'poi', file: 'poi', geometry: 'Point', fields: ['name', 'ele'] };
+    expect(heightLayerOf(peaks)).toBeNull();
+  },
+);

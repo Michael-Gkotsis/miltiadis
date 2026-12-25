@@ -32,6 +32,7 @@ import {
 import { heightTile, TERRAIN_MODEL_VERSION } from '@miltiadis/terrain';
 import { coarsestFirst, heightsInMetres } from '../from-files/gather-rasters.ts';
 import { convertedErrorMm } from '../from-files/above-sea.ts';
+import { readableHeights } from '../from-files/height-shapes.ts';
 import { ELLIPSOID, type Box, type HeightsFile } from '../from-files/inspect.ts';
 import type { SourceText } from '../from-files/make-pack.ts';
 import { GridFile } from '../grid/grid-file.ts';
@@ -167,8 +168,12 @@ async function build(
   const { col0, row0, cols, rows } = area;
 
   onStep?.('gather');
+  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = manifest.extentE7;
+  const extent: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
+  const readable = await readableHeights(files, extent, { leastCellMm: cellMm }, runner, workDir);
+  if (!readable.ok) return readable;
   const paths: string[] = [];
-  for (const [i, file] of files.entries()) {
+  for (const [i, { raster: file }] of readable.value.entries()) {
     const isToSea = !isPackOnEllipsoid && isOnEllipsoid(file);
     const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea, context);
     if (!path.ok) return path;

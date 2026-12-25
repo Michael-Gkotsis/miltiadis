@@ -23,6 +23,7 @@ import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
+import { readableHeights } from './height-shapes.ts';
 import {
   ELLIPSOID,
   type Box,
@@ -141,8 +142,23 @@ async function configOf(
       (entry): entry is PackFile & { file: Extract<InspectedFile, { kind: K }> } =>
         entry.file.kind === kind,
     );
-  const textOf = (file: InspectedFile): SourceText =>
-    files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
+  const entryOf = (file: InspectedFile): PackFile =>
+    files.find((entry) => entry.file === file) ?? { file, source: sourceTextOf(file) };
+  const joined = (entries: readonly PackFile[], none: string): SourceText => ({
+    title:
+      together(
+        entries.map(({ source }) => source.title),
+        200,
+      ) || none,
+    licence: together(
+      entries.map(({ source }) => source.licence),
+      120,
+    ),
+    attribution: together(
+      entries.map(({ source }) => source.attribution),
+      PACK_ATTRIBUTION_MAX,
+    ),
+  });
   const ofHeights = (isSurface: boolean) =>
     of('heights').filter((entry) => (entry.isSurface ?? false) === isSurface);
   const heights = coarsestFirst(ofHeights(false).map(({ file }) => file satisfies HeightsFile));
@@ -168,12 +184,21 @@ async function configOf(
     (file) =>
       isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
+  // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
+  const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
+  const framed = frame({ extent, utmZone: 'auto' });
+  if (!framed.ok) return framed;
+  const leastMm = leastGridCellMm(framed.value.frame);
+  const detail = { leastCellMm: leastMm };
+
+  const ground = await readableHeights(heights, box, detail, runner, workDir);
+  if (!ground.ok) return ground;
   const elevation: PackBuildConfig['elevation'] = [];
-  for (const [i, file] of heights.entries()) {
-    const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea(file), context);
+  for (const [i, { files: own, raster }] of ground.value.entries()) {
+    const path = await heightsInMetres(raster, `heights-${String(i)}`, isToSea(raster), context);
     if (!path.ok) return path;
     elevation.push({
-      ...textOf(file),
+      ...joined(own.map(entryOf), ''),
       path: path.value,
       verticalDatum,
       acquiredOn: null,
@@ -181,8 +206,10 @@ async function configOf(
   }
 
   const surfacePaths: string[] = [];
-  for (const [i, file] of surfaces.entries()) {
-    const path = await heightsInMetres(file, `surface-${String(i)}`, isToSea(file), context);
+  const above = await readableHeights(surfaces, box, detail, runner, workDir);
+  if (!above.ok) return above;
+  for (const [i, { raster }] of above.value.entries()) {
+    const path = await heightsInMetres(raster, `surface-${String(i)}`, isToSea(raster), context);
     if (!path.ok) return path;
     surfacePaths.push(path.value);
   }
@@ -205,27 +232,6 @@ async function configOf(
   if (!picture.ok) return picture;
   const under = picture.value.slice(0, -1);
   const onTop = picture.value.at(-1);
-  const joined = (entries: readonly PackFile[], none: string): SourceText => ({
-    title:
-      together(
-        entries.map(({ source }) => source.title),
-        200,
-      ) || none,
-    licence: together(
-      entries.map(({ source }) => source.licence),
-      120,
-    ),
-    attribution: together(
-      entries.map(({ source }) => source.attribution),
-      PACK_ATTRIBUTION_MAX,
-    ),
-  });
-
-  // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
-  const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
-  const framed = frame({ extent, utmZone: 'auto' });
-  if (!framed.ok) return framed;
-  const leastMm = leastGridCellMm(framed.value.frame);
 
   const setOf = (of: string, file: InspectedFile) => {
     const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
@@ -293,7 +299,9 @@ async function configOf(
     originals: {
       isKept: wishes.isKeepingFiles ?? false,
       sets: [
-        ...heights.map((file, i) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...ground.value.flatMap(({ files: own }, i) =>
+          own.map((file) => setOf(`elevation-${String(i + 1)}`, file)),
+        ),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
         ...surfaces.map((file) => setOf('dsm', file)),

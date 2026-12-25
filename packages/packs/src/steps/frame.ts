@@ -79,7 +79,7 @@ function invalid(code: string, message: string): Result<never, DataError> {
 type Extent = PackBuildConfig['extent'];
 
 /** The bounds of `extent` in the UTM zone `zone`, or null when it does not lie near it. */
-function boundsIn(
+export function boundsIn(
   { minLon, minLat, maxLon, maxLat }: Extent,
   zone: number,
   isSouth: boolean,

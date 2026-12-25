@@ -147,7 +147,7 @@ const WORDS: readonly (readonly [FeatureKind, RegExp, string | null])[] = [
 ];
 
 /** `text` without accents, in lower case. */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ');
 
 /** The first of `names` that the layer has, as it is written there. */

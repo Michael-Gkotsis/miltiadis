@@ -26,6 +26,8 @@ import {
 } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
 import { filesOfSet, type FileAnswer, type PlannerFile } from './planner-files.ts';
+import type { HeightLayer } from '../from-shapes/vertices.ts';
+import { heightLayerOf, inspectShapes, type HeightShapes } from './height-shapes.ts';
 import {
   isInDegrees,
   isPlaceIn,
@@ -79,6 +81,8 @@ export interface HeightsFile extends PlannerFile {
   /** Its numbers have a factor or an offset that has to be applied first. */
   readonly isScaled: boolean;
   readonly known: KnownSource | null;
+  /** The lines or points that give the heights, when the file holds no raster. */
+  readonly shapes?: HeightShapes;
 }
 
 /**
@@ -193,6 +197,15 @@ const crsName = (wkt: string): string =>
 
 /** The part of a compound system that says from where heights are measured. */
 const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.[0] ?? '';
+
+/** The vertical reference that the system `wkt` names, or null. */
+function statedDatum(wkt: string): string | null {
+  const vertical = verticalPart(wkt);
+  // Three axes on the ellipsoid: heights as a satellite receiver gives them.
+  if (wkt.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical))) return ELLIPSOID;
+  const code = [...vertical.matchAll(/ID\["EPSG",(\d+)\]/g)].at(-1)?.[1];
+  return code === undefined ? null : `EPSG:${code}`;
+}
 
 /** The JSON that GDAL says about a file, or null when it cannot read it. */
 async function described<T extends z.ZodMiniType>(
@@ -369,20 +382,13 @@ async function inspectRaster(
   const shown = (value: number | undefined): number =>
     Math.round(((value ?? 0) * scale + (band.offset ?? 0)) * perUnit);
   const known = knownSource(basename(file.path), raster.driverShortName);
-  // Three axes on the ellipsoid: heights as a satellite receiver gives them.
-  const isEllipsoidal = wkt.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical));
-  const code = [...vertical.matchAll(/ID\["EPSG",(\d+)\]/g)].at(-1)?.[1];
-  const stated = code === undefined ? undefined : `EPSG:${code}`;
   return {
     ...common,
     kind: 'heights',
     minM: shown(band.minimum ?? band.min),
     maxM: shown(band.maximum ?? band.max),
     verticalDatum:
-      (isEllipsoidal ? ELLIPSOID : stated) ??
-      known?.datum ??
-      DATUM_OF_FORMAT[raster.driverShortName] ??
-      null,
+      statedDatum(wkt) ?? known?.datum ?? DATUM_OF_FORMAT[raster.driverShortName] ?? null,
     toMetres: perUnit,
     isScaled: scale !== 1 || (band.offset ?? 0) !== 0,
     known:
@@ -481,7 +487,7 @@ async function inspectFeatures(
   answer: FileAnswer,
   runner: GdalRunner,
   workDir: string,
-): Promise<FeaturesFile | UnusableFile> {
+): Promise<FeaturesFile | HeightsFile | UnusableFile> {
   const unusable = (reason: UnusableReason, mayBe?: readonly ShapeAnswer[]): UnusableFile =>
     unusableFor(file, reason, mayBe);
   const isOsm = /\.(?:osm|pbf|osm\.bz2)$/i.test(file.path);
@@ -520,6 +526,7 @@ async function inspectFeatures(
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
   const boxes: Box[] = [];
+  const heights: { readonly layer: HeightLayer; readonly box: Box }[] = [];
   // A table of points is a list of places unless something says otherwise.
   const isTable = /\.csv$/i.test(file.ownPath ?? '');
   const stem = stemOf(file.ownPath ?? file.path);
@@ -532,7 +539,10 @@ async function inspectFeatures(
       geometry: layer.geometryFields[0]?.type ?? '',
       fields: layer.fields.map(({ name }) => name),
     };
-    if (isTable && shapes === null && selectionsOf(facts).length === 0) shapes = 'place';
+    const isKnown = shapes !== null || selectionsOf(facts).length > 0;
+    const height = isKnown ? null : heightLayerOf(facts);
+    if (height !== null && box !== null) heights.push({ layer: height, box });
+    if (isTable && !isKnown && height === null) shapes = 'place';
     const kinds = selectionsOf(facts, shapes).map(({ kind }) => kind);
     if (kinds.length === 0 || box === null) {
       leftOut.push(layer.name);
@@ -540,6 +550,20 @@ async function inspectFeatures(
     }
     boxes.push(box);
     for (const kind of kinds) holds.add(kind);
+  }
+  const heightBox = joined(heights.map((one) => one.box));
+  // Beside roads or water the heights are left out: a file is one thing in the window.
+  if (holds.size === 0 && heightBox !== null) {
+    const wkt = layers[0]?.geometryFields[0]?.coordinateSystem?.wkt ?? '';
+    const own = heights.map((one) => one.layer);
+    const source = { path: file.path, openWith };
+    const found = await inspectShapes(source, own, heightBox, runner, workDir);
+    if (!found.ok) return unusable('unreadable');
+    if (found.value === null) return unusable('empty');
+    return {
+      ...{ ...file, ...set, ...found.value, kind: 'heights', crs: crsName(wkt), box: heightBox },
+      ...{ verticalDatum: statedDatum(wkt), toMetres: 1, isScaled: false, known: null },
+    };
   }
   const box = joined(boxes);
   const may = layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? ''));
