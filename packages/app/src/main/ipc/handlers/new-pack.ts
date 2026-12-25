@@ -64,9 +64,11 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
     }
     return reply(newPackAddKept.name, await makers.pack.addKept(folder));
   });
-  register(newPackAnswer, async ({ purpose, id, crs, shapes }) =>
-    reply(newPackAnswer.name, await makers[purpose].answer(id, { crs, shapes })),
-  );
+  register(newPackAnswer, async ({ purpose, id, crs, shapes, layers }) => {
+    const ofLayers = Object.fromEntries(layers.map((layer) => [layer.name, layer.shapes]));
+    const answer = { crs, shapes, ...(layers.length > 0 ? { layers: ofLayers } : {}) };
+    return reply(newPackAnswer.name, await makers[purpose].answer(id, answer));
+  });
   register(newPackPreview, async (request) =>
     reply(newPackPreview.name, await makers[request.purpose].preview(request)),
   );

@@ -155,6 +155,29 @@ const WORDS: readonly (readonly [FeatureKind, RegExp, string | null])[] = [
   ['place', /place|settlement|village|town|cities|oikism|οικισμ|τοπων|toponym/, null],
 ];
 
+/** Whether the shapes of this answer are areas. */
+export const isOfAreas = (answer: ShapeAnswer): boolean =>
+  answer !== 'height' && SHAPE_OF[ANSWERED[answer][0]] === 'area';
+
+/**
+ * What shapes with only a name show; null when it says nothing. Of several answers the one that fits the
+ * first of `geometries` counts: a layer `RIVER` is water when it holds areas, and a river when it holds lines.
+ */
+export function guessOf(name: string, geometries: readonly string[]): ShapeAnswer | null {
+  const named = plain(name).replace(/[^\p{L}]+/gu, ' ');
+  const answers = WORDS.flatMap(([kind, words, always]): FeatureAnswer[] => {
+    if (!words.test(named)) return [];
+    const [, usual] = ANSWERED[kind === 'landcover' ? 'wood' : kind];
+    if (kind === 'landcover' && always === null) return [];
+    const wanted = always ?? usual;
+    return PACK_SHAPES.filter((one) => ANSWERED[one][0] === kind && ANSWERED[one][1] === wanted);
+  });
+  const fits = geometries.flatMap((geometry) =>
+    answers.filter((answer) => shapesOf(geometry).includes(SHAPE_OF[ANSWERED[answer][0]])),
+  );
+  return fits[0] ?? null;
+}
+
 /** `text` without accents, in lower case. */
 export const plain = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ');

@@ -25,13 +25,15 @@ import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures, OUTLINES_SQL } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
 import { readableHeights } from './height-shapes.ts';
+import { ELLIPSOID } from './file-facts.ts';
 import {
-  ELLIPSOID,
   type Box,
   type FeaturesFile,
   type HeightsFile,
   type InspectedFile,
   type PictureFile,
+  partsOf,
+  type SingleFile,
 } from './inspect.ts';
 import { unpackPictures } from './packed-pictures.ts';
 import { filesOfSet } from './planner-files.ts';
@@ -56,6 +58,9 @@ export interface PackFile {
   /** For a file with heights; the ground when left out. */
   readonly role?: HeightsRole;
 }
+
+/** One thing that a file gives to the pack. */
+type SinglePart = PackFile & { readonly file: SingleFile };
 
 /** What the planner decides about a pack. */
 export interface PackWishes {
@@ -153,10 +158,14 @@ async function configOf(
   context: BuildContext,
 ): Promise<Result<PackBuildConfig, PackError>> {
   const { runner, workDir } = context;
-  const { files, box, name } = wishes;
-  const of = <K extends InspectedFile['kind']>(kind: K) =>
+  const { box, name } = wishes;
+  // A drawing gives a part for each sort of thing in it.
+  const files: readonly SinglePart[] = wishes.files.flatMap((entry) =>
+    partsOf(entry.file).map((file) => ({ ...entry, file })),
+  );
+  const of = <K extends SingleFile['kind']>(kind: K) =>
     files.filter(
-      (entry): entry is PackFile & { file: Extract<InspectedFile, { kind: K }> } =>
+      (entry): entry is SinglePart & { file: Extract<SingleFile, { kind: K }> } =>
         entry.file.kind === kind,
     );
   const entryOf = (file: InspectedFile): PackFile =>
@@ -298,18 +307,27 @@ async function configOf(
     ...wishes.buildingHeights,
   };
 
+  const keptBefore = new Set<string>();
   const setOf = (of: string, file: InspectedFile) => {
-    const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
+    const { shownName, isList = false } = file;
+    const { crs = null, shapes = null, layers = {} } = file.said ?? {};
+    const [main = '', ...others] = filesOfSet(file);
+    // A drawing gives several things and is kept once.
+    const isKeptBefore = keptBefore.has(main);
+    keptBefore.add(main);
     const isSilent =
       file.kind === 'heights' && file.verticalDatum === null && !canopies.includes(file);
-    const answers = { ...said, verticalDatum: isSilent ? wishes.verticalDatum : null };
-    const isSaid = Object.values(answers).some((answer) => answer !== null);
+    const answers = { crs, shapes, verticalDatum: isSilent ? wishes.verticalDatum : null };
+    const ofLayers = Object.entries(layers).map(([name, shown]) => ({ name, shapes: shown }));
+    const isSaid = ofLayers.length > 0 || Object.values(answers).some((answer) => answer !== null);
     return {
       of,
       name: shownName,
-      files: filesOfSet(file),
-      isLeftOut: isList,
-      ...(isSaid ? { said: answers } : {}),
+      files: [main, ...others],
+      isLeftOut: isList || isKeptBefore,
+      ...(isSaid
+        ? { said: { ...answers, ...(ofLayers.length > 0 ? { layers: ofLayers } : {}) } }
+        : {}),
     };
   };
   const config = {

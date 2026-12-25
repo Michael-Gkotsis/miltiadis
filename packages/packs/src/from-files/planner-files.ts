@@ -24,6 +24,8 @@ export interface FileAnswer {
   /** The coordinate system, such as `EPSG:2100`. */
   readonly crs: string | null;
   readonly shapes: ShapeAnswer | null;
+  /** What single layers of a drawing show, by their names; null for one that is not used. */
+  readonly layers?: Readonly<Record<string, ShapeAnswer | null>>;
 }
 
 /** A file to look at. `shownName` is what the planner knows it by. */

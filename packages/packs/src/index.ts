@@ -15,9 +15,11 @@ export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-r
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
 export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
 export type { FeatureKind, ShapeAnswer } from './from-files/feature-rules.ts';
+export type { DrawingFile } from './from-files/drawing.ts';
+export { ELLIPSOID } from './from-files/file-facts.ts';
 export {
-  ELLIPSOID,
   inspectFile,
+  partsOf,
   type Box,
   type FeaturesFile,
   type HeightsFile,

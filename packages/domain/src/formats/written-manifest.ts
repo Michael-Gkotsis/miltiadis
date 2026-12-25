@@ -12,7 +12,7 @@
 import type { PackManifestAsV3 } from '../schemas/pack-manifest-v3.ts';
 import type { PackManifest } from '../schemas/pack-manifest-v4.ts';
 
-/** A field that version 4 brought, or `height` as the shape of a kept file. */
+/** A field that version 4 brought; `height` stands for heights and layers in what was said of a kept file. */
 export type PackFieldV4 = 'isEstimate' | 'objects' | 'joinedFrom' | 'area' | 'height';
 
 /** The fields of version 4 in which `manifest` says something that version 3 cannot. */
@@ -24,7 +24,7 @@ export function packFieldsV4(manifest: PackManifest): PackFieldV4[] {
       (analysisGrid?.objects ?? null) !== null || layers.some(({ key }) => key === 'objects'),
     joinedFrom: joinedFrom.length > 0,
     area: area !== null,
-    height: originals.some(({ said }) => said?.shapes === 'height'),
+    height: originals.some(({ said }) => said?.shapes === 'height' || said?.layers !== undefined),
   };
   return (Object.keys(isUsed) as PackFieldV4[]).filter((field) => isUsed[field]);
 }

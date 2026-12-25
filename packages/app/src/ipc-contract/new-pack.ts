@@ -12,7 +12,7 @@
  * dialog, and for what was dropped the preload asks Electron where it lies; the page neither chooses a
  * path nor sees one. The one text that comes from a program, `details`, has every path cut out by main.
  */
-import { PACK_ATTRIBUTION_MAX, PACK_SHAPES } from '@miltiadis/domain';
+import { DRAWING_LAYERS_MAX, PACK_ATTRIBUTION_MAX, PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { MountId } from './mount-id.ts';
@@ -64,23 +64,43 @@ const facts = {
 };
 const usable = { ...facts, box: Box, source: SourceText };
 
+/** What is known of heights, whatever gives them. */
+const heightFacts = {
+  crs: z.string(),
+  cellMm: Millimetres,
+  minM: z.number(),
+  maxM: z.number(),
+  /** Such as `EPSG:3855`; `null` when the file does not say from where its heights are measured. */
+  verticalDatum: z.nullable(z.string()),
+  /** The error that the publisher states; `null` when nothing is known. */
+  verticalErrorMm: z.nullable(Count),
+  /** What gives the heights: cells, laser points, those whose ground nobody marked, lines or single points. */
+  from: z.enum(['cells', 'laser', 'laser-unmarked', 'lines', 'points']),
+  /** The error that was found between laser points, lines or points; `null` for cells, or when unknown. */
+  foundErrorMm: z.nullable(Count),
+};
+/** Buildings by what a file says of their height. */
+const BuildingCounts = z.strictObject({
+  withHeight: Count,
+  withFloors: Count,
+  withNeither: Count,
+});
+
+/** What a layer of a drawing shows, as the person says it; `null` leaves it out. */
+const LayerAnswer = z.strictObject({
+  name: z.string().check(z.minLength(1), z.maxLength(255)),
+  shapes: z.nullable(Shapes),
+});
+/** What a layer of a drawing shows, as the person says it. */
+export type LayerAnswer = z.infer<typeof LayerAnswer>;
+const LayerAnswers = z.array(LayerAnswer).check(z.maxLength(DRAWING_LAYERS_MAX));
+
 /** What the window learns of one file. */
 const NewPackFile = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('heights'),
     ...usable,
-    crs: z.string(),
-    cellMm: Millimetres,
-    minM: z.number(),
-    maxM: z.number(),
-    /** Such as `EPSG:3855`; `null` when the file does not say from where its heights are measured. */
-    verticalDatum: z.nullable(z.string()),
-    /** The error that the publisher states; `null` when nothing is known. */
-    verticalErrorMm: z.nullable(Count),
-    /** What gives the heights: cells, laser points, those whose ground nobody marked, lines or single points. */
-    from: z.enum(['cells', 'laser', 'laser-unmarked', 'lines', 'points']),
-    /** The error that was found between laser points, lines or points; `null` for cells, or when unknown. */
-    foundErrorMm: z.nullable(Count),
+    ...heightFacts,
     /** What the person may say that lines or points are; empty for anything else. */
     mayBe: z.array(Shapes),
   }),
@@ -90,9 +110,7 @@ const NewPackFile = z.discriminatedUnion('kind', [
     isOpenStreetMap: z.boolean(),
     holds: z.array(z.enum(['building', 'landcover', 'place', 'road', 'water', 'waterway'])),
     /** Its buildings by what it says of their height; `null` without any, or in a file too large to count. */
-    buildings: z.nullable(
-      z.strictObject({ withHeight: Count, withFloors: Count, withNeither: Count }),
-    ),
+    buildings: z.nullable(BuildingCounts),
     /** What the person may say instead. */
     mayBe: z.array(Shapes),
     /** The layers in it that a pack has no use for, or whose shapes nothing names. */
@@ -103,6 +121,28 @@ const NewPackFile = z.discriminatedUnion('kind', [
     ...usable,
     crs: z.string(),
     cellMm: Millimetres,
+  }),
+  z.strictObject({
+    kind: z.literal('drawing'),
+    ...usable,
+    crs: z.string(),
+    layers: z.array(
+      z.strictObject({
+        name: z.string(),
+        /** How many of each it holds; a closed line is an area. */
+        points: Count,
+        lines: Count,
+        areas: Count,
+        hasHeights: z.boolean(),
+        /** What it shows, as said or by its name; `null` when it is not used. */
+        shapes: z.nullable(Shapes),
+        mayBe: z.array(Shapes),
+      }),
+    ),
+    /** Of its used layers; `null` when none gives heights. */
+    heights: z.nullable(z.strictObject({ box: Box, ...heightFacts })),
+    /** `null` without buildings. */
+    buildings: z.nullable(BuildingCounts),
   }),
   z.strictObject({
     kind: z.literal('unusable'),
@@ -127,6 +167,8 @@ const NewPackFile = z.discriminatedUnion('kind', [
 export type NewPackFile = z.infer<typeof NewPackFile>;
 /** What the window learns of a file with heights. */
 export type NewPackHeights = Extract<NewPackFile, { kind: 'heights' }>;
+/** What the window learns of a drawing. */
+export type NewPackDrawing = Extract<NewPackFile, { kind: 'drawing' }>;
 
 /**
  * What the files are for: a new pack, or better heights for the pack that is open. Each has its own files
@@ -174,6 +216,7 @@ export const newPackAddKept = defineChannel({
           /** What the person said of it when the pack was made. */
           crs: z.nullable(z.string()),
           shapes: z.nullable(Shapes),
+          layers: LayerAnswers,
         }),
       )
       .check(z.maxLength(MAX_FILES)),
@@ -201,6 +244,8 @@ export const newPackAnswer = defineChannel({
     id: FileId,
     crs: z.nullable(z.string().check(z.regex(/^EPSG:\d{4,6}$/))),
     shapes: z.nullable(Shapes),
+    /** What single layers of a drawing show; those left out show what their names say. */
+    layers: LayerAnswers,
   }),
   response: z.strictObject({ file: NewPackFile }),
 });

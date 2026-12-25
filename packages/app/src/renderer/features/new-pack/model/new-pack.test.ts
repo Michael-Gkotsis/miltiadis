@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
 import { estimatesOf, objectMm } from './building-heights.ts';
-import { errorMm, landOf, rolesOf, unstatedOf, type SaidRoles } from './files.ts';
+import { errorMm, landOf, rolesOf, unstatedOf, usableOf, type SaidRoles } from './files.ts';
 import { canBuild, canGoOn, costOf, createNewPack, groundOf } from './new-pack.ts';
 
 type Heights = Extract<NewPackFile, { kind: 'heights' }>;
@@ -62,7 +62,7 @@ function aWorld(files: NewPackFile[]) {
     chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
     addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
     addKept: vi.fn<NewPack['addKept']>(() => {
-      const kept = { crs: null, shapes: null };
+      const kept = { crs: null, shapes: null, layers: [] };
       const usable = files.filter(({ kind }) => kind !== 'unusable');
       return Promise.resolve(
         ok({
@@ -233,6 +233,41 @@ test(
     expect(['8', '2,5', '64', 'x'].map(objectMm)).toEqual([8000, 2500, null, null]);
     // When everything is called a surface there is nothing below it: it stands for the ground.
     expect(surfacesOf([dsm], { 5: 'surface' })).toEqual([]);
+  },
+);
+
+test(
+  'layers of a drawing that are said one after another all count, and its heights make a pack',
+  { tags: ['exit:M02-X11'] },
+  async () => {
+    const { source, box, id, name } = heights(6);
+    const { crs, cellMm, minM, maxM, verticalDatum, verticalErrorMm, foundErrorMm } = heights(6);
+    const facts = { crs, cellMm, minM, maxM, verticalDatum, verticalErrorMm, foundErrorMm };
+    const layer = { points: 0, lines: 9, areas: 0, hasHeights: false, shapes: null } as const;
+    const drawing: NewPackFile = {
+      ...{ kind: 'drawing', id, name, source, box, crs: 'WGS 84', buildings: null, heights: null },
+      layers: ['A', 'B'].map((own) => ({ ...layer, name: own, mayBe: ['road'] })),
+    };
+    const { model, newPack, get } = aWorld([drawing]);
+    await model.chooseFiles();
+    // Nothing of it is used, and it does not hold up anything.
+    expect(usableOf(get().files)).toEqual([]);
+    const [first, second] = ['A', 'B'].map((own) => ({ name: own, shapes: 'height' as const }));
+    if (first === undefined || second === undefined) throw new Error('no layers');
+    const layers = drawing.layers.map((one) => ({ ...one, shapes: 'height' as const }));
+    newPack.answer.mockResolvedValue(
+      ok({ file: { ...drawing, layers, heights: { ...facts, box, from: 'lines' } } }),
+    );
+    // The second answer comes while the drawing is still read with the first.
+    const done = model.answer(6, { layers: [first] });
+    await model.answer(6, { layers: [first, second] });
+    await done;
+    expect(newPack.answer).toHaveBeenCalledTimes(2);
+    expect(newPack.answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 6, layers: [first, second] }),
+    );
+    expect(canGoOn(get())).toBe(true);
+    expect(groundOf(get())).toHaveLength(1);
   },
 );
 

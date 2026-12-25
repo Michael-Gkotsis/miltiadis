@@ -11,6 +11,7 @@
 import type {
   FilesPurpose,
   HeightsRole,
+  LayerAnswer,
   NewPack,
   NewPackFile,
   Shapes,
@@ -21,6 +22,8 @@ import { overlaps, type Box } from './area.ts';
 export type UsableFile = Exclude<NewPackFile, { kind: 'unusable' }>;
 /** A file with heights. */
 export type HeightsFile = Extract<NewPackFile, { kind: 'heights' }>;
+/** A drawing of a CAD program. */
+export type DrawingFile = Extract<NewPackFile, { kind: 'drawing' }>;
 /** What is said about the origin of a file. */
 export type Source = UsableFile['source'];
 
@@ -56,6 +59,8 @@ export interface FileAnswer {
   readonly crs: string | null;
   /** What its shapes are. */
   readonly shapes: Shapes | null;
+  /** What single layers of a drawing show; the others show what their names say. */
+  readonly layers: readonly LayerAnswer[];
 }
 
 /** The files that were added so far. */
@@ -65,7 +70,12 @@ export interface FilesState {
   /** By the number of the file. */
   readonly answers: Readonly<Partial<Record<number, FileAnswer>>>;
   /** How far main is with reading; `null` while it reads none. */
-  readonly reading: { readonly done: number; readonly total: number } | null;
+  readonly reading: {
+    readonly done: number;
+    readonly total: number;
+    /** The file that is read again with an answer; another answer to it waits for that. */
+    readonly again?: number;
+  } | null;
   /** The last files could not be read at all. */
   readonly readFailure: 'tools-missing' | 'failed' | null;
 }
@@ -88,15 +98,28 @@ export interface FilesModel {
   readonly answer: (id: number, change: Partial<FileAnswer>) => Promise<void>;
 }
 
-/** The files that a pack can use. */
+/** The layers of a drawing that are used. */
+export const usedLayersOf = ({ layers }: DrawingFile): DrawingFile['layers'] =>
+  layers.filter(({ shapes }) => shapes !== null);
+
+/** The files that a pack can use; a drawing without a used layer gives nothing. */
 export const usableOf = (files: readonly NewPackFile[]): UsableFile[] =>
-  files.filter((file): file is UsableFile => file.kind !== 'unusable');
+  files.filter(
+    (file): file is UsableFile =>
+      file.kind !== 'unusable' && (file.kind !== 'drawing' || usedLayersOf(file).length > 0),
+  );
+
+/** The heights that `file` gives, as a file of its own when they are layers of a drawing. */
+function heightsFrom(file: NewPackFile): HeightsFile[] {
+  if (file.kind === 'heights') return [file];
+  if (file.kind !== 'drawing' || file.heights === null) return [];
+  const { id, name, source, heights } = file;
+  return [{ kind: 'heights', id, name, source, ...heights, mayBe: [] }];
+}
 
 /** The files with heights, the finest first. */
 export const heightsOf = (files: readonly NewPackFile[]): HeightsFile[] =>
-  files
-    .filter((file): file is HeightsFile => file.kind === 'heights')
-    .sort((a, b) => a.cellMm - b.cellMm);
+  files.flatMap(heightsFrom).sort((a, b) => a.cellMm - b.cellMm);
 
 /** The system with the typed EPSG number; `null` when it is no such number. */
 export function systemOf(typed: string): string | null {
@@ -233,7 +256,10 @@ export async function readInto(
   }
 }
 
-/** Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. */
+/**
+ * Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. An
+ * answer that comes while the same file is read counts at once, and the file is read once more after that.
+ */
 export async function answerInto(
   { newPack }: { readonly newPack: NewPack },
   purpose: FilesPurpose,
@@ -242,27 +268,38 @@ export async function answerInto(
   set: (change: Partial<FilesState>) => void,
   round: () => number,
 ): Promise<void> {
-  if (get().reading !== null) return;
-  const answer: FileAnswer = { crs: null, shapes: null, ...get().answers[id], ...change };
+  const { reading, answers } = get();
+  if (reading !== null && reading.again !== id) return;
+  const before = answers[id] ?? { crs: null, shapes: null, layers: [] };
+  const answer: FileAnswer = { ...before, ...change };
+  set({ answers: { ...answers, [id]: answer } });
+  if (reading !== null) return;
   const mine = round();
-  set({ reading: { done: 0, total: 1 }, readFailure: null });
-  const reply = await newPack.answer({ purpose, id, ...answer });
-  if (mine !== round()) return;
-  set({ reading: null });
-  if (!reply.ok) {
+  set({ reading: { done: 0, total: 1, again: id }, readFailure: null });
+  for (;;) {
+    const sent = get().answers[id] ?? answer;
+    const reply = await newPack.answer({ purpose, id, ...sent, layers: [...sent.layers] });
+    if (mine !== round()) return;
+    if (!reply.ok) {
+      const isMissing = reply.error.code === 'new-pack.tools-missing';
+      set({
+        reading: null,
+        readFailure: isMissing ? 'tools-missing' : 'failed',
+        // The file is still what it was before the answer.
+        answers: { ...get().answers, [id]: before },
+      });
+      return;
+    }
+    const { file: read } = reply.value;
     set({
-      readFailure: reply.error.code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed',
+      files: get().files.map((file) => {
+        if (file.id !== id) return file;
+        // What was written about its origin stays.
+        const isWritten = file.kind !== 'unusable' && read.kind !== 'unusable';
+        return isWritten ? { ...read, source: file.source } : read;
+      }),
     });
-    return;
+    if (get().answers[id] === sent) break;
   }
-  const { file: read } = reply.value;
-  set({
-    answers: { ...get().answers, [id]: answer },
-    files: get().files.map((file) => {
-      if (file.id !== id) return file;
-      // What was written about its origin stays.
-      const isWritten = file.kind !== 'unusable' && read.kind !== 'unusable';
-      return isWritten ? { ...read, source: file.source } : read;
-    }),
-  });
+  set({ reading: null });
 }

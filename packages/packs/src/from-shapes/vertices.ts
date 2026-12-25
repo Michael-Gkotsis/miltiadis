@@ -23,6 +23,10 @@ export interface HeightLayer {
   readonly name: string;
   /** The column with the height; null when every vertex carries its own. */
   readonly field: string | null;
+  /** The points beside the lines are labels and carry no height. */
+  readonly isLinesOnly?: boolean;
+  /** A height of exactly 0 was never entered. */
+  readonly isZeroUnset?: boolean;
 }
 
 /** A file whose lines or points carry heights. */
@@ -138,12 +142,12 @@ export async function writeVertices(
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   let [minM, maxM] = [Infinity, -Infinity];
 
-  const addPart = (part: string, isLine: boolean, own: number): void => {
+  const addPart = (part: string, isLine: boolean, own: number, unset: number): void => {
     let [lastX, lastY, inPiece] = [NaN, NaN, 0];
     for (const vertex of part.split(',')) {
       const [x = NaN, y = NaN, z = NaN] = vertex.trim().split(' ').map(Number);
       const height = (Number.isNaN(own) ? z : own) * source.toMetres;
-      if (!Number.isFinite(x + y + height)) continue;
+      if (!Number.isFinite(x + y + height) || height === unset) continue;
       if (!isLine || inPiece === PIECE_VERTICES || Number.isNaN(lastX)) {
         pieces += 1;
         inPiece = 0;
@@ -161,7 +165,8 @@ export async function writeVertices(
   };
 
   try {
-    for (const { name, field } of source.layers) {
+    for (const { name, field, isLinesOnly = false, isZeroUnset = false } of source.layers) {
+      const unset = isZeroUnset ? 0 : NaN;
       const run = await runner.run('ogr2ogr', [
         ...['-q', '-f', 'CSV', '-t_srs', crs, '-lco', 'GEOMETRY=AS_WKT', '-lco', 'SEPARATOR=TAB'],
         ...['-select', field ?? '', ...source.openWith, table, source.path, name],
@@ -171,11 +176,11 @@ export async function writeVertices(
       for await (const row of rows) {
         const [shape = '', cell = ''] = row.split('\t');
         const isLine = shape.includes('LINESTRING');
-        if (!isLine && !shape.includes('POINT')) continue;
+        if (!isLine && (isLinesOnly || !shape.includes('POINT'))) continue;
         const own = field === null ? NaN : numberIn(cell);
         // A shape without a number in its column has no height, whatever its vertices say.
         if (field !== null && Number.isNaN(own)) continue;
-        for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own);
+        for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own, unset);
       }
       rmSync(table, { force: true });
     }

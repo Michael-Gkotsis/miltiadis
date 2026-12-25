@@ -69,11 +69,30 @@ const EstimatedObjects = z.strictObject({
   ),
 });
 
-/** What the planner said of a file, as in version 3, whose shapes may also be heights. */
+const Shapes = z.nullable(z.enum([...PACK_SHAPES, 'height']));
+
+/** The most layers of one drawing of which something is said. */
+export const DRAWING_LAYERS_MAX = 1024;
+
+/** What the planner said of a file, as in version 3; its shapes may also be heights, and those of a layer. */
 const SaidV4 = z.extend(SaidV3, {
-  shapes: z
-    .nullable(z.enum([...PACK_SHAPES, 'height']))
-    .check(z.describe('What its shapes are; `height`: points or lines that give heights.')),
+  layers: z
+    .optional(
+      z
+        .array(
+          z.strictObject({
+            name: z
+              .string()
+              .check(z.minLength(1), z.maxLength(255), z.describe('Name of the layer.')),
+            shapes: Shapes.check(z.describe('What it shows; null for one that is not used.')),
+          }),
+        )
+        .check(z.minLength(1), z.maxLength(DRAWING_LAYERS_MAX)),
+    )
+    .check(z.describe('What single layers of a drawing show; left out when nothing was said.')),
+  shapes: Shapes.check(
+    z.describe('What its shapes are; `height`: points or lines that give heights.'),
+  ),
 });
 
 const OriginalV4 = z.extend(PackOriginalV3, {

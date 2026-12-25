@@ -121,6 +121,24 @@
     border-bottom: var(--size-border) solid var(--line);
   }
 
+  /* The layers of a drawing: the whole width below its row, their choices under its own. */
+  .layers {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .layer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-6) calc(var(--size-target-min) + var(--space-12)) var(--space-6)
+      var(--space-16);
+    border-top: var(--size-border) solid var(--line);
+  }
+
   .fileText {
     display: flex;
     flex-direction: column;

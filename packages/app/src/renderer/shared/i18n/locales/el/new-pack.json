@@ -29,7 +29,8 @@
     "cancel": "Ακύρωση",
     "next": "Επόμενο",
     "asking": "Χρειάζονται απάντηση",
-    "needAnswer": "{asking} από {count, plural, one {# αρχείο} other {# αρχεία}} {asking, plural, one {χρειάζεται} other {χρειάζονται}} απάντηση"
+    "needAnswer": "{asking} από {count, plural, one {# αρχείο} other {# αρχεία}} {asking, plural, one {χρειάζεται} other {χρειάζονται}} απάντηση",
+    "drawings": "Σχέδια"
   },
   "detail": {
     "heights": "{crs} · κελιά {cell} m · {min} έως {max} m",
@@ -40,7 +41,17 @@
     "groundEstimated": "Κανείς δεν σημείωσε το έδαφος σε αυτό το αρχείο, οπότε είναι εκτίμηση. Σε λίγα σημεία μπορεί να διαφέρει κατά μέτρα.",
     "contours": "{crs} · ισοϋψείς καμπύλες · {min} έως {max} m",
     "spots": "{crs} · σημεία με υψόμετρα · {min} έως {max} m",
-    "between": "{text} · διαφορά περίπου {error} ανάμεσα {from, select, lines {στις καμπύλες} other {στα σημεία}}"
+    "between": "{text} · διαφορά περίπου {error} ανάμεσα {from, select, lines {στις καμπύλες} other {στα σημεία}}",
+    "drawing": "{crs} · θα χρησιμοποιηθούν {used} από {count, plural, one {# επίπεδο} other {# επίπεδα}}. Επιλέξτε τι δείχνει το καθένα."
+  },
+  "drawing": {
+    "label": "Επίπεδα του {name}",
+    "layer": "Τι δείχνει το επίπεδο {name}",
+    "none": "Δεν χρησιμοποιείται",
+    "lines": "{count, plural, one {# γραμμή} other {# γραμμές}}",
+    "areas": "{count, plural, one {# επιφάνεια} other {# επιφάνειες}}",
+    "points": "{count, plural, one {# σημείο} other {# σημεία}}",
+    "withHeights": "{what}, με υψόμετρα"
   },
   "holds": {
     "road": "δρόμοι",

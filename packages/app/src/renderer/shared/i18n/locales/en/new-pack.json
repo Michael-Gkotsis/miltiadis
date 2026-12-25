@@ -29,7 +29,8 @@
     "cancel": "Cancel",
     "next": "Next",
     "asking": "Need an answer",
-    "needAnswer": "{asking} of {count, plural, one {# file} other {# files}} {asking, plural, one {needs} other {need}} an answer"
+    "needAnswer": "{asking} of {count, plural, one {# file} other {# files}} {asking, plural, one {needs} other {need}} an answer",
+    "drawings": "Drawings"
   },
   "detail": {
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
@@ -40,7 +41,17 @@
     "groundEstimated": "Nobody marked the ground in this file, so it is an estimate. A few spots can be metres off.",
     "contours": "{crs} · contour lines · {min} to {max} m",
     "spots": "{crs} · points with heights · {min} to {max} m",
-    "between": "{text} · about {error} off between the {from, select, lines {lines} other {points}}"
+    "between": "{text} · about {error} off between the {from, select, lines {lines} other {points}}",
+    "drawing": "{crs} · {used} of {count, plural, one {# layer} other {# layers}} will be used. Choose what each layer shows."
+  },
+  "drawing": {
+    "label": "Layers of {name}",
+    "layer": "What layer {name} shows",
+    "none": "Not used",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "areas": "{count, plural, one {# area} other {# areas}}",
+    "points": "{count, plural, one {# point} other {# points}}",
+    "withHeights": "{what}, with heights"
   },
   "holds": {
     "road": "roads",

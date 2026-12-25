@@ -49,6 +49,7 @@ export type {
   HeightsRole,
   NewPackFile,
   PackQuality,
+  LayerAnswer,
   Shapes,
 } from '../../../ipc-contract/new-pack.ts';
 export { createIpcNewPack, type NewPack } from './new-pack.ts';

@@ -16,7 +16,13 @@ import { exactCellMm, type PackQuality } from '../quality.ts';
 import { frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
 import { objectCellMm } from '../steps/objects.ts';
-import type { Box, HeightsFile, InspectedFile, PictureFile } from './inspect.ts';
+import {
+  partsOf,
+  type Box,
+  type HeightsFile,
+  type InspectedFile,
+  type PictureFile,
+} from './inspect.ts';
 import { filesOfSet } from './planner-files.ts';
 
 /** What a pack of one quality costs. */
@@ -97,7 +103,7 @@ export function estimatePack(
   if (!framing.ok) return null;
   const { utmZone, widthM, heightM } = framing.value.frame;
   const squareMm = widthM * heightM * 1e6;
-  const shares = files.flatMap((file) => {
+  const shares = files.flatMap(partsOf).flatMap((file) => {
     if (file.kind === 'unusable') return [];
     const share = shareIn(file.box, area);
     return share === 0 ? [] : [{ file, share }];
@@ -153,8 +159,10 @@ export function estimatePack(
     };
   };
   // A file that only names others is not kept.
-  const used = [...shares.map(({ file }) => file), ...trees].flatMap((file) =>
-    file.isList ? [] : filesOfSet(file),
+  const used = new Set(
+    [...shares.map(({ file }) => file), ...trees].flatMap((file) =>
+      file.isList ? [] : filesOfSet(file),
+    ),
   );
   return {
     utmZone,
@@ -162,6 +170,6 @@ export function estimatePack(
     heightM,
     exact: costOf('exact'),
     smaller: costOf('smaller'),
-    originalBytes: used.reduce((sum, path) => sum + statSync(path).size, 0),
+    originalBytes: [...used].reduce((sum, path) => sum + statSync(path).size, 0),
   };
 }

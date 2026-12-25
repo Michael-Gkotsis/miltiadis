@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import { askingOf, type FilesModel, type FilesState } from '../model/files.ts';
+import { askingOf, usedLayersOf, type FilesModel, type FilesState } from '../model/files.ts';
+import { DrawingLayers } from './drawing-layers.tsx';
 import { FileAnswer, type Roles } from './file-answer.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -89,6 +90,12 @@ function Detail({ file }: { readonly file: NewPackFile }) {
       return <FeaturesDetail file={file} />;
     case 'picture':
       return t('detail.picture', { crs: file.crs, cell: cell(file.cellMm) });
+    case 'drawing':
+      return t('detail.drawing', {
+        crs: file.crs,
+        used: usedLayersOf(file).length,
+        count: file.layers.length,
+      });
     case 'heights':
       return <HeightsDetail file={file} />;
   }
@@ -147,6 +154,8 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
               </GuideLink>
             ) : !isUsed ? (
               <span className={styles['leftOut']}>{t('files.leftOut')}</span>
+            ) : file.kind === 'drawing' ? (
+              <span />
             ) : (
               <span className={styles['used']}>{t('files.used')}</span>
             )}
@@ -157,6 +166,7 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
                 model.remove(file.id);
               }}
             />
+            {file.kind === 'drawing' && <DrawingLayers model={model} file={file} state={state} />}
           </li>
         ))}
       </ul>
@@ -225,6 +235,7 @@ export function FilesStep({
       )}
       <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />
       <Group title={t('files.heights')} isUsed files={of('heights')} roles={roles} {...row} />
+      <Group title={t('files.drawings')} isUsed files={of('drawing')} {...row} />
       <Group title={t('files.features')} isUsed={!isHeightsOnly} files={of('features')} {...row} />
       <Group
         title={isHeightsOnly ? t('files.pictureOnly') : t('files.picture')}

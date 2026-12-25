@@ -21,9 +21,10 @@ import { extentOf } from '../steps/frame.ts';
 import { hashFile } from '../steps/originals.ts';
 import { errorBeforeMm } from './above-sea.ts';
 import { coarsestFirst } from './gather-rasters.ts';
-import { ELLIPSOID, inspectFile, type Box, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID } from './file-facts.ts';
+import { inspectFile, partsOf, type Box, type InspectedFile } from './inspect.ts';
 import type { HeightsRole, SourceText } from './make-pack.ts';
-import type { PlannerFile } from './planner-files.ts';
+import type { FileAnswer, PlannerFile } from './planner-files.ts';
 
 type Original = PackManifest['originals'][number];
 
@@ -54,6 +55,14 @@ export interface KeptInPack {
   readonly answers: KeptAnswers;
 }
 
+/** What the planner said of a kept file, as it is said of a new one. */
+const answerOf = ({ crs, shapes, layers }: NonNullable<Original['said']>): FileAnswer => ({
+  ...{ crs, shapes },
+  ...(layers === undefined
+    ? {}
+    : { layers: Object.fromEntries(layers.map((layer) => [layer.name, layer.shapes])) }),
+});
+
 /** The kept files of the pack with this manifest in `folder`; none when it kept none. */
 function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
   const sets = Map.groupBy(manifest.originals, ({ path }) => path.split('/')[1]);
@@ -71,7 +80,7 @@ function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
       file: {
         path: join(folder, path),
         shownName: name,
-        ...(said === null ? {} : { said: { crs: said.crs, shapes: said.shapes } }),
+        ...(said === null ? {} : { said: answerOf(said) }),
       },
       originals,
       source: { title, licence, attribution },
@@ -127,7 +136,9 @@ function answersOf(manifest: PackManifest, ground: readonly InspectedFile[]): Ke
     manifest.originals.flatMap(({ said }) => said?.verticalDatum ?? [])[0] ?? null;
   const layers = manifest.analysisGrid?.layers ?? [];
   const stated = layers.find(({ key }) => key === 'elevation')?.verticalErrorMm ?? null;
-  const finest = coarsestFirst(ground.filter((file) => file.kind === 'heights')).at(-1);
+  const finest = coarsestFirst(
+    ground.flatMap(partsOf).filter((file) => file.kind === 'heights'),
+  ).at(-1);
   // The error in the pack holds that of the geoid for converted heights.
   const isConverted = (finest?.verticalDatum ?? verticalDatum) === ELLIPSOID;
   const { typicalMm = null, floorMm = null } = manifest.analysisGrid?.objects ?? {};
