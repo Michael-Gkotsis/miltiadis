@@ -3,16 +3,20 @@
  *
  * @remarks
  * Owns: the geometry of each kind, the circle of a ring and where a label stands.
- * Does not own: the look (`overlay-layers.ts`) or the text of a label (the caller's).
+ * Does not own: the look (`drawn-look.ts`), the layers (`overlay-layers.ts`) or the text of a label (the caller's).
  * Runs in: Electron renderer.
  */
 import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';
 import type { OverlayData, OverlayFeature } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
-import type { LabelStyle, Measurement, Paint, Ring } from '../model/measurement.ts';
+import type { Measurement, Ring } from '../model/measurement.ts';
 import { coursePaths } from './course.ts';
-import { PAINT_COLORS } from './paints.ts';
-import { pathsOf } from './shape.ts';
+import { isOfOne } from '../model/kinds.ts';
+import { fillPictureOf } from './fill-pictures.ts';
+import { edgesOf, gripsOf } from './figures.ts';
+import { MARKER_PX, markerPictureOf } from './marker-pictures.ts';
+import { cutAt, marksOf, partOf } from './marks.ts';
+import { EDGE_PX, labelLookOf, lookOf, type DrawnLabel, type DrawnLook } from './drawn-look.ts';
+import { edgeOf, type Palette } from './paints.ts';
 
 /** Enough corners that a ring of the largest radius still reads as a circle. */
 const RING_CORNERS = 96;
@@ -32,59 +36,120 @@ export function ringOf(centre: Geodetic, radiusM: number): readonly Position[] {
   return corners;
 }
 
-const feature = (
-  role: 'shape' | 'fill' | 'vertex',
-  color: string,
-  geometry: OverlayFeature['geometry'],
-): OverlayFeature => ({ type: 'Feature', properties: { role, color }, geometry });
-
-const colorOf = (paint: Paint | null, otherwise: string): string =>
-  paint === null ? otherwise : PAINT_COLORS[paint];
+/** What part of a drawing a feature is, so that a part can be shown before another. */
+type Part = 'fill' | 'line' | 'point' | 'label';
 
 const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates });
 
-const INK = COLORS.dark['paper-ink'];
-const LIGHT = COLORS.dark['map-halo'];
-const OUTLINE_PX = 1.5;
 /** More than a session has drawings. */
 const UNNAMED = 1_000_000;
 
+type Properties = OverlayFeature['properties'];
+type Geometry = OverlayFeature['geometry'];
+
+const feature = (properties: Properties, geometry: Geometry): OverlayFeature => ({
+  type: 'Feature',
+  properties: { opacity: 1, ...properties },
+  geometry,
+});
+
+const lineOf = (path: readonly Geodetic[]): Geometry => ({
+  type: 'LineString',
+  coordinates: path.map(positionOf),
+});
+const areaOf = (edge: readonly Geodetic[]): Geometry => ({
+  type: 'Polygon',
+  coordinates: [edge.map(positionOf)],
+});
+
+/** The part of a line that is there, 0 to 1 of its length. */
+interface Shown {
+  readonly from: number;
+  readonly share: number;
+}
+
+/** One line of a drawing with its marks; an edge has no ends, nor has a line whose start is not there. */
+function lineFeatures(
+  { look }: Measurement,
+  { stroke }: DrawnLook,
+  path: readonly Geodetic[],
+  isEdge: boolean,
+  { from, share }: Shown,
+  metresPerPx: number,
+): readonly OverlayFeature[] {
+  const places = partOf(path, from, share);
+  if (places.length < 2) return [];
+  const { color, edge, px, gapPx, edgePx } = stroke;
+  const start = isEdge || from > 0 ? 'none' : look.start;
+  const end = isEdge ? 'none' : look.end;
+  const { line, filled, open } = marksOf(places, { ...look, start, end }, metresPerPx);
+  const all = { part: 'line' satisfies Part, color, edge, edgePx, px, gapPx };
+  const { widthPx } = look;
+  const isWhole = isEdge && line.length > 3 && line[0] === line.at(-1);
+  const plain = { line: 'solid', gapPx: 0, px: widthPx, edgePx: widthPx + 2 * EDGE_PX };
+  return [
+    // Joined at its first corner as at any other.
+    feature({ ...all, role: 'shape', line: look.line }, isWhole ? areaOf(line) : lineOf(line)),
+    ...open.map((mark) => feature({ ...all, ...plain, role: 'mark' }, lineOf(mark))),
+    ...filled.map((mark) => feature({ ...all, role: 'head', edgePx: 2 * EDGE_PX }, areaOf(mark))),
+  ];
+}
+
+/** What fills the area with the edge `edge`, if anything does. */
+function fillFeatures(
+  { paint }: Measurement,
+  { fill }: DrawnLook,
+  edge: readonly Geodetic[],
+): readonly OverlayFeature[] {
+  if (fill === null || edge.length < 4) return [];
+  const { pattern, color, strength } = fill;
+  const part: Part = 'fill';
+  if (pattern === 'even') return [feature({ part, role: 'fill', color, strength }, areaOf(edge))];
+  const picture = fillPictureOf(pattern, paint);
+  return [feature({ part, role: 'pattern', picture, strength }, areaOf(edge))];
+}
+
+/** Where a text stands to its place. */
+type TextRole = 'label' | 'area-label' | 'along-label' | 'text' | 'marker-label' | 'note';
+
 /**
- * A text at `at`, written as `style` says; without a colour of its own it has `ink`. Of texts in the same
- * place the one of the least `rank` is shown.
+ * A text at `at`, `turnDeg` clockwise from level. Of texts in the same place the one of the least `rank`
+ * is shown.
  */
 function written(
-  role: 'label' | 'area-label' | 'text',
-  at: Position,
+  role: TextRole,
+  at: Geometry,
   text: string,
-  { sizePx, isBold, isItalic, outline, paint, turnDeg }: LabelStyle,
+  { ink, halo, haloPx, sizePx, isBold, isItalic }: DrawnLabel,
   rank: number,
-  ink: string = INK,
+  turnDeg = 0,
 ): OverlayFeature {
-  const properties = {
-    role,
-    text,
-    size: sizePx,
-    face: `${isBold ? 'bold' : ''}${isItalic ? 'italic' : ''}`,
-    ink: colorOf(paint, outline === 'dark' ? LIGHT : ink),
-    halo: outline === 'dark' ? INK : LIGHT,
-    // Larger letters need a wider edge to stand off the ground.
-    haloPx: outline === 'none' ? 0 : Math.max(OUTLINE_PX, sizePx / 8),
-    turn: role === 'text' ? turnDeg : 0,
-    rank,
-  };
-  return { type: 'Feature', properties, geometry: point(at) };
+  return feature(
+    {
+      part: 'label' satisfies Part,
+      role,
+      text,
+      size: sizePx,
+      face: `${isBold ? 'bold' : ''}${isItalic ? 'italic' : ''}`,
+      ink,
+      halo,
+      haloPx,
+      turn: turnDeg,
+      rank,
+    },
+    at,
+  );
 }
 
 /** The middle of the corners of a shape: where an area says its size. */
-function middleOf(points: readonly Geodetic[]): Position {
-  let lon = 0;
-  let lat = 0;
-  for (const { lonDeg, latDeg } of points) {
-    lon += lonDeg / points.length;
-    lat += latDeg / points.length;
+function middleOf(points: readonly Geodetic[]): Geodetic {
+  let lonDeg = 0;
+  let latDeg = 0;
+  for (const each of points) {
+    lonDeg += each.lonDeg / points.length;
+    latDeg += each.latDeg / points.length;
   }
-  return [lon, lat];
+  return { lonDeg, latDeg };
 }
 
 const collection = (features: readonly OverlayFeature[]): OverlayData => ({
@@ -92,49 +157,154 @@ const collection = (features: readonly OverlayFeature[]): OverlayData => ({
   features,
 });
 
-/** The drawings of `committed` but its rings, each with the text that `textOf` gives it. */
+/** How a drawing is wanted: whole, or as it is while it appears. */
+export interface Drawn {
+  /** Its label and its figures, as they are written on the map. */
+  readonly text: string;
+  /** The scale that the marks of its line are as large as they should be at. */
+  readonly metresPerPx: number;
+  readonly palette: Palette;
+  /** Where the line begins to be there, 0 to 1 from its start. */
+  readonly from?: number;
+  /** Up to where it is there; the head of an arrow is at the tip. */
+  readonly share?: number;
+  /** How much of all of it is there, 0 to 1. */
+  readonly opacity?: number;
+  /** How many drawings lie under it. */
+  readonly height?: number;
+}
+
+/** The places that are marked: along a road, where a point mostly lies beside the line, its ends. */
+function marked(measurement: Measurement): readonly Geodetic[] {
+  if (measurement.shape !== 'roads') return gripsOf(measurement);
+  return coursePaths(measurement).flatMap((path) => [...path.slice(0, 1), ...path.slice(-1)]);
+}
+
+/** The words of a note at its second point, and the line to what it points to. */
+function noteFeatures(
+  { points, paint }: Measurement,
+  { label }: DrawnLook,
+  { text, palette }: Drawn,
+  rank: number,
+): readonly OverlayFeature[] {
+  const [to, from] = points;
+  if (to === undefined || from === undefined) return [];
+  const color = paint === null ? palette.ink : palette.paints[paint];
+  const stroke = { color, edge: edgeOf(paint, palette), px: 2, gapPx: 0, edgePx: 4 };
+  return [
+    feature(
+      { part: 'line' satisfies Part, role: 'shape', line: 'solid', ...stroke },
+      lineOf([from, to]),
+    ),
+    feature({ part: 'point' satisfies Part, role: 'vertex', color }, point(positionOf(to))),
+    // On paper of its own, a text needs no edge.
+    written('note', point(positionOf(from)), text, { ...label, haloPx: 0 }, rank),
+  ];
+}
+
+function markerFeatures(
+  { marker, paint }: Measurement,
+  { label }: DrawnLook,
+  at: Geodetic,
+  { text, palette }: Drawn,
+  rank: number,
+): readonly OverlayFeature[] {
+  if (marker === null) return [];
+  const { icon, sizePx, number } = marker;
+  const place = point(positionOf(at));
+  const symbol = {
+    part: 'point' satisfies Part,
+    role: 'marker',
+    picture: markerPictureOf(icon, paint),
+    scale: sizePx / MARKER_PX,
+    number: icon === 'number' ? String(number) : '',
+    size: sizePx * 0.5,
+    rank,
+    ink: edgeOf(paint, palette),
+  };
+  return [
+    feature(symbol, place),
+    ...(text === '' ? [] : [written('marker-label', place, text, label, rank)]),
+  ];
+}
+
+/** Where the label of a line stands, and as what. */
+function lineLabel(
+  { labelStyle }: Measurement,
+  { label }: DrawnLook,
+  course: readonly Geodetic[],
+  text: string,
+  rank: number,
+): OverlayFeature | null {
+  const { place } = labelStyle;
+  if (place === 'along') return written('along-label', lineOf(course), text, label, rank);
+  const at = place === 'middle' ? cutAt(course, 0.5).at(-1) : course.at(-1);
+  return at === undefined ? null : written('label', point(positionOf(at)), text, label, rank);
+}
+
+/**
+ * One drawing but range rings, as features; every one says of which drawing it is (`id`) and what `part`.
+ *
+ * INVARIANT: it depends on nothing but what it is given, so that any moment of a drawing that appears can
+ * be asked for, in any order.
+ */
+export function drawingFeatures(measurement: Measurement, drawn: Drawn): readonly OverlayFeature[] {
+  const { id, kind, points, label, look, extent } = measurement;
+  const { text, metresPerPx, palette, from = 0, share = 1, opacity = 1, height = 0 } = drawn;
+  // A name of the planner's own goes before a mere length, and what lies higher before what is under it.
+  const rank = (label === '' ? UNNAMED : 0) - height;
+  const place = points.at(-1);
+  if (place === undefined) return [];
+  const seen = lookOf(measurement, palette);
+  const named = (features: readonly OverlayFeature[]): readonly OverlayFeature[] =>
+    features.map((each) => ({ ...each, properties: { ...each.properties, id, opacity } }));
+  if (kind === 'text') {
+    const { turnDeg } = measurement.labelStyle;
+    return named([written('text', point(positionOf(place)), text, seen.label, rank, turnDeg)]);
+  }
+  if (kind === 'note') return named(noteFeatures(measurement, seen, drawn, rank));
+  if (kind === 'marker') return named(markerFeatures(measurement, seen, place, drawn, rank));
+  const edges = edgesOf(measurement);
+  // A corridor is told by the line in its middle; of what else covers ground the edge is drawn.
+  const isLine = edges.length === 0 || kind === 'corridor';
+  const lines = isLine ? coursePaths(measurement) : edges;
+  const [first = []] = lines;
+  const middle = extent?.kind === 'strip' ? cutAt(coursePaths(measurement)[0] ?? [], 0.5) : [];
+  const words = isLine
+    ? lineLabel(measurement, seen, first, text, rank)
+    : written(
+        'area-label',
+        point(positionOf(middle.at(-1) ?? middleOf(edges[0]?.slice(1) ?? points))),
+        text,
+        seen.label,
+        rank,
+      );
+  const { color } = seen.stroke;
+  return named([
+    ...edges.flatMap((edge) => fillFeatures(measurement, seen, edge)),
+    ...lines.flatMap((path) =>
+      lineFeatures(measurement, seen, path, !isLine, { from, share }, metresPerPx),
+    ),
+    ...(look.hasPoints ? marked(measurement) : []).map((at) =>
+      feature({ part: 'point' satisfies Part, role: 'vertex', color }, point(positionOf(at))),
+    ),
+    ...(words === null || text === '' ? [] : [words]),
+  ]);
+}
+
+/**
+ * The drawings of `committed` but its rings, each with the text that `textOf` gives it; the marks of
+ * their lines are as large as the scale of `scene` makes them.
+ */
 export function measureFeatures(
   committed: readonly Measurement[],
   textOf: (measurement: Measurement) => string,
+  scene: Omit<Drawn, 'text' | 'height'>,
 ): OverlayData {
   return collection(
     committed
       .filter(({ kind }) => kind !== 'rings')
-      .flatMap((measurement) => {
-        const { id, kind, points, paint, label, labelStyle, shape } = measurement;
-        // A name of the planner's own goes before a mere length, and the newer drawing before the older.
-        const rank = (label === '' ? UNNAMED : 0) - id;
-        const text = textOf(measurement);
-        const place = points.at(-1);
-        if (place === undefined) return [];
-        if (kind === 'text') {
-          return [written('text', positionOf(place), text, labelStyle, rank)];
-        }
-        const color = colorOf(paint, COLORS.dark.accent);
-        const isArea = kind === 'area';
-        const paths = isArea ? pathsOf(measurement) : coursePaths(measurement);
-        // Along a road the planner's points mostly lie beside it: the ends of the line are marked.
-        const corners = (
-          shape === 'roads' ? coursePaths(measurement) : pathsOf(measurement)
-        ).flatMap((path) => (shape === 'roads' ? [...path.slice(0, 1), ...path.slice(-1)] : path));
-        const shapes = paths
-          .map((path) => path.map(positionOf))
-          .map((path) =>
-            isArea
-              ? feature('shape', color, {
-                  type: 'Polygon',
-                  coordinates: [[...path, ...path.slice(0, 1)]],
-                })
-              : feature('shape', color, { type: 'LineString', coordinates: path }),
-          );
-        return [
-          ...shapes,
-          ...corners.map((corner) => feature('vertex', color, point(positionOf(corner)))),
-          isArea
-            ? written('area-label', middleOf(points), text, labelStyle, rank)
-            : written('label', positionOf(paths[0]?.at(-1) ?? place), text, labelStyle, rank),
-        ];
-      }),
+      .flatMap((each, height) => drawingFeatures(each, { ...scene, text: textOf(each), height })),
   );
 }
 
@@ -142,15 +312,22 @@ export function measureFeatures(
 export function ringFeatures(
   committed: readonly Measurement[],
   textOf: (ring: Ring) => string,
+  palette: Palette,
 ): OverlayData {
   return collection(
     committed
       .filter(({ kind }) => kind === 'rings')
       .flatMap(({ points, rings, labelStyle }) =>
-        points.flatMap((centre) => [
-          ...rings.flatMap((ring) => ringOfAll(centre, ring, rings, textOf(ring), labelStyle)),
-          feature('vertex', COLORS.dark['map-key-terrain'], point(positionOf(centre))),
-        ]),
+        points.flatMap((centre) => {
+          const label = labelLookOf(labelStyle, palette, palette.ringInk);
+          return [
+            ...rings.flatMap((ring) => {
+              const color = ring.paint === null ? palette.ring : palette.paints[ring.paint];
+              return ringOfAll(centre, ring, rings, color, textOf(ring), label);
+            }),
+            feature({ role: 'vertex' }, point(positionOf(centre))),
+          ];
+        }),
       ),
   );
 }
@@ -160,25 +337,18 @@ function ringOfAll(
   centre: Geodetic,
   { radiusM, paint }: Ring,
   rings: readonly Ring[],
+  color: string,
   text: string,
-  style: LabelStyle,
+  label: DrawnLabel,
 ): readonly OverlayFeature[] {
-  const color = colorOf(paint, COLORS.dark['map-key-terrain']);
   const corners = ringOf(centre, radiusM);
   const inner = Math.max(0, ...rings.map((ring) => ring.radiusM).filter((r) => r < radiusM));
   const hole = inner === 0 ? [] : [ringOf(centre, inner).toReversed()];
   const area = { type: 'Polygon' as const, coordinates: [corners, ...hole] };
   return [
-    ...(paint === null ? [] : [feature('fill', color, area)]),
-    feature('shape', color, { type: 'LineString', coordinates: corners }),
-    written(
-      'label',
-      corners[0] ?? positionOf(centre),
-      text,
-      style,
-      -radiusM,
-      COLORS.dark['map-key-terrain-ink'],
-    ),
+    ...(paint === null ? [] : [feature({ role: 'fill', color }, area)]),
+    feature({ role: 'shape', color }, { type: 'LineString', coordinates: corners }),
+    written('label', point(corners[0] ?? positionOf(centre)), text, label, -radiusM),
   ];
 }
 
@@ -197,7 +367,10 @@ export function outlinesOf(measurement: Measurement): readonly (readonly Geodeti
 /** What a drawing looks like as lines of places: what lies under the pointer, and what is lit up. */
 function outlineOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
   const { kind, points, rings } = measurement;
-  if (kind === 'area') return [[...points, ...points.slice(0, 1)]];
+  if (isOfOne(kind) && kind !== 'rings') return [points];
+  const edges = edgesOf(measurement);
+  if (kind === 'corridor') return [...coursePaths(measurement), ...edges];
+  if (edges.length > 0) return edges;
   if (kind !== 'rings') return coursePaths(measurement);
   return points.flatMap((centre) => [
     [centre],

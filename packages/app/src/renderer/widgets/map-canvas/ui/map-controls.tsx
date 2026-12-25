@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MeaningCard } from '@/features/measure/index.ts';
+import { ViewsButton, type NamedViews } from '@/features/named-views/index.ts';
 import { formatMeasure, shortcutOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
@@ -22,8 +24,12 @@ const MINUS = glyph('M5 12h14');
 const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-/** Zoom, the whole map, north and tilt, and the help (M1 plan 8), at the top right of the map. */
-export const MapControls: FC<MapPartProps> = ({ map }) => {
+interface MapControlsProps extends MapPartProps {
+  readonly views: NamedViews;
+}
+
+/** Zoom, the whole map, north and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
+export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const [pitchDeg, setPitchDeg] = useState(0);
   const needle = useRef<SVGPathElement>(null);
@@ -88,55 +94,63 @@ export const MapControls: FC<MapPartProps> = ({ map }) => {
 
   const isDisabled = map === null;
   return (
-    <div className={styles['controls']}>
-      <Toolbar label={t('controls.zoom')} orientation="vertical">
-        <IconButton
-          label={t('controls.zoomIn')}
-          icon={PLUS}
-          isDisabled={isDisabled}
-          onPress={() => map?.camera.zoomBy(1)}
-        />
-        <IconButton
-          label={t('controls.zoomOut')}
-          icon={MINUS}
-          isDisabled={isDisabled}
-          onPress={() => map?.camera.zoomBy(-1)}
-        />
-        <IconButton
-          label={t('controls.wholeMap')}
-          shortcut={t('press.letterF')}
-          icon={WHOLE}
-          isDisabled={isDisabled}
-          onPress={() => map?.camera.fitFrame()}
-        />
-      </Toolbar>
-      <Toolbar label={t('controls.view')} orientation="vertical">
-        <div ref={compass} className={styles['compass']}>
+    <div className={styles['row']}>
+      {map !== null && <MeaningCard map={map} api={api} />}
+      <div className={styles['controls']}>
+        <Toolbar label={t('controls.zoom')} orientation="vertical">
           <IconButton
-            label={t('controls.resetNorth')}
-            icon={
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path ref={needle} className={styles['needle']} d="M12 5l3 7h-6z" />
-              </svg>
-            }
+            label={t('controls.zoomIn')}
+            icon={PLUS}
             isDisabled={isDisabled}
-            onPress={() => {
-              // The release that ends a drag is no press.
-              if (!wasDragged.current) map?.camera.resetNorth();
-              wasDragged.current = false;
-            }}
+            onPress={() => map?.camera.zoomBy(1)}
           />
-        </div>
-        <IconButton
-          label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
-          icon={TILT}
-          isSelected={pitchDeg > 0}
-          isDisabled={isDisabled}
-          onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
-        />
-      </Toolbar>
-      <ShortcutsHelp />
+          <IconButton
+            label={t('controls.zoomOut')}
+            icon={MINUS}
+            isDisabled={isDisabled}
+            onPress={() => map?.camera.zoomBy(-1)}
+          />
+          <IconButton
+            label={t('controls.wholeMap')}
+            shortcut={t('press.letterF')}
+            icon={WHOLE}
+            isDisabled={isDisabled}
+            onPress={() => map?.camera.fitFrame()}
+          />
+        </Toolbar>
+        <Toolbar label={t('controls.view')} orientation="vertical">
+          <div ref={compass} className={styles['compass']}>
+            <IconButton
+              label={t('controls.resetNorth')}
+              icon={
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path ref={needle} className={styles['needle']} d="M12 5l3 7h-6z" />
+                </svg>
+              }
+              isDisabled={isDisabled}
+              onPress={() => {
+                // The release that ends a drag is no press.
+                if (!wasDragged.current) map?.camera.resetNorth();
+                wasDragged.current = false;
+              }}
+            />
+          </div>
+          <IconButton
+            label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
+            icon={TILT}
+            isSelected={pitchDeg > 0}
+            isDisabled={isDisabled}
+            onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
+          />
+        </Toolbar>
+        <ShortcutsHelp />
+        {map !== null && (
+          <Toolbar label={t('controls.views')} orientation="vertical">
+            <ViewsButton views={views} />
+          </Toolbar>
+        )}
+      </div>
     </div>
   );
 };

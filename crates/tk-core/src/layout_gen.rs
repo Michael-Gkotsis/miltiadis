@@ -4,7 +4,7 @@
 /// Version of the layout.
 pub const LAYOUT_VERSION: u32 = 0x2;
 /// Hash of the layout: the module and the memory must carry the same.
-pub const LAYOUT_HASH: u32 = 0x9436e7ad;
+pub const LAYOUT_HASH: u32 = 0xd01315dc;
 /// Offset of a region. Static data of the kernel module and the stack in use until a worker sets its own.
 pub const REGION_LINKER: u32 = 0x0;
 /// Bytes of that region.
@@ -133,6 +133,8 @@ pub const COUNTER_VIRTUAL_TILES: u32 = 0x18;
 pub const COUNTER_PYRAMID_CELLS: u32 = 0x19;
 /// Slot of a counter.
 pub const COUNTER_KERNEL_CALLS: u32 = 0x1a;
+/// Slot of a counter.
+pub const COUNTER_EXPOSURE_CELLS: u32 = 0x1b;
 
 /// The control header.
 #[repr(C)]
@@ -565,6 +567,46 @@ pub struct ClassifyResult {
     pub not_computed: u32,
 }
 const _: () = assert!(core::mem::size_of::<ClassifyResult>() == 0x14);
+
+/// One viewshed of a count: its texels and where they lie in the counted area.
+#[repr(C)]
+pub struct ExposureView {
+    /// Offset of the texels, a `u32` each, row by row.
+    pub texels: u32,
+    /// Texels in a row.
+    pub cols: u32,
+    /// Rows of texels.
+    pub rows: u32,
+    /// Column of the area in which the first texel lies.
+    pub col: i32,
+    /// Row of the area in which the first texel lies.
+    pub row: i32,
+}
+const _: () = assert!(core::mem::size_of::<ExposureView>() == 0x14);
+
+/// Parameters of the count of the observers that see each cell of an area.
+#[repr(C)]
+pub struct ExposureParams {
+    /// Offset of the `ExposureView` records.
+    pub views: u32,
+    /// How many there are, at most 64.
+    pub view_count: u32,
+    /// Offset of a `u32` for each cell of the area: how many see it, are uncertain, do not see it, do not know, a byte each from the lowest.
+    pub out: u32,
+    /// Cells in a row of the area.
+    pub cols: u32,
+    /// Rows of the area.
+    pub rows: u32,
+    /// First row that this call counts.
+    pub first: u32,
+    /// One beyond its last row.
+    pub end: u32,
+    /// Top of the target above the ground.
+    pub target_mm: u32,
+    /// Offset of 16 words: the margin of each source rank.
+    pub margins: u32,
+}
+const _: () = assert!(core::mem::size_of::<ExposureParams>() == 0x24);
 
 /// Parameters of the slope bands of one tile.
 #[repr(C)]

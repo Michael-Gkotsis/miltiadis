@@ -30,7 +30,7 @@
     },
     {
       "id": "M05-T3",
-      "title": "Layout v3: table blocks, derived kinds, counters, ABI 3, generated files",
+      "title": "Layout v3: table blocks, derived kinds, counters, ABI 4, generated files",
       "needs": [
         "M05-T1",
         "M02-Close"

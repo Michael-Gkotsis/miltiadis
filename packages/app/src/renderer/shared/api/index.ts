@@ -3,7 +3,7 @@
  * the `PackCatalogue` adapter (M0 plan 7.5; M1 plan 2.4; STD-FSD-07).
  *
  * @remarks
- * Owns: the one read of `window.bridge`, and `createApi`, which parses every reply.
+ * Owns: `createApi`, which parses every reply.
  * Does not own: the channels (`ipc-contract/`), the bridge (`preload/`) or what a caller does with a
  * result.
  * Runs in: Electron renderer.
@@ -48,6 +48,16 @@ export type {
   NewPackFile,
 } from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
+export { createIpcDrawings, type DrawingFiles } from './drawings.ts';
+export { createIpcProjects, type Projects } from './projects.ts';
+export type {
+  OpenedProject,
+  ProjectChange,
+  ProjectErrorCode,
+  ProjectFileFacts,
+  ProjectRow,
+  ProjectVersionRow,
+} from '../../../ipc-contract/projects.ts';
 export type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 
 declare global {

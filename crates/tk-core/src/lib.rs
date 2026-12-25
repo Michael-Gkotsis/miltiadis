@@ -16,6 +16,7 @@
 
 pub mod classify;
 pub mod crc32;
+pub mod exposure;
 pub mod inflate;
 mod int;
 pub mod layout_gen;

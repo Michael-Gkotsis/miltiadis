@@ -89,7 +89,7 @@ Effect on size: the build plan calls M10 L. Items 6 and 7 add about 10 % [E]; it
 | `sim` | `adjudication/` (triggers, input providers, input builder, pending table, proposal call, resolvers, ruling sources, effect application, counters, flags, states, areas, invalidation, checks); four schedule rows; placeholder modules; full contract kit, broken modules, vector runner core | Changed (most of M10) |
 | `crates/tk-core` | LOS walker reads an optional overlay height tile | Changed (one branch per tile crossing) |
 | `crates/sk-core` | `vis/dirty.rs`: mark pair rows whose segment crosses changed rectangles | Changed |
-| `crates/kernels-wasm` | Export `sk_vis_dirty_rects`; `VisParams` overlay fields; ABI 5 | Changed |
+| `crates/kernels-wasm` | Export `sk_vis_dirty_rects`; `VisParams` overlay fields; ABI 6 | Changed |
 | `tools` | `adj:vectors`, `modules:pack`, `modules:kit` (full), `validation:append`, `sim:run --rulings`, `sim:step-study` adjudication measures, fixtures | Changed |
 | `app` | Slices below; migration `0007_review`; validation indexer; run indexer v2 | Changed |
 
@@ -429,7 +429,7 @@ CREATE INDEX validation_subject ON validation_entry(subject_kind, subject_ref, r
 | `SNP1` | 2 | v1 readable; frozen fixtures of both |
 | Layout | v6 (hash; M8 3.8) | Attach refuses a mismatch |
 | Assumption document | 3 | v2 kept for M8 runs |
-| Kernel ABI | 5 | Attach refuses a mismatch |
+| Kernel ABI | 6 | Attach refuses a mismatch |
 | Catalogue | `0007_review` | Forward-only (DB-39) |
 
 ---
@@ -640,7 +640,7 @@ export function manualEqualsStochastic(fx: SmallScenario, seed: bigint): Promise
 
 `PendingRequestDto`: `{ req, tick, slot, actor: { id, label, side }, subjects: { id, label }[], inputs: { name, provider, unit, value, source: 'engine' | 'state' | 'param', status?: 'placeholder' | 'sourced' | 'validated' }[], params: { table, row, col, unit, valueScaled, scale, status }[], candidates: { code, weight, ops: EffectOpV1[] }[], kind, modelPick, module: { id, version, status, fictional } }`. Values are integers and codes; the panel formats them (STD-I18N-05).
 
-### 7.2 Wasm exports (ABI 5)
+### 7.2 Wasm exports (ABI 6)
 
 | Export | Arguments | Note |
 |---|---|---|

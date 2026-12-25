@@ -14,6 +14,7 @@ export { formatCount, formatMeasure, isLong } from './format-number.ts';
 export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
+export { denominatorOf } from './scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { svg, type SvgNode } from './svg.ts';
 export { shortcutOf, WINDOW_SHORTCUTS, type Shortcut, type WindowShortcut } from './shortcuts.ts';

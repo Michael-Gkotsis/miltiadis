@@ -6,9 +6,9 @@
  * other heights or another way of reckoning. The rasters of closed views are copies outside the memory of
  * the service, so that they never take the room that the next question needs.
  * Does not own: the list and which one is open (`terrain-tools.ts`), or drawing the lines (`../lib/overlay.ts`).
- * Runs in: Electron renderer. Kept ones last until the application is closed; M3 saves them.
+ * Runs in: Electron renderer. The project saves them (`keep-in-project.ts`).
  *
- * INVARIANT: only a view that is shown and closed has rasters here.
+ * INVARIANT: only a view that is shown and closed has rasters here, and none has while they are set aside.
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { AnalysisRaster, MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -44,7 +44,10 @@ export interface Kept {
   readonly targetMm: number;
   /** Used by a view only. */
   readonly radiusM: number;
+  /** Hidden by the planner. */
   readonly isHidden: boolean;
+  /** Taken off the map to spare memory, until it is asked for again; this is not saved. */
+  readonly isLeftOut: boolean;
   readonly line: LineAnswer | null;
   /** Of a view, in cells. */
   readonly counts: TerrainLayer['counts'] | null;
@@ -52,7 +55,9 @@ export interface Kept {
   readonly problem: Problem | null;
 }
 
-/** The copies of closed views take no more than this; the oldest are hidden first. */
+export const isOffMap = ({ isHidden, isLeftOut }: Kept): boolean => isHidden || isLeftOut;
+
+/** The copies of closed views take no more than this; the oldest go first. */
 const MAX_BYTES = 256 * 1_048_576;
 /** The stream of their viewsheds, apart from the one of the open card. */
 const KEPT_STREAM = 3;
@@ -71,12 +76,14 @@ export interface KeptWork {
   readonly refresh: (ids: readonly number[]) => void;
   /** Takes the rasters of a view off the map. */
   readonly drop: (id: number) => void;
+  /** Takes the rasters of all views off the map while something else shows what they see together. */
+  readonly setAside: (isAside: boolean) => void;
 }
 
-/** Whether two states of one ask the same question. */
-const isSame = (one: Kept, other: Kept | undefined): boolean =>
+/** Whether two states of one ask the same question and lie on the map alike. */
+export const isSameWork = (one: Kept, other: Kept | undefined): boolean =>
   other !== undefined &&
-  (['kind', 'a', 'b', 'observerMm', 'targetMm', 'radiusM', 'isHidden'] as const).every(
+  (['kind', 'a', 'b', 'observerMm', 'targetMm', 'radiusM', 'isHidden', 'isLeftOut'] as const).every(
     (key) => one[key] === other[key],
   );
 
@@ -86,6 +93,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
   /** The rasters of each view, oldest view first. */
   const shown = new Map<number, { readonly ids: readonly string[]; readonly bytes: number }>();
   let isBusy = false;
+  let areAside = false;
 
   const drop = (id: number): void => {
     for (const raster of shown.get(id)?.ids ?? []) map.analysis.remove(raster);
@@ -105,7 +113,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
       if (all <= MAX_BYTES) break;
       all -= each.bytes;
       drop(id);
-      amend(id, { isHidden: true });
+      amend(id, { isLeftOut: true });
     }
     // Dead ground is left out: it would cover what another view shows as seen.
     const looks = viewLooks(false);
@@ -149,7 +157,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
       amend(id, { counts: null, problem: 'failed' });
       return;
     }
-    put(kept, parts, state);
+    if (!areAside) put(kept, parts, state);
     amend(id, { counts: so.counts ?? null, problem: null });
   };
 
@@ -160,9 +168,11 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     // Another pack asks for all of them again.
     if (kept === undefined || state.status !== 'ready' || isOpen(id)) return;
     const isCurrent = (): boolean =>
-      terrain.store.getState() === state && !isOpen(id) && isSame(kept, find());
+      terrain.store.getState() === state && !isOpen(id) && isSameWork(kept, find());
     if (kept.kind === 'view') {
-      if (!kept.isHidden) await workOutView(kept, state, isCurrent);
+      // Set aside, only its figures are wanted, once.
+      const isWanted = !isOffMap(kept) && !(areAside && kept.counts !== null);
+      if (isWanted) await workOutView(kept, state, isCurrent);
       return;
     }
     if (kept.b === null) return;
@@ -195,5 +205,9 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
       void go();
     },
     drop,
+    setAside(isAside) {
+      areAside = isAside;
+      if (isAside) for (const id of [...shown.keys()]) drop(id);
+    },
   };
 }

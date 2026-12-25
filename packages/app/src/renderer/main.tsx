@@ -6,7 +6,7 @@
  * message catalogue and its language, the graphics check, the map host and React's root with its error
  * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
  * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
- * store, the terrain client that follows it, the listening for main's background faults, and the shortcuts of the developer surfaces.
+ * store, the terrain client that follows it, the open project, the listening for main's background faults, and the shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */
@@ -20,6 +20,7 @@ import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
 import { showPack } from './app/map-host/show-pack.ts';
+import { loadProject } from './app/workspace-slots.tsx';
 import { openTerrain, terrainSettings } from './app/open-terrain.ts';
 import { createBackgroundFaults } from './app/notices/background-faults.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
@@ -80,6 +81,8 @@ const host = createMapHost({
   },
 });
 
+const project = loadProject({ api, packs, terrain, host });
+
 // A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
 const exportDiagnostics = (): void => {
   void api.diagnostics.exportBundle();
@@ -111,6 +114,7 @@ createRoot(root, {
       gpu={gpu}
       packs={packs}
       terrain={terrain}
+      project={project}
       faults={faults}
       onExportDiagnostics={exportDiagnostics}
     />

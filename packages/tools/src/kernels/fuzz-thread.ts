@@ -13,6 +13,8 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { deflateRawSync } from 'node:zlib';
 import {
   CLASSIFY_PARAMS,
+  EXPOSURE_PARAMS,
+  EXPOSURE_VIEW,
   FIXED_BYTES,
   LOS_OUT,
   LOS_PAIR,
@@ -195,7 +197,7 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
     const name = names[ints.below(names.length)] ?? '';
     const wrong = [0, 1, 0xffff_ffff, 0x8000_0000, ints.nextU32()][ints.below(5)] ?? 0;
     // Pages and places that lie in the memory by chance would read what no terrain is.
-    if (/Page$|^(points|pairs|margins)$/.test(name)) return null;
+    if (/Page$|^(points|pairs|margins|views|viewCount)$/.test(name)) return null;
     each((memory) => {
       writeRecord(memory, params, fields, { ...values, [name]: wrong });
     });
@@ -259,6 +261,31 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
   };
   const flags = isCurved + isLimited + isHighest;
   const all = { first: 0, end: winRows };
+  /** The same viewshed three times in an area beside and over it. */
+  const countObservers = (): ReturnType<typeof record> => {
+    const views = Math.ceil((obj + 5 * cells) / 4) * 4;
+    const area = { cols: 1 + ints.below(2 * radius), rows: 1 + ints.below(2 * radius) };
+    const places = [0, 1, 2].map(() => ({
+      col: ints.below(4 * radius) - 2 * radius,
+      row: ints.below(4 * radius) - 2 * radius,
+    }));
+    each((memory) => {
+      places.forEach((place, i) => {
+        const size = { texels: out, cols: winCols, rows: winRows };
+        writeRecord(memory, views + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, { ...size, ...place });
+      });
+    });
+    return record('exposure', EXPOSURE_PARAMS, {
+      views,
+      viewCount: 3,
+      out: views + 3 * EXPOSURE_VIEW.BYTES,
+      ...area,
+      first: 0,
+      end: area.rows,
+      targetMm: heightMm(),
+      margins,
+    });
+  };
   const texels = { texels: out, count: cells, out: obj + 4 * cells, result: params + 512, margins };
 
   return (
@@ -269,6 +296,7 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
     record('windowBuild', VIEWSHED_PARAMS, { ...view, ...all, flags }) ??
     record('viewshedR2', VIEWSHED_PARAMS, { ...view, flags, first: 0, end: 8 * sectors }) ??
     record('classify', CLASSIFY_PARAMS, { ...texels, targetMm: heightMm() }) ??
+    countObservers() ??
     // Sight lines bring the curvature themselves, and take no window of highest cells.
     record('windowBuild', VIEWSHED_PARAMS, { ...view, ...all, flags: isLimited }) ??
     record('viewshedR3', VIEWSHED_PARAMS, { ...view, ...all, flags: isCurved + isLimited }) ??

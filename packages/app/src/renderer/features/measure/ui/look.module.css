@@ -1,0 +1,23 @@
+@layer components {
+  .picture {
+    display: block;
+    width: 56px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    background: var(--map-chip);
+  }
+
+  .marker {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: var(--map-chip);
+  }
+
+  .looks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+  }
+}

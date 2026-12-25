@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
+import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
 import { heightOriginOf } from '../model/height-origin.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
@@ -27,6 +28,7 @@ export function useTerrainMenu(
 ): TerrainMenu {
   const { t, i18n } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const [{ overview, seenFrom }] = useState(() => areasOf(map, terrain, api.settings));
   const isReady = useSyncExternalStore(
     terrain.store.subscribe,
     () => terrain.store.getState().status === 'ready',
@@ -41,6 +43,21 @@ export function useTerrainMenu(
             label: t('menu.profile'),
             onAction: () => {
               drawnLinesOf(terrain).open(line);
+            },
+          },
+          {
+            id: 'seen-from',
+            label: t('menu.seenFrom'),
+            onAction: () => {
+              seenFrom.choosePlace(line);
+              map.focus();
+            },
+          },
+          {
+            id: 'seen-along',
+            label: t('menu.seenAlong'),
+            onAction: () => {
+              overview.openAlong(line);
             },
           },
         ];

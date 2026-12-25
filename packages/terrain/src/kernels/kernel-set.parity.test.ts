@@ -1,6 +1,8 @@
 import { abs, max, min } from '@miltiadis/domain';
 import {
   CLASSIFY_PARAMS,
+  EXPOSURE_PARAMS,
+  EXPOSURE_VIEW,
   COUNTERS,
   FIXED_BYTES,
   LOS_OUT,
@@ -41,6 +43,7 @@ const NAMES = [
   'slope',
   'profile',
   'samplePoints',
+  'exposure',
 ] as const;
 /** The frame that the sight lines cross: four tiles without cells of their own. */
 const FRAME = { cols: 700, rows: 600 };
@@ -160,6 +163,33 @@ test(
       });
     };
 
+    /** A record for a small area with up to three viewsheds, inside it, over its edge or beside it. */
+    const exposureRecord = (): void => {
+      const [cols, rows, viewCount] = [1 + ints.below(16), 1 + ints.below(12), ints.below(4)];
+      for (let i = 0; i < viewCount; i += 1) {
+        const texels = slot(ints.below(4)) + (ints.below(20) === 0 ? 2 : 0);
+        const size = { cols: ints.below(15), rows: 1 + ints.below(14) };
+        const place = { col: ints.below(24) - 12, row: ints.below(24) - 12 };
+        writeRecord(left, params + 256 + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, {
+          texels,
+          ...size,
+          ...place,
+        });
+      }
+      const first = ints.below(rows);
+      writeRecord(left, params, EXPOSURE_PARAMS, {
+        views: params + 256,
+        viewCount,
+        out: slot(5),
+        cols,
+        rows,
+        first,
+        end: first + ints.below(rows - first + 1),
+        targetMm: ints.below(9000),
+        margins: marginsOf(),
+      });
+    };
+
     /** The record, every other time with one or two of its words spoiled. */
     const spoiled = (name: KernelName): Uint32Array => {
       const words = u32At(left, params, PARAMS_BYTES[name] / 4);
@@ -193,6 +223,10 @@ test(
           ...{ texels: slot(ints.below(4)), count: ints.below(512), out: slot(5), result: slot(6) },
           ...{ targetMm: ints.below(9000), margins: marginsOf() },
         });
+        return spoiled(name);
+      }
+      if (name === 'exposure') {
+        exposureRecord();
         return spoiled(name);
       }
       if (name === 'windowBuild' || name === 'viewshedR2' || name === 'viewshedR3') {

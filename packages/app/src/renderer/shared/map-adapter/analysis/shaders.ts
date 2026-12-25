@@ -12,7 +12,7 @@
  *
  * Smooth edges change what is drawn, never a class that is told in words. A place takes from the nine cells
  * round it, by the weights of a quadratic B-spline. Bands of slope are in order, so their mean is drawn; of the
- * classes of a view the one with the most weight. A cell on its own never disappears: at its middle a view has
+ * classes of a view, and of a raster whose classes are no scale, the one with the most weight. A cell on its own never disappears: at its middle a view has
  * more than half of the weight, and a slope is never drawn flatter there than it is.
  *
  * Stripes and dots lie on the screen, not on the ground, so they look the same at every zoom, and the
@@ -41,6 +41,7 @@ precision highp usampler2D;
 
 uniform usampler2D u_raster;
 uniform bool u_is_view;
+uniform bool u_is_unordered;
 uniform int u_target_mm;
 uniform int u_margins_mm[16];
 uniform vec4 u_colors[16];
@@ -99,9 +100,9 @@ int smoothClass(ivec2 cell, ivec2 size) {
       }
     }
   }
-  if (u_is_view) {
+  if (u_is_unordered) {
     int most = 16;
-    for (int i = 0; i < 4; i += 1) if (share[i] > share[most]) most = i;
+    for (int i = 0; i < 16; i += 1) if (share[i] > share[most]) most = i;
     return most == 16 ? NONE : most;
   }
   if (share[16] > 0.5) return NONE;

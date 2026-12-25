@@ -1,6 +1,6 @@
-// @path packages/app/src/renderer/shared/lib/engines.ts
+// @path packages/app/src/renderer/app/tactical/engines.ts
 // Fixture of local/package-boundaries inside app: engine run-time code only in workers and main/probe,
-// and the pack builder only in main/pack-builder.
+// and the pack builder only in main/pack-builder. It sits in the tactical part, which may name every engine.
 // @fails local/package-boundaries engineRuntime
 import { a } from '@miltiadis/sim';
 // @fails local/package-boundaries engineRuntime

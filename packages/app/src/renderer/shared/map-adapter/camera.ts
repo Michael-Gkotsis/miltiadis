@@ -38,6 +38,8 @@ export interface MapCamera {
    * of a drag is, and no listener of `onMoveEnd` hears of it.
    */
   jumpTo(pose: CameraPose, isUnderWay?: boolean): void;
+  /** The view as `jumpTo` takes it. */
+  pose(): CameraPose;
   view(): ViewState;
   /** UNITS: `out` is [x, y] in CSS pixels from the north-western corner of the canvas. */
   project(lonDeg: number, latDeg: number, out: Float64Array): void;
@@ -81,6 +83,15 @@ export function createCamera(
       };
       // MapLibre copies the data onto the events of the movement.
       map.jumpTo(to, isUnderWay ? { isUnderWay: true } : undefined);
+    },
+    pose() {
+      const { lng, lat } = map.getCenter().wrap();
+      return {
+        center: { latDeg: lat, lonDeg: lng },
+        zoom: map.getZoom(),
+        bearingDeg: map.getBearing(),
+        pitchDeg: map.getPitch(),
+      };
     },
     view: () => viewOf(map),
     project(lonDeg, latDeg, out) {

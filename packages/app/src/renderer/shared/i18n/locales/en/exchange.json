@@ -1,0 +1,47 @@
+{
+  "bringIn": "Bring in drawings…",
+  "title": "Bring in drawings",
+  "close": "Close",
+  "cancel": "Cancel",
+  "count": "{file} · {all, plural, one {{found} of 1 thing} other {{found} of {all} things}} can be drawn",
+  "accept": "{count, plural, one {Bring in 1 drawing} other {Bring in {count} drawings}}",
+  "keeps": "Names are kept, and colours as the nearest one the map has. They join the open project in one step, which Undo takes back.",
+  "holes": "Holes in areas are filled: a drawn area has none.",
+  "more": "{count, plural, one {1 more comes in with them.} other {{count} more come in with them.}}",
+  "outside": "outside this map",
+  "leftOut": "left out",
+  "noName": "Without a name",
+  "point": "Point, becomes a marker",
+  "words": "Text on the map",
+  "line": "Line, {figures}, {count, plural, one {1 point} other {{count} points}}",
+  "area": "Area, {figures}",
+  "why": {
+    "picture": "A picture laid on the ground. It cannot be a drawing.",
+    "link": "A link to another file. It is not followed.",
+    "model": "A model in 3D. It cannot be a drawing.",
+    "noPlace": "Its places cannot be read."
+  },
+  "refused": {
+    "in": "“{file}” was not brought in",
+    "out": "The file was not written",
+    "tooLarge": "It is larger than 32 MB, or holds more than 5000 things.",
+    "encoding": "Its text is not in UTF-8. Save it again from the other program.",
+    "damaged": "The file is damaged.",
+    "doctype": "It holds instructions that map files do not need, and is not opened for safety.",
+    "format": "It is not a KML, GeoJSON or GPX file.",
+    "system": "Its coordinates are not on WGS 84. Export it again with WGS 84, longitude and latitude.",
+    "noKml": "There is no KML file in it.",
+    "empty": "There is nothing in it that can be drawn.",
+    "notRead": "The file could not be read. Try again.",
+    "notWritten": "Check that the drive is connected and that you may write there, and try again."
+  },
+  "export": {
+    "button": "Export",
+    "kml": "Drawings as KML…",
+    "kmlFor": "For Google Earth and other map viewers",
+    "geojson": "Drawings as GeoJSON…",
+    "geojsonFor": "For QGIS and web maps",
+    "gpx": "Drawings as GPX…",
+    "gpxFor": "For hand-held GPS devices"
+  }
+}

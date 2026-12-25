@@ -10,12 +10,25 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/answers.ts`: the questions to the terrain service and their answers as a section or as rasters.
 - `model/kept.ts`: lines and views that were kept on the map with a label and names. An open one is the one
   the tools work on; a closed one keeps its own heights and is worked out anew when the pack or the way of
-  reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is hidden)
+  reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is left off the map)
   and leave dead ground out, so that several can be read together.
+- `model/kept-part.ts`, `model/keep-in-project.ts`: what is kept as the part `terrain.json` of the project: what was
+  asked is saved and can be undone, with a short form of the last answer and the pack that gave it.
 - `model/drawn-lines.ts`, `lib/path.ts`: the heights along every distance that was drawn by measuring, all
   its legs and branches, straight, curved or along roads. Stations stand one cell of the heights apart (at
   most 8,000 on a line). The steepest part is the steepest stretch of 100 m; climb and descent are said
   rounded, because the errors of the heights add up along a line, and not at all where heights are missing.
+- `model/area-figures.ts`, `lib/area-cells.ts`, `ui/drawn-figures.tsx`: what the ground under a drawing is like, in the
+  drawing's card: lowest, highest and mean height, shares of the slope classes and of the kinds of ground. An area is
+  read cell by cell, in coarser cells when it is large (at most 20,000), and the card says how large they are. A line
+  has its climb and steepest part from `model/drawn-lines.ts`. A profile or a viewshed starts from the same card.
+- `model/seen-from.ts`, `lib/seen-runs.ts`, `lib/seen-overlay.ts`, `ui/seen-from-card.tsx`: "Seen from…" on a drawn
+  line: which of its stations a place sees, as lengths, in the heights along the line and on the map. The
+  stations are asked in one question (`sightsFrom` of the terrain service).
+- `model/overview.ts`, `lib/seen-steps.ts`, `ui/overview-card.tsx`, `ui/along-controls.tsx`: what several kept views
+  see together, and what is seen along a drawn line: from one place, which a slider moves (the view of the
+  tools), or from the whole line, looked from at most 32 places at even steps. The classes say from how many
+  places a cell is seen for certain (ADR-0081). `model/eye-on-line.ts` keeps the eye on the line while it is moved. `model/areas.ts` holds both for a map.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
@@ -44,11 +57,14 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
+`terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
+tool calls it off (`model/picking.ts`).
+
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
-its places. Kept ones last until the application is closed (M3 saves them). Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
+its places. Kept ones are saved with the project. Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within half the vertical
 error that the pack states (ADR-0064).
@@ -59,9 +75,12 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
-`terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
+`OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
+`KEPT_PART`, `keepInProject(tools, terrain, project, packOnMap)` and `keepQuestions(areas, tools, drawn, project)`: what is
+kept, and what is asked of several places or of a drawn line (`areasOf`), as a part of the project.
+`DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
 `usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.
 
 ## Must not import

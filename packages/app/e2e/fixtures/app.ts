@@ -98,6 +98,8 @@ export interface Shell {
   readonly problems: () => Promise<Problems>;
   /** Quits as the system would ask it to, and expects exit status 0. */
   readonly quit: () => Promise<void>;
+  /** Ends the process at once, as a crash or a power cut would. */
+  readonly crash: () => Promise<void>;
 }
 
 /** What a launch may differ in. */
@@ -301,6 +303,11 @@ async function start(
       await app.close();
       expect(await exited, 'exit status after a quit').toBe(0);
       running.splice(running.indexOf(app), 1);
+    },
+    async crash() {
+      running.splice(running.indexOf(app), 1);
+      child.kill('SIGKILL');
+      await exited;
     },
   };
 }
