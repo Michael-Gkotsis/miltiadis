@@ -35,6 +35,7 @@ import {
 } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
+import type { FilesPurpose } from '../ipc-contract/new-pack.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
@@ -45,6 +46,7 @@ import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
+import { registerAddedHeights } from './ipc/handlers/added-heights.ts';
 import { registerNewPackHandlers } from './ipc/handlers/new-pack.ts';
 import { registerPackHandlers } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
@@ -254,32 +256,46 @@ async function gdalFolder(): Promise<string | null> {
   return folder;
 }
 
-/** Makes what builds packs from files; quitting stops a build. */
-function startPackMaker(catalogue: CatalogueCall, packsFolder: string): PackMaker {
+/** Makes what builds packs, and heights for them, from files; quitting stops a build. */
+function startPackMakers(
+  catalogue: CatalogueCall,
+  packsFolder: string,
+): Record<FilesPurpose, PackMaker> {
   let gdal: Promise<string | null> | undefined;
-  const maker = createPackMaker({
+  const deps = {
     ask: createBuilderClient(builderEntry),
     // Compared once in a run, before the first start.
     gdal: () => (gdal ??= gdalFolder()),
     kernelsFile,
     packsFolder,
-    folderOf: (rootId) => catalogue('library.path', { rootId }),
-    addPack: async (folder) => {
+    folderOf: (rootId: number) => catalogue('library.path', { rootId }),
+    addPack: async (folder: string) => {
       if (dirname(folder) === packsFolder) {
         await catalogue('library.add', { path: packsFolder, nowMs: Date.now() });
       }
       return (await catalogue('library.addPack', { path: folder, nowMs: Date.now() })).item;
     },
-    tell: (progress) => {
-      sendToWindow(EVENT_NAMES.newPackProgress, progress);
-    },
-    report: (code) => {
-      log('warn', 'main', 'pack.open-failed', { code: `new-pack.${code}` });
-    },
     now: Date.now,
-  });
-  stopBuilding = () => maker.cancel(true);
-  return maker;
+  };
+  const make = (purpose: FilesPurpose, folder: string): PackMaker =>
+    createPackMaker({
+      ...deps,
+      filesFolder: join(packsFolder, folder),
+      tell: (progress) => {
+        sendToWindow(EVENT_NAMES.newPackProgress, { purpose, progress });
+      },
+      report: (code) => {
+        log('warn', 'main', 'pack.open-failed', { code: `new-${purpose}.${code}` });
+      },
+    });
+  const makers = {
+    pack: make('pack', '.new-pack-files'),
+    heights: make('heights', '.added-heights-files'),
+  };
+  stopBuilding = async () => {
+    await Promise.all([makers.pack.cancel(true), makers.heights.cancel(true)]);
+  };
+  return makers;
 }
 
 /** The versions of the running runtime. */
@@ -388,9 +404,15 @@ function registerIpc(
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
   const packsFolder = join(app.getPath('userData'), 'packs');
-  registerNewPackHandlers(register, {
-    maker: startPackMaker(catalogue, packsFolder),
-    chooseFiles,
+  const patchesFolder = join(app.getPath('userData'), 'terrain-patches');
+  const makers = startPackMakers(catalogue, packsFolder);
+  registerNewPackHandlers(register, { makers, chooseFiles });
+  registerAddedHeights(register, {
+    maker: makers.heights,
+    mounts: packMounts,
+    catalogue,
+    patchesFolder,
+    now: Date.now,
   });
   registerPackHandlers(register, {
     catalogue,
@@ -398,6 +420,7 @@ function registerIpc(
     chooseFolder,
     chooseZip,
     packsFolder,
+    patchesFolder,
     unpacking: (progress) => {
       sendToWindow(EVENT_NAMES.packUnpacking, progress);
     },

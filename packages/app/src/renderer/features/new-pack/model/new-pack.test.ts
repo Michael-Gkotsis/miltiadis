@@ -1,7 +1,8 @@
 import { err, ok } from '@miltiadis/domain';
 import { expect, test, vi } from 'vitest';
 import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
-import { canBuild, createNewPack, errorMm, unstatedOf } from './new-pack.ts';
+import { errorMm, unstatedOf } from './files.ts';
+import { canBuild, createNewPack } from './new-pack.ts';
 
 type Heights = Extract<NewPackFile, { kind: 'heights' }>;
 
@@ -32,7 +33,7 @@ type Built = Awaited<ReturnType<NewPack['build']>>;
 
 /** Main as the model sees it: it gives `files`, and its builds end when `end` says so. */
 function aWorld(files: NewPackFile[]) {
-  let tell: Parameters<NewPack['onProgress']>[0] = () => undefined;
+  let tell: Parameters<NewPack['onProgress']>[1] = () => undefined;
   let end: (reply: Built) => void = () => undefined;
   const size = {
     utmZone: 35,
@@ -58,7 +59,7 @@ function aWorld(files: NewPackFile[]) {
       end(failure('user.cancelled'));
       return Promise.resolve(ok({}));
     }),
-    onProgress: (listener) => {
+    onProgress: (_purpose, listener) => {
       tell = listener;
       return () => undefined;
     },
@@ -169,6 +170,6 @@ test(
     // Closing over a finished pack ends the matter: main forgets the files.
     model.hide();
     expect(get()).toMatchObject({ isOpen: false, step: 'files', files: [], build: null });
-    expect(newPack.cancel).toHaveBeenLastCalledWith(true);
+    expect(newPack.cancel).toHaveBeenLastCalledWith('pack', true);
   },
 );

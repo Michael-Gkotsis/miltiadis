@@ -199,10 +199,13 @@ test(
       const mounts = createPackMounts();
       const files = recordingOpen();
       const reads: MockInstance[] = [];
-      const opened = await openPack(folder, mounts, async (path, flags) => {
-        const handle = await files.open(path, flags);
-        reads.push(vi.spyOn(handle, 'read'));
-        return handle;
+      const opened = await openPack(folder, mounts, {
+        patchesFolder: '',
+        openPath: async (path, flags) => {
+          const handle = await files.open(path, flags);
+          reads.push(vi.spyOn(handle, 'read'));
+          return handle;
+        },
       });
       expect.soft(opened, label).toEqual({ ok: false, error: code });
       expect.soft(mounts.find(id), label).toBeUndefined();

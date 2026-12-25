@@ -37,7 +37,12 @@ export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
 export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
 export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
-export type { BuildFailureCode, BuildStep, NewPackFile } from '../../../ipc-contract/new-pack.ts';
+export type {
+  BuildFailureCode,
+  BuildStep,
+  FilesPurpose,
+  NewPackFile,
+} from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
 export type { UnpackProgress } from '../../../ipc-contract/packs.ts';
 

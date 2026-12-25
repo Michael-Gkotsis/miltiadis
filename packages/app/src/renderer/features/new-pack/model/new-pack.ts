@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the state of the dialog and its three steps, what is filled in beforehand, and the calls to main.
- * Does not own: reading files, the estimate or the build (main), opening the finished pack
+ * Does not own: the list of files (`files.ts`), reading them, the estimate or the build (main), opening the finished pack
  * (`features/open-pack`) or showing anything (`../ui/`).
  * Runs in: Electron renderer.
  *
@@ -22,39 +22,24 @@ import type {
 } from '@/shared/api/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import { around, fitting, keptView, overlaps, type Box } from './area.ts';
-
-/** A file that a pack can use. */
-export type UsableFile = Exclude<NewPackFile, { kind: 'unusable' }>;
-/** A file with heights. */
-export type HeightsFile = Extract<NewPackFile, { kind: 'heights' }>;
-/** What is said about the origin of a file. */
-export type Source = UsableFile['source'];
-
-/** From where heights are measured, as a manifest writes it; the choices for a file that does not say. */
-export const DATUMS = [
-  'EPSG:5714',
-  'EPSG:5716',
-  'EPSG:3855',
-  'EPSG:5773',
-  'EPSG:5621',
-  'WGS84-ellipsoid',
-] as const;
-/** One of the offered references. */
-export type Datum = (typeof DATUMS)[number];
-
-/** What main puts for a file whose licence is not known. */
-const NOT_STATED = 'Not stated';
-
-/** The picture's width in pixels. */
-const PICTURE_WIDTH = 960;
-
-/** The picture of the heights, and the ground it shows. */
-export interface Picture {
-  readonly view: Box;
-  readonly width: number;
-  readonly height: number;
-  readonly rgba: Uint8Array;
-}
+import {
+  boxOf,
+  errorMm,
+  finestOf,
+  heightsOf,
+  likelyDatum,
+  likelyErrorMm,
+  nameFrom,
+  NO_FILES,
+  PICTURE_WIDTH,
+  readInto,
+  usableOf,
+  type Datum,
+  type FilesModel,
+  type FilesState,
+  type Picture,
+  type Source,
+} from './files.ts';
 
 /** What main says of a pack in the chosen area; `size` is `null` when no pack can have it. */
 export interface Estimate {
@@ -79,15 +64,9 @@ export type Build =
   | { readonly kind: 'built'; readonly item: ItemId }
   | { readonly kind: 'failed'; readonly code: BuildFailureCode; readonly details: string };
 
-export interface NewPackState {
+export interface NewPackState extends FilesState {
   readonly isOpen: boolean;
   readonly step: 'files' | 'area' | 'build';
-  /** In the order they were added. */
-  readonly files: readonly NewPackFile[];
-  /** How far main is with reading; `null` while it reads none. */
-  readonly reading: { readonly done: number; readonly total: number } | null;
-  /** The last files could not be read at all. */
-  readonly readFailure: 'tools-missing' | 'failed' | null;
   readonly name: string;
   readonly datum: Datum;
   /** The vertical error in metres, as it is typed. */
@@ -102,7 +81,7 @@ export interface NewPackState {
   readonly build: Build | null;
 }
 
-export interface NewPackModel {
+export interface NewPackModel extends FilesModel {
   readonly store: StoreApi<NewPackState>;
   /** Shows the dialog where it was left. */
   readonly show: () => void;
@@ -110,10 +89,8 @@ export interface NewPackModel {
   readonly hide: () => void;
   /** Stops everything, forgets the files and closes the dialog. */
   readonly discard: () => Promise<void>;
-  readonly chooseFiles: () => Promise<void>;
   /** Takes files that were dropped on the window and shows the dialog. */
   readonly takeDropped: (files: readonly File[]) => void;
-  readonly remove: (id: number) => void;
   /** Goes on from the files to the area. */
   readonly toArea: () => void;
   readonly back: () => void;
@@ -138,56 +115,6 @@ export interface NewPackDeps {
   readonly now: () => number;
 }
 
-/** The files that a pack can use. */
-export const usableOf = (files: readonly NewPackFile[]): UsableFile[] =>
-  files.filter((file): file is UsableFile => file.kind !== 'unusable');
-
-/** The files with heights, the finest first. */
-export const heightsOf = (files: readonly NewPackFile[]): HeightsFile[] =>
-  files
-    .filter((file): file is HeightsFile => file.kind === 'heights')
-    .sort((a, b) => a.cellMm - b.cellMm);
-
-/** The files with the finest cells. */
-export function finestOf(files: readonly NewPackFile[]): HeightsFile[] {
-  const heights = heightsOf(files);
-  return heights.filter(({ cellMm }) => cellMm === heights[0]?.cellMm);
-}
-
-const boxOf = ({ box }: UsableFile): Box => box;
-
-/** The files whose licence nobody stated yet. */
-export const unstatedOf = (files: readonly NewPackFile[]): UsableFile[] =>
-  usableOf(files).filter(({ source }) => ['', NOT_STATED].includes(source.licence.trim()));
-
-/** The typed error in whole millimetres; `null` when it is none that a pack can have. */
-export function errorMm(text: string): number | null {
-  const typed = text.trim().replace(',', '.');
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(typed)) return null;
-  const mm = Math.round(Number(typed) * 1000);
-  return mm >= 1 && mm <= 100_000 ? mm : null;
-}
-
-/**
- * What is filled in for the error of heights with these cells when the publisher states none, in
- * millimetres: a rough figure for laser scans, for heights from photographs and for the world-wide ones
- * of 30 m. The planner sees it before the build and can change it.
- */
-function likelyErrorMm(cellMm: number): number {
-  if (cellMm <= 2000) return 500;
-  return cellMm <= 10_000 ? 2000 : 4000;
-}
-
-/** `kria_north_1m.zip › dem.tif` becomes `kria north 1m`. */
-function nameFrom(fileName: string): string {
-  const [first = ''] = fileName.split(' › ');
-  return first
-    .replace(/(\.[a-z0-9]{1,5}){1,2}$/i, '')
-    .replace(/[_\s]+/g, ' ')
-    .trim()
-    .slice(0, 100);
-}
-
 /** What the area step starts with, for files that were not there yet when it was last shown. */
 function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   const [finest] = heightsOf(files);
@@ -197,7 +124,7 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   const mm = finest.verticalErrorMm ?? likelyErrorMm(finest.cellMm);
   return {
     name: nameFrom(finest.name),
-    datum: finest.crs.includes('Greek Grid') ? 'EPSG:5716' : 'EPSG:5714',
+    datum: likelyDatum(finest),
     verticalError: String(mm / 1000),
     view: keptView(null, fitting(whole), everything),
     area: fitting(whole),
@@ -209,9 +136,7 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
 const START: NewPackState = {
   isOpen: false,
   step: 'files',
-  files: [],
-  reading: null,
-  readFailure: null,
+  ...NO_FILES,
   name: '',
   datum: 'EPSG:5714',
   verticalError: '',
@@ -252,6 +177,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     const mine = round;
     const box: [number, number, number, number] = [...view];
     const reply = await api.newPack.preview({
+      purpose: 'pack',
       files: usableOf(files).map(({ id }) => id),
       area: [...area],
       rootId: root?.id ?? null,
@@ -265,30 +191,15 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     });
   });
 
-  async function read(call: () => ReturnType<Api['newPack']['chooseFiles']>): Promise<void> {
-    if (get().reading !== null || get().step !== 'files') return;
-    const mine = round;
-    set({ reading: { done: 0, total: 0 }, readFailure: null });
-    const reply = await call();
-    if (mine !== round) return;
-    set({ reading: null });
-    if (reply.ok) {
-      const { files } = get();
-      const known = new Set(files.map(({ id }) => id));
-      set({ files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))] });
-    } else if (reply.error.code !== 'user.cancelled') {
-      set({
-        readFailure: reply.error.code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed',
-      });
-    }
-  }
+  const read = (call: () => ReturnType<Api['newPack']['chooseFiles']>): Promise<void> =>
+    get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
 
   async function discard(): Promise<void> {
     round += 1;
     filledFor = '';
     // The folder is kept: the next pack most likely goes there too.
     set({ ...START, root: get().root });
-    await api.newPack.cancel(true);
+    await api.newPack.cancel('pack', true);
   }
 
   return {
@@ -302,10 +213,10 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       else set({ isOpen: false });
     },
     discard,
-    chooseFiles: () => read(() => api.newPack.chooseFiles()),
+    chooseFiles: () => read(() => api.newPack.chooseFiles('pack')),
     takeDropped(files) {
       set({ isOpen: true, ...(get().step === 'area' ? { step: 'files' } : {}) });
-      void read(() => api.newPack.addDropped(files));
+      void read(() => api.newPack.addDropped('pack', files));
     },
     remove(id) {
       set({ files: get().files.filter((file) => file.id !== id) });
@@ -389,10 +300,10 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       }
     },
     async stop() {
-      await api.newPack.cancel(false);
+      await api.newPack.cancel('pack', false);
     },
     connect: () =>
-      api.newPack.onProgress((progress) => {
+      api.newPack.onProgress('pack', (progress) => {
         const { reading, build } = get();
         if (progress.kind === 'reading') {
           const { done, total } = progress;

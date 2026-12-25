@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import type { NewPackModel, NewPackState } from '../model/new-pack.ts';
+import type { FilesModel, FilesState } from '../model/files.ts';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
@@ -64,12 +64,14 @@ function Detail({ file }: { readonly file: NewPackFile }) {
 
 interface GroupProps {
   readonly title: string;
+  /** False for files that this dialog has no use for. */
+  readonly isUsed: boolean;
   readonly files: readonly NewPackFile[];
   readonly onRemove: (id: number) => void;
 }
 
 /** The files of one kind; nothing while there is none. */
-function Group({ title, files, onRemove }: GroupProps) {
+function Group({ title, isUsed, files, onRemove }: GroupProps) {
   const { t } = useTranslation('new-pack');
   const titleId = useId();
   if (files.length === 0) return null;
@@ -87,7 +89,7 @@ function Group({ title, files, onRemove }: GroupProps) {
                 <Detail file={file} />
               </span>
             </div>
-            {file.kind === 'unusable' ? (
+            {!isUsed ? (
               <span className={styles['leftOut']}>{t('files.leftOut')}</span>
             ) : (
               <span className={styles['used']}>{t('files.used')}</span>
@@ -106,13 +108,16 @@ function Group({ title, files, onRemove }: GroupProps) {
   );
 }
 
-/** Step 1: the files, and what the application makes of each. */
+/** The step with the files, and what the application makes of each. */
 export function FilesStep({
   model,
   state,
+  isHeightsOnly = false,
 }: {
-  readonly model: NewPackModel;
-  readonly state: NewPackState;
+  readonly model: FilesModel;
+  readonly state: FilesState;
+  /** The dialog takes heights and leaves everything else out. */
+  readonly isHeightsOnly?: boolean;
 }) {
   const { t } = useTranslation('new-pack');
   const { files, reading, readFailure } = state;
@@ -122,7 +127,9 @@ export function FilesStep({
     <>
       <div className={styles['drop']}>
         <div>
-          <p className={styles['text']}>{t('files.drop')}</p>
+          <p className={styles['text']}>
+            {isHeightsOnly ? t('files.dropHeights') : t('files.drop')}
+          </p>
           <p className={styles['muted']}>{t('files.stays')}</p>
         </div>
         <Button
@@ -150,10 +157,25 @@ export function FilesStep({
             : t('readFailure.failed')}
         </Callout>
       )}
-      <Group title={t('files.heights')} files={of('heights')} onRemove={model.remove} />
-      <Group title={t('files.features')} files={of('features')} onRemove={model.remove} />
-      <Group title={t('files.picture')} files={of('picture')} onRemove={model.remove} />
-      <Group title={t('files.unusable')} files={of('unusable')} onRemove={model.remove} />
+      <Group title={t('files.heights')} isUsed files={of('heights')} onRemove={model.remove} />
+      <Group
+        title={t('files.features')}
+        isUsed={!isHeightsOnly}
+        files={of('features')}
+        onRemove={model.remove}
+      />
+      <Group
+        title={isHeightsOnly ? t('files.pictureOnly') : t('files.picture')}
+        isUsed={!isHeightsOnly}
+        files={of('picture')}
+        onRemove={model.remove}
+      />
+      <Group
+        title={t('files.unusable')}
+        isUsed={false}
+        files={of('unusable')}
+        onRemove={model.remove}
+      />
     </>
   );
 }

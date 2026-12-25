@@ -1,0 +1,115 @@
+import { useEffect, useId, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { storedCellMm, type AddHeightsModel } from '../model/add-heights.ts';
+import { OUTLINE_LAYERS, outlinesOf, showOutline } from '../model/outlines.ts';
+import { AddHeightsDialog } from './add-heights-dialog.tsx';
+import styles from './new-pack.module.css';
+import { useWords } from './words.ts';
+
+export interface AddedHeightsProps {
+  readonly model: AddHeightsModel;
+  readonly packs: PackStore;
+  readonly terrain: Pick<TerrainClient, 'store'>;
+  /** `null` while the map is loading. */
+  readonly map: MapAdapter | null;
+}
+
+/**
+ * The better heights that lie over the open pack, the way to add some and to take them away, and their
+ * outlines on the map. Nothing for a pack that only shows a map.
+ */
+export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) {
+  const { t } = useTranslation('add-heights');
+  const { cell } = useWords();
+  const headingId = useId();
+  const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
+  const { pack, patches } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+
+  useEffect(() => model.connect(), [model]);
+  useEffect(() => {
+    if (map === null) return undefined;
+    const overlay = map.createGeoJsonOverlay('added-heights', 'analysis', OUTLINE_LAYERS);
+    const draw = (now: ReturnType<TerrainClient['store']['getState']>): void => {
+      // The outlines stay while the same pack is opened once more.
+      if (now.status !== 'opening') overlay.setData(outlinesOf(now));
+    };
+    draw(terrain.store.getState());
+    const stop = terrain.store.subscribe(draw);
+    return () => {
+      stop();
+      overlay.remove();
+    };
+  }, [map, terrain]);
+
+  const hasHeights = (pack?.manifest.analysisGrid ?? null) !== null;
+  if (pack === null || !hasHeights) return null;
+  const { adding, isOpen } = state;
+  const said =
+    adding === null || isOpen
+      ? null
+      : {
+          running: t('status.running'),
+          added: t('status.added'),
+          failed: t('status.failed'),
+        }[adding.kind];
+  return (
+    <section className={styles['added']} aria-labelledby={headingId}>
+      <h3 id={headingId} className={styles['heading']}>
+        {t('list.title')}
+      </h3>
+      {patches.length > 0 && (
+        <ul className={styles['files']} aria-labelledby={headingId}>
+          {patches.map((patch) => {
+            const { patchId, name, source } = patch;
+            return (
+              <li key={patchId} className={styles['addedRow']}>
+                <Button
+                  variant="ghost"
+                  label={t('list.show', { name })}
+                  onPress={() => {
+                    if (map !== null) showOutline(map, terrain.store.getState(), patchId);
+                  }}
+                >
+                  <span className={styles['fileText']}>
+                    <span className={styles['fileName']}>{name}</span>
+                    <span className={styles['muted']}>
+                      {t('list.facts', {
+                        cell: cell(storedCellMm(patch, pack.manifest)),
+                        error: cell(source.verticalErrorMm ?? 0),
+                      })}
+                    </span>
+                  </span>
+                </Button>
+                <IconButton
+                  label={t('list.remove', { name })}
+                  icon={CLOSE_GLYPH}
+                  onPress={() => {
+                    void model.takeAway(patchId);
+                  }}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {state.isRemoveFailed && (
+        <Callout tone="danger" role="alert">
+          {t('list.removeFailed')}
+        </Callout>
+      )}
+      {said !== null && (
+        <p role="status" className={styles['muted']}>
+          {said}
+        </p>
+      )}
+      <div className={styles['buttons']}>
+        <Button onPress={model.show}>{said === null ? t('list.add') : t('status.show')}</Button>
+      </div>
+      <AddHeightsDialog model={model} state={state} pack={pack} />
+    </section>
+  );
+}

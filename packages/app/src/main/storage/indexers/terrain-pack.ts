@@ -22,12 +22,13 @@
  * problem holds a path or a text of the file.
  */
 import { createHash } from 'node:crypto';
-import { realpath, stat } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { catalogueSources, type PackManifest, type PackStatus } from '@miltiadis/domain';
 import { foldText } from '../../../common/text-fold.ts';
 import { isAsListed, listedFiles, type ListedFile } from '../../packs/listed-files.ts';
 import { openFile, openPackFile, type OpenFile } from '../../packs/pack-file.ts';
+import { openPatches, patchFile, PATCHES } from '../../packs/patches.ts';
 import { readPackManifest } from '../../packs/read-manifest.ts';
 import type { SqlDriver } from '../driver.ts';
 import { bindQuery } from '../queries/define-query.ts';
@@ -81,7 +82,10 @@ export interface Verdict {
   readonly changed: boolean;
 }
 
-/** The size and time of a manifest: a change of either means the pack is read again. */
+/**
+ * The time of the manifest, and its size together with those of the added heights: a change of either means
+ * the pack is read again.
+ */
 interface Fingerprint {
   readonly size: number;
   readonly mtimeMs: number;
@@ -130,7 +134,12 @@ export async function realFolder(folder: string): Promise<string | null> {
 async function fingerprintOf(folder: string): Promise<Fingerprint | null> {
   try {
     const info = await stat(join(folder, 'manifest.json'));
-    return { size: info.size, mtimeMs: Math.floor(info.mtimeMs) };
+    const patches = join(folder, PATCHES);
+    let { size } = info;
+    for (const id of await readdir(patches).catch(() => [])) {
+      size += (await stat(join(patches, id, 'patch.json')).catch(() => ({ size: 0 }))).size;
+    }
+    return { size, mtimeMs: Math.floor(info.mtimeMs) };
   } catch {
     return null;
   }
@@ -193,11 +202,20 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     return null;
   };
 
+  /** The better heights that lie in the pack folder. Those in the application's own folder are not listed. */
+  const patchesOf = async (realDir: string, manifest: PackManifest): Promise<ListedFile[]> => {
+    const cellMm = manifest.analysisGrid?.frame.cellMm ?? 0;
+    const found = await openPatches([realDir], manifest, openPath);
+    await Promise.all(found.map(({ file }) => file.handle.close()));
+    return found.map(({ patch }) => patchFile(patch, cellMm));
+  };
+
   /** Writes the item, and the pack rows when there is a manifest; returns the item's id. */
   const writeItem = (
     spot: PackSpot,
     pack: {
       readonly manifest: PackManifest | null;
+      readonly patches?: readonly ListedFile[];
       readonly schemaVersion: number;
       readonly status: PackStatus;
       readonly indexerVersion: number;
@@ -210,7 +228,8 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     const name = manifest?.name ?? basename(spot.folder).replace(/\.tpack$/i, '');
     const description = manifest?.description ?? '';
     const extent = manifest?.extentE7;
-    const files = manifest === null ? [] : listedFiles(manifest);
+    const { patches = [] } = pack;
+    const files = manifest === null ? [] : [...listedFiles(manifest), ...patches];
     const row = upsert.get(
       spot.rootId,
       spot.relPath,
@@ -243,7 +262,10 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     addPack.run(
       item,
       manifest.frame.utmZone,
-      manifest.resolution.finestCellMm,
+      Math.min(
+        manifest.resolution.finestCellMm,
+        ...patches.map(({ cellMm }) => cellMm ?? Infinity),
+      ),
       manifest.verticalDatum,
       manifest.licence,
       oldestOf(manifest.sources.map((source) => source.acquiredOn)),
@@ -336,6 +358,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
 
     const manifest = read.value;
     const files = listedFiles(manifest);
+    const patches = await patchesOf(realDir, manifest);
     const fault = await archiveFault(realDir, manifest);
     if (same && held.status === 'invalid' && fault !== null && problem?.message === fault.message) {
       return { kind: 'unchanged' };
@@ -348,6 +371,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     const written = write(spot.rootId, () => {
       item = writeItem(spot, {
         manifest,
+        patches,
         schemaVersion: manifest.schemaVersion,
         status,
         indexerVersion: fault === null ? 0 : INDEXER_VERSION,
@@ -361,8 +385,8 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     return {
       kind: 'written',
       status,
-      layers: files.length,
-      bytes: bytesOf(files),
+      layers: files.length + patches.length,
+      bytes: bytesOf([...files, ...patches]),
       fault: fault?.message ?? null,
       verify: fault === null ? { item, spot, realDir, fingerprint, layers: files } : null,
     };

@@ -19,6 +19,7 @@
  */
 import type { FileHandle } from 'node:fs/promises';
 import type { PackArchives } from '../protocol/pack-range.ts';
+import { PATCHES } from './patches.ts';
 
 /** How many packs can be mounted at once. */
 export const MAX_MOUNTS = 2;
@@ -39,6 +40,13 @@ export interface PackMounts extends PackArchives {
    * holds the id or the table was closed for good.
    */
   add(mount: PackMount): Promise<boolean>;
+  /** The folder of a mounted pack. SECURITY: for main alone. */
+  folderOf(mountId: string): string | undefined;
+  /**
+   * Puts the files of the added heights in place of those that the mount has, whose handles are closed; the
+   * other files stay open. Answers false, with the new handles closed, when `realDir` is not mounted.
+   */
+  renewPatches(mount: PackMount): Promise<boolean>;
   /** Closes a mount and its handles; an id that is not mounted is ignored. */
   close(mountId: string): Promise<void>;
   /** Closes every mount and refuses later ones: the application is quitting. */
@@ -66,6 +74,22 @@ export function createPackMounts(): PackMounts {
 
   return {
     find: (mountId) => table.get(mountId)?.archives,
+    folderOf: (mountId) => table.get(mountId)?.realDir,
+    async renewPatches({ mountId, realDir, archives }) {
+      const held = table.get(mountId);
+      if (held?.realDir !== realDir) {
+        await closeArchives(archives);
+        return false;
+      }
+      const isPatch = ([path]: readonly [string, unknown]): boolean =>
+        path.startsWith(`${PATCHES}/`);
+      const files = [...held.archives];
+      const kept = files.filter((file) => !isPatch(file));
+      // Before anything is awaited, so that no request finds a closed file.
+      table.set(mountId, { ...held, archives: new Map([...kept, ...archives]) });
+      await closeArchives(new Map(files.filter(isPatch)));
+      return true;
+    },
     async add(mount) {
       const held = table.get(mount.mountId);
       if (closed || (held !== undefined && held.realDir !== mount.realDir)) {

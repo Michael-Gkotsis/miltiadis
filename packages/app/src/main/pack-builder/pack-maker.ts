@@ -21,6 +21,7 @@ import { dirname, join } from 'node:path';
 import { err, ok, parsePackManifest, type Result } from '@miltiadis/domain';
 import type { HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
 import type { RequestOf, ResponseOf } from '../../ipc-contract/define-channel.ts';
+import type { packsAddHeights } from '../../ipc-contract/packs.ts';
 import type {
   BuildFailureCode,
   newPackBuild,
@@ -29,6 +30,7 @@ import type {
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
+import type { PatchPlace } from '../packs/patches.ts';
 import type { AskBuilder } from './builder-client.ts';
 import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
 
@@ -36,6 +38,12 @@ import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
 export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
 
 type BuildAnswer = ResponseOf<typeof newPackBuild>;
+type FailedAnswer = Extract<BuildAnswer, { outcome: 'failed' }>;
+interface AddedAnswer {
+  readonly outcome: 'added';
+  readonly patchId: string;
+}
+type HeightsRequest = RequestOf<typeof packsAddHeights>;
 
 /** What the maker needs. */
 export interface PackMakerDeps {
@@ -45,6 +53,8 @@ export interface PackMakerDeps {
   readonly kernelsFile: string;
   /** The application's own library folder. */
   readonly packsFolder: string;
+  /** The folder in it for what is read of the files. */
+  readonly filesFolder: string;
   /** The path of a library folder; `null` when there is none with this number. */
   readonly folderOf: (rootId: number) => Promise<string | null>;
   /** Adds a finished pack to the library and gives its number. */
@@ -67,11 +77,19 @@ export interface PackMaker {
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
   ) => Promise<Result<BuildAnswer, MakerFault>>;
+  /**
+   * Cuts heights for the pack in `packDir` out of the files and puts them where `makePlace` says, which is
+   * asked once nothing else is being built; null when the pack can take no more.
+   */
+  readonly addHeights: (
+    packDir: string,
+    makePlace: () => Promise<PatchPlace | null>,
+    request: HeightsRequest,
+  ) => Promise<Result<AddedAnswer | FailedAnswer, MakerFault>>;
   /** Stops what is under way; with `forget` the files are forgotten too. Resolves when it is over. */
   readonly cancel: (forget: boolean) => Promise<void>;
 }
 
-const FILES_FOLDER = '.new-pack-files';
 const BUILDING = '.building-';
 /** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
 const MOST_FILES = 200;
@@ -121,6 +139,7 @@ const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
   'pack.datums-apart': 'datums-apart',
   'pack.extent-too-large': 'too-large',
   'pack.extent-out-of-zone': 'too-large',
+  'patch.outside': 'no-heights',
   'pack.gdal-missing': 'tools-missing',
   'pack.gdal-too-old': 'tools-missing',
 };
@@ -138,11 +157,10 @@ export function withoutPaths(text: string, known: readonly string[]): string {
   return plain.replace(/(?:\b[A-Za-z]:|\\\\\?|(?<!\w))[\\/](?:[^\s\\/'"`:;,()]+[\\/]+)*/g, '');
 }
 
-/** Makes the one maker of the application. */
+/** Makes a maker: the application has one for new packs and one for heights that are added. */
 export function createPackMaker(deps: PackMakerDeps): PackMaker {
-  const { ask, packsFolder } = deps;
+  const { ask, packsFolder, filesFolder } = deps;
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
-  const filesFolder = join(packsFolder, FILES_FOLDER);
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
   let lastId = 0;
   let stop = new AbortController();
@@ -190,10 +208,61 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     return isStopped(signal) ? err('cancelled') : ok(reply);
   }
 
-  const failed = (code: BuildFailureCode, details: string): Result<BuildAnswer, MakerFault> => {
+  const failed = (code: BuildFailureCode, details: string): Result<FailedAnswer, MakerFault> => {
     deps.report(code);
     return ok({ outcome: 'failed', code, details });
   };
+
+  /** Why the builder refused; `folders` are those that its message may name, the first the one to write in. */
+  async function refusal(
+    { code, message }: { readonly code: string; readonly message: string },
+    folders: readonly [string, ...string[]],
+    used: readonly InspectedFile[],
+  ): Promise<Result<FailedAnswer, MakerFault>> {
+    const isFull = (await freeBytes(folders[0])) < FULL_BYTES;
+    const known = [...folders, ...used.map(({ path }) => dirname(path))];
+    const details = `${code}\n${withoutPaths(message, known)}`;
+    return failed(isFull ? 'no-space' : (FAILURES[code] ?? 'failed'), details);
+  }
+
+  async function patchInto(
+    packDir: string,
+    { patchId, temporary, keep }: PatchPlace,
+    request: HeightsRequest,
+    signal: AbortSignal,
+  ): Promise<Result<AddedAnswer | FailedAnswer, MakerFault>> {
+    const used = chosen(request.files).filter(
+      (file): file is HeightsFile => file.kind === 'heights',
+    );
+    const { name, source, acquiredOn, verticalDatum, verticalErrorMm, isPublishedError } = request;
+    const outDir = join(temporary, 'patch');
+    try {
+      const reply = await send(
+        {
+          kind: 'patch',
+          gdal: null,
+          workDir: join(temporary, 'work'),
+          outDir,
+          kernelsFile: deps.kernelsFile,
+          packDir,
+          wishes: {
+            ...{ patchId, name, source, acquiredOn, verticalDatum, verticalErrorMm, files: used },
+            verticalErrorBasis: isPublishedError ? 'le90-converted' : 'declared-by-user',
+          },
+        },
+        signal,
+      );
+      if (!reply.ok) return reply;
+      if (reply.value.kind === 'refused') {
+        return await refusal(reply.value, [temporary, packDir], used);
+      }
+      if (reply.value.kind !== 'patch') return failed('failed', reply.value.kind);
+      await keep(outDir);
+      return ok({ outcome: 'added', patchId });
+    } finally {
+      await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
 
   async function buildInto(
     library: string,
@@ -247,11 +316,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       );
       if (!reply.ok) return reply;
       if (reply.value.kind === 'refused') {
-        const { code, message } = reply.value;
-        const isFull = (await freeBytes(library)) < FULL_BYTES;
-        const known = [temporary, library, ...used.map(({ path }) => dirname(path))];
-        const details = `${code}\n${withoutPaths(message, known)}`;
-        return failed(isFull ? 'no-space' : (FAILURES[code] ?? 'failed'), details);
+        return await refusal(reply.value, [library, temporary], used);
       }
       if (reply.value.kind !== 'build') return failed('failed', reply.value.kind);
       const manifest = parsePackManifest(await readFile(join(outDir, 'manifest.json')));
@@ -331,6 +396,19 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         const library = await libraryFolder(request.rootId);
         if (library === null) return failed('failed', 'library folder missing');
         return await track(buildInto(library, request, stop.signal));
+      } finally {
+        isBuilding = false;
+      }
+    },
+
+    async addHeights(packDir, makePlace, request) {
+      if (isBuilding) return err('cancelled');
+      isBuilding = true;
+      try {
+        const { signal } = stop;
+        const place = await makePlace();
+        if (place === null) return failed('failed', 'patch.too-many');
+        return await track(patchInto(packDir, place, request, signal));
       } finally {
         isBuilding = false;
       }

@@ -1,14 +1,20 @@
 /**
- * Making a terrain pack from a planner's own files: the dialog with its three steps, and the line that
- * says how a build stands while the dialog is closed (M2 plan 1.6, T26).
+ * What a planner's own files are turned into: a terrain pack (M2 plan 1.6, T26), or better heights for a
+ * part of the open one (4.16, T22). Each has a dialog with three steps, and a line that says how the work
+ * stands while the dialog is closed.
  *
  * @remarks
- * Owns: the public API of the `new-pack` slice: `NewPack` and `createNewPack`, its model.
+ * Owns: the public API of the `new-pack` slice: `NewPack` with its
+ * model `createNewPack`, and `AddedHeights`, the list of what was added to the open pack, with `createAddHeights`.
  * Does not own: reading files and building (main), opening the finished pack (`features/open-pack`) or
  * where it is started and what is dropped on the window (`widgets/layers-panel`).
  * Runs in: Electron renderer.
  */
 export { createNewPack } from './model/new-pack.ts';
 export type { NewPackDeps, NewPackModel } from './model/new-pack.ts';
+export { createAddHeights } from './model/add-heights.ts';
+export type { AddHeightsDeps, AddHeightsModel } from './model/add-heights.ts';
+export { AddedHeights } from './ui/added-heights.tsx';
+export type { AddedHeightsProps } from './ui/added-heights.tsx';
 export { NewPack } from './ui/new-pack.tsx';
 export type { NewPackProps } from './ui/new-pack.tsx';

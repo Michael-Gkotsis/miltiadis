@@ -186,7 +186,7 @@ export async function startService(
   ): Promise<TerrainAnswers[keyof TerrainAnswers]> => {
     switch (question.kind) {
       case 'open': {
-        const pack = packDescriptorOf(question.pack);
+        const pack = packDescriptorOf(question.pack, question.patches);
         if (pack === undefined) return err({ code: 'terrain.no-grid' });
         // The window draws nothing of the pack before from here on.
         for (const [id, fetched] of runs) drop(id, fetched);

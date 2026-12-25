@@ -21,8 +21,10 @@ import {
   type PackCatalogue,
   type PackSummary,
 } from '@miltiadis/domain';
+import type { RequestOf } from '../../../ipc-contract/define-channel.ts';
 import type { IpcReply } from '../../../ipc-contract/errors.ts';
 import {
+  packsAddHeights,
   packsCancelUnpack,
   packsClose,
   packsGet,
@@ -32,6 +34,7 @@ import {
   packsOpenFolder,
   packsOpenZip,
   packsRecent,
+  packsRemoveHeights,
   packUnpacking,
   type UnpackProgress,
 } from '../../../ipc-contract/packs.ts';
@@ -49,6 +52,14 @@ export interface Packs extends PackCatalogue {
   /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
   readonly onUnpacking: (listener: (progress: UnpackProgress) => void) => () => void;
   readonly close: (mountId: string) => Promise<IpcReply<typeof packsClose>>;
+  /** Puts better heights over a part of an open pack; `newPack.cancel('heights')` stops it. */
+  readonly addHeights: (
+    request: RequestOf<typeof packsAddHeights>,
+  ) => Promise<IpcReply<typeof packsAddHeights>>;
+  readonly removeHeights: (
+    mountId: string,
+    patchId: string,
+  ) => Promise<IpcReply<typeof packsRemoveHeights>>;
 }
 
 /** Whether two boxes meet, edges included. */
@@ -99,5 +110,8 @@ export function createIpcPacks(bridge: Bridge): Packs {
         if (progress.success) listener(progress.data);
       }),
     close: (mountId) => receive(packsClose, () => bridge.packs.close(mountId)),
+    addHeights: (request) => receive(packsAddHeights, () => bridge.packs.addHeights(request)),
+    removeHeights: (mountId, patchId) =>
+      receive(packsRemoveHeights, () => bridge.packs.removeHeights(mountId, patchId)),
   };
 }

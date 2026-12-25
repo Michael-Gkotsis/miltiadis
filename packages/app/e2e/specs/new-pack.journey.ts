@@ -1,6 +1,7 @@
 /**
  * The journey of a planner who makes a pack from their own files (M2 plan 1.6, T26): files are dropped on
- * the window, the area is pulled, the pack builds behind the closed dialog and opens on the map.
+ * the window, the area is pulled, the pack builds behind the closed dialog and opens on the map. Then finer
+ * heights are added to a part of it (4.16, T22) and taken away.
  *
  * @remarks
  * The files are written here: invented heights as a text grid and one road. The programs that read them
@@ -12,11 +13,11 @@ import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 import { drawn } from '../fixtures/pack.ts';
 
-/** Cells of the grid along each side: 0.0003 degrees each, about 4 km by 5 km in all. */
+/** Cells of each grid along each side: at 0.0003 degrees each, about 4 km by 5 km in all. */
 const SIDE = 160;
 
-/** Hills of up to 300 m as an ESRI text grid in WGS 84 degrees. */
-function heights(): string {
+/** Hills of up to 300 m as an ESRI text grid in WGS 84 degrees, with its south-west corner at `corner`. */
+function heights(corner: readonly [number, number], cellDeg: number): string {
   const rows = Array.from({ length: SIDE }, (_, y) =>
     Array.from({ length: SIDE }, (_, x) =>
       (150 + 100 * Math.sin(x / 12) + 50 * Math.cos(y / 9)).toFixed(1),
@@ -25,9 +26,9 @@ function heights(): string {
   const head = [
     `ncols ${String(SIDE)}`,
     `nrows ${String(SIDE)}`,
-    'xllcorner 24.0',
-    'yllcorner 38.0',
-    'cellsize 0.0003',
+    `xllcorner ${String(corner[0])}`,
+    `yllcorner ${String(corner[1])}`,
+    `cellsize ${String(cellDeg)}`,
     'NODATA_value -9999',
   ];
   return [...head, ...rows].join('\n');
@@ -50,6 +51,9 @@ const ROAD = JSON.stringify({
   ],
 });
 
+const WGS_84 =
+  'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]';
+
 test('new-pack: a pack is made from files dropped on the window @journey @touch', async ({
   launch,
 }) => {
@@ -57,27 +61,31 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
   const { page, press, drag } = shell;
   const place = join(shell.userData, '..');
   const files = [
-    ['invented_hills.asc', heights()],
+    ['invented_hills.asc', heights([24, 38], 0.0003)],
     ['roads.geojson', ROAD],
     ['letter.xyz', 'no map file'],
+    ['mound_survey.asc', heights([24.01, 38.01], 0.00005)],
   ].map(([name = '', text = '']) => {
     writeFileSync(join(place, name), text);
     return join(place, name);
   });
+  const [survey = ''] = files.splice(3);
   // A text grid does not say where it lies: the file beside it does.
-  writeFileSync(
-    join(place, 'invented_hills.prj'),
-    'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]',
-  );
-  const dialog = page.getByRole('dialog', { name: 'New pack from files' });
-
-  await test.step('the dropped files are sorted, and one that is no map is left out', async () => {
+  for (const name of ['invented_hills.prj', 'mound_survey.prj']) {
+    writeFileSync(join(place, name), WGS_84);
+  }
+  const drop = async (paths: readonly string[]): Promise<void> => {
     const session = await page.context().newCDPSession(page);
-    const data = { items: [], files, dragOperationsMask: 1 };
+    const data = { items: [], files: [...paths], dragOperationsMask: 1 };
     for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
       await session.send('Input.dispatchDragEvent', { type, x: 600, y: 400, data });
     }
     await session.detach();
+  };
+  const dialog = page.getByRole('dialog', { name: 'New pack from files' });
+
+  await test.step('the dropped files are sorted, and one that is no map is left out', async () => {
+    await drop(files);
     await expect(dialog).toContainText('2 of 3 files will be used');
     await expect(dialog.getByRole('list', { name: 'Heights' })).toContainText('invented_hills.asc');
     await expect(dialog.getByRole('list', { name: 'Cannot be used' })).toContainText('letter.xyz');
@@ -115,6 +123,28 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
       'invented hills',
     );
     await drawn(() => page.getByRole('application', { name: 'Map' }).screenshot());
+  });
+
+  await test.step('better heights are added to the open pack and taken away again', async () => {
+    const added = page.getByRole('region', { name: 'Better heights' });
+    const heightsDialog = page.getByRole('dialog', { name: 'Add better heights' });
+    await press(added.getByRole('button', { name: 'Add better heights…' }));
+    await drop([survey]);
+    await expect(heightsDialog.getByRole('list', { name: 'Heights' })).toContainText(
+      'mound_survey.asc',
+    );
+    await press(heightsDialog.getByRole('button', { name: 'Next' }));
+    await expect(heightsDialog.getByRole('textbox', { name: 'Name' })).toHaveValue('mound survey');
+    await expectAccessible(page);
+    await press(heightsDialog.getByRole('button', { name: 'Add heights' }));
+    await expect(heightsDialog).toContainText('mound survey was added', { timeout: 20_000 });
+    await expect(heightsDialog).toContainText('Difference from the pack along the edge');
+    await expectAccessible(page);
+    await press(heightsDialog.getByRole('button', { name: 'Done' }));
+    await press(added.getByRole('button', { name: 'mound survey: show on the map' }));
+    await drawn(() => page.getByRole('application', { name: 'Map' }).screenshot());
+    await press(added.getByRole('button', { name: 'Remove mound survey' }));
+    await expect(added.getByRole('list')).toHaveCount(0);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

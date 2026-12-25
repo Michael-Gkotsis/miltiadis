@@ -107,7 +107,7 @@ test(
   async () => {
     const { client, notes, workers } = aClient();
     const at = { xMm: 2_000_000, yMm: 2_000_000 };
-    await client.openPack({ mountId: 'mapped', manifest: aPackManifest() });
+    await client.openPack({ mountId: 'mapped', manifest: aPackManifest(), patches: [] });
     expect(client.store.getState()).toEqual({ status: 'no-heights' });
     expect(workers).toEqual([]);
     expect(await client.heightsAt([at])).toEqual({
@@ -116,7 +116,7 @@ test(
     });
 
     const manifest = fixture();
-    await client.openPack({ mountId: 'mounted', manifest });
+    await client.openPack({ mountId: 'mounted', manifest, patches: [] });
     expect(client.store.getState()).toMatchObject({
       status: 'ready',
       kernels: 'ts',
@@ -150,9 +150,9 @@ test(
     expect(usage?.find(({ id }) => id === 'terrain.tiles')?.usedBytes).toBeGreaterThan(0);
 
     // A pack whose files do not answer, then the first one again.
-    await client.openPack({ mountId: 'gone', manifest });
+    await client.openPack({ mountId: 'gone', manifest, patches: [] });
     expect(client.store.getState()).toEqual({ status: 'failed', code: 'terrain.read' });
-    const again = client.openPack({ mountId: 'mounted', manifest });
+    const again = client.openPack({ mountId: 'mounted', manifest, patches: [] });
     expect((await client.heightsAt([at])).ok).toBe(false);
     await again;
     expect(await client.heightsAt([at])).toEqual(heights);
@@ -164,7 +164,7 @@ test(
     expect(await open).toEqual({ ok: false, error: { code: 'terrain.cancelled' } });
     expect(client.store.getState()).toEqual({ status: 'failed', code: 'worker.fault' });
     expect(notes).toEqual(['worker-rejection']);
-    await client.openPack({ mountId: 'mounted', manifest });
+    await client.openPack({ mountId: 'mounted', manifest, patches: [] });
     expect(await client.heightsAt([at])).toEqual(heights);
     expect(workers).toHaveLength(6);
   },

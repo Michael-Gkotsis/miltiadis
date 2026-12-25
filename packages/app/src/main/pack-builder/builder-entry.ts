@@ -20,6 +20,7 @@ import {
   inspectFile,
   listPlannerFiles,
   makePack,
+  makePatch,
   previewHeights,
   type GdalRunner,
   sourceTextOf,
@@ -53,6 +54,11 @@ const refused = ({ code, message }: { code: string; message: string }): BuilderR
   message,
 });
 
+const onStep = (name: string): void => {
+  const step = SHOWN[name];
+  if (step !== undefined) send({ kind: 'progress', progress: { kind: 'building', step } });
+};
+
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
   const { workDir } = request;
   mkdirSync(workDir, { recursive: true });
@@ -79,12 +85,14 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     }
     case 'build': {
       const { wishes, outDir, kernelsFile } = request;
-      const onStep = (name: string): void => {
-        const step = SHOWN[name];
-        if (step !== undefined) send({ kind: 'progress', progress: { kind: 'building', step } });
-      };
       const built = await makePack(wishes, { runner, workDir, outDir, kernelsFile, onStep });
       return built.ok ? { kind: 'build' } : refused(built.error);
+    }
+    case 'patch': {
+      const { packDir, wishes, outDir, kernelsFile } = request;
+      const context = { runner, workDir, outDir, kernelsFile, onStep };
+      const made = await makePatch(packDir, wishes, context);
+      return made.ok ? { kind: 'patch' } : refused(made.error);
     }
   }
 }

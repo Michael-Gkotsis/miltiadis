@@ -1,25 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CORNERS, pulled, VIEW_RATIO, type Box, type Corner } from '../model/area.ts';
-import type { Picture, UsableFile } from '../model/new-pack.ts';
+import type { Picture, UsableFile } from '../model/files.ts';
 import styles from './new-pack.module.css';
 
 /** The units of the drawing: about the CSS pixels it is shown at. */
 const WIDTH = 560;
 const HEIGHT = WIDTH / VIEW_RATIO;
+const VIEW_BOX = `0 0 ${String(WIDTH)} ${String(HEIGHT)}`;
 /** The radius of the part of a corner that takes a finger: over 44 px across at the least width. */
 const REACH = 26;
 const HANDLE = 8;
 /** How many steps of an arrow key cross the picture; with Shift ten at once. */
 const KEY_STEPS = 200;
 
-interface AreaPictureProps {
+interface FilesPictureProps {
   readonly view: Box;
-  readonly area: Box;
   readonly picture: Picture | null;
   readonly files: readonly UsableFile[];
   readonly finestCellMm: number;
-  readonly onArea: (area: Box, isDone: boolean) => void;
+  /** What is drawn over the files, in the units of the drawing. */
+  readonly children?: ReactNode;
 }
 
 /** A box in the units of the drawing. */
@@ -42,13 +43,11 @@ const STEPS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, -1],
 };
 
-/** The heights of the files from above with the frame of the pack, whose corners can be moved. */
-export function AreaPicture(props: AreaPictureProps) {
-  const { view, area, picture, files, finestCellMm, onArea } = props;
+/** The heights of the files from above, and how far each file reaches. */
+export function FilesPicture(props: FilesPictureProps) {
+  const { view, picture, files, finestCellMm, children } = props;
   const { t } = useTranslation('new-pack');
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef<SVGSVGElement>(null);
-  const [held, setHeld] = useState<Corner | null>(null);
 
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -62,6 +61,39 @@ export function AreaPicture(props: AreaPictureProps) {
     canvas.current.height = height;
     context.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
   }, [picture]);
+
+  return (
+    <div className={styles['picture']}>
+      <canvas ref={canvas} className={styles['ground']} role="img" aria-label={t('area.picture')} />
+      <svg className={styles['drawing']} viewBox={VIEW_BOX} aria-hidden="true">
+        {files.map((file) => (
+          <rect
+            key={file.id}
+            {...rectOf(file.box, view)}
+            className={
+              file.kind === 'heights' && file.cellMm === finestCellMm
+                ? styles['finest']
+                : styles['reach']
+            }
+          />
+        ))}
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+interface AreaPictureProps extends Omit<FilesPictureProps, 'children'> {
+  readonly area: Box;
+  readonly onArea: (area: Box, isDone: boolean) => void;
+}
+
+/** The files from above with the frame of the pack, whose corners can be moved. */
+export function AreaPicture({ area, onArea, ...shown }: AreaPictureProps) {
+  const { view } = shown;
+  const { t } = useTranslation('new-pack');
+  const drawing = useRef<SVGSVGElement>(null);
+  const [held, setHeld] = useState<Corner | null>(null);
 
   const labels: Readonly<Record<Corner, string>> = {
     'north-west': t('area.corner.northWest'),
@@ -101,12 +133,11 @@ export function AreaPicture(props: AreaPictureProps) {
     return found;
   };
   return (
-    <div className={styles['picture']}>
-      <canvas ref={canvas} className={styles['ground']} role="img" aria-label={t('area.picture')} />
+    <FilesPicture {...shown}>
       <svg
         ref={drawing}
         className={styles['drawing']}
-        viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
+        viewBox={VIEW_BOX}
         onPointerDown={(event) => {
           const corner = nearest(event);
           if (corner === null) return;
@@ -127,17 +158,6 @@ export function AreaPicture(props: AreaPictureProps) {
           onArea(area, true);
         }}
       >
-        {files.map((file) => (
-          <rect
-            key={file.id}
-            {...rectOf(file.box, view)}
-            className={
-              file.kind === 'heights' && file.cellMm === finestCellMm
-                ? styles['finest']
-                : styles['reach']
-            }
-          />
-        ))}
         <rect {...frame} className={styles['frame']} />
         {places.map(({ corner, x, y }) => {
           return (
@@ -163,6 +183,6 @@ export function AreaPicture(props: AreaPictureProps) {
           );
         })}
       </svg>
-    </div>
+    </FilesPicture>
   );
 }

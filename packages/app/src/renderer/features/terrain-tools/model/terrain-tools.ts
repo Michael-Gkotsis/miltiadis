@@ -14,7 +14,7 @@
  *
  * INVARIANT: a part of a viewshed lies in the memory of the service until the map has let go of it.
  */
-import type { Geodetic, Settings } from '@miltiadis/domain';
+import type { PackManifest, Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -337,9 +337,21 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     map.pointer.setMode('draw');
   };
 
-  terrain.store.subscribe((state) => {
-    if (state.status === 'ready') setLook();
-    else {
+  /** What was asked of a pack that is opened once more, because heights were added to it or removed. */
+  let resting: { readonly manifest: PackManifest; readonly places: Places } | null = null;
+  terrain.store.subscribe((state, before) => {
+    if (state.status === 'ready') {
+      setLook();
+      if (resting?.manifest === state.manifest) {
+        store.setState({ places: resting.places });
+        if (resting.places.line !== null) askLine(undefined);
+        if (resting.places.observer !== null) askViewAnew('full');
+      }
+      resting = null;
+    } else {
+      if (before.status === 'ready') {
+        resting = { manifest: before.manifest, places: store.getState().places };
+      }
       // The memory that the rasters lie in is given to the next pack.
       clearRasters();
       if (store.getState().tool !== null) map.pointer.setMode('navigate');

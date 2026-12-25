@@ -52,6 +52,7 @@ function harness(folder: string, packsFolder = '') {
     ...{ catalogue, mounts, chooseFolder, now, log },
     chooseZip: chooseFolder,
     packsFolder,
+    patchesFolder: '',
     unpacking: (progress) => void told.push(progress),
   });
   const replies: unknown[] = [];

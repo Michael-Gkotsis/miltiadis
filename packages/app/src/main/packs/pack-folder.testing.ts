@@ -11,6 +11,7 @@
  */
 import { createHash } from 'node:crypto';
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,7 +23,13 @@ import {
 import { open, type FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { frameHashOf, gridFrameOf, packFrameOf, type PackManifest } from '@miltiadis/domain';
+import {
+  frameHashOf,
+  gridFrameOf,
+  packFrameOf,
+  type PackManifest,
+  type TerrainPatch,
+} from '@miltiadis/domain';
 import { aPackLayer, aPackManifest } from '@miltiadis/domain/testing';
 import type { OpenFile } from './pack-file.ts';
 
@@ -155,4 +162,41 @@ export function recordingOpen(): {
     // A closed `FileHandle` has the descriptor -1.
     stillOpen: () => handles.filter((handle) => handle.fd !== -1).length,
   };
+}
+
+/** Writes better heights for a pack of `addGrid` into `folder`: its grid file once more, and the `patch.json` over it. */
+export function writePatch(
+  { folder: packFolder, manifest }: PackFolder,
+  folder: string,
+  patchId: string,
+  change: Partial<TerrainPatch> = {},
+): TerrainPatch {
+  const { analysisGrid } = manifest;
+  const [layer] = analysisGrid?.layers ?? [];
+  const [source] = manifest.sources;
+  if (analysisGrid === null || layer === undefined || source === undefined) {
+    throw new Error('the pack has no heights');
+  }
+  const patch: TerrainPatch = {
+    kind: 'terrain-patch',
+    schemaVersion: 1,
+    patchId,
+    packId: manifest.id,
+    frameHash: analysisGrid.frame.frameHash,
+    name: 'Mound',
+    source,
+    madeFrom: { crs: 'GGRS87 / Greek Grid', verticalDatum: null, files: 1 },
+    verticalDatum: manifest.verticalDatum,
+    footprint: { col0: 0, row0: 0, cols: 8, rows: 8 },
+    layers: [layer],
+    contentHash: layer.contentHash,
+    seam: { samples: 0, meanOffsetMm: 0, rmsOffsetMm: 0, p95AbsOffsetMm: 0, maxAbsOffsetMm: 0 },
+    noDataCells: 0,
+    terrainModelVersion: 1,
+    ...change,
+  };
+  mkdirSync(folder, { recursive: true });
+  cpSync(join(packFolder, 'grid', 'elevation.tgs'), join(folder, 'elevation.tgs'));
+  writeFileSync(join(folder, 'patch.json'), JSON.stringify(patch));
+  return patch;
 }

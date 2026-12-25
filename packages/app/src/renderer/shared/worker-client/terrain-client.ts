@@ -21,6 +21,7 @@ import {
   type PackManifest,
   type Result,
   type SettingValue,
+  type TerrainPatch,
 } from '@miltiadis/domain';
 import type {
   GridPoint,
@@ -53,6 +54,8 @@ export type TerrainState =
   | {
       readonly status: 'ready';
       readonly manifest: PackManifest;
+      /** The better heights that lie over it, in the order in which they were added. */
+      readonly patches: readonly TerrainPatch[];
       /** Of the grid that the places of a question count from. */
       readonly frame: PackFrame;
       readonly engine: TerrainEngine;
@@ -72,13 +75,18 @@ export interface ClientViewshed {
   progress(): Promise<TerrainAnswers['progress']>;
 }
 
+/** A mounted pack with the heights that were added to it. */
+export interface PackToOpen {
+  readonly mountId: string;
+  readonly manifest: PackManifest;
+  readonly patches: readonly TerrainPatch[];
+}
+
 /** What the features ask. */
 export interface TerrainClient {
   readonly store: StoreApi<TerrainState>;
-  /** Follows the open pack; null when there is none. */
-  openPack(
-    pack: { readonly mountId: string; readonly manifest: PackManifest } | null,
-  ): Promise<void>;
+  /** Follows the open pack and what is added to it; null when there is none. */
+  openPack(pack: PackToOpen | null): Promise<void>;
   lineOfSight(
     request: LosRequest,
     options?: RequestOptions,
@@ -183,22 +191,23 @@ export function createTerrainClient({
     }
   };
 
-  const open = async (
-    mine: number,
-    { mountId, manifest }: { readonly mountId: string; readonly manifest: PackManifest },
-  ): Promise<void> => {
+  const open = async (mine: number, { mountId, manifest, patches }: PackToOpen): Promise<void> => {
     if (mine !== epoch) return;
     const { analysisGrid, sources } = manifest;
     if (analysisGrid === null) return;
     try {
       const running = await hostNow();
-      const opened = await running.ask({ kind: 'open', mountId, pack: { analysisGrid, sources } });
+      const opened = await running.ask({
+        ...{ kind: 'open', mountId, patches },
+        pack: { analysisGrid, sources },
+      });
       if (mine !== epoch) return;
       store.setState(
         opened.ok
           ? {
               status: 'ready',
               manifest,
+              patches,
               frame: frameOf(analysisGrid.frame),
               engine: running.engine,
               ...opened.value,

@@ -57,12 +57,14 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           return { kind: 'preview', size: { ...size, ...cost }, picture: null };
         }
         case 'build':
+        case 'patch':
           return answer(request, signal);
       }
     },
     gdal: () => Promise.resolve(null),
     kernelsFile: '',
     packsFolder,
+    filesFolder: join(packsFolder, '.new-pack-files'),
     folderOf: () => Promise.resolve(null),
     addPack: (folder) => Promise.resolve(added.push(folder)),
     tell: () => undefined,

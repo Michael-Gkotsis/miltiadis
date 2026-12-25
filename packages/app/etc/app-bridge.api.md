@@ -26,11 +26,13 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.cancelUnpack`: invoke `packs:cancelUnpack` with `{}`
 - `bridge.packs.onUnpacking`: listen to `packs:unpacking`
 - `bridge.packs.close`: invoke `packs:close` with `{ mountId }`
-- `bridge.newPack.chooseFiles`: invoke `newPack:chooseFiles` with `{}`
-- `bridge.newPack.addDropped`: invoke `newPack:addDropped` with `{ paths }`
+- `bridge.packs.addHeights`: invoke `packs:addHeights` with `{ 0 }`
+- `bridge.packs.removeHeights`: invoke `packs:removeHeights` with `{ mountId, patchId }`
+- `bridge.newPack.chooseFiles`: invoke `newPack:chooseFiles` with `{ purpose }`
+- `bridge.newPack.addDropped`: invoke `newPack:addDropped` with `{ purpose, paths }`
 - `bridge.newPack.preview`: invoke `newPack:preview` with `{ 0 }`
 - `bridge.newPack.build`: invoke `newPack:build` with `{ 0 }`
-- `bridge.newPack.cancel`: invoke `newPack:cancel` with `{ forget }`
+- `bridge.newPack.cancel`: invoke `newPack:cancel` with `{ purpose, forget }`
 - `bridge.newPack.onProgress`: listen to `newPack:progress`
 - `bridge.library.listRoots`: invoke `library:listRoots` with `{}`
 - `bridge.library.addRoot`: invoke `library:addRoot` with `{}`

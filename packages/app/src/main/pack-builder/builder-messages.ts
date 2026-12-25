@@ -16,6 +16,7 @@ import type {
   InspectedFile,
   PackEstimate,
   PackWishes,
+  PatchWishes,
   Preview,
   SourceText,
 } from '@miltiadis/packs';
@@ -48,6 +49,13 @@ export type BuilderRequest = Common &
         readonly outDir: string;
         readonly kernelsFile: string;
       }
+    | {
+        readonly kind: 'patch';
+        readonly packDir: string;
+        readonly wishes: PatchWishes;
+        readonly outDir: string;
+        readonly kernelsFile: string;
+      }
   );
 
 /** The one answer to a request. */
@@ -63,6 +71,7 @@ export type BuilderReply =
       readonly picture: Preview | null;
     }
   | { readonly kind: 'build' }
+  | { readonly kind: 'patch' }
   /** A program or an input failed. `message` may hold paths. */
   | { readonly kind: 'refused'; readonly code: string; readonly message: string }
   /** Something that nothing in the process caught. */

@@ -6,12 +6,13 @@
  * Does not own: which tiles (`slope-tiles.ts`) or the switch (`../ui/slope-switch.tsx`).
  * Runs in: Electron renderer.
  */
+import type { TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { SLOPE_LOOKS } from '../lib/looks.ts';
-import { boxInView } from '../lib/places.ts';
+import { boxInView, type GridBox } from '../lib/places.ts';
 import { slopeViewOf, TILE_CELLS } from './slope-tiles.ts';
 
 export interface SlopeState {
@@ -29,6 +30,18 @@ type Wants = Pick<TerrainClient, 'store' | 'slopeTiles'>;
 type Shows = Pick<MapAdapter, 'analysis' | 'camera' | 'onMoveEnd'>;
 
 const layers = new WeakMap<Shows, SlopeLayer>();
+
+/** The levels of the added heights that lie in `box`. */
+function levelsIn(patches: readonly TerrainPatch[], cellMm: number, box: GridBox): number[] {
+  return patches.flatMap(({ footprint: { col0, row0, cols, rows }, layers }) =>
+    col0 * cellMm < box.east &&
+    row0 * cellMm < box.north &&
+    (col0 + cols) * cellMm > box.west &&
+    (row0 + rows) * cellMm > box.south
+      ? layers.map(({ nativeLevel }) => nativeLevel)
+      : [],
+  );
+}
 
 function create(map: Shows, terrain: Wants): SlopeLayer {
   const store = createStore<SlopeState>()(() => ({ isOn: false, cellMm: null }));
@@ -53,7 +66,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       store.setState({ cellMm: null });
       return;
     }
-    const { frame, manifest } = state;
+    const { frame, manifest, patches } = state;
     const view = map.camera.view();
     const box = boxInView(frame, view);
     if (box === null) return;
@@ -61,7 +74,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
     const { cellMm, tiles } = slopeViewOf(box, view.metresPerPixel, {
       cellMm: finest,
       levelCount,
-      nativeLevel: layer.nativeLevel,
+      nativeLevel: Math.min(layer.nativeLevel, ...levelsIn(patches, finest, box)),
     });
     const idOf = ({ level, col, row }: (typeof tiles)[number]): string =>
       ['slope', manifest.contentHash, level, col, row].join('/');

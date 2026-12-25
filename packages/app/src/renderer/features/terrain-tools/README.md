@@ -16,7 +16,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
 
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. What a tool made stays on the map until its card is closed. Another
-pack takes it away.
+pack takes it away; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within twice the vertical
 error that the pack states.

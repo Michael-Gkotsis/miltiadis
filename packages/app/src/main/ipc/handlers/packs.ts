@@ -54,6 +54,8 @@ export interface PackHandlerDeps {
   readonly chooseZip: () => Promise<string | null>;
   /** The application's own library folder, for unpacked packs. */
   readonly packsFolder: string;
+  /** Its folder for heights that were added to packs which cannot be written. */
+  readonly patchesFolder: string;
   readonly unpacking: (progress: UnpackProgress) => void;
   /** The wall clock, Unix epoch milliseconds. */
   readonly now: () => number;
@@ -70,7 +72,8 @@ type PackCursor = NonNullable<RequestOf<typeof packsList>['after']>;
 
 /** Registers the pack channels. */
 export function registerPackHandlers(register: RegisterChannel, deps: PackHandlerDeps): void {
-  const { catalogue, mounts, chooseFolder, now, log, open } = deps;
+  const { catalogue, mounts, chooseFolder, now, log } = deps;
+  const options = { patchesFolder: deps.patchesFolder, openPath: deps.open };
   let unpacking: AbortController | null = null;
   const failed = (code: PackErrorCode | ZipErrorCode) => {
     log('warn', 'main', 'pack.open-failed', { code });
@@ -100,7 +103,7 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
     if (place === null) return failed('pack.missing');
     // What `openPack` cannot see: an archive whose digest the library found wrong.
     if (place.damaged) return failed('pack.invalid');
-    const pack = await openPack(place.folder, mounts, open);
+    const pack = await openPack(place.folder, mounts, options);
     if (!pack.ok) return failed(pack.error);
     await opened(item, pack.value.manifest, startedMs);
     return ok(pack.value);
@@ -110,7 +113,7 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
   const openFolder = async (folder: string): Promise<Result<OpenedItem, IpcError>> => {
     const startedMs = now();
     // Opened first, so a folder that is no pack is not added to the library.
-    const pack = await openPack(folder, mounts, open);
+    const pack = await openPack(folder, mounts, options);
     if (!pack.ok) return failed(pack.error);
     const added = await (async () => {
       const { item } = await catalogue('library.addPack', { path: folder, nowMs: now() });

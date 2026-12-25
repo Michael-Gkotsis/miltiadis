@@ -1,0 +1,78 @@
+{
+  "title": "Add better heights",
+  "close": "Close",
+  "cancel": "Cancel",
+  "next": "Next",
+  "back": "Back",
+  "metres": "{value} m",
+  "steps": {
+    "files": "Files",
+    "details": "Check and describe",
+    "add": "Add"
+  },
+  "found": {
+    "system": "Coordinate system",
+    "cell": "Finest cell",
+    "range": "Heights",
+    "rangeOf": "{min} to {max} m",
+    "datum": "Measured from",
+    "notStated": "Not stated"
+  },
+  "details": {
+    "what": "Sight lines, slopes, profiles and visible areas use the new heights where they reach. Everywhere else the heights of the pack stay. The files are converted to the grid of the pack by themselves.",
+    "outside": "These heights lie outside the open pack.",
+    "name": "Name",
+    "nameMissing": "Give the heights a name.",
+    "acquired": "Day of the survey (optional)",
+    "acquiredHow": "Year-month-day, such as 2024-05-31.",
+    "acquiredWrong": "Write it as year-month-day, such as 2024-05-31.",
+    "add": "Add heights"
+  },
+  "add": {
+    "running": "Adding the heights",
+    "goesOn": "You can close this window and keep planning; the work goes on.",
+    "stop": "Stop",
+    "step": {
+      "files": "Checking the files",
+      "heights": "Converting to the grid of the pack",
+      "grid": "Comparing with the pack and saving"
+    }
+  },
+  "added": {
+    "title": "{name} was added",
+    "text": "Calculations use these heights from now on, with cells of {cell} m. The dashed line on the map shows where they lie.",
+    "edge": "Difference from the pack along the edge",
+    "noEdge": "They cover the whole pack, so there is no edge to compare.",
+    "mean": "On average",
+    "rms": "Typical",
+    "p95": "95 of 100 points within",
+    "max": "Largest",
+    "apart": "The new heights are {offset} {way, select, low {lower} other {higher}} than the pack on average. They may be measured from another sea level: check that before you rely on sight lines across the edge.",
+    "remove": "Remove again",
+    "done": "Done"
+  },
+  "failed": {
+    "title": "The heights were not added",
+    "noSpace": "The disk is full. Free some space and try again.",
+    "datumsApart": "The files and the pack measure heights from different surfaces, one from the ellipsoid and the other from the sea. They cannot be put together.",
+    "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",
+    "failed": "One of the steps stopped with an error.",
+    "kept": "Your files and answers are kept, and the pack is as it was.",
+    "details": "Technical details, to copy",
+    "retry": "Try again"
+  },
+  "list": {
+    "title": "Better heights",
+    "add": "Add better heights…",
+    "show": "{name}: show on the map",
+    "facts": "Cells of {cell} m · error {error} m",
+    "remove": "Remove {name}",
+    "removeFailed": "The heights could not be removed. Try again."
+  },
+  "status": {
+    "running": "Adding heights…",
+    "added": "The heights were added",
+    "failed": "The heights were not added",
+    "show": "Show"
+  }
+}

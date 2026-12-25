@@ -15,7 +15,7 @@
 import type { ItemId, PackSummary, Result } from '@miltiadis/domain';
 import { err, ok } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
+import type { OpenPack, PackState, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api, IpcError, LibraryProblemCode, UnpackProgress } from '@/shared/api/index.ts';
 import { markPackRequest } from '@/shared/perf/index.ts';
 
@@ -183,7 +183,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
   /** One attempt to open a pack; true when it is now the open one. */
   async function attempt(
     what: Opening,
-    call: () => Promise<Result<OpenPack, IpcError>>,
+    call: () => Promise<Result<OpenPack & Pick<PackState, 'patches'>, IpcError>>,
   ): Promise<boolean> {
     const { status, pack: previous } = packs.store.getState();
     if (status === 'opening') return false;
@@ -197,8 +197,9 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       return false;
     }
     // The subscribers have the new pack when `send` returns, so the old mount can go.
-    packs.send({ kind: 'opened', pack: reply.value });
-    const { mountId, manifest } = reply.value;
+    const { patches, ...opened } = reply.value;
+    packs.send({ kind: 'opened', pack: opened, patches });
+    const { mountId, manifest } = opened;
     // The same pack opened again keeps its id: closing it would take the new mount away.
     if (previous !== null && previous.mountId !== mountId) await api.packs.close(previous.mountId);
     // A setting that cannot be written costs only the reopening at the next start.

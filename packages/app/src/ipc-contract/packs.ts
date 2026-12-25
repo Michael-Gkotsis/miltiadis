@@ -14,10 +14,11 @@
  * its pack. One request has one, `packs:openDropped`: the preload asks Electron where the dropped file
  * lies and sends that, so the page neither chooses the path nor sees it.
  */
-import { PackManifestV1, PackManifestV2, Sha256Hex } from '@miltiadis/domain';
+import { PackManifestV1, PackManifestV2, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
+import { BuildFailureCode, FileId, MAX_FILES, SourceText } from './new-pack.ts';
 
 const Int = z.number().check(z.int());
 const Count = z.number().check(z.int(), z.gte(0));
@@ -56,7 +57,7 @@ const Detail = z.strictObject({
       key: z.string(),
       format: z.enum(['pmtiles', 'gridstore']),
       cellMm: z.nullable(Int),
-      path: z.string().check(z.regex(/^(grid\/)?[^/\\]*$/)),
+      path: z.string().check(z.regex(/^(grid\/|patches\/p\d{4}\/)?[^/\\]*$/)),
       bytes: Count,
       contentHash: Sha256Hex,
     }),
@@ -97,11 +98,17 @@ export const packsRecent = defineChannel({
   response: z.strictObject({ rows: z.array(Summary).check(z.maxLength(20)) }),
 });
 
+/** The better heights that were added to a pack, in that order (`../main/packs/patches.ts`). */
+const Patches = z.array(TerrainPatchV1).check(z.maxLength(64));
+
+/** A mounted pack. */
+const mounted = { mountId: MountId, manifest: PackManifestV2, patches: Patches };
+
 /** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
 export const packsOpen = defineChannel({
   name: CHANNEL_NAMES.packsOpen,
   request: z.strictObject({ item: ItemId }),
-  response: z.strictObject({ mountId: MountId, manifest: PackManifestV2 }),
+  response: z.strictObject(mounted),
 });
 
 /**
@@ -111,7 +118,7 @@ export const packsOpen = defineChannel({
 export const packsOpenFolder = defineChannel({
   name: CHANNEL_NAMES.packsOpenFolder,
   request: z.strictObject({}),
-  response: z.strictObject({ item: ItemId, mountId: MountId, manifest: PackManifestV2 }),
+  response: z.strictObject({ item: ItemId, ...mounted }),
 });
 
 /** The pack that a zip or a dropped thing held, open and in the library. */
@@ -160,6 +167,47 @@ export const packsClose = defineChannel({
   name: CHANNEL_NAMES.packsClose,
   request: z.strictObject({ mountId: MountId }),
   response: z.strictObject({}),
+});
+
+/**
+ * `packs:addHeights`: cuts better heights for a part of an open pack out of files that `newPack:chooseFiles`
+ * or `newPack:addDropped` read, and puts them over the pack. `newPack:cancel` stops it.
+ */
+export const packsAddHeights = defineChannel({
+  name: CHANNEL_NAMES.packsAddHeights,
+  request: z.strictObject({
+    mountId: MountId,
+    files: z.array(FileId).check(z.minLength(1), z.maxLength(MAX_FILES)),
+    name: z.string().check(z.minLength(1), z.maxLength(120)),
+    source: SourceText,
+    /** `YYYY-MM-DD`; `null` when it is not known. */
+    acquiredOn: z.nullable(z.iso.date()),
+    /** From where the heights of the files are measured that do not say so. */
+    verticalDatum: z.string().check(z.maxLength(40)),
+    verticalErrorMm: z.number().check(z.int(), z.gte(1), z.lte(100_000)),
+    /** Whether that error is the publisher's or the person's own. */
+    isPublishedError: z.boolean(),
+  }),
+  response: z.discriminatedUnion('outcome', [
+    z.strictObject({
+      outcome: z.literal('added'),
+      patchId: TerrainPatchV1.shape.patchId,
+      patches: Patches,
+    }),
+    z.strictObject({
+      outcome: z.literal('failed'),
+      code: BuildFailureCode,
+      /** What the programs said, without a path; for copying. */
+      details: z.string(),
+    }),
+  ]),
+});
+
+/** `packs:removeHeights`: takes added heights away from an open pack. Unknown ones are not an error. */
+export const packsRemoveHeights = defineChannel({
+  name: CHANNEL_NAMES.packsRemoveHeights,
+  request: z.strictObject({ mountId: MountId, patchId: TerrainPatchV1.shape.patchId }),
+  response: z.strictObject({ patches: Patches }),
 });
 
 /** The event main sends to the window after the catalogue changed: which kinds of item. */

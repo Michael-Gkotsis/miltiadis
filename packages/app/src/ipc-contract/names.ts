@@ -34,6 +34,8 @@ export const CHANNEL_NAMES = {
   packsOpenDropped: 'packs:openDropped',
   packsCancelUnpack: 'packs:cancelUnpack',
   packsClose: 'packs:close',
+  packsAddHeights: 'packs:addHeights',
+  packsRemoveHeights: 'packs:removeHeights',
   newPackChooseFiles: 'newPack:chooseFiles',
   newPackAddDropped: 'newPack:addDropped',
   newPackPreview: 'newPack:preview',

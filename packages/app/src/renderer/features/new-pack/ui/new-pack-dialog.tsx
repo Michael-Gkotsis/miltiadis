@@ -2,17 +2,15 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ItemId } from '@miltiadis/domain';
 import { Button, Dialog } from '@/shared/ui/index.ts';
-import {
-  canBuild,
-  heightsOf,
-  usableOf,
-  type NewPackModel,
-  type NewPackState,
-} from '../model/new-pack.ts';
+import { heightsOf, usableOf } from '../model/files.ts';
+import { canBuild, type NewPackModel, type NewPackState } from '../model/new-pack.ts';
 import { AreaStep, Sources } from './area-step.tsx';
 import { FailedBuild, RunningBuild } from './build-step.tsx';
 import { FilesStep } from './files-step.tsx';
+import { Steps } from './steps.tsx';
 import styles from './new-pack.module.css';
+
+const STEP_ORDER = ['files', 'area', 'build'] as const;
 
 interface NewPackDialogProps {
   readonly model: NewPackModel;
@@ -20,32 +18,6 @@ interface NewPackDialogProps {
   readonly now: () => number;
   /** Opens the finished pack on the map. */
   readonly onOpenPack: (item: ItemId) => void;
-}
-
-const STEPS = ['files', 'area', 'build'] as const;
-
-/** Where the planner is: the three steps with their numbers. */
-function Steps({ step }: { readonly step: NewPackState['step'] }) {
-  const { t } = useTranslation('new-pack');
-  const names = { files: t('steps.files'), area: t('steps.area'), build: t('steps.build') };
-  const at = STEPS.indexOf(step);
-  return (
-    <ol className={styles['stepper']} aria-label={t('steps.label')}>
-      {STEPS.map((name, i) => (
-        <li
-          key={name}
-          data-state={i < at ? 'done' : i === at ? 'now' : 'waiting'}
-          {...(i === at ? { 'aria-current': 'step' } : {})}
-          {...(i < at ? { 'aria-label': t('steps.done', { step: names[name] }) } : {})}
-        >
-          <span className={styles['number']} aria-hidden="true">
-            {i < at ? null : i + 1}
-          </span>
-          {names[name]}
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 /** The dialog "New pack from files". */
@@ -199,7 +171,10 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
       closeLabel={t('close')}
       footer={footer}
     >
-      <Steps step={step} />
+      <Steps
+        steps={[t('steps.files'), t('steps.area'), t('steps.build')]}
+        at={STEP_ORDER.indexOf(step)}
+      />
       {content}
     </Dialog>
   );

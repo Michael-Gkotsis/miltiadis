@@ -1,19 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Callout, Select, TextField } from '@/shared/ui/index.ts';
+import { Button, Callout, TextField } from '@/shared/ui/index.ts';
 import { around, fitting, sizeOf, type Box } from '../model/area.ts';
-import {
-  DATUMS,
-  errorMm,
-  finestOf,
-  hasHeights,
-  heightsOf,
-  unstatedOf,
-  usableOf,
-  type Datum,
-  type NewPackModel,
-  type NewPackState,
-} from '../model/new-pack.ts';
+import { finestOf, heightsOf, unstatedOf, usableOf } from '../model/files.ts';
+import { hasHeights, type NewPackModel, type NewPackState } from '../model/new-pack.ts';
 import { AreaPicture } from './area-picture.tsx';
+import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
@@ -60,59 +51,6 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
         </div>
       ))}
     </dl>
-  );
-}
-
-/** From where heights are measured: asked only when a file does not say it. */
-function DatumField({ model, state }: StepProps) {
-  const { t } = useTranslation('new-pack');
-  const silent = heightsOf(state.files).filter(({ verticalDatum }) => verticalDatum === null);
-  const labels: Readonly<Record<Datum, string>> = {
-    'EPSG:5714': t('datums.msl'),
-    'EPSG:5716': t('datums.piraeus'),
-    'EPSG:3855': t('datums.egm2008'),
-    'EPSG:5773': t('datums.egm96'),
-    'EPSG:5621': t('datums.evrf'),
-    'WGS84-ellipsoid': t('datums.ellipsoid'),
-  };
-  if (silent.length === 0) return null;
-  const names = silent.map(({ name }) => name);
-  const shown = names.length > 3 ? [...names.slice(0, 3), '…'] : names;
-  return (
-    <>
-      <Select
-        label={t('area.datum')}
-        value={state.datum}
-        onChange={model.setDatum}
-        options={DATUMS.map((value) => ({ value, label: labels[value] }))}
-      />
-      <Callout tone="warning">
-        {t('area.ask', { names: shown.join(', '), count: names.length })}
-      </Callout>
-    </>
-  );
-}
-
-function ErrorField({ model, state }: StepProps) {
-  const { t } = useTranslation('new-pack');
-  const { cell } = useWords();
-  const [finest] = heightsOf(state.files);
-  if (finest === undefined) return null;
-  const typed = errorMm(state.verticalError);
-  const isStated = finest.verticalErrorMm !== null && finest.verticalErrorMm === typed;
-  return (
-    <TextField
-      label={t('area.error')}
-      value={state.verticalError}
-      onChange={model.setVerticalError}
-      {...(typed === null
-        ? { error: t('area.errorInvalid') }
-        : {
-            description: isStated
-              ? t('area.errorPublished', { name: finest.name })
-              : t('area.errorLikely', { cell: cell(finest.cellMm) }),
-          })}
-    />
   );
 }
 
@@ -177,8 +115,12 @@ export function AreaStep({
           onChange={model.setName}
           {...(state.name.trim() === '' ? { error: t('area.nameMissing') } : {})}
         />
-        <DatumField model={model} state={state} />
-        <ErrorField model={model} state={state} />
+        <DatumField files={files} datum={state.datum} onChange={model.setDatum} />
+        <ErrorField
+          files={files}
+          verticalError={state.verticalError}
+          onChange={model.setVerticalError}
+        />
         <Facts state={state} area={area} />
         <div className={styles['sources']}>
           <Button onPress={onSources}>
@@ -204,25 +146,10 @@ export function Sources({ model, state }: StepProps) {
       {usableOf(state.files).map(({ id, name, source }) => (
         <section key={id} className={styles['source']} aria-label={name}>
           <h3 className={styles['fileName']}>{name}</h3>
-          <TextField
-            label={t('sources.name')}
-            value={source.title}
-            onChange={(title) => {
-              model.setSource(id, { ...source, title: title.slice(0, 200) });
-            }}
-          />
-          <TextField
-            label={t('sources.licence')}
-            value={source.licence}
-            onChange={(licence) => {
-              model.setSource(id, { ...source, licence: licence.slice(0, 120) });
-            }}
-          />
-          <TextField
-            label={t('sources.attribution')}
-            value={source.attribution}
-            onChange={(attribution) => {
-              model.setSource(id, { ...source, attribution: attribution.slice(0, 300) });
+          <SourceFields
+            source={source}
+            onChange={(changed) => {
+              model.setSource(id, changed);
             }}
           />
         </section>

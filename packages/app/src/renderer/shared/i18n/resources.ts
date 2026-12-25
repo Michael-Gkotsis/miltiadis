@@ -3,6 +3,7 @@ import errors from './locales/en/errors.json';
 import layersPanel from './locales/en/layers-panel.json';
 import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
+import addHeights from './locales/en/add-heights.json';
 import newPack from './locales/en/new-pack.json';
 import openPack from './locales/en/open-pack.json';
 import perfOverlay from './locales/en/perf-overlay.json';
@@ -19,6 +20,7 @@ export const EN = {
   errors,
   'diagnostics-panel': diagnosticsPanel,
   'perf-overlay': perfOverlay,
+  'add-heights': addHeights,
   'new-pack': newPack,
   'open-pack': openPack,
   'terrain-pack': terrainPack,

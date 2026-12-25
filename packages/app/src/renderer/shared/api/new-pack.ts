@@ -15,39 +15,52 @@ import {
   newPackChooseFiles,
   newPackPreview,
   newPackProgress,
+  type FilesPurpose,
   type NewPackProgress,
 } from '../../../ipc-contract/new-pack.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
 
-/** What the window asks while a planner makes a pack. */
+/** What the window asks while a planner makes a pack, or chooses files with better heights for one. */
 export interface NewPack {
-  readonly chooseFiles: () => Promise<IpcReply<typeof newPackChooseFiles>>;
-  readonly addDropped: (files: readonly File[]) => Promise<IpcReply<typeof newPackAddDropped>>;
+  readonly chooseFiles: (purpose: FilesPurpose) => Promise<IpcReply<typeof newPackChooseFiles>>;
+  readonly addDropped: (
+    purpose: FilesPurpose,
+    files: readonly File[],
+  ) => Promise<IpcReply<typeof newPackAddDropped>>;
   readonly preview: (
     request: RequestOf<typeof newPackPreview>,
   ) => Promise<IpcReply<typeof newPackPreview>>;
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
   ) => Promise<IpcReply<typeof newPackBuild>>;
-  /** Stops what is under way; with `forget` main forgets the files too. */
-  readonly cancel: (forget: boolean) => Promise<IpcReply<typeof newPackCancel>>;
-  /** Calls `listener` while files are read or a pack is built; returns the function that stops it. */
-  readonly onProgress: (listener: (progress: NewPackProgress) => void) => () => void;
+  /** Stops what is under way for `purpose`; with `forget` main forgets the files too. */
+  readonly cancel: (
+    purpose: FilesPurpose,
+    forget: boolean,
+  ) => Promise<IpcReply<typeof newPackCancel>>;
+  /** Calls `listener` while files of `purpose` are read or built from; returns the function that stops it. */
+  readonly onProgress: (
+    purpose: FilesPurpose,
+    listener: (progress: NewPackProgress) => void,
+  ) => () => void;
 }
 
 /** Makes the calls that talk to main through `bridge`. */
 export function createIpcNewPack(bridge: Bridge): NewPack {
   return {
-    chooseFiles: () => receive(newPackChooseFiles, () => bridge.newPack.chooseFiles()),
-    addDropped: (files) => receive(newPackAddDropped, () => bridge.newPack.addDropped(files)),
+    chooseFiles: (purpose) =>
+      receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
+    addDropped: (purpose, files) =>
+      receive(newPackAddDropped, () => bridge.newPack.addDropped(purpose, files)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),
     build: (request) => receive(newPackBuild, () => bridge.newPack.build(request)),
-    cancel: (forget) => receive(newPackCancel, () => bridge.newPack.cancel(forget)),
-    onProgress: (listener) =>
+    cancel: (purpose, forget) =>
+      receive(newPackCancel, () => bridge.newPack.cancel(purpose, forget)),
+    onProgress: (purpose, listener) =>
       bridge.newPack.onProgress((payload) => {
-        const progress = newPackProgress.payload.safeParse(payload);
-        if (progress.success) listener(progress.data);
+        const told = newPackProgress.payload.safeParse(payload);
+        if (told.success && told.data.purpose === purpose) listener(told.data.progress);
       }),
   };
 }

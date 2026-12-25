@@ -11,6 +11,7 @@
   },
   "files": {
     "drop": "Drop your map files here, all together.",
+    "dropHeights": "Drop your files with heights here, all together.",
     "stays": "Everything stays on this computer.",
     "choose": "Choose files…",
     "reading": "Reading the files…",
@@ -18,6 +19,7 @@
     "heights": "Heights",
     "features": "Roads, water, buildings, names",
     "picture": "Picture of the ground (optional)",
+    "pictureOnly": "Picture of the ground",
     "unusable": "Cannot be used",
     "used": "Will be used",
     "leftOut": "Left out",

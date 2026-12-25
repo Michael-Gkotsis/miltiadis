@@ -12,7 +12,7 @@
  * are its pool; the two ends of a pool worker's message channel come from the window. Chunks, progress
  * and results move through the shared memory, which the window reads for drawing.
  */
-import type { PackManifest, Result } from '@miltiadis/domain';
+import type { PackManifest, Result, TerrainPatch } from '@miltiadis/domain';
 import type {
   HeightSamples,
   GridPoint,
@@ -89,6 +89,8 @@ export type TerrainQuestion =
       readonly kind: 'open';
       readonly mountId: string;
       readonly pack: Pick<PackManifest, 'analysisGrid' | 'sources'>;
+      /** What was added to it, in that order. */
+      readonly patches: readonly TerrainPatch[];
     }
   | { readonly kind: 'sight'; readonly request: LosRequest; readonly options: RequestOptions }
   | { readonly kind: 'profile'; readonly request: ProfileRequest; readonly options: RequestOptions }

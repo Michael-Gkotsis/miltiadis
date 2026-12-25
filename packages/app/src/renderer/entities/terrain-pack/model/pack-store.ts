@@ -16,7 +16,7 @@
  * `isUnreadable` stands from a failed read of the pack until the person dismisses it or a pack is
  * opened; an attempt that is under way or refused leaves it.
  */
-import type { ItemId, PackManifest } from '@miltiadis/domain';
+import type { ItemId, PackManifest, TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { IpcError } from '@/shared/api/index.ts';
 
@@ -34,6 +34,8 @@ export interface PackState {
   /** The last attempt: `open` and `none` say whether there is a pack and nothing is under way. */
   readonly status: 'none' | 'opening' | 'open' | 'failed';
   readonly pack: OpenPack | null;
+  /** The better heights that were added to the pack, in that order. They change while it is open. */
+  readonly patches: readonly TerrainPatch[];
   /** Why the last attempt was refused, while `status` is `failed`. */
   readonly failure: IpcError['code'] | null;
   /** A read of the open pack's files failed, so parts of the map may be missing. */
@@ -42,7 +44,17 @@ export interface PackState {
 
 export type PackEvent =
   | { readonly kind: 'opening' }
-  | { readonly kind: 'opened'; readonly pack: OpenPack }
+  | {
+      readonly kind: 'opened';
+      readonly pack: OpenPack;
+      readonly patches: readonly TerrainPatch[];
+    }
+  /** Heights were added to the mount `mountId` or taken away from it. */
+  | {
+      readonly kind: 'patched';
+      readonly mountId: string;
+      readonly patches: readonly TerrainPatch[];
+    }
   | { readonly kind: 'refused'; readonly code: IpcError['code'] }
   /** An attempt ended with nothing to say, or what it said has been read. */
   | { readonly kind: 'settled' }
@@ -71,7 +83,14 @@ function next(state: PackState, event: PackEvent): PackState {
     case 'opening':
       return { ...state, status: 'opening', failure: null };
     case 'opened':
-      return { status: 'open', pack: frozen(event.pack), failure: null, isUnreadable: false };
+      return {
+        ...{ status: 'open', pack: frozen(event.pack), patches: frozen(event.patches) },
+        ...{ failure: null, isUnreadable: false },
+      };
+    case 'patched':
+      // An answer about a pack that was replaced meanwhile is of no use.
+      if (state.pack?.mountId !== event.mountId) return state;
+      return { ...state, patches: frozen(event.patches) };
     case 'refused':
       return { ...state, status: 'failed', failure: event.code };
     case 'settled':
@@ -88,6 +107,7 @@ export function createPackStore(): PackStore {
   const store = createStore<PackState>()(() => ({
     status: 'none',
     pack: null,
+    patches: [],
     failure: null,
     isUnreadable: false,
   }));

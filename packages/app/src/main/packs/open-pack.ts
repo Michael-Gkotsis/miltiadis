@@ -15,11 +15,12 @@
  * up the map (M1 plan 3.7 leaves them to the library's indexer).
  */
 import { realpath, stat } from 'node:fs/promises';
-import { err, ok, type PackManifest, type Result } from '@miltiadis/domain';
+import { err, ok, type PackManifest, type Result, type TerrainPatch } from '@miltiadis/domain';
 import type { PackErrorCode } from '../../ipc-contract/errors.ts';
 import { isAsListed, listedFiles } from './listed-files.ts';
 import { closeArchives, type PackMounts } from './mounts.ts';
 import { isAbsent, openFile, openPackFile, type OpenFile, type PackFile } from './pack-file.ts';
+import { openPatches, patchRoots } from './patches.ts';
 import { readPackManifest } from './read-manifest.ts';
 
 /** An opened pack: the answer of `packs:open`. */
@@ -27,6 +28,8 @@ export interface OpenedPack {
   /** The segment of `app://bundle/~pack/<mountId>/<file>`. */
   readonly mountId: string;
   readonly manifest: PackManifest;
+  /** The better heights that were added to it, in that order. */
+  readonly patches: TerrainPatch[];
 }
 
 /** The folder with its links resolved, or `null` when there is no folder. */
@@ -66,6 +69,12 @@ async function openArchives(
   return null;
 }
 
+export interface OpenPackOptions {
+  /** The folder of the application for heights that were added to packs which cannot be written. */
+  readonly patchesFolder: string;
+  readonly openPath?: OpenFile | undefined;
+}
+
 /**
  * Opens the pack in `folder` and mounts it in `mounts`. A refused pack leaves no handle open and the
  * mounted packs as they were.
@@ -73,7 +82,7 @@ async function openArchives(
 export async function openPack(
   folder: string,
   mounts: PackMounts,
-  openPath: OpenFile = openFile,
+  { openPath = openFile, patchesFolder }: OpenPackOptions,
 ): Promise<Result<OpenedPack, PackErrorCode>> {
   const realDir = await realFolder(folder);
   if (realDir === null) return err('pack.missing');
@@ -90,10 +99,15 @@ export async function openPack(
   try {
     const fault = await openArchives(realDir, manifest, openPath, archives);
     if (fault !== null) return err(fault);
+    const roots = patchRoots(realDir, manifest, patchesFolder);
+    const added = await openPatches(roots, manifest, openPath);
+    for (const { path, file } of added) archives.set(path, file);
     held = true;
     const mounted = await mounts.add({ mountId, realDir, archives });
     // Refused: another folder holds this id (`mounts.ts`).
-    return mounted ? ok({ mountId, manifest }) : err('pack.invalid');
+    return mounted
+      ? ok({ mountId, manifest, patches: added.map(({ patch }) => patch) })
+      : err('pack.invalid');
   } finally {
     if (!held) await closeArchives(archives);
   }

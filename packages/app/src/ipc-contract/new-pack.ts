@@ -4,7 +4,8 @@
  * @remarks
  * Owns: the `newPack:*` channels, the event `newPack:progress` and what the window learns of a file.
  * Does not own: reading files or building (`../main/pack-builder/`), the finished pack (`packs.ts`) or the
- * folder it goes into, which `library:addRoot` adds (`library.ts`).
+ * folder it goes into, which `library:addRoot` adds (`library.ts`); adding heights to the open pack, which
+ * takes files that these channels read (`packs:addHeights`).
  * Runs in: Electron main and renderer. No DOM, no Node imports.
  *
  * SECURITY: the window names a file by the number that main gave it, never by a path. Main shows its own
@@ -16,11 +17,12 @@ import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 
 const Count = z.number().check(z.int(), z.gte(0));
-const FileId = z.number().check(z.int(), z.positive());
+/** The number that main gave a file. */
+export const FileId = z.number().check(z.int(), z.positive());
 const Millimetres = z.number().check(z.int(), z.positive());
 
 /** The most files of one pack. */
-const MAX_FILES = 200;
+export const MAX_FILES = 200;
 
 /** West, south, east and north, in WGS 84 degrees. */
 const Box = z.tuple([
@@ -31,7 +33,7 @@ const Box = z.tuple([
 ]);
 
 /** What is said about the origin of a file. The person may change every text. */
-const SourceText = z.strictObject({
+export const SourceText = z.strictObject({
   title: z.string().check(z.maxLength(200)),
   licence: z.string().check(z.maxLength(120)),
   attribution: z.string().check(z.maxLength(300)),
@@ -80,13 +82,21 @@ const NewPackFile = z.discriminatedUnion('kind', [
 /** What the window learns of one file. */
 export type NewPackFile = z.infer<typeof NewPackFile>;
 
+/**
+ * What the files are for: a new pack, or better heights for the pack that is open. Each has its own files
+ * in main, and stopping the one leaves the other alone.
+ */
+const Purpose = z.enum(['pack', 'heights']);
+/** What the files are for. */
+export type FilesPurpose = z.infer<typeof Purpose>;
+
 /** The files that were added now; one that was there before comes with the number it has. */
 const AddedFiles = z.strictObject({ files: z.array(NewPackFile).check(z.maxLength(MAX_FILES)) });
 
 /** `newPack:chooseFiles`: main asks for files and reads what they hold. */
 export const newPackChooseFiles = defineChannel({
   name: CHANNEL_NAMES.newPackChooseFiles,
-  request: z.strictObject({}),
+  request: z.strictObject({ purpose: Purpose }),
   response: AddedFiles,
 });
 
@@ -94,6 +104,7 @@ export const newPackChooseFiles = defineChannel({
 export const newPackAddDropped = defineChannel({
   name: CHANNEL_NAMES.newPackAddDropped,
   request: z.strictObject({
+    purpose: Purpose,
     paths: z
       .array(z.string().check(z.minLength(1), z.maxLength(32_767)))
       .check(z.minLength(1), z.maxLength(MAX_FILES)),
@@ -110,6 +121,7 @@ const FileIds = z.array(FileId).check(z.maxLength(MAX_FILES));
 export const newPackPreview = defineChannel({
   name: CHANNEL_NAMES.newPackPreview,
   request: z.strictObject({
+    purpose: Purpose,
     files: FileIds,
     area: Box,
     /** The library folder that the pack goes into; `null` is the application's own. */
@@ -150,7 +162,8 @@ export const BUILD_STEPS = [
   'check',
 ] as const;
 
-const FailureCode = z.enum([
+/** What may keep a pack, or better heights for one, from being built. */
+export const BuildFailureCode = z.enum([
   'no-space',
   'no-heights',
   'datums-apart',
@@ -159,7 +172,7 @@ const FailureCode = z.enum([
   'failed',
 ]);
 /** Why a pack was not built. */
-export type BuildFailureCode = z.infer<typeof FailureCode>;
+export type BuildFailureCode = z.infer<typeof BuildFailureCode>;
 
 /** `newPack:build`: answers when the pack is in the library, or with why it is not. */
 export const newPackBuild = defineChannel({
@@ -181,30 +194,36 @@ export const newPackBuild = defineChannel({
     z.strictObject({ outcome: z.literal('built'), item: z.number().check(z.int(), z.positive()) }),
     z.strictObject({
       outcome: z.literal('failed'),
-      code: FailureCode,
+      code: BuildFailureCode,
       /** What the programs said, without a path; for copying. */
       details: z.string(),
     }),
   ]),
 });
 
-/** `newPack:cancel`: stops what is under way and forgets the files. Nothing under way is not an error. */
+/**
+ * `newPack:cancel`: stops what is under way for one purpose and, with `forget`, forgets its files. Nothing
+ * under way is not an error.
+ */
 export const newPackCancel = defineChannel({
   name: CHANNEL_NAMES.newPackCancel,
-  request: z.strictObject({ forget: z.boolean() }),
+  request: z.strictObject({ purpose: Purpose, forget: z.boolean() }),
   response: z.strictObject({}),
 });
 
 /** The event main sends while it reads files or builds. */
 export const newPackProgress = Object.freeze({
   name: EVENT_NAMES.newPackProgress,
-  payload: z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('reading'), done: Count, total: Count }),
-    z.strictObject({ kind: z.literal('building'), step: z.enum(BUILD_STEPS) }),
-  ]),
+  payload: z.strictObject({
+    purpose: Purpose,
+    progress: z.discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('reading'), done: Count, total: Count }),
+      z.strictObject({ kind: z.literal('building'), step: z.enum(BUILD_STEPS) }),
+    ]),
+  }),
 });
 
 /** How far main is. */
-export type NewPackProgress = z.infer<typeof newPackProgress.payload>;
+export type NewPackProgress = z.infer<typeof newPackProgress.payload>['progress'];
 /** A step of a build. */
 export type BuildStep = (typeof BUILD_STEPS)[number];

@@ -11,7 +11,7 @@ export interface OpenPackProps {
   readonly onNewPack: () => void;
   /** Takes what was dropped on the window and is no pack: map files for a new one. */
   readonly onMapFiles: (files: readonly File[]) => void;
-  /** A new pack is being put together: whatever is dropped belongs to it. */
+  /** A dialog that takes map files is open: whatever is dropped belongs to it. */
   readonly isMakingPack: boolean;
 }
 

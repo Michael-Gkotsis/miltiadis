@@ -7,6 +7,16 @@ import { aRendererProbePart } from '../probe/renderer-part.testing.ts';
 import { createRegisterChannel, type Rejection } from './register.ts';
 import { createSenderCheck, type SenderEvent, type SenderFrame } from './sender.ts';
 
+const HEIGHTS = {
+  mountId: '0123456789abcdef',
+  files: [1],
+  name: 'Mound',
+  source: { title: 'Survey', licence: 'CC0-1.0', attribution: '' },
+  acquiredOn: '2024-05-31',
+  verticalDatum: 'EPSG:5714',
+  verticalErrorMm: 100,
+  isPublishedError: false,
+};
 const A_BUILD = {
   name: 'North',
   area: [24, 38, 24.1, 38.1],
@@ -31,6 +41,8 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:finish': { rendererPart: aRendererProbePart() },
   'packs:open': { item: 7 },
   'packs:close': { mountId: '0123456789abcdef' },
+  'packs:addHeights': HEIGHTS,
+  'packs:removeHeights': { mountId: '0123456789abcdef', patchId: 'p0001' },
   'packs:list': { sort: 'name', after: { key: 'ridge', item: 3 }, limit: 200 },
   'packs:get': { item: 7 },
   'packs:recent': { limit: 20 },
@@ -38,16 +50,17 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'packs:openZip': {},
   'packs:openDropped': { path: '/x/ridge.tpack.zip' },
   'packs:cancelUnpack': {},
-  'newPack:chooseFiles': {},
-  'newPack:addDropped': { paths: ['/x/heights.tif'] },
+  'newPack:chooseFiles': { purpose: 'pack' },
+  'newPack:addDropped': { purpose: 'heights', paths: ['/x/heights.tif'] },
   'newPack:preview': {
+    purpose: 'pack',
     files: [1, 2],
     area: [24, 38, 24.1, 38.1],
     rootId: null,
     picture: { box: [23, 37, 25, 39], width: 256 },
   },
   'newPack:build': A_BUILD,
-  'newPack:cancel': { forget: true },
+  'newPack:cancel': { purpose: 'pack', forget: true },
   'library:listRoots': {},
   'library:addRoot': {},
   'library:removeRoot': { rootId: 2 },
@@ -71,6 +84,13 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'probe:finish': [{ rendererPart: { isolation: {} } }, { rendererPart: { path: '/x' } }],
   'packs:open': [{ item: 0 }, { item: 1.5 }, { item: '7' }, { item: 7, folder: '/x' }, {}],
+  'packs:addHeights': [
+    { ...HEIGHTS, files: [] },
+    { ...HEIGHTS, files: ['/x'] },
+    { ...HEIGHTS, acquiredOn: '2024-02-30' },
+    { ...HEIGHTS, folder: '/x' },
+  ],
+  'packs:removeHeights': [{ mountId: '0123456789abcdef', patchId: '../p0001' }, {}],
   'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
   'packs:list': [
     { sort: 'name; DROP TABLE item', limit: 1 },
@@ -83,12 +103,15 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],
   'packs:openDropped': [{ path: '' }, { path: 5 }, {}],
-  'newPack:chooseFiles': [{ paths: ['/x'] }],
-  'newPack:addDropped': [{ paths: [] }, { paths: [''] }, { paths: Array(201).fill('/x') }, {}],
+  'newPack:chooseFiles': [{ purpose: 'pack', paths: ['/x'] }, {}],
+  'newPack:addDropped': [[], [''], Array(201).fill('/x')].map((paths) => ({
+    purpose: 'pack',
+    paths,
+  })),
   'newPack:preview': [
-    { files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },
-    { files: [1], area: [24, 38, 24.1, 91], rootId: null, picture: null },
-    { files: [1], area: [24, 38, 24.1, 38.1], rootId: '/x', picture: null },
+    { purpose: 'pack', files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },
+    { purpose: 'pack', files: [1], area: [24, 38, 24.1, 91], rootId: null, picture: null },
+    { purpose: 'pack', files: [1], area: [24, 38, 24.1, 38.1], rootId: '/x', picture: null },
   ],
   'newPack:build': [
     { ...A_BUILD, name: '' },
@@ -96,7 +119,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { ...A_BUILD, folder: '/x' },
     { ...A_BUILD, verticalErrorMm: 0 },
   ],
-  'newPack:cancel': [{}],
+  'newPack:cancel': [{ forget: true }, { purpose: 'all', forget: true }],
   'library:addRoot': [{ path: '/x' }],
   'library:removeRoot': [{ rootId: 0 }, {}],
   'library:listProblems': [{ limit: 201 }, { limit: 1, after: { rootId: 1 } }],
