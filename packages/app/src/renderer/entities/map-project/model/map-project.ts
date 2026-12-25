@@ -82,8 +82,8 @@ export interface MapProject {
   readonly document: ProjectDocument;
   /** Tells which pack is on the map: the next work is saved with it. */
   readonly setPack: (pack: ProjectPack) => void;
-  /** Whether a change is not on the disk yet. */
-  readonly isBehind: () => boolean;
+  /** Whether work is not on the disk yet; where the map stands and what is looked at is no work. */
+  readonly isWorkBehind: () => boolean;
   /** Saves what is not saved yet and waits for it. */
   readonly flush: () => Promise<Reply<null>>;
   /** Leaves the project for an empty one. */
@@ -141,6 +141,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     if (store.getState().uid === null) return work !== saved.work;
     return [...states].some(([path, state]) => saved.states.get(path) !== state);
   };
+
+  const isWorkBehind = (): boolean => document.store.getState().work !== saved.work;
 
   const later = (afterMs: number): void => {
     timer ??= window.setTimeout(() => {
@@ -227,12 +229,12 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     return left.ok ? alone(work) : left;
   }
 
-  const stopWatching = document.store.subscribe(({ work }) => {
+  const stopWatching = document.store.subscribe(() => {
     const { kind } = store.getState().save;
     if (isBehind()) {
       later(SAVE_AFTER_MS);
       // At once, so that nothing says "saved" of work that is not; a view alone is not worth a word.
-      if (work !== saved.work && kind !== 'failed') store.setState({ save: { kind: 'saving' } });
+      if (isWorkBehind() && kind !== 'failed') store.setState({ save: { kind: 'saving' } });
     } else if (kind === 'saving' && underWay === null) {
       // An undo came back to what is on the disk.
       store.setState({ save: { kind: 'saved', atMs: Date.now() } });
@@ -268,7 +270,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       if (!reply.ok) return reply;
       const states = statesOf(reply.value);
       if (!states.ok) return states;
-      if (document.store.getState().work !== saved.work) {
+      if (isWorkBehind()) {
         // Work that was done meanwhile belongs to the project on the screen, so that one stays.
         const again = left === null ? ok(null) : await projects.open(left);
         return again.ok
@@ -294,7 +296,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     setPack(pack) {
       onMap = pack;
     },
-    isBehind,
+    isWorkBehind,
     flush: save,
     startNew: () =>
       leave(() => {
