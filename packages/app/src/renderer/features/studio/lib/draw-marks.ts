@@ -76,6 +76,7 @@ export function marksAsSvg(marks: readonly Mark[], scale: number): SvgNode {
             'font-size': mark.size,
             'font-weight': mark.isStrong ? STRONG : PLAIN,
             'text-anchor': mark.isMiddle ? 'middle' : undefined,
+            textLength: mark.width,
           },
           { text: mark.text },
         );

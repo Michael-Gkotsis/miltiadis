@@ -232,6 +232,10 @@ export function createPictureMap(
   });
   map.on('style.load', () => {
     areRastersSent = addRasters(map);
+    // Until now there was no source to take what was set since the map was made.
+    for (const [id, data] of shown) {
+      if (data !== overlays.get(id)) setOverlayData(map.getSource(id), numbered(data));
+    }
   });
   map.on('idle', () => {
     seen.isIdle = true;

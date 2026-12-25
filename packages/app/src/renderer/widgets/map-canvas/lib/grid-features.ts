@@ -24,6 +24,13 @@ export interface GridScreen {
   readonly camera: Pick<MapAdapter['camera'], 'project' | 'unproject'>;
   /** How far inside the edges the labels stand; by default as the window needs it. UNITS: CSS pixels. */
   readonly inset?: Inset;
+  /** What the scale covers at the bottom right; by default as in the window. */
+  readonly corner?: Corner;
+}
+
+interface Corner {
+  readonly width: number;
+  readonly height: number;
 }
 
 interface Inset {
@@ -36,7 +43,9 @@ interface Inset {
 /** How far inside the edges the labels stand, in pixels: at the sides, clear of the tool rail and the map controls. */
 const INSET: Inset = { left: 76, top: 14, right: 76, bottom: 24 };
 /** The corner at the bottom right that the scale bar covers: a label there would peek from under it. */
-const SCALE_CORNER = { width: 200, height: 56 } as const;
+const SCALE_CORNER: Corner = { width: 200, height: 56 };
+const isCovered = ({ width, height, corner = SCALE_CORNER }: GridScreen, x: number, y: number) =>
+  x > width - corner.width && y > height - corner.height;
 /** Two labels closer than this would lie on each other. */
 const MIN_GAP_PX = 32;
 /** How far inside the values along the edges the names of the squares stand. */
@@ -152,9 +161,10 @@ function lineLabels(grid: MgrsGridBuffers, spacingM: number, screen: GridScreen)
       if (place === null) return [];
       screen.camera.project(place[0], place[1], pixel);
       const [x, y] = [pixel[0] ?? 0, pixel[1] ?? 0];
-      const isCovered =
-        x > screen.width - SCALE_CORNER.width && y > screen.height - SCALE_CORNER.height;
-      if (isCovered || placed.some(([px, py]) => Math.hypot(x - px, y - py) < MIN_GAP_PX)) {
+      if (
+        isCovered(screen, x, y) ||
+        placed.some(([px, py]) => Math.hypot(x - px, y - py) < MIN_GAP_PX)
+      ) {
         return [];
       }
       placed.push([x, y]);
@@ -176,6 +186,7 @@ function squareLabels(system: ReferenceSystemId, screen: GridScreen): OverlayFea
       // Inside the rows of values along the edges, so that a name lies on none of them.
       const x = along(inset.left + CLEAR_PX, screen.width - inset.right - CLEAR_PX, column);
       const y = along(inset.top + CLEAR_PX, screen.height - inset.bottom - CLEAR_PX, row);
+      if (isCovered(screen, x, y)) continue;
       const place = placeAt(screen, x, y);
       const name = referenceText(system, { lonDeg: place[0], latDeg: place[1] }, 0);
       if (!name.ok) continue;

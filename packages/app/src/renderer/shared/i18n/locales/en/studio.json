@@ -18,6 +18,7 @@
     "svgFor": "Drawings stay editable",
     "svgTilted": "Only for a map seen from straight above",
     "name": "Title",
+    "fileName": "Miltiadis map",
     "scale": "Scale and north",
     "sources": "Map sources: always shown, the map licences ask for it.",
     "marking": "The marking of the project stands at the top.",

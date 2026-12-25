@@ -157,7 +157,7 @@ export function TopBar({ windows, exchange, pictures, packs, api }: TopBarProps)
       <SaveMark project={windows.project} />
       <ExportMenu items={exports} />
       <ProjectWindow windows={windows} />
-      <SavePicture pictures={pictures} about={about} />
+      <SavePicture pictures={pictures} about={{ title: title.name, marking: title.marking }} />
       <BringInWindow
         exchange={exchange}
         settings={settings}

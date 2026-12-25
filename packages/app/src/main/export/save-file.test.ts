@@ -38,6 +38,9 @@ test(
     await expect(
       saveExport({ chooseTarget }, { kind: 'png', name: 'Way', bytes }),
     ).rejects.toThrow();
+    await expect(
+      saveExport({ chooseTarget }, { kind: 'svg', name: 'Way', bytes }),
+    ).rejects.toThrow();
     chooseTarget.mockResolvedValue(null);
     await expect(saveExport({ chooseTarget }, { kind: 'csv', name: 'B', bytes })).resolves.toBe(
       false,
