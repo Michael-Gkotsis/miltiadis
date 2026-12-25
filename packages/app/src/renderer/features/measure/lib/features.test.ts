@@ -27,6 +27,7 @@ test(
       ways: [],
       rings: [],
       group: null,
+      typeId: null,
       isLocked: false,
     });
     const drawn = measureFeatures(

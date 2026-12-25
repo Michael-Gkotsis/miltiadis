@@ -37,6 +37,7 @@ const drawing = (
   ways: [],
   rings: [],
   group: null,
+  typeId: null,
   isLocked: false,
 });
 

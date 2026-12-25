@@ -299,7 +299,7 @@ test(
     session.remove(1);
     expect(list()).toEqual([]);
 
-    session.replaceAll(full);
+    session.replaceAll({ committed: full, ownTypes: [] });
     session.undo();
     expect(list()).toEqual(full);
   },

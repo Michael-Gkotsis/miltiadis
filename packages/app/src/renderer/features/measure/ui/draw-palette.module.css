@@ -57,6 +57,45 @@
     outline-offset: var(--size-focus-offset);
   }
 
+  .type {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--space-10);
+    align-items: center;
+    width: 100%;
+    min-height: var(--size-target-min);
+    margin-bottom: var(--space-4);
+    padding: var(--space-4) var(--space-8);
+    border: var(--size-border) solid transparent;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .type[data-hovered] {
+    border-color: var(--line-control);
+    background: var(--control);
+  }
+
+  .type[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .typeName,
+  .typeMeaning {
+    display: block;
+  }
+
+  .typeMeaning {
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
   .tool svg {
     width: 24px;
     height: 24px;

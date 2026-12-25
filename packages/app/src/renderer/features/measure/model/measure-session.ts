@@ -58,7 +58,8 @@ import {
 } from './kinds.ts';
 import { lookOf } from './look.ts';
 import { createArranging, type Arranging } from './arranging.ts';
-import { createHistory, type Drawings } from './history.ts';
+import { createHistory, type Drawings, type Drawn } from './history.ts';
+import { ofType, type OwnType } from './own-types.ts';
 import { createRoadFollower } from './road-follower.ts';
 import {
   INITIAL_STATE,
@@ -114,6 +115,14 @@ export interface MeasureState {
   readonly isChoosingSeveral: boolean;
   /** The chosen drawings that a drag takes along, from one place to another. */
   readonly carrying: { readonly from: Geodetic; readonly to: Geodetic } | null;
+  /** The planner's own types, in the order they were made. */
+  readonly ownTypes: readonly OwnType[];
+  /** The type of what is drawn next with the tool in hand. */
+  readonly nextTypeId: number | null;
+  /** The dialog for a type is open: for a new one, or for the one with this number. */
+  readonly typeInHand: 'new' | number | null;
+  /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
+  readonly meaningOf: 'chosen' | 'map' | null;
   /** What "Copy look" took. */
   readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
   readonly canUndo: boolean;
@@ -163,6 +172,7 @@ export type Change = Partial<
     | 'shape'
     | 'bends'
     | 'group'
+    | 'typeId'
     | 'isLocked'
   >
 >;
@@ -189,7 +199,15 @@ export interface MeasureSession {
   readonly undo: () => void;
   readonly redo: () => void;
   /** Puts another set of drawings in the place of this one, which cannot be undone. */
-  readonly replaceAll: (drawings: Drawings) => void;
+  readonly replaceAll: (drawn: Drawn) => void;
+  /** Keeps a type, new or changed; every drawing of it that is not locked gets its look. */
+  readonly keepType: (type: Omit<OwnType, 'id'>, id?: number) => number;
+  /** Gives a drawing the type `typeId` and its look, or takes its type away and leaves the look. */
+  readonly giveType: (id: number, typeId: number | null) => void;
+  /** Forgets a type; its drawings stay as they look. */
+  readonly removeType: (id: number) => void;
+  /** Takes the tool of a type in hand. */
+  readonly drawType: (type: OwnType) => void;
   /** UNITS: metres to a pixel of the present view. */
   readonly metresPerPx: () => number;
   /** What is chosen: one drawing, several or none. */
@@ -299,17 +317,19 @@ interface MadeFrom {
  * one of its kind that was drawn.
  */
 export function newDrawing(
-  { committed, nextShape, nextRings, draftWays }: MeasureState,
+  { committed, nextShape, nextRings, draftWays, ownTypes, nextTypeId }: MeasureState,
   kind: MeasureKind,
   { id, points, view }: MadeFrom,
 ): Measurement {
-  const last = committed.findLast((each) => each.kind === kind);
+  // What is of a type looks like its type; the next plain one does not.
+  const last = committed.findLast((each) => each.kind === kind && each.typeId === null);
   const isMeasure = MEASURE_KINDS.some((each) => each === kind);
   const isLong = isStroke(kind) && points.length > 2;
   const drawn = isLong ? simplified(points, STROKE_PX * view.metresPerPixel, MAX_POINTS) : points;
   const { points: places, extent } = madeOf(kind, drawn, view.bearingDeg);
+  const type = ownTypes.find((each) => each.id === nextTypeId && each.kind === kind);
   const { marker = FIRST_MARKER } = last ?? {};
-  return {
+  const made: Measurement = {
     id,
     kind,
     label: '',
@@ -334,8 +354,10 @@ export function newDrawing(
     ways: draftWays,
     rings: kind === 'rings' ? nextRings : [],
     group: null,
+    typeId: null,
     isLocked: false,
   };
+  return type === undefined ? made : ofType(made, type);
 }
 
 /** The distance that is being drawn, up to its last point. */
@@ -415,6 +437,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     several: [],
     isChoosingSeveral: false,
     carrying: null,
+    ownTypes: [],
+    nextTypeId: null,
+    typeInHand: null,
+    meaningOf: null,
     copiedLook: null,
     canUndo: false,
     canRedo: false,
@@ -436,6 +462,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     lastId += 1;
     return lastId;
   };
+  /** The types count for themselves, so that the first drawing is still number 1. */
+  let lastTypeId = 0;
   const history = createHistory();
   let saving: number | undefined;
   /** A drawing whose layer is switched off takes nothing from the pointer. */
@@ -492,8 +520,9 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     more: Partial<MeasureState> = {},
     key: string | null = null,
   ): void => {
-    const { committed } = store.getState();
-    if (!isSameList(committed, next)) history.record(committed, key, performance.now());
+    const { committed, ownTypes } = store.getState();
+    const isSame = isSameList(committed, next) && (more.ownTypes ?? ownTypes) === ownTypes;
+    if (!isSame) history.record({ committed, ownTypes }, key, performance.now());
     store.setState({
       ...more,
       committed: next,
@@ -516,22 +545,26 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     store.getState().committed.some((each) => each.id === id && each.isLocked);
 
   /** Goes a step through the past; a step that shows nothing is passed over. */
-  const step = (take: (now: Drawings) => Drawings | null): void => {
-    let now: Drawings = store.getState().committed;
-    const from = withoutBlanks(now);
+  const step = (take: (now: Drawn) => Drawn | null): void => {
+    const from: Drawn = store.getState();
+    const isShown = ({ committed, ownTypes }: Drawn): boolean =>
+      ownTypes !== from.ownTypes ||
+      !isSameList(withoutBlanks(from.committed), withoutBlanks(committed));
+    let now: Drawn = { committed: from.committed, ownTypes: from.ownTypes };
     let next = take(now);
     while (next !== null) {
       now = next;
-      if (!isSameList(from, withoutBlanks(next))) break;
+      if (isShown(next)) break;
       next = take(now);
     }
-    const committed = withoutBlanks(now);
+    const { ownTypes } = now;
+    const committed = withoutBlanks(now.committed);
     const { shownId, several } = store.getState();
     const isThere = (id: number | null): boolean => committed.some((each) => each.id === id);
     const left = several.filter(isThere);
     store.setState({
       ...none,
-      committed,
+      ...{ committed, ownTypes },
       ...(isThere(shownId) && shownId !== null ? { shownId, picked: { id: shownId } } : {}),
       several: left.length > 1 ? left : [],
       ...{ end: null, typingId: null },
@@ -587,7 +620,9 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     const cleaned = isNew ? written(store.getState().typingId) : store.getState().committed;
     setList(kept?.committed ?? cleaned, {
       draft: next.state,
-      ...(event.type === 'choose' ? { isBending: false, isPaletteOpen: false } : {}),
+      ...(event.type === 'choose'
+        ? { isBending: false, isPaletteOpen: false, nextTypeId: null }
+        : {}),
       ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
@@ -705,16 +740,59 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     redo() {
       step(history.redo);
     },
-    replaceAll(drawings) {
+    replaceAll({ committed, ownTypes }) {
       history.clear();
-      lastId = drawings.reduce((most, { id }) => Math.max(most, id), lastId);
+      lastId = committed.reduce((most, { id }) => Math.max(most, id), lastId);
+      lastTypeId = ownTypes.reduce((most, { id }) => Math.max(most, id), lastTypeId);
       store.setState({
         ...none,
-        ...{ committed: drawings, end: null, typingId: null, onto: null, rises: new Map() },
+        ...{
+          committed,
+          ownTypes,
+          nextTypeId: null,
+          end: null,
+          typingId: null,
+          onto: null,
+          rises: new Map(),
+        },
         ...{ canUndo: false, canRedo: false },
       });
     },
     metresPerPx,
+    keepType(type, old) {
+      if (old === undefined) lastTypeId += 1;
+      const id = old ?? lastTypeId;
+      const { committed, ownTypes } = store.getState();
+      const kept: OwnType = { ...type, id };
+      const isOld = ownTypes.some((each) => each.id === id);
+      const next = committed.map((each) =>
+        each.typeId === id && !each.isLocked ? ofType(each, kept) : each,
+      );
+      setList(next, {
+        ownTypes: isOld
+          ? ownTypes.map((each) => (each.id === id ? kept : each))
+          : [...ownTypes, kept],
+      });
+      return id;
+    },
+    giveType(id, typeId) {
+      const type = store.getState().ownTypes.find((each) => each.id === typeId);
+      change(id, (each) => (type === undefined ? { ...each, typeId: null } : ofType(each, type)));
+    },
+    removeType(id) {
+      const { committed, ownTypes, nextTypeId } = store.getState();
+      setList(
+        committed.map((each) => (each.typeId === id ? { ...each, typeId: null } : each)),
+        {
+          ownTypes: ownTypes.filter((each) => each.id !== id),
+          nextTypeId: nextTypeId === id ? null : nextTypeId,
+        },
+      );
+    },
+    drawType({ id, kind }) {
+      send({ type: 'choose', tool: kind }, false);
+      store.setState({ nextTypeId: id });
+    },
     chosenIds,
     pickAlso(id) {
       const before = chosenIds();

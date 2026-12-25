@@ -11,4 +11,5 @@ export { measureSessionOf, type MeasureSession, type Rise } from './model/measur
 export { MeasureList, type MeasureListProps } from './ui/measure-list.tsx';
 export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
+export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';
 export { MeasureTools, type MeasureToolsProps } from './ui/measure-tools.tsx';

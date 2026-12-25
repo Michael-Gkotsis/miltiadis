@@ -20,6 +20,7 @@ import { GLYPHS } from './tool-glyphs.tsx';
 import { LabelBox } from './label-box.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
+import { TypeDialog } from './type-dialog.tsx';
 import { useInput } from './use-input.ts';
 import { useOverlays } from './use-overlays.ts';
 import { useWording } from './use-wording.ts';
@@ -105,6 +106,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
       {tool === 'rings' && <RingsCard session={session} words={words} />}
       <ReadoutChip map={map} session={session} settings={settings} words={words} />
       <LabelBox map={map} session={session} />
+      <TypeDialog session={session} />
     </div>
   );
 }

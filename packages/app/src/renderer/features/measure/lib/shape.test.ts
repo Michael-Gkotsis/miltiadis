@@ -33,6 +33,7 @@ const route: Measurement = {
   ways: [],
   rings: [],
   group: null,
+  typeId: null,
   isLocked: false,
 };
 

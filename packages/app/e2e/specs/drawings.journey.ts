@@ -95,6 +95,14 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     // Tapped on its line it is chosen, and a drag from there takes the whole of it along.
     await page.keyboard.press('v');
     await pressAt(at(0.75, 0.6));
+    // Chosen and drawn as such: a finger that rests while the map is busy is a long press.
+    await expect(arrow.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestIdleCallback(resolve);
+        }),
+    );
     // Its climb is another there, and its length the same.
     const lengthOf = async () => /[\d,]+ m · 2 legs/.exec((await arrow.textContent()) ?? '')?.[0];
     const before = await lengthOf();
@@ -126,4 +134,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
     await look('group');
   });
+
+  expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });
+  await shell.quit();
 });

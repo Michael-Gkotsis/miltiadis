@@ -90,6 +90,14 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         ]
       : []),
   ];
+  const meaning: ContextMenuItem = {
+    id: 'meaning',
+    label: drawingT('meaning.open'),
+    onAction: () => {
+      if (target !== null) session.pick(target);
+      session.store.setState({ meaningOf: target === null ? 'map' : 'chosen' });
+    },
+  };
   const moveHere: ContextMenuItem = {
     id: 'move-here',
     label: chosenIds.length > 1 ? drawingT('change.moveAllHere') : drawingT('change.moveHere'),
@@ -166,7 +174,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  if (found === undefined) return [...items, ...history];
+  if (found === undefined) return [...items, ...history, meaning];
   const { id } = found;
   if (found.isLocked) {
     return [
@@ -178,6 +186,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         },
       },
       ...history,
+      meaning,
     ];
   }
   if (isOnPoint && partedAt(found, target.at) !== null) {
@@ -218,6 +227,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     },
     ...history,
+    meaning,
   );
   return items;
 }

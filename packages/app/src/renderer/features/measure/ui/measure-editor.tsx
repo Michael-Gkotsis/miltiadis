@@ -11,6 +11,7 @@ import { LabelStyleEditor } from './label-style-editor.tsx';
 import styles from './measure-editor.module.css';
 import { MarkerEditor } from './marker-editor.tsx';
 import { PaintChoice } from './paint-choice.tsx';
+import { TypeChoice } from './type-choice.tsx';
 import { SizeEditor } from './size-editor.tsx';
 import { RingsEditor } from './rings-editor.tsx';
 
@@ -86,6 +87,7 @@ export function MeasureEditor({ measurement, session, words }: MeasureEditorProp
     measurement;
   const { t: drawingT } = useTranslation('drawing');
   const hasLine = kind !== 'rings' && kind !== 'text' && kind !== 'marker' && kind !== 'note';
+  const canHaveType = kind !== 'rings' && kind !== 'bearing' && !isWords(kind);
   const name = nameOf(words, measurement);
   const changes = <ChangeEditor session={session} words={words} chosen={[measurement]} />;
   if (measurement.isLocked) return <div className={styles['editor']}>{changes}</div>;
@@ -98,6 +100,7 @@ export function MeasureEditor({ measurement, session, words }: MeasureEditorProp
           session.update(id, { label: text });
         }}
       />
+      {canHaveType && <TypeChoice measurement={measurement} session={session} />}
       {(isPath(kind) || isEdge(kind)) && (
         <ShapeEditor measurement={measurement} session={session} />
       )}

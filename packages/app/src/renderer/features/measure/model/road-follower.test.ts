@@ -28,6 +28,7 @@ const LINE: Measurement = {
   ways: [],
   rings: [],
   group: null,
+  typeId: null,
   isLocked: false,
 };
 

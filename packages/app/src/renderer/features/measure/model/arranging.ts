@@ -170,7 +170,7 @@ export function createArranging({ store, setList, pickAll, newId, metresPerPx }:
         ...{ labelStyle: FIGURE_STYLE, paint: line.paint ?? 'black', look: lookOf('marker') },
         ...{ hasFigures: false, extent: null, marker: { ...FIRST_MARKER, sizePx: 16 } },
         ...{ points: [at], branches: [], shape: 'straight', bends: [], ways: [], rings: [] },
-        isLocked: false,
+        ...{ typeId: null, isLocked: false },
       }));
       if (markers.length === 0) return;
       setList([...all(), ...markers]);

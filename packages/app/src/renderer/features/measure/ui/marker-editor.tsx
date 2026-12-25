@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { RadioGroup, Slider } from '@/shared/ui/index.ts';
-import { MARKER_PATHS } from '../lib/marker-pictures.ts';
-import { edgeOf, PAINT_COLORS, PLAIN_COLOR } from '../lib/paints.ts';
-import { MARKERS, type Marker, type MarkerIcon, type Paint } from '../model/measurement.ts';
+import { MARKERS, type Marker, type Paint } from '../model/measurement.ts';
 import editorStyles from './measure-editor.module.css';
-import styles from './look.module.css';
+import { MarkerPicture } from './marker-picture.tsx';
 import { NumberField } from './number-field.tsx';
+import { useLookNames } from './use-look-names.ts';
 
 /** UNITS: CSS pixels. */
 const [LEAST_PX, MOST_PX] = [16, 64];
@@ -15,22 +14,15 @@ interface MarkerEditorProps {
   readonly value: Marker;
   readonly paint: Paint | null;
   readonly onChange: (marker: Marker) => void;
+  /** Of a type: its drawings each have a number of their own. */
+  readonly isOfType?: boolean;
 }
 
 /** The form, the size and the number of a marker. */
-export function MarkerEditor({ value, paint, onChange }: MarkerEditorProps) {
+export function MarkerEditor({ value, paint, onChange, isOfType = false }: MarkerEditorProps) {
   const { t } = useTranslation('drawing');
   const { icon, sizePx, number } = value;
-  const names: Readonly<Record<MarkerIcon, string>> = {
-    dot: t('marker.icons.dot'),
-    ring: t('marker.icons.ring'),
-    triangle: t('marker.icons.triangle'),
-    cross: t('marker.icons.cross'),
-    star: t('marker.icons.star'),
-    flag: t('marker.icons.flag'),
-    house: t('marker.icons.house'),
-    number: t('marker.icons.number'),
-  };
+  const { markers: names } = useLookNames();
   return (
     <fieldset className={editorStyles['ring']}>
       <legend className={editorStyles['legend']}>{t('marker.label')}</legend>
@@ -43,19 +35,10 @@ export function MarkerEditor({ value, paint, onChange }: MarkerEditorProps) {
         options={MARKERS.map((each) => ({
           value: each,
           label: names[each],
-          picture: (
-            <svg className={styles['marker']} viewBox="0 0 24 24">
-              <path
-                d={MARKER_PATHS[each]}
-                fill={paint === null ? PLAIN_COLOR : PAINT_COLORS[paint]}
-                stroke={edgeOf(paint)}
-                strokeWidth={1}
-              />
-            </svg>
-          ),
+          picture: <MarkerPicture icon={each} paint={paint} />,
         }))}
       />
-      {icon === 'number' && (
+      {icon === 'number' && !isOfType && (
         <NumberField
           {...{ label: t('marker.number'), value: number, least: 0, most: MOST_NUMBER }}
           onChange={(next) => {

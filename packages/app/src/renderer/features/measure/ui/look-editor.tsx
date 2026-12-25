@@ -9,15 +9,13 @@ import {
   LINE_LOOKS,
   MOST_STRENGTH_PCT,
   MOST_WIDTH_PX,
-  type End,
-  type Fill,
-  type LineLook,
   type Look,
 } from '../model/look.ts';
 import type { Paint } from '../model/measurement.ts';
 import editorStyles from './measure-editor.module.css';
 import { FillPicture, LinePicture } from './look-picture.tsx';
 import styles from './look.module.css';
+import { useLookNames } from './use-look-names.ts';
 
 interface PartChoiceProps<T extends string> {
   /** What is chosen, such as "Line". */
@@ -77,30 +75,7 @@ export function LookEditor({ of, hasEnds, hasFill, value, paint, onChange }: Loo
   const change = (to: Partial<Look>): void => {
     onChange({ ...value, ...to });
   };
-  const lines: Readonly<Record<LineLook, string>> = {
-    solid: t('look.lines.solid'),
-    dashed: t('look.lines.dashed'),
-    dotted: t('look.lines.dotted'),
-    'dash-dot': t('look.lines.dashDot'),
-    'dash-dot-dot': t('look.lines.dashDotDot'),
-    double: t('look.lines.double'),
-    ticks: t('look.lines.ticks'),
-    arrows: t('look.lines.arrows'),
-  };
-  const ends: Readonly<Record<End, string>> = {
-    none: t('look.ends.none'),
-    arrow: t('look.ends.arrow'),
-    'open-arrow': t('look.ends.openArrow'),
-    dot: t('look.ends.dot'),
-    bar: t('look.ends.bar'),
-  };
-  const fills: Readonly<Record<Fill, string>> = {
-    none: t('look.fills.none'),
-    even: t('look.fills.even'),
-    stripes: t('look.fills.stripes'),
-    crossed: t('look.fills.crossed'),
-    dots: t('look.fills.dots'),
-  };
+  const { lines, ends, fills } = useLookNames();
   const plain = { line: 'solid', start: 'none', end: 'none', widthPx: 2 } as const;
   return (
     <fieldset className={editorStyles['ring']}>
