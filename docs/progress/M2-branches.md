@@ -24,7 +24,8 @@ or changes places here first, never by itself.
 | 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
 | 12 | The guide in the application: first pull request (the reader, its buttons, the parts that are in) as soon as it is ready; the second, on 3D, drawings, projects, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
 | 13 | The upgraded shortcuts: first pull request when it is ready; the second after parts 3, 4 and 5 | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
-| 14 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
+| 14 | Packs from any size and format, as far as the owner chooses it for M2 (the splitting of large areas goes into the M16 plan) | T180 to T189 | 0088, 0089 | its own |
+| 15 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
 A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
 
