@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { parsePackBuildConfig } from '../config.ts';
 import { aBuildConfig } from '../testing.ts';
-import { frame } from './frame.ts';
+import { extentOf, frame } from './frame.ts';
 
 function framing(extent: Record<string, number>, utmZone: number | 'auto' = 34) {
   const text = JSON.stringify({ ...aBuildConfig(), utmZone, extent });
@@ -37,6 +37,21 @@ test(
     // the one on the central meridian, 1 cm below it, shows that the frame starts one lattice step lower.
     const bent = framing({ minLon: 20.55, minLat: 37.997_773_54, maxLon: 21.46, maxLat: 38.01 });
     expect(bent.ok && bent.value.frame.originNorthingM).toBe(4_205_056);
+
+    // The box of a frame reaches past it, so a pack of that box would grow; `extentOf` gives the same frame.
+    const large = framing({ minLon: 23, minLat: 38, maxLon: 24, maxLat: 38.8 });
+    if (!large.ok) throw large.error;
+    const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = large.value.extentE7;
+    const box = {
+      minLon: minLonE7 / 1e7,
+      minLat: minLatE7 / 1e7,
+      maxLon: maxLonE7 / 1e7,
+      maxLat: maxLatE7 / 1e7,
+    };
+    const again = framing(extentOf(large.value.frame, box));
+    expect(again.ok && again.value.frame).toEqual(large.value.frame);
+    const grown = framing(box);
+    expect(grown.ok && grown.value.frame).not.toEqual(large.value.frame);
 
     // The zone of the centre, which lies on 24 degrees east; the south; and what is refused.
     const auto = framing(extent, 'auto');

@@ -12,7 +12,8 @@ It also holds what the person said of a file that does not say it (its coordinat
 heights are the ground and which the surface), exact or smaller, and whether the pack keeps the files.
 
 `SmallerCopyButton`: makes a smaller pack out of the files that the open exact pack kept, with its answers
-(`showSmaller` of the model; right after a build the dialog offers the same by `toSmaller`).
+(`model/smaller-copy.ts`; right after a build the dialog offers the same by `toSmaller`). While a new pack is not
+finished the dialog asks first.
 
 `NewPack`: the dialog "New pack from files" in its three steps (files; area and details, with the sources of
 the files; build, with a problem or the finished pack), and a line in the panel Pack while a build runs

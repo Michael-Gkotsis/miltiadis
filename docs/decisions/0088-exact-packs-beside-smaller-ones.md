@@ -22,8 +22,8 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - **Heights on whole cells of the pack's zone** keep their cells, and every height is equal to the file, to whole centimetres.
 - **Other heights** are turned by a cubic curve at exact positions, onto cells of at most a fifth of the source's: 30 m heights onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Files with cells of 1 m or less keep their own cell. A pack never gets finer cells than its size has room for.
 - **The finest file counts** at each place, for heights and for pictures.
-- **The difference is measured in every build**, at every cell of each file, with the height that the pack gives there, and stands in the manifest and the data card. Where a finer file lies on top, or touches the cell, nothing is compared.
-- **The original files** can be kept in the pack byte for byte, so nothing is ever lost and a smaller pack can be made out of an exact one. They are outside the content hash.
+- **The difference is measured in every build**, at every cell of each file with heights, with the height that the pack gives there, and stands in the manifest and the data card. Heights with trees and buildings are compared as the pack holds them: in steps of 25 cm, up to 63.5 m above the ground. Where a finer file lies on top, or touches the cell, nothing is compared.
+- **The original files** can be kept in the pack byte for byte, so nothing is ever lost and a smaller pack can be made out of an exact one. They are outside the content hash. A file that only names other files, as a virtual raster does, is not kept, and the window says so.
 - **The curve is not limited** to the heights around it. Beside a sheer step it swings past the edge by up to 7 % of the step, which looks like a small wave. Limited to the highest and lowest cell around, the heights of three real files came up to 46 % further from the file (RMS), because the limit cuts ridges and pits.
 
 | Source, turned onto the grid | Cells | Difference to the file (RMS) |

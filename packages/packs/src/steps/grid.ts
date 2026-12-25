@@ -42,7 +42,9 @@ import { gridRasters, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import {
   heightDifferences,
+  roundSurface,
   roundToCentimetres,
+  worstOf,
   type HeightDifference,
 } from '../grid/height-difference.ts';
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
@@ -180,7 +182,10 @@ export async function grid(
   const isExact = config.quality === 'exact';
   // The finest cell that the data is worth, as far as a pack of this size has room for it.
   const wantedMm = isExact
-    ? Math.max(exactCellMm(validated.heights, utmEpsg(frame)), leastGridCellMm(frame))
+    ? Math.max(
+        exactCellMm([...validated.heights, ...validated.surfaces], utmEpsg(frame)),
+        leastGridCellMm(frame),
+      )
     : validated.finestCellMm;
   const plan = gridPlan(frame, wantedMm, config.grid.frameCellMm);
   if (!plan.ok) return plan;
@@ -279,20 +284,27 @@ export async function grid(
       await write(key === 'dsm' ? 'surface' : key, [firstIx + i], native, () => saturated);
     }
     const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
-    const pack = join(work, 'elevation.bin');
-    roundToCentimetres(pack);
-    const differences = await heightDifferences(
-      {
-        pack,
-        crs: utmEpsg(frame),
-        box: [west, south, west + widthM, south + heightM],
-        sources: config.elevation.map(({ path }) => path),
-      },
-      runner,
-      work,
+    const compared = (pack: string, sources: readonly string[]) => {
+      const box = [west, south, west + widthM, south + heightM] as const;
+      return heightDifferences({ pack, crs: utmEpsg(frame), box, sources }, runner, work);
+    };
+    const [bare, surface] = [join(work, 'elevation.bin'), join(work, 'dsm.bin')];
+    const { dsm } = config.grid;
+    if (dsm !== null) roundSurface(surface, bare);
+    roundToCentimetres(bare);
+    const ofGround = await compared(
+      bare,
+      config.elevation.map(({ path }) => path),
     );
-    if (!differences.ok) return differences;
-    return ok({ frame: cells, layers, differences: differences.value });
+    if (!ofGround.ok) return ofGround;
+    const differences: HeightDifference[] = [...ofGround.value];
+    if (dsm !== null) {
+      const ofSurface = await compared(surface, [...(dsm.under ?? []), dsm.path]);
+      if (!ofSurface.ok) return ofSurface;
+      // The surface is the first raster beside the ground (`gridRasters`).
+      differences[firstIx] = worstOf(ofSurface.value);
+    }
+    return ok({ frame: cells, layers, differences });
   } catch (error) {
     if (error instanceof DataError) return err(error);
     throw error;

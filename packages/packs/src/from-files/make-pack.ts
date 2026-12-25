@@ -228,12 +228,17 @@ async function configOf(
   const leastMm = leastGridCellMm(framed.value.frame);
 
   const setOf = (of: string, file: InspectedFile) => {
-    const { path, ownPath, shownName, said = { crs: null, shapes: null } } = file;
+    const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
     const isSilent = file.kind === 'heights' && file.verticalDatum === null;
     const answers = { ...said, verticalDatum: isSilent ? wishes.verticalDatum : null };
     const isSaid = Object.values(answers).some((answer) => answer !== null);
-    const files = filesOfSet(ownPath ?? path);
-    return { of, name: shownName, ...(isSaid ? { said: answers } : {}), files };
+    return {
+      of,
+      name: shownName,
+      files: filesOfSet(file),
+      isLeftOut: isList,
+      ...(isSaid ? { said: answers } : {}),
+    };
   };
   const config = {
     kind: 'pack-build-config',

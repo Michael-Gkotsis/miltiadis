@@ -53,6 +53,8 @@ export interface Validated {
   readonly finestCellMm: number;
   /** The cells of each elevation input, in order. */
   readonly heights: readonly HeightCells[];
+  /** The cells of the heights with trees and buildings; none in a pack without them. */
+  readonly surfaces: readonly HeightCells[];
   /** The pixels of each picture, the one on top first; none without imagery. */
   readonly pictures: readonly PicturePixels[];
   /** The bands of the imagery without transparency. */
@@ -275,6 +277,7 @@ export async function validate(
 
   const extra = gridRasters(config).map(({ input }) => input);
   const extraCells: number[] = [];
+  const surfaces: HeightCells[] = [];
   for (const { path, under = [] } of extra) {
     const layered: CheckedRaster[] = [];
     for (const one of [path, ...under]) {
@@ -286,6 +289,8 @@ export async function validate(
       else lower.set(one, raster.value.files);
     }
     extraCells.push(Math.min(...layered.map(({ cellM }) => cellM)));
+    if (path !== config.grid?.dsm?.path) continue;
+    for (const { cellM, lattice } of layered) surfaces.push({ cellMm: inMm(cellM), lattice });
   }
 
   const hashesOf = async (groups: readonly (readonly string[])[]): Promise<string[][]> => {
@@ -324,6 +329,7 @@ export async function validate(
     versions: versions.value,
     finestCellMm: inMm(Math.min(...cells)),
     heights: cells.map((cellM, i) => ({ cellMm: inMm(cellM), lattice: lattices[i] ?? null })),
+    surfaces,
     cellsMm: [
       ...cells.map(inMm),
       null,

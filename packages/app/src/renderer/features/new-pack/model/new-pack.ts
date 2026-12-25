@@ -4,14 +4,14 @@
  *
  * @remarks
  * Owns: the state of the dialog and its three steps, what is filled in beforehand, and the calls to main.
- * Does not own: the list of files (`files.ts`), reading them, the estimate or the build (main), opening the finished pack
- * (`features/open-pack`) or showing anything (`../ui/`).
+ * Does not own: the list of files (`files.ts`), a smaller copy of a pack (`smaller-copy.ts`), reading files, the
+ * estimate or the build (main), opening the finished pack (`features/open-pack`) or showing anything (`../ui/`).
  * Runs in: Electron renderer.
  *
  * INVARIANT: a build belongs to the model and not to the dialog: closing the dialog leaves it running, and
  * the dialog shows it when it is opened again.
  */
-import type { ItemId, PackManifest } from '@miltiadis/domain';
+import type { ItemId } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type {
   Api,
@@ -23,7 +23,6 @@ import type {
   NewPackFile,
   PackQuality,
 } from '@/shared/api/index.ts';
-import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import { around, fitting, keptView, overlaps, type Box } from './area.ts';
 import {
@@ -33,7 +32,6 @@ import {
   errorMm,
   finestOf,
   heightsOf,
-  isDatum,
   likelyDatum,
   likelyErrorMm,
   nameFrom,
@@ -49,6 +47,7 @@ import {
   type Picture,
   type Source,
 } from './files.ts';
+import { createSmallerCopy, type SmallerCopy, type WantedCopy } from './smaller-copy.ts';
 
 /** What a pack of one quality costs. */
 export interface Cost {
@@ -101,9 +100,11 @@ export interface NewPackState extends FilesState {
   /** The library folder that the pack goes into; `null` is the application's own. */
   readonly root: LibraryRoot | null;
   readonly build: Build | null;
+  /** A smaller copy that waits for a yes, because a new pack is not finished yet. */
+  readonly wantedCopy: WantedCopy | null;
 }
 
-export interface NewPackModel extends FilesModel {
+export interface NewPackModel extends FilesModel, SmallerCopy {
   readonly store: StoreApi<NewPackState>;
   /** Shows the dialog where it was left. */
   readonly show: () => void;
@@ -129,10 +130,6 @@ export interface NewPackModel extends FilesModel {
   /** Asks main for a library folder to put the pack into. */
   readonly chooseFolder: () => Promise<void>;
   readonly build: () => Promise<void>;
-  /** Shows the answers for a smaller pack, called `name`, of the files that the open pack `from` kept. */
-  readonly showSmaller: (from: OpenPack, name: string) => Promise<void>;
-  /** Goes from a finished pack to the answers for a smaller one of the same files, called `name`. */
-  readonly toSmaller: (name: string) => void;
   /** Stops the build; nothing of it stays. */
   readonly stop: () => Promise<void>;
   /** Follows the progress that main tells; returns the stop. */
@@ -182,19 +179,6 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   };
 }
 
-/** The answers with which a pack was made that kept its files, as far as its manifest has them. */
-function answersOf({ extentE7, originals, analysisGrid }: PackManifest): Partial<NewPackState> {
-  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = extentE7;
-  const area: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
-  const datum = originals.flatMap(({ said }) => said?.verticalDatum ?? [])[0];
-  const own = analysisGrid?.layers.find(({ key }) => key === 'elevation')?.verticalErrorMm ?? null;
-  return {
-    ...{ area, view: keptView(null, area, area) },
-    ...(datum !== undefined && isDatum(datum) ? { datum } : {}),
-    ...(own === null ? {} : { verticalError: String(own / 1000) }),
-  };
-}
-
 const START: NewPackState = {
   isOpen: false,
   step: 'files',
@@ -211,6 +195,7 @@ const START: NewPackState = {
   estimate: null,
   root: null,
   build: null,
+  wantedCopy: null,
 };
 
 /** Whether everything that a build needs is there. */
@@ -239,6 +224,8 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       usableOf(get().files).map(({ id, box }) => [id, box]),
       heightsOf(groundOf(get())).map(({ id }) => id),
     ]);
+  /** The answers of the area step are those of a finished pack: they stay when files are answered for. */
+  let isAnswered = false;
   /** Raised by `discard`: an answer that comes after it is about nothing any more. */
   let round = 0;
 
@@ -265,13 +252,39 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
   const read = (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> =>
     get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
 
-  async function discard(): Promise<void> {
+  function forget(): void {
     round += 1;
     filledFor = '';
+    isAnswered = false;
     // The folder is kept: the next pack most likely goes there too.
     set({ ...START, root: get().root });
+  }
+
+  async function discard(): Promise<void> {
+    forget();
     await api.newPack.cancel('pack', true);
   }
+
+  const smaller = createSmallerCopy({
+    api,
+    get,
+    set,
+    begin() {
+      forget();
+      const mine = round;
+      return () => mine !== round;
+    },
+    onAnswered() {
+      isAnswered = true;
+      if (!canGoOn(get())) return;
+      set({ step: 'area' });
+      filledFor = usedNow();
+      look(true);
+    },
+    onChanged: () => {
+      look(false);
+    },
+  });
 
   return {
     store,
@@ -297,7 +310,9 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       const used = usedNow();
       const isNew = used !== filledFor;
       filledFor = used;
-      set({ step: 'area', ...(isNew ? prefilled(groundOf(get())) : {}) });
+      const isEmpty = isNew && !isAnswered;
+      isAnswered = false;
+      set({ step: 'area', ...(isEmpty ? prefilled(groundOf(get())) : {}) });
       look(isNew);
     },
     back() {
@@ -357,13 +372,15 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
         name: name.trim(),
         area: [...area],
         files: usableOf(files).map(({ id, source }) => ({
-          ...{ id, source },
+          id,
+          source,
           isSurface: surfaces.has(id),
         })),
         verticalDatum: datum,
         verticalErrorMm,
         isPublishedError: heightsOf(groundOf(state))[0]?.verticalErrorMm === verticalErrorMm,
-        ...{ quality, isKeepingFiles },
+        quality,
+        isKeepingFiles,
         rootId: state.root?.id ?? null,
       });
       if (mine !== round) return;
@@ -383,49 +400,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
         set({ build: { kind: 'failed', code, details } });
       }
     },
-    async showSmaller({ mountId, manifest }, name) {
-      const { build, reading } = get();
-      // One pack is built at a time: the dialog shows how that one stands.
-      if (build?.kind === 'running' || reading !== null) {
-        set({ isOpen: true });
-        return;
-      }
-      round += 1;
-      const mine = round;
-      set({ ...START, root: get().root, isOpen: true, reading: { done: 0, total: 0 } });
-      const reply = await api.newPack.addKept(mountId);
-      if (mine !== round) return;
-      set({ reading: null });
-      if (!reply.ok) {
-        const isMissing = reply.error.code === 'new-pack.tools-missing';
-        set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
-        return;
-      }
-      const kept = reply.value.files;
-      set({
-        files: kept.map(({ file }) => file),
-        answers: Object.fromEntries(
-          kept.map(({ file, crs, shapes }) => [file.id, { crs, shapes }]),
-        ),
-        roles: Object.fromEntries(
-          kept.map(({ file, isSurface }) => [file.id, isSurface ? 'surface' : 'ground']),
-        ),
-      });
-      if (!canGoOn(get())) return;
-      set({
-        step: 'area',
-        ...answersOf(manifest),
-        name,
-        quality: 'smaller',
-        isKeepingFiles: false,
-      });
-      filledFor = usedNow();
-      look(true);
-    },
-    toSmaller(name) {
-      set({ step: 'area', build: null, quality: 'smaller', isKeepingFiles: false, name });
-      look(false);
-    },
+    ...smaller,
     async stop() {
       await api.newPack.cancel('pack', false);
     },

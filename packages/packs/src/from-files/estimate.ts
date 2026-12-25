@@ -133,9 +133,12 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
       seconds: Math.round(START_SECONDS + sum('seconds')),
     };
   };
-  const used = shares.flatMap(({ file }) => filesOfSet(file.ownPath ?? file.path));
+  // A file that only names others is not kept.
+  const used = shares.flatMap(({ file }) => (file.isList ? [] : filesOfSet(file)));
   return {
-    ...{ utmZone, widthM, heightM },
+    utmZone,
+    widthM,
+    heightM,
     exact: costOf('exact'),
     smaller: costOf('smaller'),
     originalBytes: used.reduce((sum, path) => sum + statSync(path).size, 0),

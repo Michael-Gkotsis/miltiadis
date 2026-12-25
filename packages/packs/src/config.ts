@@ -99,6 +99,9 @@ const Originals = z.strictObject({
       files: z
         .array(path)
         .check(z.minLength(1), z.describe('Files that belong together, the main one first.')),
+      isLeftOut: z
+        .optional(z.boolean())
+        .check(z.describe('The pack holds no copy of these, whatever `isKept` says.')),
     }),
   ),
 });

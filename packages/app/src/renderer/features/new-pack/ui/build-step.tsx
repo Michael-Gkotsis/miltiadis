@@ -146,9 +146,11 @@ export function BuiltPack({
 }) {
   const { t } = useTranslation('new-pack');
   const { difference } = useWords();
-  const { hasEveryPixel, heights, originals } = compared;
+  const { hasEveryPixel, heights, surface, originals, leftOut } = compared;
   // A pack holds heights in whole centimetres, so half of one is the rounding alone.
   const isSame = heights !== null && heights.largestMm <= 5;
+  const within = ({ p95Mm, largestMm }: NonNullable<Compared['heights']>): string =>
+    t('built.within', { usual: difference(p95Mm), most: difference(largestMm) });
   const rows: readonly (readonly [string, string])[] = [
     ...(hasEveryPixel === null
       ? []
@@ -160,18 +162,16 @@ export function BuiltPack({
         ]),
     ...(heights === null
       ? []
-      : [
-          [
-            t('built.heights'),
-            isSame
-              ? t('built.same')
-              : t('built.within', {
-                  usual: difference(heights.p95Mm),
-                  most: difference(heights.largestMm),
-                }),
-          ] as const,
-        ]),
-    [t('built.originals'), originals > 0 ? t('built.kept') : t('built.notKept')],
+      : [[t('built.heights'), isSame ? t('built.same') : within(heights)] as const]),
+    ...(surface === null ? [] : [[t('built.surface'), within(surface)] as const]),
+    [
+      t('built.originals'),
+      originals === 0
+        ? t('built.notKept')
+        : leftOut.length > 0
+          ? t('built.keptExcept', { names: leftOut.join(', ') })
+          : t('built.kept'),
+    ],
   ];
   return (
     <div role="status" className={styles['column']}>
@@ -186,6 +186,8 @@ export function BuiltPack({
         ))}
       </dl>
       {heights !== null && !isSame && <p className={styles['muted']}>{t('built.why')}</p>}
+      {surface !== null && <p className={styles['muted']}>{t('built.whySurface')}</p>}
+      {leftOut.length > 0 && <p className={styles['muted']}>{t('built.whyExcept')}</p>}
     </div>
   );
 }

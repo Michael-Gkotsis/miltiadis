@@ -17,7 +17,7 @@ import type { GdalRunner } from '../gdal/runner.ts';
 import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
 import type { Box, FeaturesFile } from './inspect.ts';
 import { OSM_LAYERS } from './osm-tags.ts';
-import { stemOf } from './planner-files.ts';
+import { stemOf } from '../file-names.ts';
 
 /** The first zoom of each layer, as in our own packs. */
 const MIN_ZOOM: Readonly<Record<FeatureKind, number>> = {

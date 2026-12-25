@@ -2,7 +2,8 @@
  * How far the heights of a pack are from those of the files it was made of (M2 plan 1.9; ADR-0088).
  *
  * @remarks
- * Owns: laying the heights of the pack onto the cells of a source, and the figures of the comparison.
+ * Owns: the heights as a pack holds them, laying them onto the cells of a source, and the figures of the
+ * comparison.
  * Does not own: making the heights (`../steps/grid.ts`) or what the manifest says of them
  * (`docs/formats/terrain-pack-manifest-v3.md`).
  * Runs in: Node 24 and 26, and an Electron utility process.
@@ -23,7 +24,7 @@ import {
   type Result,
   type UserError,
 } from '@miltiadis/domain';
-import { heightCmOf } from '@miltiadis/terrain';
+import { ABOVE_GROUND_MAX, aboveGroundOf, heightCmOf } from '@miltiadis/terrain';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { EXACT_PLACES, NO_DATA } from './raw-raster.ts';
@@ -54,26 +55,55 @@ const Info = z.object({
   geoTransform: z.optional(z.array(z.number())),
 });
 
-/** Rounds the heights in the raw raster at `path` as the grid of a pack holds them. */
-export function roundToCentimetres(path: string): void {
-  const file = openSync(path, 'r+');
+const isNoData = (value: number): boolean => value === NO_DATA || Number.isNaN(value);
+
+/**
+ * Gives every height of the raw raster at `path` the value that `stored` makes of it and of the height at the
+ * same place in the raw raster at `below`. Places without a height in either have none.
+ */
+function rewrite(
+  path: string,
+  below: string,
+  stored: (height: number, ground: number) => number,
+): void {
+  const [file, under] = [openSync(path, 'r+'), openSync(below, 'r')];
   try {
     const { size } = fstatSync(file);
-    const values = new Float32Array(1024 * 1024);
-    const bytes = new Uint8Array(values.buffer);
+    const [values, ground] = [new Float32Array(1024 * 1024), new Float32Array(1024 * 1024)];
+    const [bytes, groundBytes] = [new Uint8Array(values.buffer), new Uint8Array(ground.buffer)];
     for (let at = 0; at < size;) {
-      const read = readSync(file, bytes, 0, Math.min(bytes.length, size - at), at);
-      if (read === 0 || read % 4 !== 0) throw new DataError('pack.raster-size');
+      const most = Math.min(bytes.length, size - at);
+      const read = readSync(file, bytes, 0, most, at);
+      if (read === 0 || read % 4 !== 0 || readSync(under, groundBytes, 0, read, at) !== read) {
+        throw new DataError('pack.raster-size');
+      }
       for (let i = 0; i < read / 4; i += 1) {
-        const value = values[i] ?? NO_DATA;
-        if (value !== NO_DATA && !Number.isNaN(value)) values[i] = heightCmOf(value) / 100;
+        const [height = NO_DATA, lower = NO_DATA] = [values[i], ground[i]];
+        values[i] = isNoData(height) || isNoData(lower) ? NO_DATA : stored(height, lower);
       }
       writeSync(file, bytes, 0, read, at);
       at += read;
     }
   } finally {
     closeSync(file);
+    closeSync(under);
   }
+}
+
+/** Rounds the heights in the raw raster at `path` as the grid of a pack holds them. */
+export function roundToCentimetres(path: string): void {
+  rewrite(path, path, (height) => heightCmOf(height) / 100);
+}
+
+/**
+ * Turns the heights of the surface in the raw raster at `path` into those that a pack gives: the ground in
+ * whole centimetres and what stands on it in quarter metres, up to 63.5 m. `ground` is not rounded yet.
+ */
+export function roundSurface(path: string, ground: string): void {
+  rewrite(path, ground, (height, lower) => {
+    const quarters = Math.min(aboveGroundOf(height - lower), ABOVE_GROUND_MAX);
+    return heightCmOf(lower) / 100 + quarters / 4;
+  });
 }
 
 /** Columns and rows of a file, from its upper left cell. */
@@ -225,6 +255,20 @@ async function compareOne(
     }
   }
   return ok(found.figures());
+}
+
+/** One set of figures for the files of one source: the worst of each. */
+export function worstOf(figures: readonly HeightDifference[]): HeightDifference {
+  const known = figures.filter((one) => one !== null);
+  if (known.length === 0) return null;
+  const most = (of: 'rmsMm' | 'p95Mm' | 'largestMm'): number =>
+    Math.max(...known.map((one) => one[of]));
+  return {
+    rmsMm: most('rmsMm'),
+    p95Mm: most('p95Mm'),
+    largestMm: most('largestMm'),
+    places: known.reduce((sum, { places }) => sum + places, 0),
+  };
 }
 
 /** The figures of every source, in their order. The files it writes into `workDir` are gone afterwards. */

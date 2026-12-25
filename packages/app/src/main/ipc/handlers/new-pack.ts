@@ -62,8 +62,7 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
       const message = `${newPackAddKept.name}: the pack is not open`;
       return err<IpcError>({ code: 'pack.missing', message });
     }
-    const added = await makers.pack.addKept(folder);
-    return reply(newPackAddKept.name, added.ok ? ok({ files: added.value }) : added);
+    return reply(newPackAddKept.name, await makers.pack.addKept(folder));
   });
   register(newPackAnswer, async ({ purpose, id, crs, shapes }) =>
     reply(newPackAnswer.name, await makers[purpose].answer(id, { crs, shapes })),

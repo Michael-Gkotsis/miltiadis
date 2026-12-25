@@ -34,7 +34,7 @@ export {
   type PackWishes,
   type SourceText,
 } from './from-files/make-pack.ts';
-export { keptFiles, type KeptFile } from './from-files/from-pack.ts';
+export { inspectKept, type KeptInPack } from './from-files/from-pack.ts';
 export {
   listPlannerFiles,
   MAX_FILES,

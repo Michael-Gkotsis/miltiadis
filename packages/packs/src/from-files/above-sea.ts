@@ -3,7 +3,8 @@
  * above the sea with the geoid EGM96 (M2 plan 4.16, Q8).
  *
  * @remarks
- * Owns: `aboveSea`, the place of the geoid file in the repository, and the error that a conversion adds.
+ * Owns: `aboveSea`, the place of the geoid file in the repository, and the error that a conversion adds,
+ * there and back.
  * Does not own: which files need it (`gather-rasters.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
@@ -32,6 +33,10 @@ const GEOID_ERROR_MM = 1000;
 /** The error of heights with the error `errorMm` after the conversion. */
 export const convertedErrorMm = (errorMm: number): number =>
   Math.round(Math.hypot(errorMm, GEOID_ERROR_MM));
+
+/** The error that heights had before a conversion after which it is `errorMm`; at least a millimetre. */
+export const errorBeforeMm = (errorMm: number): number =>
+  Math.max(1, Math.round(Math.sqrt(Math.max(0, errorMm ** 2 - GEOID_ERROR_MM ** 2))));
 
 const Placed = z.object({
   size: z.tuple([z.number(), z.number()]),

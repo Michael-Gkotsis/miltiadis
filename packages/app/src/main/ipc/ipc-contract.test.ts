@@ -23,14 +23,16 @@ const A_BUILD = {
   area: [24, 38, 24.1, 38.1],
   files: [
     {
-      ...{ id: 1, isSurface: false },
+      id: 1,
+      isSurface: false,
       source: { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' },
     },
   ],
   verticalDatum: 'EPSG:5716',
   verticalErrorMm: 2000,
   isPublishedError: false,
-  ...{ quality: 'exact', isKeepingFiles: true },
+  quality: 'exact',
+  isKeepingFiles: true,
   rootId: 3,
 };
 
@@ -170,7 +172,10 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   })),
   'newPack:addKept': [{ mountId: '/x' }],
   'newPack:answer': ['/vsicurl/http://x', '+proj=longlat +nadgrids=/x', 'EPSG:1'].map((crs) => ({
-    ...{ purpose: 'pack', id: 1, crs, shapes: null },
+    purpose: 'pack',
+    id: 1,
+    crs,
+    shapes: null,
   })),
   'newPack:preview': [
     { purpose: 'pack', files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },

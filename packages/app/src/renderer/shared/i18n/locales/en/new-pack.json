@@ -34,7 +34,8 @@
   "detail": {
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
     "picture": "{crs} · pixels of {cell} m",
-    "osm": "OpenStreetMap · {holds}"
+    "osm": "OpenStreetMap · {holds}",
+    "layersLeftOut": "{holds}. Not used: {layers}"
   },
   "holds": {
     "road": "roads",
@@ -152,7 +153,11 @@
     "notKept": "not in the pack",
     "why": "Heights differ a little because your file uses another grid than the map.",
     "smaller": "Make a smaller copy…",
-    "smallerName": "{name} (smaller)"
+    "smallerName": "{name} (smaller)",
+    "surface": "Trees and buildings",
+    "keptExcept": "kept in the pack, without {names}",
+    "whySurface": "Trees and buildings are kept in steps of 25 cm, up to 63.5 m above the ground.",
+    "whyExcept": "A file that only names other files is not kept: the copy would not find them. Keep those files yourself."
   },
   "failed": {
     "title": "The pack was not finished",
@@ -216,5 +221,11 @@
     "keep": "Keep the original files in the pack",
     "keepText": "A smaller pack can then be made from it later.",
     "more": "+ {size}"
+  },
+  "unfinished": {
+    "title": "A new pack is not finished",
+    "text": "You added files for a new pack and did not build it yet. A smaller copy takes their place in this window. Your files stay as they are.",
+    "goOn": "Go on with the new pack",
+    "copy": "Make the smaller copy"
   }
 }

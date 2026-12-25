@@ -78,7 +78,7 @@ export interface PackMaker {
   /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
   readonly addKept: (
     packDir: string,
-  ) => Promise<Result<ResponseOf<typeof newPackAddKept>['files'], MakerFault>>;
+  ) => Promise<Result<ResponseOf<typeof newPackAddKept>, MakerFault>>;
   /** Reads the file with this number again, with what the person says of it. */
   readonly answer: (
     id: number,
@@ -126,9 +126,16 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
     case 'unusable':
       return { kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] };
     case 'features': {
-      const { isOpenStreetMap, holds, box, mayBe } = file;
-      const shapes = { isOpenStreetMap, holds: [...holds], mayBe: [...mayBe] };
-      return { kind: file.kind, ...usable, box: [...box], ...shapes };
+      const { isOpenStreetMap, box } = file;
+      return {
+        ...usable,
+        kind: file.kind,
+        box: [...box],
+        isOpenStreetMap,
+        holds: [...file.holds],
+        mayBe: [...file.mayBe],
+        leftOut: [...file.leftOut],
+      };
     }
     case 'picture':
       return {
@@ -151,26 +158,34 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
 const ownPathOf = ({ path, ownPath }: InspectedFile): string => ownPath ?? path;
 
 /** What a finished pack in `folder` says of itself beside its files. */
-async function comparedWith(manifest: PackManifest, folder: string): Promise<Compared> {
-  const { sources, quality, layers, originals } = manifest;
+async function comparedWith(
+  { sources, quality, layers, originals }: PackManifest,
+  folder: string,
+  leftOut: string[],
+): Promise<Compared> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const sizes = await Promise.all(
     entries
       .filter((entry) => entry.isFile())
       .map(async ({ parentPath, name }) => (await stat(join(parentPath, name))).size),
   );
-  const differences = sources.flatMap(({ difference }) => difference ?? []);
+  const worst = (ofSurface: boolean): Compared['heights'] => {
+    const differences = sources.flatMap(({ id, difference }) =>
+      (id === 'dsm') === ofSurface ? (difference ?? []) : [],
+    );
+    if (differences.length === 0) return null;
+    return {
+      p95Mm: Math.max(...differences.map(({ p95Mm }) => p95Mm)),
+      largestMm: Math.max(...differences.map(({ largestMm }) => largestMm)),
+    };
+  };
   return {
     bytes: sizes.reduce((sum, size) => sum + size, 0),
     hasEveryPixel: layers.some(({ key }) => key === 'imagery') ? quality === 'exact' : null,
-    heights:
-      differences.length === 0
-        ? null
-        : {
-            p95Mm: Math.max(...differences.map(({ p95Mm }) => p95Mm)),
-            largestMm: Math.max(...differences.map(({ largestMm }) => largestMm)),
-          },
+    heights: worst(false),
+    surface: worst(true),
     originals: originals.length,
+    leftOut,
   };
 }
 
@@ -352,7 +367,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           geoidFile: deps.geoidFile,
           wishes: {
             name,
-            ...{ box: area, quality, isKeepingFiles },
+            box: area,
+            quality,
+            isKeepingFiles,
             verticalDatum: request.verticalDatum,
             verticalErrorMm: request.verticalErrorMm,
             verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
@@ -375,7 +392,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         if (!(error instanceof Error && 'code' in error)) throw error;
         if (!['ENOTEMPTY', 'EEXIST', 'EPERM'].includes(String(error.code))) throw error;
       });
-      const compared = await comparedWith(manifest.value, folder);
+      const lists = isKeepingFiles ? used.filter(({ isList = false }) => isList) : [];
+      const leftOut = lists.map(({ shownName }) => shownName);
+      const compared = await comparedWith(manifest.value, folder, leftOut);
       return ok({ outcome: 'built', item: await deps.addPack(folder), compared });
     } finally {
       await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
@@ -421,22 +440,23 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           files.clear();
           const reply = await send(
             {
-              ...{ kind: 'inspect-kept', gdal: null, packDir },
+              kind: 'inspect-kept',
+              gdal: null,
+              packDir,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
             },
             stop.signal,
           );
           if (!reply.ok) return reply;
-          if (reply.value.kind !== 'inspect') return err('failed');
-          const kept = reply.value.files.slice(0, MOST_FILES);
-          return ok(
-            kept.map(({ file, source, isSurface = false }) => {
-              const id = (lastId += 1);
-              files.set(id, { file, source });
-              const { crs, shapes } = file.said ?? { crs: null, shapes: null };
-              return { file: describe(id, file, source), isSurface, crs, shapes };
-            }),
-          );
+          if (reply.value.kind !== 'inspect-kept') return err('failed');
+          const { files: kept, answers } = reply.value.kept;
+          const described = kept.slice(0, MOST_FILES).map(({ file, source, isSurface }) => {
+            const id = (lastId += 1);
+            files.set(id, { file, source });
+            const { crs, shapes } = file.said ?? { crs: null, shapes: null };
+            return { file: describe(id, file, source), isSurface, crs, shapes };
+          });
+          return ok({ files: described, answers: { ...answers, area: [...answers.area] } });
         })(),
       ),
 
@@ -448,7 +468,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const { shownName } = known.file;
           const reply = await send(
             {
-              ...{ kind: 'inspect-again', gdal: null, answer },
+              kind: 'inspect-again',
+              gdal: null,
+              answer,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
               file: { path: ownPathOf(known.file), shownName },
             },

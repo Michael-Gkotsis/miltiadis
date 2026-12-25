@@ -12,9 +12,10 @@
  */
 import { createHash } from 'node:crypto';
 import { constants, createReadStream, copyFileSync, mkdirSync, statSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { PackManifest } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
+import { isInDataset, stemOf } from '../file-names.ts';
 import { latin } from '../latin.ts';
 
 /** The folder of the kept files in a pack. */
@@ -57,39 +58,43 @@ const safe = (name: string, most: number): string =>
     .replace(/^[^A-Za-z0-9]+/, 'x')
     .slice(0, most) || 'x';
 
-/** Splits `name` at its first dot, so that `dem.tif` and `dem.tif.aux.xml` start alike. */
-function parted(name: string): readonly [string, string] {
-  const dot = name.indexOf('.', 1);
-  return dot < 0 ? [name, ''] : [name.slice(0, dot), name.slice(dot)];
+/** Names that Windows keeps for devices, whatever follows a dot. */
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i;
+
+/**
+ * `name` in two parts: `stem`, which the files of a set share, and the rest, so that `dem.v1.tif` and
+ * `dem.v1.tif.aux.xml` go on alike. A name that starts otherwise is split at its last dot.
+ */
+function parted(name: string, stem: string): readonly [string, string] {
+  const isShared = stem !== '' && name.toLowerCase().startsWith(stem.toLowerCase());
+  const dot = name.lastIndexOf('.');
+  const at = isShared ? stem.length : dot > 0 ? dot : name.length;
+  return [name.slice(0, at), name.slice(at)];
 }
 
-/** Names that Windows keeps for devices, whatever their ending. */
-const DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)$/i;
-
-/** The safe name of a file: its ending stays whole, for programs go by it. */
-function safeName(name: string): string {
-  const [stem, ending] = parted(name);
-  const end = safe(`x${ending}`, 40).slice(1).replace(/\.+$/, '');
-  const start = safe(stem, 60);
-  return `${DEVICE.test(start) ? `${start}_` : start}${end}`;
-}
-
-/** The places of the files of one set inside its numbered folder. */
+/** The place of each file of one set in its numbered folder. Its ending stays, for programs go by it. */
 function placesOf(paths: readonly string[]): string[] {
-  const top = paths[0] === undefined ? '' : dirname(paths[0]);
+  const [main = ''] = paths;
+  const stem = stemOf(main);
+  const top = isInDataset(main) ? `${plainName(...parted(basename(dirname(main)), ''))}/` : '';
   const taken = new Set<string>();
   return paths.map((path) => {
-    // The files of an Esri geodatabase lie in a folder that is the data set.
-    const inner = /\.gdb$/i.test(top) ? [basename(top), relative(top, path)] : [basename(path)];
-    const place = inner.map(safeName).join('/');
-    const [first, ending] = parted(basename(place));
-    let own = place;
-    for (let n = 2; taken.has(own.toLowerCase()); n += 1) {
-      own = `${place.slice(0, place.length - basename(place).length)}${first}-${String(n)}${ending}`;
+    // The files beside a folder that is one data set stay beside it.
+    const folder = dirname(path) === dirname(main) ? top : '';
+    const [first, ending] = parted(basename(path), stem);
+    let place = `${folder}${plainName(first, ending)}`;
+    for (let n = 2; taken.has(place.toLowerCase()); n += 1) {
+      place = `${folder}${plainName(first, ending, `-${String(n)}`)}`;
     }
-    taken.add(own.toLowerCase());
-    return own;
+    taken.add(place.toLowerCase());
+    return place;
   });
+}
+
+/** A name of plain letters made of a stem and an ending, with `between` to tell it from another. */
+function plainName(stem: string, ending: string, between = ''): string {
+  const end = safe(`x${ending}`, 40).slice(1).replace(/\.+$/, '');
+  return `${safe(stem, 55).replace(DEVICE, '$1_')}${between}${end}`;
 }
 
 /** Hashes the files that `config` names as originals and copies them into `outDir` when it keeps them. */
@@ -101,7 +106,8 @@ export async function originals(
   const { isKept, sets } = config.originals;
   const hashes = new Map<string, string[]>();
   const kept: Originals['kept'][number][] = [];
-  for (const [index, { of, name, said = null, files }] of sets.entries()) {
+  for (const [index, { of, name, said = null, files, isLeftOut = false }] of sets.entries()) {
+    const isCopied = isKept && !isLeftOut;
     const folder = `${ORIGINALS_FOLDER}/${String(index)}`;
     const places = placesOf(files);
     const own = hashes.get(of) ?? [];
@@ -109,7 +115,7 @@ export async function originals(
     for (const [i, file] of files.entries()) {
       const path = `${folder}/${places[i] ?? ''}`;
       let from = file;
-      if (isKept) {
+      if (isCopied) {
         from = join(outDir, path);
         mkdirSync(dirname(from), { recursive: true });
         copyFileSync(file, from, constants.COPYFILE_FICLONE);
@@ -117,10 +123,14 @@ export async function originals(
       // The copy is read back, so its hash says what lies in the pack.
       const sha256 = await hashFile(from);
       own.push(sha256);
-      if (!isKept) continue;
+      if (!isCopied) continue;
       const shown = i === 0 && name !== undefined ? name : basename(file);
       kept.push({
-        ...{ of, name: shown.slice(0, 255), path, bytes: statSync(from).size, sha256 },
+        of,
+        name: shown.slice(0, 255),
+        path,
+        bytes: statSync(from).size,
+        sha256,
         said: i === 0 ? said : null,
       });
     }

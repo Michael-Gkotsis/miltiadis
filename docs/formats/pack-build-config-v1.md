@@ -28,7 +28,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 | `demStepInv` | Optional, 64: steps of 1/64 m in the display elevation. A power of two up to 256 |
 | `grid` | Optional, `null`: the [heights for analysis](#the-analysis-grid). Without it the pack only shows a map |
 | `licence` | Licence of the pack, the text of the manifest |
-| `originals` | Optional: the files behind the inputs, which may be converted copies of them. `isKept` (whether the pack holds a copy of each) and `sets`, each with `of` (the source: `elevation-1`, `vector`, `imagery`, `dsm`, …), an optional `name` for the first file, an optional `said` (what the planner said of the files, as in the manifest), and `files`, the main one first. The manifest then gives their hashes in place of those of the inputs |
+| `originals` | Optional: the files behind the inputs, which may be converted copies of them. `isKept` (whether the pack holds a copy of each) and `sets`, each with `of` (the source: `elevation-1`, `vector`, `imagery`, `dsm`, …), an optional `name` for the first file, an optional `said` (what the planner said of the files, as in the manifest), `files`, the main one first, and an optional `isLeftOut` for files that the pack holds no copy of whatever `isKept` says. The manifest then gives their hashes in place of those of the inputs |
 
 ### A source
 

@@ -3,9 +3,18 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
@@ -20,7 +29,7 @@ import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
 import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
-import { keptFiles } from './from-pack.ts';
+import { inspectKept } from './from-pack.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
@@ -187,6 +196,20 @@ test(
       holds: ['building', 'landcover', 'place', 'road', 'water', 'waterway'],
     });
     expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
+    // Two layers in another system, of which the second has to be placed too; and a file that only names others.
+    const layered = join(folder, 'layered.gpkg');
+    for (const name of ['roads', 'rivers']) {
+      const greek = ['-update', '-t_srs', 'EPSG:2100', '-nln', name, layered];
+      if (name === 'roads') greek.shift();
+      await gdal('ogr2ogr', '-q', '-f', 'GPKG', ...greek, join(folder, 'dromoi.geojson'));
+    }
+    expect((await inspect(layered))['layered.gpkg']).toMatchObject({
+      holds: ['road', 'waterway'],
+      leftOut: [],
+    });
+    const list = join(folder, 'list.vrt');
+    await gdal('gdal', 'raster', 'convert', '-q', '--of', 'VRT', tiff('greek_grid.tif'), list);
+    expect((await inspect(list))['list.vrt']).toMatchObject({ kind: 'heights', isList: true });
     // Numbers without a system are not placed until the planner, or a .prj beside a picture, says which it is.
     expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-system' });
     const said = { crs: 'EPSG:4326', shapes: null };
@@ -199,6 +222,11 @@ test(
         reason: 'no-system',
       },
     );
+    // Degrees are no metres of the Greek Grid, and a reference of heights places nothing.
+    for (const crs of ['EPSG:2100', 'EPSG:5773']) {
+      const wrong = await inspectAs(join(chosen, 'nowhere.asc'), { ...said, crs });
+      expect(wrong).toMatchObject({ kind: 'unusable', reason: 'no-system' });
+    }
     const beside = join(folder, 'beside');
     mkdirSync(beside);
     const [photo, wktFile] = [join(beside, 'photo.png'), join(beside, 'PHOTO.PRJ')];
@@ -218,7 +246,10 @@ test(
     expect(tables['metres.csv']).toMatchObject({ reason: 'no-system' });
     const peaks = { crs: 'EPSG:2100', shapes: 'peak' } as const;
     expect(await inspectAs(join(beside, 'metres.csv'), peaks)).toMatchObject({
-      ...{ kind: 'features', holds: ['place'], answer: 'peak', mayBe: ['place', 'peak'] },
+      kind: 'features',
+      holds: ['place'],
+      answer: 'peak',
+      mayBe: ['place', 'peak'],
     });
     expect(found['done.tpack.zip']).toMatchObject({ reason: 'finished-pack' });
     expect((await inspect(pack))['done.tpack']).toMatchObject({ reason: 'finished-pack' });
@@ -332,6 +363,11 @@ test(
     expect(manifest.analysisGrid?.layers[1]?.verticalErrorMm).toBe(
       manifest.analysisGrid?.layers[0]?.verticalErrorMm,
     );
+    // The tops are compared as well: 12.5 cm is what quarters of a metre leave of a height.
+    const { p95Mm = 0, places = 0 } = manifest.sources[2]?.difference ?? {};
+    expect(p95Mm).toBeGreaterThan(20);
+    expect(p95Mm).toBeLessThan(150);
+    expect(places).toBeGreaterThan(500);
     expect(manifest.sources.map(({ title }) => title)).toEqual([
       ...['heights.tif', 'OpenStreetMap data, map.osm', 'tops.asc'],
     ]);
@@ -525,7 +561,7 @@ test(
       ground,
     );
     // With a transparency band, as a drone's picture has: it must not count as one more colour.
-    const photo = join(folder, 'photo.tif');
+    const photo = join(folder, 'photo.v1.tif');
     await gdal(
       'gdalwarp',
       ...['-s_srs', zone, '-t_srs', zone, '-dstalpha'],
@@ -560,7 +596,7 @@ test(
     expect(sources[0]?.difference?.places).toBeGreaterThan(200_000);
     expect(originals.map(({ path, sourceIx }) => [path, sourceIx])).toEqual([
       ['originals/0/Edafos_1.tif', 0],
-      ['originals/1/photo.tif', 2],
+      ['originals/1/photo.v1.tif', 2],
       ['originals/2/coarse.bin', 2],
       ['originals/2/coarse.hdr', 2],
     ]);
@@ -569,16 +605,31 @@ test(
     expect(originals.map(({ said }) => said?.verticalDatum ?? null)).toEqual([
       ...['EPSG:5716', null, null, null],
     ]);
-    const again = keptFiles(built.value.manifest, outDir);
-    expect(again.map(({ file, isSurface }) => [basename(file.path), isSurface])).toEqual([
-      ['Edafos_1.tif', false],
-      ['photo.tif', false],
-      ['coarse.bin', false],
+    const read = () => inspectKept(built.value.manifest, outDir, runner, join(folder, 'work'));
+    const again = await read();
+    expect(again.files.map(({ file, isSurface }) => [file.kind, file.path, isSurface])).toEqual([
+      ['heights', join(outDir, 'originals/0/Edafos_1.tif'), false],
+      ['picture', join(outDir, 'originals/1/photo.v1.tif'), false],
+      ['picture', join(outDir, 'originals/2/coarse.bin'), false],
     ]);
-    expect(again[0]?.file.shownName).toBe('Έδαφος 1.tif');
+    expect(again.files[0]?.file.shownName).toBe('Έδαφος 1.tif');
+    expect(again.answers).toMatchObject({ verticalDatum: 'EPSG:5716', verticalErrorMm: 100 });
     const kept = join(outDir, originals[0]?.path ?? '');
     expect(readFileSync(kept)).toEqual(readFileSync(ground));
-    writeFileSync(kept, 'another file');
+    // A pack of another person: a link, a file that is not the listed one, and one that names other files.
+    const kindOfFirst = async () => (await read()).files[0]?.file.kind;
+    renameSync(kept, `${kept}.moved`);
+    symlinkSync(`${kept}.moved`, kept);
+    expect(await kindOfFirst()).toBe('unusable');
+    rmSync(kept);
+    const list = `<VRTDataset rasterXSize="1" rasterYSize="1"><SourceFilename>${ground}</SourceFilename>`;
+    writeFileSync(kept, list);
+    const [first] = originals;
+    if (first === undefined) throw new Error('nothing kept');
+    const honest = { bytes: list.length, sha256: createHash('sha256').update(list).digest('hex') };
+    const listed = { ...built.value.manifest, originals: [{ ...first, ...honest }] };
+    const named = await inspectKept(listed, outDir, runner, join(folder, 'work'));
+    expect(named.files[0]?.file).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
     const said = await verifyPack(outDir);
     expect(said.problems).toEqual([
       'originals: originals/0/Edafos_1.tif is not the file that the manifest lists',

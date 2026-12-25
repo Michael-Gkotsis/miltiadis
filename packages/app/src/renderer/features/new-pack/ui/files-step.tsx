@@ -44,7 +44,9 @@ function FeaturesDetail({ file }: { readonly file: Features }) {
     place: t('holds.place'),
   };
   const holds = file.holds.map((kind) => words[kind]).join(', ');
-  return file.isOpenStreetMap ? t('detail.osm', { holds }) : holds;
+  const known = file.isOpenStreetMap ? t('detail.osm', { holds }) : holds;
+  if (file.leftOut.length === 0) return known;
+  return t('detail.layersLeftOut', { holds: known, layers: file.leftOut.join(', ') });
 }
 
 /** What a file is, in one line. */

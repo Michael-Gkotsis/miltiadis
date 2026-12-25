@@ -10,6 +10,8 @@
  * Nothing is guessed: numbers without a system stay without one until the planner says which it is. The one
  * exception is a table whose columns are called longitude and latitude and hold degrees.
  *
+ * A system that cannot be right for the numbers of a file is not taken, so the planner is asked again.
+ *
  * SECURITY: a system that the planner names is an EPSG number and nothing else (`isSystem`), so it cannot be
  * a file or an address to GDAL.
  */
@@ -17,8 +19,8 @@ import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ok, type Result, type UserError } from '@miltiadis/domain';
+import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { stemOf } from './planner-files.ts';
 
 /** Whether `text` names a coordinate system as the planner may: `EPSG:2100`. */
 export const isSystem = (text: string): boolean => /^EPSG:\d{4,6}$/.test(text);
@@ -28,6 +30,17 @@ export function prjBeside(path: string): string | null {
   const wanted = [`${stemOf(path)}.prj`, `${basename(path)}.prj`].map((name) => name.toLowerCase());
   const found = readdirSync(dirname(path)).find((name) => wanted.includes(name.toLowerCase()));
   return found === undefined ? null : join(dirname(path), found);
+}
+
+/**
+ * Whether numbers from `[west, south, east, north]` can be places in the system `wkt`. Numbers as small as
+ * degrees do not count as metres, nor metres as degrees, and a system of heights alone places nothing.
+ */
+export function isPlaceIn(wkt: string, extent: readonly number[]): boolean {
+  const [west = NaN, south = NaN, east = NaN, north = NaN] = extent;
+  const isLikeDegrees = west >= -360 && east <= 360 && south >= -90 && north <= 90;
+  if (/\bPROJCRS\[/.test(wkt)) return extent.every(Number.isFinite) && !isLikeDegrees;
+  return /\bGEOGCRS\[/.test(wkt) && isLikeDegrees;
 }
 
 /** A picture or grid that lies in the system `crs`: a small file in `workDir` that points to `path`. */

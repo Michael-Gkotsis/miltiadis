@@ -12,7 +12,7 @@
  * dialog, and for what was dropped the preload asks Electron where it lies; the page neither chooses a
  * path nor sees one. The one text that comes from a program, `details`, has every path cut out by main.
  */
-import { PACK_SHAPES } from '@miltiadis/domain';
+import { PACK_ATTRIBUTION_MAX, PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { MountId } from './mount-id.ts';
@@ -38,7 +38,7 @@ const Box = z.tuple([
 export const SourceText = z.strictObject({
   title: z.string().check(z.maxLength(200)),
   licence: z.string().check(z.maxLength(120)),
-  attribution: z.string().check(z.maxLength(300)),
+  attribution: z.string().check(z.maxLength(PACK_ATTRIBUTION_MAX)),
 });
 
 /** What a planner may say that the shapes of a file are, when the file does not say it. */
@@ -74,6 +74,8 @@ const NewPackFile = z.discriminatedUnion('kind', [
     holds: z.array(z.enum(['building', 'landcover', 'place', 'road', 'water', 'waterway'])),
     /** What the person may say instead. */
     mayBe: z.array(Shapes),
+    /** The layers in it that a pack has no use for, or whose shapes nothing names. */
+    leftOut: z.array(z.string()),
   }),
   z.strictObject({
     kind: z.literal('picture'),
@@ -150,6 +152,14 @@ export const newPackAddKept = defineChannel({
         }),
       )
       .check(z.maxLength(MAX_FILES)),
+    /** The answers with which the pack was made. */
+    answers: z.strictObject({
+      area: Box,
+      /** From where heights count whose files do not say so; `null` when all say it. */
+      verticalDatum: z.nullable(z.string()),
+      /** Of the finest heights, as it was typed; `null` when the pack states none. */
+      verticalErrorMm: z.nullable(Count),
+    }),
   }),
 });
 
@@ -243,15 +253,22 @@ export const BuildFailureCode = z.enum([
 /** Why a pack was not built. */
 export type BuildFailureCode = z.infer<typeof BuildFailureCode>;
 
+/** How far heights of a pack are from those of the files; 95 of 100 are nearer than `p95Mm`. */
+const Difference = z.strictObject({ p95Mm: Count, largestMm: Count });
+
 /** A finished pack beside the files that it was made of. */
 const Compared = z.strictObject({
   bytes: Count,
   /** Whether its pictures hold every pixel of the files; `null` without pictures. */
   hasEveryPixel: z.nullable(z.boolean()),
-  /** How far its heights are from those of the files; 95 of 100 are nearer than `p95Mm`. */
-  heights: z.nullable(z.strictObject({ p95Mm: Count, largestMm: Count })),
+  /** Its ground. */
+  heights: z.nullable(Difference),
+  /** Its trees and buildings; `null` for a pack without them. */
+  surface: z.nullable(Difference),
   /** Files that it keeps as they were. */
   originals: Count,
+  /** Files that it does not keep although that was asked, because they only name others. */
+  leftOut: z.array(z.string()),
 });
 /** A finished pack beside the files that it was made of. */
 export type Compared = z.infer<typeof Compared>;

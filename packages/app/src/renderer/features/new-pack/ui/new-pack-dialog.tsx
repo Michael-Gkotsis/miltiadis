@@ -49,7 +49,33 @@ export function NewPackDialog({ model, state, now, onOpenPack }: NewPackDialogPr
 
   let content: ReactNode = null;
   let footer: ReactNode = null;
-  if (step === 'files') {
+  if (state.wantedCopy !== null) {
+    content = (
+      <div role="status" className={styles['column']}>
+        <h3 className={styles['title']}>{t('unfinished.title')}</h3>
+        <p className={styles['text']}>{t('unfinished.text')}</p>
+      </div>
+    );
+    footer = (
+      <>
+        <Button
+          onPress={() => {
+            void model.decideCopy(true);
+          }}
+        >
+          {t('unfinished.copy')}
+        </Button>
+        <Button
+          variant="primary"
+          onPress={() => {
+            void model.decideCopy(false);
+          }}
+        >
+          {t('unfinished.goOn')}
+        </Button>
+      </>
+    );
+  } else if (step === 'files') {
     const used = usableOf(files).length;
     const isReady = canGoOn(state);
     const count = files.length;

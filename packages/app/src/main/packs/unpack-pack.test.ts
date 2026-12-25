@@ -15,8 +15,11 @@ beforeAll(() => {
   shelf = packShelf();
   const kept = Buffer.from('heights as the planner had them');
   const original = {
-    ...{ sourceIx: 0, name: 'Υψόμετρα.asc', path: 'originals/0/Ypsometra.asc' },
-    ...{ bytes: kept.length, sha256: createHash('sha256').update(kept).digest('hex') },
+    sourceIx: 0,
+    name: 'Υψόμετρα.asc',
+    path: 'originals/0/Ypsometra.asc',
+    bytes: kept.length,
+    sha256: createHash('sha256').update(kept).digest('hex'),
     said: null,
   };
   pack = shelf.pack('source', { manifest: { originals: [original] } });

@@ -10,9 +10,11 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
 import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
+import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { pictureBands } from './colours.ts';
 import {
@@ -23,9 +25,10 @@ import {
   type ShapeAnswer,
 } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
-import { stemOf, type FileAnswer, type PlannerFile } from './planner-files.ts';
+import { filesOfSet, type FileAnswer, type PlannerFile } from './planner-files.ts';
 import {
   isInDegrees,
+  isPlaceIn,
   isSystem,
   placedRaster,
   placedShapes,
@@ -134,9 +137,12 @@ const Point = z.tuple([z.number(), z.number()]);
 const Crs = z.object({ wkt: z.string() });
 const Raster = z.object({
   driverShortName: z.string(),
+  files: z._default(z.array(z.string()), []),
   size: Point,
   coordinateSystem: z.optional(Crs),
-  geoTransform: z.optional(z.array(z.number())),
+  geoTransform: z.optional(
+    z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+  ),
   wgs84Extent: z.optional(z.object({ coordinates: z.array(z.array(Point)) })),
   bands: z.array(
     z.object({
@@ -253,12 +259,36 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
 
 const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
 
+/** The formats of files that hold nothing themselves and name others. */
+const LISTS = new Set(['VRT', 'GTI', 'GDALG', 'OGR_VRT']);
+
+/** What belongs to `file`, for which GDAL read `files` with the driver `driver`. */
+function setOf(
+  file: PlannerFile,
+  driver: string,
+  files: readonly string[],
+): Pick<PlannerFile, 'parts' | 'isList'> {
+  // Of the copy that says where a file lies GDAL names the copy; the file itself was read before.
+  if (file.ownPath !== undefined) return {};
+  if (LISTS.has(driver)) return { isList: true };
+  const known = new Set(filesOfSet(file));
+  const parts = files.map((path) => resolve(path)).filter((path) => !known.has(path));
+  if (parts.length === 0) return {};
+  // Files that lie somewhere else would not be found again beside a copy.
+  const isBeside = parts.every((path) => dirname(path) === dirname(resolve(file.path)));
+  return isBeside ? { parts } : { isList: true };
+}
+
 const unusableFor = (
   { path, shownName, ownPath }: PlannerFile,
   reason: UnusableReason,
   mayBe: readonly ShapeAnswer[] = [],
 ): UnusableFile => ({
-  ...{ kind: 'unusable', path: ownPath ?? path, shownName, reason, mayBe },
+  kind: 'unusable',
+  path: ownPath ?? path,
+  shownName,
+  reason,
+  mayBe,
 });
 
 async function inspectRaster(
@@ -274,23 +304,32 @@ async function inspectRaster(
   const ring = raster.wgs84Extent?.coordinates[0];
   const box = ring === undefined ? null : boxOf(ring);
   if (raster.geoTransform === undefined) return unusableFor(file, 'no-position');
+  const set = setOf(file, raster.driverShortName, raster.files);
+  const [x0, xc, xr, y0, yc, yr] = raster.geoTransform;
   if (wkt === '') {
     const system = answer.crs ?? prjBeside(file.path);
     if (system === null || file.ownPath !== undefined) return unusableFor(file, 'no-system');
     const placed = await placedRaster(file.path, system, runner, workDir);
     if (!placed.ok) return unusableFor(file, 'no-system');
     return inspectRaster(
-      { ...file, path: placed.value, ownPath: file.path },
+      { ...file, ...set, path: placed.value, ownPath: file.path },
       answer,
       runner,
       workDir,
     );
   }
+  // A system that was only said may be the wrong one: then the question stays open.
+  if (file.ownPath !== undefined) {
+    const [across, down] = raster.size;
+    const xs = [0, xc * across, xr * down, xc * across + xr * down].map((x) => x0 + x);
+    const ys = [0, yc * across, yr * down, yc * across + yr * down].map((y) => y0 + y);
+    const extent = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    if (box === null || !isPlaceIn(wkt, extent)) return unusableFor(file, 'no-system');
+  }
   if (box === null) return unusableFor(file, 'no-position');
   const middle = (((box[1] + box[3]) / 2) * Math.PI) / 180;
   const across = ((box[2] - box[0]) * METRES_PER_DEGREE * Math.cos(middle)) / raster.size[0];
   const up = ((box[3] - box[1]) * METRES_PER_DEGREE) / raster.size[1];
-  const [, xc = 0, xr = 0, , yc = 0, yr = 0] = raster.geoTransform;
   const isInMetres =
     /^(?:COMPOUNDCRS\["[^"]*",\s*)?PROJCRS\[[^]*?\bCS\[Cartesian[^]*?LENGTHUNIT\["metre",1\b/.test(
       wkt,
@@ -299,7 +338,7 @@ async function inspectRaster(
     ? Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr))
     : Math.min(across, up);
   const cellMm = Math.max(1, Math.round(cellM * 1000));
-  const common = { ...file, crs: crsName(wkt), cellMm, box };
+  const common = { ...file, ...set, crs: crsName(wkt), cellMm, box };
   const picture = { ...common, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
   const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
@@ -406,9 +445,9 @@ async function boxOfLayer(
   if (wkt === undefined || north === undefined) return null;
   const box: Box = [west ?? 0, south ?? 0, east ?? 0, north];
   if (wkt.startsWith('GEOGCRS["WGS 84"')) return box;
-  const outline = join(workDir, 'outline.geojson');
-  const system = join(workDir, 'outline.wkt');
-  const turned = join(workDir, 'outline-wgs84.geojson');
+  // GDAL does not write over a GeoJSON file, so every layer has files of its own.
+  const own = join(workDir, `outline-${randomUUID().slice(0, 8)}`);
+  const [outline, system, turned] = [`${own}.geojson`, `${own}.wkt`, `${own}-wgs84.geojson`];
   // Points along the edges: an edge is a curve in the other system.
   const steps = Array.from({ length: 9 }, (_, i) => i / 8);
   const points = steps.flatMap((t) => {
@@ -425,7 +464,7 @@ async function boxOfLayer(
   writeFileSync(outline, JSON.stringify({ type: 'Feature', properties: {}, geometry: shape }));
   writeFileSync(system, wkt);
   const run = await runner.run('ogr2ogr', [
-    ...['-f', 'GeoJSON', '-overwrite', '-s_srs', system, '-t_srs', 'EPSG:4326'],
+    ...['-f', 'GeoJSON', '-s_srs', system, '-t_srs', 'EPSG:4326'],
     turned,
     outline,
   ]);
@@ -459,6 +498,7 @@ async function inspectFeatures(
       (!isOpenStreetMap || OSM_LAYERS.some((own) => own === name)),
   );
   if (layers.length === 0) return unusable('empty');
+  const set = setOf(file, vector.driverShortName, []);
   if (layers.every((layer) => !layer.geometryFields[0]?.coordinateSystem?.wkt)) {
     const [{ fields, geometryFields } = { fields: [], geometryFields: [] }] = layers;
     const columns = fields.map(({ name }) => name);
@@ -467,8 +507,15 @@ async function inspectFeatures(
     if (system === null || file.ownPath !== undefined) return unusable('no-system');
     const placed = await placedShapes(file.path, system, openWith, runner, workDir);
     if (!placed.ok) return unusable('no-system');
-    const copy = { ...file, path: placed.value, ownPath: file.path };
+    const copy = { ...file, ...set, path: placed.value, ownPath: file.path };
     return inspectFeatures(copy, answer, runner, workDir);
+  }
+  if (file.ownPath !== undefined) {
+    const places = layers.flatMap(({ geometryFields: [field] }) => {
+      const wkt = field?.coordinateSystem?.wkt;
+      return wkt === undefined ? [] : [{ wkt, extent: field?.extent ?? [] }];
+    });
+    if (!places.every(({ wkt, extent }) => isPlaceIn(wkt, extent))) return unusable('no-system');
   }
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
@@ -500,6 +547,7 @@ async function inspectFeatures(
   if (box === null) return unusable('unknown-features', mayBe);
   return {
     ...file,
+    ...set,
     kind: 'features',
     format: vector.driverShortName,
     isOpenStreetMap,

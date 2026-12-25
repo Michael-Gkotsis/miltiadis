@@ -58,7 +58,13 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           return { kind: 'preview', size: { ...size, ...costs }, picture: null };
         }
         case 'inspect-kept':
-          return { kind: 'inspect', files: [] };
+          return {
+            kind: 'inspect-kept',
+            kept: {
+              files: [{ file: heights('/pack/originals/0/north.tif'), source, isSurface: true }],
+              answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+            },
+          };
         case 'inspect-again': {
           // The copy that says where the file lies.
           const file = { ...heights('/tmp/copy.vrt'), ownPath: request.file.path };
@@ -107,20 +113,31 @@ test(
     onTestFinished(() => {
       shelf.remove();
     });
-    const { build, left, added, packsFolder } = harness((request) => {
+    const { maker, build, left, added, packsFolder } = harness((request) => {
       if (request.kind === 'build')
         cpSync(shelf.pack('north').folder, request.outDir, { recursive: true });
       return Promise.resolve({ kind: 'build' });
     });
     mkdirSync(join(packsFolder, '.building-0123'));
     const compared = {
-      ...{ hasEveryPixel: null, heights: null, originals: 0 },
+      hasEveryPixel: null,
+      heights: null,
+      surface: null,
+      originals: 0,
+      leftOut: [],
       bytes: expect.any(Number) as number,
     };
     expect(await build()).toEqual({ ok: true, value: { outcome: 'built', item: 1, compared } });
     expect(left()).toHaveLength(1);
     expect(left()[0]).toMatch(/-[0-9a-f]{16}\.tpack$/);
     expect(added).toEqual([join(packsFolder, left()[0] ?? '')]);
+    // The files that a pack kept take the place of those that were there, under numbers of their own.
+    expect(await maker.addKept('/pack')).toMatchObject({
+      value: {
+        files: [{ file: { id: 2, name: 'north.tif' }, isSurface: true, crs: null, shapes: null }],
+        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+      },
+    });
   },
 );
 

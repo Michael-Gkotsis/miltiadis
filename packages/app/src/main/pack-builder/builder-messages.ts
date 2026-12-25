@@ -15,6 +15,7 @@ import type {
   FileAnswer,
   HeightsFile,
   InspectedFile,
+  KeptInPack,
   PackEstimate,
   PackWishes,
   PatchWishes,
@@ -73,8 +74,6 @@ export type BuilderRequest = Common &
 export interface ReadFile {
   readonly file: InspectedFile;
   readonly source: SourceText;
-  /** A pack that kept it had it as the surface. */
-  readonly isSurface?: boolean;
 }
 
 /** The one answer to a request. */
@@ -84,6 +83,7 @@ export type BuilderReply =
       /** Each file with the first text for its origin. */
       readonly files: readonly ReadFile[];
     }
+  | { readonly kind: 'inspect-kept'; readonly kept: KeptInPack }
   | {
       readonly kind: 'preview';
       readonly size: PackEstimate | null;

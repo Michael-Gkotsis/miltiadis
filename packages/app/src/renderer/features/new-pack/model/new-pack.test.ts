@@ -60,6 +60,7 @@ function aWorld(files: NewPackFile[]) {
       return Promise.resolve(
         ok({
           files: usable.map((file) => ({ file, ...kept, isSurface: file.name.includes('dsm') })),
+          answers: { area: [26, 41, 26.1, 41.1], verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
         }),
       );
     }),
@@ -140,7 +141,8 @@ test(
       expect.objectContaining({
         name: 'Kria',
         files: [wide, heights(1)].map(({ id, source }) => ({ id, source, isSurface: false })),
-        ...{ quality: 'exact', isKeepingFiles: true },
+        quality: 'exact',
+        isKeepingFiles: true,
         verticalDatum: 'EPSG:5716',
         verticalErrorMm: 1250,
         isPublishedError: false,
@@ -176,14 +178,26 @@ test(
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);
     // The files that a pack kept make a smaller one on the same ground, without asking anything again.
-    const manifest = aPackManifest();
-    const open: OpenPack = { item: 1, mountId: 'mounted', manifest };
+    const open: OpenPack = { item: 1, mountId: 'mounted', manifest: aPackManifest() };
     await model.showSmaller(open, 'Site (smaller)');
+    // The new pack that is not finished stays until the planner gives it up.
+    expect(get()).toMatchObject({ step: 'files', wantedCopy: { name: 'Site (smaller)' } });
+    expect(newPack.addKept).not.toHaveBeenCalled();
+    await model.decideCopy(true);
     expect(get()).toMatchObject({
-      ...{ step: 'area', name: 'Site (smaller)', quality: 'smaller', isKeepingFiles: false },
-      ...{ roles: { 4: 'ground', 5: 'surface' } },
+      step: 'area',
+      name: 'Site (smaller)',
+      quality: 'smaller',
+      isKeepingFiles: false,
+      roles: { 4: 'ground', 5: 'surface' },
     });
-    expect(get().area?.[0]).toBe(manifest.extentE7.minLonE7 / 1e7);
+    const answers = { area: [26, 41, 26.1, 41.1], datum: 'EPSG:5716', verticalError: '0.3' };
+    expect(get()).toMatchObject(answers);
+    // Another file answered for does not fill the area step in anew.
+    model.back();
+    model.setRole(4, 'surface');
+    model.toArea();
+    expect(get()).toMatchObject({ step: 'area', wantedCopy: null });
     // When everything is called a surface there is nothing below it: it stands for the ground.
     expect([...surfacesOf([dsm], { 5: 'surface' })]).toEqual([]);
   },
@@ -213,7 +227,14 @@ test(
     await failed;
     expect(get().build).toEqual({ kind: 'failed', code: 'no-space', details: 'x' });
 
-    const compared = { bytes: 9, hasEveryPixel: null, heights: null, originals: 1 };
+    const compared = {
+      bytes: 9,
+      hasEveryPixel: null,
+      heights: null,
+      surface: null,
+      originals: 1,
+      leftOut: [],
+    };
     const built = model.build();
     model.hide();
     tell('files');
