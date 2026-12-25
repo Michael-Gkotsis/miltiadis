@@ -718,8 +718,15 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check: static ok; Vitest 311 of 312, the one failure the format page of this task, written again and then 4 of 4 in project.test.ts; pnpm check --group gates: ok",
+        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 22 refusals by name, format page docs/formats/project-v1.md",
+        "Commit da7849c."
+      ],
+      "notes": [
+        "claude-opus-5-6. Text is not normalised to NFC in domain, because the engine rules refuse it (SIM-DET-02): the interface does it when text is typed. The manifest counts the things of each entry instead of holding a summary"
+      ]
     },
     {
       "id": "M02-T121",
