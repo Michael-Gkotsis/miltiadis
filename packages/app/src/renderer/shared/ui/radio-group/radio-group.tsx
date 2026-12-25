@@ -14,6 +14,8 @@ export interface RadioOption<T extends string> {
   readonly description?: string;
   /** What the choice looks like, before its label; the label says it in words. */
   readonly picture?: ReactNode;
+  /** The label is only read aloud, beside a picture that says it. */
+  readonly isLabelHidden?: boolean;
   /** Shown, but not to be chosen now; the description says why. */
   readonly isDisabled?: boolean;
 }
@@ -34,6 +36,7 @@ function Choice<T extends string>({
   label,
   description,
   picture,
+  isLabelHidden = false,
   isDisabled = false,
 }: RadioOption<T>) {
   const labelId = useId();
@@ -42,16 +45,18 @@ function Choice<T extends string>({
     <RadioField
       value={value}
       isDisabled={isDisabled}
-      aria-labelledby={labelId}
+      {...(isLabelHidden ? { 'aria-label': label } : { 'aria-labelledby': labelId })}
       {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
     >
       <RadioButton className={styles['row'] ?? ''}>
         <span className={styles['dot']} aria-hidden="true" />
         {picture !== undefined && <span aria-hidden="true">{picture}</span>}
         <span>
-          <span id={labelId} className={styles['name']}>
-            {label}
-          </span>
+          {!isLabelHidden && (
+            <span id={labelId} className={styles['name']}>
+              {label}
+            </span>
+          )}
           {description !== undefined && (
             <span id={descriptionId} className={styles['description']}>
               {description}

@@ -15,10 +15,11 @@ import type {
   GeoJSONSource,
   LayerSpecification,
   LineLayerSpecification,
+  Map as MapLibreMap,
   SymbolLayerSpecification,
 } from 'maplibre-gl';
 import { inGroup } from './group.ts';
-import { MAP_FONT } from './look.ts';
+import { inColors, MAP_FONT, type InColors, type MapPalette } from './look.ts';
 
 /** `Layer` without what the overlay itself gives it. */
 type Unsourced<Layer> = Layer extends unknown ? Omit<Layer, 'source' | 'metadata'> : never;
@@ -73,14 +74,17 @@ export interface GeoJsonOverlay {
   remove(): void;
 }
 
+/** Makes the picture of a name in the colours of the map; `null` for a name that it does not know. */
+export type OverlayPictures = (name: string, palette: MapPalette) => OverlayPicture | null;
+
 /** An overlay as the style takes it. */
 export interface StyleOverlay {
   readonly id: string;
   readonly group: LayerGroupId;
-  /** Members of `group` that draw the source `id`. */
-  readonly layers: readonly LayerSpecification[];
+  /** Members of `group` that draw the source `id`, in these colours. */
+  readonly layersIn: (palette: MapPalette) => readonly LayerSpecification[];
   /** Makes the picture of a name that its layers use; `null` for a name of another overlay. */
-  readonly pictures?: ((name: string) => OverlayPicture | null) | undefined;
+  readonly pictures?: OverlayPictures | undefined;
   data: OverlayData;
   /** Whether it had something to draw since the style was last set. */
   isUsed: boolean;
@@ -105,22 +109,50 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
   return { ...layer, source: id, layout: { 'text-font': [...MAP_FONT], ...layer.layout } };
 }
 
+/** Has `map` ask `pictureOf` for each picture that its style names and that it has not. */
+export function givePictures(
+  map: MapLibreMap,
+  pictureOf: (name: string) => OverlayPicture | null,
+): void {
+  map.setMissingStyleImageResolver((id) => {
+    const picture = pictureOf(id);
+    if (picture === null || map.hasImage(id)) return;
+    const { width, height, data, pixelRatio, stretch } = picture;
+    const stretched =
+      stretch === undefined
+        ? {}
+        : {
+            stretchX: [[...stretch.x]] as [number, number][],
+            stretchY: [[...stretch.y]] as [number, number][],
+          };
+    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
+  });
+}
+
+/** Gives the source of an overlay new data; nothing when the map has no such source yet. */
+export function setOverlayData(source: unknown, data: OverlayData): void {
+  // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
+  // `OverlayData` is GeoJSON. A source that is loading takes the newest data; nothing awaits it.
+  void (source as GeoJSONSource | undefined)?.setData(
+    data as Parameters<GeoJSONSource['setData']>[0],
+  );
+}
+
 /**
- * The overlays of one map. `source` reads a source of the map as it is now, and `restyle` sets the
- * style anew when an overlay comes or goes. `wake` is told of an overlay that has its first feature.
+ * The overlays of one map. `source` reads a source of the map as it is now, `palette` its colours, and
+ * `restyle` sets the style anew when an overlay comes or goes. `wake` is told of an overlay that has its
+ * first feature. The layers are read with the style, so a style that is made after a change of the colours
+ * has them.
  */
 export function createOverlays(
   source: (id: string) => unknown,
+  palette: () => MapPalette,
   restyle: () => void,
   wake: (overlay: StyleOverlay) => void = () => undefined,
 ) {
   const all = new Set<StyleOverlay>();
   const draw = (overlay: StyleOverlay): void => {
-    // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
-    // `OverlayData` is GeoJSON. A source that is loading takes the newest data; nothing awaits it.
-    void (source(overlay.id) as GeoJSONSource | undefined)?.setData(
-      overlay.data as Parameters<GeoJSONSource['setData']>[0],
-    );
+    setOverlayData(source(overlay.id), overlay.data);
   };
   return {
     all: all as ReadonlySet<StyleOverlay>,
@@ -132,10 +164,10 @@ export function createOverlays(
     restore(): void {
       all.forEach(draw);
     },
-    /** The picture that an overlay has for `name`. */
-    picture(name: string): OverlayPicture | null {
+    /** The picture that an overlay has for `name`, in the colours of the map when none are given. */
+    picture: (name: string, colors = palette()): OverlayPicture | null => {
       for (const { pictures } of all) {
-        const found = pictures?.(name);
+        const found = pictures?.(name, colors);
         if (found != null) return found;
       }
       return null;
@@ -143,16 +175,19 @@ export function createOverlays(
     createGeoJsonOverlay: (
       id: string,
       group: LayerGroupId,
-      layers: readonly OverlayLayerSpec[],
+      layers: InColors<readonly OverlayLayerSpec[]>,
       pictures?: StyleOverlay['pictures'],
     ): GeoJsonOverlay => {
       const overlay: StyleOverlay = {
         id,
         group,
-        layers: inGroup(
-          group,
-          layers.map((layer) => sourced(layer, id)),
-        ),
+        layersIn(colors) {
+          const made = inColors(layers, colors);
+          return inGroup(
+            group,
+            made.map((layer) => sourced(layer, id)),
+          );
+        },
         pictures,
         data: { type: 'FeatureCollection', features: [] },
         isUsed: false,

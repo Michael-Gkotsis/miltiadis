@@ -23,40 +23,42 @@ interface MapHostProps {
   readonly notices: ReactNode;
   /** The parts round the map, for the map as it is now. */
   readonly workspace: (map: MapAdapter | null) => PlanSlots;
+  /** Puts another page in the place of this one while that is open. */
+  readonly pages: (map: MapAdapter | null, plan: ReactNode) => ReactNode;
 }
 
 export function MapHost(props: MapHostProps) {
-  const { host, settings, onExportDiagnostics, onOpenDiagnostics, notices, workspace } = props;
+  const { host, settings, onExportDiagnostics, onOpenDiagnostics, notices, workspace, pages } =
+    props;
   const { graphics, map, failure } = useSyncExternalStore(
     host.store.subscribe,
     host.store.getState,
   );
   if (failure !== null) throw failure; // to the error boundary around this component
-  return (
-    <ErrorBoundary>
-      <PlanPage
-        map={map}
-        settings={settings}
-        onOpenDiagnostics={onOpenDiagnostics}
-        slots={workspace(map)}
-        blocker={
-          graphics.kind === 'blocked' ? (
+  const plan = (
+    <PlanPage
+      map={map}
+      settings={settings}
+      onOpenDiagnostics={onOpenDiagnostics}
+      slots={workspace(map)}
+      blocker={
+        graphics.kind === 'blocked' ? (
+          <Suspense fallback={null}>
+            <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />
+          </Suspense>
+        ) : null
+      }
+      notice={
+        <>
+          {notices}
+          {graphics.kind === 'software' && graphics.isWarningShown ? (
             <Suspense fallback={null}>
-              <NoGraphics onRetry={host.retry} onExport={onExportDiagnostics} />
+              <SoftwareWarning onDismiss={host.dismissWarning} />
             </Suspense>
-          ) : null
-        }
-        notice={
-          <>
-            {notices}
-            {graphics.kind === 'software' && graphics.isWarningShown ? (
-              <Suspense fallback={null}>
-                <SoftwareWarning onDismiss={host.dismissWarning} />
-              </Suspense>
-            ) : null}
-          </>
-        }
-      />
-    </ErrorBoundary>
+          ) : null}
+        </>
+      }
+    />
   );
+  return <ErrorBoundary>{graphics.kind === 'blocked' ? plan : pages(map, plan)}</ErrorBoundary>;
 }

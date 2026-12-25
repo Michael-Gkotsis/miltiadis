@@ -29,7 +29,7 @@ export interface PagePrint {
 }
 
 /** Makes the printing that talks to main through `bridge`. */
-export function createIpcPrint(bridge: Bridge): PagePrint {
+export function createIpcPrint(bridge: Bridge = window.bridge): PagePrint {
   return {
     begin: (setup) => receive(printBegin, () => bridge.print.begin(setup)),
     addPage: (page) => receive(printPage, () => bridge.print.page(page)),

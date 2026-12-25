@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { nextTiltDeg, scaleLengthOf } from './map-readings.ts';
+import { scaleLengthOf } from '@/shared/lib/index.ts';
+import { nextTiltDeg } from './map-readings.ts';
 
 test(
   'the tilt button goes 0, 45, 60, on the raised map 75 too, and the scale bar shows a round length that fits',

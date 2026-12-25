@@ -7,6 +7,7 @@
  * Runs in: Electron renderer.
  */
 import type { PackFrame } from '@miltiadis/domain';
+import type { InColors } from '../style/look.ts';
 
 /** The classes of a viewshed as they are drawn: indices of a look. */
 export const VIEW_CLASS = { seen: 0, marginal: 1, hidden: 2, unknown: 3 } as const;
@@ -23,7 +24,7 @@ export interface ClassLook {
 /** How the rasters of one kind look, and for a view the target and the margins that make the classes. */
 export interface AnalysisStyle {
   /** By class, at most 16. */
-  readonly looks: readonly ClassLook[];
+  readonly looks: InColors<readonly ClassLook[]>;
   readonly targetMm?: number;
   /** By source rank, 16 of them; as the service says when it opens a pack. */
   readonly marginsMm?: readonly number[];

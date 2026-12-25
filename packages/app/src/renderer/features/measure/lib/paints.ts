@@ -6,22 +6,23 @@
  * Does not own: the values (`shared/ui`, generated from the design tokens) or what is painted with them.
  * Runs in: Electron renderer.
  *
- * What paints takes a `Palette`, so that the same drawing can be shown on a map of other colours. This is
- * the one place of the slice that says which map that is today.
+ * What paints takes a `Palette`, so that the same drawing can be shown on a map of other colours: that of
+ * the map (`paletteOf(map.palette())`), the one of the page (`PAGE`) or the one of files (`FILES`).
  */
-import { COLORS } from '@/shared/ui/index.ts';
+import type { MapColor, MapPalette } from '@/shared/map-adapter/index.ts';
+import { COLORS, cssColor } from '@/shared/ui/index.ts';
 import type { Paint } from '../model/measurement.ts';
-
-export type MapColors = Readonly<Record<keyof typeof COLORS.dark, string>>;
 
 export interface Palette {
   /** What a drawing without a colour of its own has. */
   readonly plain: string;
   readonly paints: Readonly<Record<Paint, string>>;
-  /** What is written on the map, and the edge of what is light. */
+  /** What is written on the map, and what stands round the letters. */
   readonly ink: string;
-  /** The edge of what is dark. */
-  readonly light: string;
+  readonly halo: string;
+  /** The edge of what is light, and of what is dark, on the ground. */
+  readonly lightsEdge: string;
+  readonly darksEdge: string;
   /** What is chosen, or being joined or bent. */
   readonly chosen: string;
   readonly ring: string;
@@ -30,36 +31,58 @@ export interface Palette {
   readonly note: string;
 }
 
-const paletteOf = (color: MapColors): Palette => ({
-  plain: color.accent,
-  paints: {
-    blue: color['map-friendly'],
-    red: color['map-hostile'],
-    green: color['map-avenue'],
-    orange: color['map-hazard'],
-    violet: color['map-key-terrain'],
-    yellow: color['map-drawing-yellow'],
-    brown: color['map-contour-index'],
-    black: color['paper-ink'],
-    white: color['map-halo'],
-  },
-  ink: color['paper-ink'],
-  light: color['map-halo'],
-  chosen: color.info,
-  ring: color['map-key-terrain'],
-  ringInk: color['map-key-terrain-ink'],
-  note: color['map-note'],
-});
+const PAINT_COLORS: Readonly<Record<Paint, MapColor>> = {
+  blue: 'map-friendly',
+  red: 'map-hostile',
+  green: 'map-avenue',
+  orange: 'map-hazard',
+  violet: 'map-key-terrain',
+  yellow: 'map-drawing-yellow',
+  brown: 'map-contour-index',
+  black: 'map-drawing-black',
+  white: 'map-drawing-white',
+};
 
-/** The colours of the map, which are the same in every theme. */
-export const MAP_COLORS: MapColors = COLORS.dark;
-export const PALETTE: Palette = paletteOf(MAP_COLORS);
+function madeOf(valueOf: (name: MapColor) => string): Palette {
+  const paints = Object.entries(PAINT_COLORS).map(([paint, name]) => [paint, valueOf(name)]);
+  return {
+    plain: valueOf('map-drawing'),
+    // SAFETY: the entries of a record with every paint as a key.
+    paints: Object.fromEntries(paints) as Record<Paint, string>,
+    ink: valueOf('map-ink'),
+    halo: valueOf('map-halo'),
+    lightsEdge: valueOf('map-edge'),
+    darksEdge: valueOf('map-drawing-edge'),
+    chosen: valueOf('map-chosen'),
+    ring: valueOf('map-key-terrain'),
+    ringInk: valueOf('map-key-terrain-ink'),
+    note: valueOf('map-note'),
+  };
+}
+
+const palettes = new WeakMap<MapPalette, Palette>();
+
+/** The paints on a map of these colours; the same object at each call. */
+export function paletteOf(colors: MapPalette): Palette {
+  let palette = palettes.get(colors);
+  if (palette === undefined) {
+    palette = madeOf((name) => colors[name]);
+    palettes.set(colors, palette);
+  }
+  return palette;
+}
+
+/** For pictures in the page: named to CSS, so that they follow the look by themselves. */
+export const PAGE: Palette = madeOf(cssColor);
+
+/** For files that other programs read: the same whatever look is in use. */
+export const FILES: Palette = paletteOf(COLORS.dark);
 
 export const colorOf = (paint: Paint | null, { paints, plain }: Palette): string =>
   paint === null ? plain : paints[paint];
 
 const LIGHT_PAINTS: ReadonlySet<Paint | null> = new Set([null, 'yellow', 'white']);
 
-/** The edge of a line: dark round a light colour, the plain one of a measurement too, else light. */
-export const edgeOf = (paint: Paint | null, { ink, light }: Palette): string =>
-  LIGHT_PAINTS.has(paint) ? ink : light;
+/** The edge of a line: that of a light colour, the plain one of a measurement too, or of a dark one. */
+export const edgeOf = (paint: Paint | null, { lightsEdge, darksEdge }: Palette): string =>
+  LIGHT_PAINTS.has(paint) ? lightsEdge : darksEdge;

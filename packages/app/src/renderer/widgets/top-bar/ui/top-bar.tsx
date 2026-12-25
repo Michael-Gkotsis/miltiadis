@@ -10,16 +10,27 @@ import {
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
+import { PrintWindow, usePrintItem, type PrintSession } from '@/features/print-map/index.ts';
+import {
+  SavePicture,
+  usePictureItem,
+  type Pictures,
+  type Studio,
+} from '@/features/studio/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
 import { say, useCommands, useKeyOf } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
+import { DisplayMenu } from './display-menu.tsx';
 import styles from './top-bar.module.css';
 
 export interface TopBarProps {
   readonly windows: ProjectWindows;
   readonly exchange: DrawingExchange;
+  readonly print: PrintSession;
+  readonly pictures: Pictures;
+  readonly studio: Studio;
   readonly packs: PackStore;
   readonly api: Pick<Api, 'settings'>;
 }
@@ -39,6 +50,12 @@ const REDO = (
 const EXPORT = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 15V4M7 8l5-5 5 5M4 14v6h16v-6" />
+  </svg>
+);
+
+const FILM = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4" />
   </svg>
 );
 
@@ -104,7 +121,7 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 }
 
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
+export function TopBar({ windows, exchange, print, pictures, studio, packs, api }: TopBarProps) {
   const [offers] = useState(() => ({
     projects: {
       run: () => {
@@ -151,19 +168,31 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       });
       return undefined;
     },
+    print() {
+      print.open();
+      return packs.store.getState().pack === null ? t('said.noPack') : undefined;
+    },
+    studio() {
+      studio.open();
+      return undefined;
+    },
     bringIn() {
       void exchange.open();
       return undefined;
     },
   });
   useOneAtTheSide(windows);
+  const printItem = usePrintItem(print, packs);
   const { t: tx } = useTranslation('exchange');
+  const { t: ts } = useTranslation('studio');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
-  const exports = useExportItems(exchange, settings, {
+  const about = {
     title: title.name === '' ? t('unnamed') : title.name,
     marking: title.marking,
-  });
+  };
+  const picture = usePictureItem(pictures);
+  const exports = [picture, ...useExportItems(exchange, settings, about)];
   const bringIn = {
     id: 'bring-in',
     label: tx('bringIn'),
@@ -196,9 +225,15 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
-      <ExportMenu items={exports} />
+      <Button icon={FILM} onPress={studio.open}>
+        {ts('open')}
+      </Button>
+      <ExportMenu items={[printItem, ...exports]} />
+      <DisplayMenu settings={api.settings} />
       <GuideButton />
       <ProjectWindow windows={windows} />
+      <PrintWindow session={print} settings={settings} />
+      <SavePicture pictures={pictures} about={{ title: title.name, marking: title.marking }} />
       <BringInWindow
         exchange={exchange}
         settings={settings}

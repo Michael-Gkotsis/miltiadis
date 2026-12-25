@@ -37,6 +37,8 @@ export interface SeenFromState {
 
 export interface SeenFrom {
   readonly store: StoreApi<SeenFromState>;
+  /** Resolves once nothing is being worked out. */
+  readonly settled: () => Promise<void>;
   /** Asks for the place on the map; the line keeps the one it had when that is called off. */
   readonly choosePlace: (line: OpenPath) => void;
   /** Looks at the line from `eye` at once, as a project that is opened does. */
@@ -119,6 +121,7 @@ export function createSeenFrom(
 
   return {
     store,
+    settled: ask.idle,
     close,
     openAt(line, eye) {
       store.setState({ ...CLOSED, line, eye });

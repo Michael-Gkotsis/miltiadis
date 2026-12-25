@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
- * message catalogue and its language, the graphics check, the map host and React's root with its error
+ * message catalogue and its language, the look, the graphics check, the map host and React's root with its error
  * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
  * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
  * store, the terrain client that follows it, the open project, the listening for main's background faults, and the shortcuts of the developer surfaces.
@@ -16,10 +16,10 @@ import './app/styles/index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
+import { followLook } from './app/follow-look.ts';
 import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
-import { showHeights } from './app/map-host/show-heights.ts';
 import { showPack } from './app/map-host/show-pack.ts';
 import { loadProject } from './app/workspace-slots.tsx';
 import { openTerrain, terrainSettings } from './app/open-terrain.ts';
@@ -27,7 +27,7 @@ import { createBackgroundFaults } from './app/notices/background-faults.ts';
 import { createReport, installWindowHandlers } from './app/report.ts';
 import { createPackStore } from './entities/terrain-pack/index.ts';
 import { createApi } from './shared/api/index.ts';
-import { createOverlaySetting } from './shared/config/index.ts';
+import { createOverlaySetting, lookSettingOf } from './shared/config/index.ts';
 import { createGpuCheck } from './shared/gpu-probe/index.ts';
 import { detectGraphics, graphicsClassOf } from './shared/graphics/index.ts';
 import { createI18n, followLocale } from './shared/i18n/index.ts';
@@ -64,6 +64,9 @@ openTerrain(terrain, packs);
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
 followLocale(i18n, api.settings, document.documentElement);
+// Dark until the stored look is read.
+const look = lookSettingOf(api.settings);
+followLook(look, document.documentElement);
 
 const host = createMapHost({
   check: () => {
@@ -73,9 +76,12 @@ const host = createMapHost({
     return graphicsClass;
   },
   loadMap: async () => {
-    const map = await loadMap(api.perf, stats, gpu.ensureWhenIdle);
+    const map = await loadMap(api.perf, look, stats, gpu.ensureWhenIdle);
     showPack(map, packs, i18n, report);
-    showHeights(map, terrain);
+    // Its geodesy is not needed for the first frame.
+    void import('./app/map-host/show-heights.ts').then(({ showHeights }) => {
+      showHeights(map, terrain);
+    });
     return map;
   },
   reportFailure: (error) => {
@@ -83,7 +89,7 @@ const host = createMapHost({
   },
 });
 
-const project = loadProject({ api, packs, terrain, host });
+const project = loadProject({ api, packs, terrain, host, i18n });
 
 // A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
 const exportDiagnostics = (): void => {

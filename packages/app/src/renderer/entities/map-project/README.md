@@ -14,6 +14,8 @@ change (`docs/plans/map-projects.md`, M02-T123).
 - `document.change(part, recipe, gesture?)` is the one way to change content. `inOneStep` joins changes,
   `note` saves something that is no step.
 
+- `savedView(pose)`, `poseOf(view)`, `isSameView(a, b)`: a view between the camera and its saved form.
+
 ## Invariants
 - Undoing every step gives the first state back, but for the counters of ids, which never go back: a video
   or a file may name an id. Proved by `model/map-project.test.ts`.

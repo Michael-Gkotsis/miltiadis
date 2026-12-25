@@ -141,6 +141,19 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     const before = await figures.innerText();
     await shell.drag(aside, alpha);
     await expect(figures).not.toHaveText(before);
+    // The graph is painted, so it has to be painted again in another look.
+    const graph = () =>
+      profile.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const usual = await graph();
+    for (const [name, isUsual] of [
+      ['Day', false],
+      ['Dark', true],
+    ] as const) {
+      await press(page.getByRole('button', { name: 'Display' }));
+      await press(page.getByText(name, { exact: true }));
+      await expect.poll(async () => (await graph()) === usual).toBe(isUsual);
+      await page.keyboard.press('Escape');
+    }
     await press(profile.getByRole('button', { name: 'Table' }));
     await expect(profile.getByRole('row')).toHaveCount(22);
     await press(profile.getByRole('button', { name: 'Clear the line' }));

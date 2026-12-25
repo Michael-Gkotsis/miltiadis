@@ -8,8 +8,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-
-import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
 /** Longer than the press that opens the menu of a place. */
 const LONG_PRESS_HELD_MS = 600;
@@ -287,6 +286,29 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.type('sector');
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expectAccessible(page);
+  });
+
+  await test.step('the map and the drawings on it follow the look, and come back as they were', async () => {
+    const spot = ({ x, y }: { x: number; y: number }) =>
+      drawn(() => page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } }));
+    const [ground, marker] = [at(-0.15, 0.1), at(-0.3, 0.1)];
+    const choose = async (name: string): Promise<void> => {
+      await press(page.getByRole('button', { name: 'Display' }));
+      await press(page.getByText(name, { exact: true }));
+      await expect(page.getByRole('radio', { name })).toBeChecked();
+      await page.keyboard.press('Escape');
+    };
+    const before = [await spot(ground), await spot(marker)] as const;
+    await choose('Night');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(false);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(false);
+    await expectAccessible(page);
+    await look('night');
+    // By key the next look comes: Day after Night, then Dark.
+    await page.keyboard.press('Shift+Y');
+    await page.keyboard.press('Shift+Y');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(true);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

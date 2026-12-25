@@ -7,9 +7,9 @@
  * (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
-import type { OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
+import type { MapPalette, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
 import { DASHES } from './drawn-look.ts';
-import { PALETTE } from './paints.ts';
+import { paletteOf } from './paints.ts';
 
 type SymbolSpec = Extract<OverlayLayerSpec, { type: 'symbol' }>;
 
@@ -81,7 +81,7 @@ export const NOTE_PICTURE = 'drawing-note';
 /** How far a tick stands out from its line. */
 const TICK_PX = 8;
 
-export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
+export const measureLayers = (colors: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'measure-fill',
     type: 'fill',
@@ -161,7 +161,7 @@ export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
       'circle-color': ['get', 'color'],
       'circle-opacity': SEEN,
       'circle-stroke-opacity': SEEN,
-      'circle-stroke-color': PALETTE.ink,
+      'circle-stroke-color': paletteOf(colors).lightsEdge,
       'circle-stroke-width': 1.5,
     },
   },
@@ -202,18 +202,23 @@ export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
   label('measure-text', 'text', 'center'),
 ];
 
-export const RING_LAYERS: readonly OverlayLayerSpec[] = [
+export const ringLayers = (colors: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'range-rings-fill',
     type: 'fill',
     filter: ['==', ['get', 'role'], 'fill'],
-    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.25 },
+    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', SEEN, 0.25] },
   },
   {
     id: 'range-rings-line',
     type: 'line',
     filter: ['==', ['get', 'role'], 'shape'],
-    paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [4, 3] },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': 2,
+      'line-dasharray': [4, 3],
+      'line-opacity': SEEN,
+    },
   },
   {
     id: 'range-rings-centre',
@@ -221,9 +226,11 @@ export const RING_LAYERS: readonly OverlayLayerSpec[] = [
     filter: ['==', ['get', 'role'], 'vertex'],
     paint: {
       'circle-radius': 3.5,
-      'circle-color': PALETTE.ring,
-      'circle-stroke-color': PALETTE.light,
+      'circle-color': paletteOf(colors).ring,
+      'circle-stroke-color': paletteOf(colors).darksEdge,
       'circle-stroke-width': 1.5,
+      'circle-opacity': SEEN,
+      'circle-stroke-opacity': SEEN,
     },
   },
   label('range-rings-label', 'label', 'bottom'),

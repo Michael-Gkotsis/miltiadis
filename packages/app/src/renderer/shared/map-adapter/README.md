@@ -19,7 +19,9 @@ once for each opening; not an aborted read, nor one of a pack that was replaced)
 call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
 pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,
 `createGeoJsonOverlay(id, group, layers)` (`style/overlay.ts`) draws data that every later style has
-again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
+again; its layers can be a function of the colours of the map, and then they follow the look. `palette` gives
+those colours, `setLook` draws the map in others (ADR-0084), and `onLook` is for who writes colours into its
+data or paints on `live`. A point path keeps the colours it was added with. `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
 On the canvas: drag, a drag of the middle button or with `Space` held (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
@@ -36,8 +38,9 @@ workspace. What differs:
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the
   other overlays; an overlay without a feature sleeps. A new overlay needs nothing more.
-- **Words along lines.** Road names and the heights of contours lie on the flat map; on raised ground
-  `style/build-style.ts` turns them up to the reader.
+- **Words along lines.** Road names and the heights of contours stand up to the reader when the map is tilted,
+  flat or raised. Painted on the ground they would be squashed at a low angle. From straight above it makes no
+  difference.
 - **Spare textures.** `relief/spare-ground.ts` has four textures of the ground ready whenever the map rests, so
   that the next turn of the wheel need not make new ones.
 - **Sharp from a low angle.** `relief/sharp-ground.ts` tries whether the graphics card filters along the ground,
@@ -101,6 +104,20 @@ stays on the map until the next is sent, 16 MB a frame. Classes of a viewshed ar
 card from the target height that a cell needs, so that another target height sends nothing. `setSmooth`
 draws the edges between classes smooth or as the cells are; a raster with a `margin` holds cells of its
 neighbours, so that the edges run on from one to the next.
+
+## Pictures of the map
+`createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a
+fixed size with what is on the first one now: pack, groups shown, overlays and rasters. `draw(pose)` waits
+until every tile, name and raster is in and gives the frame as a canvas, or rejects; `setData` changes an
+overlay there alone. `hasGround: false` leaves the drawings on a clear ground, `without` leaves out layers
+by id, and `grow` makes lines and letters larger for a view closer than its scale (`style/grown.ts`). It
+shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture, which also empties the canvas that `draw` gave. A
+size above what the graphics card draws is refused before anything is made.
+
+`drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all
+overlays as SVG nodes over it (`shapes/`). It asks MapLibre what it drew and with which values, so the
+shapes look as on the map, and a label that gave way is left out there too. Only for a view from straight above. A label
+repeated along a line may stand elsewhere on the line than on the map.
 
 ## Point paths
 

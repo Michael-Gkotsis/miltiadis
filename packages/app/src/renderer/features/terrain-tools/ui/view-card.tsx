@@ -14,6 +14,7 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
+import { viewLabels } from '../model/analysis-words.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
@@ -91,12 +92,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     counts === undefined ? 0 : counts.seen + counts.marginal + counts.hidden + counts.unknown;
   const share = (part: number): string =>
     all === 0 ? '' : t('share', { percent: formatMeasure(locale, (100 * part) / all, 1) });
-  const labels = {
-    seen: t('view.seen'),
-    marginal: t('view.marginal'),
-    hidden: t('view.hidden'),
-    unknown: t('view.unknown'),
-  };
+  const labels = viewLabels(t);
   const meanings = {
     seen: t('view.meaning.seen'),
     marginal: t('view.meaning.marginal'),

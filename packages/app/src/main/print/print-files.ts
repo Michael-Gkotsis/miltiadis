@@ -17,7 +17,11 @@ import { PRINT_POLICY } from './print-document.ts';
 /** A file of a document. */
 export interface PrintFile {
   readonly type:
-    'text/html; charset=utf-8' | 'text/css; charset=utf-8' | 'image/jpeg' | 'font/woff2';
+    | 'text/html; charset=utf-8'
+    | 'text/css; charset=utf-8'
+    | 'image/jpeg'
+    | 'image/png'
+    | 'font/woff2';
   readonly body: string | Uint8Array<ArrayBuffer>;
 }
 

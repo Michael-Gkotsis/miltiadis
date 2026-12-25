@@ -138,14 +138,17 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 | {{key:undo}} | Undoes the last change |
 | {{key:redo}} | Does it again |
 | {{key:saveFile}} | Saves the project to a file |
+| {{key:print}} | Puts the map on paper or into a PDF, true to scale |
 | {{key:saveVersion}} | Keeps a version with a name |
 | {{key:projects}} | Shows your projects |
+| {{key:studio}} | Opens the studio for videos and pictures, and goes back to the map |
 | {{key:newProject}} | Starts a new project |
 | {{key:openPack}} | Opens a terrain pack |
 | {{key:newPack}} | Makes a terrain pack |
 | {{key:export}} | Shows what can be exported |
 | {{key:bringIn}} | Brings in drawings from a file |
 | {{key:meaning}} | Shows what the signs mean |
+| {{key:display}} | Day, Dark or Night: the next one |
 | {{press:fullScreen}} | Full screen, on and off |
 | {{key:guide}} | Opens this guide, and closes it |
 | {{key:help}} | Shows the list of keys |

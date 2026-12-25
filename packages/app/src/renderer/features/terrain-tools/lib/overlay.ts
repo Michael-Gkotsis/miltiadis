@@ -7,12 +7,14 @@
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import type { OverlayData, OverlayFeature, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import type {
+  MapPalette,
+  OverlayData,
+  OverlayFeature,
+  OverlayLayerSpec,
+} from '@/shared/map-adapter/index.ts';
 import type { PlaceName } from '../model/tool-points.ts';
 import type { LineAnswer } from '../model/answers.ts';
-
-const color = COLORS.dark;
 
 /** `open`: seen from A up to here; `blocked`: what lies behind the first thing in the way. */
 export type Part = 'open' | 'blocked' | 'plain';
@@ -22,19 +24,19 @@ const LABEL_LAYOUT = {
   'text-allow-overlap': true,
   'text-ignore-placement': true,
 } as const;
-const LABEL_PAINT = {
-  'text-color': color['paper-ink'],
+const labelPaint = (color: MapPalette) => ({
+  'text-color': color['map-ink'],
   'text-halo-color': color['map-halo'],
   'text-halo-width': 2,
-} as const;
+});
 
-export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
+export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'terrain-line-edge',
     type: 'line',
     filter: ['==', ['get', 'role'], 'line'],
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': color['paper-ink'], 'line-width': 6 },
+    paint: { 'line-color': color['map-edge'], 'line-width': 6 },
   },
   {
     id: 'terrain-line',
@@ -42,7 +44,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     filter: ['all', ['==', ['get', 'role'], 'line'], ['!=', ['get', 'part'], 'blocked']],
     layout: { 'line-cap': 'round' },
     paint: {
-      'line-color': ['match', ['get', 'part'], 'open', color.success, color.accent],
+      'line-color': ['match', ['get', 'part'], 'open', color['map-seen'], color['map-drawing']],
       'line-width': 3,
     },
   },
@@ -58,8 +60,8 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     filter: ['==', ['get', 'role'], 'place'],
     paint: {
       'circle-radius': ['case', ['get', 'isHeld'], 11, 7],
-      'circle-color': color.accent,
-      'circle-stroke-color': color['paper-ink'],
+      'circle-color': color['map-drawing'],
+      'circle-stroke-color': color['map-edge'],
       'circle-stroke-width': 2,
     },
   },
@@ -84,7 +86,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
       'text-anchor': 'top',
       'text-offset': [0, 0.9],
     },
-    paint: LABEL_PAINT,
+    paint: labelPaint(color),
   },
   {
     id: 'terrain-name',
@@ -98,11 +100,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
       'text-allow-overlap': true,
       'text-ignore-placement': true,
     },
-    paint: {
-      'text-color': color['paper-ink'],
-      'text-halo-color': color['map-halo'],
-      'text-halo-width': 2,
-    },
+    paint: labelPaint(color),
   },
   {
     id: 'terrain-line-label',
@@ -114,7 +112,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
       'symbol-placement': 'line-center',
       'text-offset': [0, -0.9],
     },
-    paint: LABEL_PAINT,
+    paint: labelPaint(color),
   },
   {
     id: 'terrain-view-label',
@@ -126,7 +124,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
       'text-anchor': 'top',
       'text-offset': [0, 0.8],
     },
-    paint: LABEL_PAINT,
+    paint: labelPaint(color),
   },
 ];
 

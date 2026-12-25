@@ -72,7 +72,7 @@ function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[
   return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
 }
 
-/** `layer` with its words along lines, heights and road names, turned up to the reader of a low view. */
+/** `layer` with its words along lines, heights and road names, turned up to the reader of a tilted map. */
 function standing(layer: LayerSpecification): LayerSpecification {
   if (layer.type !== 'symbol' || layer.layout?.['symbol-placement'] !== 'line') return layer;
   return { ...layer, layout: { ...layer.layout, 'text-pitch-alignment': 'viewport' } };
@@ -136,13 +136,13 @@ const isIn = (hidden: ReadonlySet<LayerGroupId>) => (layer: LayerSpecification) 
 /** The empty ground with the overlays on it: what was measured is a place, with a pack or without. */
 function groundStyle(
   background: LayerSpecification,
-  { overlays = [], hidden }: StyleOptions,
+  { overlays = [], hidden, look }: StyleOptions,
 ): StyleSpecification {
   const over = [...overlays].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
   );
   const sources = over.map(({ id, data }) => [id, { type: 'geojson' as const, data }] as const);
-  const layers = over.flatMap((overlay) => overlay.layers);
+  const layers = over.flatMap((overlay) => overlay.layersIn(look.palette));
   return {
     version: 8,
     sources: Object.fromEntries(sources),
@@ -191,7 +191,10 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),
     // A photo lies over what it shows itself, so that the map goes on where the photo ends or is transparent.
     ...(hasPhoto
-      ? [...buildingLayers(palette), ...imageryLayers(options.imageryOpacity ?? 1)]
+      ? [
+          ...buildingLayers(palette),
+          ...imageryLayers(options.imageryOpacity ?? 1, look.imageryLight),
+        ]
       : []),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),
@@ -202,7 +205,9 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   ];
   // The groups of overlays lie over those of the pack.
   const layersOf = (of: readonly StyleOverlay[]) =>
-    of.flatMap((overlay) => hide(overlay.layers, (layer) => isRaised && isAsleep(overlay, layer)));
+    of.flatMap((overlay) =>
+      hide(overlay.layersIn(look.palette), (layer) => isRaised && isAsleep(overlay, layer)),
+    );
   const isGrid = ({ group }: StyleOverlay) => group === 'mgrs-grid';
   const grid = layersOf(overlays.filter(isGrid));
   const drawn = layersOf(overlays.filter((overlay) => !isGrid(overlay)));
@@ -210,7 +215,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
   // the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
   // alone. While nothing is drawn, the second run is not there: its layers sleep.
-  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of).map(standing) : of);
+  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of).map(standing);
   return {
     version: 8,
     sources,

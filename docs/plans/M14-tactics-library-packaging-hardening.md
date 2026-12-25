@@ -622,6 +622,8 @@ Output: the proposed command list, a dependency graph (step i depends on step j 
 
 **Writing.** `recorder.start(1000)`: one chunk per second (about 320 KB at 720p30 [A]) goes to main through `capture:chunk` and is appended to `<userData>/capture/<captureId>.part`. No `Blob` URL is created (section 11). On stop, main **finalises**: it writes the segment duration and a cue index by remuxing without re-encoding, through M12's WebM muxer if it can read and rewrite (assumed, M12), else through `main/capture/webm-finalise.ts`, a small EBML rewriter (about 250 lines [E]) tested on fixtures from both systems. The finished file is hashed and served from `app://bundle/~capture/<captureId>/<sha>.webm` for preview; "Attach" moves it into the tactic's `media/`.
 
+**Built in M2 (25 December 2026, ADR-0080):** the encoder, the file writers, the saving in pieces and the map at a fixed size (M02-T101 to T103). A11 calls them, by way of M12.
+
 **Rendered video** (SIM-REC-06). A tactic with a linked run offers "Render video": `ClipExporter.render(request, sink, signal)` (assumed, M12) with the run's manifest digest, tick range, frame rate, size, camera script and view. M14 adds no encoding code. The output passes the same media check (3.4).
 
 ### 4.9 Translation checks and the pseudo-locale (`tools/i18n`)

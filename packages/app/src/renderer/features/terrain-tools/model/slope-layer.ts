@@ -11,7 +11,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { SLOPE_LOOKS } from '../lib/looks.ts';
+import { slopeLooks } from '../lib/looks.ts';
 import { boxInView, type GridBox } from '../lib/places.ts';
 import { slopeViewOf, TILE_CELLS, WIDE_CELLS, withMargin } from './slope-tiles.ts';
 
@@ -24,6 +24,8 @@ export interface SlopeState {
 export interface SlopeLayer {
   readonly store: StoreApi<SlopeState>;
   readonly setOn: (isOn: boolean) => void;
+  /** Resolves once the slopes of the view as it is now are on the map. */
+  readonly settled: () => Promise<void>;
 }
 
 type Wants = Pick<TerrainClient, 'store' | 'slopeTiles'>;
@@ -54,7 +56,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       map.analysis.remove(id);
     }
   };
-  map.analysis.setStyle('classes', { looks: SLOPE_LOOKS });
+  map.analysis.setStyle('classes', { looks: slopeLooks });
 
   const update = newestOnly(async () => {
     const state = terrain.store.getState();
@@ -121,6 +123,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
   });
   return {
     store,
+    settled: update.idle,
     setOn(isOn) {
       store.setState({ isOn });
       update(undefined);

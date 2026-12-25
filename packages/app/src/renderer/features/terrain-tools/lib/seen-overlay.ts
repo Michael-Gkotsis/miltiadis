@@ -8,16 +8,14 @@
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import type { OverlayData, OverlayFeature, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
+import type {
+  MapPalette,
+  OverlayData,
+  OverlayFeature,
+  OverlayLayerSpec,
+} from '@/shared/map-adapter/index.ts';
 import type { SeenRun } from './seen-runs.ts';
 
-/** The colours that the marks take from the look in use. */
-export type SeenColors = Readonly<
-  Record<
-    'accent' | 'map-halo' | 'map-dead-ground' | 'map-hazard' | 'map-viewshed' | 'paper-ink',
-    string
-  >
->;
 const ID = 'seen-from';
 
 const runs = (id: string, of: string, paint: OverlayLayerSpec['paint'], isRound = false) =>
@@ -30,7 +28,7 @@ const runs = (id: string, of: string, paint: OverlayLayerSpec['paint'], isRound 
   }) as OverlayLayerSpec;
 
 /** Solid, dotted and dashed, on an edge that hides the line below. */
-export const seenLayers = (color: SeenColors): readonly OverlayLayerSpec[] => [
+export const seenLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   runs('edge', 'edge', { 'line-color': color['map-halo'], 'line-width': 10 }),
   runs('hidden', 'hidden', {
     'line-color': color['map-dead-ground'],
@@ -51,7 +49,7 @@ export const seenLayers = (color: SeenColors): readonly OverlayLayerSpec[] => [
     paint: {
       'circle-radius': 7,
       'circle-color': color['map-halo'],
-      'circle-stroke-color': color['paper-ink'],
+      'circle-stroke-color': color['map-ink'],
       'circle-stroke-width': 2,
     },
   },
@@ -61,8 +59,8 @@ export const seenLayers = (color: SeenColors): readonly OverlayLayerSpec[] => [
     filter: ['==', ['get', 'class'], 'place'],
     paint: {
       'circle-radius': 8,
-      'circle-color': color.accent,
-      'circle-stroke-color': color['paper-ink'],
+      'circle-color': color['map-drawing'],
+      'circle-stroke-color': color['map-edge'],
       'circle-stroke-width': 2,
     },
   },
@@ -79,7 +77,7 @@ export const seenLayers = (color: SeenColors): readonly OverlayLayerSpec[] => [
       'text-ignore-placement': true,
     },
     paint: {
-      'text-color': color['paper-ink'],
+      'text-color': color['map-ink'],
       'text-halo-color': color['map-halo'],
       'text-halo-width': 2,
     },

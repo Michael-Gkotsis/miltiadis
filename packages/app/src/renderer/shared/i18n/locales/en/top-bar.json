@@ -7,6 +7,25 @@
   "said": {
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
-    "newProject": "New project. The one before is under Projects."
+    "newProject": "New project. The one before is under Projects.",
+    "noPack": "Open a terrain pack first."
+  },
+  "display": {
+    "button": "Display",
+    "look": "Look",
+    "looks": {
+      "day": {
+        "name": "Day",
+        "use": "Light panels, for bright surroundings"
+      },
+      "dark": {
+        "name": "Dark",
+        "use": "Dark panels and a light map"
+      },
+      "night": {
+        "name": "Night",
+        "use": "Dimmed panels and a dimmed map"
+      }
+    }
   }
 }

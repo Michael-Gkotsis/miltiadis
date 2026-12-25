@@ -55,7 +55,9 @@ const SHORTCUTS = {
   showAll: [{ code: 'KeyH', ctrl: true, shift: true }],
   showOnly: [{ code: 'KeyX', ctrl: true, shift: true }],
   saveFile: [{ code: 'KeyS', ctrl: true }],
+  print: [{ code: 'KeyP', ctrl: true }],
   projects: [{ code: 'KeyO', ctrl: true }],
+  studio: [{ key: 'F5' }],
   cancel: [{ key: 'Escape' }],
   addLeg: [{ code: 'KeyE' }],
   addPoint: [{ code: 'KeyI' }],
@@ -109,6 +111,7 @@ const SHORTCUTS = {
   keepView: [{ code: 'KeyV', shift: true }],
   goToView: DIGITS.map((digit) => ({ code: `Digit${digit}` })),
   meaning: [{ code: 'KeyE', shift: true }],
+  display: [{ code: 'KeyY', shift: true }],
   imageryLayer: [{ code: 'KeyI', shift: true }],
   hillshadeLayer: [{ code: 'KeyH', shift: true }],
   contoursLayer: [{ code: 'KeyC', shift: true }],
@@ -155,7 +158,7 @@ const NAMES = Object.keys(SHORTCUTS) as Shortcut[];
 const [CTRL, ALT, SHIFT] = ['Ctrl+', 'Alt+', 'Shift+'];
 
 /** A letter or a sign without `Ctrl` or `Alt`: what `keys.singleLetters` switches off. */
-const isPlain = (press: Press): boolean =>
+export const isPlain = (press: Press): boolean =>
   ('code' in press || press.key.length === 1) && press.ctrl !== true && press.alt !== true;
 export const isPlainKey = (own: string): boolean => isPlain(pressOf(own));
 
@@ -294,6 +297,13 @@ export const defaultKeyOf = defaultOf;
 
 const KEY_NAMES: Readonly<Record<string, string>> = {
   Escape: 'Esc',
+  ' ': 'Space',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  PageUp: 'Page Up',
+  PageDown: 'Page Down',
   BracketLeft: '[',
   BracketRight: ']',
 };
@@ -324,12 +334,17 @@ const isPress = (event: KeyboardEvent, press: Press): boolean =>
   (press.anyShift === true || event.shiftKey === (press.shift ?? false)) &&
   ('code' in press ? event.code === press.code : event.key === press.key);
 
-/** The shortcut of `presses` that `event` is, or null: also when something else has the keyboard. */
-export function shortcutIn(presses: Presses, event: KeyboardEvent): Shortcut | null {
+/** The name in `presses` that `event` is, or null: also when something else has the keyboard. */
+export function shortcutIn<Name extends string>(
+  presses: Readonly<Record<Name, readonly Press[]>>,
+  event: KeyboardEvent,
+): Name | null {
   const { target } = event;
   if (event.defaultPrevented || event.metaKey) return null;
   if (!(target instanceof Element)) return null;
-  const found = NAMES.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
+  // SAFETY: the keys of the table are the names of its type.
+  const names = Object.keys(presses) as Name[];
+  const found = names.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
   const isFree = target.closest(TAKEN) === null;
   return isFree || (found === 'guide' && target.closest(GUIDE) !== null) ? found : null;
 }

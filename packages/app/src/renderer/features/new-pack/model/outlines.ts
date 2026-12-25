@@ -12,13 +12,15 @@ import {
   type PackFrame,
   type TerrainPatch,
 } from '@miltiadis/domain';
-import type { MapAdapter, OverlayData, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
+import type {
+  MapAdapter,
+  MapPalette,
+  OverlayData,
+  OverlayLayerSpec,
+} from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
 
-const color = COLORS.dark;
-
-export const OUTLINE_LAYERS: readonly OverlayLayerSpec[] = [
+export const outlineLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
   {
     id: 'added-heights-edge',
     type: 'line',

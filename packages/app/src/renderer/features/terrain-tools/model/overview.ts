@@ -63,6 +63,8 @@ export interface OverviewState {
 
 export interface OverviewWork {
   readonly store: StoreApi<OverviewState>;
+  /** Resolves once nothing is being worked out. */
+  readonly settled: () => Promise<void>;
   /** Shows what kept views see together. */
   readonly openSeveral: (ids: readonly number[]) => void;
   /** The same for every kept view that is on the map. */
@@ -307,6 +309,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
 
   return {
     store,
+    settled: work.idle,
     close,
     openSeveral,
     openAll() {

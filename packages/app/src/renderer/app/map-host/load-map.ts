@@ -10,6 +10,7 @@
  * when this runs (`host-store.ts`).
  */
 import type { Api } from '@/shared/api/index.ts';
+import type { LookSetting } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { span, type PerfStats } from '@/shared/perf/index.ts';
 
@@ -19,13 +20,14 @@ import { span, type PerfStats } from '@/shared/perf/index.ts';
  */
 export async function loadMap(
   perf: Api['perf'],
+  look: LookSetting,
   { frames, counters }: PerfStats,
   afterFirstFrame: () => void,
 ): Promise<MapAdapter> {
   // From asking for the library to the first complete frame.
   const loaded = span('map.load');
   const { createMap } = await import('./create-map.ts');
-  const map = createMap();
+  const map = createMap(look);
   map.onFrame((intervalMs) => {
     frames.push(intervalMs);
     counters.add('mapFrames');

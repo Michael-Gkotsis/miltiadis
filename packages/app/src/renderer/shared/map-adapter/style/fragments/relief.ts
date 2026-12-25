@@ -47,6 +47,9 @@ const CONTOURS = [
   { layer: 'contour_100', color: 'map-contour-index', width: 1.8, opacity: 0.9, isIndex: true },
 ] as const;
 
+/** The layers of the tiles that hold contours; each contour has its height as `elev_m`. */
+export const CONTOUR_TILE_LAYERS: readonly string[] = CONTOURS.map(({ layer }) => layer);
+
 export function contourLayers({ palette, textPx }: MapLook, font: string[]): LayerSpecification[] {
   const lines = CONTOURS.map(({ layer, color, width, opacity }): LayerSpecification => ({
     id: layer,
