@@ -119,6 +119,12 @@ export const SettingSchemas = {
   'map.relief.times': z
     .union([z.literal(1), z.literal(2), z.literal(3)])
     .check(z.describe('How many times their height the hills of the 3D map are shown.')),
+  'map.packs.hidden': z
+    .array(z.string().check(z.minLength(1), z.maxLength(64)))
+    .check(
+      z.maxLength(1000),
+      z.describe('The terrain packs that are not drawn beside the open one, by their id.'),
+    ),
   'map.strengths': z
     .strictObject({ slopes: Strength, viewshed: Strength, imagery: Strength })
     .check(z.describe('How strongly slopes, viewsheds and imagery are drawn, in percent.')),
@@ -196,6 +202,7 @@ export const SettingDefaults = {
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
   'map.relief.times': 1,
+  'map.packs.hidden': [],
   'map.strengths': { slopes: 60, viewshed: 60, imagery: 100 },
   'keys.singleLetters': true,
   'keys.onButtons': true,

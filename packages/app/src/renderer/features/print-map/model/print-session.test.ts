@@ -17,9 +17,10 @@ function started() {
   const i18n = createI18n();
   addWorkspaceMessages(i18n);
   const did: string[] = [];
-  const packs = createStore<{ pack: object; patches: [] }>()(() => ({
+  const packs = createStore<{ pack: object; patches: []; beside: [] }>()(() => ({
     pack: packNamed('North'),
     patches: [],
+    beside: [],
   }));
   /** What stands on the map as shapes; null for a map that is never done. */
   let shapes: string | null = null;

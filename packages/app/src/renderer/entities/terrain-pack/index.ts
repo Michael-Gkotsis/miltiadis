@@ -4,14 +4,17 @@
  *
  * @remarks
  * Owns: the public API of the `terrain-pack` slice: `createPackStore` and its states, `PackCard`,
- * the word for the state of a row and the name of a vertical datum.
+ * the word for the state of a row, the name of a vertical datum, the edge of a pack as a ring, and the ground
+ * and credits of all packs on the map.
  * Does not own: opening and closing packs or the dialog (`features/open-pack`), the channels
  * (`shared/api`) or drawing a pack on the map.
  * Runs in: Electron renderer.
  */
 export { datumName } from './lib/datum-name.ts';
+export { frameRing, gridRing } from './lib/frame-ring.ts';
 export { isOnPack } from './lib/is-on-pack.ts';
-export { sizeInUnits } from './lib/pack-figures.ts';
+export { creditsOf, isOnMap } from './lib/on-map.ts';
+export { extentOnGround, sizeInUnits } from './lib/pack-figures.ts';
 export { createPackStore } from './model/pack-store.ts';
 export type { OpenPack, PackEvent, PackState, PackStore } from './model/pack-store.ts';
 export { PackCard, usePackState } from './ui/pack-card.tsx';

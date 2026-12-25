@@ -1,0 +1,100 @@
+/* The packs of the region: the list in the panel Pack and the card over the map (M16 mockups). */
+@layer components {
+  .region {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    margin-bottom: var(--space-16);
+  }
+
+  .heading {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  /* The rows go to the edges of the panel. A long library scrolls here, so that the buttons below stay in sight. */
+  .rows {
+    max-height: 45vh;
+    margin: 0 calc(-1 * var(--space-14));
+    overflow-y: auto;
+  }
+
+  .mark {
+    flex: none;
+    box-sizing: border-box;
+    width: var(--space-12);
+    height: var(--space-12);
+    border: var(--space-2) solid var(--map-chosen);
+    border-radius: var(--space-2);
+  }
+
+  .mark[data-working] {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: var(--size-panel);
+    max-height: 100%;
+    padding: var(--space-8) var(--space-12) var(--space-12);
+    overflow: auto;
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    color: var(--ink);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+    pointer-events: auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .title {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink-strong);
+    font-size: var(--type-control-font-size);
+    font-weight: var(--type-title-font-weight);
+  }
+
+  .facts {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .facts > div {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-8);
+  }
+
+  .facts dt {
+    color: var(--muted);
+  }
+
+  .facts dd {
+    margin: 0;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+}

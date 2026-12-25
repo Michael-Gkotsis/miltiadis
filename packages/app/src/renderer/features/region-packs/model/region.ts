@@ -3,8 +3,8 @@
  * (M16 plan T03).
  *
  * @remarks
- * Owns: the rows of the library that can be drawn, opening and closing the packs beside the open one, and
- * leaving out one whose files do not answer.
+ * Owns: the rows of the library that can be drawn, which of them a person hid or has chosen to look at, opening
+ * and closing the packs beside the open one, and leaving out one whose files do not answer.
  * Does not own: which are near (`near-packs.ts`), the open pack (`features/open-pack`), what is drawn
  * (`app/map-host`, `shared/map-adapter`) or the catalogue (main).
  * Runs in: Electron renderer.
@@ -29,37 +29,49 @@ const EVERYWHERE = {
 export interface RegionState {
   /** The packs of the library that can be drawn, by name. */
   readonly rows: readonly RegionPack[];
+  /** The ids of those that a person hid; the open pack is drawn all the same. */
+  readonly hidden: ReadonlySet<string>;
+  /** The one whose card shows. */
+  readonly chosen: ItemId | null;
 }
 
 /** The region around the open pack. */
 export interface Region {
   readonly store: StoreApi<RegionState>;
+  /**
+   * Draws the packs near the view of `map` for as long as the application runs. Call it once, and before the
+   * map follows the pack store, so that a pack that gives way to another stays drawn beside it.
+   */
+  readonly follow: (map: Pick<MapAdapter, 'camera' | 'onMoveEnd'>) => void;
+  readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
+  readonly choose: (item: ItemId | null) => void;
   /** The files of the pack at this mount stopped answering: it is left out until the library changes. */
   readonly failed: (mountId: string) => void;
 }
 
 /** What the region needs. */
 export interface RegionDeps {
-  readonly api: Pick<Api, 'packs' | 'library'>;
+  readonly api: Pick<Api, 'packs' | 'library' | 'settings'>;
   readonly packs: PackStore;
-  readonly map: Pick<MapAdapter, 'camera' | 'onMoveEnd'>;
 }
 
-/**
- * Follows the view, the open pack and the library for as long as the application runs. Call it before the map
- * follows the pack store, so that a pack that gives way to another stays drawn beside it.
- */
-export function followRegion({ api, packs, map }: RegionDeps): Region {
-  const store = createStore<RegionState>()(() => ({ rows: [] }));
+const HIDDEN = 'map.packs.hidden';
+/** As many as the setting holds; the last ones that were hidden. */
+const MOST_HIDDEN = 1000;
+
+function createRegion({ api, packs }: RegionDeps): Region {
+  const store = createStore<RegionState>()(() => ({ rows: [], hidden: new Set(), chosen: null }));
+  let map: Parameters<Region['follow']>[0] | null = null;
   let without = new Set<ItemId>();
   let isWorking = false;
   let isAsked = false;
 
   const wanted = (): readonly RegionPack[] => {
     const { pack, beside } = packs.store.getState();
-    if (pack === null) return [];
+    if (pack === null || map === null) return [];
+    const { rows, hidden } = store.getState();
     return nearPacks({
-      ...{ rows: store.getState().rows, view: map.camera.view(), without },
+      ...{ rows: rows.filter(({ uid }) => !hidden.has(uid)), view: map.camera.view(), without },
       working: pack.manifest,
       drawn: new Set(beside.map(({ item }) => item)),
     });
@@ -125,8 +137,22 @@ export function followRegion({ api, packs, map }: RegionDeps): Region {
     const found = await api.packs.intersecting(EVERYWHERE);
     if (!found.ok) return;
     without = new Set();
-    store.setState({ rows: found.value.filter(isDrawable) });
+    const rows = found.value.filter(isDrawable);
+    store.setState(({ chosen }) => ({
+      rows,
+      chosen: rows.some(({ item }) => item === chosen) ? chosen : null,
+    }));
     update();
+  };
+
+  const start = async (): Promise<void> => {
+    // First what is hidden, or it would be drawn for a moment.
+    const stored = await api.settings.get(HIDDEN);
+    if (stored.ok) store.setState({ hidden: new Set(stored.value) });
+    api.library.subscribe(() => {
+      void readLibrary();
+    });
+    await readLibrary();
   };
 
   let working = packs.store.getState().pack;
@@ -159,14 +185,25 @@ export function followRegion({ api, packs, map }: RegionDeps): Region {
       packs: beside.flatMap((pack) => (pack === previous ? next : pack)),
     });
   }
-  map.onMoveEnd(update);
-  api.library.subscribe(() => {
-    void readLibrary();
-  });
-  void readLibrary();
 
   return {
     store,
+    follow(followed) {
+      map = followed;
+      map.onMoveEnd(update);
+      void start();
+    },
+    setHidden({ uid }, isHidden) {
+      const hidden = new Set(store.getState().hidden);
+      if (isHidden) hidden.add(uid);
+      else hidden.delete(uid);
+      store.setState({ hidden });
+      void api.settings.set(HIDDEN, [...hidden].slice(-MOST_HIDDEN));
+      update();
+    },
+    choose(item) {
+      store.setState({ chosen: item });
+    },
     failed(mountId) {
       const found = packs.store.getState().beside.find((pack) => pack.mountId === mountId);
       if (found === undefined) return;
@@ -174,4 +211,16 @@ export function followRegion({ api, packs, map }: RegionDeps): Region {
       update();
     },
   };
+}
+
+const regions = new WeakMap<PackStore, Region>();
+
+/** The one region round the open pack of a store. */
+export function regionOf(deps: RegionDeps): Region {
+  let found = regions.get(deps.packs);
+  if (found === undefined) {
+    found = createRegion(deps);
+    regions.set(deps.packs, found);
+  }
+  return found;
 }

@@ -67,5 +67,6 @@
       "name": "Greek Grid TM87 (ΕΓΣΑ87)",
       "use": "Easting and northing of Greek survey and engineering maps. Greece only; accurate to about {accuracy} m."
     }
-  }
+  },
+  "workingIn": "Working in {name}"
 }

@@ -5,8 +5,15 @@ leaves (M16 plan T03).
 
 ## Public interface
 
-`followRegion({ api, packs, map })` gives a `Region`: `store`, the packs of the library that can be drawn,
-and `failed(mountId)`, which takes one off whose files stopped answering, until the library changes.
+`regionOf({ api, packs })` gives the one `Region` of a pack store: `store`, the packs of the library that can
+be drawn, those that a person hid (setting `map.packs.hidden`) and the one whose card shows; `follow(map)`,
+which draws those near the view; `setHidden` and `choose`; and `failed(mountId)`, which takes one off whose
+files stopped answering, until the library changes.
+
+`RegionList` is the list "On the map" of the panel Pack, with an eye for each pack but the open one.
+`RegionOnMap` draws the outlines, all in one overlay (`OUTLINES`, left out of pictures and prints), and the card
+of the pack that was tapped: "Work here" and "Zoom to it". Both show nothing while the library has one pack.
+Their texts are the namespace `region-packs`.
 
 - A pack is opened within half a screen of the view and closed beyond a whole one, at most `MOST_BESIDE` at
   a time and none further out than their archives reach (`model/near-packs.ts`).

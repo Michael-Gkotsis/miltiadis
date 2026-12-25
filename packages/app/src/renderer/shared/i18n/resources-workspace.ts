@@ -11,6 +11,7 @@ import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import openPack from './locales/en/open-pack.json';
 import printMap from './locales/en/print-map.json';
+import regionPacks from './locales/en/region-packs.json';
 import sidePanel from './locales/en/side-panel.json';
 import statusBar from './locales/en/status-bar.json';
 import studio from './locales/en/studio.json';
@@ -35,6 +36,7 @@ export const EN_WORKSPACE = {
   'new-pack': newPack,
   'open-pack': openPack,
   'print-map': printMap,
+  'region-packs': regionPacks,
   'side-panel': sidePanel,
   'status-bar': statusBar,
   studio,

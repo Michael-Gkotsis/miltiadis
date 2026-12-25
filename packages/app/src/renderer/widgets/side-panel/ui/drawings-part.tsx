@@ -11,7 +11,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Group, ProjectDocument } from '@/entities/map-project/index.ts';
-import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
+import { isOnMap, type PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   bringDrawing,
   ChosenDrawing,
@@ -87,10 +87,10 @@ export function DrawingsPart({ isOpen, document, ...props }: DrawingsPartProps) 
 function DrawingsList(props: DrawingsListProps) {
   const { map, terrain, api, packs, panels, folded, list, actions } = props;
   const { t } = useTranslation('side-panel');
-  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const onMap = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const drawings = useDrawingRows({
     ...{ map, api },
-    isOnMap: (at) => pack === null || isOnPack(pack.manifest, at),
+    isOnMap: (at) => isOnMap(onMap, at),
   });
   const kept = useKeptRows({ map, terrain, api });
   const { session, chosenId, several } = drawings;

@@ -16,7 +16,7 @@ import { outputMarking, type PrintSettings, type ReferenceSystemId } from '@milt
 import type { i18n as I18n } from 'i18next';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { MAX_PAGE_LENGTH, pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
@@ -184,11 +184,11 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
 
   const source = (i18n: I18n): PrintSource | null => {
     const map = mapNow();
-    const { pack, patches } = packs.store.getState();
+    const onMap = packs.store.getState();
+    const { pack } = onMap;
     if (map === null || pack === null) return null;
-    const notices = [pack.manifest.attribution, ...patches.map(({ source: s }) => s.attribution)];
     return {
-      credits: [...new Set(notices)].filter((notice) => notice !== '').join(' · '),
+      credits: creditsOf(onMap).join(' · '),
       ...{ map, pack, system: system() },
       marking: outputMarking(document.get(TITLE).marking),
       drawings: (metresPerPx) => drawings(i18n, metresPerPx),

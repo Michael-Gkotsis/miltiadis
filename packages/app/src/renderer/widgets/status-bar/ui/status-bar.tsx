@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { AreaReadout } from '@/entities/ground/index.ts';
@@ -35,7 +35,9 @@ function Scale({ map }: { readonly map: MapAdapter | null }) {
 export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
   const { t } = useTranslation('status-bar');
   const [settings] = useState(() => mapSettingsOf(api.settings));
-  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const onMap = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const { pack, beside } = onMap;
+  const credits = creditsOf(onMap).join(' · ');
   return (
     <div className={styles['bar']}>
       <div className={styles['position']}>
@@ -44,6 +46,9 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
       </div>
       <GroundReadout map={map} terrain={terrain} settings={api.settings} />
       <AreaReadout map={map} terrain={terrain} />
+      {pack !== null && beside.length > 0 && (
+        <span>{t('workingIn', { name: pack.manifest.name })}</span>
+      )}
       <Scale map={map} />
       <BearingChoice settings={settings} />
       <span className={styles['offline']}>
@@ -57,8 +62,8 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
         <span className={styles['fictional']}>{t('fictional')}</span>
       )}
       {pack !== null && (
-        <span className={styles['source']} title={pack.manifest.attribution}>
-          {pack.manifest.attribution}
+        <span className={styles['source']} title={credits}>
+          {credits}
         </span>
       )}
     </div>

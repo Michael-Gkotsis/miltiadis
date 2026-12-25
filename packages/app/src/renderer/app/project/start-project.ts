@@ -19,7 +19,7 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -51,6 +51,7 @@ import {
 } from '@/features/studio/index.ts';
 import { momentOnMapOf } from '@/entities/moment/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
+import { OUTLINES } from '@/features/region-packs/index.ts';
 import { createPrintSession, PRINT_PART, type PrintSession } from '@/features/print-map/index.ts';
 import {
   analysisOnMap,
@@ -70,13 +71,18 @@ import {
   type Api,
 } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { metresPerPixelAt } from '@/shared/map-adapter/index.ts';
+import { metresPerPixelAt, type OverlayData } from '@/shared/map-adapter/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
+/** The outlines of the packs are for the screen: a picture or a print shows none. */
+const NO_OUTLINES = [
+  [OUTLINES, { type: 'FeatureCollection', features: [] }],
+] as const satisfies readonly (readonly [string, OverlayData])[];
+
 const PARTS: readonly AnyProjectPart[] = [
   MAP_PART,
   GROUPS_PART,
@@ -189,7 +195,10 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     drawings: (i18n, metresPerPx) =>
       session === null
         ? {}
-        : Object.fromEntries(drawingsAt(session, mapSettings, i18n, null, metresPerPx)),
+        : Object.fromEntries([
+            ...drawingsAt(session, mapSettings, i18n, null, metresPerPx),
+            ...NO_OUTLINES,
+          ]),
     analysis: (map) => analysisOnMap(map, terrain, api.settings),
     onOtherProject: (heard) => {
       project.store.subscribe(({ openings }, before) => {
@@ -205,17 +214,12 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const mapNow = () => host.store.getState().map;
   const gridFor: Parameters<typeof createPictures>[0]['overlaysFor'] = (pose, size) =>
     gridForPicture(pose, size, mapSettings.store.getState().system);
-  const creditsNow = (): readonly string[] => {
-    const { pack: open, patches } = packs.store.getState();
-    return [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)].filter(
-      (each): each is string => each !== undefined && each !== '',
-    );
-  };
+  const creditsNow = (): readonly string[] => creditsOf(packs.store.getState());
   /** What is made anew for a picture: the grid for its view, and the drawings in the colours of pictures. */
   const overlaysFor: typeof gridFor = (pose, size) => {
     const metresPerPx = metresPerPixelAt(pose.center.latDeg, pose.zoom);
     const drawn = session && drawingsAt(session, mapSettings, i18n, null, metresPerPx);
-    return new Map([...gridFor(pose, size), ...(drawn ?? [])]);
+    return new Map([...gridFor(pose, size), ...(drawn ?? []), ...NO_OUTLINES]);
   };
   const pictures = createPictures({ mapNow, overlaysFor, creditsNow, saves: api.export });
 

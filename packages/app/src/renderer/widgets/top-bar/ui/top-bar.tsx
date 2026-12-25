@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
-import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
+import { isOnMap, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { GuideButton } from '@/features/guide/index.ts';
 import {
   ProjectMenu,
@@ -237,11 +237,7 @@ export function TopBar({ windows, exchange, print, pictures, studio, packs, api 
       <BringInWindow
         exchange={exchange}
         settings={settings}
-        isOnMap={(at) => {
-          const { pack } = packs.store.getState();
-          // Without a pack nothing is outside.
-          return pack === null || isOnPack(pack.manifest, at);
-        }}
+        isOnMap={(at) => isOnMap(packs.store.getState(), at)}
       />
     </section>
   );

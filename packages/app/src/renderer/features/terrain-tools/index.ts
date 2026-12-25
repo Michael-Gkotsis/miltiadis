@@ -14,6 +14,7 @@ export { analysisOnMap, type AnalysisOnMap } from './model/analysis-words.ts';
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';
+export { isBareAt } from './lib/under.ts';
 export { areasOf } from './model/areas.ts';
 export { keepQuestions } from './model/keep-questions.ts';
 export { KEPT_PART } from './model/kept-part.ts';

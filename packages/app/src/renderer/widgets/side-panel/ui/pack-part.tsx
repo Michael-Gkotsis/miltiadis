@@ -11,6 +11,7 @@ import {
   type NewPackDeps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { RegionList, regionOf } from '@/features/region-packs/index.ts';
 import { createIpcNewPack } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
@@ -37,6 +38,7 @@ const now = (): number => performance.now();
  */
 export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartProps) {
   const [withFiles] = useState(() => ({ ...api, newPack: createIpcNewPack() }));
+  const [region] = useState(() => regionOf({ api, packs }));
   const [newPack] = useState(() => createNewPack({ api: withFiles, now }));
   const [addHeights] = useState(() => createAddHeights({ api: withFiles, packs }));
   const isMakingPack = useSyncExternalStore(
@@ -94,6 +96,7 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
           void openPackOf(api, packs).open(item);
         }}
       />
+      {isOpen && <RegionList region={region} packs={packs} />}
       <OpenPack
         api={api}
         packs={packs}

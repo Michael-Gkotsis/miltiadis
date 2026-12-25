@@ -22,13 +22,14 @@ const KEPT_ZOOMS = 0.5;
 
 /** A row that can be drawn: its files are whole, and where it lies is known. */
 export type RegionPack = PackSummary & {
+  readonly uid: string;
   readonly extent: ExtentE7;
   readonly contentHash: string;
 };
 
 /** Whether a row can be drawn on the map. */
 export const isDrawable = (row: PackSummary): row is RegionPack =>
-  row.status === 'ok' && row.extent !== null && row.contentHash !== null;
+  row.status === 'ok' && row.uid !== null && row.extent !== null && row.contentHash !== null;
 
 /** What the choice depends on. */
 export interface NearRequest {

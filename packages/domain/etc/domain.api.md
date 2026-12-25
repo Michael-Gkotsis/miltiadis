@@ -2066,6 +2066,8 @@ export declare const SettingDefaults: {
         600
     ];
     readonly 'map.relief.times': 1;
+    readonly 'map.packs.hidden': [
+    ];
     readonly 'map.strengths': {
         readonly slopes: 60;
         readonly viewshed: 60;
@@ -2164,6 +2166,7 @@ export declare const SettingSchemas: {
         z.ZodMiniLiteral<2>,
         z.ZodMiniLiteral<3>
     ]>;
+    readonly 'map.packs.hidden': z.ZodMiniArray<z.ZodMiniString<string>>;
     readonly 'map.strengths': z.ZodMiniObject<{
         slopes: z.ZodMiniNumber<number>;
         viewshed: z.ZodMiniNumber<number>;

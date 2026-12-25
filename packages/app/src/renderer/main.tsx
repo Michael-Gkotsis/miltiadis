@@ -76,12 +76,13 @@ const host = createMapHost({
     return graphicsClass;
   },
   loadMap: async () => {
-    const [map, { followRegion }] = await Promise.all([
+    const [map, { regionOf }] = await Promise.all([
       loadMap(api.perf, look, stats, gpu.ensureWhenIdle),
       import('./features/region-packs/index.ts'),
     ]);
     // First the region: a pack that gives way to another one of it stays on the map.
-    const region = followRegion({ api, packs, map });
+    const region = regionOf({ api, packs });
+    region.follow(map);
     showPack(map, packs, i18n, report, region.failed);
     // Its geodesy is not needed for the first frame.
     void import('./app/map-host/show-heights.ts').then(({ showHeights }) => {

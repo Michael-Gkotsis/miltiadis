@@ -5,7 +5,7 @@ import { createPackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { ViewState } from '@/shared/map-adapter/index.ts';
 import { MOST_BESIDE } from './near-packs.ts';
-import { followRegion, type RegionDeps } from './region.ts';
+import { regionOf, type Region } from './region.ts';
 
 /** One degree square whose south-west corner is at `lon` and 40 degrees north. */
 const square = (lon: number, size = 1): ExtentE7 => ({
@@ -27,6 +27,7 @@ function aRegion(rows: readonly PackSummary[]) {
   const refused = new Set<ItemId>();
   const packs = createPackStore();
   let look: Partial<ViewState> = { west: 20.2, east: 20.8, south: 40.2, north: 40.8, zoom: 10 };
+  let stored: readonly string[] = [];
   let [moved, changed]: (() => void)[] = [];
   const opened = (item: ItemId) => {
     const row = rows.find((each) => each.item === item);
@@ -57,17 +58,25 @@ function aRegion(rows: readonly PackSummary[]) {
         return () => undefined;
       },
     },
-  } as unknown as Pick<Api, 'packs' | 'library'>;
+    settings: {
+      get: () => Promise.resolve(ok([])),
+      set: (_: string, value: readonly string[]) => {
+        stored = value;
+        return Promise.resolve(ok({}));
+      },
+    },
+  } as unknown as Pick<Api, 'packs' | 'library' | 'settings'>;
   const map = {
     camera: { view: () => look },
     onMoveEnd: (listener: () => void) => {
       moved = listener;
       return () => undefined;
     },
-  } as unknown as RegionDeps['map'];
-  const region = followRegion({ api, packs, map });
+  } as unknown as Parameters<Region['follow']>[0];
+  const region = regionOf({ api, packs });
+  region.follow(map);
   return {
-    ...{ region, refused, mounted, packs },
+    ...{ region, refused, mounted, packs, stored: () => stored },
     /** Opens a pack to work in, as the dialog does. */
     work(item: ItemId) {
       const { patches, ...pack } = opened(item);
@@ -130,6 +139,14 @@ test(
     await at.drawn();
     refused.clear();
     at.changeLibrary();
+    await at.drawn(6);
+    // Hidden by a person: taken off, and kept so until it is shown again.
+    const [, , , , , sixth] = region.store.getState().rows;
+    if (sixth === undefined) throw new Error('the region has six packs');
+    region.setHidden(sixth, true);
+    await at.drawn();
+    expect(at.stored()).toEqual(['pack-6']);
+    region.setHidden(sixth, false);
     await at.drawn(6);
     region.failed(rows[5]?.contentHash?.slice(0, 16) ?? '');
     await at.drawn();

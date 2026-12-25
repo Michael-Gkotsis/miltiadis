@@ -45,8 +45,14 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Eight touching packs, over the border of zones 34 and 35, opened in the application as one map, flat and in 3D: no violation, blocked request or error. Pictures in the project's folder, `neighbouring-packs/built/`.",
+        "`region.test.ts` (2 tests): near packs opened in their order, distant ones closed, a switch keeps the map, a crowded view stays within what the core holds. At most 16 mounts, 12 of them beside the open pack.",
+        "Commits: the work and its merge with milestone/m2, up to 02b495cd. On it `node ci/check.mjs` by group: static ok (22 of 31 steps), unit ok (435 tests), gates ok (4 of 31 steps).",
+        "`pnpm test:e2e --project=mouse pack-map own-packs relief`: 3 passed.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T04",
@@ -55,8 +61,14 @@
         "M16-T03"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/domain/src/tiles/` (2 tests) and `protocol.test.ts` (1 new test): lines and areas cut at the edge, pictures and heights by the pixel, one pack alone passes its bytes through.",
+        "Tiles are put together in a worker. The ground in 3D takes the surface of a pack that has one and the bare ground of its neighbours.",
+        "Commits: the work and its merge with milestone/m2, up to 02b495cd. On it `node ci/check.mjs` by group: static ok (22 of 31 steps), unit ok (435 tests), gates ok (4 of 31 steps).",
+        "`pnpm test:e2e --project=mouse pack-map own-packs relief`: 3 passed.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T05",
@@ -66,8 +78,13 @@
         "M16-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Seen in the application with eight packs over the border of zones 34 and 35, flat and in 3D: outlines, the card after a tap, \"Work here\" without a blank map, a hidden pack. Pictures in the project's folder, `neighbouring-packs/built/`.",
+        "`region.test.ts` also covers hiding a pack and showing it again. New setting `map.packs.hidden`. The status bar, pictures, videos and prints credit every pack on the map; pictures and prints leave the outlines out.",
+        "The card stands along the foot of the map, where the other cards are, not beside the pack as in the mockup.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T06",
@@ -76,7 +93,7 @@
         "M16-T05"
       ],
       "kind": "task",
-      "status": "todo",
+      "status": "doing",
       "evidence": []
     },
     {
