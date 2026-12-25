@@ -63,9 +63,14 @@ test(
 
     const mountId = pack.manifest.contentHash.slice(0, 16);
     const request = {
-      ...{ mountId, files: [1], name: 'Mound', acquiredOn: null, verticalDatum: 'EPSG:5714' },
+      mountId,
+      files: [1],
+      name: 'Mound',
+      acquiredOn: null,
+      verticalDatum: 'EPSG:5714',
       source: { title: 'Survey', licence: 'CC0-1.0', attribution: '' },
-      ...{ verticalErrorMm: 100, isPublishedError: false },
+      verticalErrorMm: 100,
+      isPublishedError: false,
     };
     expect(await call('packs:addHeights', request)).toMatchObject({
       error: { code: 'pack.missing' },

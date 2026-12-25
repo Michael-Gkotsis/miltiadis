@@ -73,7 +73,8 @@ function keptOf<T>() {
 /** Everything that is kept belongs to one opening of a pack. */
 function memoryOf(tiles: BasemapTiles | null, state: ReadyTerrain | null) {
   return {
-    ...{ tiles, state },
+    tiles,
+    state,
     ground: keptOf<GroundLayers>(),
     places: keptOf<readonly NamedPlace[]>(),
     cover: keptOf<Uint8Array | null>(),

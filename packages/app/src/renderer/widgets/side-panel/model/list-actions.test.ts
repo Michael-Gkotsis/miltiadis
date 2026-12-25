@@ -31,9 +31,19 @@ function setUp() {
     session.send({ type: 'tap', at: at(lonDeg) });
   }
   const line = {
-    ...{ id: 1, kind: 'sight' as const, number: 1, label: '', names: { a: '', b: '' } },
-    ...{ a: at(24), b: at(24.1), observerMm: 2000, targetMm: 1000, radiusM: 800 },
-    ...{ groupId: null, isHidden: false, answer: null },
+    id: 1,
+    kind: 'sight' as const,
+    number: 1,
+    label: '',
+    names: { a: '', b: '' },
+    a: at(24),
+    b: at(24.1),
+    observerMm: 2000,
+    targetMm: 1000,
+    radiusM: 800,
+    groupId: null,
+    isHidden: false,
+    answer: null,
   };
   document.change(KEPT_PART, (state) => ({ ...state, lastId: 1, kept: [line] }));
   // SAFETY: only what is said to the tools about groups and about what is shown alone is used.

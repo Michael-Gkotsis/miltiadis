@@ -55,8 +55,11 @@ async function counting(service: TerrainService, work: () => Promise<unknown>): 
 
 const viewFrom = (east: number, north: number, radiusM: number): ViewshedRequest => ({
   observer: { xMm: Math.round(east * 1000) + 500, yMm: Math.round(north * 1000) + 500 },
-  ...{ observerHeightMm: 2000, targetHeightMm: 1500, radiusMm: radiusM * 1000 },
-  ...{ blockMode: 'surface', isCurved: true },
+  observerHeightMm: 2000,
+  targetHeightMm: 1500,
+  radiusMm: radiusM * 1000,
+  blockMode: 'surface',
+  isCurved: true,
 });
 
 /** Asks, lets go of every part at once, and answers the time to the last one. */
@@ -73,7 +76,11 @@ async function ask(service: TerrainService, request: ViewshedRequest) {
 }
 
 const count = (budgetId: string, value: number, unit: string): Measurement => ({
-  ...{ budgetId, value, unit, samples: 1, checksum: null },
+  budgetId,
+  value,
+  unit,
+  samples: 1,
+  checksum: null,
   counters: { [unit]: value },
 });
 

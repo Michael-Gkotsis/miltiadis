@@ -19,7 +19,7 @@ import { layoutOf } from '../lib/section-layout.ts';
 import type { Section } from '../lib/section.ts';
 import { sectionLayersOf, sectionMarksOf } from '../lib/section-overlay.ts';
 import { CHART_HEIGHT } from './section-chart.tsx';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 
 /** What is shown: a section, and where its places are. */
 export interface ShownSection {

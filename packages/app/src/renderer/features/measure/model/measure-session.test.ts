@@ -398,7 +398,8 @@ test(
     line(at(24, 39), at(24.01, 39));
     const type = {
       ...({ name: 'Way', meaning: '', kind: 'line', paint: 'red', marker: null } as const),
-      ...{ look: firstLookOf('line'), labelStyle: FIGURE_STYLE },
+      look: firstLookOf('line'),
+      labelStyle: FIGURE_STYLE,
     };
     // Kept and given in one step.
     session.addType(type, 1);

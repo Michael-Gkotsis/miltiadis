@@ -11,12 +11,9 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHeights } from '@/entities/height-origin/index.ts';
-import type { Api } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { formatMeasure, useKeyOf } from '@/shared/lib/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
-import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
@@ -26,24 +23,11 @@ import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
+import type { TerrainToolsProps } from './tool-props.ts';
 import { useNames } from './use-names.ts';
 import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
-
-/** What every part of the feature is given. */
-export interface TerrainToolsProps {
-  readonly map: MapAdapter;
-  readonly terrain: TerrainClient;
-  readonly api: Pick<Api, 'settings'>;
-}
-
-/** The cards of a section can also save it. */
-export interface SectionCardProps extends TerrainToolsProps {
-  readonly api: Pick<Api, 'settings' | 'export'>;
-  /** The marking of the project, which every picture carries; empty for none. */
-  readonly markingOf: () => string;
-}
 
 /** The glyphs of the mock-up's rail (`common.py`): eye, profile, viewshed. */
 const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {
@@ -136,8 +120,12 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
           const { a, b } = placeNames(each, usual);
           return {
             line: isView ? null : { a: each.a, b: each.b },
-            ...{ answer: each.line, observer: isView ? each.a : null, held: null },
-            ...{ names: { a, b, observer: a }, lineLabel: each.label, viewLabel: each.label },
+            answer: each.line,
+            observer: isView ? each.a : null,
+            held: null,
+            names: { a, b, observer: a },
+            lineLabel: each.label,
+            viewLabel: each.label,
           };
         });
       const [lineOpen, viewOpen] = [openLine, openView].map((id) =>
@@ -146,7 +134,9 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       const { observer, held } = places;
       const now: Drawn = {
         line: places.line === null ? null : { a: places.line.a, b: places.line.b ?? loose },
-        ...{ answer: line, observer, held },
+        answer: line,
+        observer,
+        held,
         names: {
           ...placeNames(lineOpen, words),
           observer:
@@ -154,7 +144,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
               ? (eyeOnLine() ?? words.observer)
               : placeNames(viewOpen, words).a,
         },
-        ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
+        lineLabel: lineOpen?.label ?? '',
+        viewLabel: viewOpen?.label ?? '',
       };
       const all = [...drawn, now];
       const isRaised = map.relief.get() !== null;

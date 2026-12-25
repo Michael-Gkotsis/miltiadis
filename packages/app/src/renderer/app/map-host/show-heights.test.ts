@@ -7,8 +7,12 @@ import { showHeights } from './show-heights.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 5000, heightM: 5000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 5000,
+    heightM: 5000,
   },
 });
 
@@ -32,7 +36,9 @@ test(
     } as unknown as TerrainPatch;
     const ready = (patches: readonly TerrainPatch[]) =>
       ({
-        ...{ status: 'ready', frame, patches },
+        status: 'ready',
+        frame,
+        patches,
         manifest: { analysisGrid: { frame: { cellMm: 1000 } } },
       }) as unknown as TerrainState;
     const store = createStore<TerrainState>()(() => ready([]));

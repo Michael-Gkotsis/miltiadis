@@ -1,6 +1,7 @@
 /**
- * How positions and bearings read on the map: the coordinate reference system, the digits of a reference,
- * the north that bearings count from, the radii of range rings and how high the 3D map shows the hills (M1 plan 3.8, 8; STD-REACT-04).
+ * How positions and bearings read on the map: the coordinate reference system, the digits of a reference, the
+ * north that bearings count from, the radii of range rings and how high the 3D map shows the hills (M1 plan
+ * 3.8, 8; STD-REACT-04).
  *
  * @remarks
  * Owns: the one read of each of these settings and following their changes. `system` is the one place

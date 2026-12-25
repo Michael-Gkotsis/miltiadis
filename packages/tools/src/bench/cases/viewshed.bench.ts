@@ -1,6 +1,7 @@
 /**
  * A viewshed by rays over hills, its window and its walk, on one thread (M2 plan 5.1, 5.5): the time of a
- * radius of 800 cells, that of sight lines to every cell of some rows, and what radii of 800 and 2,000 cells take in samples and cells.
+ * radius of 800 cells, that of sight lines to every cell of some rows, and what radii of 800 and 2,000 cells
+ * take in samples and cells.
  *
  * @remarks
  * Owns: the hills, made from integers alone so that every process has the same.
@@ -89,7 +90,10 @@ export const hillsAround = (radius: number) => async (): Promise<HillsState> => 
     winCols: across,
     winRows: across,
     sectorsPerOctant: SECTORS,
-    ...{ blk, out, ranks, obj: ranks + 256 },
+    blk,
+    out,
+    ranks,
+    obj: ranks + 256,
   };
   return {
     kernels,

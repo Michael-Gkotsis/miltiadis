@@ -240,7 +240,12 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
       const [a, b] = pair(12_000_000);
       const answer = must(
         await service.lineOfSight({
-          ...{ a, b, ...heights, blockMode: 'surface', isCurved: true, hasProfile: i < LINES },
+          a,
+          b,
+          ...heights,
+          blockMode: 'surface',
+          isCurved: true,
+          hasProfile: i < LINES,
         }),
       );
       const { from, to, lengthMm, dropMm, fromA, profile } = answer;

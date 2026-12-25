@@ -14,8 +14,13 @@ test(
     const count = (): number => drawings.store.getState().committed.length;
     const place = { latE8: 3_800_000_000, lonE8: 2_400_000_000 };
     const point: MapFeature = {
-      ...{ shape: 'point', points: [place], name: 'Spring', note: '' },
-      ...{ stroke: null, fill: null, own: null },
+      shape: 'point',
+      points: [place],
+      name: 'Spring',
+      note: '',
+      stroke: null,
+      fill: null,
+      own: null,
     };
     const atVersion: number[] = [];
     // SAFETY: only what bringing in asks for is there.

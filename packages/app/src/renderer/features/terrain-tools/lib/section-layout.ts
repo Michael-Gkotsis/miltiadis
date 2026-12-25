@@ -63,7 +63,11 @@ export function layoutOf(
   const width = lengthMm * across;
   const foot = MARGIN.top + room.height;
   return {
-    ...{ width, foot, lowMm, highMm, stretch: up / across },
+    width,
+    foot,
+    lowMm,
+    highMm,
+    stretch: up / across,
     x: (part) => MARGIN.left + width * part,
     partAt: (x) => Math.min(1, Math.max(0, (x - MARGIN.left) / width)),
     y: (mm) => foot - (mm - lowMm + padMm) * up,

@@ -125,8 +125,11 @@ async function answerPath(
   });
   const section = { lengthMm, cellMm: coarsestMm, groundMm, lineMm: null };
   return {
-    ...{ section, stops, places: stations.map(({ at }) => at) },
-    ...{ steepest: steepestOf(section), hasGaps: groundMm.includes(null) },
+    section,
+    stops,
+    places: stations.map(({ at }) => at),
+    steepest: steepestOf(section),
+    hasGaps: groundMm.includes(null),
   };
 }
 
@@ -134,13 +137,11 @@ const all = new WeakMap<Service, DrawnLines>();
 
 function create(terrain: Service): DrawnLines {
   const store = createStore<DrawnLinesState>()(() => ({
-    ...{
-      lines: [],
-      answers: new Map(),
-      answered: new Map(),
-      open: null,
-      isHeld: false,
-    },
+    lines: [],
+    answers: new Map(),
+    answered: new Map(),
+    open: null,
+    isHeld: false,
   }));
 
   const work = newestOnly(async () => {
@@ -181,7 +182,8 @@ function create(terrain: Service): DrawnLines {
         open.path < waysOf(lines) &&
         (open.path === 0 || waysOf(lines) >= waysOf(before));
       store.setState({
-        ...{ lines, isHeld },
+        lines,
+        isHeld,
         ...(left.size === answers.size
           ? {}
           : {

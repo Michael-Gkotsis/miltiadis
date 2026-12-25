@@ -7,7 +7,7 @@ import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 
 /** What the terrain tools can do at a place, for its menu; nothing without heights. */
 export interface TerrainMenu {

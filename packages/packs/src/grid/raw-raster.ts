@@ -2,7 +2,8 @@
  * A raw raster of 32-bit floats, read as tiles of the grid (M2 plan 3.1).
  *
  * @remarks
- * Owns: the warp that makes one, and turning rows that run from the north edge into tiles that count from the south-west.
+ * Owns: the warp that makes one, and turning rows that run from the north edge into tiles that count from the
+ * south-west.
  * Does not own: which cells and inputs (`../steps/grid.ts`, `../patch/make-patch.ts`) or what a value means.
  * Runs in: Node 24 and 26 only.
  *

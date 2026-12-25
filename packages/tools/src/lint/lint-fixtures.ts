@@ -2,23 +2,23 @@
  * `pnpm tools lint-fixtures`: every local lint rule fails on its fixture, as intended.
  *
  * @remarks
- * Owns: the fixture check of STD-TEST-15 and the exit item "ESLint with every fixture failing as
- * intended" (M0 plan 9.1 and 13). It runs the blocks of `eslint-plugin-local/config.js` (the same
- * array `eslint.config.js` uses, with the JSDoc blocks) over each file in `eslint-plugin-local/fixtures/` as if the file sat
- * at the path its first line names, and compares the reports with the markers in the file.
- * It also runs Steiger over the tree `fixtures/steiger/`, which breaks the Feature-Sliced Design
- * rules on purpose, so a change that stops a rule from seeing anything fails here (M00-T16).
+ * Owns: the fixture check of STD-TEST-15 and the exit item "ESLint with every fixture failing as intended" (M0
+ * plan 9.1 and 13). It runs the blocks of `eslint-plugin-local/config.js` (the same array `eslint.config.js`
+ * uses, with the JSDoc blocks) over each file in `eslint-plugin-local/fixtures/` as if the file sat at the
+ * path its first line names, and compares the reports with the markers in the file. It also runs Steiger over
+ * the tree `fixtures/steiger/`, which breaks the Feature-Sliced Design rules on purpose, so a change that
+ * stops a rule from seeing anything fails here (M00-T16).
  * Does not own: the rules themselves, or the lint of the real tree (`pnpm exec eslint .`, `steiger`).
  * Runs in: Node 24 and 26 only.
  *
- * A fixture file starts with `// @path <repository path>` (where the linter believes the file is); a
- * further `// @path` line starts another virtual file in the same fixture. A
- * line `// @fails <rule> [message id or fragment]` (inside a doc comment ` * // @fails ...`) says that the next code line is reported by that
- * rule: for a `local/` rule the second word is the message id; for a core rule it is a fragment of
- * the message (it may be empty). Every code line without a marker must pass: that is how a fixture
- * holds its passing cases. A marker that is not reported, or a report without a marker, fails the
- * check. The check also fails when a rule of the local blocks, one of its message ids or one of the
- * restrictions of `no-restricted-*` has no failing fixture, so a new rule cannot join without one.
+ * A fixture file starts with `// @path <repository path>` (where the linter believes the file is); a further
+ * `// @path` line starts another virtual file in the same fixture. A line `// @fails <rule> [message id or
+ * fragment]` (inside a doc comment ` * // @fails ...`) says that the next code line is reported by that rule:
+ * for a `local/` rule the second word is the message id; for a core rule it is a fragment of the message (it
+ * may be empty). Every code line without a marker must pass: that is how a fixture holds its passing cases. A
+ * marker that is not reported, or a report without a marker, fails the check. The check also fails when a rule
+ * of the local blocks, one of its message ids or one of the restrictions of `no-restricted-*` has no failing
+ * fixture, so a new rule cannot join without one.
  *
  * @see docs/plans/M00-foundations.md section 9.1
  *

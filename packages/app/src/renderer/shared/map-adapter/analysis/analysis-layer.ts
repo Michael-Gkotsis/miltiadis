@@ -139,7 +139,10 @@ export function meshOf(raster: AnalysisRaster): {
   const [cols, rows] = [raster.cols - 2 * margin, raster.rows - 2 * margin];
   const [eastMm, northMm] = [(originCol + margin) * cellMm, (originRow + margin) * cellMm];
   const grid = createMercatorGrid(frame, {
-    ...{ eastMm, northMm, widthMm: cols * cellMm, heightMm: rows * cellMm },
+    eastMm,
+    northMm,
+    widthMm: cols * cellMm,
+    heightMm: rows * cellMm,
   });
   const vertices = new Float32Array(NODES * NODES * 4);
   const offset = new Float64Array(2);

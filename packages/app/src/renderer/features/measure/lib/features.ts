@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the geometry of each kind and where a label stands.
- * Does not own: range rings (`ring-features.ts`), the look (`drawn-look.ts`), the layers (`overlay-layers.ts`) or the text of a label (the caller's).
+ * Does not own: range rings (`ring-features.ts`), the look (`drawn-look.ts`), the layers (`overlay-layers.ts`)
+ * or the text of a label (the caller's).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';

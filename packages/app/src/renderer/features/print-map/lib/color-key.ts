@@ -30,7 +30,9 @@ function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
   const strokes = [1, 2.6, 4.2].map((x) =>
     svg('path', {
       d: `M${String(x - 0.8)} ${String(y + height)}L${String(x + 1.6)} ${String(y)}`,
-      ...{ stroke: color, 'stroke-width': 0.6, 'stroke-opacity': opacity },
+      stroke: color,
+      'stroke-width': 0.6,
+      'stroke-opacity': opacity,
     }),
   );
   const dots = [1.2, 3, 4.8].flatMap((x) =>
@@ -42,7 +44,11 @@ function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
     'g',
     {},
     svg('rect', {
-      ...{ x: 0, y, width, height, fill: color },
+      x: 0,
+      y,
+      width,
+      height,
+      fill: color,
       'fill-opacity': opacity * GROUND[pattern],
     }),
     pattern === 'stripes' ? strokes : null,
@@ -62,7 +68,12 @@ export function colorKey(
   const lines = all.flatMap(({ title, note, rows }) => [
     { text: title, at: 0, look: null, size: LETTER.text, weight: 700 as const, fill: INK },
     ...rows.map(({ look, label }) => ({
-      ...{ text: label, at: TEXT_AT, look, size: LETTER.text, weight: undefined, fill: INK },
+      text: label,
+      at: TEXT_AT,
+      look,
+      size: LETTER.text,
+      weight: undefined,
+      fill: INK,
     })),
     ...(note === null
       ? []
@@ -88,7 +99,8 @@ export function colorKey(
       written.map(({ text, at, look, size, weight, fill }, i) => [
         look === null ? null : sample(look, i * LINE + 0.5),
         textAt(at, i * LINE + 2.8, text, {
-          ...{ size, fill },
+          size,
+          fill,
           ...(weight === undefined ? {} : { weight }),
         }),
       ]),

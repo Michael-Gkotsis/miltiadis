@@ -32,15 +32,19 @@ export function pageIn(room: Size, { widthUm, heightUm, map }: SheetFormat) {
   );
   const [width, height] = [widthUm * pxPerUm, heightUm * pxPerUm];
   const page: Box = {
-    ...{ left: (room.width - width) / 2, top: (room.height - height) / 2 },
-    ...{ width, height },
+    left: (room.width - width) / 2,
+    top: (room.height - height) / 2,
+    width,
+    height,
   };
   return { page, pxPerUm, map: boxOf(map, pxPerUm, page) };
 }
 
 const boxOf = ({ xUm, yUm, widthUm, heightUm }: PaperRect, pxPerUm: number, page: Box): Box => ({
-  ...{ left: page.left + xUm * pxPerUm, top: page.top + yUm * pxPerUm },
-  ...{ width: widthUm * pxPerUm, height: heightUm * pxPerUm },
+  left: page.left + xUm * pxPerUm,
+  top: page.top + yUm * pxPerUm,
+  width: widthUm * pxPerUm,
+  height: heightUm * pxPerUm,
 });
 
 /** The ground that fills the room when `ground` lies in its middle, and pixels to a millimetre of ground. */
@@ -52,8 +56,10 @@ export function roomGround(room: Size, ground: GridRectMm) {
     (room.height / pxPerMm - north) / 2,
   ];
   const shown: GridRectMm = {
-    ...{ westMm: ground.westMm - freeEast, eastMm: ground.eastMm + freeEast },
-    ...{ southMm: ground.southMm - freeNorth, northMm: ground.northMm + freeNorth },
+    westMm: ground.westMm - freeEast,
+    eastMm: ground.eastMm + freeEast,
+    southMm: ground.southMm - freeNorth,
+    northMm: ground.northMm + freeNorth,
   };
   return { shown, pxPerMm };
 }

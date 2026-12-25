@@ -68,7 +68,10 @@ export function useSectionWords(
         ? null
         : {
             metres: (value: number) => lengthText(t, locale, value),
-            ...{ heights, along: shown.along, part, runs },
+            heights,
+            along: shown.along,
+            part,
+            runs,
             grades: hasSlopes ? grades : null,
             kind: kindWord,
           },
@@ -88,11 +91,15 @@ export function useSectionWords(
   const legend: LegendEntry[] = hasSlopes
     ? [
         {
-          ...{ id: 'flat', color: FLAT_COLOR, width: GRADE_WIDTHS.flat },
+          id: 'flat',
+          color: FLAT_COLOR,
+          width: GRADE_WIDTHS.flat,
           text: t('grades.under', { to: SLOPE_CLASSES[0].fromDeg, length: lengthOf(lengths.flat) }),
         },
         ...SLOPE_CLASSES.map(({ id, color, fromDeg: from, toDeg: to }) => ({
-          ...{ id, color, width: GRADE_WIDTHS[id] },
+          id,
+          color,
+          width: GRADE_WIDTHS[id],
           text:
             to === null
               ? t('grades.over', { from, length: lengthOf(lengths[id]) })

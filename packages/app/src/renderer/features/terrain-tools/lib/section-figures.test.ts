@@ -40,7 +40,9 @@ test(
   { tags: ['hot:view'] },
   () => {
     expect(partFiguresOf(RISING, 100, 50)).toEqual({
-      ...{ lengthMm: 500_000, riseMm: 100_000, percent: 20 },
+      lengthMm: 500_000,
+      riseMm: 100_000,
+      percent: 20,
       degrees: expect.closeTo(11.31, 2) as number,
     });
     const groundMm = RISING.groundMm.map((mm, i) => (i === 50 ? null : mm));
@@ -96,14 +98,14 @@ test(
       { grades: [null, null], runs },
       'wgs84-mgrs',
       {
-        ...{
-          distance: 'Distance',
-          ground: 'Height',
-          line: 'Line',
-          slope: 'Slope',
-          kind: 'Ground, kind',
-        },
-        ...{ latitude: 'Latitude', longitude: 'Longitude', reference: 'Reference' },
+        distance: 'Distance',
+        ground: 'Height',
+        line: 'Line',
+        slope: 'Slope',
+        kind: 'Ground, kind',
+        latitude: 'Latitude',
+        longitude: 'Longitude',
+        reference: 'Reference',
         kindOf: (kind) => kind,
       },
     );

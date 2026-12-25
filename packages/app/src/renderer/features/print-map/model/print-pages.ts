@@ -90,7 +90,11 @@ async function drawAll(
   const steps: number[] = [];
   for (const [i, { view, widthPx, heightPx }] of pictures.entries()) {
     const map = source.map.createPictureMap({
-      ...{ widthPx, heightPx, pixelRatio, grow, data },
+      widthPx,
+      heightPx,
+      pixelRatio,
+      grow,
+      data,
       isRaised: false,
       withoutGroups: settings.drawings ? NEVER : [...NEVER, ...DRAWN],
       paper: { hasLighterHills: settings.lighterHills },
@@ -141,7 +145,12 @@ function printedMap(
   const { manifest } = source.pack;
   const { t, locale, marking, system, map, credits } = source;
   return {
-    ...{ t, locale, marking, system, grid, contourM },
+    t,
+    locale,
+    marking,
+    system,
+    grid,
+    contourM,
     date: new Date(),
     title: settings.title,
     format: plan.format,
@@ -225,7 +234,9 @@ export async function makePage(
   const on = placed.map(({ place, piece }, i) => {
     const own = shapes[i] ?? null;
     return {
-      ...{ href: addresses[i] ?? '', place, piece },
+      href: addresses[i] ?? '',
+      place,
+      piece,
       shapes: own && { ...own, nodes: withAddresses(own.nodes, markAt) },
     };
   });
