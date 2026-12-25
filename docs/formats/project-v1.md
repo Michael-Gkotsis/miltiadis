@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -75,6 +75,101 @@ Of class `map`. Every field is required.
 | `views[].view.is3d` | true or false | Whether the ground is shown with its heights. |
 | `views[].view.heightScaleMilli` | integer, 1000 to 3000 | How many times higher the ground is shown than it is, in thousandths. |
 | `views[].view.centreHeightMm` | integer, -12000000 to 12000000 or null | Height of the ground at the centre, in millimetres; null when not known. |
+
+## `drawings.json`
+
+Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A drawing whose size, sign or number of points is not that of its kind is refused, and so is an id that is there twice or above the highest.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-drawings` | Entry kind; always project-drawings. |
+| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `lastId` | integer, 0 to 1000000000 | The highest id that a drawing has had; no id is used again. |
+| `drawings` | list of object, at most 100000 entries | The drawings, the lowest on the map first. |
+| `drawings[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other drawing ever has it. |
+| `drawings[].kind` | `distance` or `bearing` or `area` or `rings` or `text` or `line` or `freehand` or `arrow` or `corridor` or `closed` or `free-area` or `rectangle` or `circle` or `ellipse` or `sector` or `wide-arrow` or `marker` or `note` | What it is. |
+| `drawings[].label` | text, at most 20000 characters | What the planner wrote on it; may be empty. |
+| `drawings[].labelStyle` | object | How the label is written. |
+| `drawings[].labelStyle.sizePx` | integer, 1 to 500 | Height of the letters, in pixels of the screen. |
+| `drawings[].labelStyle.isBold` | true or false | Whether it is bold. |
+| `drawings[].labelStyle.isItalic` | true or false | Whether it is italic. |
+| `drawings[].labelStyle.outline` | `light` or `dark` or `none` | What the letters are edged with. |
+| `drawings[].labelStyle.paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour of the letters; null for the one that suits the edge. |
+| `drawings[].labelStyle.place` | `end` or `middle` or `along` | Where the label of a line stands; `along` repeats it. |
+| `drawings[].labelStyle.turnMilliDeg` | integer, 0 to 359999 | How far a text is turned clockwise, in thousandths of a degree. |
+| `drawings[].paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour; null for the one of its kind. |
+| `drawings[].look` | object | How it is drawn. |
+| `drawings[].look.line` | `solid` or `dashed` or `dotted` or `dash-dot` or `dash-dot-dot` or `double` or `ticks` or `arrows` | How the line or the edge is drawn. |
+| `drawings[].look.start` | `none` or `arrow` or `open-arrow` or `dot` or `bar` | What stands where the line begins. |
+| `drawings[].look.end` | `none` or `arrow` or `open-arrow` or `dot` or `bar` | What stands where the line ends. |
+| `drawings[].look.widthPx` | integer, 1 to 100 | Width of the line, in pixels of the screen. |
+| `drawings[].look.fill` | `none` or `even` or `stripes` or `crossed` or `dots` | What an area is filled with. |
+| `drawings[].look.strengthPct` | integer, 0 to 100 | How much of the ground the fill covers, in percent. |
+| `drawings[].look.hasPoints` | true or false | Whether its points are marked while it is not chosen. |
+| `drawings[].hasFigures` | true or false | Whether its figures stand on the map. |
+| `drawings[].points` | list of integer, -18000000000 to 18000000000, 2 to 1000000 entries | Its points on WGS 84, in 10^-8 degree: latitude and longitude of the first, then of the next. One with a size has only its middle. |
+| `drawings[].branches` | list of list of integer, -18000000000 to 18000000000, 4 to 1000000 entries, at most 10000 entries | Further lines of a line, each as `points`. |
+| `drawings[].shape` | `straight` or `curved` or `roads` | How it runs between its points. |
+| `drawings[].bends` | list of object, at most 100000 entries | The legs that were bent by hand. |
+| `drawings[].bends[].a` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where the leg begins, as `points`. |
+| `drawings[].bends[].b` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where the leg ends, as `points`. |
+| `drawings[].bends[].via` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where the leg passes halfway, as `points`. |
+| `drawings[].ways` | list of object, at most 100000 entries | What was found along the roads, leg by leg. |
+| `drawings[].ways[].a` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where the leg begins, as `points`. |
+| `drawings[].ways[].b` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where the leg ends, as `points`. |
+| `drawings[].ways[].found` | `road` or `no-road` or `too-long` | Whether a road leads there, none does, or none was looked for. |
+| `drawings[].ways[].points` | list of integer, -18000000000 to 18000000000, 0 to 1000000 entries | Its course, as `points`. |
+| `drawings[].waysPack` | text, matching `^[0-9a-f]{64}$` or null | Content hash of the pack whose roads `ways` follow; null for none. |
+| `drawings[].box` | object or null | Size of a rectangle, a circle or an ellipse; null for other kinds. |
+| `drawings[].box.lengthMm` | integer, 0 to 40100000000 | Length, in millimetres. |
+| `drawings[].box.widthMm` | integer, 0 to 40100000000 | Width, in millimetres. |
+| `drawings[].box.turnMilliDeg` | integer, 0 to 359999 | True bearing of the length, in thousandths of a degree. |
+| `drawings[].sector` | object or null | Size of a sector; null for other kinds. |
+| `drawings[].sector.fromMilliDeg` | integer, 0 to 359999 | True bearing of its first edge, in thousandths of a degree. |
+| `drawings[].sector.toMilliDeg` | integer, 0 to 359999 | That of its last edge, clockwise. |
+| `drawings[].sector.nearMm` | integer, 0 to 40100000000 | Where it begins, in millimetres from its point. |
+| `drawings[].sector.farMm` | integer, 0 to 40100000000 | Where it ends, in millimetres from its point. |
+| `drawings[].strip` | object or null | Size of a corridor or a wide arrow; null for other kinds. |
+| `drawings[].strip.widthMm` | integer, 0 to 40100000000 | Width, in millimetres. |
+| `drawings[].strip.headMm` | integer, 0 to 40100000000 or null | Width of the head of an arrow, in millimetres; null for none. |
+| `drawings[].marker` | object or null | The sign of a marker; null for other kinds. |
+| `drawings[].marker.icon` | `dot` or `ring` or `triangle` or `cross` or `star` or `flag` or `house` or `number` | Its sign. |
+| `drawings[].marker.sizePx` | integer, 1 to 500 | Its size, in pixels of the screen. |
+| `drawings[].marker.number` | integer, 0 to 1000000000 | The number in the sign `number`. |
+| `drawings[].rings` | list of object, at most 100 entries | Range rings; empty for other kinds. |
+| `drawings[].rings[].radiusMm` | integer, 0 to 40100000000 | Radius, in millimetres. |
+| `drawings[].rings[].paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | What it is filled with; null for nothing. |
+| `drawings[].rings[].label` | text, at most 400 characters | What stands before the radius; may be empty. |
+| `drawings[].group` | text, at most 400 characters or null | Name of its group; null for none. |
+| `drawings[].typeId` | integer, 1 to 1000000000 or null | Identifier of the type in `types` that it is of; null for none. |
+| `drawings[].isLocked` | true or false | Whether it is kept from changes. |
+| `drawings[].isHidden` | true or false | Whether it is left off the map. |
+| `lastTypeId` | integer, 0 to 1000000000 | The highest id that a type has had; no id is used again. |
+| `types` | list of object, at most 10000 entries | The planner's own types of drawings. |
+| `types[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other type ever has it. |
+| `types[].name` | text, at most 400 characters | Name that the planner gave. |
+| `types[].meaning` | text, at most 20000 characters | What it means, in the words of the planner. |
+| `types[].kind` | `distance` or `bearing` or `area` or `rings` or `text` or `line` or `freehand` or `arrow` or `corridor` or `closed` or `free-area` or `rectangle` or `circle` or `ellipse` or `sector` or `wide-arrow` or `marker` or `note` | What a new drawing of the type is. |
+| `types[].look` | object | How it is drawn. |
+| `types[].look.line` | `solid` or `dashed` or `dotted` or `dash-dot` or `dash-dot-dot` or `double` or `ticks` or `arrows` | How the line or the edge is drawn. |
+| `types[].look.start` | `none` or `arrow` or `open-arrow` or `dot` or `bar` | What stands where the line begins. |
+| `types[].look.end` | `none` or `arrow` or `open-arrow` or `dot` or `bar` | What stands where the line ends. |
+| `types[].look.widthPx` | integer, 1 to 100 | Width of the line, in pixels of the screen. |
+| `types[].look.fill` | `none` or `even` or `stripes` or `crossed` or `dots` | What an area is filled with. |
+| `types[].look.strengthPct` | integer, 0 to 100 | How much of the ground the fill covers, in percent. |
+| `types[].look.hasPoints` | true or false | Whether its points are marked while it is not chosen. |
+| `types[].paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour; null for the one of its kind. |
+| `types[].labelStyle` | object | How its label is written. |
+| `types[].labelStyle.sizePx` | integer, 1 to 500 | Height of the letters, in pixels of the screen. |
+| `types[].labelStyle.isBold` | true or false | Whether it is bold. |
+| `types[].labelStyle.isItalic` | true or false | Whether it is italic. |
+| `types[].labelStyle.outline` | `light` or `dark` or `none` | What the letters are edged with. |
+| `types[].labelStyle.paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour of the letters; null for the one that suits the edge. |
+| `types[].labelStyle.place` | `end` or `middle` or `along` | Where the label of a line stands; `along` repeats it. |
+| `types[].labelStyle.turnMilliDeg` | integer, 0 to 359999 | How far a text is turned clockwise, in thousandths of a degree. |
+| `types[].marker` | object or null | The sign of a marker; null for other kinds. |
+| `types[].marker.icon` | `dot` or `ring` or `triangle` or `cross` or `star` or `flag` or `house` or `number` | Its sign. |
+| `types[].marker.sizePx` | integer, 1 to 500 | Its size, in pixels of the screen. |
 
 ## The store of the application
 

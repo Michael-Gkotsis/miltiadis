@@ -16,18 +16,7 @@
  */
 import * as z from 'zod/mini';
 import { PackManifestV1 } from './pack-manifest.ts';
-import { EpochMs, Sha256Hex } from './primitives.ts';
-
-/** A whole number from `low` to `high`. */
-const whole = (low: number, high: number): z.ZodMiniNumber =>
-  z.number().check(z.int(), z.gte(low), z.lte(high));
-
-/** Text that a planner typed. The limit is above that of every field in the interface. */
-const text = (most: number): z.ZodMiniString =>
-  z.string().check(
-    z.maxLength(most),
-    z.refine((value) => value.isWellFormed()),
-  );
+import { EpochMs, Sha256Hex, text, whole } from './primitives.ts';
 
 /** The most entries of a project. */
 const MAX_ENTRIES = 256;

@@ -753,8 +753,11 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The saved form of the drawings stands (schemas/drawings.ts, read and refused in project.test.ts). Left: joining it to the drawings of the interface, once T80 to T84 are in milestone/m2, and terrain.json."
+      ]
     },
     {
       "id": "M02-T123",
@@ -868,8 +871,11 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The readers and writers stand (domain/exchange, 5 tests, commit d6e08ed). Left: the window, its channel and the Export menu, which wait for the owner's answer on the picture; KMZ."
+      ]
     },
     {
       "id": "M02-T129",

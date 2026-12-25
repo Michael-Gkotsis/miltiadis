@@ -1120,7 +1120,297 @@ export interface Project {
     readonly head: ProjectHead;
     readonly entries: readonly ProjectEntry[];
     readonly map: ProjectMap | null;
+    readonly drawings: ProjectDrawings | null;
 }
+export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
+export declare const ProjectDrawingsV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-drawings">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    drawings: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        kind: z.ZodMiniEnum<{
+            area: "area";
+            arrow: "arrow";
+            bearing: "bearing";
+            circle: "circle";
+            closed: "closed";
+            corridor: "corridor";
+            distance: "distance";
+            ellipse: "ellipse";
+            "free-area": "free-area";
+            freehand: "freehand";
+            line: "line";
+            marker: "marker";
+            note: "note";
+            rectangle: "rectangle";
+            rings: "rings";
+            sector: "sector";
+            text: "text";
+            "wide-arrow": "wide-arrow";
+        }>;
+        label: z.ZodMiniString<unknown>;
+        labelStyle: z.ZodMiniObject<{
+            sizePx: z.ZodMiniNumber<unknown>;
+            isBold: z.ZodMiniBoolean<boolean>;
+            isItalic: z.ZodMiniBoolean<boolean>;
+            outline: z.ZodMiniEnum<{
+                dark: "dark";
+                light: "light";
+                none: "none";
+            }>;
+            paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+                black: "black";
+                blue: "blue";
+                brown: "brown";
+                green: "green";
+                orange: "orange";
+                red: "red";
+                violet: "violet";
+                white: "white";
+                yellow: "yellow";
+            }>>;
+            place: z.ZodMiniEnum<{
+                along: "along";
+                end: "end";
+                middle: "middle";
+            }>;
+            turnMilliDeg: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>;
+        paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+            black: "black";
+            blue: "blue";
+            brown: "brown";
+            green: "green";
+            orange: "orange";
+            red: "red";
+            violet: "violet";
+            white: "white";
+            yellow: "yellow";
+        }>>;
+        look: z.ZodMiniObject<{
+            line: z.ZodMiniEnum<{
+                arrows: "arrows";
+                "dash-dot": "dash-dot";
+                "dash-dot-dot": "dash-dot-dot";
+                dashed: "dashed";
+                dotted: "dotted";
+                double: "double";
+                solid: "solid";
+                ticks: "ticks";
+            }>;
+            start: z.ZodMiniEnum<{
+                arrow: "arrow";
+                bar: "bar";
+                dot: "dot";
+                none: "none";
+                "open-arrow": "open-arrow";
+            }>;
+            end: z.ZodMiniEnum<{
+                arrow: "arrow";
+                bar: "bar";
+                dot: "dot";
+                none: "none";
+                "open-arrow": "open-arrow";
+            }>;
+            widthPx: z.ZodMiniNumber<unknown>;
+            fill: z.ZodMiniEnum<{
+                crossed: "crossed";
+                dots: "dots";
+                even: "even";
+                none: "none";
+                stripes: "stripes";
+            }>;
+            strengthPct: z.ZodMiniNumber<unknown>;
+            hasPoints: z.ZodMiniBoolean<boolean>;
+        }, z.core.$strict>;
+        hasFigures: z.ZodMiniBoolean<boolean>;
+        points: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        branches: z.ZodMiniArray<z.ZodMiniArray<z.ZodMiniNumber<unknown>>>;
+        shape: z.ZodMiniEnum<{
+            curved: "curved";
+            roads: "roads";
+            straight: "straight";
+        }>;
+        bends: z.ZodMiniArray<z.ZodMiniObject<{
+            a: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+            b: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+            via: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+        ways: z.ZodMiniArray<z.ZodMiniObject<{
+            a: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+            b: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+            found: z.ZodMiniEnum<{
+                "no-road": "no-road";
+                road: "road";
+                "too-long": "too-long";
+            }>;
+            points: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+        waysPack: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        box: z.ZodMiniNullable<z.ZodMiniObject<{
+            lengthMm: z.ZodMiniNumber<unknown>;
+            widthMm: z.ZodMiniNumber<unknown>;
+            turnMilliDeg: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+        sector: z.ZodMiniNullable<z.ZodMiniObject<{
+            fromMilliDeg: z.ZodMiniNumber<unknown>;
+            toMilliDeg: z.ZodMiniNumber<unknown>;
+            nearMm: z.ZodMiniNumber<unknown>;
+            farMm: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+        strip: z.ZodMiniNullable<z.ZodMiniObject<{
+            widthMm: z.ZodMiniNumber<unknown>;
+            headMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+        marker: z.ZodMiniNullable<z.ZodMiniObject<{
+            icon: z.ZodMiniEnum<{
+                cross: "cross";
+                dot: "dot";
+                flag: "flag";
+                house: "house";
+                number: "number";
+                ring: "ring";
+                star: "star";
+                triangle: "triangle";
+            }>;
+            sizePx: z.ZodMiniNumber<unknown>;
+            number: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+        rings: z.ZodMiniArray<z.ZodMiniObject<{
+            radiusMm: z.ZodMiniNumber<unknown>;
+            paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+                black: "black";
+                blue: "blue";
+                brown: "brown";
+                green: "green";
+                orange: "orange";
+                red: "red";
+                violet: "violet";
+                white: "white";
+                yellow: "yellow";
+            }>>;
+            label: z.ZodMiniString<unknown>;
+        }, z.core.$strict>>;
+        group: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+        typeId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        isLocked: z.ZodMiniBoolean<boolean>;
+        isHidden: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+    lastTypeId: z.ZodMiniNumber<unknown>;
+    types: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        meaning: z.ZodMiniString<unknown>;
+        kind: z.ZodMiniEnum<{
+            area: "area";
+            arrow: "arrow";
+            bearing: "bearing";
+            circle: "circle";
+            closed: "closed";
+            corridor: "corridor";
+            distance: "distance";
+            ellipse: "ellipse";
+            "free-area": "free-area";
+            freehand: "freehand";
+            line: "line";
+            marker: "marker";
+            note: "note";
+            rectangle: "rectangle";
+            rings: "rings";
+            sector: "sector";
+            text: "text";
+            "wide-arrow": "wide-arrow";
+        }>;
+        look: z.ZodMiniObject<{
+            line: z.ZodMiniEnum<{
+                arrows: "arrows";
+                "dash-dot": "dash-dot";
+                "dash-dot-dot": "dash-dot-dot";
+                dashed: "dashed";
+                dotted: "dotted";
+                double: "double";
+                solid: "solid";
+                ticks: "ticks";
+            }>;
+            start: z.ZodMiniEnum<{
+                arrow: "arrow";
+                bar: "bar";
+                dot: "dot";
+                none: "none";
+                "open-arrow": "open-arrow";
+            }>;
+            end: z.ZodMiniEnum<{
+                arrow: "arrow";
+                bar: "bar";
+                dot: "dot";
+                none: "none";
+                "open-arrow": "open-arrow";
+            }>;
+            widthPx: z.ZodMiniNumber<unknown>;
+            fill: z.ZodMiniEnum<{
+                crossed: "crossed";
+                dots: "dots";
+                even: "even";
+                none: "none";
+                stripes: "stripes";
+            }>;
+            strengthPct: z.ZodMiniNumber<unknown>;
+            hasPoints: z.ZodMiniBoolean<boolean>;
+        }, z.core.$strict>;
+        paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+            black: "black";
+            blue: "blue";
+            brown: "brown";
+            green: "green";
+            orange: "orange";
+            red: "red";
+            violet: "violet";
+            white: "white";
+            yellow: "yellow";
+        }>>;
+        labelStyle: z.ZodMiniObject<{
+            sizePx: z.ZodMiniNumber<unknown>;
+            isBold: z.ZodMiniBoolean<boolean>;
+            isItalic: z.ZodMiniBoolean<boolean>;
+            outline: z.ZodMiniEnum<{
+                dark: "dark";
+                light: "light";
+                none: "none";
+            }>;
+            paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+                black: "black";
+                blue: "blue";
+                brown: "brown";
+                green: "green";
+                orange: "orange";
+                red: "red";
+                violet: "violet";
+                white: "white";
+                yellow: "yellow";
+            }>>;
+            place: z.ZodMiniEnum<{
+                along: "along";
+                end: "end";
+                middle: "middle";
+            }>;
+            turnMilliDeg: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>;
+        marker: z.ZodMiniNullable<z.ZodMiniObject<{
+            icon: z.ZodMiniEnum<{
+                cross: "cross";
+                dot: "dot";
+                flag: "flag";
+                house: "house";
+                number: "number";
+                ring: "ring";
+                star: "star";
+                triangle: "triangle";
+            }>;
+            sizePx: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export interface ProjectEntry extends Pick<ProjectEntryFacts, 'path' | 'class' | 'items'> {
     readonly data: Uint8Array;
 }
@@ -1207,6 +1497,8 @@ export type Result<T, E> = {
     readonly error: E;
 };
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
+export type SavedDrawing = ProjectDrawings['drawings'][number];
+export type SavedDrawingType = ProjectDrawings['types'][number];
 export type SavedMapView = z.infer<typeof MapViewV1>;
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
@@ -1543,11 +1835,13 @@ export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
+export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;

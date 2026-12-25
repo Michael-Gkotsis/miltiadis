@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { toHex } from '../bytes/hex.ts';
 import { sha256 } from '../hash/sha256.ts';
+import { ProjectDrawingsV1, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -12,6 +13,7 @@ import { canonicalJson } from './canonical-json.ts';
 import { fieldTable } from './format-page.testing.ts';
 import {
   PROJECT_MANIFEST_MAX_BYTES,
+  projectDrawingsEntry,
   projectMapEntry,
   readProject,
   writeProject,
@@ -45,6 +47,91 @@ const map: ProjectMap = {
   view,
   lastViewId: 2,
   views: [{ id: 2, name: 'From the north', view: { ...view, bearingMilliDeg: 180_000 } }],
+};
+
+const labelStyle: SavedDrawing['labelStyle'] = {
+  sizePx: 12,
+  isBold: true,
+  isItalic: false,
+  outline: 'light',
+  paint: null,
+  place: 'along',
+  turnMilliDeg: 0,
+};
+
+const look: SavedDrawing['look'] = {
+  line: 'dash-dot',
+  start: 'none',
+  end: 'open-arrow',
+  widthPx: 3,
+  fill: 'stripes',
+  strengthPct: 40,
+  hasPoints: false,
+};
+
+const [a, b] = [
+  [3_797_001_234, 2_372_004_567],
+  [3_798_001_234, 2_373_004_567],
+] as const;
+
+const course: SavedDrawing = {
+  id: 1,
+  kind: 'arrow',
+  label: 'Δρόμος',
+  labelStyle,
+  paint: 'violet',
+  look,
+  hasFigures: true,
+  points: [...a, ...b],
+  branches: [[...a, 3_797_001_234, 2_373_004_567]],
+  shape: 'roads',
+  bends: [{ a: [...a], b: [...b], via: [...a] }],
+  ways: [{ a: [...a], b: [...b], found: 'road', points: [...a, ...b] }],
+  waysPack: 'a'.repeat(64),
+  box: null,
+  sector: null,
+  strip: null,
+  marker: null,
+  rings: [],
+  group: 'North',
+  typeId: 1,
+  isLocked: false,
+  isHidden: true,
+};
+
+const plain: SavedDrawing = {
+  ...course,
+  points: [...a],
+  branches: [],
+  shape: 'straight',
+  bends: [],
+  ways: [],
+  waysPack: null,
+};
+
+const drawings: ProjectDrawings = {
+  kind: 'project-drawings',
+  schemaVersion: 1,
+  lastId: 9,
+  drawings: [
+    course,
+    { ...plain, id: 5, kind: 'circle', box: { lengthMm: 1000, widthMm: 1000, turnMilliDeg: 0 } },
+    { ...plain, id: 4, kind: 'marker', marker: { icon: 'number', sizePx: 28, number: 3 } },
+    { ...plain, id: 9, kind: 'rings', rings: [{ radiusMm: 500_000, paint: 'red', label: '' }] },
+  ],
+  lastTypeId: 1,
+  types: [
+    {
+      id: 1,
+      name: 'Way',
+      meaning: '',
+      kind: 'arrow',
+      look,
+      paint: 'violet',
+      labelStyle,
+      marker: null,
+    },
+  ],
 };
 
 const head: ProjectHead = {
@@ -100,18 +187,28 @@ test(
   'a project reads back as it was written, with the entries this version does not know',
   { tags: ['hot:formats'] },
   () => {
-    const entries = [unknown, projectMapEntry(map)];
+    const entries = [unknown, projectMapEntry(map), projectDrawingsEntry(drawings)];
     const files = writeProject(head, entries);
-    expect([...files.keys()]).toEqual(['manifest.json', 'map.json', 'sheets/later.bin']);
+    expect([...files.keys()]).toEqual([
+      'manifest.json',
+      'drawings.json',
+      'map.json',
+      'sheets/later.bin',
+    ]);
     const read = readProject(new Map([...files, ['meta.json', utf8('anything')]]));
     if (!read.ok) throw read.error;
-    expect(read.value).toEqual({ head, map, entries: [projectMapEntry(map), unknown] });
+    expect(read.value).toEqual({
+      head,
+      map,
+      drawings,
+      entries: [projectDrawingsEntry(drawings), projectMapEntry(map), unknown],
+    });
     expect(writeProject(read.value.head, read.value.entries)).toEqual(files);
 
     const bare = readProject(writeProject({ ...head, pack: null }, []));
     expect(bare).toEqual({
       ok: true,
-      value: { head: { ...head, pack: null }, map: null, entries: [] },
+      value: { head: { ...head, pack: null }, map: null, drawings: null, entries: [] },
     });
   },
 );
@@ -132,6 +229,15 @@ const withManifest =
   (files: Map<string, Uint8Array>): void => {
     const manifest = JSON.parse(textOf(files.get('manifest.json'))) as Record<string, unknown>;
     files.set('manifest.json', canonicalJson({ ...manifest, ...change(manifest) }));
+  };
+
+/** The example with drawings whose first one is changed. */
+const withDrawing =
+  (change: Partial<SavedDrawing>) =>
+  (files: Map<string, Uint8Array>): void => {
+    const changed = { ...drawings, drawings: [{ ...course, ...change }] };
+    const entries = [projectDrawingsEntry(changed), projectMapEntry(map), unknown];
+    for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
 
 /** The example with other bytes in `map.json`, which its manifest states truly. */
@@ -212,6 +318,32 @@ test(
           withMap(canonicalJson({ ...map, extra: 1 })),
           'project.invalid map.json schema',
         ],
+        ['a drawing', withDrawing({}), 'ok'],
+        [
+          'a circle without a size',
+          withDrawing({ kind: 'circle', points: [...a] }),
+          'project.invalid drawings.json schema drawings.0',
+        ],
+        [
+          'a line with a sign',
+          withDrawing({ marker: { icon: 'dot', sizePx: 20, number: 1 } }),
+          'project.invalid drawings.json schema drawings.0',
+        ],
+        [
+          'half a place',
+          withDrawing({ points: [1, 2, 3] }),
+          'project.invalid drawings.json schema drawings.0.points',
+        ],
+        [
+          'a latitude that is a longitude',
+          withDrawing({ points: [9_000_000_001, 0] }),
+          'project.invalid drawings.json schema drawings.0.points',
+        ],
+        [
+          'an id above the highest',
+          withDrawing({ id: 10 }),
+          'project.invalid drawings.json schema lastId',
+        ],
       ];
     for (const [name, change, expected] of cases) expect(outcome(change), name).toBe(expected);
   },
@@ -228,7 +360,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -252,6 +384,12 @@ ${fieldTable(ProjectManifestV1)}
 Of class \`map\`. Every field is required.
 
 ${fieldTable(ProjectMapV1)}
+
+## \`drawings.json\`
+
+Of class \`map\`. Every field is required. A place is on WGS 84 in 10^-8 degree. A drawing whose size, sign or number of points is not that of its kind is refused, and so is an id that is there twice or above the highest.
+
+${fieldTable(ProjectDrawingsV1)}
 
 ## The store of the application
 

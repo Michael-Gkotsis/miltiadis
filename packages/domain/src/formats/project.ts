@@ -22,6 +22,7 @@ import { toHex } from '../bytes/hex.ts';
 import { DataError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
 import { sha256 } from '../hash/sha256.ts';
+import { ProjectDrawingsV1, type ProjectDrawings } from '../schemas/drawings.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -40,12 +41,16 @@ export const PROJECT_MANIFEST_MAX_BYTES = 262_144;
 /** The largest `map.json` that is read, in bytes. */
 const MAP_MAX_BYTES = 4_194_304;
 
+/** The largest `drawings.json` that is read, in bytes. */
+const DRAWINGS_MAX_BYTES = 67_108_864;
+
 /** The largest state of a project that is read, in bytes. */
 const STATE_MAX_BYTES = 4096;
 
 const MANIFEST = 'manifest.json';
 const META = 'meta.json';
 const MAP = 'map.json';
+const DRAWINGS = 'drawings.json';
 
 /** What a project is, beside its entries. */
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
@@ -62,6 +67,8 @@ export interface Project {
   readonly entries: readonly ProjectEntry[];
   /** The parsed `map.json`; null when the file has none. */
   readonly map: ProjectMap | null;
+  /** The parsed `drawings.json`; null when the file has none. */
+  readonly drawings: ProjectDrawings | null;
 }
 
 type Reason =
@@ -96,6 +103,27 @@ function readEntry<T>(
 /** `map` as an entry of a project. */
 export function projectMapEntry(map: ProjectMap): ProjectEntry {
   return { path: MAP, class: 'map', items: map.views.length, data: canonicalJson(map) };
+}
+
+/** `drawings` as an entry of a project. */
+export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
+  const items = drawings.drawings.length;
+  return { path: DRAWINGS, class: 'map', items, data: canonicalJson(drawings) };
+}
+
+/** Reads the bytes of a `drawings.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectDrawings = (bytes: Uint8Array): Result<ProjectDrawings, DataError> =>
+  readEntry(DRAWINGS, 'project-drawings', ProjectDrawingsV1, DRAWINGS_MAX_BYTES, bytes);
+
+/** The entry `path` of a project as `read` gives it; null when there is none. */
+function mapPart<T>(
+  entries: readonly ProjectEntry[],
+  path: string,
+  read: (bytes: Uint8Array) => Result<T, DataError>,
+): Result<T | null, DataError> {
+  const entry = entries.find((each) => each.path === path);
+  if (entry === undefined) return ok(null);
+  return entry.class === 'map' ? read(entry.data) : invalid(path, 'class');
 }
 
 const byPath = (a: { readonly path: string }, b: { readonly path: string }): number =>
@@ -172,12 +200,14 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     if (data.byteLength !== size || toHex(sha256(data)) !== digest) return invalid(path, 'digest');
     held.push({ path, class: of, items, data });
   }
-  const project = { head: { uid, name, marking, pack }, entries: held };
-  const entry = held.find(({ path }) => path === MAP);
-  if (entry === undefined) return ok({ ...project, map: null });
-  if (entry.class !== 'map') return invalid(MAP, 'class');
-  const map = readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, entry.data);
-  return map.ok ? ok({ ...project, map: map.value }) : map;
+  const map = mapPart(held, MAP, (data) =>
+    readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, data),
+  );
+  if (!map.ok) return map;
+  const drawings = mapPart(held, DRAWINGS, parseProjectDrawings);
+  if (!drawings.ok) return drawings;
+  const head = { uid, name, marking, pack };
+  return ok({ head, entries: held, map: map.value, drawings: drawings.value });
 }
 
 /** Reads a state of the store of projects. The codes of a `DataError` are those of `readProject`. */

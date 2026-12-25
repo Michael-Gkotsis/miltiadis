@@ -87,11 +87,15 @@ export type {
   ProjectState,
   SavedMapView,
 } from './schemas/project.ts';
+export { ProjectDrawingsV1 } from './schemas/drawings.ts';
+export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {
+  parseProjectDrawings,
   parseProjectManifest,
   parseProjectState,
   PROJECT_MANIFEST_MAX_BYTES,
+  projectDrawingsEntry,
   projectEntryFacts,
   projectMapEntry,
   readProject,
