@@ -14,7 +14,7 @@ import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
-import { decimalYearOf } from '../lib/compute.ts';
+import { decimalYearOf } from '@/shared/lib/index.ts';
 import { split, viaOf, type Line } from '../lib/course.ts';
 import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';

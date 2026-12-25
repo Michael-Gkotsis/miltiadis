@@ -35,16 +35,19 @@ import {
   shell,
 } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
+import type { ExportKind } from '../ipc-contract/export.ts';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
 import type { FilesPurpose } from '../ipc-contract/new-pack.ts';
 import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
+import { saveExport } from './export/save-file.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
+import { registerExportHandlers } from './ipc/handlers/export.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
 import { registerAddedHeights } from './ipc/handlers/added-heights.ts';
@@ -329,8 +332,12 @@ function startBuildInfo(): Promise<BuildManifest | null> {
 }
 
 /** Asks the person where to save the export; `null` when they cancel. */
-async function chooseExportTarget(suggestedName: string): Promise<string | null> {
-  const options = { defaultPath: suggestedName, filters: [{ name: 'ZIP', extensions: ['zip'] }] };
+async function chooseExportTarget(
+  suggestedName: string,
+  kind: 'zip' | ExportKind = 'zip',
+): Promise<string | null> {
+  const filters = [{ name: kind.toUpperCase(), extensions: [kind] }];
+  const options = { defaultPath: suggestedName, filters };
   const choice =
     mainWindow === undefined
       ? await dialog.showSaveDialog(options)
@@ -407,6 +414,9 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  registerExportHandlers(register, (request) =>
+    saveExport({ chooseTarget: chooseExportTarget }, request),
+  );
   const packsFolder = join(app.getPath('userData'), 'packs');
   const patchesFolder = join(app.getPath('userData'), 'terrain-patches');
   const makers = startPackMakers(catalogue, packsFolder);

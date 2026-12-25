@@ -59,3 +59,13 @@ export function stationsOf({ groundMm }: Section, count: number): number[] {
   if (steps < 1) return groundMm.map((_, i) => i);
   return Array.from({ length: steps + 1 }, (_, i) => Math.round((i * last) / steps));
 }
+
+/**
+ * The angle from the eye to the target, in degrees above the horizontal; null without a line of sight. The
+ * heights are already less the curve of the earth where that counts, so the angle is what an instrument reads.
+ */
+export function sightAngleOf({ lineMm, lengthMm }: Section): number | null {
+  const [from, to] = [lineMm?.[0], lineMm?.at(-1)];
+  if (from === undefined || to === undefined || lengthMm <= 0) return null;
+  return (Math.atan2(to - from, lengthMm) * 180) / Math.PI;
+}

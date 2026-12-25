@@ -68,6 +68,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:rescan': {},
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
   'clipboard:writeText': { text: 'x'.repeat(200) },
+  'export:saveFile': { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1) },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -101,6 +102,12 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { sort: 'name', limit: 1, after: { key: 'a', item: 0 } },
   ],
   'packs:get': [{ item: -1 }, {}],
+  'export:saveFile': [
+    { kind: 'exe', name: 'Profile', bytes: new Uint8Array(1) },
+    { kind: 'csv', name: 'Profile', bytes: new Uint8Array() },
+    { kind: 'csv', name: 'Profile', bytes: 'text' },
+    { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1), path: '/x' },
+  ],
   'packs:recent': [{ limit: 21 }, {}],
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],

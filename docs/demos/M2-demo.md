@@ -41,14 +41,20 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
    about 1.8 m. A gap **under 0.6 m counts as uncertain**, half of what the heights can be off by.
 2. Set **Target height** to 0. The gap shrinks to about 0.9 m. Set it back to 1.
 3. Press on B: it grows, and the card asks for its new place. Press somewhere behind a ridge. The line on
-   the map is dashed from the first thing in the way, and the card says how high B would have to be.
+   the map is dashed from the first thing in the way, and the card says how high B would have to be,
+   and the bearing and the angle from A to B.
 4. Drag B about. The answer and the chart follow. Drag it back to its summit.
 
 ## Step 3: the heights between them
 
 1. Press `P`. The same line is now a profile: about 4,340 m long, from about 160 m to 731 m high.
 2. Move the mouse along the chart, or tap it: the line below reads the distance and the height there.
-3. **Table** shows the same figures as rows. **×** clears the line.
+3. Drag along the chart with the mouse, or press **Choose a part**: the card says how long that part is, how
+   much higher or lower it ends, and its mean slope. Move its two ends by dragging, or with the arrow keys.
+4. The line is coloured and thicker where it is steeper, and the strip under it says what kind of ground lies
+   there. **True scale** draws heights as large as lengths.
+5. **Table** shows the same figures as rows, and **Save…** keeps the chart as a picture or every height as a
+   table file. **×** clears the line.
 
 ## Step 4: what can be seen from A?
 

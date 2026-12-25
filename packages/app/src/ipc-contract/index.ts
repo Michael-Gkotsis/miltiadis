@@ -14,6 +14,7 @@
 import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
+import { exportSaveFile } from './export.ts';
 import {
   libraryAddRoot,
   libraryListProblems,
@@ -63,6 +64,7 @@ export {
   clipboardWriteText,
   diagnosticsExport,
   diagnosticsLog,
+  exportSaveFile,
   getBuildInfo,
   libraryAddRoot,
   libraryListProblems,
@@ -129,4 +131,5 @@ export const ALL_CHANNELS = [
   libraryRescan,
   libraryListProblems,
   clipboardWriteText,
+  exportSaveFile,
 ] as const;

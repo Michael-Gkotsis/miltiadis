@@ -16,6 +16,7 @@ glossary and stays empty until the owner fills it.
 | Viewshed | All places within a range that can be seen from one place | |
 | Dead ground | Places within the range of a viewshed that cannot be seen from its place | |
 | Clearance | The gap between a sight line and what lies under it; the smallest one along the line decides | |
+| True scale | A height profile drawn with heights as large as lengths; otherwise the card says how many times larger heights are drawn | |
 | Required target height | How high above the ground a target must be to be seen from a place | |
 | Uncertain (marginal) | Seen or hidden by a gap that is within half the vertical error of the heights, so that the data cannot tell for certain | |
 | Vertical error | How far the heights of a source are off, as the root mean square of its errors | |

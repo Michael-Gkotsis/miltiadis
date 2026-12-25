@@ -70,7 +70,16 @@
     "gap": "Smallest gap {metres}.",
     "blocked": "Blocked {distance} from {a}; at {b} a height of {height} would be seen.",
     "margin": "A gap under {metres} counts as uncertain.",
-    "errorNotStated": "The pack does not state the error of its heights."
+    "errorNotStated": "The pack does not state the error of its heights.",
+    "bearing": "Bearing from {a} to {b}: {degrees}° ({north}), {mils} mils",
+    "up": "{degrees}° up",
+    "down": "{degrees}° down",
+    "outOfDate": "magnetic model out of date",
+    "north": {
+      "grid": "grid north",
+      "true": "true north",
+      "magnetic": "magnetic north"
+    }
   },
   "data": {
     "heights": "Heights: {title}{more, plural, =0 {} one { and # more} other { and # more}}.",
@@ -89,8 +98,13 @@
   "table": {
     "show": "Table",
     "distance": "Distance",
-    "ground": "Ground",
-    "line": "Line of sight"
+    "ground": "Height",
+    "line": "Line of sight",
+    "slope": "Slope",
+    "kind": "Ground kind",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "reference": "Map reference"
   },
   "view": {
     "title": "Viewshed",
@@ -221,5 +235,43 @@
       "w": "W",
       "nw": "NW"
     }
+  },
+  "scale": {
+    "button": "True scale",
+    "stretched": "Heights are drawn {times} times as large as lengths.",
+    "alike": "Heights and lengths have the same scale."
+  },
+  "grades": {
+    "button": "Slope",
+    "legend": "Length of each class of slope",
+    "under": "Under {to}°: {length}",
+    "between": "{from}–{to}°: {length}",
+    "over": "Over {from}°: {length}",
+    "up": "slope {degrees}° up",
+    "down": "slope {degrees}° down",
+    "level": "level"
+  },
+  "part": {
+    "hint": "Move along the graph to read a place. Drag with the mouse to choose a part.",
+    "choose": "Choose a part",
+    "clear": "Clear the chosen part",
+    "start": "Start of the chosen part",
+    "end": "End of the chosen part",
+    "higher": "Chosen part: {length}, {height} higher at its end",
+    "lower": "Chosen part: {length}, {height} lower at its end",
+    "level": "Chosen part: {length}, its ends equally high",
+    "unknown": "Chosen part: {length}; the height of one end is not known",
+    "up": "On average {percent} % ({degrees}°) up.",
+    "down": "On average {percent} % ({degrees}°) down.",
+    "how": "Drag its two ends to change it."
+  },
+  "save": {
+    "button": "Save…",
+    "picture": "Picture",
+    "pictureHint": "The graph with its figures, as PNG",
+    "table": "Table file",
+    "tableHint": "Every height along the line, as CSV for a spreadsheet",
+    "saved": "Saved.",
+    "failed": "Could not be saved."
   }
 }

@@ -1,7 +1,7 @@
 import { SettingDefaults, type Geodetic, type Settings } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { bearingOf } from '../lib/compute.ts';
+import { bearingOf } from '@/shared/lib/index.ts';
 import { measureSessionOf } from './measure-session.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
