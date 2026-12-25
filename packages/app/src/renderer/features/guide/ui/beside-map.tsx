@@ -106,6 +106,7 @@ export function BesideMap({ guide, place, query, onQuery }: ShapeProps) {
   const { door } = guide;
   return (
     <aside
+      data-guide
       className={styles['side']}
       aria-label={t('title')}
       onKeyDown={(event) => {

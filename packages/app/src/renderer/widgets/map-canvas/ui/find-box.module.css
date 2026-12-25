@@ -1,0 +1,91 @@
+/* The search box, at the top of the map. */
+@layer components {
+  .find {
+    position: absolute;
+    top: var(--space-12);
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: 520px;
+    max-width: calc(100% - 2 * var(--space-12));
+    max-height: 70%;
+    padding: var(--space-12);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    color: var(--ink);
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+
+  .found {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: var(--space-4) var(--space-10);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--type-control-font-size);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* `Enter` in the field takes this one. */
+  .row[data-first] {
+    background: var(--row-selected);
+  }
+
+  .row:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .of {
+    flex: 1;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+  }
+
+  .key {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-6);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--control);
+    font-family: var(--type-mono-small-font-family);
+    font-size: var(--type-mono-small-font-size);
+    line-height: var(--type-mono-small-line-height);
+    white-space: nowrap;
+  }
+
+  .note,
+  .none {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
+    line-height: var(--type-caption-line-height);
+  }
+
+  @media (hover: hover) {
+    .row:hover {
+      background: var(--control);
+    }
+  }
+}

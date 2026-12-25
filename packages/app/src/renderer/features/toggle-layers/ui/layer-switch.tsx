@@ -18,8 +18,8 @@ export type SwitchedGroup =
   | 'measure'
   | 'range-rings';
 
-/** The texts of each switch; a key is written out where it is used. */
-function useTexts(
+/** The texts of each switch, also for the short line of a key; a key is written out where it is used. */
+export function useTexts(
   system: ReferenceSystemId,
 ): Record<SwitchedGroup, { label: string; description?: string }> {
   const { t } = useTranslation('toggle-layers');

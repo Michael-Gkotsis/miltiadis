@@ -150,6 +150,7 @@ export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuPr
                 },
                 // The lock of its group holds it too.
                 isHeld && !isLocked,
+                keyFor('lock'),
               ),
             ]
           : []),

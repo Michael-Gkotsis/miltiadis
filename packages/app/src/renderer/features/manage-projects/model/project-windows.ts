@@ -12,6 +12,7 @@
 import { err, savedText, type Result } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type MapProject, type ProjectTitle } from '@/entities/map-project/index.ts';
+import { closesOrReloads, shortcutOf } from '@/shared/lib/index.ts';
 import type { IpcError, ProjectRow, Projects, ProjectVersionRow } from '@/shared/api/index.ts';
 
 /** The window over the workspace. */
@@ -244,18 +245,21 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
         );
       };
       /**
-       * The keys by which a browser loads its page again. Here that would take the undo away, and with work
-       * that is not saved yet it could not be told from closing.
+       * The keys that load the page again or close the window, here through the hidden menu of Electron.
+       * `docs/design/keys.md` keeps them without use, so that a slip or a habit does no harm: a reload would
+       * take the undo away, and with work that is not saved yet it could not be told from closing.
        */
       const stayOnPage = (event: KeyboardEvent): void => {
-        const isReload = (event.ctrlKey || event.metaKey) && event.code === 'KeyR';
-        if (isReload || event.code === 'F5') event.preventDefault();
+        // The shortcuts go by the place: on a French keyboard undo is on the key with the W, and stays there.
+        const isSlip = closesOrReloads(event) && shortcutOf(event) === null;
+        if (isSlip || event.code === 'F5') event.preventDefault();
       };
       window.addEventListener('beforeunload', hold);
-      window.addEventListener('keydown', stayOnPage);
+      // Before all other listeners, so that a window or a text field that is open does not hold it back.
+      window.addEventListener('keydown', stayOnPage, true);
       return () => {
         window.removeEventListener('beforeunload', hold);
-        window.removeEventListener('keydown', stayOnPage);
+        window.removeEventListener('keydown', stayOnPage, true);
       };
     },
   };

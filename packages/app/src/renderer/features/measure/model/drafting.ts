@@ -34,7 +34,7 @@ export interface Drafting {
    */
   readonly extend: (from?: PointOf, to?: Geodetic) => void;
   /** Gives the distance that is drawn, else the shown one, else the next one the shape, or takes it. */
-  readonly toggleShape: (shape: LineShape) => void;
+  readonly toggleShape: (shape: LineShape) => boolean;
   /** Starts or ends the bending of legs. */
   readonly setBending: (isOn: boolean) => void;
   /** Puts range rings round a place, whatever the tool in use. */
@@ -160,17 +160,17 @@ export function createDrafting(
       const state = store.getState();
       const shown = find(state.shownId);
       const present = state.draft.points.length > 0 ? state.nextShape : shown?.shape;
-      if (shape === 'roads' && present !== 'roads' && hasNoRoads()) return;
+      if (shape === 'roads' && present !== 'roads' && hasNoRoads()) return false;
       const isOfNext =
         state.draft.points.length > 0 || shown === undefined || !canBe(shape, shown.kind);
       if (isOfNext) {
         const { tool } = state.draft;
         const isOpen = isPath(tool) && !isStroke(tool);
-        if (!isOpen && !(isEdge(tool) && shape === 'curved')) return;
+        if (!isOpen && !(isEdge(tool) && shape === 'curved')) return false;
         store.setState({ nextShape: state.nextShape === shape ? 'straight' : shape });
-      } else if (isShownOnMap(shown.id)) {
-        change(shown.id, (it) => ({ ...it, shape: it.shape === shape ? 'straight' : shape }));
-      }
+      } else if (!isShownOnMap(shown.id) || isLocked(shown.id)) return false;
+      else change(shown.id, (it) => ({ ...it, shape: it.shape === shape ? 'straight' : shape }));
+      return true;
     },
     setBending(isOn) {
       if (isOn && store.getState().draft.points.length > 0) return;

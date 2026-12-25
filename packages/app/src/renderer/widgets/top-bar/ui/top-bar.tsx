@@ -13,7 +13,7 @@ import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
-import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
+import { say, useCommands, useKeyOf } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import styles from './top-bar.module.css';
 
@@ -52,33 +52,6 @@ const MARK = (
   </svg>
 );
 
-/** The keys of the whole project, wherever the focus is but in a field, a menu or a dialog. */
-function useKeys({ project, show, saveFile }: ProjectWindows): void {
-  useEffect(() => {
-    const actions: Readonly<Partial<Record<Shortcut, () => void>>> = {
-      // Not while something is being drawn: its listener stands before this one and takes the key.
-      undo: project.document.undo,
-      redo: project.document.redo,
-      saveFile: () => void saveFile(),
-      projects: () => {
-        show({ kind: 'projects' });
-      },
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      const shortcut = shortcutOf(event);
-      if (shortcut === null) return;
-      const action = actions[shortcut];
-      if (action === undefined) return;
-      event.preventDefault();
-      action();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [project, show, saveFile]);
-}
-
 /** Leaves room for the map: of the versions and the guide, the one that was opened last stands beside it. */
 function useOneAtTheSide({ store, showVersions }: ProjectWindows): void {
   const door = useGuideDoor();
@@ -108,15 +81,14 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
   const { t } = useTranslation('exchange');
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ x: number; y: number; pointer: string } | null>(null);
+  const open = (): undefined => {
+    const { left = 0, bottom = 0 } = box.current?.getBoundingClientRect() ?? {};
+    setAt({ x: left, y: bottom, pointer: BY_KEY });
+  };
+  useCommands({ export: open });
   return (
     <div ref={box}>
-      <Button
-        icon={EXPORT}
-        onPress={() => {
-          const { left = 0, bottom = 0 } = box.current?.getBoundingClientRect() ?? {};
-          setAt({ x: left, y: bottom, pointer: BY_KEY });
-        }}
-      >
+      <Button icon={EXPORT} onPress={open}>
         {t('export.button')}
       </Button>
       <ContextMenu
@@ -147,7 +119,43 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
     document.store.subscribe,
     document.store.getState,
   );
-  useKeys(windows);
+  const keyOf = useKeyOf();
+  useCommands({
+    // Not while something is being drawn: `features/measure` then offers both itself.
+    undo() {
+      document.undo();
+      return canUndo ? undefined : t('said.nothingToUndo');
+    },
+    redo() {
+      document.redo();
+      return canRedo ? undefined : t('said.nothingToRedo');
+    },
+    saveFile() {
+      void windows.saveFile();
+      return undefined;
+    },
+    saveVersion() {
+      windows.show({ kind: 'name-version', version: null });
+      return undefined;
+    },
+    projects() {
+      windows.show({ kind: 'projects' });
+      return undefined;
+    },
+    newProject() {
+      const { store } = windows.project;
+      const isKept = store.getState().uid !== null;
+      void windows.startNew().then(() => {
+        // Not when the one before could not be saved, which then stays open.
+        if (isKept && store.getState().uid === null) say(t('said.newProject'));
+      });
+      return undefined;
+    },
+    bringIn() {
+      void exchange.open();
+      return undefined;
+    },
+  });
   useOneAtTheSide(windows);
   const { t: tx } = useTranslation('exchange');
   const settings = mapSettingsOf(api.settings);
@@ -156,7 +164,12 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
     title: title.name === '' ? t('unnamed') : title.name,
     marking: title.marking,
   });
-  const bringIn = { id: 'bring-in', label: tx('bringIn'), onAction: () => void exchange.open() };
+  const bringIn = {
+    id: 'bring-in',
+    label: tx('bringIn'),
+    shortcut: keyOf('bringIn'),
+    onAction: () => void exchange.open(),
+  };
   return (
     <section className={styles['bar']} aria-label={t('label')}>
       <span className={styles['product']}>
@@ -170,14 +183,14 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       <span className={styles['space']} />
       <IconButton
         label={t('undo')}
-        shortcut={t('ctrlZ')}
+        shortcut={keyOf('undo')}
         icon={UNDO}
         isDisabled={!canUndo}
         onPress={document.undo}
       />
       <IconButton
         label={t('redo')}
-        shortcut={t('ctrlY')}
+        shortcut={keyOf('redo')}
         icon={REDO}
         isDisabled={!canRedo}
         onPress={document.redo}

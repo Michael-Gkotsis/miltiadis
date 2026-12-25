@@ -218,7 +218,7 @@ Plans describe software only. Model content for engagement outcomes is supplied 
   - An icon button has a tooltip with its use and its key.
   - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no key does two things on one screen. The studio has plain letters of its own (ADR-0087).
   - Single letters can be switched off in the list of keys, and every key on a letter changed (M02-T170; before: M03-T19), because they answer wherever the focus is (WCAG 2.1.4).
-  - A key is a row of `packages/app/src/renderer/shared/lib/keys/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
+  - A key is a row of `packages/app/src/renderer/shared/lib/keys/shortcuts.ts`, with words in a group of the shortcut list (`?`; `F1` is the guide, M02-T171). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
 - **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
 
 ### 6.4 Test fixtures (review A12)

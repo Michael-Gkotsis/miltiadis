@@ -1251,8 +1251,13 @@
         "M02-T129"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 614bb0d to 1321e52. No new tests: steps and assertions added to `measure-session.test.ts`, `shortcuts.test.ts` and the drawings, navigate, positions and startup journeys. Not in it, because what they act on is not in M2 yet: `Ctrl+P` (T144, PR 35), `Shift+Y` (T150), `Ctrl+Shift+E` (T104) and `F5` with the studio (T173); each comes with its own part.",
+        "On 8d41e9b, joined with milestone/m2 and the side panel (PR 36), 25 Dec 2026: all 14 journeys by mouse (5.3 min). By touch drawings, navigate, positions and startup on 3cfaa17, before the last join, which changed no code of this part.",
+        "Independent review (milestone-reviewer, 25 Dec 2026), four rounds: 3e3fb2b with 10 findings, 8b12c93 with 13, 1c50568 with 7, 1321e52 ready. Left as they are, both low: on a French keyboard Ctrl+Q is not held back in the first moment, before the measure tools are loaded; Ctrl+T says nothing when one of two chosen drawings is locked.",
+        "Seen once in five runs of the terrain journey on 1c50568 and not since: an error event without a name at its end, probably a ResizeObserver loop from `hold-ground.ts` (T190 to T199); reported to that part."
+      ]
     },
     {
       "id": "M02-T172",
@@ -1261,8 +1266,12 @@
         "M02-T171"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 614bb0d to 1321e52: `widgets/map-canvas/ui/find-box.tsx` and `shared/lib/keys/commands.ts`; it finds every command that is offered at the moment, places of the pack and positions, and shows the key of each. Steps in the navigate journey. Tried by hand on 8d41e9b: a held `Enter`, from the field and from a row, does not go on into the window that it opens.",
+        "On 8d41e9b, joined with milestone/m2 and the side panel (PR 36), 25 Dec 2026: all 14 journeys by mouse (5.3 min). By touch drawings, navigate, positions and startup on 3cfaa17, before the last join, which changed no code of this part.",
+        "Independent review (milestone-reviewer, 25 Dec 2026), four rounds: 3e3fb2b with 10 findings, 8b12c93 with 13, 1c50568 with 7, 1321e52 ready. Left as they are, both low: on a French keyboard Ctrl+Q is not held back in the first moment, before the measure tools are loaded; Ctrl+T says nothing when one of two chosen drawings is locked."
+      ]
     },
     {
       "id": "M02-T173",
