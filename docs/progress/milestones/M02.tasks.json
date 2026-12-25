@@ -867,8 +867,11 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "Built: openedWith in entities/map-project, changed-answers.ts, pack-of-project.ts, the messages; terrain-tools.test.ts and the journey projects.journey.ts. Waits for the full check."
+      ]
     },
     {
       "id": "M02-T127",
@@ -962,8 +965,11 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "Built: features/named-views, with the view that a project opens from; named-views.test.ts (2) and the journey. The relief of the view follows with 3D. Waits for the full check."
+      ]
     },
     {
       "id": "M02-T140",
