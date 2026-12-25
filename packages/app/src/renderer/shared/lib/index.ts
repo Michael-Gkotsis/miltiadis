@@ -17,6 +17,7 @@ export { newestOnly } from './newest-only.ts';
 export { denominatorOf } from './scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { shortcutOf, WINDOW_SHORTCUTS, type Shortcut, type WindowShortcut } from './shortcuts.ts';
+export { svg, type SvgNode } from './svg.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,

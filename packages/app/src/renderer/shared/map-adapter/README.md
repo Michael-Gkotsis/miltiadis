@@ -80,6 +80,11 @@ by id, and `grow` makes lines and letters larger for a view closer than its scal
 shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture. A
 size above what the graphics card draws is refused before anything is made.
 
+`drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all
+overlays as SVG nodes over it (`shapes/`). It asks MapLibre what it drew and with which values, so the
+shapes look as on the map, and a label that gave way is left out there too. Only for a view from straight above. A label
+repeated along a line may stand elsewhere on the line than on the map.
+
 ## Point paths
 `addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:
 one source and symbol layer, one `updateData` diff at a time) or `instanced` (path B: one custom

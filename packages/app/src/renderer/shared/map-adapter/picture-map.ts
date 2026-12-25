@@ -14,9 +14,21 @@
  *
  * It does not wait for the frames of the window, which stop while the window is minimised.
  */
-import { Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
+import {
+  Map as MapLibreMap,
+  type DataDrivenPropertyValueSpecification,
+  type StyleSpecification,
+} from 'maplibre-gl';
 import type { CameraPose } from './camera.ts';
-import type { OverlayData } from './style/overlay.ts';
+import type { SvgNode } from '../lib/index.ts';
+import { drawnShapes, numbered, withPictures } from './shapes/drawn-shapes.ts';
+import { shapeNodes } from './shapes/shape-nodes.ts';
+import {
+  givePictures,
+  setOverlayData,
+  type OverlayData,
+  type OverlayPicture,
+} from './style/overlay.ts';
 
 /** UNITS: dots of the picture, whole. */
 export interface PictureSize {
@@ -35,6 +47,15 @@ export interface PictureOptions extends PictureSize {
   readonly grow?: number;
 }
 
+/** A picture in two parts. */
+export interface PictureShapes {
+  readonly ground: OffscreenCanvas;
+  readonly nodes: readonly SvgNode[];
+  /** UNITS: CSS pixels, not whole. */
+  readonly width: number;
+  readonly height: number;
+}
+
 /** A map of a fixed size, for one picture or for the frames of one video. */
 export interface PictureMap {
   /** The data of an overlay in this map alone; the window keeps its own. */
@@ -45,6 +66,14 @@ export interface PictureMap {
    * @throws When the picture cannot be complete, or `signal` stops it.
    */
   draw(pose: CameraPose, signal?: AbortSignal): Promise<OffscreenCanvas>;
+  /**
+   * Draws the view at `pose` with everything over the ground as shapes, from the lowest, and the ground
+   * under them as a picture without them; names of the ground stand where the shapes leave room.
+   * `prefix` goes before every id. A tilted view has no shapes.
+   *
+   * UNITS: the nodes are in CSS pixels of the picture, from its left upper corner.
+   */
+  drawShapes(pose: CameraPose, prefix: string, signal?: AbortSignal): Promise<PictureShapes>;
   /** Gives the graphics memory back. */
   destroy(): void;
 }
@@ -52,11 +81,12 @@ export interface PictureMap {
 /** What `index.ts` puts on every new map. */
 export interface PictureParts {
   readonly style: StyleSpecification;
-  /** Before the style loads: where its pictures come from. */
-  readonly prepare: (map: MapLibreMap) => void;
   /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
   readonly addRasters: (map: MapLibreMap) => () => boolean;
-  readonly setData: (map: MapLibreMap, overlayId: string, data: OverlayData) => void;
+  /** The overlays by their ids, which are those of their sources. */
+  readonly overlays: ReadonlyMap<string, OverlayData>;
+  /** The picture that a layer names. */
+  readonly pictureOf: (name: string) => OverlayPicture | null;
 }
 
 /** The dots of a canvas that is `css` wide. */
@@ -102,10 +132,55 @@ function mostDots(): number {
   return most;
 }
 
+/** `style` with the features of the overlays numbered, so that a shape finds its feature. */
+const withNumbers = (
+  style: StyleSpecification,
+  overlays: ReadonlyMap<string, OverlayData>,
+): StyleSpecification => ({
+  ...style,
+  // What is changed between two drawings is changed at once.
+  transition: { duration: 0, delay: 0 },
+  sources: {
+    ...style.sources,
+    ...Object.fromEntries(
+      [...overlays].map(([id, data]) => [id, { type: 'geojson' as const, data: numbered(data) }]),
+    ),
+  },
+});
+
+const OPACITIES = {
+  line: ['line-opacity'],
+  fill: ['fill-opacity'],
+  circle: ['circle-opacity', 'circle-stroke-opacity'],
+  symbol: ['text-opacity', 'icon-opacity'],
+} as const;
+
+/**
+ * The opacities of the layers of the overlays, with their values. At 0 a layer is not drawn, but its texts
+ * keep their places, so that no name of the ground moves in under a label.
+ */
+function seenThrough(
+  layers: StyleSpecification['layers'],
+  overlays: ReadonlyMap<string, OverlayData>,
+): readonly (readonly [string, Opacity, number | DataDrivenPropertyValueSpecification<number>])[] {
+  return layers.flatMap((layer) => {
+    if (!('source' in layer) || !overlays.has(layer.source)) return [];
+    if (!(layer.type in OPACITIES)) return [];
+    // SAFETY: every opacity of the style specification is a number or an expression that gives one.
+    const paint = { ...layer.paint } as Readonly<
+      Partial<Record<Opacity, DataDrivenPropertyValueSpecification<number>>>
+    >;
+    return OPACITIES[layer.type as keyof typeof OPACITIES].map(
+      (property) => [layer.id, property, paint[property] ?? 1] as const,
+    );
+  });
+}
+type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
+
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, prepare, addRasters, setData }: PictureParts,
+  { style, overlays, pictureOf, addRasters }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -124,6 +199,8 @@ export function createPictureMap(
   });
   host.inert = true;
   document.body.append(host);
+  /** What is on the overlays now. */
+  const shown = new Map(overlays);
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
   let areRastersSent = (): boolean => false;
@@ -134,7 +211,7 @@ export function createPictureMap(
   };
   const map = new MapLibreMap({
     container: host,
-    style,
+    style: withNumbers(style, overlays),
     pixelRatio,
     // MapLibre's own limit of 4,096 is below a sheet of A3 and a picture of 3,840 with an edge.
     maxCanvasSize: [dots[0] + 1, dots[1] + 1],
@@ -143,7 +220,7 @@ export function createPictureMap(
     attributionControl: false,
     fadeDuration: 0,
   });
-  prepare(map);
+  givePictures(map, pictureOf);
   const canvas = map.getCanvas();
   const picture = new OffscreenCanvas(widthPx, heightPx);
   const context = picture.getContext('2d');
@@ -182,36 +259,61 @@ export function createPictureMap(
     return seen;
   };
 
+  const draw: PictureMap['draw'] = async ({ center, zoom, bearingDeg, pitchDeg }, signal) => {
+    map.jumpTo({
+      center: [center.lonDeg, center.latDeg],
+      zoom,
+      bearing: bearingDeg,
+      pitch: pitchDeg,
+    });
+    for (;;) {
+      signal?.throwIfAborted();
+      const { failure, isIdle } = redrawn();
+      if (failure !== null) throw failure;
+      if (isIdle && areRastersSent()) break;
+      // Rasters are sent a piece with each drawing, and nothing tells of them.
+      if (!isIdle) await news();
+    }
+    if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
+      throw new Error(TOO_LARGE);
+    }
+    // Now, before the browser clears what was drawn.
+    context.clearRect(0, 0, widthPx, heightPx);
+    context.drawImage(
+      canvas,
+      -Math.floor((dots[0] - widthPx) / 2),
+      -Math.floor((dots[1] - heightPx) / 2),
+    );
+    return picture;
+  };
+
   return {
     setData(overlayId, data) {
-      setData(map, overlayId, data);
+      shown.set(overlayId, data);
+      setOverlayData(map.getSource(overlayId), numbered(data));
     },
-    async draw({ center, zoom, bearingDeg, pitchDeg }, signal) {
-      map.jumpTo({
-        center: [center.lonDeg, center.latDeg],
-        zoom,
-        bearing: bearingDeg,
-        pitch: pitchDeg,
-      });
-      for (;;) {
-        signal?.throwIfAborted();
-        const { failure, isIdle } = redrawn();
-        if (failure !== null) throw failure;
-        if (isIdle && areRastersSent()) break;
-        // Rasters are sent a piece with each drawing, and nothing tells of them.
-        if (!isIdle) await news();
-      }
-      if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
-        throw new Error(TOO_LARGE);
-      }
-      // Now, before the browser clears what was drawn.
-      context.clearRect(0, 0, widthPx, heightPx);
-      context.drawImage(
-        canvas,
-        -Math.floor((dots[0] - widthPx) / 2),
-        -Math.floor((dots[1] - heightPx) / 2),
+    draw,
+    async drawShapes(pose, prefix, signal) {
+      if (pose.pitchDeg !== 0) throw new Error('picture: a tilted view has no shapes');
+      await draw(pose, signal);
+      const edge = [
+        Math.floor((dots[0] - widthPx) / 2) / pixelRatio,
+        Math.floor((dots[1] - heightPx) / 2) / pixelRatio,
+      ] as const;
+      const shapes = drawnShapes(map, style.layers, shown, edge);
+      const nodes = await withPictures(
+        { prefix, stretch: 2 ** (pose.zoom % 1) },
+        pictureOf,
+        (tools) => shapeNodes(shapes, tools),
       );
-      return picture;
+      const seeThrough = seenThrough(style.layers, overlays);
+      for (const [id, property] of seeThrough) map.setPaintProperty(id, property, 0);
+      try {
+        const ground = await draw(pose, signal);
+        return { ground, nodes, width: widthPx / pixelRatio, height: heightPx / pixelRatio };
+      } finally {
+        for (const [id, property, before] of seeThrough) map.setPaintProperty(id, property, before);
+      }
     },
     destroy() {
       map.remove();

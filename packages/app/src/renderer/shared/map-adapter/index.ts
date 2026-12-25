@@ -57,7 +57,6 @@ import { grown } from './style/grown.ts';
 import {
   createOverlays,
   givePictures,
-  setOverlayData,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPicture,
@@ -75,7 +74,7 @@ export type {
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
 export { ratioFor } from './picture-map.ts';
-export type { PictureMap, PictureOptions, PictureSize } from './picture-map.ts';
+export type { PictureMap, PictureOptions, PictureShapes, PictureSize } from './picture-map.ts';
 export type { MapGesture, MapPointer, PointerMode } from './pointer.ts';
 export type { InstanceWriter, PointInstance } from './points/instance-buffer.ts';
 export type { GridRect, WorldPoint } from './points/mercator-grid.ts';
@@ -454,16 +453,12 @@ export function createMapAdapter({
       );
       return createPictureMap(size, {
         style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
-        prepare: (on) => {
-          givePictures(on, overlays.picture);
-        },
+        overlays: new Map([...overlays.all].map(({ id, data }) => [id, data])),
+        pictureOf: overlays.picture,
         addRasters(on) {
           const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
           if (hasGround) analysis.copyTo(copy);
           return () => copy.isSent();
-        },
-        setData: (on, id, data) => {
-          setOverlayData(on.getSource(id), data);
         },
       });
     },
