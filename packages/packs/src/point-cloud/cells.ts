@@ -8,12 +8,13 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
 import { NO_DATA } from '../grid/raw-raster.ts';
+import { estimateGround } from './ground-filter.ts';
 import type { PointRun } from './las.ts';
 
 /** Classes after ASPRS that are the ground: bare earth, key points of it in old files, rails and roads. */
-export const GROUND = new Set([2, 8, 10, 11]);
+const GROUND = new Set([2, 8, 10, 11]);
 /** Wires: a sight line passes them. */
-export const WIRES = new Set([13, 14, 16]);
+const WIRES = new Set([13, 14, 16]);
 
 /** West, south, east and north in the units of a file. */
 export type Bounds = readonly [number, number, number, number];
@@ -103,7 +104,7 @@ export class CellSums {
   }
 
   /** Adds the points of `run` that lie in the block, and marks their squares in `cover`. */
-  add(run: PointRun, cover: Cover): void {
+  add(run: PointRun, cover: Cover, isGround: IsGround): void {
     const { cell, col0, row0, cols, rows } = this.#cells;
     for (let i = 0; i < run.count; i += 1) {
       const kind = run.classOf(i);
@@ -115,7 +116,7 @@ export class CellSums {
       const height = run.coordinate(i, 2);
       const at = row * cols + col;
       cover.add(x, y);
-      if (GROUND.has(kind)) this.#addGround(at, across - col, up - row, height);
+      if (isGround(run, i)) this.#addGround(at, across - col, up - row, height);
       if (!WIRES.has(kind) && height > (this.highest[at] ?? 0)) this.highest[at] = height;
     }
   }
@@ -177,5 +178,67 @@ export class CellSums {
     const slopeX = isPlane ? (p * d - q * b) / size : 0;
     const slopeY = isPlane ? (q * a - p * b) / size : 0;
     return Math.min(high, Math.max(low, first + mz - slopeX * mx - slopeY * my));
+  }
+}
+
+/** Whether point `i` of a run is one of the ground. */
+export type IsGround = (run: PointRun, i: number) => boolean;
+
+/** The ground as the maker of the points marked it. */
+export const isMarked: IsGround = (run, i) => GROUND.has(run.classOf(i));
+
+/** The most cells of an estimate: a file over a larger area gets wider ones. */
+const MOST_ESTIMATED = 25_000_000;
+
+/** The lowest point in each cell, from which the ground is estimated where nobody marked it. */
+export class LowestPoints {
+  readonly #west: number;
+  readonly #south: number;
+  readonly #units: { readonly across: number; readonly up: number };
+  readonly #cellM: number;
+  readonly #cols: number;
+  readonly #rows: number;
+  readonly #heights: Float32Array;
+
+  constructor(
+    [west, south, east, north]: Bounds,
+    units: { readonly across: number; readonly up: number },
+    cellM = 1,
+  ) {
+    const [width, height] = [(east - west) * units.across, (north - south) * units.across];
+    this.#cellM = Math.max(cellM, Math.sqrt((width * height) / MOST_ESTIMATED));
+    [this.#west, this.#south, this.#units] = [west, south, units];
+    this.#cols = Math.floor(width / this.#cellM) + 1;
+    this.#rows = Math.floor(height / this.#cellM) + 1;
+    this.#heights = new Float32Array(this.#cols * this.#rows).fill(NO_DATA);
+  }
+
+  add(run: PointRun): void {
+    const step = this.#units.across / this.#cellM;
+    for (let i = 0; i < run.count; i += 1) {
+      const kind = run.classOf(i);
+      if (kind < 0 || WIRES.has(kind)) continue;
+      const col = Math.floor((run.coordinate(i, 0) - this.#west) * step);
+      const row = Math.floor((run.coordinate(i, 1) - this.#south) * step);
+      if (col < 0 || row < 0 || col >= this.#cols || row >= this.#rows) continue;
+      const at = row * this.#cols + col;
+      const height = run.coordinate(i, 2) * this.#units.up;
+      const own = this.#heights[at] ?? NO_DATA;
+      if (own === NO_DATA || height < own) this.#heights[at] = height;
+    }
+  }
+
+  /** The estimate; call it when all points are in. */
+  ground(): IsGround {
+    const [west, south, { across, up }] = [this.#west, this.#south, this.#units];
+    const estimate = estimateGround({
+      ...{ cols: this.#cols, rows: this.#rows, cellM: this.#cellM, heights: this.#heights },
+    });
+    return (run, i) => {
+      const kind = run.classOf(i);
+      if (kind < 0 || WIRES.has(kind)) return false;
+      const [x, y] = [run.coordinate(i, 0) - west, run.coordinate(i, 1) - south];
+      return estimate.holds(x * across, y * across, run.coordinate(i, 2) * up);
+    };
   }
 }

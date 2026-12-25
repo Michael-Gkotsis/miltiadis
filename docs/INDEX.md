@@ -109,6 +109,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
 - [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
 - [Decode JPEG 2000 and LAZ in a WebAssembly module of their own, tile by tile](decisions/0095-decoders-in-a-webassembly-module-of-their-own.md): Satellite pictures and many national photos are JPEG 2000, and laser points are LAZ.
+- [Make ground and surface out of laser points, and mark an estimated ground as one](decisions/0096-ground-out-of-laser-points.md): A laser survey is a cloud of points.
 
 ## Decision sources
 

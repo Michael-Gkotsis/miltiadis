@@ -52,7 +52,6 @@
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
     "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
-    "unsortedPoints": "Nobody has sorted these laser points into ground, trees and buildings yet. Add the terrain raster (DTM) made from them, or a file of points with ground marked.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

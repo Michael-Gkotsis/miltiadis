@@ -59,9 +59,7 @@ export type UnusableReason =
   /** It is a finished pack already. */
   | 'finished-pack'
   /** Its pixels come in one piece that is too large to unpack. */
-  | 'one-piece'
-  /** Laser points that nobody sorted into ground and what stands on it. */
-  | 'unsorted-points';
+  | 'one-piece';
 
 /** What is known of a published elevation model. */
 export interface KnownSource {
@@ -615,9 +613,8 @@ async function inspectPoints(
     return frame?.kind === 'unusable' ? frame : unusableFor(file, 'unreadable');
   }
   // Heights have the unit of the coordinates unless the file says otherwise.
-  const isInFeet = Math.abs(frame.cellMm / 1000 / points.cell - METRES_PER_FOOT) < 0.02;
   const isSilent = frame.toMetres === 1 && frame.verticalDatum === null;
-  const toMetres = isSilent && isInFeet ? METRES_PER_SURVEY_FOOT : frame.toMetres;
+  const toMetres = isSilent ? points.units.up : frame.toMetres;
   const [minM, maxM] = [Math.round(minZ * toMetres), Math.round(maxZ * toMetres)];
   return { ...frame, points, toMetres, minM, maxM };
 }

@@ -61,10 +61,13 @@ for (let y = 0.1; y < SIDE; y += 0.5) {
 }
 points.push([40, 40, 100, CLASS.noise], [41, 41, 900, CLASS.noise], [45, 45, 340, CLASS.wire]);
 
-test(
-  'sorted laser points give the ground under a house and the roof above it',
+test.for([
+  { points: 'sorted', isEstimate: false },
+  { points: 'unsorted', isEstimate: true },
+])(
+  '$points laser points give the ground under a house and the roof above it',
   { tags: ['format', 'slow'], timeout: 60_000 },
-  async ({ skip }) => {
+  async ({ isEstimate }, { skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const folder = mkdtempSync(join(tmpdir(), 'point-files-'));
@@ -75,14 +78,16 @@ test(
     mkdirSync(workDir);
     const context = { runner: createProcessRunner({ binDir, env: process.env }), workDir };
     const path = join(folder, 'points.las');
-    writeFileSync(path, lasOf(points));
-    const unsorted = join(folder, 'unsorted.las');
-    writeFileSync(unsorted, lasOf(points.map(([x, y, z]) => [x, y, z, CLASS.unsorted])));
+    const sorted = points.map(([x, y, z, kind]): (typeof points)[number] => {
+      const isLeft = !isEstimate || kind === CLASS.noise || kind === CLASS.wire;
+      return [x, y, z, isLeft ? kind : CLASS.unsorted];
+    });
+    writeFileSync(path, lasOf(sorted));
 
     const file = await inspectFile({ path, shownName: '' }, context);
-    expect(file).toMatchObject({ kind: 'heights', cellMm: 500, crs: 'WGS 84 / UTM zone 34N' });
-    expect(await inspectFile({ path: unsorted, shownName: '' }, context)).toMatchObject({
-      reason: 'unsorted-points',
+    expect(file).toMatchObject({
+      ...{ kind: 'heights', cellMm: 500, crs: 'WGS 84 / UTM zone 34N' },
+      points: { isEstimate },
     });
     if (file.kind !== 'heights') return;
 
@@ -102,21 +107,8 @@ test(
       const plain = join(workDir, 'plain.bin');
       const box = [WEST, SOUTH, WEST + SIDE, SOUTH + SIDE].map(String);
       const read = await context.runner.run('gdalwarp', [
-        ...[
-          '-q',
-          '-of',
-          'ENVI',
-          '-overwrite',
-          '-r',
-          'bilinear',
-          '-te',
-          ...box,
-          '-ts',
-          '120',
-          '120',
-          raster,
-          plain,
-        ],
+        ...['-q', '-of', 'ENVI', '-overwrite', '-r', 'bilinear', '-te', ...box],
+        ...['-ts', '120', '120', raster, plain],
       ]);
       if (!read.ok) throw read.error;
       const heights = new Float32Array(new Uint8Array(readFileSync(plain)).buffer);

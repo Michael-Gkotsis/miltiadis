@@ -1,17 +1,15 @@
 /**
- * Laser points among a planner's files: a first look at a file whose points somebody sorted into classes
- * (M18 plan, T04).
+ * Laser points among a planner's files: a first look at a file (M18 plan, T04 and T05).
  *
  * @remarks
- * Owns: the coordinate system, the size of the cells, how sure the heights are, all by samples from a file that
- * may hold billions of points, and the small picture of the ground.
- * Does not own: reading records (`../point-cloud/las.ts`), the rasters of a build (`point-rasters.ts`) or a
- * filter for points that nobody sorted.
+ * Owns: the size of the cells, whether the ground is marked and how sure the heights are, all by samples from a
+ * file that may hold billions of points, and the small picture of the ground.
+ * Does not own: reading records (`../point-cloud/las.ts`), the rasters of a build (`point-rasters.ts`) or the
+ * estimate of the ground (`../point-cloud/ground-filter.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
  * UNITS: coordinates and heights are in those of the file until `heightsInMetres`.
  */
-import { writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DataError, err, ok, UserError, type Result } from '@miltiadis/domain';
@@ -24,23 +22,24 @@ import {
   type Vertices,
 } from '../from-shapes/triangles.ts';
 import { VertexWriter } from '../from-shapes/vertices.ts';
-import type { GdalRunner } from '../gdal/runner.ts';
 import { NO_DATA } from '../grid/raw-raster.ts';
 import { withFile } from '../open-file.ts';
 import type { BuildContext } from '../pipeline.ts';
 import {
   cellsIn,
   Cover,
-  GROUND,
+  isMarked,
+  LowestPoints,
   transformOf,
   type Bounds,
   type Cells,
 } from '../point-cloud/cells.ts';
 import { openLas, pointsOf, type Las, type PointRun } from '../point-cloud/las.ts';
-import { positionOf, writeFrame, type Position } from './frames.ts';
+import { positionOf, writeFrame } from './frames.ts';
 import type { HeightsFile, UnusableReason } from './inspect.ts';
 import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { GROUND_REACH_M, rasterFile } from './point-rasters.ts';
+import { systemOf, unitsOf, type Units } from './point-system.ts';
 
 export { isLas } from '../point-cloud/las.ts';
 
@@ -54,6 +53,9 @@ const LEAST_GROUND = 0.005;
 const COVER_SQUARES = 64;
 /** The smallest cell, in the units of the file: laser heights are not surer than that. */
 const LEAST_CELL = 0.1;
+/** The error of an estimated ground that is stated at least, in millimetres; measured in ADR-0096. */
+const ESTIMATE_ERROR_MM = 500;
+
 /** What a build needs to know of a file with laser points. */
 export interface PointFacts {
   /** The side of a cell in the units of the file, the usual distance between ground points. */
@@ -64,6 +66,9 @@ export interface PointFacts {
   readonly errorMm: number | null;
   /** West, south, east and north in the units of the file. */
   readonly bounds: Bounds;
+  readonly units: Units;
+  /** Nobody marked the ground: it is an estimate (`../point-cloud/ground-filter.ts`). */
+  readonly isEstimate: boolean;
 }
 
 /** What a look at a file found. */
@@ -72,60 +77,6 @@ export interface PointsFound {
   readonly points: PointFacts;
   readonly minZ: number;
   readonly maxZ: number;
-}
-
-/** The tags of a GeoTIFF as a TIFF of one pixel, which GDAL reads the coordinate system from. */
-function tiffOf(tags: ReadonlyMap<number, Buffer>): Buffer {
-  const long = 4;
-  const short = 3;
-  const own: [tag: number, type: number, count: number, value: Buffer | number][] = [
-    ...[256, 257, 258, 259, 277, 278, 279].map((tag): [number, number, number, number] => [
-      ...([tag, short, 1] as const),
-      tag === 258 ? 8 : 1,
-    ]),
-    [262, short, 1, 1],
-    [273, long, 1, 8],
-  ];
-  for (const [tag, bytes] of tags) {
-    // 34735 holds numbers of 2 bytes, 34736 of 8, 34737 text.
-    const [type, size] = tag === 34_735 ? [short, 2] : tag === 34_736 ? [12, 8] : [2, 1];
-    own.push([tag, type, Math.floor(bytes.length / size), bytes]);
-  }
-  own.sort(([a], [b]) => a - b);
-  const head = Buffer.alloc(10 + 2 + own.length * 12 + 4);
-  head.write('II*\0', 'latin1');
-  // The one pixel lies at byte 8, the list of tags after it.
-  head.writeUInt32LE(10, 4);
-  head.writeUInt16LE(own.length, 10);
-  const values: Buffer[] = [];
-  let end = head.length;
-  for (const [i, [tag, type, count, value]] of own.entries()) {
-    const at = 12 + i * 12;
-    head.writeUInt16LE(tag, at);
-    head.writeUInt16LE(type, at + 2);
-    head.writeUInt32LE(count, at + 4);
-    if (typeof value === 'number') head.writeUInt32LE(value, at + 8);
-    else if (value.length <= 4) value.copy(head, at + 8);
-    else {
-      head.writeUInt32LE(end, at + 8);
-      values.push(value);
-      end += value.length;
-    }
-  }
-  return Buffer.concat([head, ...values]);
-}
-
-/** The start of a coordinate system as text. Anything else could name a file or an address to GDAL. */
-const IS_WKT =
-  /^(?:COMPD_CS|PROJCS|GEOGCS|COMPOUNDCRS|PROJCRS|PROJECTEDCRS|GEOGCRS|BOUNDCRS)\s*[[(]/;
-
-/** The coordinate system that a file with points states; null when it states none. */
-async function systemOf(las: Las, runner: GdalRunner, workDir: string): Promise<string | null> {
-  if (las.wkt !== null && IS_WKT.test(las.wkt)) return las.wkt;
-  if (las.geoTags.size === 0) return null;
-  const path = join(workDir, `${randomUUID().slice(0, 8)}.tif`);
-  writeFileSync(path, tiffOf(las.geoTags));
-  return (await positionOf(path, runner, 'GTiff'))?.crs ?? null;
 }
 
 /** Calls `each` with runs of points spread over the whole file, or with all points of a small one. */
@@ -170,59 +121,116 @@ export async function lookAtPoints(
   const isSmall = Math.max(...bounds.map(Math.abs)) <= 360;
   // Degrees are no lengths: nothing can be measured between such points.
   if (isSmall || west >= east || south >= north) return 'unreadable';
-  const position: Position = {
-    crs: await systemOf(las, runner, workDir),
-    transform: [0, 1, 0, 0, 0, 1],
-  };
+  const frameWith = (cells: Cells, crs: string | null) =>
+    writeFrame(
+      file.path,
+      { size: [cells.cols, cells.rows], type: 'Float32', bands: 1, noData: NO_DATA },
+      { crs, transform: transformOf(cells) },
+      ...([answer, runner, workDir] as const),
+    );
+  // The size of a cell follows from the points, which are looked at with the units of the system.
+  const stated = await systemOf(las, runner, workDir);
+  const first = await frameWith(cellsIn(bounds, Math.max(east - west, north - south)), stated);
+  if (typeof first === 'string') return first;
+  const crs = (await positionOf(first.path, runner, 'VRT'))?.crs ?? null;
+  if (crs === null) return 'no-system';
+  const units = unitsOf(crs);
 
-  const squares = [(east - west) / COVER_SQUARES, (north - south) / COVER_SQUARES] as const;
-  const cover = new Cover(bounds, squares);
-  let [seen, ground] = [0, 0];
-  const path = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
-  const writer = new VertexWriter(path);
+  let found: SampledGround;
   try {
-    await sample(file.path, las, decodersFile, (run) => {
-      for (let i = 0; i < run.count; i += 1) {
-        const [x, y] = [run.coordinate(i, 0), run.coordinate(i, 1)];
-        seen += 1;
-        cover.add(x, y);
-        if (!GROUND.has(run.classOf(i))) continue;
-        ground += 1;
-        writer.add(x, y, run.coordinate(i, 2), ground);
-      }
-    });
+    found = await groundInSample(file.path, las, { bounds, units, decodersFile, workDir });
   } catch (error) {
     if (error instanceof DataError) return 'unreadable';
     throw error;
+  }
+  const { count, share, covered, isEstimate, path } = found;
+  if (count < 3) return 'empty';
+  const area = (east - west) * (north - south) * covered;
+  const cell = cellFor(Math.sqrt(area / (las.count * share)));
+  const cells = cellsIn(bounds, cell);
+  const facts = { count, box: bounds, minM: minZ, maxM: maxZ, spacingM: cell, isLines: false };
+  const own: Vertices = { path, facts };
+  const frame = await frameWith(cells, crs);
+  if (typeof frame === 'string') return frame;
+  const measured = await leftOutErrorMm([own], rasterIn(cells, crs), runner, workDir, {
+    blockPoints: ERROR_POINTS,
+  });
+  const between = measured.ok && measured.value !== null ? measured.value * units.up : null;
+  const errorMm = isEstimate ? Math.max(ESTIMATE_ERROR_MM, between ?? 0) : between;
+  return {
+    file: { ...file, path: frame.path, ownPath: file.path, packed: 'points' },
+    points: {
+      ...{ cell, sample: own, bounds, units, isEstimate },
+      errorMm: errorMm === null ? null : Math.ceil(errorMm),
+    },
+    ...{ minZ, maxZ },
+  };
+}
+
+/** The ground among a sample of points. */
+interface SampledGround {
+  readonly path: string;
+  readonly count: number;
+  /** The part of the points that are ground, and the part of the box in which points lie. */
+  readonly share: number;
+  readonly covered: number;
+  readonly isEstimate: boolean;
+}
+
+/** Writes the ground points of a sample: as their maker marked them, or as they are estimated. */
+async function groundInSample(
+  file: string,
+  las: Las,
+  {
+    bounds,
+    units,
+    decodersFile,
+    workDir,
+  }: {
+    readonly bounds: Bounds;
+    readonly units: Units;
+    readonly decodersFile: string | undefined;
+    readonly workDir: string;
+  },
+): Promise<SampledGround> {
+  const [west, south, east, north] = bounds;
+  const squares = [(east - west) / COVER_SQUARES, (north - south) / COVER_SQUARES] as const;
+  const cover = new Cover(bounds, squares);
+  let [seen, marked] = [0, 0];
+  await sample(file, las, decodersFile, (run) => {
+    for (let i = 0; i < run.count; i += 1) {
+      seen += 1;
+      cover.add(run.coordinate(i, 0), run.coordinate(i, 1));
+      if (isMarked(run, i)) marked += 1;
+    }
+  });
+  const covered = cover.share;
+  const isEstimate = marked < seen * LEAST_GROUND;
+  let isGround = isMarked;
+  if (isEstimate) {
+    // Cells wide enough to hold a few points each, so that the lowest of them is likely on the ground.
+    const area = (east - west) * (north - south) * covered * units.across ** 2;
+    const lowest = new LowestPoints(bounds, units, Math.max(1, 2 * Math.sqrt(area / seen)));
+    await sample(file, las, decodersFile, (run) => {
+      lowest.add(run);
+    });
+    isGround = lowest.ground();
+  }
+  const path = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
+  const writer = new VertexWriter(path);
+  let count = 0;
+  try {
+    await sample(file, las, decodersFile, (run) => {
+      for (let i = 0; i < run.count; i += 1) {
+        if (!isGround(run, i)) continue;
+        count += 1;
+        writer.add(run.coordinate(i, 0), run.coordinate(i, 1), run.coordinate(i, 2), count);
+      }
+    });
   } finally {
     writer.close();
   }
-  if (ground < 3 || ground < seen * LEAST_GROUND) return 'unsorted-points';
-  const area = (east - west) * (north - south) * cover.share;
-  const cell = cellFor(Math.sqrt(area / (las.count * (ground / seen))));
-  const cells = cellsIn(bounds, cell);
-  const facts = { count: ground, box: bounds, minM: minZ, maxM: maxZ, spacingM: cell };
-  const own: Vertices = { path, facts: { ...facts, isLines: false } };
-
-  const frame = await writeFrame(
-    file.path,
-    { size: [cells.cols, cells.rows], type: 'Float32', bands: 1, noData: NO_DATA },
-    { ...position, transform: transformOf(cells) },
-    answer,
-    runner,
-    workDir,
-  );
-  if (typeof frame === 'string') return frame;
-  const placed = await positionOf(frame.path, runner, 'VRT');
-  if (placed?.crs === undefined || placed.crs === null) return 'no-system';
-  const error = await leftOutErrorMm([own], rasterIn(cells, placed.crs), runner, workDir, {
-    blockPoints: ERROR_POINTS,
-  });
-  return {
-    file: { ...file, path: frame.path, ownPath: file.path, packed: 'points' },
-    points: { cell, sample: own, errorMm: error.ok ? error.value : null, bounds },
-    ...{ minZ, maxZ },
-  };
+  return { path, count, share: count / Math.max(1, seen), covered, isEstimate };
 }
 
 const rasterIn = ({ cell, col0, row0, cols, rows }: Cells, crs: string): TriangleRaster => ({

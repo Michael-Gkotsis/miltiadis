@@ -1,6 +1,6 @@
 /**
- * The rasters of heights that a build reads in the place of files with sorted laser points: the ground, and
- * the surface with what stands on it (M18 plan, T04).
+ * The rasters of heights that a build reads in the place of files with laser points: the ground, and
+ * the surface with what stands on it (M18 plan, T04 and T05).
  *
  * @remarks
  * Owns: the part of each file that an area needs, the passes over a large file, and the gaps.
@@ -26,11 +26,13 @@ import {
   CellSums,
   cellsIn,
   Cover,
+  isMarked,
+  LowestPoints,
   transformOf,
   type Bounds,
   type Cells,
 } from '../point-cloud/cells.ts';
-import { openLas, pointsOf } from '../point-cloud/las.ts';
+import { openLas, pointsOf, type PointRun } from '../point-cloud/las.ts';
 import { plainOf, positionOf, writeValueFrame, type FrameCells, type Position } from './frames.ts';
 import type { Box, HeightsFile } from './inspect.ts';
 import type { PointFacts } from './point-files.ts';
@@ -188,7 +190,20 @@ async function cellsOf(
   const [groundOut = 0, surfaceOut = 0] = outs;
   const passRows = Math.max(1, Math.floor(PASS_CELLS / cols));
   const line = new Float32Array(cols);
+  const read = (each: (run: PointRun) => void): Promise<boolean> =>
+    eachRun(file, decodersFile, signal, each);
   try {
+    let isGround = isMarked;
+    if (file.points?.isEstimate === true) {
+      const lowest = new LowestPoints(file.points.bounds, file.points.units);
+      if (
+        !(await read((run) => {
+          lowest.add(run);
+        }))
+      )
+        return null;
+      isGround = lowest.ground();
+    }
     // From the north, as the rows of a raster lie.
     for (let end = rows; end > 0; end -= passRows) {
       const start = Math.max(0, end - passRows);
@@ -196,7 +211,12 @@ async function cellsOf(
       const from = Math.max(0, start - AROUND);
       const to = Math.min(rows, end + AROUND);
       const sums = new CellSums({ ...cells, row0: row0 + from, rows: to - from });
-      if (!(await addPoints(file, sums, cover, decodersFile, signal))) return null;
+      if (
+        !(await read((run) => {
+          sums.add(run, cover, isGround);
+        }))
+      )
+        return null;
       for (let row = end - 1 - from; row >= start - from; row -= 1) {
         for (let col = 0; col < cols; col += 1) line[col] = sums.groundAt(col, row);
         writeSync(groundOut, line);
@@ -211,13 +231,12 @@ async function cellsOf(
   return { ground, surface };
 }
 
-/** Adds all points of `file` to `sums`; false when the build was stopped. */
-async function addPoints(
+/** Calls `each` with all points of `file`; false when the build was stopped. */
+async function eachRun(
   file: HeightsFile,
-  sums: CellSums,
-  cover: Cover,
   decodersFile: string | undefined,
   signal: AbortSignal | undefined,
+  each: (run: PointRun) => void,
 ): Promise<boolean> {
   const decoders = await openDecoders(decodersFile);
   return withFile(file.ownPath ?? file.path, async (bytes) => {
@@ -225,7 +244,7 @@ async function addPoints(
     if (las === null) throw new DataError('pack.input-invalid', { field: 'elevation' });
     const reader = pointsOf(bytes, las, decoders);
     for (let run = reader.next(), i = 1; run !== null; run = reader.next(), i += 1) {
-      sums.add(run, cover);
+      each(run);
       if (i % RUNS_AT_ONCE !== 0) continue;
       // Lets a stop come in.
       await afterMessages();
