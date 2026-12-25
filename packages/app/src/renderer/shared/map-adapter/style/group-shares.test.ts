@@ -20,11 +20,15 @@ function fakeMap() {
     ]),
     ...inGroup<LayerSpecification>('roads', [{ id: 'roads', type: 'line', source: 's' }]),
   ];
-  const paint = new Map<string, unknown>(
-    layers.flatMap(({ id, paint: its }) =>
+  const paint = new Map<string, unknown>();
+  const restyle = (): void => {
+    paint.clear();
+    for (const [key, value] of layers.flatMap(({ id, paint: its }) =>
       Object.entries(its ?? {}).map(([name, value]) => [`${id} ${name}`, value] as const),
-    ),
-  );
+    ))
+      paint.set(key, value);
+  };
+  restyle();
   const visible = new Map([
     ['lines', true],
     ['heights', true],
@@ -42,14 +46,14 @@ function fakeMap() {
     (id, isVisible) => visible.set(id, isVisible),
     (group: LayerGroupId) => group !== 'roads',
   );
-  return { shares, visible, at: (key: string) => paint.get(key) };
+  return { shares, visible, restyle, at: (key: string) => paint.get(key) };
 }
 
 test(
   'a layer that a video fades has its share of the opacity it was designed with, and gets back what the map had',
   { tags: ['hot:view'] },
   () => {
-    const { shares, visible, at } = fakeMap();
+    const { shares, visible, at, restyle } = fakeMap();
     shares.set(
       new Map([
         ['contours', 0.5],
@@ -61,6 +65,11 @@ test(
     expect(at('heights text-opacity')).toBe(0.5);
     // A layer that is hidden in the window is there when the video shows it.
     expect([visible.get('roads'), at('roads line-opacity')]).toEqual([true, 0.25]);
+
+    // After a new style, which brings its own opacities.
+    restyle();
+    shares.again();
+    expect(at('lines line-opacity')).toEqual(byZoom(0.2, 0.4));
 
     shares.set(new Map([['contours', 0]]));
     expect([visible.get('lines'), visible.get('roads')]).toEqual([false, false]);

@@ -347,7 +347,6 @@ export function createMapAdapter({
     points.restore();
     analysis.restore();
     air.restore();
-    if (diff) fading.again();
   };
   const relief = createRelief(
     protocol,
@@ -469,6 +468,7 @@ export function createMapAdapter({
       if (group !== undefined) show(id, !hidden.has(group));
     }
     paintRoads();
+    // Here alone: MapLibre tells of a style that it only compared as well, and twice would fade twice.
     fading.again();
     points.restore();
     analysis.restore();

@@ -55,8 +55,12 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const isBusy = phase === 'working';
   const percent = Math.floor(share * 100);
   const minutes = leftMs === null ? null : Math.round(leftMs / 60_000);
-  const left = minutes === 0 ? t('save.soon') : t('save.left', { minutes: String(minutes) });
-  const drawing = t('save.drawing', { share: String(percent) });
+  const sayProgress = (): string => {
+    const done = { share: String(percent) };
+    if (minutes === null) return share === 0 ? t('save.asking') : t('save.drawing', done);
+    if (minutes === 0) return t('save.soon', done);
+    return t('save.left', { ...done, minutes: String(minutes) });
+  };
   const isTilted = (saving.viewNow() ?? video.view).pitchMilliDeg !== 0;
   const about = { 720: t('save.small'), 1080: t('save.hd'), 2160: t('save.large') };
   const formatOption = (value: VideoFormat, label: string, description: string) => {
@@ -104,13 +108,7 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
         </Callout>
       )}
       {isBusy ? (
-        <ProgressBar
-          label={t('save.title')}
-          value={percent}
-          valueText={
-            minutes !== null ? `${drawing}, ${left}` : share === 0 ? t('save.asking') : drawing
-          }
-        />
+        <ProgressBar label={t('save.title')} value={percent} valueText={sayProgress()} />
       ) : (
         <>
           <RadioGroup

@@ -119,6 +119,8 @@ export function createFrames(
   const context = canvas.getContext('2d');
   if (context === null) throw new Error('frames: no canvas');
   let before: Moment | null = null;
+  /** The moment that `isSame` worked out last: it is asked about one frame after the other. */
+  let last: { atMs: number; moment: Moment } | null = null;
 
   const put = (overlays: ReadonlyMap<string, OverlayData>): void => {
     for (const [id, data] of overlays) picture.setData(id, data);
@@ -127,8 +129,10 @@ export function createFrames(
     JSON.stringify(a.view) === JSON.stringify(b.view);
   return {
     isSame(atMs, otherMs) {
-      const [a, b] = [atMs, otherMs].map((ms) => momentOf(video, ms, scene.placeOn));
-      return a !== undefined && b !== undefined && isSameOnMap(a, b) && isSameFrom(a, b);
+      const a = last?.atMs === atMs ? last.moment : momentOf(video, atMs, scene.placeOn);
+      const b = momentOf(video, otherMs, scene.placeOn);
+      last = { atMs: otherMs, moment: b };
+      return isSameOnMap(a, b) && isSameFrom(a, b);
     },
     async draw(atMs, signal) {
       const moment = momentOf(video, atMs, scene.placeOn);

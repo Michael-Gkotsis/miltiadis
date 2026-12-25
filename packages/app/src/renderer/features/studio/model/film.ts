@@ -92,7 +92,7 @@ export async function film(
     const timeOf = (i: number): number => frameTimeMs(i, FRAMES_PER_S);
     const time = createTimeLeft(count, (i) => i === 0 || !isSame(timeOf(i - 1), timeOf(i)));
     // The first one waits for the map itself, which says nothing of the others.
-    if (time.tries.length > 0) await draw(0, signal);
+    await draw(0, signal);
     for (const i of time.tries) {
       const from = performance.now();
       await draw(timeOf(i), signal);

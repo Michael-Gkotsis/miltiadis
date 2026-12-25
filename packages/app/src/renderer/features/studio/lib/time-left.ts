@@ -8,7 +8,7 @@
  * Runs in: every runtime. No DOM.
  */
 
-/** Fewer frames than this are done before a time could be read. */
+/** With fewer frames than this, trying three would take a good part of the time that is asked for. */
 const FEW = 60;
 /** The parts of the frames to be drawn at which one is tried: a view can be slow in 3D and fast before it. */
 const TRIED_AT = [1 / 6, 1 / 2, 5 / 6];

@@ -29,7 +29,7 @@ export interface CameraPose {
   readonly centerHeightM?: number | null;
   /**
    * Holds the middle at that height, for a movement that is given step by step: otherwise it lies on the
-   * ground, and the camera goes up and down with every hill. A person who moves the map ends it.
+   * ground, and the camera goes up and down with every hill. A drag, the wheel or a key of the map ends it.
    */
   readonly isHeightHeld?: boolean;
 }
@@ -85,14 +85,18 @@ const FIT_PADDING_PX = 90;
 /** About 1:6,000: a marker alone is shown with the ground round it. */
 const FIT_ZOOM = 15;
 
-/** Holds the middle of the view where `pose` has it, or on the ground; gives what a jump of `map` needs. */
+/**
+ * Holds the middle of the view where `pose` has it, or on the ground; gives what a jump of `map` needs.
+ * `times` is how the ground of `map` is raised, which is null without a pack, whatever the pose asks for.
+ */
 export function holdHeight(
   map: Pick<MapLibreMap, 'setCenterClampedToGround'>,
-  { relief, centerHeightM = null, isHeightHeld = false }: CameraPose,
+  { centerHeightM = null, isHeightHeld = false }: CameraPose,
+  times: number | null,
 ): { readonly elevation?: number } {
-  const isHeld = isHeightHeld && relief !== null && centerHeightM !== null;
+  const isHeld = isHeightHeld && times !== null && centerHeightM !== null;
   map.setCenterClampedToGround(!isHeld);
-  return isHeld ? { elevation: centerHeightM * relief } : {};
+  return isHeld ? { elevation: centerHeightM * times } : {};
 }
 
 /** The camera of `map`; `frame` gives the box of the terrain pack on it, or null, and `relief` its ground. */
@@ -173,7 +177,7 @@ export function createCamera(
         zoom,
         bearing: bearingDeg,
         pitch: pitchDeg,
-        ...holdHeight(map, pose),
+        ...holdHeight(map, pose, relief.get()),
       };
       // MapLibre copies the data onto the events of the movement.
       map.jumpTo(to, isUnderWay ? { isUnderWay: true } : undefined);

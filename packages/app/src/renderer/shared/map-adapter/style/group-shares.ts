@@ -6,7 +6,7 @@
  * Does not own: which groups the map shows otherwise (`../index.ts`) or when one fades (`features/toggle-layers`).
  * Runs in: Electron renderer.
  *
- * INVARIANT: a new style has the opacities as they were designed, so `again` must follow every one.
+ * INVARIANT: a new style has the opacities as they were designed, so `again` must follow every one, once.
  */
 import type { LayerGroupId } from '@miltiadis/domain';
 import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
@@ -32,7 +32,7 @@ const AT_ONCE = { duration: 0, delay: 0 };
 export interface FadingGroups {
   readonly set: (shares: GroupShares) => void;
   readonly now: () => GroupShares;
-  /** Puts the shares on a style that has just been set. */
+  /** Puts the shares on a style that has just been set; what is on the map is taken for its design. */
   readonly again: () => void;
 }
 
@@ -73,6 +73,8 @@ export function createGroupShares(
       const share = shares.get(group);
       show(id, share === undefined ? isUsual(group) : share > 0);
       if (share !== 0) paint(id, share ?? 1);
+      // From now on others may change what it had, such as the strength of a photo.
+      if (share === undefined) designed.delete(id);
     }
   };
   return {

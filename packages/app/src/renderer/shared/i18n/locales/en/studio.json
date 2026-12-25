@@ -225,8 +225,8 @@
     "done": "Saved.",
     "failed": "It was not saved. Check that there is room and that you may write to the folder, or try a smaller size.",
     "slow": "Every frame is drawn anew at full size, so a slow computer takes longer but the video is just as smooth.",
-    "left": "about {minutes} min left",
-    "soon": "less than a minute left"
+    "left": "{share} % is done, about {minutes} min left",
+    "soon": "{share} % is done, less than a minute left"
   },
   "keys": {
     "button": "Keys of the studio",

@@ -81,6 +81,9 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place.
 `KEPT_PART`, `keepInProject(tools, terrain, project, packOnMap)` and `keepQuestions(areas, tools, drawn, project)`: what is
 kept, and what is asked of several places or of a drawn line (`areasOf`), as a part of the project.
+`followTools(map, terrain, settings, i18n)` paints the tools on the map, or what a video shows of them;
+`toolsAt(...)` gives the same for one moment of a picture, and `thingsKept(tools, i18n)` lists what can have steps.
+In a video a kept line runs from its first place to the other, and a visible area spreads out from its eye.
 `DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
 
 ## Must not import

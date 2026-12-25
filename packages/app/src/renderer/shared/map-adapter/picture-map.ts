@@ -210,23 +210,23 @@ const OPACITIES = {
 } as const;
 
 /**
- * The opacities of the layers of the overlays, with their values. At 0 a layer is not drawn, but its texts
+ * The opacities of the layers of the overlays, with the values that they have on `map`. At 0 a layer is not drawn, but its texts
  * keep their places, so that no name of the ground moves in under a label.
  */
 function seenThrough(
+  map: Pick<MapLibreMap, 'getPaintProperty'>,
   layers: StyleSpecification['layers'],
   overlays: ReadonlyMap<string, OverlayData>,
 ): readonly (readonly [string, Opacity, number | DataDrivenPropertyValueSpecification<number>])[] {
   return layers.flatMap((layer) => {
     if (!('source' in layer) || !overlays.has(layer.source)) return [];
     if (!(layer.type in OPACITIES)) return [];
-    // SAFETY: every opacity of the style specification is a number or an expression that gives one.
-    const paint = { ...layer.paint } as Readonly<
-      Partial<Record<Opacity, DataDrivenPropertyValueSpecification<number>>>
-    >;
-    return OPACITIES[layer.type as keyof typeof OPACITIES].map(
-      (property) => [layer.id, property, paint[property] ?? 1] as const,
-    );
+    return OPACITIES[layer.type as keyof typeof OPACITIES].map((property) => {
+      // SAFETY: every opacity of the style specification is a number or an expression that gives one.
+      const now = map.getPaintProperty(layer.id, property) as
+        DataDrivenPropertyValueSpecification<number> | undefined;
+      return [layer.id, property, now ?? 1] as const;
+    });
   });
 }
 type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
@@ -382,7 +382,7 @@ export function createPictureMap(
       zoom,
       bearing: bearingDeg,
       pitch: pitchDeg,
-      ...holdHeight(map, pose),
+      ...holdHeight(map, pose, raisedBy),
     });
     for (;;) {
       signal?.throwIfAborted();
@@ -457,7 +457,7 @@ export function createPictureMap(
         pictureOf,
         (tools) => shapeNodes(shapes, tools),
       );
-      const seeThrough = seenThrough(style.layers, overlays);
+      const seeThrough = seenThrough(map, style.layers, overlays);
       for (const [id, property] of seeThrough) map.setPaintProperty(id, property, 0);
       try {
         // Without the overlays it is drawn a few times again until it is still, so with few dots first.
@@ -466,7 +466,6 @@ export function createPictureMap(
         return { ground, nodes, width: widthPx / pixelRatio, height: heightPx / pixelRatio };
       } finally {
         for (const [id, property, before] of seeThrough) map.setPaintProperty(id, property, before);
-        fading.again();
       }
     },
     contourStepM() {

@@ -201,9 +201,14 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
 
   const go = async (): Promise<void> => {
     // A set hands out what is added to it on the way, too.
-    for (const id of due) {
-      due.delete(id);
-      await workOut(id);
+    try {
+      for (const id of due) {
+        due.delete(id);
+        await workOut(id);
+      }
+    } finally {
+      // Here, not once the promise is seen to be done: what is asked for in between would wait for the next time.
+      underWay = null;
     }
   };
 
@@ -211,9 +216,7 @@ export function createKeptWork(deps: KeptDeps): KeptWork {
     refresh(ids) {
       for (const id of ids) due.add(id);
       if (due.size === 0) return;
-      underWay ??= go().finally(() => {
-        underWay = null;
-      });
+      underWay ??= go();
     },
     async settled() {
       await underWay;

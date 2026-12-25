@@ -156,7 +156,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       if (map === null || video === null || work !== null) return;
       const mine = new AbortController();
       work = mine;
-      store.setState({ phase: 'working', share: 0 });
+      store.setState({ phase: 'working', share: 0, leftMs: null });
       const outcome = await run(map, video, wish, mine.signal).then(
         (isSaved) => (isSaved ? 'saved' : 'choosing'),
         () => 'failed' as const,

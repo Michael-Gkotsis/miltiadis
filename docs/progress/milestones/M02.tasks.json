@@ -886,7 +886,7 @@
         "The drawings and range rings are painted at any moment (`features/measure/lib/at-moment.ts`): a line runs on, a shape or a ring grows, letters come one by one, and a look runs to another. Four tests: a video saved, read back and undone; a view that turns the shorter way and zooms about one place; a drawing whose steps are done is the same as without a video; and two changes together do not jump.",
         "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106).",
         "Steps whose thing is gone say so in the time line and stay. Still open: kept sight lines, profiles and views and the layers of the map at a moment (second pull request).",
-        "Kept sight lines and views and the layers of the map at a moment: `features/terrain-tools/model/things-on-map.ts` and `follow-tools.ts` (a line runs from the eye to the target and turns where it is blocked, a visible area spreads out), `features/toggle-layers/model/layers-in-video.ts` and `shared/map-adapter/style/group-shares.ts` (each layer fades). Tried in the application on Linux: on the map, as PNG and SVG, and in a WebM file. Open: the profile drawn beside the map, and slopes as a layer with steps of its own.",
+        "Kept sight lines and views and the layers of the map at a moment: `features/terrain-tools/model/things-on-map.ts` and `follow-tools.ts` (a line runs from the eye to the target and turns where it is blocked, a visible area spreads out), `features/toggle-layers/model/layers-in-video.ts` and `shared/map-adapter/style/group-shares.ts` (each layer fades). Tried in the application on Linux: on the map, as PNG and SVG, and in a WebM file. Open: the profile drawn beside the map, and slopes as a layer with steps of its own. A view that the tools have open is filmed with its dead ground, a closed one without.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -917,7 +917,7 @@
       "status": "doing",
       "evidence": [
         "Pictures and videos of a view in 3D have raised ground, its tilt and grid lines (`picture-map.ts`): an MP4 of 16 frames of a tilted view, looked at. Open: the height of the centre frozen, 2D to 3D as a step, lines in the air, the time said before a long video.",
-        "From flat to raised ground as a step, heights times 1 to 3 and the tilt on the card of a view's step; between two raised views the middle keeps to a straight line (`isHeightHeld`, `camera.ts`); sight lines in the air run as on the ground; before the first frame of a video with 60 or more frames to draw, three are timed and the time left is said (`lib/time-left.ts`). Tried on Linux without a graphics card: a frame that rises takes 2 to 4 s at 1280 x 720, playing shows 2 to 4 pictures a second there.",
+        "From flat to raised ground as a step, heights times 1 to 3 and the tilt on the card of a view's step; between two raised views that were taken from the map the middle keeps to a straight line (`isHeightHeld`, `camera.ts`), and one that was raised on the card goes with the ground; sight lines in the air run as on the ground; before the first frame of a video with 60 or more frames to draw, three are timed and the time left is said (`lib/time-left.ts`). Tried on Linux without a graphics card: a frame that rises takes 2 to 4 s at 1280 x 720, playing shows 2 to 4 pictures a second there.",
         "Written by claude-opus-5-6."
       ]
     },

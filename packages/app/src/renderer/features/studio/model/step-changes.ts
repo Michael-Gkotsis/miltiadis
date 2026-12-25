@@ -123,8 +123,8 @@ export function createStepChanges(deps: StepChangesDeps): StepChanges {
   const endWith = (change: Partial<SavedMapView>, gesture?: string): void => {
     const [present, chosen] = [video(), step()];
     if (present === null || chosen?.view == null) return;
-    // What the ground is at the middle is not known before the map stands there.
-    const view = { ...chosen.view, ...change, centreHeightMm: null };
+    // The middle stays, and so does its height, which is that of the ground before it is raised.
+    const view = { ...chosen.view, ...change };
     videos.changeStep(present.id, chosen.id, { view }, gesture);
     goTo(chosen.startMs + chosen.lengthMs);
   };
