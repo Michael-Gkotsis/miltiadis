@@ -31,6 +31,8 @@
         "packages/app/src/renderer/shared/api/api.test.ts",
         "packages/domain/src/hash/sha256.test.ts",
         "packages/domain/src/testing/memory-settings.test.ts",
+        "packages/packs/src/from-files/from-files.test.ts",
+        "packages/packs/src/gdal-build.test.ts",
         "packages/sim/src/digest/sha256-wasm.test.ts",
         "packages/tools/src/hash/sha256-node.test.ts"
       ]
