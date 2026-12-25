@@ -7,7 +7,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 | Design system: tokens, 29 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
 | Logo and application icons (folded map, chosen by the owner on 24 Dec 2026) | `logo/*.svg`; `packages/app/build/` for the packages | `logo/build.py` |
 | Every key of the product, with those that later milestones take | [keys.md](keys.md) | `packages/app/src/renderer/shared/lib/shortcuts.ts` |
-| 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
+| 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7; the weather panel approved 25 Dec 2026 is in the source only, not on the canvas yet | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules
 
@@ -41,7 +41,7 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | Map sheet import wizard | M15 (after M2) | mockup needed |
 | Georeference workspace (blocks M15 T07, question A1-6) | M15 (after M2) | mockup needed |
 | Settings | M3 | compose from components |
-| Conditions panel with weather periods and versions (the panel in `s_main.py` shows one moment) | M3 | mockup needed |
+| Conditions panel with weather periods and versions (the panel in `s_main.py` shows one moment) | M3 | approved 25 Dec 2026 (`s_weather.py`) |
 | Scenario new, open, save as and recover dialogs | M3 | compose from components |
 | Capability CSV import | M3 | mockup needed |
 | History drawer | M3 | mockup needed |
@@ -77,7 +77,7 @@ python3 docs/design/design-system/build.py
 # (Playwright; React 18 UMD files in $REACT_DIR; DS_OUT overrides the design-system output folder)
 NODE_PATH=$(npm root -g) node docs/design/design-system/render-check.js /tmp/ds-shots
 
-# mockups: terrain data first, then the 22 screens and the canvas index, into mockups/build/
+# mockups: terrain data first, then the 23 screens and the canvas index, into mockups/build/
 python3 docs/design/mockups/terrain.py
 python3 docs/design/mockups/build_all.py
 python3 docs/design/mockups/index.py

@@ -144,7 +144,7 @@ For each period and activity the chart shows favourable, marginal or unfavourabl
 
 ## 8. Screens
 
-- **Conditions panel** (approved mockup `s_main.py`; the version with periods, `s_weather.py`, needs the owner's approval before T27 starts): the values now, the list of periods, the version, ready-made starting points, and the effects read from the tables with their placeholder mark. "More values" opens gusts, snow depth and the mark "or more" of the visibility.
+- **Conditions panel** (approved mockup `s_main.py`; the version with periods, `s_weather.py`, approved by the owner on 25 December 2026): the values now, the list of periods, the version, ready-made starting points, and the effects read from the tables with their placeholder mark. "More values" opens gusts, snow depth and the mark "or more" of the visibility.
 - **Visibility limit** (M5 on sight-line layers, M6 on range cards): a labelled line at the period's visibility, with the ground beyond it dimmed. Display only; the raster is not recomputed.
 - **During a run** (M9): current weather beside the clock, period changes on the time bar. Replay (M12) shows the same from the record.
 - Wind is shown in the unit the planner chooses (km/h, m/s, knots). Directions are named "from" and "true". Every control has mouse, touch and keyboard use and is in English and Greek.
