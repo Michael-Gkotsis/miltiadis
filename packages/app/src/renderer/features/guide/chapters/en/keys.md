@@ -61,8 +61,8 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{press:ctrlClick}} | Chooses several |
 | {{key:group}} | Makes [a group](#drawings/groups) of what is chosen |
 | {{key:hide}} | Hides what is chosen |
-| {{key:showOnly}} | Hides everything else, and brings it back |
-| {{key:showAll}} | Shows all that is hidden |
+| {{key:showOnly}} | Hides everything else, until {{key:showAll}} |
+| {{key:showAll}} | Shows everything again |
 | {{key:remove}} | Removes the chosen leg or drawing |
 | {{press:wheelOver}} | Resizes a ring |
 | {{press:arrows}} | Moves a place that Tab went to by one cell, with Shift by ten |

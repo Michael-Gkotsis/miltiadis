@@ -122,7 +122,13 @@ function main() {
     data: Uint8Array<ArrayBuffer>;
   };
   // As an application without groups saved them: a drawing has the name of its group.
-  const older = { schemaVersion: 1, drawings: [{ id: 1, group: 'North' }] };
+  const older = {
+    schemaVersion: 1,
+    drawings: [{ id: 1, group: 'North' }],
+    lastId: 1,
+    ids: [1],
+    view: 0,
+  };
   const drawings = { ...entry, path: 'drawings.json', data: savedAs(older) };
   const projects: Partial<Projects> = {
     create: (project) => take(line('create', project), { uid: UID }),
@@ -228,7 +234,7 @@ test(
   { tags: ['format'] },
   async () => {
     const { projects, sent, state } = main();
-    const project = createMapProject(projects, [A, B, GROUPS_PART]);
+    const project = createMapProject(projects, [A, B, partAt('drawings.json'), GROUPS_PART]);
     const { document } = project;
     state.delayMs = 50;
     document.change(B, add);
@@ -244,11 +250,11 @@ test(
     expect(document.store.getState().canUndo).toBe(false);
     expect(project.isWorkBehind()).toBe(false);
 
-    // Groups that the older project only names go with its first save, or the next opening would lack them.
+    // Groups that the older project only names go with its first save, and the drawings that are in them.
     expect(document.get(GROUPS_PART).groups).toMatchObject([{ id: 1, name: 'North' }]);
     document.change(A, add);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(sent.at(-1)).toBe('save a.json groups.json');
+    expect(sent.at(-1)).toBe('save a.json drawings.json groups.json');
     project.destroy();
   },
 );

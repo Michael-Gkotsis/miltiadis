@@ -718,6 +718,10 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     },
     setHidden(id, isHidden) {
       // First, so that its card closes without working it out once more.
+      if (onlyIds !== null) {
+        const others = [...onlyIds].filter((each) => each !== id);
+        onlyIds = new Set(isHidden ? others : [...others, id]);
+      }
       amend(id, { isHidden, isLeftOut: false });
       if (isHidden) putAway(id);
       else keptWork.refresh([id]);

@@ -26,6 +26,12 @@ export const shiftOf = (before: Span, after: Span): number =>
 export function holdGround(map: MapLibreMap): void {
   const element = map.getContainer();
   let last: Span | null = null;
+  // The first picture tells the application that the map is there, and it lays out what stands round it. From
+  // inside the observer Chromium would report that as a loop, so until then the map paints when it is ready.
+  let isPainted = false;
+  void map.once('load', () => {
+    isPainted = true;
+  });
   // Once a frame, after the layout and before it is painted.
   const watching = new ResizeObserver(() => {
     const { left, width } = element.getBoundingClientRect();
@@ -36,7 +42,7 @@ export function holdGround(map: MapLibreMap): void {
     const isFlying = map.isMoving();
     map.resize();
     if (shift !== 0 && !isFlying) map.panBy([shift, 0], { duration: 0 });
-    map.redraw();
+    if (isPainted) map.redraw();
   });
   watching.observe(element);
   map.once('remove', () => {

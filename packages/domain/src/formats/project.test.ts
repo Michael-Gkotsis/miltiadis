@@ -355,6 +355,15 @@ const withDrawing =
     for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
 
+/** The example with a `drawings.json` of version 1 that holds `list`. */
+const withOlderDrawings =
+  (list: unknown) =>
+  (files: Map<string, Uint8Array>): void => {
+    const data = canonicalJson({ ...drawings, schemaVersion: 1, drawings: list });
+    const entries = [{ ...projectDrawingsEntry(drawings), data }, projectMapEntry(map), unknown];
+    for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
+  };
+
 /** The example with other bytes in `map.json`, which its manifest states truly. */
 const withMap =
   (data: Uint8Array) =>
@@ -463,6 +472,16 @@ test(
             for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
           },
           'project.invalid terrain.json schema kept.0',
+        ],
+        [
+          'drawings of the first version that are no list',
+          withOlderDrawings(null),
+          'project.invalid drawings.json schema drawings',
+        ],
+        [
+          'a group of the first version that is no name',
+          withOlderDrawings([{ ...course, groupId: undefined, group: 5 }]),
+          'project.invalid drawings.json schema drawings.0.groupId',
         ],
         [
           'an id above the highest',

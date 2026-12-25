@@ -132,7 +132,7 @@ function DrawingsList(props: DrawingsListProps) {
   ];
 
   // What is chosen on the map comes into view here, also out of a folded group.
-  const openKept = kept.items.find(({ id }) => kept.rowOf(id)?.isSelected === true);
+  const openKept = kept.items.find(({ isSelected }) => isSelected);
   const shownKey =
     chosenId !== null
       ? keyOf('drawing', chosenId)
