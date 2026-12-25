@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, RadioGroup, Switch, TextField } from '@/shared/ui/index.ts';
 import { nameOf, type Wording } from '../lib/readout.ts';
@@ -14,8 +14,7 @@ import { PaintChoice } from './paint-choice.tsx';
 import { TypeChoice } from './type-choice.tsx';
 import { SizeEditor } from './size-editor.tsx';
 import { RingsEditor } from './rings-editor.tsx';
-import type { MeasureListProps } from './measure-list.tsx';
-import { useDrawnGround } from './use-drawn-ground.ts';
+import { useDrawnGround, type DrawnGround } from './use-drawn-ground.ts';
 
 interface MeasureEditorProps {
   readonly measurement: Measurement;
@@ -82,13 +81,16 @@ function ShapeEditor({ measurement, session }: Omit<MeasureEditorProps, 'words'>
   );
 }
 
-/** The fields that change the chosen drawing, under its row in the list. */
+/** The fields that change the chosen drawing, in the card under the list. */
 export function MeasureEditor({
   measurement,
   session,
   words,
   tells,
-}: MeasureEditorProps & Pick<MeasureListProps, 'tells'>) {
+}: MeasureEditorProps & {
+  /** What others know of the ground under it. */
+  readonly tells?: ((ground: DrawnGround) => ReactNode) | undefined;
+}) {
   const ground = useDrawnGround(measurement);
   const { t } = useTranslation('measure');
   const { id, kind, label, labelStyle, look, paint, rings, extent, marker, hasFigures } =

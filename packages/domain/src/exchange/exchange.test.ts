@@ -90,6 +90,21 @@ test(
   },
 );
 
+test(
+  'blanks round the commas of a KML file join, however many they are',
+  { tags: ['format'] },
+  () => {
+    const kml = (list: string): Uint8Array =>
+      new TextEncoder().encode(
+        `<kml><Placemark><LineString><coordinates>${list}</coordinates></LineString></Placemark></kml>`,
+      );
+    const read = readKml(kml(` 21 , 40,0\n22,\t41 ${' '.repeat(500_000)} 23 ,42 `));
+    expect(read.ok && read.value.features[0]?.points.map(({ lonE8 }) => lonE8)).toEqual([
+      2_100_000_000, 2_200_000_000, 2_300_000_000,
+    ]);
+  },
+);
+
 test('degrees are read digit by digit', { tags: ['format'] }, () => {
   const cases = ['40.123456785', '-0.000000015', '+7', '7.', '-0', '1e-7', '1,5', '', 'NaN', '0x1'];
   expect(cases.map(parseE8)).toEqual([4_012_345_679, -2, 7e8, 7e8, 0, 10, null, null, null, null]);

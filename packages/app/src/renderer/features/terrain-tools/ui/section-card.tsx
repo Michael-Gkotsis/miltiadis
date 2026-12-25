@@ -191,7 +191,7 @@ export function SectionCard(props: SectionCardProps) {
             }
           />
         )}
-        {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
+        {kept !== undefined && <KeptMenu kept={kept} tools={tools} />}
       </CardHeader>
       {fold.isFolded ? null : (
         <>

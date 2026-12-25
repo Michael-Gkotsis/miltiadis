@@ -121,6 +121,10 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
 
   const exchange = createDrawingExchange({
     drawingsOf: () => session?.drawings ?? null,
+    keepVersion: async () => {
+      const saved = await project.flush();
+      if (saved.ok && project.store.getState().uid !== null) await projects.keepVersion(null);
+    },
     files: createIpcDrawings(),
     saves: api.export,
     worker: { read: readInWorker, write: writeInWorker },

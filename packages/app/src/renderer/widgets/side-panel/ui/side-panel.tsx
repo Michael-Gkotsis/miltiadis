@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { CLOSE_GLYPH, IconButton, IconStrip, SplitEdge } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -23,6 +24,8 @@ export interface SidePanelProps {
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
+  /** The views with a name; their document is the project that holds the groups as well. */
+  readonly views: NamedViews;
   readonly api: Pick<Api, 'settings'> & PackPartProps['api'];
 }
 
@@ -35,12 +38,10 @@ const GLYPHS = {
   // A list, not the pencil of the Draw tool: the strip and the rail can stand side by side.
   drawings: glyph('M4 4.5h5v5H4zM4 14.5h5v5H4zM13 7h7M13 17h7'),
   layers: glyph('M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'),
+  views: glyph('M7 4h10v16l-5-4-5 4z'),
   pack: glyph('M9 5L3.5 7v12L9 17l6 2 5.5-2V5L15 7 9 5zM9 5v12M15 7v12'),
 };
-type Shown = keyof typeof GLYPHS;
-const SHOWN: readonly Shown[] = ['drawings', 'layers', 'pack'];
-
-const isShown = (id: PanelId): id is Shown => id in GLYPHS;
+const SHOWN: readonly PanelId[] = ['drawings', 'layers', 'pack', 'views'];
 
 /** The width that `element` has now, in CSS pixels; 0 while it is closed. */
 function useWidth() {
@@ -61,7 +62,7 @@ function useWidth() {
 }
 
 /** The icon strip at the left edge of the workspace and the panel that its icons open and close. */
-export function SidePanel({ map, packs, terrain, api }: SidePanelProps) {
+export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
   const { t } = useTranslation('side-panel');
   const base = useId();
   const [panels] = useState(() => createPanelStore(api.settings));
@@ -70,21 +71,32 @@ export function SidePanel({ map, packs, terrain, api }: SidePanelProps) {
     panels.show('pack');
   });
   const { element, widthPx } = useWidth();
-  const names = { drawings: t('drawings'), layers: t('layers'), pack: t('pack') };
-  const open = state?.isOpen === true && isShown(state.panel) ? state.panel : null;
-  const elementId = (id: Shown): string => `${base}-${id}`;
+  const names = {
+    drawings: t('drawings'),
+    layers: t('layers'),
+    pack: t('pack'),
+    views: t('views'),
+  };
+  const open = state?.isOpen === true ? state.panel : null;
+  const elementId = (id: PanelId): string => `${base}-${id}`;
   const width = state?.widthPx ?? null;
   const style = (
     width === null ? {} : { '--side-panel-width': `${String(width)}px` }
   ) as CSSProperties;
 
-  const partOf = (id: Shown) => {
+  const partOf = (id: PanelId) => {
     switch (id) {
       case 'drawings':
         // Not made while it is closed: what is drawn shows on the map without it.
         return (
           map !== null &&
-          open === id && <DrawingsPart packs={packs} map={map} terrain={terrain} api={api} />
+          open === id && (
+            <DrawingsPart
+              {...{ map, packs, terrain, api, panels }}
+              document={views.document}
+              folded={state?.folded ?? []}
+            />
+          )
         );
       case 'layers':
         return (
@@ -92,6 +104,8 @@ export function SidePanel({ map, packs, terrain, api }: SidePanelProps) {
         );
       case 'pack':
         return <PackPart {...{ map, packs, terrain, api }} onWork={showPack} />;
+      case 'views':
+        return <ViewsPart views={views} />;
     }
   };
 
@@ -126,13 +140,15 @@ export function SidePanel({ map, packs, terrain, api }: SidePanelProps) {
                 }}
               />
             </header>
-            <div className={styles['body']}>{partOf(id)}</div>
+            <div className={styles['body']} data-panel={id}>
+              {partOf(id)}
+            </div>
           </section>
         ))}
       </div>
       <SplitEdge
         label={t('width')}
-        widthPx={widthPx}
+        sizePx={widthPx}
         minPx={LEAST_WIDTH_PX}
         maxPx={window.innerWidth / 2}
         onChange={(next) => {

@@ -132,6 +132,7 @@ export interface CoordinateText {
     ];
     readonly uncertaintyM: number;
 }
+export declare const DRAWN_LENGTH_MAX_MM = 40100000000;
 export declare class DataError extends CodedError {
     readonly name: string;
     readonly file: string | undefined;
@@ -737,6 +738,7 @@ export declare const PRINT_TURNS: readonly [
     'wide',
     'tall'
 ];
+export declare const PROJECT_ENTRY_MAX_BYTES = 67108864;
 export declare const PROJECT_MANIFEST_MAX_BYTES = 262144;
 export interface PackCatalogue {
     list(query: {
@@ -1189,6 +1191,7 @@ export interface Project {
     readonly entries: readonly ProjectEntry[];
     readonly map: ProjectMap | null;
     readonly drawings: ProjectDrawings | null;
+    readonly groups: ProjectGroups | null;
     readonly terrain: ProjectTerrain | null;
 }
 export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
@@ -1361,7 +1364,7 @@ export declare const ProjectDrawingsV1: z.ZodMiniObject<{
             }>>;
             label: z.ZodMiniString<unknown>;
         }, z.core.$strict>>;
-        group: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+        groupId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         typeId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         isLocked: z.ZodMiniBoolean<boolean>;
         isHidden: z.ZodMiniBoolean<boolean>;
@@ -1484,6 +1487,18 @@ export interface ProjectEntry extends Pick<ProjectEntryFacts, 'path' | 'class' |
     readonly data: Uint8Array;
 }
 export type ProjectEntryFacts = z.infer<typeof EntryV1>;
+export type ProjectGroups = z.infer<typeof ProjectGroupsV1>;
+export declare const ProjectGroupsV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-groups">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    groups: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        isHidden: z.ZodMiniBoolean<boolean>;
+        isLocked: z.ZodMiniBoolean<boolean>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
 export type ProjectManifest = z.infer<typeof ProjectManifestV1>;
 export declare const ProjectManifestV1: z.ZodMiniObject<{
@@ -1570,6 +1585,7 @@ export declare const ProjectTerrainV1: z.ZodMiniObject<{
         observerMm: z.ZodMiniNumber<unknown>;
         targetMm: z.ZodMiniNumber<unknown>;
         radiusM: z.ZodMiniNumber<unknown>;
+        groupId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         isHidden: z.ZodMiniBoolean<boolean>;
         answer: z.ZodMiniNullable<z.ZodMiniObject<{
             pack: z.ZodMiniString<string>;
@@ -2013,6 +2029,7 @@ export declare function gridFromGeodetic(grid: SheetGrid, latDeg: number, lonDeg
 export declare const gridFromTrue: (b: TrueBearing, c: GridConvergence) => GridBearing;
 export declare function gridMmFromGeodetic(f: PackFrame, latDeg: number, lonDeg: number, out: Int32Array): GeoStatus;
 export declare const gridSpacingM: (view: GridView, zoom: number) => number;
+export declare const heldWhole: (value: number, least: number, most: number) => number;
 export declare const imul: (a: number, b: number) => number;
 export declare function levelCountOf(cols: number, rows: number): number;
 export declare const magneticFromTrue: (b: TrueBearing, d: Declination) => MagneticBearing;
@@ -2028,12 +2045,14 @@ export declare function parseCoordinateText(text: string, grid: SheetGrid): Answ
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
+export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGroups, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
+export declare const placeOfSaved: ([latE8, lonE8]: readonly number[]) => Geodetic;
 export declare function plannedGroundMm({ format, scale, across, down }: SheetPlan): {
     readonly widthMm: number;
     readonly heightMm: number;
@@ -2042,6 +2061,7 @@ export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMe
 export declare const printGridSpacingM: (scale: PrintScale) => number;
 export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
+export declare function projectGroupsEntry(groups: ProjectGroups): ProjectEntry;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
 export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
@@ -2050,6 +2070,12 @@ export declare function referenceGridLines(id: ReferenceSystemId, view: GridView
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
 export declare function savedDrawingOf(fields: unknown): SavedDrawing | null;
+export declare const savedPlace: ({ latDeg, lonDeg }: Geodetic) => [
+    latE8: number,
+    lonE8: number
+];
+export declare const savedText: (typed: string, most: number) => string;
+export declare function savedTurn(deg: number): number;
 export declare function scaleForOneSheet(area: GridRectMm, format: SheetFormat): PrintScale | null;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;

@@ -92,6 +92,10 @@ export interface KeptRows {
   readonly items: readonly Pick<KeptRow, 'id' | 'groupId' | 'name'>[];
   /** The row of one of them, for those in sight. */
   readonly rowOf: (id: number) => KeptRow | null;
+  /** Closes its card; it stays on the map. */
+  readonly close: (id: number) => void;
+  /** Moves the map to its first place; without `isAlways` only if that is out of sight. */
+  readonly bring: (id: number, isAlways?: boolean) => void;
   /** Shows what several views see together, from the view `id` on; `null` for a line or one off the map. */
   readonly onSeveral: (id: number) => (() => void) | null;
 }
@@ -130,6 +134,18 @@ export function useKeptRows({ map, terrain, api }: TerrainToolsProps): KeptRows 
         isSelected: id === openLine || id === openView,
         isOff: isOffMap(its),
       };
+    },
+    close(id) {
+      if (id === openLine) tools.clearLine();
+      if (id === openView) tools.clearView();
+    },
+    bring(id, isAlways = false) {
+      const at = kept.find((each) => each.id === id)?.a;
+      if (at === undefined) return;
+      const { west, south, east, north } = map.camera.view();
+      const isSeen =
+        at.lonDeg >= west && at.lonDeg <= east && at.latDeg >= south && at.latDeg <= north;
+      if (isAlways || !isSeen) map.camera.flyTo(at);
     },
     onSeveral(id) {
       const its = kept.find((each) => each.id === id);

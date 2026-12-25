@@ -3,6 +3,7 @@ import { Input } from 'react-aria-components/Input';
 import { Label } from 'react-aria-components/Label';
 import { Text } from 'react-aria-components/Text';
 import { TextField as AriaTextField } from 'react-aria-components/TextField';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.tsx';
 import styles from './text-field.module.css';
 
 export interface TextFieldProps {
@@ -18,6 +19,8 @@ export interface TextFieldProps {
   readonly autoFocus?: boolean;
   /** For references and coordinates, whose digits line up. */
   readonly isMono?: boolean;
+  /** The label is only read out, where the placeholder and the place say the same. */
+  readonly isLabelHidden?: boolean;
 }
 
 /** What the browser would add to a typed reference: all of it off. */
@@ -25,7 +28,7 @@ const NO_AIDS = { autoComplete: 'off', spellCheck: 'false' } as const;
 
 /** One line of text with its label; `Enter` submits the form it stands in. */
 export function TextField(all: TextFieldProps) {
-  const { label, error, description, placeholder, isMono, ...props } = all;
+  const { label, error, description, placeholder, isMono, isLabelHidden = false, ...props } = all;
   return (
     <AriaTextField
       {...props}
@@ -39,7 +42,9 @@ export function TextField(all: TextFieldProps) {
       {...NO_AIDS}
       className={styles['field'] ?? ''}
     >
-      <Label className={styles['label'] ?? ''}>{label}</Label>
+      <Label className={styles['label'] ?? ''}>
+        {isLabelHidden ? <VisuallyHidden>{label}</VisuallyHidden> : label}
+      </Label>
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
         className={`${styles['input'] ?? ''} ${isMono === true ? (styles['mono'] ?? '') : ''}`}

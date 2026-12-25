@@ -51,8 +51,8 @@ function Bar({ project, packs, api }: ProjectProps) {
   return <TopBar windows={windows} exchange={exchange} packs={packs} api={api} />;
 }
 
-function Controls({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
-  return <MapControls {...props} views={use(project).views} />;
+function Panel({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+  return <SidePanel {...props} views={use(project).views} />;
 }
 
 function Versions({ project }: ProjectProps) {
@@ -81,9 +81,9 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     topBar: slot(<Bar {...ofProject} />),
     side: slot(<Versions {...ofProject} />),
     messages: slot(<Messages {...ofProject} />),
-    panel: slot(<SidePanel {...props} />),
+    panel: slot(<Panel {...props} project={project} />),
     toolRail: slot(<ToolRail {...props} />),
-    controls: slot(<Controls {...props} project={project} />),
+    controls: slot(<MapControls {...props} />),
     results: slot(<TerrainResults {...props} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),

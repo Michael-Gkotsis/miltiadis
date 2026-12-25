@@ -67,6 +67,13 @@
     overflow-y: auto;
   }
 
+  /* The list scrolls, between what stands over it and the card of what is chosen. */
+  .body[data-panel='drawings'] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
   .row {
     padding: 0 var(--space-14);
   }

@@ -3,7 +3,7 @@
  * no control; by touch a grip of the least target size stands at its foot.
  */
 @layer components {
-  .edge {
+  .beside {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -15,7 +15,7 @@
     touch-action: none;
   }
 
-  .edge::before {
+  .beside::before {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -24,19 +24,19 @@
     content: '';
   }
 
-  .edge:focus-visible::before,
-  .edge:active::before {
+  .beside:focus-visible::before,
+  .beside:active::before {
     background: var(--accent);
   }
 
   @media (hover: hover) {
-    .edge:hover::before {
+    .beside:hover::before {
       background: var(--accent);
     }
   }
 
   @media (any-pointer: coarse) {
-    .edge::after {
+    .beside::after {
       position: absolute;
       bottom: var(--space-20);
       left: 0;
@@ -53,6 +53,36 @@
           no-repeat,
         var(--surface-overlay);
       content: '';
+    }
+  }
+
+  /* A handle over the top of what lies under it, high enough for a finger. */
+  .below {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    height: var(--space-20);
+    outline: none;
+    cursor: row-resize;
+    touch-action: none;
+  }
+
+  .below::before {
+    width: var(--size-target-min);
+    height: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--line-control);
+    content: '';
+  }
+
+  .below:focus-visible::before,
+  .below:active::before {
+    background: var(--accent);
+  }
+
+  @media (any-pointer: coarse) {
+    .below {
+      height: var(--size-target-min);
     }
   }
 }

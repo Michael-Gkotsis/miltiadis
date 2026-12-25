@@ -9,39 +9,19 @@ import { useNames } from './use-names.ts';
 interface KeptMenuProps {
   readonly kept: Kept;
   readonly tools: TerrainTools;
-  /** In its own card, where it is open already. */
-  readonly isInCard?: boolean;
   /** Shows what this view and the other kept ones see together; left out for a line. */
   readonly onSeveral?: () => void;
 }
 
-/** What can be done with a kept line or view: open, rename, hide, delete. */
-export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuProps) {
+/** What can be done with a kept line or view in its own card; in the list, `widgets/side-panel` has the menu. */
+export function KeptMenu({ kept, tools, onSeveral }: KeptMenuProps) {
   const { t } = useTranslation('terrain-tools');
   const words = useNames();
   const box = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
-  const { id, kind } = kept;
+  const { id } = kept;
   const isHidden = isOffMap(kept);
   const items: ContextMenuItem[] = [
-    ...(isInCard
-      ? []
-      : [
-          {
-            id: 'open',
-            label: kind === 'view' ? t('kept.openView') : t('kept.openLine'),
-            onAction: () => {
-              tools.open(id);
-            },
-          },
-          {
-            id: 'rename',
-            label: t('kept.rename'),
-            onAction: () => {
-              tools.open(id, true);
-            },
-          },
-        ]),
     ...(onSeveral === undefined
       ? []
       : [{ id: 'several', label: t('several.menu'), onAction: onSeveral }]),

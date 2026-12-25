@@ -16,7 +16,7 @@ import styles from './views-list.module.css';
 
 const MORE = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" strokeLinecap="round" />
+    <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth="3" strokeLinecap="round" />
   </svg>
 );
 const E8 = 100_000_000;
@@ -71,7 +71,7 @@ function ViewMenu({ views, view, onRename }: ViewMenuProps) {
     <span ref={box}>
       <IconButton
         label={t('more', { name })}
-        words={t('moreWords')}
+        words=""
         icon={MORE}
         onPress={() => {
           const rect = box.current?.getBoundingClientRect();
@@ -103,42 +103,42 @@ export function ViewsList({ views, onName }: ViewsListProps) {
   };
   return (
     <>
+      <div className={styles['keep']}>
+        <Button
+          variant="primary"
+          isDisabled={!views.canKeep()}
+          onPress={() => {
+            onName({ view: null, name: t('number', { number: String(views.nextNumber()) }) });
+          }}
+        >
+          {t('keep')}
+        </Button>
+      </div>
       {list.length === 0 ? (
         <p className={styles['note']}>{t('empty')}</p>
       ) : (
-        <div className={styles['rows']}>
-          <List label={t('title')}>
-            {list.map((view) => (
-              <ListRow
-                key={view.id}
-                label={view.name}
-                detail={detailOf(view)}
-                isSelected={isShown(view, present)}
-                onPress={() => {
-                  views.goTo(view.id);
+        <List label={t('title')}>
+          {list.map((view) => (
+            <ListRow
+              key={view.id}
+              label={view.name}
+              detail={detailOf(view)}
+              isSelected={isShown(view, present)}
+              onPress={() => {
+                views.goTo(view.id);
+              }}
+            >
+              <ViewMenu
+                views={views}
+                view={view}
+                onRename={() => {
+                  onName({ view, name: view.name });
                 }}
-              >
-                <ViewMenu
-                  views={views}
-                  view={view}
-                  onRename={() => {
-                    onName({ view, name: view.name });
-                  }}
-                />
-              </ListRow>
-            ))}
-          </List>
-        </div>
+              />
+            </ListRow>
+          ))}
+        </List>
       )}
-      <Button
-        variant="primary"
-        isDisabled={!views.canKeep()}
-        onPress={() => {
-          onName({ view: null, name: t('number', { number: String(views.nextNumber()) }) });
-        }}
-      >
-        {t('keep')}
-      </Button>
     </>
   );
 }

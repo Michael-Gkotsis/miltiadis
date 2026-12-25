@@ -8,7 +8,7 @@
  */
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Select, TextField } from '@/shared/ui/index.ts';
+import { Button, Select } from '@/shared/ui/index.ts';
 import {
   canSimplify,
   conversionsOf,

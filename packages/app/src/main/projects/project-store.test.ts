@@ -81,11 +81,11 @@ test(
       const name = `cut-${String(at)}`;
       const first = storeIn(name).store;
       await first.create(head, [entry('one')]);
-      await first.save(change('two'));
+      await first.save(UID, change('two'));
       const { steps, count } = cutAt(at);
       const { store } = storeIn(name, steps);
       await store.open(UID);
-      const isSaved = await store.save(change('three')).then(
+      const isSaved = await store.save(UID, change('three')).then(
         () => true,
         () => false,
       );
@@ -93,7 +93,7 @@ test(
       // The next start goes on from there as if nothing had been.
       const next = storeIn(name).store;
       await next.open(UID);
-      await next.save(change('four'));
+      await next.save(UID, change('four'));
       await next.close();
       expect(await found(name)).toBe('four');
       if (isSaved) {
@@ -112,15 +112,15 @@ test(
   async () => {
     const { store, file } = storeIn('damaged');
     await store.create(head, [entry('one')]);
-    await store.save(change('two'));
+    await store.save(UID, change('two'));
     writeFileSync(file('head.json'), '{"kind":');
     expect((await store.list())[0]?.manifest).toBeNull();
     expect(await found('damaged')).toBe('older one');
 
     const again = storeIn('damaged').store;
     await again.open(UID);
-    await again.save(change('three'));
-    await again.save(change('four'));
+    await again.save(UID, change('three'));
+    await again.save(UID, change('four'));
     const objects = readdirSync(file('objects')).map((name) => file(`objects/${name}`));
     const four = objects.find((path) => readFileSync(path, 'utf8') === 'four') ?? '';
     writeFileSync(four, 'FOUR');
@@ -135,6 +135,33 @@ test(
 );
 
 test(
+  'a change for another project is not written, and damaged or missing versions stop nothing',
+  { tags: ['format'] },
+  async () => {
+    const { store, file } = storeIn('rough');
+    await store.create(head, [entry('one')]);
+    expect(await store.save('f'.repeat(32), change('of another'))).toBe(false);
+    await store.keepVersion('First');
+    await store.save(UID, change('two'));
+    await store.save(UID, change('three'));
+    await store.save(UID, change('four'));
+    writeFileSync(file('versions/1.json'), '{"kind":');
+    await store.close();
+    const texts = readdirSync(file('objects')).map((name) =>
+      readFileSync(file(`objects/${name}`), 'utf8'),
+    );
+    expect(texts.filter((text) => !text.startsWith('{')).sort()).toEqual(['four', 'three']);
+
+    rmSync(file('versions'), { recursive: true });
+    const again = storeIn('rough').store;
+    expect((await again.list()).map(({ versions }) => versions)).toEqual([0]);
+    await again.open(UID);
+    await again.keepVersion('Second');
+    expect(await again.versions()).toHaveLength(1);
+  },
+);
+
+test(
   'versions come with a name, after 30 minutes of work and on closing, and any of them comes back',
   { tags: ['format'] },
   async () => {
@@ -143,14 +170,14 @@ test(
       (await of.versions()).map(({ n, name }) => `${String(n)} ${name ?? 'automatic'}`);
     await store.create(head, [entry('one'), entry('kept', 'other.txt')]);
     await store.keepVersion('First idea');
-    await store.save(change('two'));
+    await store.save(UID, change('two'));
     clock.ms += 31 * MINUTE;
-    await store.save(change('three'));
+    await store.save(UID, change('three'));
     clock.ms += 31 * MINUTE;
-    await store.save(change('three', false));
+    await store.save(UID, change('three', false));
     expect(await names(store)).toEqual(['2 automatic', '1 First idea']);
 
-    await store.save({ ...change('four'), removed: ['other.txt'] });
+    await store.save(UID, { ...change('four'), removed: ['other.txt'] });
     const back = await store.goBack(1);
     expect(back.ok && back.value.entries.map(({ data }) => Buffer.from(data).toString())).toEqual([
       'one',
@@ -170,7 +197,7 @@ test(
     const next = storeIn('versions').store;
     await next.open(UID);
     expect(await names(next)).toEqual(['4 automatic', '3 Second idea', '1 First idea']);
-    await next.save(change('one', false));
+    await next.save(UID, change('one', false));
     await next.close();
     await next.open(UID);
     expect(await names(next)).toHaveLength(3);

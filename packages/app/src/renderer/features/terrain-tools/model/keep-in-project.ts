@@ -152,7 +152,14 @@ export function keepInProject(
       const its = kept.find(({ id }) => id === asked.id);
       return its !== undefined && isSameQuestion(asked, its)
         ? { ...its, ...questionOf(asked) }
-        : { ...questionOf(asked), line: null, counts: null, problem: null, isAway: false, isLeftOut: false };
+        : {
+            ...questionOf(asked),
+            line: null,
+            counts: null,
+            problem: null,
+            isAway: false,
+            isLeftOut: false,
+          };
     });
     tools.replaceKept(next, state.lastId, isOpened);
   };
@@ -190,9 +197,10 @@ export function keepInProject(
       tools.followGroups(groups.groups);
     }
     const now = document.get(KEPT_PART);
-    if (now === seen) return;
+    // A question that was noted in between says nothing of what is kept, which may not be written yet.
+    const isOther = now.kept !== seen.kept;
     seen = now;
-    if (!isWriting) fromProject();
+    if (isOther && !isWriting) fromProject();
   });
   tools.store.subscribe((state, before) => {
     if (state.kept !== before.kept || state.places.drag !== before.places.drag) soon();

@@ -11,7 +11,7 @@
  * A drawing goes out with its own fields beside its shape, so that it comes back as it was. Where the shape
  * is all there is of it, the shape is what counts: it may have been changed elsewhere.
  */
-import { savedDrawingOf, type Geodetic } from '@miltiadis/domain';
+import { placeOfSaved, savedDrawingOf, savedPlace, type Geodetic } from '@miltiadis/domain';
 import type { MapFeature, PlaceE8 } from '@miltiadis/domain/exchange';
 import type { Group } from '@/entities/map-project/index.ts';
 import { drawingOf, savedOf, withoutBlanks, type Drawings } from '../model/drawings-part.ts';
@@ -33,15 +33,12 @@ import { simplified } from './stroke.ts';
 type Places = readonly Geodetic[];
 type Shape = MapFeature['shape'];
 
-const E8 = 100_000_000;
-const placeE8 = ({ latDeg, lonDeg }: Geodetic): PlaceE8 => ({
-  latE8: Math.round(latDeg * E8),
-  lonE8: Math.round(lonDeg * E8),
-});
-const placeOf = ({ latE8, lonE8 }: PlaceE8): Geodetic => ({
-  latDeg: latE8 / E8,
-  lonDeg: lonE8 / E8,
-});
+const placeE8 = (place: Geodetic): PlaceE8 => {
+  const [latE8, lonE8] = savedPlace(place);
+  return { latE8, lonE8 };
+};
+
+const placeIn = ({ latE8, lonE8 }: PlaceE8): Geodetic => placeOfSaved([latE8, lonE8]);
 
 /** Marks what goes along with a drawing, such as the second of its rings, and is no drawing itself. */
 const ALONG = { along: true };
@@ -75,7 +72,8 @@ export interface OutLook {
 export function featuresOf(
   drawings: Drawings,
   groups: readonly Group[],
-  { palette, nameOf, noteOf }: OutLook): MapFeature[] {
+  { palette, nameOf, noteOf }: OutLook,
+): MapFeature[] {
   return withoutBlanks(drawings)
     .filter((each) => !isOff({ groups }, each))
     .flatMap((drawing) => {
@@ -128,7 +126,7 @@ function ownOf({ own, points }: MapFeature, id: number): Measurement | null {
   const saved = own === null ? null : savedDrawingOf({ ...own, id, typeId: null });
   if (saved === null) return null;
   const drawing = drawingOf(saved);
-  return isItsShape(drawing) ? { ...drawing, points: points.map(placeOf) } : drawing;
+  return isItsShape(drawing) ? { ...drawing, points: points.map(placeIn) } : drawing;
 }
 
 /** What `feature` becomes on the map, with the number `id`; null for what only goes along with another. */
@@ -139,7 +137,7 @@ export function drawingFrom(feature: MapFeature, id: number, palette: Palette): 
   if (its !== null) return its;
   const kind = ({ point: 'marker', line: 'line', area: 'closed' } as const)[shape];
   const look = firstLookOf(kind);
-  const points = feature.points.map(placeOf);
+  const points = feature.points.map(placeIn);
   const isLong = points.length > MOST_POINTS_IN;
   return {
     id,

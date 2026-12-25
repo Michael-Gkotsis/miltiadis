@@ -22,6 +22,8 @@ export interface KeptArranging {
   readonly place: (ids: Ids, groupId: number | null, beforeId: number | null) => void;
   readonly group: (ids: Ids, groupId: number | null) => void;
   readonly remove: (ids: Ids) => void;
+  /** Whether any of them is in the group. */
+  readonly isUsed: (groupId: number) => boolean;
 }
 
 /** Works on the kept ones of `document`; those in a locked group stay as they are, but can be hidden. */
@@ -46,7 +48,8 @@ export function createKeptArranging(document: ProjectDocument): KeptArranging {
     },
     hide(ids, isHidden) {
       const its = new Set(ids);
-      if (its.size > 0) put(list().map((each) => (its.has(each.id) ? { ...each, isHidden } : each)));
+      if (its.size > 0)
+        put(list().map((each) => (its.has(each.id) ? { ...each, isHidden } : each)));
     },
     place(ids, groupId, beforeId) {
       const its = free(ids);
@@ -63,6 +66,7 @@ export function createKeptArranging(document: ProjectDocument): KeptArranging {
       const its = free(ids);
       if (its.size > 0) put(list().map((each) => (its.has(each.id) ? { ...each, groupId } : each)));
     },
+    isUsed: (groupId) => list().some((each) => each.groupId === groupId),
     remove(ids) {
       const its = free(ids);
       if (its.size > 0) put(list().filter(({ id }) => !its.has(id)));

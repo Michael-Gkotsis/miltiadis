@@ -1,6 +1,6 @@
 # What a pack keeps of a planner's files, and which files it takes
 
-The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible. This page compares "New pack from files" at 8dc82d4 with that, for his choice. Nothing of it is built.
+The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible. This page compares "New pack from files" at 8dc82d4 with that, for his choice. Nothing of it was built when it was written.
 
 "Measured" means: with the GDAL of test version 5 or with the builder, on public data (Copernicus heights, a Sentinel-2 picture) or on small files made for the purpose. "Read" means: from the code only.
 
@@ -18,7 +18,7 @@ The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the sourc
 | Q8 | Contours are never closer than 5 m, and are cut from cells of 10 m or more, also for a survey with 0.1 m cells | Read | 1 m contours for data up to 1 m, 2 m up to 2.5 m | Larger contour part for fine data |
 | Q9 | At most 200 files at once; tiled surveys have thousands. On Windows a program call holds 32,767 characters, which 200 long paths can pass | Read | Give the programs a list in a file, raise the limit to 10,000 | None |
 
-Kept as it is: heights in the grid are whole centimetres, the smallest cell is 0.25 m, a pack of 100 km holds 2 m cells (splitting, M16, keeps finer ones). Below 0.25 m a sight line gains nothing that the error of a survey does not hide, and it would change the pack format.
+Kept as it is: heights in the grid are whole centimetres, and a pack of 100 km holds 2 m cells (splitting, M16, keeps finer ones).
 
 Q1, Q2, Q7 and Q8 change the bytes of the committed sample pack, so they need a golden update.
 
@@ -43,8 +43,27 @@ Yes. OpenJPEG's last release is 2.5.4 of September 2025. A fault that writes out
 
 There is another way: `hayro-jpeg2000` 0.6.0 (7 December 2026, MIT or Apache-2.0), a decoder in Rust that forbids unsafe code. On a whole Sentinel-2 colour picture (10,980 by 10,980 pixels, 135 MB) it gave the same bytes as OpenJPEG for every pixel, in 29 s against 13 s, with 1.6 GB of memory. That is too much beside the application on a machine with 8 GB, so the picture would have to be decoded in its own tiles; not tried. It hands out no position, so the box in the file has to be read as well. For point clouds, `laz` 0.14.0 (Apache-2.0) reads `.laz`; not tried. Neither has had the full supply-chain check: `api.osv.dev` and GitHub's advisories cannot be reached from here.
 
-## Proposal
+## Nothing lost: what that takes
 
-1. **In M2** (M02-T180 on): Q1 to Q9, F1 and F2. About 6 tasks, no dependency, no change of the pack format; one golden update; a picture of the window first.
-2. **Right after M2, beside M16 and M17**: F3, F4 and F5, each dependency with its check and the owner's yes. M17 gains most from F4, since point clouds hold the buildings.
+The owner, 25 December 2026, 14:24 UTC: "I want the same exact quality that I provide", not 2 % or 10 % less, and better only where nothing has to be assumed. That is stricter than the ways to mend in the first table, so this section takes their place where they differ. All figures are measured.
+
+| Part | Today | Without loss | Cost |
+|---|---|---|---|
+| Pictures | Fewer pixels, lossy | Every pixel of the source is in the pack unchanged: the next finer zoom, the nearest pixel instead of a mixture, WebP without loss. 100 % of the pixels came back equal | About 2 bytes for each pixel of the source, before the coarser zooms: some 250 MB for 100 by 100 km at 10 m |
+| Heights that lie on the pack's grid already (UTM of the same zone, cells on whole metres) | Every height equal | Stays so | None |
+| Heights in another system (degrees, Greek Grid, another zone, half a cell off) | 1.04 m off (RMS) in mountains at 30 m, 11 m at worst | They have to be turned onto the grid. Cubic, exact positions (GDAL's `-et 0`; its usual shortcut alone costs up to 0.37 m) and cells of 4 m: 0.03 m, 0.5 m at worst. With 8 m cells: 0.13 m, 1.6 m at worst | Grid file 8.4 times larger with 4 m cells, 3.1 times with 8 m |
+| Heights finer than 0.25 m | Averaged | Finer cells in the grid | Change of the pack format |
+| Everything else in a file: all bands, 16-bit values, attributes, layers that the map does not draw | Left out | The original files are kept in the pack, byte for byte, with a switch to leave them out | Their own size; change of the pack format |
+
+- The build compares every height of the source with the pack and writes the difference into the pack's description, so "nothing lost" is checked for each pack and not promised.
+- The kept originals also mean that joining packs, or building one again with a later version, starts from the source and not from a copy of a copy.
+- **Better without assumptions:** where files overlap, the finest one counts at each place, and every file keeps its own detail. Sharpening, smoothing, or detail worked out between the measured points would be invented, so none is done.
+- To be measured before it is fixed: speed and memory of the calculations with 4 m cells on the reference machine.
+
+## Decided
+
+The owner, 25 December 2026, 14:28 and 14:30 UTC: both an exact and a smaller pack can be built; exact packs and normal drone output in M2; JPEG 2000 and point clouds right after it.
+
+1. **In M2**: section 1.9 of the M2 plan, tasks T180 to T188.
+2. **Right after M2**: F3, F4 and F5, as [M18](../plans/M18-more-source-files.md).
 3. **Later**: F6 with a mockup, F7 in M15.

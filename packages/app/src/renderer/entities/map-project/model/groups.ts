@@ -11,7 +11,13 @@
  * INVARIANT: an id is never given twice, so a member whose group is gone has none, and has it again when an
  * undo brings the group back. That is why taking a group away changes no member.
  */
-import { ok, parseProjectGroups, projectGroupsEntry, type ProjectGroups } from '@miltiadis/domain';
+import {
+  ok,
+  parseProjectGroups,
+  projectGroupsEntry,
+  savedText,
+  type ProjectGroups,
+} from '@miltiadis/domain';
 import type { ProjectDocument, ProjectPart } from './document.ts';
 
 export type Group = Readonly<ProjectGroups['groups'][number]>;
@@ -57,7 +63,7 @@ export interface Groups {
   readonly remove: (id: number) => void;
 }
 
-const nameOf = (typed: string): string => typed.trim().slice(0, MOST_LETTERS).toWellFormed();
+const nameOf = (typed: string): string => savedText(typed.trim(), MOST_LETTERS);
 
 /** The groups of the project that `document` is the content of. */
 export function createGroups(document: ProjectDocument): Groups {

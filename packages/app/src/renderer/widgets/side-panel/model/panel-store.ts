@@ -40,6 +40,8 @@ export interface PanelStore {
   /** Back to the width of the start. */
   readonly resetWidth: () => void;
   readonly toggleFold: (group: string) => void;
+  /** Folds all of these, or opens them. */
+  readonly foldAll: (groups: readonly string[], isFolded: boolean) => void;
 }
 
 export function createPanelStore(settings: Settings): PanelStore {
@@ -81,6 +83,14 @@ export function createPanelStore(settings: Settings): PanelStore {
     },
     resetWidth() {
       change(() => ({ widthPx: null }));
+    },
+    foldAll(groups, isFolded) {
+      if (groups.every((each) => store.getState().state?.folded.includes(each) === isFolded))
+        return;
+      change(({ folded }) => {
+        const others = folded.filter((each) => !groups.includes(each));
+        return { folded: isFolded ? [...others, ...groups].slice(-MOST_FOLDED) : others };
+      });
     },
     toggleFold(group) {
       change(({ folded }) => ({

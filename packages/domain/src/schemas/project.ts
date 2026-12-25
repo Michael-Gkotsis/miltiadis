@@ -22,6 +22,9 @@ import { EpochMs, Sha256Hex, text, whole } from './primitives.ts';
 const MAX_ENTRIES = 256;
 
 /** One entry of a project file. */
+/** UNITS: bytes. The most of one entry of a project. */
+export const PROJECT_ENTRY_MAX_BYTES = 67_108_864;
+
 const EntryV1 = z.strictObject({
   path: z.string().check(
     z.maxLength(120),
@@ -39,7 +42,7 @@ const EntryV1 = z.strictObject({
   items: z
     .nullable(whole(0, 1_000_000_000))
     .check(z.describe('How many things it lists, for the list of projects; null for no list.')),
-  bytes: whole(0, 67_108_864).check(z.describe('Size of the entry, in bytes.')),
+  bytes: whole(0, PROJECT_ENTRY_MAX_BYTES).check(z.describe('Size of the entry, in bytes.')),
   sha256: Sha256Hex.check(z.describe('SHA-256 of the bytes of the entry.')),
 });
 

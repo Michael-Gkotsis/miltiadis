@@ -48,7 +48,7 @@ export interface Kept {
   readonly groupId: number | null;
   /** Hidden by the planner. */
   readonly isHidden: boolean;
-  /** Its group is hidden, or others alone are shown (`terrain-tools.ts`, `setList`). */
+  /** Its group is hidden, or others alone are shown (`terrain-tools.ts`). */
   readonly isAway: boolean;
   /** Taken off the map to spare memory, until it is asked for again; this is not saved. */
   readonly isLeftOut: boolean;
@@ -88,9 +88,19 @@ export interface KeptWork {
 /** Whether two states of one ask the same question and lie on the map alike. */
 export const isSameWork = (one: Kept, other: Kept | undefined): boolean =>
   other !== undefined &&
-  (['kind', 'a', 'b', 'observerMm', 'targetMm', 'radiusM', 'isHidden', 'isAway', 'isLeftOut'] as const).every(
-    (key) => one[key] === other[key],
-  );
+  (
+    [
+      'kind',
+      'a',
+      'b',
+      'observerMm',
+      'targetMm',
+      'radiusM',
+      'isHidden',
+      'isAway',
+      'isLeftOut',
+    ] as const
+  ).every((key) => one[key] === other[key]);
 
 export function createKeptWork(deps: KeptDeps): KeptWork {
   const { map, terrain, settings, list, isOpen, amend } = deps;

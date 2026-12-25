@@ -1,0 +1,122 @@
+/* The Drawings panel: what stands over the list, and the card under it. */
+@layer components {
+  .tools {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-10) var(--space-14);
+  }
+
+  .line {
+    display: flex;
+    gap: var(--space-8);
+  }
+
+  .find {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pair,
+  .buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+  }
+
+  .only {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    color: var(--accent);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .only p,
+  .note {
+    margin: 0;
+  }
+
+  .note {
+    padding: var(--space-4) var(--space-14) var(--space-10);
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: 50%;
+    border-top: var(--size-border) solid var(--line-control);
+    background: var(--surface-raised);
+  }
+
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-10);
+    min-height: 0;
+    padding: 0 var(--space-14) var(--space-14);
+    overflow-y: auto;
+  }
+
+  .chosen {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-10);
+    padding: 0 var(--space-4) var(--space-6) var(--space-14);
+  }
+
+  .chosen:first-child {
+    padding-top: var(--space-6);
+  }
+
+  .picture {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    overflow: hidden;
+    width: calc(var(--size-target-min) - var(--space-4));
+  }
+
+  .names {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name,
+  .detail {
+    overflow: hidden;
+    margin: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-size: var(--type-tab-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-tab-line-height);
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    line-height: var(--type-label-line-height);
+  }
+
+  .count {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 var(--space-14) var(--space-8);
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+  }
+}
