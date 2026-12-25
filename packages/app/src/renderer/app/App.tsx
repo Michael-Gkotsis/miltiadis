@@ -1,11 +1,9 @@
 import type { i18n as I18n } from 'i18next';
-import { useState } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { WindowProject } from './project/start-project.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { OverlaySetting } from '@/shared/config/index.ts';
 import type { GpuCheck } from '@/shared/gpu-probe/index.ts';
-import { createGuideDoor, GuideDoorProvider } from '@/shared/guide-door/index.ts';
 import type { KernelCheck } from '@/shared/kernels/index.ts';
 import type { PerfStats } from '@/shared/perf/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -41,7 +39,6 @@ interface AppProps {
 export function App(props: AppProps) {
   const { host, i18n, api, report, diagnostics, overlay, stats, kernels, gpu } = props;
   const { packs, terrain, project, faults, onExportDiagnostics } = props;
-  const [door] = useState(createGuideDoor);
   return (
     <LocaleProvider i18n={i18n}>
       {/* Its own boundary, so a failure of the dialog leaves the map; first, so it is seen. */}
@@ -70,23 +67,21 @@ export function App(props: AppProps) {
         />
       </ErrorBoundary>
       <ErrorBoundary onReload={host.retry}>
-        <GuideDoorProvider door={door}>
-          <MapHost
-            host={host}
-            settings={api.settings}
-            onExportDiagnostics={onExportDiagnostics}
-            onOpenDiagnostics={diagnostics.open}
-            notices={
-              <MapNotices
-                api={api}
-                packs={packs}
-                faults={faults}
-                onOpenDiagnostics={diagnostics.open}
-              />
-            }
-            workspace={(map) => workspaceSlots({ map, packs, terrain, api }, project)}
-          />
-        </GuideDoorProvider>
+        <MapHost
+          host={host}
+          settings={api.settings}
+          onExportDiagnostics={onExportDiagnostics}
+          onOpenDiagnostics={diagnostics.open}
+          notices={
+            <MapNotices
+              api={api}
+              packs={packs}
+              faults={faults}
+              onOpenDiagnostics={diagnostics.open}
+            />
+          }
+          workspace={(map) => workspaceSlots({ map, packs, terrain, api }, project)}
+        />
       </ErrorBoundary>
     </LocaleProvider>
   );

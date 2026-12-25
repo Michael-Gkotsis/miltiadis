@@ -33,9 +33,11 @@ A corridor and a wide arrow have a width in metres, so they keep their true size
 
 | Set | What it changes |
 |---|---|
+| The colour | One of nine, or none, which is the plain colour of the map's drawings |
 | {{drawing:look.line}} | Solid, dashed, dotted, double, with ticks or with arrows along it |
 | {{drawing:look.start}}, {{drawing:look.end}} | What stands at the ends: an arrow, a dot, a bar or nothing |
-| {{drawing:look.fill}} | Even, stripes, crossed stripes or dots. You can see the map through them |
+| {{drawing:look.fill}} | Even, stripes, crossed stripes or dots, and how strong. You can see the map through them |
+| {{drawing:marker.label}} | Its sign, such as a flag or a number, and its size |
 | {{drawing:look.width}} | How thick the line is on the screen |
 | {{drawing:label.place}} | The label at the end, in the middle, or along the line |
 | {{drawing:label.figures}} | Length or surface beside the name |
@@ -52,11 +54,12 @@ A type is a look with a name and a meaning. Make one for each thing that you dra
 
 1. Press {{key:draw}}, then {{drawing:types.new}}. Or choose a drawing that looks right, and press {{drawing:types.from}}.
 2. Give it a name, and write what it means.
-3. Press {{drawing:types.keep}}.
+3. Set {{drawing:types.tool}}, its colour and its look.
+4. Press {{drawing:types.keep}}.
 
 From then on it stands on the {{tool:draw}} card, under {{drawing:types.title}}. If you change the type, all its drawings change too, except those that are locked. Types belong to the project.
 
-{{drawing:meaning.open}} shows the meaning of the chosen drawing. Under it stand the signs of the map itself, such as contours and tracks. Official meanings of signs are not in the application yet.
+{{drawing:meaning.open}} shows the meaning of the chosen drawing. Press {{drawing:meaning.signs}} there for the signs of the map itself, such as contours and tracks. Official meanings of signs are not in the application yet.
 
 ## Work on several at once {#several}
 
@@ -64,22 +67,27 @@ From then on it stands on the {{tool:draw}} card, under {{drawing:types.title}}.
 2. Hold Ctrl and press the others. By touch, press {{drawing:several.choose}} and tap one after the other.
 3. Change them together: colour, look, place. A drag of one moves them all.
 
+Most of these stand behind {{drawing:change.more}} in the card.
+
 | To do this | How |
 |---|---|
 | Make copies | {{key:duplicate}}, or {{drawing:change.duplicate}} |
-| Keep them together | Type the same {{drawing:change.group}} for each |
+| Keep them together | Type a {{drawing:change.group}}. Then a press on that name in the list chooses them all |
 | Protect them from a slip | {{drawing:change.lock}} |
 | Put one over the others | {{drawing:change.front}} |
 | Turn or resize them | {{drawing:change.turn}}, {{drawing:change.size}} |
 | Make one line of two | {{drawing:change.connect}} |
 | Make an area of a line, or the other way round | {{drawing:change.toArea}}, {{drawing:change.toLine}} |
+| Turn an arrow or a way round | {{drawing:change.reverse}} |
+| Make a drawn line lighter to work with | {{drawing:change.simplify}} |
+| Cut a line in two | Right click one of its points: {{drawing:change.split}} |
 | Put markers along a line | {{drawing:change.along}} |
 
 What does not fit the chosen drawing is not shown. To move a drawing far, choose it, right click the place, and use {{drawing:change.moveHere}}.
 
 ## What the ground under it is like {#ground}
 
-Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: lowest, highest and average height, climb, how steep it is, and what kind of ground it covers. From there you also start a profile, or what can be seen from it.
+Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: lowest and highest height, how steep it is, and what kind of ground it covers; for a line also its climb, for an area its average height. From there you also start what can be seen from it and, for a line, a profile.
 
 ## Send drawings to another program {#send}
 
@@ -92,9 +100,9 @@ Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: low
 | {{exchange:export.geojson}} | QGIS and web maps |
 | {{exchange:export.gpx}} | Hand-held GPS devices. An area becomes a closed track |
 
-Hidden drawings are left out. Sight lines and viewsheds are not in these files.
+Drawings that you hid with the eye are left out. Those that are only switched off in {{layers-panel:title}} are still in the file. Sight lines and viewsheds are never in it.
 
-> The file says where you work, and carries your names and notes. Think about who gets it.
+> The file says where you work, and carries your names and notes, the meanings of your types and the [marking](#projects/name) of the project. Think about who gets it.
 
 ## Bring drawings in {#bring}
 
@@ -103,7 +111,7 @@ Hidden drawings are left out. Sight lines and viewsheds are not in these files.
 3. Look through the list. It says what lies outside the map, and what cannot be drawn.
 4. Press the button that brings them in.
 
-They join the open project in one step, so {{key:undo}} takes all of them back. A drawing that was sent out from here comes back as it was.
+They join the open project in one step, so {{key:undo}} takes all of them back. A drawing that was sent out from here comes back as it was, but without its type.
 
 | The window says | What to do |
 |---|---|
@@ -113,8 +121,8 @@ They join the open project in one step, so {{key:undo}} takes all of them back. 
 | {{exchange:refused.empty}} | Look in the other program whether the right layer was exported |
 
 ::: Technical details
-- A file may have up to 32 MB and 5,000 things.
-- A line with more than 2,000 points loses the least important ones.
+- A file may have up to 32 MB, 5,000 things and 500,000 points.
+- A line or an area with more than 2,000 points loses the least important ones.
 - A colour becomes the nearest one that the application has.
 - A hole in an area is filled.
 - Links inside a KML file are not followed, and pictures and 3D models in it are left out.

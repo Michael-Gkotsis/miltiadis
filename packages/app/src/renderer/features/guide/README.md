@@ -15,7 +15,7 @@ Windows and cards open the guide through `GuideLink`, and slices offer what the 
 through `useGuideOffers`, both of `shared/guide-door`: two features may not import each other.
 
 ## Public interface
-`GuideButton`, `Guide`. Both take the door from its provider (`app/App.tsx`). The texts of the frame are the namespace `guide`.
+`GuideButton`, `Guide`. Both take the door from its provider (`app/workspace-messages.tsx`). The texts of the frame are the namespace `guide`.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature.

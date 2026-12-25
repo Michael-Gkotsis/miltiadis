@@ -61,9 +61,10 @@ A coarse picture comes at once and the exact one replaces it.
 
 ## What several places see together {#several}
 
-1. Get the viewshed of the first place, and press {{terrain-tools:view.several}} in its card.
+1. Get the viewshed of the first place, and press {{terrain-tools:view.several}} in its card. It is kept, and all viewsheds that you kept before are counted with it.
 2. Press {{terrain-tools:several.add}}, then the next place on the map, or one that you kept.
-3. Read the colours: they say whether nobody, one, two or more of the places see a spot.
+3. Read the colours: they say whether nobody, one, two, or three and more of the places see a spot.
+4. Press the name of a place in the card to leave it out.
 
 Each place keeps its own eye height and range. Up to 64 places can be counted together.
 
@@ -107,7 +108,7 @@ An answer is a calculation from the heights in the pack. It is not a promise abo
 - A new building, a felled wood, a parked vehicle, haze and darkness are not in it.
 - A wall or a ditch narrower than one cell may be missing.
 - The heights of a pack are as good as the files that it was made from. This is by far the largest error. Free heights with 30 m cells are typically 2 to 3 m off, include trees and roofs, and cut off sharp summits.
-- The answer "seen" is right for the heights in the pack, not for what stands on the ground today.
+- A sight line is right for the heights in the pack; of the cells of a viewshed, about 3 in 1,000 are not. Neither says what stands on the ground today.
 - A line in each card says which heights were used and how large their error is.
 - If the heights show bare ground only, less is seen in towns and woods than the map shows.
 
