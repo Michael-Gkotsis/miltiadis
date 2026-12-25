@@ -13,6 +13,8 @@
   "isolatedValue": "{isolated, select, true {yes} other {no}}",
   "graphics": "Graphics",
   "graphicsValue": "{graphicsClass, select, hardware {hardware} software {software} other {none}}",
+  "groundFilter": "Low-angle filter",
+  "groundFilterValue": "{works, select, true {works} other {does not work}}",
   "webgpu": "WebGPU",
   "webgpuValue": "{state, select, available {available} off {off} other {not probed}}",
   "webgpuReason": "{reason, select, noApi {not offered by this system} noAdapter {no adapter offered} software {software adapter only} limits {adapter limits too small} deviceFailed {the device did not start} other {reason unknown}}",

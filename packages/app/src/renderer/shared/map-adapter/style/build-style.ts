@@ -32,7 +32,7 @@ import { labelLayers, type LabelLocale } from './fragments/labels.ts';
 import { contourLayers, hillshadeLayers } from './fragments/relief.ts';
 import { groupOf } from './group.ts';
 import { MAP_FONT, type MapLook } from './look.ts';
-import type { StyleOverlay } from './overlay.ts';
+import { isAsleep, isUpright, type StyleOverlay } from './overlay.ts';
 
 export type { LabelLocale };
 export type { MapLook };
@@ -66,10 +66,6 @@ export interface StyleGround {
   readonly tileUrl: string;
   readonly maxZoom: number;
 }
-
-/** Whether a layer stands upright on raised ground instead of being painted onto it. */
-export const isUpright = ({ type }: { readonly type: string }): boolean =>
-  type === 'symbol' || type === 'circle';
 
 /** `layers` with those that are painted onto raised ground first, then what stands upright on it. */
 function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[] {
@@ -115,17 +111,21 @@ function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): Sour
   }
 }
 
-/** Marks the layers of the hidden groups as not shown. */
+/** Marks the layers for which `isHidden` holds as not shown. */
 function hide(
-  layers: LayerSpecification[],
-  hidden: ReadonlySet<LayerGroupId>,
+  layers: readonly LayerSpecification[],
+  isHidden: (layer: LayerSpecification) => boolean,
 ): LayerSpecification[] {
-  return layers.map((layer) => {
-    const group = groupOf(layer);
-    if (group === undefined || !hidden.has(group)) return layer;
-    return { ...layer, layout: { ...layer.layout, visibility: 'none' } };
-  });
+  return layers.map((layer) =>
+    isHidden(layer) ? { ...layer, layout: { ...layer.layout, visibility: 'none' } } : layer,
+  );
 }
+
+/** Whether the group of a layer is one of `hidden`. */
+const isIn = (hidden: ReadonlySet<LayerGroupId>) => (layer: LayerSpecification) => {
+  const group = groupOf(layer);
+  return group !== undefined && hidden.has(group);
+};
 
 /** The empty ground with the overlays on it: what was measured is a place, with a pack or without. */
 function groundStyle(
@@ -140,7 +140,7 @@ function groundStyle(
   return {
     version: 8,
     sources: Object.fromEntries(sources),
-    layers: [background, ...hide(layers, hidden)],
+    layers: [background, ...hide(layers, isIn(hidden))],
   };
 }
 
@@ -195,15 +195,20 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...labelLayers(look, font, labelLocale),
   ];
   // The groups of overlays lie over those of the pack.
-  const drawn = overlays.flatMap((overlay) => overlay.layers);
+  const layersOf = (of: readonly StyleOverlay[]) =>
+    of.flatMap((overlay) => hide(overlay.layers, (layer) => isRaised && isAsleep(overlay, layer)));
+  const isGrid = ({ group }: StyleOverlay) => group === 'mgrs-grid';
+  const grid = layersOf(overlays.filter(isGrid));
+  const drawn = layersOf(overlays.filter((overlay) => !isGrid(overlay)));
   // For speed: MapLibre paints each run of layers between two upright ones into textures of its own, one for each
   // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
-  // the pack, and what is drawn on it, whose every change then leaves the textures of the pack alone.
+  // the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
+  // alone. While nothing is drawn, the second run is not there: its layers sleep.
   const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of);
   return {
     version: 8,
     sources,
-    layers: hide([...order(layers), ...order(drawn)], options.hidden),
+    layers: hide([...order([...layers, ...grid]), ...order(drawn)], isIn(options.hidden)),
     ...(isRaised
       ? {
           terrain: { source: terrain, exaggeration: relief },
