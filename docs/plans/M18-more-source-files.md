@@ -13,9 +13,10 @@ Out of scope: ECW and MrSID (their readers are not free), making heights from ph
 ## 2 to 11. Design
 
 - **JPEG 2000.** OpenJPEG stays out while its faults are open. The candidate is `hayro-jpeg2000`, which forbids unsafe code and gave the same bytes as OpenJPEG on a whole Sentinel-2 picture, but used 1.6 GB. T01 has to bring that to at most 512 MB by decoding one tile of the picture at a time; if it cannot, the owner is asked. The position is read from the boxes of the file.
-- **Where a decoder runs.** In a program of its own that main starts, as GDAL does (M2 plan, section 1.6): no shell, no network, a time limit. It writes a GeoTIFF, and the builder goes on from there as with any other file.
-- **Point clouds.** Points that their maker sorted (ground, buildings, trees) become the ground, the surface and the canopy. Points that nobody sorted become a surface only, and the window says so; a filter that finds the ground among them is a model assumption with an error of its own (T05).
+- **Where a decoder runs.** In a WebAssembly module inside the process that builds packs, not in a program of its own as this plan first said (ADR-0095): it has no file, no network and no clock.
+- **Point clouds.** Points that their maker sorted (ground, buildings, trees) become the ground, the surface and the canopy. Points that nobody sorted get an estimated ground, and the window and the pack say so; the filter is a model assumption with an error of its own (T05, ADR-0096).
 - **Heights between points and lines** are worked out over triangles, so the measured points keep their heights. Cells far from any point stay empty. The stated error is measured by leaving points out and comparing.
+- **Drawings (DXF).** GDAL reads the entities; `drawing.ts` groups them by layer, guesses each by the words that name features anywhere else, and lets the planner change it. The system is asked for once, because a drawing never names it. What was said of single layers is kept in the manifest (`originals[].said.layers`, version 4), so a smaller copy is made of the same layers.
 - **Owner's yes when built**: each new dependency after its supply-chain check, the assumption of T05, and mockups of what the window says of these files.
 
 ## 12. Work breakdown

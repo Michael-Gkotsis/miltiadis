@@ -14,7 +14,7 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026, spike outside the repository: hayro-jpeg2000 0.6.0 decodes one tile at a time when each tile is handed to it as a small picture of its own; two whole Sentinel-2 pictures (10980 by 10980, 8 and 16 bits, 121 tiles each) equal GDAL with OpenJPEG in all 482,241,600 samples, 168 MB at most (the file itself included), 0.33 s a tile; as WebAssembly 0.34 s and 35 MB for a tile",
         "25 Dec 2026, spike: laz 0.14.0 reads 32,316,721 points of a drone survey (LAS 1.4, format 7) as a stream in 11.7 s with 13 MB; count, bounds and returns equal the header, and so do three public samples of format 1. 22,674 damaged point files and 301 damaged pictures: refused or read, no panic, no hang (0.58 s at most)",
@@ -28,8 +28,10 @@
         "M18-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: built as a WebAssembly module inside the builder's process instead of a program (ADR-0095): decoders/, `pnpm kernels:build` builds and checks it, memory ends at 2 GB, a module for each file. 27,393 JPEG 2000 files with random damage: none broke or held up the builder, 0.16 s at most; 300 of them in packed-pictures.test.ts"
+      ]
     },
     {
       "id": "M18-T03",
@@ -38,8 +40,10 @@
         "M18-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: two whole Sentinel-2 pictures, 482,241,600 values, none different from OpenJPEG, 220 MB; position from GeoJP2, GMLJP2 or a world file; vitest packed-pictures.test.ts 2 of 2; a Sentinel pack opened in the application"
+      ]
     },
     {
       "id": "M18-T04",
@@ -48,8 +52,11 @@
         "M18-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: USGS town, 21 million sorted points in 20 s: ground against the publisher's 0.5 m heights half within 0.004 m, 95 of 100 within 0.10 m, 0.07 m root mean square. Drone quarry, 32 million points in 155 s, against OpenDroneMap: ground 0.17 m, surface 0.27 m root mean square. Exact pack of the town with its file 116 MB in 2 min, `pack verify` ok, opened by packs/look.sh. vitest point-files.test.ts",
+        "Trees are part of the surface; a canopy layer of their own is not made"
+      ]
     },
     {
       "id": "M18-T05",
@@ -58,8 +65,11 @@
         "M18-T04"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: built on the branch, was approved by the owner. Town 0.39 m, steep forest 0.19 m root mean square; 95 of 100 within 0.31 and 0.22 m; largest 7.8 and 11.3 m (ADR-0096)",
+        "Owner: \"Estimate it, marked as estimate\", decision card, 25 Dec 2026, 23:46 UTC"
+      ]
     },
     {
       "id": "M18-T06",
@@ -68,10 +78,11 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026: contour lines and spot heights of several files become one surface over triangles (GDAL, which ships already), in blocks of about 400,000 points. 10 m contours of 100 km2 of mountains, 487,036 vertices, made from a height model: 1.41 m root mean square from that model, 3.42 m for 95 of 100; stated error 3.35 m. Read in 16 s, preview 2 s, exact pack 26 s, `pack verify` ok. vitest height-shapes.test.ts 1 of 1",
-        "Open: the planner's own answer for a file that is not recognised (`height` in version 4 of the manifest, written by M17), and what the window says of the error and of the comparison with the files (T07): today it compares the pack with the raster, not with the lines"
+        "Open: the planner's own answer for a file that is not recognised (`height` in version 4 of the manifest, written by M17), and what the window says of the error and of the comparison with the files (T07): today it compares the pack with the raster, not with the lines",
+        "25 Dec 2026: the planner's own answer `height` and what the window says of the error are in; the comparison after a build is still with the raster and not with the lines"
       ]
     },
     {
@@ -81,8 +92,11 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: a drawing of 11 layers (roads, houses as closed lines, blocks and hatches, a spline, contour lines, spot heights as texts, a printed sheet, Greek names) became an exact pack, with contours and labels as heights. vitest drawing.test.ts 1 of 1. The mockup was approved by the owner",
+        "Owner: \"Build it like this\", decision card, 25 Dec 2026, 23:46 UTC"
+      ]
     },
     {
       "id": "M18-T07",
@@ -94,8 +108,11 @@
         "M18-T08"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "25 Dec 2026: window as in the mockup, texts in English and Greek; the guide's chapters on files in English, as its other chapters; journey drawing-pack passes by mouse with 0 findings in its network log and none of axe-core. The mockup was approved by the owner",
+        "Owner: \"Build it like this\", decision card, 25 Dec 2026, 23:46 UTC"
+      ]
     },
     {
       "id": "M18-Close",

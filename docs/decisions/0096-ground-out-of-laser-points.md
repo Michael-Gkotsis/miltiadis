@@ -1,7 +1,7 @@
 ---
 status: proposed
 date: 2026-12-25
-decision-makers: the owner (the estimate, asked on 25 December 2026); the rest the M2 build, for the owner at the close of M2
+decision-makers: the owner (the estimate: "Estimate it, marked as estimate", 25 December 2026); the rest the M2 build, for the owner at the close of M2
 source: M18 plan, T04 and T05; measurements of 25 December 2026
 ---
 # Make ground and surface out of laser points, and mark an estimated ground as one

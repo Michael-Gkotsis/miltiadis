@@ -10,7 +10,7 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, statfsSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DataError, err, PACK_ATTRIBUTION_MAX, UserError, type Result } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
@@ -135,15 +135,6 @@ function contoursFor(cellMm: number): PackBuildConfig['contours'] {
 /** Texts one after another, each once, cut to what the manifest takes. */
 const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
-
-/** Kept free of the disk that takes the pack, in bytes. */
-const SPARE_BYTES = 512 * 1024 * 1024;
-
-/** Whether `folder` has room for `bytes` and something to spare. */
-export function hasRoom(folder: string, bytes: number): boolean {
-  const { bavail, bsize } = statfsSync(folder);
-  return bavail * bsize >= bytes + SPARE_BYTES;
-}
 
 /** Whether one of `surfaces` was measured over all of `area`: nothing is estimated beside it then. */
 export const isSurveyed = (surfaces: readonly Pick<HeightsFile, 'box'>[], area: Box): boolean =>

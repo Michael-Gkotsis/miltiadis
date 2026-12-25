@@ -4,7 +4,7 @@ Give the application the files as they are. It finds out what each one is, conve
 
 ## Heights {#heights}
 
-A height file is a grid in which each cell holds a height.
+A height file is mostly a grid in which each cell holds a height. Laser points and contour lines give heights too.
 
 | Format | Endings |
 |---|---|
@@ -18,10 +18,36 @@ A height file is a grid in which each cell holds a height.
 | ESRI or ENVI binary grid, with all its parts | `.bil`, `.bin` |
 | Surfer, SAGA, ERS | `.grd`, `.sdat`, `.ers` |
 | NITF, VTP terrain | `.ntf`, `.bt` |
+| [Laser points](#pack-files/points) | `.laz`, `.las` |
+| [Contour lines and spot heights](#pack-files/lines) | `.shp`, `.gpkg`, `.geojson`, `.csv`, `.dxf` |
 
 At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap. Heights of the ground and heights with roofs and trees [go together](#heights/which).
 
 > The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground. The other way round, one band of a satellite picture with 16 bits is taken for heights: leave such a file out.
+
+## Laser points {#points}
+
+One file of laser points, from an aircraft or a drone, gives the ground and what stands on it: trees and buildings hide what lies behind them, as measured.
+
+- **Points that their maker sorted** say which of them are ground. That ground is taken as it is. Around a hole, such as below a large building, the ground is filled in from its edges.
+- **Points that nobody sorted**, as most drone programs make them, get a ground that the application works out. The list and the finished pack say that it is an estimate. It is good to a few decimetres nearly everywhere, and some spots can be metres off: ramps, bridges and very large roofs can stay in the ground.
+
+The cells of the ground are as large as the usual distance between the points. Reading 20 million points takes up to a minute.
+
+## Contour lines and spot heights {#lines}
+
+Lines of equal height and points with a height become one ground. The application takes them for heights when the file or its layer is named after them, such as `contours` or `spot heights`, and a column such as `elevation` or `z` holds the number. If it does not see that, choose {{new-pack:shapes.height}} beside the file.
+
+Between the lines nothing was measured. The list says how far off the ground is there, usually: the application leaves out some of the lines, works out the ground without them, and compares. Give the lines and the points of an area together, because the points give the hilltops and the valley floors.
+
+## Drawings of CAD programs {#cad}
+
+A `.dxf` drawing holds many layers. The application asks once for the coordinate system that it was drawn in, and then shows each layer with what it holds.
+
+1. Choose the coordinate system.
+2. Look through the layers. The application goes by their names, in English and in Greek, such as `ROADS`, `BUILDINGS` or `CONTOURS`. Change any that is wrong, and choose {{new-pack:drawing.none}} for frames, dimensions and notes.
+
+Buildings and lakes must be closed lines or filled areas. Lines and points whose height was entered can be heights, and so can texts that are a number, such as the label of a spot height. A `.dwg` cannot be read: save it as DXF in the CAD program.
 
 ## Roads, water, buildings, names {#features}
 
@@ -35,7 +61,8 @@ At least one height file is needed. Give several when they lie side by side, or 
 | KMZ | `.kmz` |
 | GPX, GML, FlatGeobuf, MapInfo | `.gpx`, `.gml`, `.fgb`, `.tab` |
 | Table of points with columns for the coordinates | `.csv` |
-| CAD drawing, MapInfo exchange | `.dxf`, `.mif` |
+| [CAD drawing](#pack-files/cad) | `.dxf` |
+| MapInfo exchange | `.mif` |
 | Esri file geodatabase | a folder ending in `.gdb` |
 
 An OpenStreetMap extract of your region is the easiest: one file holds roads, water, buildings and names, and the application knows its words.
@@ -63,7 +90,7 @@ So the simplest way is one file for each kind, named after what it holds: `roads
 
 For a **table**, name the columns `longitude` and `latitude` for degrees, or `x` and `y` for metres. Its rows become places with names, or summits if you say so.
 
-Railways, power lines, walls and contour lines have no sign of their own on the map yet. In a file that says what they are, they are left out. Contours are made from the heights.
+Railways, power lines and walls have no sign of their own on the map yet. In a file that says what they are, they are left out. [Contour lines](#pack-files/lines) are heights: the contours on the map are made anew from the heights of the pack.
 
 ## Picture of the ground {#picture}
 
@@ -71,6 +98,7 @@ Railways, power lines, walls and contour lines have no sign of their own on the 
 |---|---|
 | GeoTIFF with colours | `.tif`, `.tiff` |
 | MBTiles, GeoPackage with tiles | `.mbtiles`, `.gpkg` |
+| JPEG 2000, as satellite pictures and many national photos come | `.jp2`, `.j2k` |
 | Picture with its world file | `.jpg` with `.jgw`, `.png` with `.pgw`, `.tif` with `.tfw` |
 
 A plain photograph has no place on the earth and cannot be used. A world file says where the picture lies, but not in which coordinate system: a `.prj` file with the same name says it, or you choose it in the window. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
@@ -79,10 +107,9 @@ A plain photograph has no place on the earth and cannot be used. A world file sa
 
 | You have | Do this |
 |---|---|
-| JPEG 2000 (`.jp2`), ECW, MrSID | Save it as GeoTIFF in a map program |
-| Point cloud (`.las`, `.laz`) | Make a height grid from it, as GeoTIFF |
+| ECW, MrSID | Save it as GeoTIFF in a map program |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
-| Points of heights that do not stand in even rows | Make a height grid from them in a map program |
+| Points of heights as `.xyz` that do not stand in even rows | Save them as `.csv` with the columns `x`, `y` and `z` |
 | CAD drawing as `.dwg`, or a `.dgn` that is refused | Save it as `.dxf` or GeoPackage |
 | Excel | Save it as `.csv` |
 | PDF | Ask for the data behind it |
@@ -100,6 +127,8 @@ QGIS is a free map program that can do most of this. It works without the intern
 ::: Technical details
 - GeoTIFF may be compressed with Deflate, LZW, PackBits, JPEG, WebP, LERC or Zstandard. LZMA and JPEG XL are not read.
 - A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture.
+- Laser points: LAS 1.0 to 1.4, plain or as LAZ. Points marked as noise, withheld or wires count for nothing.
+- DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered.
 - Every coordinate system that states its EPSG code or its full definition is converted.
 - Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so.
 - Heights must lie between −1,000 and 9,000 m.

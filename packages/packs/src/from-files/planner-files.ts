@@ -14,10 +14,10 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import * as z from 'zod/mini';
+import { hasRoom } from '../disk-room.ts';
 import { isInDataset, mainFileOf, stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import type { ShapeAnswer } from './feature-rules.ts';
-import { hasRoom } from './make-pack.ts';
 
 /** What the planner says of a file that does not say it itself. */
 export interface FileAnswer {

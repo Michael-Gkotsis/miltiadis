@@ -8,7 +8,7 @@ open one (4.16, T22).
 `createNewPack({ api, now })`: the model. The files as main read them, the area and details with what is
 filled in beforehand (name, the finest heights as the area, where the heights are measured from, their
 error), the build and how it ended. A build belongs to the model: the dialog may be closed over it.
-It also holds what the person said of a file that does not say it (its coordinate system, what its shapes are, which
+It also holds what the person said of a file that does not say it (its coordinate system, what its shapes or the layers of a drawing are, which
 heights are the ground, which the surface and which only trees), exact or smaller, whether the pack keeps the
 files, and the heights that buildings get which have none of their own (`model/building-heights.ts`, ADR-0094).
 
