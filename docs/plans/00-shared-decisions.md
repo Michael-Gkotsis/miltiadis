@@ -69,6 +69,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
 18. **Weather that changes by period** (24 December 2026, the owner's message and the card "Choose how much weather goes into the plans": "Full weather plan"). The approved design had a timeline of conditions and the approved mockup a panel for them; the milestone plans had kept only one ground state and one visibility figure.
    - The scenario holds up to four versions of the weather, each a list of periods with visibility, precipitation, wind, temperature, cloud and ground state. Routes, products and runs read them. Local fog areas and pasted airfield forecasts are part of it.
    - `weather-and-conditions.md` is the design and is binding on M3 to M13. The effect of weather on movement, sensors and outcomes is capability data, a placeholder until the owner supplies it.
+19. **Radio check between two places** (25 December 2026, 11:18 and 11:19 UTC, the owner's messages). Built in M6 as advice, never a promise: first whether the ground is in the way, then an estimate of the signal from a published model, which ships only if it passes a test against published measurements. No physical test with radios. The planner types the radio's figures. `radio-check.md` is the design and is binding on M6.
 
 ## 3. Settled points (binding on every milestone plan)
 

@@ -30,6 +30,7 @@ Take a fictional mission from receipt to a printed order package, in English and
 7. Ten generated products behind one generator interface (table below), each with a stored hash of its inputs so that a stale product is flagged.
 8. The print pipeline: Electron print-to-PDF in a hidden window, banner on every page, bundled fonts that cover Greek.
 9. A disk cache for reference rasters only (IMP-17) and idle-time precompute (IMP-16).
+10. A radio check between two places, as advice: what the ground does to the link, and an estimate of the signal if it passes its test (owner, 25 December 2026; [`radio-check.md`](radio-check.md), binding).
 
 The build plan says "ten products" in its risk line and names seven families in its scope line. This plan fixes the ten as follows. Rows 8 to 10 are direct sheets of data the workflow already holds; they are my reading of the count and are listed as an open question in section 13.
 
@@ -221,7 +222,7 @@ The sim worker is not started on planning screens (R2 section 0), which frees a 
 
 ### 3.1 Scenario bundle v4
 
-Version 4 adds ten content files and one capability table to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
+Version 4 adds eleven content files and one capability table to the M3 bundle layout (M3 3.2); all are CPF-1, integers only, no time stamps, sorted by id, and inside the content hash. `scenario.json` gains one field, `doctrine`.
 
 | Path | Content |
 |---|---|
@@ -232,6 +233,7 @@ Version 4 adds ten content files and one capability table to the M3 bundle layou
 | `planning/mission.json` | Mission statement and analysis items with map links |
 | `planning/task-organisation.json` | Command relationships and roles per course of action |
 | `planning/movement-legs.json`, `planning/positions.json`, `planning/fire-control.json`, `planning/drills.json` | As named |
+| `planning/radio-links.json` | Radio links that the planner checks (`radio-check.md` section 5); left out when there are none |
 | `products/records.json` | One record per generated product: inputs hash, output hash, tier |
 
 Zod sketches. Ids come from the scenario counter (M3 3.3, SIM-EDT-03); collections are `{ byId, order }` as in M5. `.describe()` texts are omitted for space (STD-CMT-21).
@@ -988,14 +990,17 @@ Each task is one pull-request-sized series on `milestone/m6`.
 | T22 | Weather, light and legs (`weather-and-conditions.md` sections 4.4, 5): night light estimate with cloud, wind chill, movement legs read the period and light at their start time | T07, T09 |
 | T24 | Weather, pasted forecast (`weather-and-conditions.md` section 7): the reader of TAF and METAR text in `domain`, the dialog with the periods beside the text | T02 |
 | T25 | Weather, fog areas (`weather-and-conditions.md` section 2.2): drawing and editing them by mouse and touch, commands with undo | T01, T02 |
-| T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10, T22, T24, T25 |
+| T26 | Radio check, the ground (`radio-check.md` sections 2, 5, 6): mockup for the owner first, then the card, the zone in the profile, `planning/radio-links.json` and its commands | T01, T02 |
+| T27 | Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report; the owner decides whether step 2 ships | T26 |
+| T11 | Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit | T08 to T10, T22, T24, T25, T26 |
 | **RS1** | **Review stop 1 (PA-10):** the planning workflow without products. Demo: complete the steps on F-platoon-mission, undo and redo, save, reopen, see the step in the library | |
 | T12 | Product model (positions in the chosen coordinate system, which every print names), generator interface and pipeline, registry, input hashes, staleness | RS1 |
 | T13 | `classifyAtTargetMm` phase in M2's viewshed job; range-card batch; composition; RC tests | T12 |
 | T14 | Sketch nodes, PNG encoder, card, unit and overlay sketches; RC-DEAD | T13 |
 | T15 | Template resolution; the order in both languages; the other template and table products; ORD-1 | T12 |
 | T23 | Weather, products (`weather-and-conditions.md` sections 6, 8): weather effects chart, weather in the order, visibility limit on range cards, all in the products' input hashes | T13, T15, T22 |
-| T16 | Generated products screen, preview, badges, idle hash task | T14, T15, T23 |
+| T28 | Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash; the three answers on the card if T27 passed | T15, T27 |
+| T16 | Generated products screen, preview, badges, idle hash task | T14, T15, T23, T28 |
 | T17 | Print: `PNode`, `toHtmlString`, print style sheet and fonts (the italic face of M1 too; label sizes of drawings, given in pixels, become points; a length along roads keeps its words "along the map's roads"), print service and root; spike S-M6-1; PDF-1, PDF-2 | T16 |
 | T18 | Disk tier: `.tkvr` codec, IPC, accounting, eviction; idle precompute item; TKVR-1 | T13 |
 | T19 | Budgets, counter gates, tuning to the gates | T17, T18 |
@@ -1047,6 +1052,7 @@ The R3 cost per step on the target machine; `printToPDF` time for 25 pages; Chro
 - [ ] Offline zero-request test with a print run; licence report includes the new development dependencies.
 - [ ] Formats, assumptions, READMEs, AGENTS files, decision records and the demo script merged.
 - [ ] A pasted forecast becomes periods that the planner confirms, with every group that was not understood listed; the weather effects chart names the value behind each cell; the night light estimate agrees with a published table.
+- [ ] A radio check names what the ground does to the link and what it does not know; the report of its measurement is in `docs/progress/`, and the application says "likely works" or "likely blocked" only if that test passed.
 - [ ] Owner review at RS1 and RS2.
 - [ ] A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.
 

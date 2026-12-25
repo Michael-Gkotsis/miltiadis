@@ -152,6 +152,27 @@
       "evidence": []
     },
     {
+      "id": "M06-T26",
+      "title": "Radio check, the ground (`radio-check.md` sections 2, 5, 6): mockup for the owner first, then the card, the zone in the profile, `planning/radio-links.json` and its commands",
+      "needs": [
+        "M06-T01",
+        "M06-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M06-T27",
+      "title": "Radio check, the signal model (`radio-check.md` sections 3, 4): the port against its reference examples, the measurement against published data, the report; the owner decides whether step 2 ships",
+      "needs": [
+        "M06-T26"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M06-T11",
       "title": "Scenario indexer v4, settings, strings in both languages, end-to-end tests of the three screens, accessibility audit",
       "needs": [
@@ -160,7 +181,8 @@
         "M06-T10",
         "M06-T22",
         "M06-T24",
-        "M06-T25"
+        "M06-T25",
+        "M06-T26"
       ],
       "kind": "task",
       "status": "todo",
@@ -228,12 +250,24 @@
       "evidence": []
     },
     {
+      "id": "M06-T28",
+      "title": "Radio check in the products (`radio-check.md` sections 3, 6): the links in the communications plan and in its inputs hash; the three answers on the card if T27 passed",
+      "needs": [
+        "M06-T15",
+        "M06-T27"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M06-T16",
       "title": "Generated products screen, preview, badges, idle hash task",
       "needs": [
         "M06-T14",
         "M06-T15",
-        "M06-T23"
+        "M06-T23",
+        "M06-T28"
       ],
       "kind": "task",
       "status": "todo",
@@ -298,6 +332,8 @@
         "M06-T22",
         "M06-T24",
         "M06-T25",
+        "M06-T26",
+        "M06-T27",
         "M06-T11",
         "M06-RS1",
         "M06-T12",
@@ -305,6 +341,7 @@
         "M06-T14",
         "M06-T15",
         "M06-T23",
+        "M06-T28",
         "M06-T16",
         "M06-T17",
         "M06-T18",
@@ -333,6 +370,8 @@
         "M06-T22",
         "M06-T24",
         "M06-T25",
+        "M06-T26",
+        "M06-T27",
         "M06-T11",
         "M06-RS1",
         "M06-T12",
@@ -340,6 +379,7 @@
         "M06-T14",
         "M06-T15",
         "M06-T23",
+        "M06-T28",
         "M06-T16",
         "M06-T17",
         "M06-T18",
@@ -410,12 +450,18 @@
     },
     {
       "id": "M06-X10",
-      "text": "Owner review at RS1 and RS2.",
+      "text": "A radio check names what the ground does to the link and what it does not know; the report of its measurement is in `docs/progress/`, and the application says \"likely works\" or \"likely blocked\" only if that test passed.",
       "passes": false,
       "evidence": []
     },
     {
       "id": "M06-X11",
+      "text": "Owner review at RS1 and RS2.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M06-X12",
       "text": "A product printed in ED50 and one in Greek Grid show their references in that system and name it; both equal their goldens.",
       "passes": false,
       "evidence": []
