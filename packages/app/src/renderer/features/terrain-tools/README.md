@@ -22,6 +22,15 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
 - `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
   chart along a line.
+- `ui/use-section-view.ts`, `ui/section-view.tsx`, `ui/section-buttons.tsx`: what both cards show of a section.
+  Its slopes in the classes of the slope layer, thicker where steeper, with the length of each class; a part
+  of it with its own figures (by the mouse, by its two ends, or by keys on them); the kinds of ground as a
+  strip; a view in true scale; the table. The part, the steepest stretch and the place that is read are
+  marked on the map as well (`lib/section-overlay.ts`). Slopes start switched off on a sight line, where red
+  says what is in the way.
+- `lib/section-picture.ts`, `lib/section-csv.ts`: the chart as a PNG with its figures and the pack's credits, and every
+  station as CSV. The page hands bytes and a name to main (`export:saveFile`); main asks where to save.
+- `ui/use-direction.ts`: the bearing from A to B, from the chosen north, and the angle up or down to the target.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
 - `model/height-origin.ts`, `ui/use-heights.ts`: what heights count from where they are read: sea level, a spot

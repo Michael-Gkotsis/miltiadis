@@ -2,18 +2,34 @@
  * Paints the section along a line on a canvas (M2 plan 8).
  *
  * @remarks
- * Owns: the ground, the line of sight, the parts in the way, the two ends with their names or the points of
- * a drawn line with their numbers, its steepest part, the scale of heights and the cursor.
- * Does not own: the canvas and its size (`../ui/section-chart.tsx`).
+ * Owns: the ground with its classes of slope, the line of sight, the parts in the way, the two ends with
+ * their names or the points of a drawn line with their numbers, its steepest part, the chosen part, the
+ * strip of the kinds of ground, the scale of heights and the cursor.
+ * Does not own: where things stand (`section-layout.ts`) or the canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
  */
 import { COLORS } from '@/shared/ui/index.ts';
+import { gradeClassOf, type GradeClass } from './grade.ts';
+import type { GroundKind } from './ground-kinds.ts';
+import { groundFill, type GroundRun } from './ground-runs.ts';
+import { SLOPE_CLASSES } from './looks.ts';
 import type { Steepest } from './path.ts';
+import { MARGIN, type SectionLayout } from './section-layout.ts';
 import type { Section } from './section.ts';
 
 const color = COLORS.dark;
-/** Room for the heights at the left, the names of the ends at the top and the lengths at the foot, in CSS pixels. */
-export const MARGIN = { left: 52, right: 12, top: 26, bottom: 20 } as const;
+/** The canvas of the screen, or that of a picture. */
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+/** The strip of the kinds of ground, below the foot, and the middle of the line of numbers below it. */
+const STRIP = { top: 5, height: 16 } as const;
+const NUMBERS_PX = 31;
+/** The ground's own line; steeper is thicker too, so that colour is not the only sign. */
+export const GRADE_WIDTHS: Readonly<Record<GradeClass, number>> = {
+  flat: 1.5,
+  gentle: 3,
+  steep: 4.5,
+  verySteep: 6,
+};
 const FONT = '11px Inter';
 const NAME_FONT = '600 13px Inter';
 
@@ -25,7 +41,7 @@ function stepFor(span: number, count: number): number {
 }
 
 /** `text`, cut with an ellipsis where it is wider than `width`. */
-function fitted(context: CanvasRenderingContext2D, text: string, width: number): string {
+function fitted(context: Context, text: string, width: number): string {
   if (context.measureText(text).width <= width) return text;
   let end = text.length;
   while (end > 1 && context.measureText(`${text.slice(0, end)}…`).width > width) end -= 1;
@@ -49,37 +65,34 @@ export interface SectionMarks {
   readonly metres: (metres: number) => string;
   /** The names of the ends, as they are on the map, or the points of a drawn line. */
   readonly along: readonly [string, string] | PathMarks;
+  /** The grade from each station to the next, where slopes are shown. */
+  readonly grades: readonly (number | null)[] | null;
+  /** The chosen part of the length, 0 to 1. */
+  readonly part: readonly [number, number] | null;
+  readonly runs: readonly GroundRun[];
+  readonly kind: (kind: GroundKind) => string;
+  /** The station that is read. */
+  readonly cursor: number | null;
 }
 
 const isPath = (along: SectionMarks['along']): along is PathMarks => 'stops' in along;
 
 export function paintSection(
-  context: CanvasRenderingContext2D,
-  { width, height }: { readonly width: number; readonly height: number },
+  context: Context,
+  layout: SectionLayout,
   { groundMm, lineMm, lengthMm }: Section,
-  cursor: number | null,
-  { heights, metres, along }: SectionMarks,
+  { heights, metres, along, grades, part, runs, kind, cursor }: SectionMarks,
 ): void {
-  context.clearRect(0, 0, width, height);
-  const known = [...groundMm.filter((mm) => mm !== null), ...(lineMm ?? [])];
-  if (known.length === 0 || groundMm.length < 2) return;
-  const low = Math.min(...known);
-  // Flat ground stays flat: at least 10 m of height are shown.
-  const high = Math.max(Math.max(...known), low + 10_000);
-  const pad = (high - low) * 0.06;
-  const plot = {
-    width: width - MARGIN.left - MARGIN.right,
-    height: height - MARGIN.top - MARGIN.bottom,
-  };
-  const x = (i: number): number => MARGIN.left + (plot.width * i) / (groundMm.length - 1);
-  const y = (mm: number): number =>
-    MARGIN.top + plot.height * (1 - (mm - low + pad) / (high - low + 2 * pad));
-  const foot = MARGIN.top + plot.height;
+  const { width, foot, y, lowMm: low, highMm: high } = layout;
+  const last = groundMm.length - 1;
+  const x = (station: number): number => layout.x(station / last);
+  const right = MARGIN.left + width;
 
   context.font = FONT;
   context.textBaseline = 'middle';
   context.textAlign = 'right';
-  const step = stepFor((high - low) / 1000, 4) * 1000;
+  const lines = Math.min(4, Math.max(1, Math.floor((y(low) - y(high)) / 22)));
+  const step = stepFor((high - low) / 1000, lines) * 1000;
   // Round figures of what is read, so that the zero of another origin is among them.
   const zero = heights.zeroMm ?? 0;
   for (let mm = zero + Math.ceil((low - zero) / step) * step; mm <= high; mm += step) {
@@ -87,22 +100,22 @@ export function paintSection(
     context.fillStyle = isOrigin ? color.accent : color.muted;
     context.fillText(heights.short(mm), MARGIN.left - 6, y(mm));
     context.fillStyle = isOrigin ? color.accent : color.line;
-    context.fillRect(MARGIN.left, Math.round(y(mm)), plot.width, 1);
+    context.fillRect(MARGIN.left, Math.round(y(mm)), width, 1);
   }
   if (!isPath(along)) {
     context.fillStyle = color.muted;
     context.textAlign = 'left';
-    context.fillText('0', MARGIN.left, height - 8);
+    context.fillText('0', MARGIN.left, foot + NUMBERS_PX);
     context.textAlign = 'right';
-    context.fillText(metres(lengthMm / 1000), width - MARGIN.right, height - 8);
+    context.fillText(metres(lengthMm / 1000), right, foot + NUMBERS_PX);
   }
 
   // The ground, in one piece for each run of known heights.
   const pieces: [number, number][] = [];
   for (const [i, mm] of groundMm.entries()) {
-    const last = pieces.at(-1);
+    const piece = pieces.at(-1);
     if (mm === null) continue;
-    if (last?.[1] === i - 1) last[1] = i;
+    if (piece?.[1] === i - 1) piece[1] = i;
     else pieces.push([i, i]);
   }
   for (const [from, to] of pieces) {
@@ -117,33 +130,53 @@ export function paintSection(
     context.fill();
   }
 
+  if (part !== null) {
+    const [from, to] = part.map(layout.x);
+    if (from !== undefined && to !== undefined) {
+      context.globalAlpha = 0.2;
+      context.fillStyle = color.accent;
+      context.fillRect(from, MARGIN.top, to - from, foot - MARGIN.top);
+      context.globalAlpha = 1;
+      for (const edge of [from, to]) context.fillRect(edge - 1, MARGIN.top, 2, foot - MARGIN.top);
+    }
+  }
+
   if (lineMm !== null) {
     // What stands above the line.
     context.fillStyle = color['map-blocked'];
-    for (let i = 1; i < groundMm.length - 1; i += 1) {
+    for (let i = 1; i < last; i += 1) {
       const [ground, line] = [groundMm[i] ?? null, lineMm[i] ?? 0];
       if (ground === null || ground <= line) continue;
-      const half = plot.width / (groundMm.length - 1) / 2;
+      const half = width / last / 2;
       context.fillRect(x(i) - half, y(ground), 2 * half + 0.5, y(line) - y(ground));
     }
     context.beginPath();
     context.moveTo(x(0), y(lineMm[0] ?? low));
-    context.lineTo(x(groundMm.length - 1), y(lineMm.at(-1) ?? low));
+    context.lineTo(x(last), y(lineMm.at(-1) ?? low));
     context.strokeStyle = color.accent;
     context.lineWidth = 2;
     context.stroke();
   }
 
+  if (isPath(along) && along.steepest !== null) {
+    const { from, to } = along.steepest;
+    context.beginPath();
+    for (let i = from; i <= to; i += 1) context.lineTo(x(i), y(groundMm[i] ?? low));
+    context.lineTo(x(to), foot);
+    context.lineTo(x(from), foot);
+    context.fillStyle = color['map-blocked'];
+    // Where the line itself has the colours of the slopes, they stay the clearer sign.
+    context.globalAlpha = grades === null ? 1 : 0.4;
+    context.fill();
+    context.globalAlpha = 1;
+  }
+  if (grades !== null) paintGrades(context, grades, (i) => [x(i), y(groundMm[i] ?? low)]);
+  paintStrip(context, layout, runs, kind);
+
   if (isPath(along)) {
-    paintPath(context, along, {
-      ...{ x: (part) => MARGIN.left + plot.width * part, y, foot },
-      heightAt: (part) => groundMm[Math.round(part * (groundMm.length - 1))] ?? null,
-      ground: (from, to) =>
-        groundMm.slice(from, to + 1).map((mm, i) => [x(from + i), y(mm ?? low)]),
-    });
+    paintStops(context, along.stops, layout, (at) => groundMm[Math.round(at * last)] ?? null);
   } else {
     // The ends as they are on the map: at the eye and at the target, or on the ground where nobody looks.
-    const last = groundMm.length - 1;
     for (const [i, name, align] of [
       [0, along[0], 'left'],
       [last, along[1], 'right'],
@@ -163,7 +196,7 @@ export function paintSection(
       context.fillStyle = color['ink-strong'];
       // Each name keeps to its half.
       context.fillText(
-        fitted(context, name, plot.width / 2 - 8),
+        fitted(context, name, width / 2 - 8),
         x(i) + (align === 'left' ? -5 : 5),
         top - 14,
       );
@@ -174,7 +207,7 @@ export function paintSection(
   if (cursor !== null) {
     const mm = groundMm[cursor] ?? null;
     context.fillStyle = color['ink-strong'];
-    context.fillRect(Math.round(x(cursor)), MARGIN.top, 1, plot.height);
+    context.fillRect(Math.round(x(cursor)), MARGIN.top, 1, foot - MARGIN.top);
     if (mm !== null) {
       context.beginPath();
       context.arc(x(cursor), y(mm), 4, 0, 2 * Math.PI);
@@ -183,46 +216,82 @@ export function paintSection(
   }
 }
 
+const GRADE_COLORS = new Map<GradeClass, string>(
+  SLOPE_CLASSES.map(({ id, color: of }) => [id, of]),
+);
+
+/** The ground's line in the classes of its slope, one stroke for each run of a class. */
+function paintGrades(
+  context: Context,
+  grades: readonly (number | null)[],
+  at: (station: number) => readonly [number, number],
+): void {
+  context.lineJoin = 'round';
+  let from = 0;
+  while (from < grades.length) {
+    const classAt = (i: number): GradeClass => gradeClassOf(grades[i] ?? 0);
+    const id = classAt(from);
+    let to = from + 1;
+    while (to < grades.length && classAt(to) === id) to += 1;
+    const stroke = GRADE_COLORS.get(id);
+    if (stroke !== undefined) {
+      context.beginPath();
+      for (let i = from; i <= to; i += 1) context.lineTo(...at(i));
+      context.strokeStyle = stroke;
+      context.lineWidth = GRADE_WIDTHS[id];
+      context.stroke();
+    }
+    from = to;
+  }
+}
+
+/** The kinds of ground in the colours of the map, each with its name where that has room. */
+function paintStrip(
+  context: Context,
+  { x, foot }: SectionLayout,
+  runs: readonly GroundRun[],
+  word: SectionMarks['kind'],
+): void {
+  const top = foot + STRIP.top;
+  context.textAlign = 'center';
+  for (const { from, to, kind } of runs) {
+    if (kind === null) continue;
+    const [left, width] = [x(from), x(to) - x(from)];
+    context.fillStyle = groundFill(kind);
+    context.fillRect(left, top, Math.max(1, width - 1), STRIP.height);
+    const name = word(kind);
+    if (context.measureText(name).width > width - 6) continue;
+    context.fillStyle = color['on-accent'];
+    context.fillText(name, left + width / 2, top + STRIP.height / 2 + 0.5);
+  }
+}
+
 /** Room that the number of a point needs along the foot, in CSS pixels. */
 const NUMBER_PX = 18;
 
-/** The steepest part under the ground, and the points of the line on it, numbered along the foot. */
-function paintPath(
-  context: CanvasRenderingContext2D,
-  { stops, steepest }: PathMarks,
-  at: {
-    readonly x: (part: number) => number;
-    readonly y: (mm: number) => number;
-    readonly foot: number;
-    readonly heightAt: (part: number) => number | null;
-    readonly ground: (from: number, to: number) => readonly (readonly [number, number])[];
-  },
+/** The points of a drawn line on the ground, numbered along the foot. */
+function paintStops(
+  context: Context,
+  stops: readonly number[],
+  { x: xAt, y, foot }: SectionLayout,
+  heightAt: (part: number) => number | null,
 ): void {
-  if (steepest !== null) {
-    const top = at.ground(steepest.from, steepest.to);
-    context.beginPath();
-    for (const [x, y] of top) context.lineTo(x, y);
-    context.lineTo(top.at(-1)?.[0] ?? 0, at.foot);
-    context.lineTo(top[0]?.[0] ?? 0, at.foot);
-    context.fillStyle = color['map-blocked'];
-    context.fill();
-  }
   context.textAlign = 'center';
   // Points that stand close together share the room: the later of them keep their mark alone.
   let free = 0;
   for (const [i, part] of stops.entries()) {
-    const [x, mm] = [at.x(part), at.heightAt(part)];
+    const [x, mm] = [xAt(part), heightAt(part)];
     if (mm !== null) {
       context.setLineDash([2, 3]);
       context.beginPath();
-      context.moveTo(x, at.y(mm));
-      context.lineTo(x, at.foot);
+      context.moveTo(x, y(mm));
+      context.lineTo(x, foot);
       context.strokeStyle = color.muted;
       context.lineWidth = 1;
       context.stroke();
       context.setLineDash([]);
       context.beginPath();
-      context.arc(x, at.y(mm), 4, 0, 2 * Math.PI);
+      context.arc(x, y(mm), 4, 0, 2 * Math.PI);
       context.fillStyle = color.accent;
       context.fill();
       context.strokeStyle = color['paper-ink'];
@@ -230,7 +299,7 @@ function paintPath(
     }
     if (x < free) continue;
     context.fillStyle = color.muted;
-    context.fillText(String(i + 1), x, at.foot + 12);
+    context.fillText(String(i + 1), x, foot + NUMBERS_PX);
     free = x + NUMBER_PX;
   }
 }

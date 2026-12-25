@@ -1,12 +1,15 @@
 /**
  * The terrain journey (M2 plan 10.5): a planner turns the slopes on, asks whether one place is seen from
- * another, reads the heights between them and along a line that was drawn, and sees what is visible from a place, by pointer, by finger and
- * by keys alone; then the same with the plain version of the kernels.
+ * another, reads the heights between them and along a line that was drawn, chooses a part of it, saves its
+ * figures, and sees what is visible from a place, by pointer, by finger and by keys alone; then the same
+ * with the plain version of the kernels.
  *
  * @remarks
  * The places are the fixture's landmarks; the shares of what can be seen are held by the tests of the
  * terrain service, so here they only have to add up and to change with the place.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
@@ -113,7 +116,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
 
   await test.step('the profile reads the same line, follows a drag, and is a table too', async () => {
     await press(tool('Elevation profile'));
-    const figures = profile.getByRole('status');
+    const figures = profile.getByRole('status').filter({ hasText: 'm long' });
     await expect(figures).toContainText(/\d+ m long, from \d+ m to \d+ m high/);
     const before = await figures.innerText();
     await shell.drag(aside, alpha);
@@ -142,7 +145,24 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(heights).toContainText(/\d+ m · about \d+ m up, about \d+ m down/);
     await expect(heights).toContainText(/Steepest: about \d+ % for \d+ m/);
     await pressAt(await middleOf(heights.getByRole('img')));
-    await expect(heights).toContainText(/At \d+ m: [\d.]+ m high/);
+    await expect(heights).toContainText(/At \d+ m: [\d.]+ m high · slope \d+° (up|down)/);
+    await expect(heights).toContainText(/Under 6°: \d+ m/);
+    await press(heights.getByRole('button', { name: 'Choose a part' }));
+    await expect(heights).toContainText(/Chosen part: \d+ m/);
+    const chosen = await heights.innerText();
+    await heights.getByRole('slider', { name: 'Start of the chosen part' }).focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(heights).not.toHaveText(chosen);
+    await press(heights.getByRole('button', { name: 'True scale' }));
+    await expect(heights).toContainText('Heights and lengths have the same scale.');
+    const file = join(shell.userData, '..', 'heights.csv');
+    await shell.app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+    }, file);
+    await press(heights.getByRole('button', { name: 'Save…' }));
+    await press(page.getByRole('menuitem', { name: /^Table file/ }));
+    await expect(heights).toContainText('Saved.');
+    expect(readFileSync(file, 'utf8')).toMatch(/Distance \(m\),Height \(m\).*\r?\n0\.0,/);
     await expectAccessible(page);
 
     // The kind of ground under the pointer, or in the middle of the map after a finger has lifted.

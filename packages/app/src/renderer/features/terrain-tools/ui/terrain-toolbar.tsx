@@ -32,6 +32,11 @@ export interface TerrainToolsProps {
   readonly api: Pick<Api, 'settings'>;
 }
 
+/** The cards of a section can also save it. */
+export interface SectionCardProps extends TerrainToolsProps {
+  readonly api: Pick<Api, 'settings' | 'export'>;
+}
+
 /** The glyphs of the mock-up's rail (`common.py`): eye, profile, viewshed. */
 const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {
   sight: (

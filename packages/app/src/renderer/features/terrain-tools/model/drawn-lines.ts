@@ -2,8 +2,8 @@
  * The heights along the lines that were drawn by measuring (M2 plan, T32).
  *
  * @remarks
- * Owns: asking for the heights along each line that is given, the section of each, which of them is open
- * in a card, and the station that is read there.
+ * Owns: asking for the heights along each line that is given, the section of each and which of them is open
+ * in a card.
  * Does not own: the lines (`features/measure`; `widgets/map-canvas` hands them over), the way along one
  * (`../lib/path.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
@@ -55,8 +55,6 @@ export interface DrawnLinesState {
   readonly open: OpenPath | null;
   /** One of the lines is being moved, so that its answer is of a moment. */
   readonly isHeld: boolean;
-  /** The part of the length, 0 to 1, that is read in the chart. */
-  readonly cursor: number | null;
 }
 
 export interface DrawnLines {
@@ -65,7 +63,6 @@ export interface DrawnLines {
   readonly set: (lines: readonly DrawnLine[], isHeld: boolean) => void;
   readonly open: (path: OpenPath) => void;
   readonly close: () => void;
-  readonly read: (part: number | null) => void;
 }
 
 /** Climb and descent, and the `key` of the line that they belong to. */
@@ -143,7 +140,6 @@ function create(terrain: Service): DrawnLines {
       answered: new Map(),
       open: null,
       isHeld: false,
-      cursor: null,
     },
   }));
 
@@ -167,7 +163,7 @@ function create(terrain: Service): DrawnLines {
     }
   });
   terrain.store.subscribe(() => {
-    store.setState({ answers: new Map(), answered: new Map(), cursor: null });
+    store.setState({ answers: new Map(), answered: new Map() });
     work(undefined);
   });
 
@@ -192,19 +188,16 @@ function create(terrain: Service): DrawnLines {
               answers: left,
               answered: new Map([...answered].filter(([id]) => ids.has(id))),
             }),
-        ...(open !== null && !isOpen ? { open: null, cursor: null } : {}),
+        ...(open !== null && !isOpen ? { open: null } : {}),
       });
       work(undefined);
     },
     open(path) {
-      store.setState({ open: path, cursor: null });
+      store.setState({ open: path });
       work(undefined);
     },
     close() {
-      store.setState({ open: null, cursor: null });
-    },
-    read(part) {
-      store.setState({ cursor: part });
+      store.setState({ open: null });
     },
   };
 }

@@ -162,6 +162,8 @@ const orNull = <T>(asked: Promise<T | null>): Promise<T | null> => asked.catch((
 
 export interface GroundTeller {
   kindAt(place: Geodetic): Promise<GroundKind | null>;
+  /** The kind at each of `places`, in their order. */
+  kindsAt(places: readonly Geodetic[]): Promise<readonly (GroundKind | null)[]>;
   areaAt(place: Geodetic): Promise<GroundArea>;
 }
 
@@ -186,6 +188,10 @@ export function groundOf(
 
   return {
     kindAt: (place) => kindIn(current(), place),
+    kindsAt(places) {
+      const now = current();
+      return Promise.all(places.map((place) => kindIn(now, place)));
+    },
     async areaAt(place) {
       const now = current();
       const [kind, shape, nearest] = await Promise.all([

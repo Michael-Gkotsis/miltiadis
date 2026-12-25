@@ -1,82 +1,108 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { formatMeasure } from '@/shared/lib/index.ts';
-import { MARGIN, paintSection, type SectionMarks } from '../lib/paint-section.ts';
-import { stationAt, type Section } from '../lib/section.ts';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { paintSection, type SectionMarks } from '../lib/paint-section.ts';
+import { layoutOf, type SectionLayout } from '../lib/section-layout.ts';
+import type { Section } from '../lib/section.ts';
+import { PartHandles } from './part-handles.tsx';
 import styles from './terrain-tools.module.css';
-import type { Heights } from './use-heights.ts';
 
 interface SectionChartProps {
   readonly section: Section;
-  /** How its heights read. */
-  readonly heights: Heights;
-  /** The names of its ends, or the points of a drawn line; the same object until one is another. */
-  readonly along: SectionMarks['along'];
+  /** The same object until something in it is another. */
+  readonly marks: Omit<SectionMarks, 'cursor'>;
   /** What the chart shows, in words. */
   readonly label: string;
   /** The station that is read, or null. */
   readonly cursor: number | null;
-  readonly onCursor: (station: number) => void;
+  readonly isTrueScale: boolean;
+  /** Width of the chart; 0 until it is on the screen. UNITS: CSS pixels. */
+  readonly width: number;
+  readonly onWidth: (width: number) => void;
+  /** Parts of the length, 0 to 1. */
+  readonly onRead: (part: number) => void;
+  readonly onPart: (part: readonly [number, number]) => void;
 }
 
-const HEIGHT_PX = 150;
+export const CHART_HEIGHT = 184;
+/** A press that moves less than this reads a place and chooses no part. */
+const DRAG_PX = 5;
 
-/** The ground along the line, painted straight on a canvas; a press or a drag reads a station. */
-export function SectionChart({
-  section,
-  heights,
-  along,
-  label,
-  cursor,
-  onCursor,
-}: SectionChartProps) {
-  const { t, i18n } = useTranslation('terrain-tools');
+/**
+ * The ground along the line, painted straight on a canvas. A press or a drag reads a place; with the mouse
+ * a drag also chooses the part that it runs over.
+ */
+export function SectionChart(props: SectionChartProps) {
+  const { section, marks, label, cursor, isTrueScale, width, onWidth, onRead, onPart } = props;
   const ref = useRef<HTMLCanvasElement>(null);
-  const locale = i18n.language;
+  const layout = useMemo(
+    () => layoutOf(section, { width, height: CHART_HEIGHT }, isTrueScale),
+    [section, width, isTrueScale],
+  );
+  // Where the mouse went down, until it is up again.
+  const pressed = useRef<number | null>(null);
 
-  const paint = useRef<(() => void) | null>(null);
   // Before the frame is shown, so that the chart follows a dragged line without a frame in between.
   useLayoutEffect(() => {
-    paint.current = () => {
-      const canvas = ref.current;
-      if (canvas === null) return;
-      const ratio = window.devicePixelRatio;
-      const width = canvas.clientWidth;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(HEIGHT_PX * ratio);
-      const context = canvas.getContext('2d');
-      if (context === null) return;
-      context.scale(ratio, ratio);
-      paintSection(context, { width, height: HEIGHT_PX }, section, cursor, {
-        metres: (metres) => t('metres', { value: formatMeasure(locale, metres) }),
-        heights,
-        along,
-      });
-    };
-    paint.current();
-  }, [section, heights, cursor, t, locale, along]);
+    const canvas = ref.current;
+    const context = canvas?.getContext('2d') ?? null;
+    if (canvas === null || context === null) return;
+    const ratio = window.devicePixelRatio;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(CHART_HEIGHT * ratio);
+    context.scale(ratio, ratio);
+    if (layout !== null) paintSection(context, layout, section, { ...marks, cursor });
+  }, [layout, section, marks, cursor, width]);
   useEffect(() => {
-    if (ref.current === null) return;
-    const watching = new ResizeObserver(() => paint.current?.());
-    watching.observe(ref.current);
+    const canvas = ref.current;
+    if (canvas === null) return;
+    let frame = 0;
+    const watching = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      // In the next frame: a new layout inside this call would make Chromium report a loop.
+      frame = requestAnimationFrame(() => {
+        onWidth(canvas.clientWidth);
+      });
+    });
+    watching.observe(canvas);
     return () => {
+      cancelAnimationFrame(frame);
       watching.disconnect();
     };
-  }, []);
+  }, [onWidth]);
 
-  const read = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const width = box.width - MARGIN.left - MARGIN.right;
-    onCursor(stationAt(section, (event.clientX - box.left - MARGIN.left) / width));
+  const partOf = (event: React.PointerEvent, { partAt }: SectionLayout): number =>
+    partAt(event.clientX - (ref.current?.getBoundingClientRect().left ?? 0));
+  const up = (): void => {
+    pressed.current = null;
   };
   return (
-    <canvas
-      ref={ref}
-      role="img"
-      aria-label={label}
-      className={styles['chart']}
-      onPointerMove={read}
-      onPointerDown={read}
-    />
+    <div className={styles['chartBox']}>
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label={label}
+        className={styles['chart']}
+        onPointerDown={(event) => {
+          if (layout === null) return;
+          onRead(partOf(event, layout));
+          if (event.pointerType === 'touch' || event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pressed.current = event.clientX;
+        }}
+        onPointerMove={(event) => {
+          if (layout === null) return;
+          const at = partOf(event, layout);
+          onRead(at);
+          const start = pressed.current;
+          if (start === null || Math.abs(event.clientX - start) < DRAG_PX) return;
+          const from = layout.partAt(start - event.currentTarget.getBoundingClientRect().left);
+          onPart(from < at ? [from, at] : [at, from]);
+        }}
+        onPointerUp={up}
+        onPointerCancel={up}
+      />
+      {marks.part !== null && layout !== null && (
+        <PartHandles section={section} layout={layout} part={marks.part} onPart={onPart} />
+      )}
+    </div>
   );
 }
