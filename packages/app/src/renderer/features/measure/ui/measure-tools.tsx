@@ -27,9 +27,9 @@ import { useWording } from './use-wording.ts';
 import styles from './measure-tools.module.css';
 
 /** The measuring tools; the drawing tools have a card of their own (`draw-palette.tsx`). */
-type RailTool = 'select' | (typeof MEASURE_KINDS)[number];
+type RailTool = 'select' | Exclude<(typeof MEASURE_KINDS)[number], 'text'>;
 
-const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings', 'text'];
+const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
 
 export interface MeasureToolsProps {
   readonly map: MapAdapter;
@@ -57,7 +57,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('tools.bearing'),
     area: t('tools.area'),
     rings: t('tools.rings'),
-    text: t('tools.text'),
   };
   const shortcuts: Readonly<Record<RailTool, string>> = {
     select: t('keys.select'),
@@ -65,7 +64,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('keys.bearing'),
     area: t('keys.area'),
     rings: t('keys.rings'),
-    text: t('keys.text'),
   };
   const hints: Readonly<Record<RailTool, string>> = {
     select: t('hints.select'),
@@ -73,7 +71,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('hints.bearing'),
     area: t('hints.area'),
     rings: t('hints.rings'),
-    text: t('hints.text'),
   };
   return (
     <div className={styles['tools']}>

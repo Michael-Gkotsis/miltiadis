@@ -8,7 +8,11 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+
 import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+
+/** Longer than the press that opens the menu of a place. */
+const LONG_PRESS_HELD_MS = 600;
 
 test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
   launch,
@@ -197,6 +201,17 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await press(list.getByRole('button', { name: 'Hide Crossing', exact: true }));
     await expect(list.getByRole('button', { name: 'Show Crossing', exact: true })).toBeVisible();
     await press(list.getByRole('button', { name: 'Show Crossing', exact: true }));
+    // From the map: one alone, and the rest again.
+    const menuAt = (place: { x: number; y: number }) =>
+      input === 'touch'
+        ? shell.touch().longPress(place, LONG_PRESS_HELD_MS)
+        : page.mouse.click(place.x, place.y, { button: 'right' });
+    await menuAt(at(0.75, 0.7));
+    await look('menu');
+    await press(page.getByRole('menuitem', { name: 'Show only this' }));
+    await expect(row('Circle 1')).toContainText('not shown');
+    await press(page.getByRole('button', { name: 'Show the rest again' }));
+    await expect(row('Circle 1')).not.toContainText('not shown');
     await more('Crossing', 'Lock');
     await more('Crossing', 'Choose all in it');
     await page.keyboard.press('Delete');

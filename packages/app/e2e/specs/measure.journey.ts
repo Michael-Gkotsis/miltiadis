@@ -261,6 +261,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
       await expect(page.getByRole('tooltip')).toContainText('Bearing');
       await expectAccessible(page);
     }
+    await tool('Draw (X)');
     await tool('Text (T)');
     await pressAt({ x: alpha.x - 60, y: alpha.y + 60 });
     await page.getByRole('textbox', { name: 'Text' }).fill('Σημείο 1');

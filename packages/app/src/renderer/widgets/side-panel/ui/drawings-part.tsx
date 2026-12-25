@@ -6,7 +6,7 @@
  * Owns: which rows and groups are listed, what is searched, folded, renamed and ticked, and the card of
  * what is chosen.
  * Does not own: what a row says (`features/measure`, `features/terrain-tools`), what is done to it
- * (`../model/list-actions.ts`), the menu (`use-row-menu.ts`) or the list itself (`shared/ui`).
+ * (`../model/list-actions.ts`), what stands over the list (`list-tools.tsx`), the menu (`use-row-menu.ts`) or the list itself (`shared/ui`).
  * Runs in: Electron renderer.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -27,20 +27,16 @@ import {
 } from '@/features/terrain-tools/index.ts';
 import { foldText } from '@/shared/lib/index.ts';
 import {
-  Button,
   ContextMenu,
-  FOLDER_GLYPH,
   GroupHeader,
   GroupList,
   GroupRow,
-  IconButton,
-  TextField,
-  TICK_GLYPH,
   type ListGroup,
 } from '@/shared/ui/index.ts';
 import { createListActions, keyOf, rowOfKey } from '../model/list-actions.ts';
 import type { PanelStore } from '../model/panel-store.ts';
 import { OneCard, SeveralCard } from './chosen-cards.tsx';
+import { ListTools } from './list-tools.tsx';
 import styles from './drawings-part.module.css';
 import { useRowMenu, type MenuGroup } from './use-row-menu.ts';
 
@@ -54,17 +50,6 @@ interface DrawingsPartProps extends TerrainToolsProps {
 /** The id of what is in no group, in the list and in the setting. */
 const NONE = 'none';
 const foldOf = (groupId: number | null): string => `drawings.${String(groupId ?? NONE)}`;
-
-const FOLD = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7 4l5 5 5-5M7 20l5-5 5 5" />
-  </svg>
-);
-const UNFOLD = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7 9l5-5 5 5M7 15l5 5 5-5" />
-  </svg>
-);
 
 export function DrawingsPart(props: DrawingsPartProps) {
   const { map, terrain, api, packs, document, panels, folded } = props;
@@ -308,64 +293,37 @@ export function DrawingsPart(props: DrawingsPartProps) {
 
   return (
     <>
-      <div className={styles['tools']}>
-        <div className={styles['line']}>
-          <div className={styles['find']}>
-            <TextField
-              isLabelHidden
-              label={t('list.find')}
-              placeholder={t('list.find')}
-              value={find}
-              onChange={setFind}
-            />
-          </div>
-          <IconButton
-            label={isAllFolded ? t('list.openAll') : t('list.foldAll')}
-            words=""
-            icon={isAllFolded ? UNFOLD : FOLD}
-            onPress={() => {
-              panels.foldAll(folds, !isAllFolded);
-            }}
-          />
-        </div>
-        <div className={styles['pair']}>
-          <Button
-            icon={FOLDER_GLYPH}
-            onPress={() => {
-              makeGroup([]);
-            }}
-          >
-            {t('list.newGroup')}
-          </Button>
-          <Button
-            icon={TICK_GLYPH}
-            isPressed={isChoosing}
-            isDisabled={items.length === 0}
-            onPress={() => {
-              if (isChoosing) {
-                stopChoosing();
-                return;
+      <ListTools
+        find={find}
+        onFind={setFind}
+        isAllFolded={isAllFolded}
+        onFoldAll={() => {
+          panels.foldAll(folds, !isAllFolded);
+        }}
+        onNewGroup={() => {
+          makeGroup([]);
+        }}
+        isChoosing={isChoosing}
+        onChoose={
+          items.length === 0
+            ? null
+            : () => {
+                if (isChoosing) {
+                  stopChoosing();
+                  return;
+                }
+                session.send({ type: 'choose', tool: 'select' });
+                session.store.setState({ isChoosingSeveral: true });
               }
-              session.send({ type: 'choose', tool: 'select' });
-              session.store.setState({ isChoosingSeveral: true });
-            }}
-          >
-            {t('list.choose')}
-          </Button>
-        </div>
-        {isOnly && (
-          <div className={styles['only']} role="status">
-            <p>{t('list.only')}</p>
-            <Button
-              onPress={() => {
+        }
+        onShowRest={
+          isOnly
+            ? () => {
                 actions.showOnly(null);
-              }}
-            >
-              {t('list.showAll')}
-            </Button>
-          </div>
-        )}
-      </div>
+              }
+            : null
+        }
+      />
       {items.length === 0 && groups.length === 0 && (
         <p className={styles['note']}>{t('list.empty')}</p>
       )}

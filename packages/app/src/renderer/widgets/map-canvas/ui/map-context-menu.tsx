@@ -14,7 +14,7 @@ import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
-import { useTerrainMenu } from '@/features/terrain-tools/index.ts';
+import { terrainToolsOf, useTerrainMenu } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { degreesText, positionCopyText, positionText } from '@/shared/lib/index.ts';
@@ -80,7 +80,10 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   );
 
   const session = measureSessionOf(map, api.settings);
-  const measuring = useMeasureMenu(session, place?.at ?? null);
+  const measuring = useMeasureMenu(session, place?.at ?? null, (ids) => {
+    session.showOnly(ids);
+    terrainToolsOf(map, terrain, api.settings).showOnly(ids === null ? null : []);
+  });
   // On a point that was drawn, what looks from here starts exactly there.
   const from = place === null ? null : (session.under(place.at)?.at ?? place.at);
   const way = place === null ? null : session.wayUnder(place.at);

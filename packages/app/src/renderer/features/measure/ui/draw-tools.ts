@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MeasureKind } from '../model/kinds.ts';
 
-/** A text is a measuring tool of the rail too, which has a key of its own. */
+/** A text is drawn as the measuring tools do, and has a key of its own. */
 export type DrawKind = Exclude<MeasureKind, 'distance' | 'bearing' | 'area' | 'rings'>;
 
 interface DrawTool {

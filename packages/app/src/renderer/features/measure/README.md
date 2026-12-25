@@ -73,7 +73,7 @@ kilometres from ten on.
 ## Public interface
 `MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n)`,
-`useMeasureMenu(session, at)`, `useDistances(session, give)`.
+`useMeasureMenu(session, at, showOnly)`, `useDistances(session, give)`.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).
