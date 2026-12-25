@@ -398,7 +398,7 @@
         "M02-T19"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "Engine and builder, commit 7e083b5: patches lie over the pack in the order of their numbers, one at a time, with their own cells alone (`terrain/src/cache/layered-heights.ts`, `packs/src/patch/`).",
         "Main, bridge and window: `main/packs/patches.ts` and `handlers/added-heights.ts` (a patch of another pack, frame or datum, one with another number and one whose folder leads out are left out; no handle left after adding, removing and closing: `added-heights.test.ts`); the dialog, the list in the layers panel and the outlines (`add-heights.test.ts`).",
@@ -406,7 +406,8 @@
         "Tried on a pack of 92 by 87 km with 8.5 by 11.2 km of invented heights at 1 m: 10.5 s; along the edge 0.04 m on average, 0.48 m rms, 2.68 m at most.",
         "Written by claude-opus-5-6.",
         "Owner's cards, 25 Dec 2026: \"Allow them\" for the two channels (06:16 UTC); \"Add it\" for the sea-level grid EGM96 (06:19 UTC).",
-        "Sea-level grid, 25 Dec 2026: `us_nga_egm96_15.tif` of PROJ-data (public domain, NGA; SHA-256 db493027…, held by a test) ships in the archive as `out/main/egm96-15.tif`. `packs/src/from-files/above-sea.ts` converts heights above the ellipsoid for new packs and for better heights; 1 m is added to the stated error by squares. Tried with the shipped GDAL and the full one on projected, geographic, rotated and south-up files with cells without a height: both give the same figures, and PROJ's cs2cs gives the same offset at 38.003 N, 24.003 E (39.150 m). Read out of the packaged archive with Electron: the same SHA-256. Static and unit groups green; journeys new-pack and own-packs green by mouse and touch."
+        "Sea-level grid, 25 Dec 2026: `us_nga_egm96_15.tif` of PROJ-data (public domain, NGA; SHA-256 db493027…, held by a test) ships in the archive as `out/main/egm96-15.tif`. `packs/src/from-files/above-sea.ts` converts heights above the ellipsoid for new packs and for better heights; 1 m is added to the stated error by squares. Tried with the shipped GDAL and the full one on projected, geographic, rotated and south-up files with cells without a height: both give the same figures, and PROJ's cs2cs gives the same offset at 38.003 N, 24.003 E (39.150 m). Read out of the packaged archive with Electron: the same SHA-256. Static and unit groups green; journeys new-pack and own-packs green by mouse and touch.",
+        "Commit 6bfbd58, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets; every journey passed by mouse and by touch."
       ]
     },
     {
@@ -524,13 +525,14 @@
         "M02-T03"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`docs/design/neighbouring-packs.md`: the four ways with cost, memory, disk, changed formats, overlaps and zones; tile sizes read from three packs of public data.",
         "Mockup of three screens, made for the owner's own packs and so kept out of the repository; shown on the card of Stop B on 25 December 2026.",
         "Open: `pnpm check` with the gates group on this commit.",
         "Written by claude-opus-5-6.",
-        "Owner's card at Stop B, 25 Dec 2026, 06:18 UTC: one map, plus joining packs. Written as `docs/plans/M16-neighbouring-packs.md`, 12 tasks between M2 and M3."
+        "Owner's card at Stop B, 25 Dec 2026, 06:18 UTC: one map, plus joining packs. Written as `docs/plans/M16-neighbouring-packs.md`, 12 tasks between M2 and M3.",
+        "Commit 6bfbd58, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets; every journey passed by mouse and by touch."
       ]
     },
     {
@@ -558,8 +560,13 @@
         "M02-T28"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": [],
+      "status": "done",
+      "evidence": [
+        "Commits 5a5fcc5 (A and B in the charts, delete a pack), e333cd8 (smooth edges with \"Exact cells\"), 203c9d3 (kept and named lines and views), 6bfbd58 (messages of the parts round the map load with their chunk: entry chunk 446,383 bytes of 450,000).",
+        "Written by claude-opus-5-6.",
+        "Commit 6bfbd58, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets; every journey passed by mouse and by touch.",
+        "Flake found and fixed there: pack-map by mouse failed once, because the start of a journey loaded the page again while the reopened pack was being read; it now waits for the pack (d9a77a2; three passes in a row)."
+      ],
       "notes": [
         "25 December 2026, the owner in the thread. 06:36 UTC: whether the slope colours are meant to look this pixelated; card of 06:51 UTC: smooth, with a switch. 06:41: labels, own names for A and B, and lines that stay; mockup approved in words at 06:53. 06:42: show A and B in the graph. 06:44: remove or delete packs, which covers the new channel packs:delete.",
         "packs:delete moves the folder with shell.trashItem and never erases. Tried on Linux with the real recycle bin (XDG): the folder lands in Trash/files. On Windows it is not tried here; Electron rejects where a drive has no recycle bin, and the window then says that nothing was deleted.",
@@ -574,10 +581,11 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
+      "status": "doing",
       "evidence": [],
       "notes": [
-        "25 December 2026, 06:55 UTC: the owner accepted the proposal (profile of drawn lines and starting from a drawn point in M2, exposure in M5, nothing for rings). A mockup goes to the owner before it is built."
+        "25 December 2026, 06:55 UTC: the owner accepted the proposal (profile of drawn lines and starting from a drawn point in M2, exposure in M5, nothing for rings). A mockup goes to the owner before it is built.",
+        "25 December 2026, 07:33 UTC, owner's card: \"Build it like this\" for the mockup of a drawn line with its heights."
       ]
     },
     {
@@ -602,14 +610,15 @@
         "M02-StopA"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`packages/packs/src/from-files/` (what a file is, features by names and tags, cutting, estimate, picture, `makePack`), commits 2e1b1ee and c906509; `main/pack-builder/`: one utility process for each request, GDAL without a shell and with a reduced environment, digests of the GDAL files held before each start (`libgeos_c` may be replaced), nothing left behind by a stop, a failure or a full disk (`pack-maker.test.ts`, `gdal-files.test.ts`, `from-files.test.ts`).",
         "Screens as in the mockup approved on 24 Dec 2026 (`features/new-pack`, English and Greek). Added to it: a field for the vertical error, a seventh step in the list of the build, and a line in the layers panel while the dialog is closed over a build.",
         "`new-pack.journey.ts` by mouse and by touch, in the packaged application with the GDAL inside it: files dropped, one left out, a corner pulled and moved by key, the pack built behind the closed dialog and opened; axe-core without findings, network log without a request.",
         "`node ci/check.mjs --group static` and `--group unit` green on 25 Dec 2026. Open: the owner's answers on the shared builder package and on the `newPack:*` channels (cards of 25 Dec 2026, 00:03 UTC), the lint rule that follows from the first, the gates group.",
         "Written by claude-opus-5-6.",
-        "Owner's cards, 25 Dec 2026: \"Share one version\" of the builder (06:14 UTC; ADR-0071; `local/package-boundaries`, shipped lists) and \"Allow them\" for the channels (06:16 UTC)."
+        "Owner's cards, 25 Dec 2026: \"Share one version\" of the builder (06:14 UTC; ADR-0071; `local/package-boundaries`, shipped lists) and \"Allow them\" for the channels (06:16 UTC).",
+        "Commit 6bfbd58, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets; every journey passed by mouse and by touch."
       ]
     },
     {
@@ -619,13 +628,14 @@
         "M02-T03"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`main/storage/zip.ts` (reader: Zip64, sizes and CRC-32 held while streaming), `main/packs/unpack-pack.ts` (one pack, known names, free space, digests, temporary folder, rename). Refused with nothing left behind: `../`, absolute and drive names, links, devices, encryption, a name twice, a bomb, two packs, no pack, a missing file, a false size, another CRC-32 or digest, a zip cut short, a cancel (`unpack-pack.test.ts`); a full disk tried by hand on a 60 MB file system.",
         "Channels `packs:openZip`, `packs:openDropped`, `packs:cancelUnpack` and the event `packs:unpacking`; asked of the owner by card on 25 Dec 2026, 00:00 UTC, not answered yet. The path of a dropped file goes from Electron through the preload to main; the page never sees it.",
         "`own-packs.journey.ts` by mouse and by touch: a file that is no pack, the dialog, a drop, the library. Tried in the packaged application with a real pack of 115 MB: under a second from a local disk, main never held for more than 6 ms, cancel leaves nothing.",
         "Written by claude-opus-5-6.",
-        "Owner's card, 25 Dec 2026, 06:16 UTC: \"Allow them\" for the channels."
+        "Owner's card, 25 Dec 2026, 06:16 UTC: \"Allow them\" for the channels.",
+        "Commit 6bfbd58, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets; every journey passed by mouse and by touch."
       ]
     },
     {
