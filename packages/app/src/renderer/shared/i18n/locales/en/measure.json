@@ -166,7 +166,8 @@
     "between": "{from}° to {to}° true",
     "from": "from {distance} on",
     "turned": "turned {degrees}° true",
-    "area": "Area {area}"
+    "area": "Area {area}",
+    "noArea": "No area: it bends too sharply for its width"
   },
   "numbers": {
     "title": "Next leg by numbers",

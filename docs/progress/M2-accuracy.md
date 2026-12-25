@@ -19,8 +19,9 @@ The drawings were checked by a script of their own, against GeographicLib, PROJ 
 | Drawings: length of lines, corridors and arrows, straight and smooth | 3,600 lines | under 0.01 mm | under 0.01 mm | under 0.01 mm |
 | Drawings: closed areas, straight and smooth | 1,200 areas | 0.00001 % | 0.00001 % | 0.00002 % |
 | Drawings: circles, ellipses, rectangles, sectors: radii, sides and areas | 2,400 figures | under 0.00001 % | 0.00001 % | 0.00003 % |
-| Drawings: area of a corridor, up to 8 bends | 1,200 corridors | 0.004 % | 0.01 % | 0.02 % |
-| Drawings: area of a wide arrow | 1,200 arrows | 0.04 % | 0.03 % | 1.1 % |
+| Drawings: area of a corridor, up to 8 bends | 3,000 corridors | 0.004 % | 0.01 % | 0.02 % |
+| Drawings: area of a corridor of half to 8 widths, bent sharply, where one is shown | 30,000 corridors | under 0.01 % | 0.08 % | 0.11 % |
+| Drawings: area of a wide arrow | 3,000 arrows | 0.002 % | 0.005 % | 0.02 % |
 | Drawings: legs after moving, turning or resizing | 7,200 legs | under 0.00001 % | 0.00001 % | 0.00002 % |
 | Height at a place, mountains | 990 places | 0.5 m | 1.1 m | 3.4 m |
 | Height at a place, hills | 990 places | 0.3 m | 0.7 m | 1.7 m |
@@ -54,11 +55,13 @@ Saving a project, opening it again, and sending drawings out and in keep what th
 4. A viewshed with several places could fall back to coarser cells one step too early, at exactly 2,048 cells.
 5. The cards said "Error up to 2.4 m" of the height data. That figure is a typical error, not a limit; they now say so.
 6. Corridors and wide arrows were laid off with one rounded length of a degree, so they were up to 0.34 % too wide or too narrow. Found and mended before they came into M2.
+7. **The area of a corridor that bends sharply and is not much longer than wide was wrong without a word.** Of random ones about 1 in 35 was more than 0.5 % off, the worst 20 %; most were shorter than three widths, single ones up to 6. An earlier note called this "some per cent", which was too mild. Its edge is now held against the ground that the corridor covers. Where they differ, the readout says "No area: it bends too sharply for its width". About 1 in 240 is refused although its area would have been right.
+8. The edge of a wide arrow that starts its head in a bend left out a sliver behind the head, up to 1 % of its area. Mended.
 
 ## Where the figures are not exact, and why
 
 - **The height data itself** is the largest error by far. Copernicus states that 90 % of its heights are within 4 m, which is 2.4 m as a typical error; the cards say "Typical error 2.4 m; single places can be further off". It is measured from above, so trees and roofs are in it, and it rounds off sharp summits: 400 peaks of OpenStreetMap read about 3 m lower than their published height in low hills, and in the high mountains between 27 m lower and 27 m higher, part of which is the published figures' own error. Better heights, such as a drone survey or laser data, are the only cure.
 - **From the file to the pack** heights move by 0.3 to 0.5 m, because they are turned from degrees onto the grid of metres. Most of the "typical" errors above are this. Exact packs (T180 to T188) take it down to about 0.03 m.
-- **A wide arrow whose head starts in a bend** has a small wedge between its body and its head. The application fills it; the reference leaves it open. That is the 1.1 % above; elsewhere the two agree to 0.03 %. A corridor is laid off with the length that a degree has at its middle: one that runs 30 km north to south is 0.2 % too wide at one end and as much too narrow at the other, and its area stays right. A corridor that lies over itself shows no area and says that its edges cross.
+- **A wide arrow whose head starts in a bend** has a small wedge between its body and its head. The application counts it as covered, as it is drawn, and so does the reference. A corridor is laid off with the length that a degree has at its middle: one that runs 30 km north to south is 0.2 % too wide at one end and as much too narrow at the other, and its area stays right. A corridor that lies over itself shows no area and says that its edges cross. Where a corridor shows no area, the figures of its ground are those of the outline that is drawn.
 - **Metres climbed** depend on how finely a line is read; small steps of the ground that lie within a cell do not count. Hence "about" on the cards.
 - **What can be seen** is right for the heights in the pack, not for what stands on the ground: see the [measurements in towns and woods](M2-use-test.md).

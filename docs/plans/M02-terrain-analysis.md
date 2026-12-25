@@ -1447,6 +1447,9 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
 | T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
+| T160 | The guide inside the application (ADR-0086; owner's pictures of 25 December 2026): its button in the top bar, beside the map and over the whole window, search, buttons that start the tools, links from windows and result cards; the chapters on what is in M2 by then: the map, drawing, terrain tools, projects, keys | T125 |
+| T161 | The chapters on making map packs: what each tool needs, files and formats, heights and what they are measured from, drone surveys, refused files; the steps inside the application tried with files | T160, T26, T22 |
+| T162 | The chapters on what came later: the 3D map, the further drawings, several observers and moving along a line, the studio, print and export; before the Greek of T155 | T160 |
 | T170 | Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt | T61 |
 | T171 | Shortcuts, part 2: the keys of `docs/design/keys.md` for drawings, layers, views, project, files and the side panel, with cut, copy and paste, full screen, and the short line that says what a key did | T170, T127, T129 |
 | T172 | The box that finds commands, places and positions (`Ctrl+K`), which shows the key of each command | T171 |
