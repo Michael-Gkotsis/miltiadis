@@ -108,6 +108,7 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
     nextTypeId: null,
     nextGroupId: null,
     onlyIds: null,
+    isChoosingSeveral: false,
     end: null,
     typingId: null,
     onto: null,

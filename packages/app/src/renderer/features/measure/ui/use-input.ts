@@ -313,6 +313,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         return;
       }
       case 'remove':
+        // While several are chosen the list may hold more than drawings, so it removes them.
+        if (session.store.getState().isChoosingSeveral) return;
         // Held down it would go on from the leg to the whole distance.
         if (isDrawing || event.repeat) return;
         event.preventDefault();

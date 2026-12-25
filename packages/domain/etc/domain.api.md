@@ -1194,10 +1194,10 @@ export interface Project {
     readonly groups: ProjectGroups | null;
     readonly terrain: ProjectTerrain | null;
 }
-export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
-export declare const ProjectDrawingsV1: z.ZodMiniObject<{
+export type ProjectDrawings = z.infer<typeof ProjectDrawingsV2>;
+export declare const ProjectDrawingsV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-drawings">;
-    schemaVersion: z.ZodMiniLiteral<1>;
+    schemaVersion: z.ZodMiniLiteral<2>;
     lastId: z.ZodMiniNumber<unknown>;
     drawings: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniNumber<unknown>;
@@ -1564,10 +1564,10 @@ export declare const ProjectStateV1: z.ZodMiniObject<{
     name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
     manifest: z.ZodMiniString<string>;
 }, z.core.$strict>;
-export type ProjectTerrain = z.infer<typeof ProjectTerrainV1>;
-export declare const ProjectTerrainV1: z.ZodMiniObject<{
+export type ProjectTerrain = z.infer<typeof ProjectTerrainV2>;
+export declare const ProjectTerrainV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-terrain">;
-    schemaVersion: z.ZodMiniLiteral<1>;
+    schemaVersion: z.ZodMiniLiteral<2>;
     lastId: z.ZodMiniNumber<unknown>;
     kept: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniNumber<unknown>;
@@ -2114,6 +2114,7 @@ export declare function utmFromGeodetic(p: Geodetic, zone?: UtmZone): Result<Utm
 export declare function utmZone(zone: number): UtmZone;
 export declare function utmZoneOf(p: Geodetic): Result<UtmZone, GeoError>;
 export declare function wgs84FromDatum(id: DatumId, latDeg: number, lonDeg: number, out: Float64Array): GeoStatus;
+export declare function withNamedGroups(entries: readonly ProjectEntry[]): readonly ProjectEntry[];
 export declare function wmmDeclination(p: Geodetic, heightM: number, decimalYear: number): WmmAnswer;
 export declare function writeProject(head: ProjectHead, entries: readonly ProjectEntry[]): ReadonlyMap<string, Uint8Array>;
 export declare function writeProjectManifest({ uid, name, marking, pack }: ProjectHead, facts: readonly ProjectEntryFacts[]): Uint8Array;

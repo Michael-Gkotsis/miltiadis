@@ -58,7 +58,9 @@ interface DrawingsListProps extends Omit<DrawingsPartProps, 'isOpen' | 'document
 
 /** The id of what is in no group, in the list and in the setting. */
 const NONE = 'none';
-const foldOf = (groupId: number | null): string => `drawings.${String(groupId ?? NONE)}`;
+/** With the name, since every project counts its groups from 1. */
+const foldOf = (group: Group | null): string =>
+  group === null ? `drawings.${NONE}` : `drawings.${String(group.id)}.${group.name.slice(0, 40)}`;
 
 /** Its keys work while the panel is closed too; only the list needs it open. */
 export function DrawingsPart({ isOpen, document, ...props }: DrawingsPartProps) {
@@ -68,7 +70,16 @@ export function DrawingsPart({ isOpen, document, ...props }: DrawingsPartProps) 
   const [actions] = useState(() =>
     createListActions(document, session, tools, createKeptArranging(document)),
   );
-  const [list] = useState(createListState);
+  const [list] = useState(() => createListState(session));
+  useEffect(
+    () =>
+      session.store.subscribe(({ isEditAsked }) => {
+        if (!isEditAsked) return;
+        session.store.setState({ isEditAsked: false });
+        panels.show('drawings');
+      }),
+    [session, panels],
+  );
   useListKeys({ panels, list, actions, session, tools });
   return isOpen && <DrawingsList {...props} list={list} actions={actions} />;
 }
@@ -103,6 +114,7 @@ function DrawingsList(props: DrawingsListProps) {
     ...drawings.items.map((each) => ({ ...each, key: keyOf('drawing', each.id) })),
     ...kept.items.map((each) => ({ ...each, key: keyOf('kept', each.id) })),
   ];
+  const itemOf = new Map(items.map((each) => [each.key, each]));
   const sought = foldText(find.trim());
   const keysOf = (groupId: number | null): readonly string[] =>
     items
@@ -127,13 +139,14 @@ function DrawingsList(props: DrawingsListProps) {
         ? null
         : keyOf('kept', openKept.id);
   const shownGroup = items.find(({ key }) => key === shownKey)?.groupId ?? null;
-  const shownFold = foldOf(isThere(shownGroup) ? shownGroup : null);
+  const shownFold = foldOf(groups.find(({ id }) => id === shownGroup) ?? null);
   useEffect(() => {
     if (shownKey !== null) panels.foldAll([shownFold], false);
   }, [shownKey, shownFold, panels]);
 
   const makeGroup = (keys: readonly string[]): void => {
     const id = actions.makeGroup(keys, (number) => t('list.groupName', { number }));
+    if (id === null) return;
     if (keys.length === 0) actions.setNextGroup(id);
     setFind('');
     setRenaming(String(id));
@@ -208,9 +221,8 @@ function DrawingsList(props: DrawingsListProps) {
         onHint={drawing?.onHint}
         eyeLabel={isOff ? t('list.show', { name }) : t('list.hide', { name })}
         onEye={() => {
-          hide(() => {
-            actions.hide([key], !isOff);
-          });
+          if (isOff) actions.reveal([key]);
+          else actions.hide([key], true);
         }}
         menuLabel={t('list.menu', { name })}
         onMenu={(at) => {
@@ -219,7 +231,7 @@ function DrawingsList(props: DrawingsListProps) {
               ...{ key, name, groupId, isLocked, isHeld, isDrawing },
               isChosen: isTicked,
               onBring: () => {
-                if (isOff) actions.hide([key], false);
+                if (isOff) actions.reveal([key]);
                 if (isDrawing) {
                   session.pick({ id });
                   bringDrawing(map, session, id, true);
@@ -247,15 +259,10 @@ function DrawingsList(props: DrawingsListProps) {
     if (sought !== '' && seen.length === 0) return null;
     const id = String(groupId ?? NONE);
     const name = group?.name ?? t('list.none');
-    const isFolded = sought === '' && folded.includes(foldOf(groupId));
+    const isFolded = sought === '' && folded.includes(foldOf(group));
     // A group that is no more shown alone, or was never hidden, hides all of it at once.
     const isOff =
-      group?.isHidden ??
-      (all.length > 0 &&
-        all.every((key) => {
-          const { of, id: its } = rowOfKey(key);
-          return (of === 'drawing' ? drawings.rowOf(its) : kept.rowOf(its))?.isOff === true;
-        }));
+      group?.isHidden ?? (all.length > 0 && all.every((key) => itemOf.get(key)?.isOff === true));
     const isNext = group !== null && nextGroupId === groupId && !group.isHidden && !group.isLocked;
     const ofMenu: MenuGroup = {
       ...{ group, name, keys: all, isNext },
@@ -264,6 +271,8 @@ function DrawingsList(props: DrawingsListProps) {
       },
     };
     const count = all.length;
+    const words = count === 0 ? t('list.emptyGroup') : t('list.count', { count });
+    const detail = isNext ? t('list.next', { count }) : words;
     return {
       id,
       label: name,
@@ -272,11 +281,11 @@ function DrawingsList(props: DrawingsListProps) {
       header: (
         <GroupHeader
           label={name}
-          detail={isNext ? t('list.next', { count }) : t('list.count', { count })}
+          detail={detail}
           isNext={isNext}
           isFolded={isFolded}
           onToggle={() => {
-            panels.toggleFold(foldOf(groupId));
+            panels.toggleFold(foldOf(group));
           }}
           isOff={isOff}
           lockedLabel={group?.isLocked === true ? t('list.locked') : undefined}
@@ -286,7 +295,8 @@ function DrawingsList(props: DrawingsListProps) {
           eyeLabel={isOff ? t('list.show', { name }) : t('list.hide', { name })}
           onEye={() => {
             hide(() => {
-              if (group === null) actions.hide(all, !isOff);
+              if (group === null && isOff) actions.reveal(all);
+              else if (group === null) actions.hide(all, true);
               else session.setGroupHidden(group.id, !isOff);
             });
           }}
@@ -302,16 +312,18 @@ function DrawingsList(props: DrawingsListProps) {
   const lists = [...groups, ...(hasLoose ? [null] : [])]
     .map(listed)
     .filter((each) => each !== null);
-  const folds = [...groups.map(({ id }) => foldOf(id)), foldOf(null)];
+  const folds = [...groups.map(foldOf), foldOf(null)];
   const isAllFolded = folds.every((each) => folded.includes(each));
 
   const one = isChoosing || several.length > 0 || chosenId === null ? null : chosenId;
   const oneRow = one === null ? null : drawings.rowOf(one);
   const itsGroup = groups.find(({ id }) => id === oneRow?.groupId);
-  const chosenDrawings = chosen.map(rowOfKey).filter(({ of }) => of === 'drawing');
+  const lockedKeys = new Set(
+    drawings.items.filter((each) => each.isLocked).map(({ id }) => keyOf('drawing', id)),
+  );
+  const chosenDrawings = chosen.filter((key) => rowOfKey(key).of === 'drawing');
   const isAllLocked =
-    chosenDrawings.length > 0 &&
-    chosenDrawings.every(({ id }) => drawings.rowOf(id)?.isLocked === true);
+    chosenDrawings.length > 0 && chosenDrawings.every((key) => lockedKeys.has(key));
 
   return (
     <>

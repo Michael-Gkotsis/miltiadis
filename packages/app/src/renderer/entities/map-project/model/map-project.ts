@@ -16,6 +16,7 @@ import {
   err,
   ok,
   savedText,
+  withNamedGroups,
   type ProjectEntry,
   type ProjectHead,
   type Result,
@@ -242,8 +243,9 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   });
 
   /** The states in `entries`; an entry of a part that is not known here stays with main. */
-  function statesOf({ head, entries }: Pick<OpenedProject, 'head' | 'entries'>): Reply<PartStates> {
-    const { name, marking } = head;
+  function statesOf(opened: Pick<OpenedProject, 'head' | 'entries'>): Reply<PartStates> {
+    const { name, marking } = opened.head;
+    const entries = withNamedGroups(opened.entries);
     const states = new Map<string, unknown>([[TITLE.path, { name, marking }]]);
     for (const part of all) {
       const entry = entries.find(({ path }) => path === part.path);
@@ -255,10 +257,19 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     return ok(states);
   }
 
-  function show(states: PartStates, state: Partial<MapProjectState>): void {
+  /** `entries` are those on the disk. The groups that an older project only names go with its next save. */
+  function show(
+    states: PartStates,
+    state: Partial<MapProjectState>,
+    entries: readonly ProjectEntry[] = [],
+  ): void {
     // First the content: whoever hears of the other project finds what it holds.
     document.load(states);
     forget();
+    const onDisk = new Map(saved.states);
+    for (const entry of withNamedGroups(entries))
+      if (!entries.includes(entry)) onDisk.delete(entry.path);
+    saved = { ...saved, states: onDisk };
     store.setState({ ...NONE, ...state, openings: store.getState().openings + 1 });
   }
 
@@ -278,7 +289,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
           : again;
       }
       const { uid, head, savedAtMs, file, isOlder, hasReplaced } = reply.value;
-      show(states.value, {
+      const now = {
         uid,
         pack: head.pack,
         openedWith: head.pack,
@@ -286,7 +297,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         file,
         isOlder,
         hasReplaced,
-      });
+      } as const;
+      show(states.value, now, reply.value.entries);
       return ok(null);
     });
 
@@ -313,12 +325,13 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         const states = statesOf(reply.value);
         if (!states.ok) return states;
         const { uid, file } = store.getState();
-        show(states.value, {
+        const now = {
           uid,
           pack: reply.value.head.pack,
           save: { kind: 'saved', atMs: Date.now() },
           file: file && { ...file, isCurrent: false },
-        });
+        } as const;
+        show(states.value, now, reply.value.entries);
         return ok(null);
       }),
     async saveFile(how) {

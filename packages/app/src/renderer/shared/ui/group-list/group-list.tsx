@@ -116,20 +116,6 @@ export function GroupList(props: GroupListProps) {
     else if (group !== undefined && groups.some(({ id, canMove }) => id === group && canMove))
       held.current = { of: 'group', key: group, x, y };
   };
-  const drag = (event: ReactPointerEvent): void => {
-    const [from, element] = [held.current, box.current];
-    if (from === null || element === null) return;
-    if (!wasDragged.current) {
-      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM_PX) return;
-      wasDragged.current = true;
-      element.setPointerCapture(event.pointerId);
-    }
-    const { top, bottom } = element.getBoundingClientRect();
-    if (event.clientY < top + EDGE_PX) element.scrollTop -= SCROLL_STEP_PX;
-    if (event.clientY > bottom - EDGE_PX) element.scrollTop += SCROLL_STEP_PX;
-    const yPx = event.clientY - top + element.scrollTop;
-    setDrop(from.of === 'row' ? rowDropAt(places, yPx) : groupDropAt(places, yPx));
-  };
   const letGo = (isDone: boolean): void => {
     const from = held.current;
     held.current = null;
@@ -141,6 +127,25 @@ export function GroupList(props: GroupListProps) {
     if (!isDone || from === null || drop === null) return;
     if (drop.of === 'group') onMoveGroup(from.key, drop.beforeId);
     else onMoveRow(from.key, drop.groupId, drop.beforeKey);
+  };
+  const drag = (event: ReactPointerEvent): void => {
+    const [from, element] = [held.current, box.current];
+    if (from === null || element === null) return;
+    // Let go of where the list could not hear it.
+    if ((event.buttons & 1) === 0) {
+      letGo(false);
+      return;
+    }
+    if (!wasDragged.current) {
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM_PX) return;
+      wasDragged.current = true;
+      element.setPointerCapture(event.pointerId);
+    }
+    const { top, bottom } = element.getBoundingClientRect();
+    if (event.clientY < top + EDGE_PX) element.scrollTop -= SCROLL_STEP_PX;
+    if (event.clientY > bottom - EDGE_PX) element.scrollTop += SCROLL_STEP_PX;
+    const yPx = event.clientY - top + element.scrollTop;
+    setDrop(from.of === 'row' ? rowDropAt(places, yPx) : groupDropAt(places, yPx));
   };
   /** From one row or header to the next; what is not drawn yet is brought into sight by the focus. */
   const step = (event: KeyboardEvent): void => {

@@ -143,6 +143,7 @@
     "alongGroup": "Along {name}",
     "group": "Group",
     "noGroup": "Not in a group",
+    "differentGroups": "In different groups",
     "locked": "Locked: nothing changes it until it is unlocked.",
     "remove": "Remove"
   },

@@ -77,6 +77,8 @@ export interface MeasureState extends DrawingsState {
   readonly nextGroupId: number | null;
   /** While not `null` the map shows these alone, whatever is hidden; it is not saved. */
   readonly onlyIds: ReadonlySet<number> | null;
+  /** The fields of what is chosen are asked for; who shows them answers by setting it back. */
+  readonly isEditAsked: boolean;
   /** The dialog for a type is open: for a new one, or for the one with this number. */
   readonly typeInHand: 'new' | 'of-chosen' | number | null;
   /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
@@ -136,6 +138,7 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   nextTypeId: null,
   nextGroupId: null,
   onlyIds: null,
+  isEditAsked: false,
   typeInHand: null,
   meaningOf: null,
   copiedLook: null,

@@ -37,7 +37,11 @@ function setUp() {
   };
   document.change(KEPT_PART, (state) => ({ ...state, lastId: 1, kept: [line] }));
   // SAFETY: only what is said to the tools about groups and about what is shown alone is used.
-  const tools = { setNextGroup: () => undefined, showOnly: () => undefined };
+  const tools = {
+    setNextGroup: () => undefined,
+    showOnly: () => undefined,
+    bringBack: () => undefined,
+  };
   const actions = createListActions(
     document,
     session,
@@ -61,7 +65,7 @@ test(
   () => {
     const { document, actions, drawings, kept } = setUp();
     const inGroup = () => [...drawings(), ...kept()].map(({ groupId }) => groupId);
-    const id = actions.makeGroup([ONE, THREE, LINE], () => 'Crossing');
+    const id = actions.makeGroup([ONE, THREE, LINE], () => 'Crossing') ?? 0;
     expect.soft(inGroup()).toEqual([id, null, id, id]);
     document.undo();
     expect.soft(inGroup()).toEqual([null, null, null, null]);
@@ -73,6 +77,14 @@ test(
     expect.soft([drawings()[1]?.isHidden, kept()[0]?.isHidden]).toEqual([true, true]);
     document.undo();
     expect.soft([drawings()[1]?.isHidden === true, kept()[0]?.isHidden]).toEqual([false, false]);
+
+    // What changes nothing is no step: one undo still takes back the group.
+    actions.place([LINE], id, null);
+    actions.hide([LINE], false);
+    actions.group([THREE, LINE], id);
+    document.undo();
+    expect.soft(actions.groups.list()).toEqual([]);
+    document.redo();
 
     // Before another of its kind, whatever the hand held.
     actions.place([THREE], id, ONE);
@@ -91,7 +103,7 @@ test(
   { tags: ['hot:view'] },
   () => {
     const { document, session, actions, drawings, kept } = setUp();
-    const id = actions.makeGroup([ONE, TWO, LINE], () => 'Crossing');
+    const id = actions.makeGroup([ONE, TWO, LINE], () => 'Crossing') ?? 0;
     const shown = () => [1, 2, 3].filter(session.isShownOnMap);
     actions.hide([ONE], true);
     session.setGroupHidden(id, true);
@@ -112,6 +124,13 @@ test(
     expect.soft([shown(), kept()[0]?.isHidden]).toEqual([[3], true]);
     document.redo();
 
+    // The eye of a row in a hidden group shows it, and nothing that is hidden by itself.
+    session.setGroupHidden(id, true);
+    actions.hide([ONE], true);
+    actions.reveal([TWO]);
+    expect.soft(shown()).toEqual([2, 3]);
+    actions.reveal([ONE]);
+
     actions.lock([TWO, LINE], true);
     actions.removeGroup(id, [ONE, TWO, LINE]);
     expect.soft(drawings().map((each) => each.id)).toEqual([2, 3]);
@@ -120,6 +139,7 @@ test(
 
     actions.lock([TWO], false);
     actions.groups.setLocked(id, true);
+    expect.soft(actions.makeGroup([TWO], () => 'None')).toBeNull();
     actions.remove([TWO]);
     actions.rename(TWO, 'Ford');
     actions.group([THREE], null);

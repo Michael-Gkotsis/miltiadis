@@ -51,8 +51,11 @@ export const GROUPS_PART: ProjectPart<GroupsInProject> = {
 
 export interface Groups {
   readonly list: () => readonly Group[];
-  /** The new group, last in the list; `name` without its outer spaces. */
-  readonly add: (name: string) => number;
+  /**
+   * The new group, last in the list; `name` without its outer spaces. Its id is above `lastUsed`, the highest
+   * one that a member names: a damaged file can name more than there ever were.
+   */
+  readonly add: (name: string, lastUsed?: number) => number;
   /** A name without letters changes nothing. */
   readonly rename: (id: number, name: string) => void;
   readonly setHidden: (id: number, isHidden: boolean) => void;
@@ -82,8 +85,8 @@ export function createGroups(document: ProjectDocument): Groups {
   };
   return {
     list,
-    add(name) {
-      const id = document.get(GROUPS_PART).lastId + 1;
+    add(name, lastUsed = 0) {
+      const id = Math.max(document.get(GROUPS_PART).lastId, lastUsed) + 1;
       document.change(GROUPS_PART, ({ groups }) => ({
         lastId: id,
         groups: [...groups, { id, name: nameOf(name), isHidden: false, isLocked: false }],

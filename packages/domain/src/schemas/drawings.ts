@@ -1,9 +1,9 @@
 /**
- * The entry `drawings.json` of a project, version 1: what was drawn on the map, and the planner's own
+ * The entry `drawings.json` of a project, version 2: what was drawn on the map, and the planner's own
  * types of drawings (`docs/plans/map-projects.md` section 2; ADR-0075).
  *
  * @remarks
- * Owns: `ProjectDrawingsV1`, and what a drawing of each kind has: its points, its size, its marker.
+ * Owns: `ProjectDrawingsV2`, and what a drawing of each kind has: its points, its size, its marker.
  * Does not own: the project around it (`project.ts`), or how a drawing is made, changed or painted (the
  * interface).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -252,13 +252,13 @@ export const SavedDrawingV1 = DrawingV1.check(
   z.refine(isWhole, { error: 'A drawing has the points and the size of its kind.' }),
 );
 
-/** The entry `drawings.json`, version 1. */
-export const ProjectDrawingsV1 = z
+/** The entry `drawings.json`, version 2. */
+export const ProjectDrawingsV2 = z
   .strictObject({
     kind: z.literal('project-drawings').check(z.describe('Entry kind; always project-drawings.')),
     schemaVersion: z
-      .literal(1)
-      .check(z.describe('Version of this entry; this schema reads only 1.')),
+      .literal(2)
+      .check(z.describe('Version of this entry; 1 is upgraded as it is read.')),
     lastId: whole(0, 1_000_000_000).check(
       z.describe('The highest id that a drawing has had; no id is used again.'),
     ),
@@ -278,7 +278,7 @@ export const ProjectDrawingsV1 = z
   );
 
 /** The parsed entry `drawings.json`. */
-export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
+export type ProjectDrawings = z.infer<typeof ProjectDrawingsV2>;
 /** One drawing as a project saves it. */
 export type SavedDrawing = ProjectDrawings['drawings'][number];
 /** A type of the planner's own as a project saves it. */

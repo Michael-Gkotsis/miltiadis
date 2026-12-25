@@ -224,7 +224,7 @@ export const DRAWINGS_PART: ProjectPart<DrawnInProject> = {
       ? null
       : projectDrawingsEntry({
           kind: 'project-drawings',
-          schemaVersion: 1,
+          schemaVersion: 2,
           lastId,
           drawings: withoutBlanks(committed).map((each) => savedOf(each, waysPack)),
           lastTypeId,

@@ -37,6 +37,7 @@ const SIMPLIFY_PX = 2;
 const ALONG_M = 1_000;
 
 const NO_GROUP = 'none';
+const DIFFERENT = 'different';
 
 /** The group that the chosen ones are in; the choice of another moves them there. */
 function GroupChoice({ session, chosen }: Pick<ChangeEditorProps, 'session' | 'chosen'>) {
@@ -50,11 +51,13 @@ function GroupChoice({ session, chosen }: Pick<ChangeEditorProps, 'session' | 'c
     <Select
       label={t('change.group')}
       options={[
+        ...(its.size > 1 ? [{ value: DIFFERENT, label: t('change.differentGroups') }] : []),
         { value: NO_GROUP, label: t('change.noGroup') },
         ...groups.map(({ id, name }) => ({ value: String(id), label: name })),
       ]}
-      value={its.size > 1 || first == null ? NO_GROUP : String(first)}
+      value={its.size > 1 ? DIFFERENT : String(first ?? NO_GROUP)}
       onChange={(id) => {
+        if (id === DIFFERENT) return;
         session.arrange.group(
           chosen.map((each) => each.id),
           id === NO_GROUP ? null : Number(id),

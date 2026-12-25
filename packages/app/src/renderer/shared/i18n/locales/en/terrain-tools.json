@@ -155,6 +155,8 @@
     "moreWords": "More",
     "hide": "Hide",
     "show": "Show",
+    "awayWithOthers": "Its group is hidden, or only others are shown.",
+    "groupLocked": "Its group is locked.",
     "delete": "Delete",
     "lineLabel": "Label of the line",
     "label": "Label",

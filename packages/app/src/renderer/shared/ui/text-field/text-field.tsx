@@ -19,6 +19,7 @@ export interface TextFieldProps {
   readonly autoFocus?: boolean;
   /** For references and coordinates, whose digits line up. */
   readonly isMono?: boolean;
+  readonly isDisabled?: boolean;
   /** The label is only read out, where the placeholder and the place say the same. */
   readonly isLabelHidden?: boolean;
 }

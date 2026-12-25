@@ -73,6 +73,7 @@ interface ListKeysProps {
 export function useListKeys({ panels, list, actions, session, tools }: ListKeysProps): void {
   const { t } = useTranslation('side-panel');
   /** Each acts on what is in hand, and does nothing while that is nothing. */
+  const isChoosing = (): boolean => session.store.getState().isChoosingSeveral;
   const acts: Partial<Record<Shortcut, (keys: readonly string[]) => void>> = {
     findDrawing: () => {
       list.setState({ isFindAsked: true });
@@ -81,8 +82,9 @@ export function useListKeys({ panels, list, actions, session, tools }: ListKeysP
     group: (keys) => {
       if (keys.length === 0) return;
       const id = actions.makeGroup(keys, (number) => t('list.groupName', { number }));
+      if (id === null) return;
       session.store.setState({ isChoosingSeveral: false });
-      list.setState({ renaming: String(id), ticked: [] });
+      list.setState({ renaming: String(id) });
       panels.show('drawings');
     },
     hide: (keys) => {
@@ -95,10 +97,14 @@ export function useListKeys({ panels, list, actions, session, tools }: ListKeysP
       if (keys.length > 0) actions.showOnly(keys);
     },
     showAll: actions.showAll,
+    // Else it is the map's, where one part of a drawing can be lit up (`features/measure`).
+    remove: (keys) => {
+      if (isChoosing()) actions.remove(keys);
+    },
   };
   useShortcuts((shortcut) => {
     const act = acts[shortcut];
     act?.(keysInHand(list, session, tools));
-    return act !== undefined;
+    return act !== undefined && (shortcut !== 'remove' || isChoosing());
   });
 }

@@ -1331,8 +1331,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "widgets/side-panel, shared/ui/icon-strip and split-edge; model/panel-store.test.ts: width, closing by a drag, folds kept. Closed panels have nothing on the page.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map."
+      ]
     },
     {
       "id": "M02-T191",
@@ -1342,8 +1346,11 @@
         "M02-T123"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "entities/map-project/model/groups.ts and packages/domain/src/schemas/project-groups.ts (ADR-0090), within version 1; groups.test.ts and project.test.ts: groups through save, open and undo.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386."
+      ]
     },
     {
       "id": "M02-T192",
@@ -1353,8 +1360,12 @@
         "M02-T191"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "shared/ui/group-list (layout.test.ts) and widgets/side-panel (list-actions.test.ts: drawings and kept lines together, one step of the undo; hidden and locked groups).",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386.",
+        "drawings.journey: new group, moving by menu and by drag, several at once, hide, lock, show only, take apart, find."
+      ]
     },
     {
       "id": "M02-T193",
@@ -1364,8 +1375,11 @@
         "M02-T192"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The views are a panel; Text stands in the Draw card with its key T. Ten keys in shared/lib/keys/shortcuts.ts, listened to in widgets/side-panel/ui/use-panel-keys.ts, also while the panel is closed; drawings.journey presses them.",
+        "On 0789d4e3, joined with 3D, drawings, saving and the shortcuts, 25 December 2026: `pnpm check --group static` ok, `--group unit` 386 of 386."
+      ]
     },
     {
       "id": "M02-T194",
@@ -1374,8 +1388,12 @@
         "M02-T193"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "drawings.journey by mouse and by touch. With 1,000 drawings 12 rows are drawn, and scrolling, choosing and finding gave no task over 50 ms. The application's window is at least 1280 by 720, so that was tried in place of 1024 px.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map.",
+        "READMEs, `docs/plans/left-panel.md` and the demo script are brought to it."
+      ]
     },
     {
       "id": "M02-StopB",

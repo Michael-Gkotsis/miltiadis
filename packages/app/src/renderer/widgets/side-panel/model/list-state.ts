@@ -7,7 +7,7 @@
  * Runs in: Electron renderer, without the DOM.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { MeasureSession } from '@/features/measure/index.ts';
+import { idOfChosen, type MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
 import { keyOf } from './list-actions.ts';
 
@@ -21,21 +21,29 @@ export interface ListState {
 }
 export type ListStore = StoreApi<ListState>;
 
-export const createListState = (): ListStore =>
-  createStore<ListState>()(() => ({ renaming: null, ticked: [], isFindAsked: false }));
+/** The ticks go with the choosing of several, however that ends. */
+export function createListState(session: MeasureSession): ListStore {
+  const list = createStore<ListState>()(() => ({ renaming: null, ticked: [], isFindAsked: false }));
+  session.store.subscribe(({ isChoosingSeveral }, before) => {
+    if (before.isChoosingSeveral && !isChoosingSeveral) list.setState({ ticked: [] });
+  });
+  return list;
+}
 
-/** What a key acts on: what is chosen, else the kept line or view whose card is open. */
+/** What a key acts on: what is chosen, else the drawing or the kept one whose card is open. */
 export function keysInHand(
   list: ListStore,
   session: MeasureSession,
   tools: TerrainTools,
 ): readonly string[] {
+  const state = session.store.getState();
   const { kept, openLine, openView } = tools.store.getState();
   const isKept = (key: string): boolean => kept.some(({ id }) => keyOf('kept', id) === key);
-  const chosen = [
-    ...session.chosenIds().map((id) => keyOf('drawing', id)),
-    ...(session.store.getState().isChoosingSeveral ? list.getState().ticked.filter(isKept) : []),
-  ];
+  const drawings = session.chosenIds().map((id) => keyOf('drawing', id));
+  if (state.isChoosingSeveral) return [...drawings, ...list.getState().ticked.filter(isKept)];
+  if (drawings.length > 0) return drawings;
+  const shown = idOfChosen(state);
+  if (shown !== null) return [keyOf('drawing', shown)];
   const open = openLine ?? openView;
-  return chosen.length > 0 || open === null ? chosen : [keyOf('kept', open)].filter(isKept);
+  return open === null ? [] : [keyOf('kept', open)].filter(isKept);
 }

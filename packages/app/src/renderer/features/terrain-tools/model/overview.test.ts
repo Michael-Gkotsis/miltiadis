@@ -74,7 +74,7 @@ test(
     overview.openAll();
     await settle();
     tools.store.setState(({ kept }) => ({
-      kept: kept.map((each) => ({ ...each, isHidden: each.id === 2 })),
+      kept: kept.map((each) => ({ ...each, isAway: each.id === 2 })),
     }));
     await settle();
     expect(asked).toEqual([2, 1]);
