@@ -30,7 +30,7 @@ import {
   MAP_PART,
   type NamedViews,
 } from '@/features/named-views/index.ts';
-import { createPictures, type Pictures } from '@/features/studio/index.ts';
+import { createPictures, STUDIO_PART, type Pictures } from '@/features/studio/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import {
   areasOf,
@@ -50,7 +50,7 @@ import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART, STUDIO_PART];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {

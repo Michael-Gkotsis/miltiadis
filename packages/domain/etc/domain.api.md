@@ -1189,6 +1189,7 @@ export interface Project {
     readonly map: ProjectMap | null;
     readonly drawings: ProjectDrawings | null;
     readonly terrain: ProjectTerrain | null;
+    readonly studio: ProjectStudio | null;
 }
 export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
 export declare const ProjectDrawingsV1: z.ZodMiniObject<{
@@ -1548,6 +1549,137 @@ export declare const ProjectStateV1: z.ZodMiniObject<{
     name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
     manifest: z.ZodMiniString<string>;
 }, z.core.$strict>;
+export type ProjectStudio = z.infer<typeof ProjectStudioV1>;
+export declare const ProjectStudioV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-studio">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    videos: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        name: z.ZodMiniString<unknown>;
+        shape: z.ZodMiniEnum<{
+            "four-three": "four-three";
+            square: "square";
+            wide: "wide";
+        }>;
+        lengthMs: z.ZodMiniNumber<unknown>;
+        hasTitle: z.ZodMiniBoolean<boolean>;
+        hasScale: z.ZodMiniBoolean<boolean>;
+        view: z.ZodMiniObject<{
+            latE8: z.ZodMiniNumber<unknown>;
+            lonE8: z.ZodMiniNumber<unknown>;
+            zoomMilli: z.ZodMiniNumber<unknown>;
+            bearingMilliDeg: z.ZodMiniNumber<unknown>;
+            pitchMilliDeg: z.ZodMiniNumber<unknown>;
+            is3d: z.ZodMiniBoolean<boolean>;
+            heightScaleMilli: z.ZodMiniNumber<unknown>;
+            centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>;
+        words: z.ZodMiniArray<z.ZodMiniObject<{
+            id: z.ZodMiniNumber<unknown>;
+            text: z.ZodMiniString<unknown>;
+            xMilli: z.ZodMiniNumber<unknown>;
+            yMilli: z.ZodMiniNumber<unknown>;
+            sizeMilli: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>>;
+        steps: z.ZodMiniArray<z.ZodMiniObject<{
+            id: z.ZodMiniNumber<unknown>;
+            thing: z.ZodMiniDiscriminatedUnion<[
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"drawing">;
+                    id: z.ZodMiniNumber<unknown>;
+                    part: z.ZodMiniEnum<{
+                        all: "all";
+                        fill: "fill";
+                        label: "label";
+                        line: "line";
+                        ring: "ring";
+                    }>;
+                    ring: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"kept">;
+                    id: z.ZodMiniNumber<unknown>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"layer">;
+                    layer: z.ZodMiniString<string>;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"view">;
+                }, z.core.$strict>,
+                z.ZodMiniObject<{
+                    of: z.ZodMiniLiteral<"words">;
+                    id: z.ZodMiniNumber<unknown>;
+                }, z.core.$strict>
+            ], "of">;
+            kind: z.ZodMiniEnum<{
+                appears: "appears";
+                changes: "changes";
+                leaves: "leaves";
+            }>;
+            startMs: z.ZodMiniNumber<unknown>;
+            lengthMs: z.ZodMiniNumber<unknown>;
+            pace: z.ZodMiniEnum<{
+                eased: "eased";
+                even: "even";
+            }>;
+            way: z.ZodMiniEnum<{
+                along: "along";
+                fade: "fade";
+                grow: "grow";
+                letters: "letters";
+            }>;
+            fromShare: z.ZodMiniNumber<unknown>;
+            toShare: z.ZodMiniNumber<unknown>;
+            change: z.ZodMiniNullable<z.ZodMiniObject<{
+                paint: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    black: "black";
+                    blue: "blue";
+                    brown: "brown";
+                    green: "green";
+                    orange: "orange";
+                    red: "red";
+                    violet: "violet";
+                    white: "white";
+                    yellow: "yellow";
+                }>>;
+                line: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    arrows: "arrows";
+                    "dash-dot": "dash-dot";
+                    "dash-dot-dot": "dash-dot-dot";
+                    dashed: "dashed";
+                    dotted: "dotted";
+                    double: "double";
+                    solid: "solid";
+                    ticks: "ticks";
+                }>>;
+                widthPx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                fill: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    crossed: "crossed";
+                    dots: "dots";
+                    even: "even";
+                    none: "none";
+                    stripes: "stripes";
+                }>>;
+                strengthPct: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+                text: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
+                sizePx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            }, z.core.$strict>>;
+            view: z.ZodMiniNullable<z.ZodMiniObject<{
+                latE8: z.ZodMiniNumber<unknown>;
+                lonE8: z.ZodMiniNumber<unknown>;
+                zoomMilli: z.ZodMiniNumber<unknown>;
+                bearingMilliDeg: z.ZodMiniNumber<unknown>;
+                pitchMilliDeg: z.ZodMiniNumber<unknown>;
+                is3d: z.ZodMiniBoolean<boolean>;
+                heightScaleMilli: z.ZodMiniNumber<unknown>;
+                centreHeightMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            }, z.core.$strict>>;
+            follows: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export type ProjectTerrain = z.infer<typeof ProjectTerrainV1>;
 export declare const ProjectTerrainV1: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-terrain">;
@@ -1632,6 +1764,8 @@ export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
 export type SavedKept = ProjectTerrain['kept'][number];
 export type SavedMapView = z.infer<typeof MapViewV1>;
+export type SavedStep = SavedVideo['steps'][number];
+export type SavedVideo = ProjectStudio['videos'][number];
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
     readonly 'dev.overlay.visible': false;
@@ -1953,6 +2087,7 @@ export interface UtmPoint {
     readonly northingM: number;
 }
 export type UtmZone = Brand<number, 'UtmZone'>;
+export declare const VIDEO_MAX_MS = 3600000;
 export declare const WHOLE_SHARE = 65536;
 export interface WmmAnswer {
     readonly declination: Declination;
@@ -2015,6 +2150,7 @@ export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<Project
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
+export declare const parseProjectStudio: (bytes: Uint8Array) => Result<ProjectStudio, DataError>;
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
@@ -2028,6 +2164,7 @@ export declare const printGridSpacingM: (scale: PrintScale) => number;
 export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
+export declare function projectStudioEntry(studio: ProjectStudio): ProjectEntry;
 export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;

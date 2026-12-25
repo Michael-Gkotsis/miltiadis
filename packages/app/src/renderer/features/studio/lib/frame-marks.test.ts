@@ -5,7 +5,11 @@ import { frameMarks, type Frame, type Mark } from './frame-marks.ts';
 const measure = (text: string, size: number): number => text.length * size * 0.5;
 const CREDIT = 'heights © their maker, roads © their mappers; '.repeat(8).trim();
 const FRAME: Frame = {
-  ...{ widthPx: 1920, heightPx: 1080, title: null, marking: null, scale: null },
+  widthPx: 1920,
+  heightPx: 1080,
+  title: null,
+  marking: null,
+  scale: null,
   credits: [CREDIT],
 };
 const wordsOf = (marks: readonly Mark[]): string =>
@@ -39,7 +43,8 @@ test('the scale bar is as long as it says, in every size', { tags: ['format'] },
     const marks = frameMarks(
       {
         ...FRAME,
-        ...{ widthPx: 1920 * factor, heightPx: 1080 * factor },
+        widthPx: 1920 * factor,
+        heightPx: 1080 * factor,
         scale: {
           metresPerDot: 7 / factor,
           bearingDeg: 90,

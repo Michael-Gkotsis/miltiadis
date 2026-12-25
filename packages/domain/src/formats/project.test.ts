@@ -10,12 +10,14 @@ import {
   type ProjectMap,
   type SavedMapView,
 } from '../schemas/project.ts';
+import { ProjectStudioV1, type ProjectStudio, type SavedStep } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { fieldTable } from './format-page.testing.ts';
 import {
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectMapEntry,
+  projectStudioEntry,
   projectTerrainEntry,
   readProject,
   writeProject,
@@ -170,6 +172,44 @@ const terrain: ProjectTerrain = {
   seenFrom: { line: 4, path: 0, place: [...a], keptId: 3 },
 };
 
+const step: SavedStep = {
+  id: 2,
+  thing: { of: 'drawing', id: 4, part: 'line', ring: null },
+  kind: 'appears',
+  startMs: 500,
+  lengthMs: 4000,
+  pace: 'eased',
+  way: 'along',
+  fromShare: 0,
+  toShare: 65_536,
+  change: null,
+  view: null,
+  follows: null,
+};
+
+const studio: ProjectStudio = {
+  kind: 'project-studio',
+  schemaVersion: 1,
+  lastId: 5,
+  videos: [
+    {
+      id: 1,
+      name: 'Way to the ford',
+      shape: 'wide',
+      lengthMs: 12_000,
+      hasTitle: true,
+      hasScale: true,
+      view,
+      words: [{ id: 5, text: 'After dark', xMilli: 500, yMilli: 900, sizeMilli: 40 }],
+      steps: [
+        step,
+        { ...step, id: 3, thing: { of: 'view' }, kind: 'changes', view, follows: 4 },
+        { ...step, id: 4, thing: { of: 'words', id: 5 }, way: 'letters' },
+      ],
+    },
+  ],
+};
+
 const head: ProjectHead = {
   uid: '0123456789abcdef0123456789abcdef',
   name: 'Example project',
@@ -228,6 +268,7 @@ test(
       projectMapEntry(map),
       projectDrawingsEntry(drawings),
       projectTerrainEntry(terrain),
+      projectStudioEntry(studio),
     ];
     const files = writeProject(head, entries);
     expect([...files.keys()]).toEqual([
@@ -235,6 +276,7 @@ test(
       'drawings.json',
       'map.json',
       'sheets/later.bin',
+      'studio.json',
       'terrain.json',
     ]);
     const read = readProject(new Map([...files, ['meta.json', utf8('anything')]]));
@@ -244,10 +286,12 @@ test(
       map,
       drawings,
       terrain,
+      studio,
       entries: [
         projectDrawingsEntry(drawings),
         projectMapEntry(map),
         unknown,
+        projectStudioEntry(studio),
         projectTerrainEntry(terrain),
       ],
     });
@@ -261,6 +305,7 @@ test(
         map: null,
         drawings: null,
         terrain: null,
+        studio: null,
         entries: [],
       },
     });
@@ -291,6 +336,16 @@ const withDrawing =
   (files: Map<string, Uint8Array>): void => {
     const changed = { ...drawings, drawings: [{ ...course, ...change }] };
     const entries = [projectDrawingsEntry(changed), projectMapEntry(map), unknown];
+    for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
+  };
+
+/** The example with a studio whose only step is changed. */
+const withStep =
+  (change: Partial<SavedStep>) =>
+  (files: Map<string, Uint8Array>): void => {
+    const videos = studio.videos.map((each) => ({ ...each, steps: [{ ...step, ...change }] }));
+    const entries = [projectStudioEntry({ ...studio, videos }), unknown];
+    files.delete('map.json');
     for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
 
@@ -403,6 +458,31 @@ test(
           },
           'project.invalid terrain.json schema kept.0',
         ],
+        ['a step of something that is gone', withStep({}), 'ok'],
+        ...(
+          [
+            ['a step of the view that leaves', { thing: { of: 'view' }, kind: 'leaves', view }],
+            ['a step of a drawing with a view', { view }],
+            [
+              'a ring that says not which',
+              { thing: { of: 'drawing', id: 4, part: 'ring', ring: null } },
+            ],
+            ['a line that ends before it begins', { fromShare: 2, toShare: 1 }],
+            ['a change into nothing', { kind: 'changes' }],
+          ] as const
+        ).map(
+          ([name, change]) =>
+            [
+              name,
+              withStep(change),
+              'project.invalid studio.json schema videos.0.steps.0',
+            ] as const,
+        ),
+        [
+          'a step with an id above the highest',
+          withStep({ id: 6 }),
+          'project.invalid studio.json schema lastId',
+        ],
         [
           'an id above the highest',
           withDrawing({ id: 10 }),
@@ -424,7 +504,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -460,6 +540,12 @@ ${fieldTable(ProjectDrawingsV1)}
 Of class \`map\`. Every field is required. The answers are worked out anew at every opening; the saved one only tells what another pack changed.
 
 ${fieldTable(ProjectTerrainV1)}
+
+## \`studio.json\`
+
+Of class \`map\`. Every field is required. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
+
+${fieldTable(ProjectStudioV1)}
 
 ## The store of the application
 

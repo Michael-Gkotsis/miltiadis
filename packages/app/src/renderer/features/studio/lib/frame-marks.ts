@@ -115,7 +115,11 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
   const marks: Mark[] = [];
   const box = (x: number, y: number, w: number, h: number, isDark = true): void => {
     marks.push({
-      ...{ kind: 'box', x, y, width: w, height: h },
+      kind: 'box',
+      x,
+      y,
+      width: w,
+      height: h,
       color: isDark ? DARK : LIGHT,
       strength: isDark ? DARK_STRENGTH : LIGHT_STRENGTH,
     });
@@ -123,7 +127,14 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
   const text = (x: number, y: number, words: string, look: Partial<TextMark> = {}): void => {
     const { size = TEXT_PX, isStrong = false, isMiddle = false, color = LIGHT } = look;
     marks.push({
-      ...{ kind: 'text', x, y, text: words, size, isStrong, isMiddle, color },
+      kind: 'text',
+      x,
+      y,
+      text: words,
+      size,
+      isStrong,
+      isMiddle,
+      color,
       width: measure(words, size, isStrong),
     });
   };

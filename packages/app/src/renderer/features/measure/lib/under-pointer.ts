@@ -10,7 +10,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import type { MapCamera } from '@/shared/map-adapter/index.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { pixelOf, type Pixel } from './draw-live.ts';
-import { outlinesOf } from './features.ts';
+import { outlinesOf } from './outlines.ts';
 import { legCourse } from './course.ts';
 import { gripsOf } from './figures.ts';
 import { legsOf, type Leg, type PointOf } from './shape.ts';

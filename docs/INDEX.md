@@ -114,6 +114,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [entities/map-project](../packages/app/src/renderer/entities/map-project/README.md): The open project: what a planner made on the map, undo and redo for all of it, and saving it after every change (docs/plans/map-projects.md, M02-T123).
+- [entities/moment](../packages/app/src/renderer/entities/moment/README.md): What of the map is there at one moment of a video (M2 plan 1.11, T105; ADR-0080).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...

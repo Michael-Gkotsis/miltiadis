@@ -8,5 +8,6 @@
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
  */
 export { createPictures, type Pictures } from './model/pictures.ts';
+export { STUDIO_PART } from './model/studio-part.ts';
 export { SavePicture } from './ui/save-picture.tsx';
 export { usePictureItem } from './ui/use-picture-item.ts';

@@ -1,45 +1,30 @@
 /**
- * Finished measurements and range rings as the GeoJSON features of their overlays (M1 plan 8).
+ * Finished measurements as the GeoJSON features of their overlays (M1 plan 8).
  *
  * @remarks
- * Owns: the geometry of each kind, the circle of a ring and where a label stands.
- * Does not own: the look (`drawn-look.ts`), the layers (`overlay-layers.ts`) or the text of a label (the caller's).
+ * Owns: the geometry of each kind and where a label stands.
+ * Does not own: range rings (`ring-features.ts`), the look (`drawn-look.ts`), the layers (`overlay-layers.ts`) or the text of a label (the caller's).
  * Runs in: Electron renderer.
  */
-import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';
+import type { Geodetic } from '@miltiadis/domain';
 import type { OverlayData, OverlayFeature } from '@/shared/map-adapter/index.ts';
-import type { Measurement, Ring } from '../model/measurement.ts';
+import type { Measurement } from '../model/measurement.ts';
 import { coursePaths } from './course.ts';
-import { isOfOne } from '../model/kinds.ts';
 import { fillPictureOf } from './fill-pictures.ts';
 import { edgesOf, gripsOf } from './figures.ts';
 import { MARKER_PX, markerPictureOf } from './marker-pictures.ts';
 import { cutAt, marksOf, partOf } from './marks.ts';
-import { EDGE_PX, labelLookOf, lookOf, type DrawnLabel, type DrawnLook } from './drawn-look.ts';
+import { EDGE_PX, lookOf, type DrawnLabel, type DrawnLook } from './drawn-look.ts';
 import { edgeOf, type Palette } from './paints.ts';
 
-/** Enough corners that a ring of the largest radius still reads as a circle. */
-const RING_CORNERS = 96;
-
-type Position = readonly [number, number];
+export type Position = readonly [number, number];
 
 export const positionOf = ({ lonDeg, latDeg }: Geodetic): Position => [lonDeg, latDeg];
 
-/** The circle of `radiusM` round `centre`, closed, from north and clockwise. */
-export function ringOf(centre: Geodetic, radiusM: number): readonly Position[] {
-  const corners: Position[] = [];
-  for (let i = 0; i <= RING_CORNERS; i += 1) {
-    const bearing = trueBearingFromDegrees((i * 360) / RING_CORNERS);
-    const at = geodesicDirect(centre, bearing, radiusM);
-    if (at.ok) corners.push(positionOf(at.value));
-  }
-  return corners;
-}
-
 /** What part of a drawing a feature is, so that a part can be shown before another. */
-type Part = 'fill' | 'line' | 'point' | 'label';
+export type Part = 'fill' | 'line' | 'point' | 'label';
 
-const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates });
+export const point = (coordinates: Position) => ({ type: 'Point' as const, coordinates });
 
 /** More than a session has drawings. */
 const UNNAMED = 1_000_000;
@@ -47,7 +32,7 @@ const UNNAMED = 1_000_000;
 type Properties = OverlayFeature['properties'];
 type Geometry = OverlayFeature['geometry'];
 
-const feature = (properties: Properties, geometry: Geometry): OverlayFeature => ({
+export const feature = (properties: Properties, geometry: Geometry): OverlayFeature => ({
   type: 'Feature',
   properties: { opacity: 1, ...properties },
   geometry,
@@ -116,7 +101,7 @@ type TextRole = 'label' | 'area-label' | 'along-label' | 'text' | 'marker-label'
  * A text at `at`, `turnDeg` clockwise from level. Of texts in the same place the one of the least `rank`
  * is shown.
  */
-function written(
+export function written(
   role: TextRole,
   at: Geometry,
   text: string,
@@ -152,7 +137,7 @@ function middleOf(points: readonly Geodetic[]): Geodetic {
   return { lonDeg, latDeg };
 }
 
-const collection = (features: readonly OverlayFeature[]): OverlayData => ({
+export const collection = (features: readonly OverlayFeature[]): OverlayData => ({
   type: 'FeatureCollection',
   features,
 });
@@ -172,12 +157,26 @@ export interface Drawn {
   readonly opacity?: number;
   /** How many drawings lie under it. */
   readonly height?: number;
+  /** Its colours and widths, where they are on the way from one look to another. */
+  readonly seen?: DrawnLook;
 }
 
 /** The places that are marked: along a road, where a point mostly lies beside the line, its ends. */
 function marked(measurement: Measurement): readonly Geodetic[] {
   if (measurement.shape !== 'roads') return gripsOf(measurement);
   return coursePaths(measurement).flatMap((path) => [...path.slice(0, 1), ...path.slice(-1)]);
+}
+
+/** Those of `places` that the lines have come to, where only a part of them is there. */
+function reached(
+  places: readonly Geodetic[],
+  lines: readonly (readonly Geodetic[])[],
+  { from, share }: Shown,
+): readonly Geodetic[] {
+  if (from <= 0 && share >= 1) return places;
+  const keyOf = ({ latDeg, lonDeg }: Geodetic): string => `${String(latDeg)} ${String(lonDeg)}`;
+  const there = new Set(lines.flatMap((line) => partOf(line, from, share)).map(keyOf));
+  return places.filter((place) => there.has(keyOf(place)));
 }
 
 /** The words of a note at its second point, and the line to what it points to. */
@@ -255,7 +254,7 @@ export function drawingFeatures(measurement: Measurement, drawn: Drawn): readonl
   const rank = (label === '' ? UNNAMED : 0) - height;
   const place = points.at(-1);
   if (place === undefined) return [];
-  const seen = lookOf(measurement, palette);
+  const { seen = lookOf(measurement, palette) } = drawn;
   const named = (features: readonly OverlayFeature[]): readonly OverlayFeature[] =>
     features.map((each) => ({ ...each, properties: { ...each.properties, id, opacity } }));
   if (kind === 'text') {
@@ -285,7 +284,7 @@ export function drawingFeatures(measurement: Measurement, drawn: Drawn): readonl
     ...lines.flatMap((path) =>
       lineFeatures(measurement, seen, path, !isLine, { from, share }, metresPerPx),
     ),
-    ...(look.hasPoints ? marked(measurement) : []).map((at) =>
+    ...(look.hasPoints ? reached(marked(measurement), lines, { from, share }) : []).map((at) =>
       feature({ part: 'point' satisfies Part, role: 'vertex', color }, point(positionOf(at))),
     ),
     ...(words === null || text === '' ? [] : [words]),
@@ -306,76 +305,4 @@ export function measureFeatures(
       .filter(({ kind }) => kind !== 'rings')
       .flatMap((each, height) => drawingFeatures(each, { ...scene, text: textOf(each), height })),
   );
-}
-
-/** The rings of `committed`, each circle with the text that `textOf` gives it. */
-export function ringFeatures(
-  committed: readonly Measurement[],
-  textOf: (ring: Ring) => string,
-  palette: Palette,
-): OverlayData {
-  return collection(
-    committed
-      .filter(({ kind }) => kind === 'rings')
-      .flatMap(({ points, rings, labelStyle }) =>
-        points.flatMap((centre) => {
-          const label = labelLookOf(labelStyle, palette, palette.ringInk);
-          return [
-            ...rings.flatMap((ring) => {
-              const color = ring.paint === null ? palette.ring : palette.paints[ring.paint];
-              return ringOfAll(centre, ring, rings, color, textOf(ring), label);
-            }),
-            feature({ role: 'vertex' }, point(positionOf(centre))),
-          ];
-        }),
-      ),
-  );
-}
-
-/** One of `rings`: its circle, its text and, if it has a paint, its area down to the next smaller. */
-function ringOfAll(
-  centre: Geodetic,
-  { radiusM, paint }: Ring,
-  rings: readonly Ring[],
-  color: string,
-  text: string,
-  label: DrawnLabel,
-): readonly OverlayFeature[] {
-  const corners = ringOf(centre, radiusM);
-  const inner = Math.max(0, ...rings.map((ring) => ring.radiusM).filter((r) => r < radiusM));
-  const hole = inner === 0 ? [] : [ringOf(centre, inner).toReversed()];
-  const area = { type: 'Polygon' as const, coordinates: [corners, ...hole] };
-  return [
-    ...(paint === null ? [] : [feature({ role: 'fill', color }, area)]),
-    feature({ role: 'shape', color }, { type: 'LineString', coordinates: corners }),
-    written('label', point(corners[0] ?? positionOf(centre)), text, label, -radiusM),
-  ];
-}
-
-const outlines = new WeakMap<Measurement, readonly (readonly Geodetic[])[]>();
-
-/** `outlineOf`, worked out once for each drawing: it is asked for with every frame. */
-export function outlinesOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
-  let found = outlines.get(measurement);
-  if (found === undefined) {
-    found = outlineOf(measurement);
-    outlines.set(measurement, found);
-  }
-  return found;
-}
-
-/** What a drawing looks like as lines of places: what lies under the pointer, and what is lit up. */
-function outlineOf(measurement: Measurement): readonly (readonly Geodetic[])[] {
-  const { kind, points, rings } = measurement;
-  if (isOfOne(kind) && kind !== 'rings') return [points];
-  const edges = edgesOf(measurement);
-  if (kind === 'corridor') return [...coursePaths(measurement), ...edges];
-  if (edges.length > 0) return edges;
-  if (kind !== 'rings') return coursePaths(measurement);
-  return points.flatMap((centre) => [
-    [centre],
-    ...rings.map(({ radiusM }) =>
-      ringOf(centre, radiusM).map(([lonDeg, latDeg]) => ({ lonDeg, latDeg })),
-    ),
-  ]);
 }

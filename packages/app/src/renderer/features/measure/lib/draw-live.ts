@@ -13,7 +13,8 @@ import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { lookOf } from './drawn-look.ts';
 import { PALETTE } from './paints.ts';
-import { positionOf, ringOf } from './features.ts';
+import { positionOf } from './features.ts';
+import { ringOf } from './ring-features.ts';
 
 /** A place in CSS pixels of the map. */
 export type Pixel = readonly [number, number];

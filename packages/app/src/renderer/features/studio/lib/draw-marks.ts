@@ -71,7 +71,9 @@ export function marksAsSvg(marks: readonly Mark[], scale: number): SvgNode {
         return svg(
           'text',
           {
-            ...{ x: mark.x, y: mark.y, fill: mark.color },
+            x: mark.x,
+            y: mark.y,
+            fill: mark.color,
             'font-family': 'Inter, Arial, sans-serif',
             'font-size': mark.size,
             'font-weight': mark.isStrong ? STRONG : PLAIN,
