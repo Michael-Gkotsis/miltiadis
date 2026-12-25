@@ -41,6 +41,13 @@ export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionPro
               <p className={styles['detail']}>
                 {t('switcher.datum', { datum: datumName(manifest.verticalDatum) })}
               </p>
+              {manifest.joinedFrom.length > 0 && (
+                <p className={styles['detail']}>
+                  {t('switcher.joinedFrom', {
+                    names: manifest.joinedFrom.map(({ name }) => name).join(', '),
+                  })}
+                </p>
+              )}
             </div>
           </Popover>
         )}

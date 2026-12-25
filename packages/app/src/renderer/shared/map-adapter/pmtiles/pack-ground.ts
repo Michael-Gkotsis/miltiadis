@@ -23,6 +23,8 @@ export interface GroundPack {
   /** The frame in the square of the world. */
   readonly frame: readonly Convex[];
   readonly layers: readonly PackLayer[];
+  /** Joined from packs whose photos end at different zooms: where a photo tile is missing, a coarser one may be there. */
+  readonly hasMixedPhotos: boolean;
 }
 
 /**

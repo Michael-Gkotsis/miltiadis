@@ -179,7 +179,12 @@ export function ViewCard({ map, terrain, api, wayOn }: AnswerCardProps) {
           </p>
           {viewProblem === 'outside' && places.observer !== null && wayOn([places.observer])}
           {view !== null && places.observer !== null && (
-            <EdgeNotice terrain={terrain} places={[places.observer]} radiusM={radiusM} />
+            <EdgeNotice
+              terrain={terrain}
+              places={[places.observer]}
+              radiusM={radiusM}
+              wayOn={wayOn}
+            />
           )}
           {view?.tookMs === null && !view.isStopped && tool !== null && (
             <ViewProgress tools={tools} />

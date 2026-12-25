@@ -53,11 +53,12 @@ function Region({ map, packs, terrain, api }: MapPartProps & { readonly map: Map
 function useWayOn({ map, packs, terrain, api }: MapPartProps): WayOn {
   const [region] = useState(() => regionOf({ api, packs }));
   return useCallback(
-    (places) => (
+    (places, isCutOff = false) => (
       <WorkIn
         region={region}
         packs={packs}
         places={places}
+        isCutOff={isCutOff}
         onWork={(item) => {
           const open = () => openPackOf(api, packs).open(item);
           if (map !== null) void terrainToolsOf(map, terrain, api.settings).carryOver(open);
@@ -87,7 +88,7 @@ export const TerrainResults: FC<TerrainResultsProps> = ({
       <SectionCard map={map} terrain={terrain} api={api} markingOf={markingOf} wayOn={wayOn} />
       <SeenFromCard map={map} terrain={terrain} api={api} wayOn={wayOn} />
       <ViewCard map={map} terrain={terrain} api={api} wayOn={wayOn} />
-      <OverviewCard map={map} terrain={terrain} api={api} />
+      <OverviewCard map={map} terrain={terrain} api={api} wayOn={wayOn} />
     </div>
   );
 };

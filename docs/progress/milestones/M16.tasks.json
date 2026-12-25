@@ -130,8 +130,13 @@
         "M02-T188"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/packs/src/join/join-packs.ts`: packs that all kept their files are built again from the union of those files, each kept once; else the grids are joined, bit for bit in one grid, resampled otherwise; heights that were added to a pack come along.",
+        "`join-packs.parity.test.ts` passes: two packs of one grid give every height unchanged, and `verifyPack` finds nothing.",
+        "Trials with real packs: one zone 0 mm; two zones 207 mm RMS, stated error 2432 mm becomes 2441 mm; four packs of 90 by 92 km together in 70 s, 130 MB.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T10",
@@ -141,8 +146,12 @@
         "M16-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`join-archives.ts`, `picture-tiles.ts`: a tile that lies whole in one pack is copied, one at a border is put together; roads and contours are cut at the border, photos are laid pixel by pixel. The same test compares photo tiles byte for byte.",
+        "Where photos end at different zooms, the map takes the coarser tile of the joined archive (`protocol.ts`).",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T11",
@@ -153,8 +162,14 @@
         "M16-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "\"Join packs…\" in the panel Pack and \"Join with <pack>…\" at a cut view open the window: the ground of the packs, a frame to pull, what the pack would be, how much of it has no heights. The library keeps the old packs; \"Joined from\" stands under Sources.",
+        "`model/join-packs.test.ts` (1 test) and one more case in `pack-maker.test.ts`: passed.",
+        "Trial in the packaged application: three packs over two zones joined and opened, 64 MB as estimated, no violation, blocked request or error. Pictures: neighbouring-packs/built/join-*.png in the project files.",
+        "New requests `newPack:lookAtJoin` and `newPack:join`: the owner's yes of 25 December 2026, 21:34 UTC.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T12",

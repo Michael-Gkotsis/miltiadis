@@ -52,7 +52,7 @@ const FEATURES = { packBytes: 0.5, workBytes: 3, seconds: 0.2e-6 } as const;
 const START_SECONDS = 4;
 
 /** The part of `own` that lies in `area`, from 0 to 1. */
-function shareIn(own: Box, area: Box): number {
+export function shareIn(own: Box, area: Box): number {
   const along = (low: number, high: number): number => {
     const [from, to] = [own[low] ?? 0, own[high] ?? 0];
     const inside = Math.min(to, area[high] ?? 0) - Math.max(from, area[low] ?? 0);

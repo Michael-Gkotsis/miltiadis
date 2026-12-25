@@ -63,10 +63,18 @@ interface RunningBuildProps {
   /** How long the whole build was estimated to take. */
   readonly seconds: number;
   readonly now: () => number;
+  /** The steps that this build has. */
+  readonly steps?: readonly BuildStep[];
 }
 
 /** A build that runs: how far it is and how long each step took. */
-export function RunningBuild({ build, name, seconds, now }: RunningBuildProps) {
+export function RunningBuild({
+  build,
+  name,
+  seconds,
+  now,
+  steps = BUILD_STEPS,
+}: RunningBuildProps) {
   const { t } = useTranslation('new-pack');
   const names = useStepNames();
   const time = useClock(now);
@@ -92,7 +100,7 @@ export function RunningBuild({ build, name, seconds, now }: RunningBuildProps) {
       />
       <p className={styles['muted']}>{t('build.goesOn')}</p>
       <ol className={styles['steps']} aria-label={t('build.list')}>
-        {BUILD_STEPS.map((step) => {
+        {steps.map((step) => {
           const { state, tookMs } = standOf(step, build);
           return (
             <li key={step} className={styles['step']} data-state={state}>
@@ -129,6 +137,8 @@ function useFailure(code: BuildFailureCode, state: NewPackState): string {
       return t('failed.tooLarge');
     case 'tools-missing':
       return t('failed.toolsMissing');
+    case 'busy':
+      return t('failed.busy');
     // Only better heights over a finished pack can be refused for where they count from.
     case 'datums-apart':
     case 'failed':

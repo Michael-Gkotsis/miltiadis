@@ -88,11 +88,12 @@ const EDGE_POINTS = 32;
 
 type GridLayerKey = 'elevation' | 'surface' | 'landcover';
 
-const gridLayer = ({ manifest }: JoinedPack, key: GridLayerKey | 'canopy') =>
+/** A layer of the grid of a pack. */
+export const gridLayer = ({ manifest }: JoinedPack, key: GridLayerKey | 'canopy') =>
   manifest.analysisGrid?.layers.find((layer) => layer.key === key);
 
 /** The cell of the heights of a pack. */
-const heightCellMm = (pack: JoinedPack): number =>
+export const heightCellMm = (pack: JoinedPack): number =>
   (pack.manifest.analysisGrid?.frame.cellMm ?? 0) *
   2 ** (gridLayer(pack, 'elevation')?.nativeLevel ?? 0);
 
@@ -199,7 +200,7 @@ function basisOf(packs: readonly JoinedPack[]): 'le90-converted' | 'declared-by-
 }
 
 /** Whether every pack kept its files and all count unnamed heights from the same zero. */
-function areAllKept(packs: readonly JoinedPack[]): boolean {
+export function areAllKept(packs: readonly JoinedPack[]): boolean {
   const answers = packs.map(({ manifest }) =>
     manifest.originals.flatMap(({ said }) => said?.verticalDatum ?? []),
   );

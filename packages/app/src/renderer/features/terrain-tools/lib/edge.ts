@@ -65,3 +65,19 @@ export function arcsBeyond(
   if (arc.length > 1) arcs.push(arc);
   return arcs;
 }
+
+/**
+ * The first of `places` whose view the edge cuts off, and after it the ground beyond the edge that its view would
+ * reach; empty where no view is cut off.
+ */
+export function placesBeyond(
+  frame: PackFrame,
+  places: readonly Geodetic[],
+  radiusM: number,
+): readonly Geodetic[] {
+  for (const at of places) {
+    const beyond = arcsBeyond(frame, at, radiusM).flat();
+    if (beyond.length > 0) return [at, ...beyond];
+  }
+  return [];
+}

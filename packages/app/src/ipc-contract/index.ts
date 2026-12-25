@@ -30,6 +30,8 @@ import {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
 } from './new-pack.ts';
 import {
@@ -106,6 +108,8 @@ export {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
   packsCancelUnpack,
   packsClose,
@@ -175,6 +179,8 @@ export const ALL_CHANNELS = [
   newPackPreview,
   newPackBuild,
   newPackCancel,
+  newPackLookAtJoin,
+  newPackJoin,
   libraryListRoots,
   libraryAddRoot,
   libraryRemoveRoot,

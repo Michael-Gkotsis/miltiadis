@@ -13,7 +13,7 @@
  * closed here.
  * INVARIANT: one pack is opened at a time. A view that moves on meanwhile changes what is opened next.
  */
-import type { ItemId } from '@miltiadis/domain';
+import type { Geodetic, ItemId } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
@@ -37,6 +37,13 @@ export interface RegionState {
   readonly chosen: ItemId | null;
 }
 
+/** Which packs are to be joined with the open one, and for which place. */
+export interface RegionJoin {
+  /** Another pack; null for those that lie beside the open one. */
+  readonly beside: ItemId | null;
+  readonly round: Geodetic | null;
+}
+
 /** The region around the open pack. */
 export interface Region {
   readonly store: StoreApi<RegionState>;
@@ -47,6 +54,9 @@ export interface Region {
   readonly follow: (map: Pick<MapAdapter, 'camera' | 'onMoveEnd'>) => void;
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
   readonly choose: (item: ItemId | null) => void;
+  /** Asks for the packs of the region to be joined; whoever listens shows the way. */
+  readonly join: (wish: RegionJoin) => void;
+  readonly onJoin: (listener: (wish: RegionJoin) => void) => () => void;
   /** The files of the pack at this mount stopped answering: it is left out until the library changes. */
   readonly failed: (mountId: string) => void;
 }
@@ -66,6 +76,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
   let map: Parameters<Region['follow']>[0] | null = null;
   let without = new Set<ItemId>();
   let isWorking = false;
+  const joiners = new Set<(wish: RegionJoin) => void>();
   let isAsked = false;
 
   const wanted = (): readonly RegionPack[] => {
@@ -207,6 +218,13 @@ function createRegion({ api, packs }: RegionDeps): Region {
     },
     choose(item) {
       store.setState({ chosen: item });
+    },
+    join(wish) {
+      for (const listener of joiners) listener(wish);
+    },
+    onJoin(listener) {
+      joiners.add(listener);
+      return () => joiners.delete(listener);
     },
     failed(mountId) {
       const found = packs.store.getState().beside.find((pack) => pack.mountId === mountId);

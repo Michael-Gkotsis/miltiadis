@@ -104,10 +104,10 @@ const NewPackFile = z.discriminatedUnion('kind', [
 export type NewPackFile = z.infer<typeof NewPackFile>;
 
 /**
- * What the files are for: a new pack, or better heights for the pack that is open. Each has its own files
- * in main, and stopping the one leaves the other alone.
+ * What the files are for: a new pack, better heights for the pack that is open, or no files at all but packs of
+ * the library that are joined. Each has its own work in main, and stopping the one leaves the others alone.
  */
-const Purpose = z.enum(['pack', 'heights']);
+const Purpose = z.enum(['pack', 'heights', 'join']);
 /** What the files are for. */
 export type FilesPurpose = z.infer<typeof Purpose>;
 
@@ -193,6 +193,14 @@ const Quality = z.enum(['exact', 'smaller']);
 /** How much of the files a pack keeps. */
 export type PackQuality = z.infer<typeof Quality>;
 
+/** A picture that is asked for: what it shows, and how many pixels wide it is. */
+const PictureWish = z.strictObject({
+  box: Box,
+  width: z.number().check(z.int(), z.gte(16), z.lte(1024)),
+});
+/** Rows from the north, 4 bytes a pixel: red, green, blue, alpha. */
+const Picture = z.strictObject({ width: Count, height: Count, rgba: z.instanceof(Uint8Array) });
+
 /**
  * `newPack:preview`: what a pack of these files would be in this area, and on request a shaded picture
  * of their heights.
@@ -205,9 +213,7 @@ export const newPackPreview = defineChannel({
     area: Box,
     /** The library folder that the pack goes into; `null` is the application's own. */
     rootId: z.nullable(FileId),
-    picture: z.nullable(
-      z.strictObject({ box: Box, width: z.number().check(z.int(), z.gte(16), z.lte(1024)) }),
-    ),
+    picture: z.nullable(PictureWish),
   }),
   response: z.strictObject({
     /** `null` for an area that no pack can have: too large, or without heights. */
@@ -223,10 +229,7 @@ export const newPackPreview = defineChannel({
       }),
     ),
     freeBytes: Count,
-    /** Rows from the north, 4 bytes a pixel: red, green, blue, alpha. */
-    picture: z.nullable(
-      z.strictObject({ width: Count, height: Count, rgba: z.instanceof(Uint8Array) }),
-    ),
+    picture: z.nullable(Picture),
   }),
 });
 
@@ -248,6 +251,8 @@ export const BuildFailureCode = z.enum([
   'datums-apart',
   'too-large',
   'tools-missing',
+  /** Another pack is being built: one at a time. */
+  'busy',
   'failed',
 ]);
 /** Why a pack was not built. */
@@ -272,6 +277,21 @@ const Compared = z.strictObject({
 });
 /** A finished pack beside the files that it was made of. */
 export type Compared = z.infer<typeof Compared>;
+
+/** The answer to a build: the pack is in the library, or why it is not. */
+const BuildAnswer = z.discriminatedUnion('outcome', [
+  z.strictObject({
+    outcome: z.literal('built'),
+    item: z.number().check(z.int(), z.positive()),
+    compared: Compared,
+  }),
+  z.strictObject({
+    outcome: z.literal('failed'),
+    code: BuildFailureCode,
+    /** What the programs said, without a path; for copying. */
+    details: z.string(),
+  }),
+]);
 
 /** `newPack:build`: answers when the pack is in the library, or with why it is not. */
 export const newPackBuild = defineChannel({
@@ -299,19 +319,52 @@ export const newPackBuild = defineChannel({
     isKeepingFiles: z.boolean(),
     rootId: z.nullable(FileId),
   }),
-  response: z.discriminatedUnion('outcome', [
-    z.strictObject({
-      outcome: z.literal('built'),
-      item: z.number().check(z.int(), z.positive()),
-      compared: Compared,
-    }),
-    z.strictObject({
-      outcome: z.literal('failed'),
-      code: BuildFailureCode,
-      /** What the programs said, without a path; for copying. */
-      details: z.string(),
-    }),
-  ]),
+  response: BuildAnswer,
+});
+
+/** The most packs that one is joined from: as many as its manifest names. */
+export const MAX_JOINED = 64;
+/** Packs of the library, by the number of their row. */
+const Items = z
+  .array(z.number().check(z.int(), z.positive()))
+  .check(z.minLength(1), z.maxLength(MAX_JOINED));
+
+/**
+ * `newPack:lookAtJoin`: what a pack joined from those of `items` that lie in `area` would be, and on request a
+ * shaded picture of their ground.
+ */
+export const newPackLookAtJoin = defineChannel({
+  name: CHANNEL_NAMES.newPackLookAtJoin,
+  request: z.strictObject({ items: Items, area: Box, picture: z.nullable(PictureWish) }),
+  response: z.strictObject({
+    /** `null` for an area that no pack can have: too large, or without heights. */
+    size: z.nullable(
+      z.strictObject({
+        utmZone: z.number().check(z.int()),
+        widthM: Count,
+        heightM: Count,
+        ...Cost.shape,
+        /** Whether heights are copied, brought onto new cells, or made again from the files that were kept. */
+        heights: z.enum(['copied', 'converted', 'from-files']),
+        verticalErrorMm: Count,
+        /** Those of `items` that have ground in the area. */
+        used: z.array(z.number().check(z.int(), z.positive())),
+      }),
+    ),
+    freeBytes: Count,
+    picture: z.nullable(Picture),
+  }),
+});
+
+/** `newPack:join`: joins packs of the library into a new one; answers as `newPack:build` does. */
+export const newPackJoin = defineChannel({
+  name: CHANNEL_NAMES.newPackJoin,
+  request: z.strictObject({
+    name: z.string().check(z.minLength(1), z.maxLength(100)),
+    area: Box,
+    items: Items,
+  }),
+  response: BuildAnswer,
 });
 
 /**

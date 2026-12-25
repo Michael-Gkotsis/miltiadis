@@ -80,6 +80,32 @@ export type Build =
   | { readonly kind: 'built'; readonly item: ItemId; readonly compared: Compared }
   | { readonly kind: 'failed'; readonly code: BuildFailureCode; readonly details: string };
 
+/** `build` in the step `step`, which began at `sinceMs`; two parts of the builder may be one step here. */
+export function withStep(
+  build: Extract<Build, { kind: 'running' }>,
+  step: BuildStep,
+  sinceMs: number,
+): Build {
+  if (build.steps.at(-1)?.step === step) return build;
+  return { ...build, steps: [...build.steps, { step, sinceMs }] };
+}
+
+/** How a build ended; null for one that was stopped. */
+export function answerOf(reply: Awaited<ReturnType<NewPack['build']>>): Build | null {
+  if (!reply.ok) {
+    const { code } = reply.error;
+    if (code === 'user.cancelled') return null;
+    const failure = code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed';
+    return { kind: 'failed', code: failure, details: code };
+  }
+  if (reply.value.outcome === 'built') {
+    const { item, compared } = reply.value;
+    return { kind: 'built', item, compared };
+  }
+  const { code, details } = reply.value;
+  return { kind: 'failed', code, details };
+}
+
 export interface NewPackState extends FilesState {
   readonly isOpen: boolean;
   readonly step: 'files' | 'area' | 'build';
@@ -384,21 +410,9 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
         rootId: state.root?.id ?? null,
       });
       if (mine !== round) return;
-      if (!reply.ok) {
-        const { code } = reply.error;
-        // A stopped build goes back to the answers.
-        if (code === 'user.cancelled') set({ step: 'area', build: null });
-        else {
-          const failure = code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed';
-          set({ build: { kind: 'failed', code: failure, details: code } });
-        }
-      } else if (reply.value.outcome === 'built') {
-        const { item, compared } = reply.value;
-        set({ build: { kind: 'built', item, compared } });
-      } else {
-        const { code, details } = reply.value;
-        set({ build: { kind: 'failed', code, details } });
-      }
+      const build = answerOf(reply);
+      // A stopped build goes back to the answers.
+      set(build === null ? { step: 'area', build } : { build });
     },
     ...smaller,
     async stop() {
@@ -411,8 +425,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
           const { done, total } = progress;
           if (reading !== null) set({ reading: { done, total } });
         } else if (build?.kind === 'running') {
-          const step = { step: progress.step, sinceMs: now() };
-          set({ build: { ...build, steps: [...build.steps, step] } });
+          set({ build: withStep(build, progress.step, now()) });
         }
       }),
   };

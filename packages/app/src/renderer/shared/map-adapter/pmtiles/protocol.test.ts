@@ -81,6 +81,7 @@ function pack(
     opening: {},
     layers: layers as unknown as PackLayer[],
     frame: [boxShape({ west: west / 2, east: east / 2, north: 0, south: 1 })],
+    hasMixedPhotos: false,
   };
 }
 const url = (key: string, at = '1/0/0'): string => `pmtiles://map/${key}/${at}`;

@@ -166,12 +166,13 @@
     "noHeights": "None of your files has heights in this area.",
     "tooLarge": "A pack can be at most 100 km long.",
     "toolsMissing": "The programs that make packs are missing or were changed. Install the application again.",
-    "failed": "One of the steps stopped with an error.",
     "space": "Free some space or choose another folder.",
     "kept": "Your files and answers are kept, and nothing half-finished is left behind.",
     "details": "Technical details, to copy",
     "back": "Back",
-    "retry": "Try again"
+    "retry": "Try again",
+    "busy": "Another pack is being built. Try again when it is finished.",
+    "failed": "One of the steps stopped with an error."
   },
   "status": {
     "label": "New pack",

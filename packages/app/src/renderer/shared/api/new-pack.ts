@@ -15,6 +15,8 @@ import {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
   newPackProgress,
   type FilesPurpose,
@@ -22,6 +24,14 @@ import {
 } from '../../../ipc-contract/new-pack.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
+
+/** What the window asks while a planner joins packs of the library. */
+export interface JoinPacks {
+  readonly lookAtJoin: (
+    request: RequestOf<typeof newPackLookAtJoin>,
+  ) => Promise<IpcReply<typeof newPackLookAtJoin>>;
+  readonly join: (request: RequestOf<typeof newPackJoin>) => Promise<IpcReply<typeof newPackJoin>>;
+}
 
 /** What the window asks while a planner makes a pack, or chooses files with better heights for one. */
 export interface NewPack {
@@ -58,7 +68,7 @@ export interface NewPack {
  * Makes the calls that talk to main through `bridge`. The widget with the pack makes them, not `createApi`:
  * the start of the application need not load them.
  */
-export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
+export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack & JoinPacks {
   return {
     chooseFiles: (purpose) =>
       receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
@@ -68,6 +78,8 @@ export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
     answer: (request) => receive(newPackAnswer, () => bridge.newPack.answer(request)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),
     build: (request) => receive(newPackBuild, () => bridge.newPack.build(request)),
+    lookAtJoin: (request) => receive(newPackLookAtJoin, () => bridge.newPack.lookAtJoin(request)),
+    join: (request) => receive(newPackJoin, () => bridge.newPack.join(request)),
     cancel: (purpose, forget) =>
       receive(newPackCancel, () => bridge.newPack.cancel(purpose, forget)),
     onProgress: (purpose, listener) =>

@@ -28,13 +28,15 @@ import type {
   newPackAddKept,
   newPackBuild,
   NewPackFile,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
 import type { PatchPlace } from '../packs/patches.ts';
 import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
+import type { BuilderReply, BuilderRequest, PlacedPack } from './builder-messages.ts';
 
 /** Why a call gave nothing: the person stopped it, or it broke. */
 export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
@@ -61,6 +63,8 @@ export interface PackMakerDeps {
   readonly filesFolder: string;
   /** The path of a library folder; `null` when there is none with this number. */
   readonly folderOf: (rootId: number) => Promise<string | null>;
+  /** Shared by the makers that put packs into the library: one is built at a time. */
+  readonly turn: { isTaken: boolean };
   /** Adds a finished pack to the library and gives its number. */
   readonly addPack: (folder: string) => Promise<number>;
   readonly tell: (progress: NewPackProgress) => void;
@@ -90,6 +94,16 @@ export interface PackMaker {
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
   ) => Promise<Result<BuildAnswer, MakerFault>>;
+  /** What a pack joined from `packs` would be; `used` are places in that list. */
+  readonly lookAtJoin: (
+    packs: readonly PlacedPack[],
+    request: Pick<RequestOf<typeof newPackLookAtJoin>, 'area' | 'picture'>,
+  ) => Promise<Result<ResponseOf<typeof newPackLookAtJoin>, MakerFault>>;
+  /** Joins `packs` into a new one in the application's own library folder. */
+  readonly join: (
+    packs: readonly PlacedPack[],
+    request: Pick<RequestOf<typeof newPackJoin>, 'area' | 'name'>,
+  ) => Promise<Result<BuildAnswer, MakerFault>>;
   /**
    * Cuts heights for the pack in `packDir` out of the files and puts them where `makePlace` says, which is
    * asked once nothing else is being built; null when the pack can take no more.
@@ -101,6 +115,22 @@ export interface PackMaker {
   ) => Promise<Result<AddedAnswer | FailedAnswer, MakerFault>>;
   /** Stops what is under way; with `forget` the files are forgotten too. Resolves when it is over. */
   readonly cancel: (forget: boolean) => Promise<void>;
+}
+
+/** Where a pack is built. */
+type BuildFolders = Omit<Extract<BuilderRequest, { kind: 'build' }>, 'kind' | 'wishes'> & {
+  readonly gdal: null;
+};
+/** A pack that goes into a library folder. */
+interface LibraryBuild {
+  readonly asked: (
+    folders: BuildFolders,
+  ) => { gdal: null } & Extract<BuilderRequest, { kind: 'build' | 'join' }>;
+  /** The files whose folders a message may name. */
+  readonly known: readonly InspectedFile[];
+  /** The files that the pack was to keep and does not. */
+  readonly leftOut: readonly InspectedFile[];
+  readonly signal: AbortSignal;
 }
 
 const BUILDING = '.building-';
@@ -215,14 +245,13 @@ export function withoutPaths(text: string, known: readonly string[]): string {
 
 /** Makes a maker: the application has one for new packs and one for heights that are added. */
 export function createPackMaker(deps: PackMakerDeps): PackMaker {
-  const { ask, packsFolder, filesFolder } = deps;
+  const { ask, packsFolder, filesFolder, turn } = deps;
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
   let lastId = 0;
   let stop = new AbortController();
   /** What is under way: a cancel waits for it, so that nothing writes where it cleans up. */
   const running = new Set<Promise<unknown>>();
-  let isBuilding = false;
   /** Files that a crash left behind are removed before the first of this run are added. */
   let cleaned: Promise<void> | null = null;
 
@@ -355,6 +384,36 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       if ((await freeBytes(library)) < needed) return failed('no-space', '');
     }
 
+    return intoLibrary(library, {
+      known: used,
+      leftOut: isKeepingFiles ? used.filter(({ isList = false }) => isList) : [],
+      signal,
+      asked: (folders) => ({
+        kind: 'build',
+        ...folders,
+        wishes: {
+          name,
+          box: area,
+          quality,
+          isKeepingFiles,
+          verticalDatum: request.verticalDatum,
+          verticalErrorMm: request.verticalErrorMm,
+          verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
+          builtOn: today(),
+          files: entries,
+        },
+      }),
+    });
+  }
+
+  /** The date of the wall clock, as a pack has it. */
+  const today = (): string => new Date(deps.now()).toISOString().slice(0, 10);
+
+  /** Has a pack built below a temporary folder of `library` and gives it its place there. */
+  async function intoLibrary(
+    library: string,
+    { asked, known, leftOut, signal }: LibraryBuild,
+  ): Promise<Result<BuildAnswer, MakerFault>> {
     for (const left of await readdir(library)) {
       // One pack is built at a time, so this is what a crash left behind.
       if (left.startsWith(BUILDING))
@@ -363,33 +422,19 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     const temporary = join(library, `${BUILDING}${randomUUID().slice(0, 8)}`);
     const outDir = join(temporary, 'pack.tpack');
     try {
-      const reply = await send(
-        {
-          kind: 'build',
-          gdal: null,
-          workDir: join(temporary, 'work'),
-          outDir,
-          kernelsFile: deps.kernelsFile,
-          geoidFile: deps.geoidFile,
-          wishes: {
-            name,
-            box: area,
-            quality,
-            isKeepingFiles,
-            verticalDatum: request.verticalDatum,
-            verticalErrorMm: request.verticalErrorMm,
-            verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
-            builtOn: new Date(deps.now()).toISOString().slice(0, 10),
-            files: entries,
-          },
-        },
-        signal,
-      );
+      const request = asked({
+        gdal: null,
+        workDir: join(temporary, 'work'),
+        outDir,
+        kernelsFile: deps.kernelsFile,
+        geoidFile: deps.geoidFile,
+      });
+      const reply = await send(request, signal);
       if (!reply.ok) return reply;
       if (reply.value.kind === 'refused') {
-        return await refusal(reply.value, [library, temporary], used);
+        return await refusal(reply.value, [library, temporary], known);
       }
-      if (reply.value.kind !== 'build') return failed('failed', reply.value.kind);
+      if (reply.value.kind !== request.kind) return failed('failed', reply.value.kind);
       const manifest = parsePackManifest(await readFile(join(outDir, 'manifest.json')));
       if (!manifest.ok) return failed('failed', manifest.error.code);
       const folder = join(library, folderNameOf(manifest.value));
@@ -398,12 +443,24 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         if (!(error instanceof Error && 'code' in error)) throw error;
         if (!['ENOTEMPTY', 'EEXIST', 'EPERM'].includes(String(error.code))) throw error;
       });
-      const lists = isKeepingFiles ? used.filter(({ isList = false }) => isList) : [];
-      const leftOut = lists.map(({ shownName }) => shownName);
-      const compared = await comparedWith(manifest.value, folder, leftOut);
+      const names = leftOut.map(({ shownName }) => shownName);
+      const compared = await comparedWith(manifest.value, folder, names);
       return ok({ outcome: 'built', item: await deps.addPack(folder), compared });
     } finally {
       await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+
+  /** Runs `work` when no other pack is being built. */
+  async function inTurn(
+    work: () => Promise<Result<BuildAnswer, MakerFault>>,
+  ): Promise<Result<BuildAnswer, MakerFault>> {
+    if (turn.isTaken) return failed('busy', '');
+    turn.isTaken = true;
+    try {
+      return await track(work());
+    } finally {
+      turn.isTaken = false;
     }
   }
 
@@ -515,28 +572,80 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         })(),
       ),
 
-    async build(request) {
-      if (isBuilding) return err('cancelled');
-      isBuilding = true;
-      try {
+    build: (request) =>
+      inTurn(async () => {
         const library = await libraryFolder(request.rootId);
         if (library === null) return failed('failed', 'library folder missing');
-        return await track(buildInto(library, request, stop.signal));
-      } finally {
-        isBuilding = false;
-      }
-    },
+        return buildInto(library, request, stop.signal);
+      }),
+
+    lookAtJoin: (packs, { area, picture }) =>
+      track(
+        (async () => {
+          const workDir = join(filesFolder, 'preview');
+          const { kernelsFile } = deps;
+          const reply = await send(
+            { kind: 'look-at-join', gdal: null, workDir, packs, area, picture, kernelsFile },
+            stop.signal,
+          );
+          if (!reply.ok) return reply;
+          if (reply.value.kind !== 'look-at-join') return err('failed');
+          const { size, picture: drawn } = reply.value;
+          const library = await libraryFolder(null);
+          return ok({
+            size: size && { ...size, used: [...size.used] },
+            freeBytes: await freeBytes(library ?? packsFolder),
+            picture: drawn,
+          });
+        })(),
+      ),
+
+    join: (packs, { area, name }) =>
+      inTurn(async () => {
+        const { signal } = stop;
+        const { kernelsFile } = deps;
+        const looked = await send(
+          {
+            kind: 'look-at-join',
+            gdal: null,
+            workDir: filesFolder,
+            packs,
+            area,
+            picture: null,
+            kernelsFile,
+          },
+          signal,
+        );
+        if (!looked.ok) return looked;
+        if (looked.value.kind !== 'look-at-join') return failed('failed', looked.value.kind);
+        const { size } = looked.value;
+        if (size === null) return failed('no-heights', '');
+        await mkdir(packsFolder, { recursive: true });
+        const isRoomy = (await freeBytes(packsFolder)) >= size.workBytes + SPARE_BYTES;
+        if (!isRoomy) return failed('no-space', '');
+        return intoLibrary(packsFolder, {
+          known: [],
+          leftOut: [],
+          signal,
+          asked: (folders) => ({
+            kind: 'join',
+            ...folders,
+            packs: size.used.flatMap((i) => packs[i] ?? []),
+            wishes: { name, box: area, builtOn: today() },
+          }),
+        });
+      }),
 
     async addHeights(packDir, makePlace, request) {
-      if (isBuilding) return err('cancelled');
-      isBuilding = true;
+      if (turn.isTaken) return err('cancelled');
+      turn.isTaken = true;
       try {
         const { signal } = stop;
         const place = await makePlace();
         if (place === null) return failed('failed', 'patch.too-many');
         return await track(patchInto(packDir, place, request, signal));
       } finally {
-        isBuilding = false;
+        turn.isTaken = false;
       }
     },
 

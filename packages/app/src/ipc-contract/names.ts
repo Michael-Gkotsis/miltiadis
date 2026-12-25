@@ -45,6 +45,8 @@ export const CHANNEL_NAMES = {
   newPackPreview: 'newPack:preview',
   newPackBuild: 'newPack:build',
   newPackCancel: 'newPack:cancel',
+  newPackLookAtJoin: 'newPack:lookAtJoin',
+  newPackJoin: 'newPack:join',
   libraryListRoots: 'library:listRoots',
   libraryAddRoot: 'library:addRoot',
   libraryRemoveRoot: 'library:removeRoot',

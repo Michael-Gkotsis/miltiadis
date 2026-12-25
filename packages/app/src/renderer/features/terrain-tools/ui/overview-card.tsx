@@ -26,7 +26,7 @@ import { HeightFields } from './height-fields.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './tool-props.ts';
+import type { AnswerCardProps, TerrainToolsProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
@@ -109,8 +109,8 @@ function Card({
   state,
   open,
   ...props
-}: TerrainToolsProps & { readonly state: OverviewState; readonly open: Overview }) {
-  const { map, terrain, api } = props;
+}: AnswerCardProps & { readonly state: OverviewState; readonly open: Overview }) {
+  const { map, terrain, api, wayOn } = props;
   const { t, i18n } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
@@ -202,7 +202,9 @@ function Card({
               {t('overview.cells', { metres: metres(answer.cellMm, answer.cellMm < 1000 ? 1 : 0) })}
             </p>
           )}
-          {answer !== null && <EdgeNotice terrain={terrain} places={places} radiusM={radiusM} />}
+          {answer !== null && (
+            <EdgeNotice terrain={terrain} places={places} radiusM={radiusM} wayOn={wayOn} />
+          )}
           {answer !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} hasEye={open.kind === 'along'} />
@@ -222,7 +224,7 @@ function Card({
 }
 
 /** The card of several places, or of a whole line; nothing while one place of a line is shown. */
-export function OverviewCard(props: TerrainToolsProps) {
+export function OverviewCard(props: AnswerCardProps) {
   const { map, terrain, api } = props;
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const state = useSyncExternalStore(overview.store.subscribe, overview.store.getState);

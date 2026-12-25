@@ -8,8 +8,14 @@
  *
  * One source holds all of them, so that many packs cost no more than one (`docs/performance/neighbouring-packs.md`).
  */
-import type { ExtentE7, Geodetic, ItemId } from '@miltiadis/domain';
-import { frameRing, isOnPack, type PackState } from '@/entities/terrain-pack/index.ts';
+import { packFrameOf, type ExtentE7, type Geodetic, type ItemId } from '@miltiadis/domain';
+import {
+  frameRing,
+  isOnPack,
+  type OpenPack,
+  type PackState,
+} from '@/entities/terrain-pack/index.ts';
+import { gridPointOf } from '@/shared/lib/index.ts';
 import type { MapPalette, OverlayData, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
 import type { RegionState } from '../model/region.ts';
 
@@ -129,17 +135,27 @@ export function packAt(region: RegionState, packs: Packs, at: Geodetic): ItemId 
   return seen === undefined || seen.item === packs.pack?.item ? null : seen.item;
 }
 
-/** Another pack than the open one that holds all of `places`; null where there is none. */
+/**
+ * Another pack than the open one that holds all of `places`, or with `isAnyEnough` one of those that the open one
+ * does not hold; null where there is none.
+ */
 export function packOver(
   region: RegionState,
   packs: Packs,
   places: readonly Geodetic[],
+  isAnyEnough = false,
 ): RegionState['rows'][number] | null {
   const open = openOnes(packs);
+  const own = packs.pack;
+  const isOnFrame = ({ manifest }: OpenPack, at: Geodetic): boolean =>
+    gridPointOf(packFrameOf(manifest), at) !== null;
+  const lacks = (at: Geodetic): boolean => own === null || !isOnFrame(own, at);
   const holds = (row: RegionState['rows'][number]): boolean => {
+    // The box of a pack reaches over its edge, so it only counts for one that is not open.
     const found = open.find(({ item }) => item === row.item);
-    const pack = found?.manifest ?? { extentE7: row.extent };
-    return places.every((at) => isOnPack(pack, at));
+    const has = (at: Geodetic): boolean =>
+      found === undefined ? isOnPack({ extentE7: row.extent }, at) : isOnFrame(found, at);
+    return isAnyEnough ? places.some((at) => lacks(at) && has(at)) : places.every(has);
   };
   return (
     shownRows(region, packs).find((row) => row.item !== packs.pack?.item && holds(row)) ?? null

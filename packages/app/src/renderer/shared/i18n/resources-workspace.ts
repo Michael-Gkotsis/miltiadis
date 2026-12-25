@@ -3,6 +3,7 @@ import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
 import ground from './locales/en/ground.json';
 import heightOrigin from './locales/en/height-origin.json';
+import joinPacks from './locales/en/join-packs.json';
 import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
 import guide from './locales/en/guide.json';
@@ -29,6 +30,7 @@ export const EN_WORKSPACE = {
   exchange,
   ground,
   'height-origin': heightOrigin,
+  'join-packs': joinPacks,
   'map-canvas': mapCanvas,
   measure,
   'add-heights': addHeights,

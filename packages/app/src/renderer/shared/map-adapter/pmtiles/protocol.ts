@@ -133,6 +133,24 @@ export function createPackProtocol(
     }
   }
 
+  /** What a pack gives to a tile, and from how many zooms coarser; null where it has nothing. */
+  async function heldOf(
+    part: TilePart<OpenPack>,
+    signal?: AbortSignal,
+  ): Promise<{ readonly bytes: ArrayBuffer; readonly depth: number } | null> {
+    const { pack, layer } = part;
+    let { at, depth } = part;
+    const isMixed = pack.hasMixedPhotos && layer.key === 'imagery';
+    for (;;) {
+      const bytes = await bytesOf({ ...part, at, depth }, signal);
+      if (bytes !== null) return { bytes, depth };
+      const [z, x, y] = at;
+      if (!isMixed || z <= layer.minZoom) return null;
+      at = [z - 1, x >> 1, y >> 1];
+      depth += 1;
+    }
+  }
+
   /** One tile of the packs that are on the map now. */
   async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
     const [, key = '', ...numbers] = TILE_URL.exec(url) ?? [];
@@ -140,17 +158,19 @@ export function createPackProtocol(
       throw new DataError('pack.tile-unknown');
     const [z = 0, x = 0, y = 0] = numbers.map(Number);
     const [only] = packs;
-    if (packs.length === 1 && only !== undefined) {
+    if (packs.length === 1 && only?.hasMixedPhotos === false) {
       const layer = layerOf(only.layers, key);
       if (layer === undefined) return null;
       return bytesOf({ pack: only, layer, at: [z, x, y], depth: 0, areas: null }, signal);
     }
     const parts = partsOf(packs, key, [z, x, y]);
-    const read = await Promise.all(parts.map((part) => bytesOf(part, signal)));
-    const held = parts.flatMap(({ depth, areas }, i) => {
-      const bytes = read[i] ?? null;
+    const read = await Promise.all(parts.map((part) => heldOf(part, signal)));
+    const held = parts.flatMap(({ areas }, i) => {
+      const own = read[i] ?? null;
+      if (own === null) return [];
+      const { bytes, depth } = own;
       const place = [x % 2 ** depth, y % 2 ** depth] as const;
-      return bytes === null ? [] : [{ bytes: new Uint8Array(bytes), depth, place, areas }];
+      return [{ bytes: new Uint8Array(bytes), depth, place, areas }];
     });
     const [first] = held;
     if (first === undefined) return null;

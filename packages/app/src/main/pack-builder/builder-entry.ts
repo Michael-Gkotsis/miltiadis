@@ -12,19 +12,24 @@
  * SECURITY: a damaged or hostile file is read by a program that this process starts, never in this
  * process, and that program has no network and ends when it takes too long.
  */
-import { mkdirSync } from 'node:fs';
-import { errorFacts, UserError } from '@miltiadis/domain';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { errorFacts, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
   createProcessRunner,
+  estimateJoin,
   estimatePack,
   inspectFile,
   inspectKept,
+  joinPacks,
   listPlannerFiles,
   makePack,
   makePatch,
+  pictureOfPacks,
   previewHeights,
   readManifestOf,
   type GdalRunner,
+  type JoinedPack,
   sourceTextOf,
 } from '@miltiadis/packs';
 import type { BuildStep } from '../../ipc-contract/new-pack.ts';
@@ -33,6 +38,7 @@ import type {
   BuilderOrder,
   BuilderReply,
   BuilderRequest,
+  PlacedPack,
   ReadFile,
 } from './builder-messages.ts';
 
@@ -47,6 +53,7 @@ const SHOWN: Readonly<Record<string, BuildStep>> = {
   grid: 'grid',
   contours: 'contours',
   basemap: 'features',
+  join: 'features',
   elevation: 'map',
   verify: 'check',
 };
@@ -61,6 +68,24 @@ const onStep = (name: string): void => {
   const step = SHOWN[name];
   if (step !== undefined) send({ kind: 'progress', progress: { kind: 'building', step } });
 };
+
+/** What the packs say of themselves; main has checked each of them and its added heights. */
+function readPacks(placed: readonly PlacedPack[]): JoinedPack[] {
+  return placed.map(({ folder, patches }) => {
+    const manifest = readManifestOf(folder);
+    if (typeof manifest === 'string')
+      throw new UserError('pack.manifest-invalid', { message: manifest });
+    return {
+      folder,
+      manifest,
+      patches: patches.map((patchDir) => {
+        const patch = parseTerrainPatch(readFileSync(join(patchDir, 'patch.json')));
+        if (!patch.ok) throw patch.error;
+        return { folder: patchDir, patch: patch.value };
+      }),
+    };
+  });
+}
 
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
   const { workDir } = request;
@@ -105,6 +130,21 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
       const built = await makePack(wishes, context);
       return built.ok ? { kind: 'build' } : refused(built.error);
+    }
+    case 'look-at-join': {
+      const { area, picture, kernelsFile } = request;
+      const packs = readPacks(request.packs);
+      const size = estimateJoin(packs, area);
+      if (picture === null) return { kind: 'look-at-join', size, picture: null };
+      const { box, width } = picture;
+      const drawn = await pictureOfPacks(packs, box, width, { runner, workDir, kernelsFile });
+      return drawn.ok ? { kind: 'look-at-join', size, picture: drawn.value } : refused(drawn.error);
+    }
+    case 'join': {
+      const { wishes, outDir, kernelsFile, geoidFile } = request;
+      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const joined = await joinPacks({ ...wishes, packs: readPacks(request.packs) }, context);
+      return joined.ok ? { kind: 'join' } : refused(joined.error);
     }
     case 'patch': {
       const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;

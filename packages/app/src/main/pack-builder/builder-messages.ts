@@ -15,6 +15,8 @@ import type {
   FileAnswer,
   HeightsFile,
   InspectedFile,
+  JoinEstimate,
+  JoinWishes,
   KeptInPack,
   PackEstimate,
   PackWishes,
@@ -24,6 +26,12 @@ import type {
   SourceText,
 } from '@miltiadis/packs';
 import type { NewPackProgress } from '../../ipc-contract/new-pack.ts';
+
+/** A pack of the library that is joined, with the folders of the better heights that were added to it. */
+export interface PlacedPack {
+  readonly folder: string;
+  readonly patches: readonly string[];
+}
 
 interface Common {
   /** The folder of the GDAL programs; `null` takes those on `PATH`, which only a development build does. */
@@ -61,6 +69,21 @@ export type BuilderRequest = Common &
         readonly geoidFile: string;
       }
     | {
+        readonly kind: 'look-at-join';
+        readonly packs: readonly PlacedPack[];
+        readonly area: Box;
+        readonly picture: { readonly box: Box; readonly width: number } | null;
+        readonly kernelsFile: string;
+      }
+    | {
+        readonly kind: 'join';
+        readonly packs: readonly PlacedPack[];
+        readonly wishes: Omit<JoinWishes, 'packs'>;
+        readonly outDir: string;
+        readonly kernelsFile: string;
+        readonly geoidFile: string;
+      }
+    | {
         readonly kind: 'patch';
         readonly packDir: string;
         readonly wishes: PatchWishes;
@@ -89,7 +112,13 @@ export type BuilderReply =
       readonly size: PackEstimate | null;
       readonly picture: Preview | null;
     }
+  | {
+      readonly kind: 'look-at-join';
+      readonly size: JoinEstimate | null;
+      readonly picture: Preview | null;
+    }
   | { readonly kind: 'build' }
+  | { readonly kind: 'join' }
   | { readonly kind: 'patch' }
   /** A program or an input failed. `message` may hold paths. */
   | { readonly kind: 'refused'; readonly code: string; readonly message: string }

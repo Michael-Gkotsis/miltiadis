@@ -7,7 +7,7 @@
  * (`../../../ipc-contract/new-pack.ts`) or the sender check (`../register.ts`).
  * Runs in: Electron main.
  */
-import { err, ok, type Result } from '@miltiadis/domain';
+import { err, ok, type ItemId, type Result } from '@miltiadis/domain';
 import type { IpcError } from '../../../ipc-contract/errors.ts';
 import {
   newPackAddDropped,
@@ -16,9 +16,12 @@ import {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
   type FilesPurpose,
 } from '../../../ipc-contract/new-pack.ts';
+import type { PlacedPack } from '../../pack-builder/builder-messages.ts';
 import type { MakerFault, PackMaker } from '../../pack-builder/pack-maker.ts';
 import type { RegisterChannel } from '../register.ts';
 
@@ -30,6 +33,8 @@ export interface NewPackHandlerDeps {
   readonly chooseFiles: () => Promise<readonly string[]>;
   /** The folder of an open pack; `undefined` when it is not open. */
   readonly folderOf: (mountId: string) => string | undefined;
+  /** Where a pack of the library lies; null for one that is gone or cannot be read. */
+  readonly placeOf: (item: ItemId) => Promise<PlacedPack | null>;
 }
 
 const CODES = {
@@ -46,7 +51,15 @@ export function reply<T>(channel: string, result: Result<T, MakerFault>): Result
 
 /** Registers the channels. */
 export function registerNewPackHandlers(register: RegisterChannel, deps: NewPackHandlerDeps): void {
-  const { makers, chooseFiles, folderOf } = deps;
+  const { makers, chooseFiles, folderOf, placeOf } = deps;
+  /** Those of `items` that can be read, with their places. */
+  const placed = async (items: readonly ItemId[]) => {
+    const places = await Promise.all(
+      items.map(async (item) => ({ item, place: await placeOf(item) })),
+    );
+    return places.flatMap(({ item, place }) => (place === null ? [] : [{ item, place }]));
+  };
+
   register(newPackChooseFiles, async ({ purpose }) => {
     const paths = await chooseFiles();
     const added = paths.length === 0 ? err('cancelled' as const) : await makers[purpose].add(paths);
@@ -73,6 +86,19 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
   register(newPackBuild, async (request) =>
     reply(newPackBuild.name, await makers.pack.build(request)),
   );
+  register(newPackLookAtJoin, async ({ items, area, picture }) => {
+    const found = await placed(items);
+    const packs = found.map(({ place }) => place);
+    const looked = await makers.join.lookAtJoin(packs, { area, picture });
+    if (!looked.ok || looked.value.size === null) return reply(newPackLookAtJoin.name, looked);
+    const { size } = looked.value;
+    const used = size.used.flatMap((i) => found[i]?.item ?? []);
+    return ok({ ...looked.value, size: { ...size, used } });
+  });
+  register(newPackJoin, async ({ items, area, name }) => {
+    const packs = (await placed(items)).map(({ place }) => place);
+    return reply(newPackJoin.name, await makers.join.join(packs, { area, name }));
+  });
   register(newPackCancel, async ({ purpose, forget }) => {
     await makers[purpose].cancel(forget);
     return ok({});

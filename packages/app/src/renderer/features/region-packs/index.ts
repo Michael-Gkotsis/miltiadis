@@ -8,7 +8,13 @@
  * Does not own: opening the pack that is worked in (`features/open-pack`) or drawing (`shared/map-adapter`).
  * Runs in: Electron renderer, in chunks that `app/` loads with the map and the parts round it.
  */
-export { regionOf, type Region, type RegionDeps, type RegionState } from './model/region.ts';
+export {
+  regionOf,
+  type Region,
+  type RegionDeps,
+  type RegionJoin,
+  type RegionState,
+} from './model/region.ts';
 export { OUTLINES } from './lib/outlines.ts';
 export { RegionList, type RegionListProps } from './ui/region-list.tsx';
 export { WorkIn, type WorkInProps } from './ui/work-in.tsx';

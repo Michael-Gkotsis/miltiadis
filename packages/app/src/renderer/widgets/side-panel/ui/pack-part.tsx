@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   AddedHeights,
   AddHeightsButton,
   SmallerCopyButton,
   createAddHeights,
+  createJoinPacks,
   createNewPack,
+  JoinPacks,
   NewPack,
   type AddHeightsDeps,
   type NewPackDeps,
@@ -38,7 +41,20 @@ const now = (): number => performance.now();
  */
 export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartProps) {
   const [withFiles] = useState(() => ({ ...api, newPack: createIpcNewPack() }));
+  const { t } = useTranslation('join-packs');
   const [region] = useState(() => regionOf({ api, packs }));
+  const [joinPacks] = useState(() =>
+    createJoinPacks({
+      api: withFiles.newPack,
+      now,
+      nameFor: ([first = '', second = '', ...others]) =>
+        others.length > 0
+          ? t('more', { first, second, count: others.length })
+          : second === ''
+            ? first
+            : t('two', { first, second }),
+    }),
+  );
   const [newPack] = useState(() => createNewPack({ api: withFiles, now }));
   const [addHeights] = useState(() => createAddHeights({ api: withFiles, packs }));
   const isMakingPack = useSyncExternalStore(
@@ -57,9 +73,36 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     const { isOpen, adding } = addHeights.store.getState();
     return !isOpen && adding !== null;
   });
+  const isJoining = useSyncExternalStore(joinPacks.store.subscribe, () => {
+    const { isOpen, build } = joinPacks.store.getState();
+    return !isOpen && build !== null;
+  });
   useEffect(() => {
-    if (isAtWork || isAddingOn) onWork();
-  }, [isAtWork, isAddingOn, onWork]);
+    if (isAtWork || isAddingOn || isJoining) onWork();
+  }, [isAtWork, isAddingOn, isJoining, onWork]);
+  useEffect(
+    () =>
+      region.onJoin(({ beside, round }) => {
+        const open = packs.store.getState().pack?.item;
+        if (open === undefined) return;
+        joinPacks.show({
+          packs: region.store.getState().rows.map(({ item, name, extent }) => ({
+            item,
+            name,
+            box: [
+              extent.minLonE7 / 1e7,
+              extent.minLatE7 / 1e7,
+              extent.maxLonE7 / 1e7,
+              extent.maxLatE7 / 1e7,
+            ],
+          })),
+          open,
+          beside,
+          round: round === null ? null : [round.lonDeg, round.latDeg],
+        });
+      }),
+    [region, packs, joinPacks],
+  );
   useCommands({
     openPack() {
       openPackOf(api, packs).show();
@@ -91,6 +134,13 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     <div className={styles['pack']}>
       <NewPack
         model={newPack}
+        now={now}
+        onOpenPack={(item) => {
+          void openPackOf(api, packs).open(item);
+        }}
+      />
+      <JoinPacks
+        model={joinPacks}
         now={now}
         onOpenPack={(item) => {
           void openPackOf(api, packs).open(item);

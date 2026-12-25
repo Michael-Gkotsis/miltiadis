@@ -8,11 +8,14 @@ leaves (M16 plan T03).
 `regionOf({ api, packs })` gives the one `Region` of a pack store: `store`, the packs of the library that can
 be drawn, those that a person hid (setting `map.packs.hidden`) and the one whose card shows; `follow(map)`,
 which draws those near the view; `setHidden` and `choose`; and `failed(mountId)`, which takes one off whose
-files stopped answering, until the library changes.
+files stopped answering, until the library changes. `join(wish)` asks for packs to be joined; the panel Pack listens
+with `onJoin` and opens the dialog of `features/new-pack`.
 
 `RegionList` is the list "On the map" of the panel Pack, with an eye for each pack but the open one.
 `RegionOnMap` draws the outlines, all in one overlay (`OUTLINES`, left out of pictures and prints), and the card
 of the pack that was tapped: "Work here" and "Zoom to it". Both show nothing while the library has one pack.
+`WorkIn` offers, for places off the open pack, the pack that holds them all, or "Join with <pack>" where a view is
+cut off or no single pack holds them.
 Their texts are the namespace `region-packs`.
 
 - A pack is opened within half a screen of the view and closed beyond a whole one, at most `MOST_BESIDE` at

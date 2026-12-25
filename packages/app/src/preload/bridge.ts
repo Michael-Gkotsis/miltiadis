@@ -79,6 +79,8 @@ export interface Bridge {
     readonly preview: (request: unknown) => Promise<unknown>;
     readonly build: (request: unknown) => Promise<unknown>;
     readonly cancel: (purpose: string, forget: boolean) => Promise<unknown>;
+    readonly lookAtJoin: (request: unknown) => Promise<unknown>;
+    readonly join: (request: unknown) => Promise<unknown>;
     /** Calls `listener` while main reads files or builds; returns the function that stops it. */
     readonly onProgress: (listener: (progress: unknown) => void) => () => void;
   };
@@ -214,6 +216,8 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackBuild, request),
       cancel: (purpose: string, forget: boolean) =>
         ipc.invoke(CHANNEL_NAMES.newPackCancel, { purpose, forget }),
+      lookAtJoin: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackLookAtJoin, request),
+      join: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackJoin, request),
       onProgress: (listener: (progress: unknown) => void) =>
         subscribe(ipc, EVENT_NAMES.newPackProgress, (payload) => payload, listener),
     }),

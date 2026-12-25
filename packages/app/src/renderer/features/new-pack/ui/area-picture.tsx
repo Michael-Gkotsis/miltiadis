@@ -14,11 +14,28 @@ const HANDLE = 8;
 /** How many steps of an arrow key cross the picture; with Shift ten at once. */
 const KEY_STEPS = 200;
 
+/** How far a file or a pack reaches. */
+export interface Reach {
+  readonly id: number;
+  readonly box: Box;
+  /** Drawn as the one that counts most. */
+  readonly isFinest: boolean;
+}
+
+/** How far each of `files` reaches; those with the finest heights count most. */
+export const reachOf = (files: readonly UsableFile[], finestCellMm: number): Reach[] =>
+  files.map((file) => ({
+    id: file.id,
+    box: file.box,
+    isFinest: file.kind === 'heights' && file.cellMm === finestCellMm,
+  }));
+
 interface FilesPictureProps {
   readonly view: Box;
   readonly picture: Picture | null;
-  readonly files: readonly UsableFile[];
-  readonly finestCellMm: number;
+  readonly files: readonly Reach[];
+  /** What the picture is, for a screen reader; the heights of files when left out. */
+  readonly label?: string;
   /** What is drawn over the files, in the units of the drawing. */
   readonly children?: ReactNode;
 }
@@ -45,8 +62,9 @@ const STEPS: Readonly<Record<string, readonly [number, number]>> = {
 
 /** The heights of the files from above, and how far each file reaches. */
 export function FilesPicture(props: FilesPictureProps) {
-  const { view, picture, files, finestCellMm, children } = props;
+  const { view, picture, files, children } = props;
   const { t } = useTranslation('new-pack');
+  const label = props.label ?? t('area.picture');
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -64,17 +82,13 @@ export function FilesPicture(props: FilesPictureProps) {
 
   return (
     <div className={styles['picture']}>
-      <canvas ref={canvas} className={styles['ground']} role="img" aria-label={t('area.picture')} />
+      <canvas ref={canvas} className={styles['ground']} role="img" aria-label={label} />
       <svg className={styles['drawing']} viewBox={VIEW_BOX} aria-hidden="true">
         {files.map((file) => (
           <rect
             key={file.id}
             {...rectOf(file.box, view)}
-            className={
-              file.kind === 'heights' && file.cellMm === finestCellMm
-                ? styles['finest']
-                : styles['reach']
-            }
+            className={file.isFinest ? styles['finest'] : styles['reach']}
           />
         ))}
       </svg>

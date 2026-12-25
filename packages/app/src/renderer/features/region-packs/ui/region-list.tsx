@@ -1,7 +1,7 @@
 import { useId, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
-import { EyeGlyph, IconButton, List, ListRow } from '@/shared/ui/index.ts';
+import { Button, EyeGlyph, IconButton, List, ListRow } from '@/shared/ui/index.ts';
 import type { Region } from '../model/region.ts';
 import styles from './region-packs.module.css';
 
@@ -61,6 +61,15 @@ export function RegionList({ region, packs }: RegionListProps) {
           })}
         </List>
       </div>
+      {working !== undefined && (
+        <Button
+          onPress={() => {
+            region.join({ beside: null, round: null });
+          }}
+        >
+          {t('join')}
+        </Button>
+      )}
     </section>
   );
 }

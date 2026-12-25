@@ -57,6 +57,8 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           const costs = { exact: cost, smaller: cost, originalBytes: 10 };
           return { kind: 'preview', size: { ...size, ...costs }, picture: null };
         }
+        case 'look-at-join':
+          return { kind: 'look-at-join', size: null, picture: null };
         case 'inspect-kept':
           return {
             kind: 'inspect-kept',
@@ -72,6 +74,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
         }
         case 'build':
         case 'patch':
+        case 'join':
           return answer(request, signal);
       }
     },
@@ -84,6 +87,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
     addPack: (folder) => Promise.resolve(added.push(folder)),
     tell: () => undefined,
     report: (code) => void reported.push(code),
+    turn: { isTaken: false },
     now: () => Date.UTC(2026, 11, 25),
     freeBytes: () => Promise.resolve(disk.free),
   });
@@ -175,11 +179,14 @@ test(
     await maker.cancel(true);
     const stopped = build();
     await begun.promise;
+    // Another pack of the library waits for its turn, joined or not.
+    const second = await maker.join([], { name: 'Joined', area });
+    expect(second).toMatchObject({ value: { code: 'busy' } });
     await maker.cancel(true);
     expect(await stopped).toEqual({ ok: false, error: 'cancelled' });
     expect(left()).toEqual([]);
     expect(existsSync(join(packsFolder, '.new-pack-files'))).toBe(false);
-    expect(reported).toEqual(['failed', 'no-space']);
+    expect(reported).toEqual(['failed', 'no-space', 'busy']);
   },
 );
 

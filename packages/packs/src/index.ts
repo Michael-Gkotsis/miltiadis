@@ -51,6 +51,7 @@ export {
   type JoinedPatch,
   type JoinWishes,
 } from './join/join-packs.ts';
+export { estimateJoin, pictureOfPacks, type JoinEstimate } from './join/look.ts';
 export type { PackQuality } from './quality.ts';
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';

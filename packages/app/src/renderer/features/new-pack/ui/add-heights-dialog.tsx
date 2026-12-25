@@ -15,7 +15,7 @@ import {
   type Adding,
 } from '../model/add-heights.ts';
 import { heightsOf } from '../model/files.ts';
-import { FilesPicture } from './area-picture.tsx';
+import { FilesPicture, reachOf } from './area-picture.tsx';
 import { FilesStep } from './files-step.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
@@ -59,8 +59,7 @@ function DetailsStep({ model, state, pack }: StepProps & { readonly pack: OpenPa
           <FilesPicture
             view={picture.view}
             picture={picture}
-            files={heights}
-            finestCellMm={finest.cellMm}
+            files={reachOf(heights, finest.cellMm)}
           />
         )}
         <Facts
@@ -202,6 +201,8 @@ function useFailure(code: BuildFailureCode): string {
     case 'tools-missing':
       return t('failed.toolsMissing');
     case 'too-large':
+    // One lot of heights is added at a time, and a new pack does not stand in its way.
+    case 'busy':
     case 'failed':
       return t('failed.failed');
   }

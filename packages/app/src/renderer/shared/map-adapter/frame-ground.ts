@@ -24,6 +24,7 @@ export function tilePackOf({ mountId, manifest }: BasePack): TilePack {
     opening: manifest,
     layers: manifest.layers,
     frame: frameGround(manifest),
+    hasMixedPhotos: manifest.joinedFrom.length > 0,
   };
   packs.set(manifest, pack);
   return pack;

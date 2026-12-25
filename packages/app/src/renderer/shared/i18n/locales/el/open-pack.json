@@ -48,6 +48,7 @@
     "opening": "Ανοίγει…",
     "openLabel": "Άνοιγμα πακέτου εδάφους…",
     "sources": "Πηγές",
+    "joinedFrom": "Ενώθηκε από: {names}",
     "datum": "Κατακόρυφο datum: {datum}",
     "size": "{width} επί {height} χλμ.",
     "cell": "υψόμετρα ανά {metres} μ."

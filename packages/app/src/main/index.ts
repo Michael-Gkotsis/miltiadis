@@ -67,6 +67,7 @@ import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
 import { createBuilderClient } from './pack-builder/builder-client.ts';
 import { checkGdalFiles } from './pack-builder/gdal-files.ts';
+import { createPackPlace } from './pack-builder/pack-place.ts';
 import { createPackMaker, type PackMaker } from './pack-builder/pack-maker.ts';
 import { createPrintFiles } from './print/print-files.ts';
 import { createPrintFonts } from './print/print-fonts.ts';
@@ -359,9 +360,10 @@ function startPackMakers(
     },
     now: Date.now,
   };
-  const make = (purpose: FilesPurpose, folder: string): PackMaker =>
+  const make = (purpose: FilesPurpose, folder: string, turn: { isTaken: boolean }): PackMaker =>
     createPackMaker({
       ...deps,
+      turn,
       filesFolder: join(packsFolder, folder),
       tell: (progress) => {
         sendToWindow(EVENT_NAMES.newPackProgress, { purpose, progress });
@@ -370,12 +372,14 @@ function startPackMakers(
         log('warn', 'main', 'pack.open-failed', { code: `new-${purpose}.${code}` });
       },
     });
+  const library = { isTaken: false };
   const makers = {
-    pack: make('pack', '.new-pack-files'),
-    heights: make('heights', '.added-heights-files'),
+    pack: make('pack', '.new-pack-files', library),
+    join: make('join', '.join-files', library),
+    heights: make('heights', '.added-heights-files', { isTaken: false }),
   };
   stopBuilding = async () => {
-    await Promise.all([makers.pack.cancel(true), makers.heights.cancel(true)]);
+    await Promise.all(Object.values(makers).map((maker) => maker.cancel(true)));
   };
   return makers;
 }
@@ -528,6 +532,7 @@ function registerIpc(
     makers,
     chooseFiles,
     folderOf: (mountId) => packMounts.folderOf(mountId),
+    placeOf: createPackPlace({ catalogue, patchesFolder }),
   });
   registerAddedHeights(register, {
     maker: makers.heights,

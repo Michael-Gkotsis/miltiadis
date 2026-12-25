@@ -9,7 +9,7 @@ import {
   type NewPackModel,
   type NewPackState,
 } from '../model/new-pack.ts';
-import { AreaPicture } from './area-picture.tsx';
+import { AreaPicture, reachOf } from './area-picture.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -126,8 +126,7 @@ export function AreaStep({
           view={view}
           area={area}
           picture={picture}
-          files={usableOf(files)}
-          finestCellMm={finest.cellMm}
+          files={reachOf(usableOf(files), finest.cellMm)}
           onArea={model.setArea}
         />
         <p className={styles['muted']}>{t('area.hint', { cell: finestCell })}</p>
