@@ -8,14 +8,17 @@
  * features) or listening (`../ui/use-borrowing.ts`).
  * Runs in: Electron renderer.
  *
- * INVARIANT: a key that comes up without a press on the map in between changes nothing. So a short
- * press takes a tool up and keeps it.
+ * INVARIANT: a key that comes up without a press on the map in between changes nothing, so a short
+ * press takes a tool up and keeps it. Nor does one that comes up while the tool has only begun: who
+ * types fast is still letting go of the key at the first point.
  */
 export interface BorrowParts<Tool> {
   /** The tool in hand. */
   readonly current: () => Tool;
   /** Ends what the borrowed tool was drawing and takes `tool` up. */
   readonly giveBack: (tool: Tool) => void;
+  /** The tool in hand has put down too little to end it. */
+  readonly hasOnlyBegun: () => boolean;
   /** A press is under way, or a label is being typed: the tool is not taken away in the middle. */
   readonly isBusy: () => boolean;
 }
@@ -27,7 +30,7 @@ export interface Borrowing {
    */
   readonly keyDown: (code: string, isOfTool: boolean, isRepeat: boolean) => boolean;
   readonly keyUp: (code: string) => void;
-  /** The pointer went down on the map. */
+  /** The pointer went down on the map, for the tool in hand. */
   readonly press: () => void;
   /** What `isBusy` told of may be over. */
   readonly settle: () => void;
@@ -44,7 +47,7 @@ export function createBorrowing<Tool>(parts: BorrowParts<Tool>): Borrowing {
     if (owed === null || parts.isBusy()) return;
     const { before } = owed;
     owed = null;
-    parts.giveBack(before);
+    if (!parts.hasOnlyBegun()) parts.giveBack(before);
   };
   return {
     keyDown(code, isOfTool, isRepeat) {
@@ -65,7 +68,8 @@ export function createBorrowing<Tool>(parts: BorrowParts<Tool>): Borrowing {
       settle();
     },
     press() {
-      if (held !== null) held.isUsed = true;
+      // The key of the tool that was in hand already, or of one that cannot be used now, borrows nothing.
+      if (held !== null && parts.current() !== held.before) held.isUsed = true;
     },
     settle,
     drop() {

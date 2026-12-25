@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
-import type { MeasureSession } from '@/features/measure/index.ts';
+import { canFinish, type MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
 import { isToolShortcut, shortcutOf } from '@/shared/lib/index.ts';
 import { createBorrowing } from '../model/borrow-tool.ts';
 
-type Hand =
-  | { readonly set: 'terrain'; readonly tool: Parameters<TerrainTools['choose']>[0] }
-  | {
-      readonly set: 'measure';
-      readonly tool: ReturnType<MeasureSession['store']['getState']>['draft']['tool'];
-    };
+type MeasureTool = ReturnType<MeasureSession['store']['getState']>['draft']['tool'];
+type TerrainTool = NonNullable<Parameters<TerrainTools['choose']>[0]>;
+type Hand = MeasureTool | TerrainTool;
+
+const isTerrainTool = (tool: Hand): tool is TerrainTool =>
+  tool === 'sight' || tool === 'profile' || tool === 'view';
 
 /** Lets a tool's key that is held only borrow the tool, in either set of tools (ADR-0087). */
 export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void {
@@ -17,20 +17,24 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
     let isPressed = false;
     const giveBack = (to: Hand): void => {
       if (measure.store.getState().draft.points.length > 0) measure.send({ type: 'finish' });
-      const { tool, places } = tools.store.getState();
-      // A line that has only its first end is not asked for.
-      if (tool !== null && places.line?.b === null) tools.clearLine();
-      if (to.set === 'terrain') tools.choose(to.tool);
-      else measure.send({ type: 'choose', tool: to.tool });
+      if (isTerrainTool(to)) {
+        tools.choose(to);
+        return;
+      }
+      const { shownId, picked } = measure.store.getState();
+      measure.send({ type: 'choose', tool: to });
+      // What was just drawn stays shown, as it does with Select.
+      measure.store.setState({ shownId, picked });
     };
     const borrowing = createBorrowing<Hand>({
-      current() {
-        const { tool } = tools.store.getState();
-        return tool === null
-          ? { set: 'measure', tool: measure.store.getState().draft.tool }
-          : { set: 'terrain', tool };
-      },
+      current: () => tools.store.getState().tool ?? measure.store.getState().draft.tool,
       giveBack,
+      hasOnlyBegun() {
+        const { tool, places } = tools.store.getState();
+        if (tool !== null) return tool !== 'view' && places.line?.b === null;
+        const { draft } = measure.store.getState();
+        return draft.points.length > 0 && !canFinish(draft);
+      },
       isBusy: () => isPressed || measure.store.getState().typingId !== null,
     });
 
@@ -61,7 +65,8 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
         isPressed = true;
         borrowing.press();
       },
-      options,
+      // Not in the capture phase: a press that moves the map with `Space` does not come this far.
+      { signal: listening.signal },
     );
     // After the tools have had the release, which ends what they draw.
     const release = (): void => {

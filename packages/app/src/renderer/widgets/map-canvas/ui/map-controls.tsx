@@ -92,6 +92,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   }, [map]);
 
   const isDisabled = map === null;
+  // A press leaves the focus on the map, where `Space` with a drag moves it and presses no button.
   return (
     <div className={styles['controls']}>
       <Toolbar label={t('controls.zoom')} orientation="vertical">
@@ -100,6 +101,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           shortcut="+"
           icon={PLUS}
           isDisabled={isDisabled}
+          preventFocusOnPress
           onPress={() => map?.camera.zoomBy(1)}
         />
         <IconButton
@@ -107,6 +109,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           shortcut="−"
           icon={MINUS}
           isDisabled={isDisabled}
+          preventFocusOnPress
           onPress={() => map?.camera.zoomBy(-1)}
         />
         <IconButton
@@ -114,6 +117,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           shortcut={keyOf('wholeMap')}
           icon={WHOLE}
           isDisabled={isDisabled}
+          preventFocusOnPress
           onPress={() => map?.camera.fitFrame()}
         />
       </Toolbar>
@@ -129,6 +133,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
               </svg>
             }
             isDisabled={isDisabled}
+            preventFocusOnPress
             onPress={() => {
               // The release that ends a drag is no press.
               if (!wasDragged.current) map?.camera.resetNorth();
@@ -142,6 +147,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           icon={TILT}
           isSelected={pitchDeg > 0}
           isDisabled={isDisabled}
+          preventFocusOnPress
           onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
         />
       </Toolbar>

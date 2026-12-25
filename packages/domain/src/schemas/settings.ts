@@ -92,11 +92,11 @@ export const SettingSchemas = {
   'keys.own': z
     .record(
       z.string().check(z.maxLength(32)),
-      z.string().check(z.regex(/^(Shift\+|Ctrl\+|Ctrl\+Shift\+|Alt\+)?Key[A-Z]$/)),
+      z.string().check(z.regex(/^((Shift\+|Ctrl\+|Ctrl\+Shift\+|Alt\+)?Key[A-Z])?$/)),
     )
     .check(
       z.describe(
-        "The shortcuts with a key of the person's own, by the place of the letter on the keyboard: `KeyD`, or with `Shift+`, `Ctrl+`, `Ctrl+Shift+` or `Alt+` before it.",
+        "The shortcuts with a key of the person's own, by the place of the letter on the keyboard: `KeyD`, or with `Shift+`, `Ctrl+`, `Ctrl+Shift+` or `Alt+` before it; empty for none.",
       ),
     ),
   'terrain.kernelSet': z

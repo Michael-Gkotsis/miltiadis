@@ -668,7 +668,6 @@ The manifest is written in CPF-1 and holds no time, so it is byte-stable like th
 | `export.banner` | `{ text: UserText(80), placement: 'top' \| 'top-and-bottom' }` | empty text, `top-and-bottom` |
 | `map.symbolSizePx` | 32, 40 or 48 (CSS pixels) | 40 |
 | `map.declutter` | `{ mode: 'auto' \| 'fixed', level: DisplayLevel, labels: 'auto' \| 'on' \| 'off' }` | `auto`, `entity`, `auto` |
-| `keys.singleLetters` | boolean; off: single letters do nothing, and `Ctrl`, `Alt` and named keys still work (shared decisions 6.3) | on |
 
 `shared/config/banner.ts` exports the pure function `resolveBanner(setting, facts, locale)`, which later products call (print at M6, report and clip at M12, charts at M13). Empty text resolves to the built-in message `banner.default`. When the scenario is flagged fictional or holds any placeholder value, the fixed line `banner.placeholder` is added and cannot be switched off. M3 shows the resolved banner in the settings preview and the status bar only; no M3 export is a rendered product.
 
@@ -1308,7 +1307,7 @@ One branch `milestone/m3`, one pull request, one owner review at the end (build 
 | T16 | Order of battle panel and editor, templates, drag by mouse, touch and keyboard | T10, T12, T13 | E-1, E-7 |
 | T17 | Capability editor: grid, row panel, import, export, history | T10, T12 | V-2, X-1, X-2, E-3, E-4 |
 | T18 | `manage-scenario`: new, open, save, save as, recover | T09, T11 | E-5, E-9 |
-| T19 | Declutter control, settings (single-letter shortcuts on or off among them, shared decisions 6.3), banner resolver | T14 | |
+| T19 | Declutter control, settings (the switch for single letters and the planner's own keys exist since M02-T170), banner resolver | T14 | |
 | T20 | Greek for every namespace, glossary file and report, missing-key check | T16 to T19 | |
 | T21 | End-to-end suites in both input modes; accessibility checks | T15 to T20, T25 | E-1 to E-9 |
 | T22 | Baseline on the reference machine; budget file entries; counters | T14, T21 | Section 5 |

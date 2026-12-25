@@ -183,6 +183,18 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await page.keyboard.up('Space');
     await soon(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
     await page.keyboard.press('Escape');
+
+    // Typed fast, the key is still down at the first point: the tool and the point stay.
+    await page.keyboard.press('KeyV');
+    await page.keyboard.down('KeyD');
+    await page.mouse.click(at(-60, 100).x, at(-60, 100).y);
+    await page.keyboard.up('KeyD');
+    await expect(tool('Distance (D)')).toHaveAttribute(...isOn);
+    await page.mouse.click(at(60, 100).x, at(60, 100).y);
+    await page.keyboard.press('Enter');
+    // Two distances and no area: `Space` with a drag drew nothing.
+    await expect(page.getByText(/^Distance \d$/)).toHaveCount(2);
+    await expect(page.getByText(/^Area \d$/)).toHaveCount(0);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

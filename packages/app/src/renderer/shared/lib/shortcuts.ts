@@ -61,23 +61,33 @@ export type WindowShortcut = keyof typeof WINDOW_SHORTCUTS;
 export type Presses = Readonly<Record<Shortcut, readonly Press[]>>;
 
 /** The tools that a key takes up; held, the key only borrows the tool. */
-const TOOLS = [
-  ...['select', 'distance', 'bearing', 'area', 'rings', 'text'],
-  ...['sight', 'profile', 'view'],
-] as readonly Shortcut[];
+const TOOLS: readonly Shortcut[] = [
+  'select',
+  'distance',
+  'bearing',
+  'area',
+  'rings',
+  'text',
+  'sight',
+  'profile',
+  'view',
+];
 export const isToolShortcut = (shortcut: Shortcut | null): boolean =>
   shortcut !== null && TOOLS.includes(shortcut);
 
 /** The planner's own keys, by shortcut, as the setting `keys.own` holds them: `KeyD`, `Ctrl+Shift+KeyD`. */
 export type OwnKeys = Readonly<Record<string, string>>;
+/** In `keys.own`: the shortcut has no key, since another took it. */
+const NO_KEY = '';
 
 // SAFETY: the keys of the table are the names of its type.
 const NAMES = Object.keys(SHORTCUTS) as Shortcut[];
 const [CTRL, ALT, SHIFT] = ['Ctrl+', 'Alt+', 'Shift+'];
 
-/** A letter without `Ctrl` or `Alt`: what `keys.singleLetters` switches off. */
-export const isLetter = (press: Press): boolean =>
-  'code' in press && press.ctrl !== true && press.alt !== true;
+/** A letter or a sign without `Ctrl` or `Alt`: what `keys.singleLetters` switches off. */
+const isPlain = (press: Press): boolean =>
+  ('code' in press || press.key.length === 1) && press.ctrl !== true && press.alt !== true;
+export const isPlainKey = (own: string): boolean => isPlain(pressOf(own));
 
 /** `press` as `keys.own` holds it; undefined for a key that cannot be chosen. */
 const ownTextOf = (press: Press): string | undefined => {
@@ -105,22 +115,6 @@ const defaultOf = (shortcut: Shortcut): string | undefined => {
 /** Whether a planner may give `shortcut` another key: only what is on a letter. */
 export const isChangeable = (shortcut: Shortcut): boolean => defaultOf(shortcut) !== undefined;
 
-/**
- * The keys of every shortcut with `own` in the place of the ones it names. A key that a planner has
- * given away is no longer the key it was, also when a later version gives it to something new.
- */
-export function pressesOf(own: OwnKeys): Presses {
-  const chosen = NAMES.filter((name) => isChangeable(name) && own[name] !== undefined);
-  const taken = new Set(chosen.map((name) => own[name]));
-  const presses = NAMES.map((name): [Shortcut, readonly Press[]] => {
-    const mine = own[name];
-    if (mine !== undefined && isChangeable(name)) return [name, [pressOf(mine)]];
-    return [name, SHORTCUTS[name].filter((press) => !taken.has(ownTextOf(press)))];
-  });
-  // SAFETY: one entry for each name of the table.
-  return Object.fromEntries(presses) as Presses;
-}
-
 /** Close and reload in other applications: kept free, so that a slip or a habit does no harm. */
 const KEPT_FREE: readonly string[] = ['Ctrl+KeyQ', 'Ctrl+KeyR', 'Ctrl+KeyW'];
 
@@ -137,6 +131,41 @@ export function ownKeyOf(event: Pick<KeyboardEvent, ModifierName | 'code'>): str
 }
 type ModifierName = 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey';
 
+/** What no planner's key may be: those kept free, and those of shortcuts that cannot be changed. */
+const isFixed = (own: string): boolean =>
+  KEPT_FREE.includes(own) ||
+  NAMES.some(
+    (name) => !isChangeable(name) && SHORTCUTS[name].some((press) => ownTextOf(press) === own),
+  );
+
+/**
+ * The keys of every shortcut with `own` in the place of the ones it names, all of them or without the
+ * plain letters. A key that a planner has given away is no longer the key it was, also when a later
+ * version gives it to something new.
+ *
+ * INVARIANT: no key is in it twice, whatever `own` holds: of two that name the same key, the first in
+ * the table has it, and the other its first key again, or none.
+ */
+export function pressesOf(own: OwnKeys, hasLetters = true): Presses {
+  const chosen = new Map<string, Shortcut>();
+  for (const name of NAMES) {
+    const mine = own[name];
+    if (mine === undefined || mine === NO_KEY || !isChangeable(name)) continue;
+    if (!chosen.has(mine) && !isFixed(mine)) chosen.set(mine, name);
+  }
+  const presses = NAMES.map((name): [Shortcut, readonly Press[]] => {
+    const mine = own[name];
+    const first: readonly Press[] = SHORTCUTS[name];
+    let all: readonly Press[];
+    if (mine !== undefined && chosen.get(mine) === name) all = [pressOf(mine)];
+    else if (mine === NO_KEY && isChangeable(name)) all = [];
+    else all = first.filter((press) => !chosen.has(ownTextOf(press) ?? NO_KEY));
+    return [name, hasLetters ? all : all.filter((press) => !isPlain(press))];
+  });
+  // SAFETY: one entry for each name of the table.
+  return Object.fromEntries(presses) as Presses;
+}
+
 /** Who has the key `text` now, other than `shortcut`. */
 export const holderOf = (own: OwnKeys, shortcut: Shortcut, text: string): Shortcut | undefined => {
   const presses = pressesOf(own);
@@ -145,13 +174,23 @@ export const holderOf = (own: OwnKeys, shortcut: Shortcut, text: string): Shortc
   );
 };
 
-/** `own` with the key `text` for `shortcut`; who had that key takes the one that `shortcut` had. */
+/**
+ * `own` with the key `text` for `shortcut`. Who had that key takes the one that `shortcut` had; if that
+ * had none, its first key again, or none while another has it.
+ */
 export function withKey(own: OwnKeys, shortcut: Shortcut, text: string): OwnKeys {
   const holder = holderOf(own, shortcut, text);
   const [had] = pressesOf(own)[shortcut];
-  const hadText = had === undefined ? undefined : ownTextOf(had);
-  const next: Record<string, string> = { ...own, [shortcut]: text };
-  if (holder !== undefined && hadText !== undefined) next[holder] = hadText;
+  // Also a name of another version gives the key up, or that version would find it twice.
+  const next: Record<string, string> = Object.fromEntries(
+    Object.entries(own).filter(([, key]) => key !== text),
+  );
+  next[shortcut] = text;
+  if (holder !== undefined) {
+    const first = defaultOf(holder) ?? NO_KEY;
+    const isFree = first !== text && holderOf(next, holder, first) === undefined;
+    next[holder] = (had === undefined ? undefined : ownTextOf(had)) ?? (isFree ? first : NO_KEY);
+  }
   // Only what differs is kept, so that a shortcut left alone follows a later version.
   return Object.fromEntries(
     Object.entries(next).filter(([name, key]) => {

@@ -110,8 +110,9 @@
     "fixed": "{key} always belongs to {name}. Press another.",
     "refused": "Press a letter, alone or with Shift, Ctrl, Ctrl + Shift or Alt.",
     "swap": "Swap",
-    "was": "was {key}",
     "back": "Back to {key}",
-    "allBack": "Put all keys back"
+    "allBack": "Put all keys back",
+    "listeningFor": "Press a key for {name}",
+    "plain": "Single letters are off: add Ctrl, Ctrl + Shift or Alt."
   }
 }

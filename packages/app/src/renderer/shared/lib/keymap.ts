@@ -13,7 +13,6 @@
 import { useSyncExternalStore } from 'react';
 import { createStore } from 'zustand/vanilla';
 import {
-  isLetter,
   pressesOf,
   shortcutIn,
   textOfPress,
@@ -34,15 +33,7 @@ const store = createStore<Keymap>()(() => ({ own: {}, hasLetters: true, presses:
 
 /** Takes the planner's keys, and whether letters answer, from the settings. */
 export function setKeymap({ own, hasLetters }: Omit<Keymap, 'presses'>): void {
-  const all = pressesOf(own);
-  const presses = Object.fromEntries(
-    Object.entries(all).map(([name, each]) => [
-      name,
-      hasLetters ? each : each.filter((press) => !isLetter(press)),
-    ]),
-    // SAFETY: the same names as before.
-  ) as Record<Shortcut, Presses[Shortcut]>;
-  store.setState({ own, hasLetters, presses });
+  store.setState({ own, hasLetters, presses: pressesOf(own, hasLetters) });
 }
 
 /** The shortcut that `event` is, or null: also when something else took it or has the keyboard. */

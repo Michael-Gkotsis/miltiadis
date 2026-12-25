@@ -2,13 +2,14 @@ import { expect, test } from 'vitest';
 import { createBorrowing } from './borrow-tool.ts';
 
 function setUp() {
-  const hand = { tool: 'select', isBusy: false };
+  const hand = { tool: 'select', isBusy: false, hasOnlyBegun: false };
   const borrowing = createBorrowing<string>({
     current: () => hand.tool,
     giveBack: (tool) => {
       hand.tool = tool;
     },
     isBusy: () => hand.isBusy,
+    hasOnlyBegun: () => hand.hasOnlyBegun,
   });
   /** The key goes down, and the listener of the tools takes the tool up. */
   const hold = (code: string, tool: string): void => {
@@ -44,6 +45,21 @@ test(
     expect.soft(hand.tool).toBe('area');
     hand.isBusy = false;
     borrowing.settle();
+    expect.soft(hand.tool).toBe('distance');
+
+    // Typed fast, the key comes up after the first point: the tool stays to go on with.
+    hold('KeyA', 'area');
+    borrowing.press();
+    hand.hasOnlyBegun = true;
+    borrowing.keyUp('KeyA');
+    expect.soft(hand.tool).toBe('area');
+    hand.hasOnlyBegun = false;
+
+    // The key of the tool in hand borrows nothing.
+    hold('KeyA', 'area');
+    borrowing.press();
+    hold('KeyD', 'distance');
+    borrowing.keyUp('KeyD');
     expect.soft(hand.tool).toBe('distance');
 
     // A tool that is taken up meanwhile is the one that was meant.

@@ -148,7 +148,7 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { groups, names } = useGroups();
   const [settings] = useState(() => keymapSettingsOf(api.settings));
-  const { own, hasLetters, isOnButtons } = useStore(settings.store);
+  const { hasLetters, isOnButtons } = useStore(settings.store);
   const keyOf = useKeyOf();
 
   useEffect(() => {
@@ -183,7 +183,6 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
         size="wide"
         footer={
           <Button
-            isDisabled={Object.keys(own).length === 0}
             onPress={() => {
               settings.setOwn({});
             }}

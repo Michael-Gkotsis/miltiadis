@@ -14,6 +14,7 @@ import {
   defaultKeyOf,
   holderOf,
   isChangeable,
+  isPlainKey,
   ownKeyOf,
   textOfOwnKey,
   useKeymap,
@@ -33,7 +34,7 @@ interface OwnKeyProps {
 const HELD_KEYS: readonly string[] = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta'];
 
 /** What came of the key that was pressed; `null` while none was. */
-type Asked = { readonly key: string; readonly holder: Shortcut } | 'refused' | null;
+type Asked = { readonly key: string; readonly holder: Shortcut } | 'refused' | 'plain' | null;
 
 export function OwnKey({ shortcut, names, settings }: OwnKeyProps) {
   const { t } = useTranslation('map-canvas');
@@ -42,6 +43,10 @@ export function OwnKey({ shortcut, names, settings }: OwnKeyProps) {
   const [isListening, setIsListening] = useState(false);
   const [asked, setAsked] = useState<Asked>(null);
   const row = useRef<HTMLDivElement>(null);
+  /** The button that is pressed goes away with what it did: the focus stays in this row. */
+  const focusKey = (): void => {
+    row.current?.querySelector<HTMLElement>('[data-own-key] button')?.focus();
+  };
 
   useEffect(() => {
     if (!isListening) return undefined;
@@ -62,12 +67,17 @@ export function OwnKey({ shortcut, names, settings }: OwnKeyProps) {
       event.stopImmediatePropagation();
       if (event.repeat || HELD_KEYS.includes(event.key)) return;
       if (event.key === 'Escape') {
+        focusKey();
         stop();
         return;
       }
       const key = ownKeyOf(event);
       if (key === null) {
         setAsked('refused');
+        return;
+      }
+      if (!hasLetters && isPlainKey(key)) {
+        setAsked('plain');
         return;
       }
       const holder = holderOf(own, shortcut, key);
@@ -89,15 +99,16 @@ export function OwnKey({ shortcut, names, settings }: OwnKeyProps) {
     return () => {
       listening.abort();
     };
-  }, [isListening, own, shortcut, settings]);
+  }, [isListening, own, hasLetters, shortcut, settings]);
 
   const first = defaultKeyOf(shortcut);
   const isOwn = own[shortcut] !== undefined && first !== undefined;
   const text = keyOf(shortcut) ?? t('ownKeys.off');
-  const taken = asked === null || asked === 'refused' ? null : asked;
+  const taken = typeof asked === 'string' ? null : asked;
   const canSwap = taken !== null && isChangeable(taken.holder);
   const said = ((): string => {
     if (asked === 'refused') return t('ownKeys.refused');
+    if (asked === 'plain') return t('ownKeys.plain');
     if (taken === null) return '';
     const words = { key: textOfOwnKey(taken.key), name: names[taken.holder] };
     return canSwap ? t('ownKeys.taken', words) : t('ownKeys.fixed', words);
@@ -109,31 +120,34 @@ export function OwnKey({ shortcut, names, settings }: OwnKeyProps) {
           <Button
             variant="ghost"
             onPress={() => {
+              focusKey();
               settings.setOwn(withKey(own, shortcut, first));
             }}
           >
             {t('ownKeys.back', { key: textOfOwnKey(first) })}
           </Button>
         )}
-        <Button
-          label={
-            isListening
-              ? t('ownKeys.listening')
-              : t('ownKeys.change', { name: names[shortcut], key: text })
-          }
-          isPressed={isListening}
-          isDisabled={!hasLetters && keyOf(shortcut) === undefined}
-          onPress={() => {
-            setAsked(null);
-            setIsListening(!isListening);
-          }}
-        >
-          {isListening ? t('ownKeys.listening') : text}
-        </Button>
+        <span data-own-key="">
+          <Button
+            label={
+              isListening
+                ? t('ownKeys.listeningFor', { name: names[shortcut] })
+                : t('ownKeys.change', { name: names[shortcut], key: text })
+            }
+            isPressed={isListening}
+            onPress={() => {
+              setAsked(null);
+              setIsListening(!isListening);
+            }}
+          >
+            {isListening ? t('ownKeys.listening') : text}
+          </Button>
+        </span>
         {canSwap && (
           <span data-swap="">
             <Button
               onPress={() => {
+                focusKey();
                 settings.setOwn(withKey(own, shortcut, taken.key));
                 setIsListening(false);
                 setAsked(null);

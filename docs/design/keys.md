@@ -2,7 +2,7 @@
 
 Every key of M1 to M15 in one table, so that no letter is given twice (the owner's request, 24 December 2026). A plan that wants a new key adds it here first, by the rule below ([ADR-0087](../decisions/0087-keys-in-families-that-a-planner-can-change.md)). In the application the one place is `packages/app/src/renderer/shared/lib/shortcuts.ts`. Letters go by their place on the keyboard, so a Greek layout has them too.
 
-The keys are those of a new installation. A planner can change every key that is on a letter, in the list of keys (`?`), so no text or code writes a key down: it asks `useKeyOf`.
+The keys are those of a new installation. A planner can change every key that is on a letter, in the list of keys (`?`), except undo and the two of the developer surfaces. So no text or code writes a key down: it asks `useKeyOf`.
 
 ## The rule for a new key
 
@@ -159,7 +159,7 @@ While a bar is dragged, `Alt` keeps it from snapping and `Shift` moves every lat
 
 ## Keys held with the mouse
 
-A tool's key that is held only borrows the tool: once something was drawn, letting go ends it and brings the earlier tool back. A short press keeps the tool.
+A tool's key that is held only borrows the tool: once something was drawn, letting go ends it and brings the earlier tool back. A short press keeps the tool, and so does letting go when only the first point is down.
 
 | Held | While drawing or moving a point | With Select |
 |---|---|---|

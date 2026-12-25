@@ -20,6 +20,7 @@ export {
   defaultKeyOf,
   holderOf,
   isChangeable,
+  isPlainKey,
   isToolShortcut,
   ownKeyOf,
   textOfOwnKey,

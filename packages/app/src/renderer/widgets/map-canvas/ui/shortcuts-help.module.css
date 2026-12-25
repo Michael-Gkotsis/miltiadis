@@ -65,10 +65,6 @@
     text-align: end;
   }
 
-  .said:empty {
-    display: none;
-  }
-
   .or {
     color: var(--muted);
     font-size: var(--type-small-font-size);
