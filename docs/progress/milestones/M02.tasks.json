@@ -1401,9 +1401,13 @@
         "M02-T160"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": [],
-      "notes": "The chapter on the 3D map is written, with T160's branch. The side panel, the studio, print and export are to come."
+      "status": "doing",
+      "evidence": [
+        "Chapters `studio` and `print` are new; `pack`, `pack-files`, `heights`, `drone`, `refused`, `relief`, `projects`, `screen`, `buttons`, `drawings`, `keys` and `terrain` are in line with exact packs, the side panel, the looks and the keys. 25 Dec 2026, on 75a5bf7d (joined with milestone/m2 at edd826ee): all 16 journeys by mouse and the studio journey by touch passed. A test holds every key of the studio to its chapter.",
+        "File formats tried again with the shipped GDAL and a system given: `.asc`, `.xyz`, Surfer `.grd`, SAGA, ERS, pictures with a world file, tables, DXF and MIF are read. No `.dgn` was tried.",
+        "Independent review of eda5890e: merge after fixes, 19 findings, corrected in 71ebd7b3. That a viewshed left on the map stands in the studio's map was seen on the screen."
+      ],
+      "notes": "Still to come, with the parts themselves: the second part of the studio, further file types, neighbouring packs, map sheets, buildings and woods."
     },
     {
       "id": "M02-T170",
