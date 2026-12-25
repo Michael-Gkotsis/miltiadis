@@ -54,6 +54,7 @@ const SHORTCUTS = {
   bend: [{ code: 'KeyK' }],
   remove: [{ key: 'Delete' }],
   wholeMap: [{ code: 'KeyF' }],
+  relief: [{ code: 'KeyZ' }],
   help: [{ key: 'F1' }, { key: '?', anyShift: true }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 

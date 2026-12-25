@@ -20,6 +20,8 @@ function setUp(shown: { isOn: boolean }, document = createProjectDocument()) {
       project: (lonDeg: number, latDeg: number, out: Float64Array) => {
         out.set([lonDeg * 10_000, -latDeg * 10_000]);
       },
+      projectPath: (places: readonly Geodetic[]) =>
+        places.map(({ lonDeg, latDeg }) => [lonDeg * 10_000, -latDeg * 10_000]),
     },
     pointer: { setMode: () => undefined },
     createGeoJsonOverlay: () => ({ setData: () => undefined, remove: () => undefined }),

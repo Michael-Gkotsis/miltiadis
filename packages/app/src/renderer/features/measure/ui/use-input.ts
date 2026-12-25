@@ -346,6 +346,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'profile':
       case 'view':
       case 'wholeMap':
+      case 'relief':
       case 'help':
       case 'saveFile':
       case 'projects':

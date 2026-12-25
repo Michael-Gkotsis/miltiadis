@@ -11,8 +11,9 @@
  * It lasts until the application is closed, and starts at sea level: a height that counts from a spot of
  * yesterday would be taken for an elevation.
  */
-import { GeoStatus, gridMmFromGeodetic, type Geodetic, type Settings } from '@miltiadis/domain';
+import type { Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { gridPointOf } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 
 type Service = Pick<TerrainClient, 'store' | 'heightsAt'>;
@@ -57,10 +58,10 @@ export function zeroMmOf({ choice, spot, typedMm }: HeightOriginState): number |
 /** Null where the pack has no height; undefined while nothing can be said. */
 async function elevationAt(terrain: Service, at: Geodetic): Promise<number | null | undefined> {
   const state = terrain.store.getState();
-  const mm = new Int32Array(2);
   if (state.status !== 'ready') return undefined;
-  if (gridMmFromGeodetic(state.frame, at.latDeg, at.lonDeg, mm) !== GeoStatus.Ok) return null;
-  const heights = await terrain.heightsAt([{ xMm: mm[0] ?? 0, yMm: mm[1] ?? 0 }]);
+  const point = gridPointOf(state.frame, at);
+  if (point === null) return null;
+  const heights = await terrain.heightsAt([point]);
   return heights.ok ? (heights.value.groundMm[0] ?? null) : undefined;
 }
 

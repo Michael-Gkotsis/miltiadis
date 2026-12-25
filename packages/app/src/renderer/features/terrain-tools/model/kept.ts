@@ -14,7 +14,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import type { AnalysisRaster, MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainLayer } from '@/shared/worker-client/index.ts';
 import { viewLooks } from '../lib/looks.ts';
-import { gridPointOf } from '../lib/places.ts';
+import { gridPointOf } from '@/shared/lib/index.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
 import {
   added,

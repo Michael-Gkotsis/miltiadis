@@ -10,7 +10,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import { Button, ProgressBar, Switch } from '@/shared/ui/index.ts';
+import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
 import { viewLabels } from '../model/analysis-words.ts';
@@ -22,7 +22,6 @@ import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
-import { NumberField } from './number-field.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
@@ -125,13 +124,18 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                 ].join(' · ');
   const title = along === null ? t('view.title') : t('along.title', { name: lineName });
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
+  const heldText =
+    places.held === 'observer' ? t('line.held', { end: placeNames(kept, words).a }) : null;
   return (
     <section className={styles['card']} data-folded={fold.isFolded || undefined} aria-label={title}>
       <CardHeader
         title={title}
         fold={fold}
         brief={
-          all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
+          heldText ??
+          (all === 0
+            ? status
+            : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`)
         }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
         doesClear={kept === undefined}
@@ -166,9 +170,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               isNaming={naming > 0}
             />
           )}
-          {places.held === 'observer' && (
-            <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
-          )}
+          {heldText !== null && <p className={styles['detail']}>{heldText}</p>}
           <p className={styles['detail']} role="status">
             {status}
           </p>

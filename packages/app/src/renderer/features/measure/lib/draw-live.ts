@@ -25,11 +25,18 @@ export function pixelOf(camera: MapCamera, at: Geodetic): Pixel {
   return [out[0] ?? 0, out[1] ?? 0];
 }
 
-function trace(context: CanvasRenderingContext2D, pixels: readonly Pixel[]): void {
+/** The line through `places` as it lies on the ground; it breaks where it runs behind the camera. */
+function trace(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  places: readonly Geodetic[],
+): void {
   context.beginPath();
-  for (const [i, [x, y]] of pixels.entries()) {
-    if (i === 0) context.moveTo(x, y);
-    else context.lineTo(x, y);
+  let isDown = false;
+  for (const pixel of camera.projectPath(places)) {
+    if (pixel !== null && isDown) context.lineTo(...pixel);
+    else if (pixel !== null) context.moveTo(...pixel);
+    isDown = pixel !== null;
   }
 }
 
@@ -66,18 +73,15 @@ export function paintDrawing(
     context.lineWidth = 2;
     context.strokeStyle = PALETTE.ring;
     for (const radiusM of radiiM) {
-      const corners = ringOf(centre, radiusM).map(([lonDeg, latDeg]) =>
-        pixelOf(camera, { lonDeg, latDeg }),
-      );
-      trace(context, corners);
+      const ring = ringOf(centre, radiusM).map(([lonDeg, latDeg]) => ({ lonDeg, latDeg }));
+      trace(context, camera, ring);
       context.stroke();
     }
     context.setLineDash([]);
     for (const pixel of pixels) dot(context, pixel, PALETTE.ring);
   } else {
-    const isArea = kind === 'area' && pixels.length >= 3;
-    const line = course.map((at) => pixelOf(camera, at));
-    trace(context, isArea ? [...pixels, ...pixels.slice(0, 1)] : line);
+    const isArea = kind === 'area' && points.length >= 3;
+    trace(context, camera, isArea ? [...points, ...points.slice(0, 1)] : course);
     if (isArea) {
       context.globalAlpha = 0.18;
       context.fillStyle = PALETTE.plain;
@@ -111,10 +115,7 @@ export function paintPreview(
   context.lineJoin = 'round';
   context.lineCap = 'round';
   for (const edge of fill === null ? [] : edges) {
-    trace(
-      context,
-      edge.map((at) => pixelOf(camera, at)),
-    );
+    trace(context, camera, edge);
     context.globalAlpha = look.strengthPct / 100;
     context.fillStyle = stroke.color;
     context.fill();
@@ -122,10 +123,7 @@ export function paintPreview(
   }
   const dash = stroke.dash.map((part) => part * widthPx);
   for (const line of lines) {
-    trace(
-      context,
-      line.map((at) => pixelOf(camera, at)),
-    );
+    trace(context, camera, line);
     context.setLineDash([]);
     context.lineWidth = widthPx + 2;
     context.strokeStyle = stroke.edge;
@@ -221,15 +219,14 @@ export function paintHighlight(
   context.save();
   context.lineJoin = 'round';
   context.lineCap = 'round';
-  const pixels = outlines.map((outline) => outline.map((at) => pixelOf(camera, at)));
   for (const [width, ink] of [
     [border, PALETTE.light],
     [line, PALETTE.chosen],
   ] as const) {
     context.lineWidth = width;
     context.strokeStyle = ink;
-    for (const outline of pixels) {
-      trace(context, outline);
+    for (const outline of outlines) {
+      trace(context, camera, outline);
       context.stroke();
     }
   }

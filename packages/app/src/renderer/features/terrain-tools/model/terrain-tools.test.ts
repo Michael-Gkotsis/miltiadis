@@ -5,7 +5,7 @@ import { createStore } from 'zustand/vanilla';
 import { createProjectDocument } from '@/entities/map-project/index.ts';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
-import { gridPointOf, placeOf } from '../lib/places.ts';
+import { gridPointOf, placeOf } from '@/shared/lib/index.ts';
 import { figuresOf, stationsOf } from '../lib/section.ts';
 import { createAnswerChanges } from './changed-answers.ts';
 import { keepInProject } from './keep-in-project.ts';

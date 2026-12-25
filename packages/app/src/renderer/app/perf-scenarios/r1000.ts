@@ -124,7 +124,7 @@ export async function playR1000(
     map.camera.jumpTo(
       camera === 'scripted'
         ? panZoomPose(0, anchor)
-        : { center: anchor, zoom: STILL_ZOOM, bearingDeg: 0, pitchDeg: 0 },
+        : { center: anchor, zoom: STILL_ZOOM, bearingDeg: 0, pitchDeg: 0, relief: null },
     );
     await untilQuiet(QUIET_MS, QUIET_LIMIT_MS);
     const before = staged.path.counters();

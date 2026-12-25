@@ -27,6 +27,8 @@ export interface PictureView {
   readonly zoom: number;
   readonly bearingDeg: number;
   readonly pitchDeg: 0;
+  /** Paper shows the flat map, also when the window shows it raised. */
+  readonly relief: null;
 }
 
 /** One picture of a sheet; a sheet of a large scale has one. */
@@ -202,6 +204,7 @@ export function sheetPictures(
         zoom: Math.log2(worldPx / TILE_PX),
         bearingDeg: (bearingRad * 180) / Math.PI,
         pitchDeg: 0,
+        relief: null,
       },
       widthPx,
       heightPx,
@@ -232,5 +235,6 @@ export function groundView(grid: SheetGrid, ground: GridRectMm, widthPx: number)
     zoom: Math.log2(worldPx / TILE_PX),
     bearingDeg: (bearingRad * 180) / Math.PI,
     pitchDeg: 0,
+    relief: null,
   };
 }

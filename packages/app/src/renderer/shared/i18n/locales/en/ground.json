@@ -1,0 +1,49 @@
+{
+  "unknown": "Kind of ground not known",
+  "noHeight": "height not known",
+  "away": "{km} km {wind} of {name}",
+  "kinds": {
+    "building": "Building",
+    "sea": "Sea",
+    "lake": "Lake",
+    "river": "River",
+    "water": "Water",
+    "built": "Built-up",
+    "wood": "Wood",
+    "scrub": "Scrub",
+    "field": "Fields",
+    "open": "Open ground",
+    "grass": "Grassland",
+    "rock": "Rock",
+    "sand": "Sand",
+    "bare": "Bare ground",
+    "wetland": "Wetland",
+    "mangrove": "Mangroves",
+    "moss": "Moss and lichen",
+    "snow": "Snow or ice"
+  },
+  "shapes": {
+    "flat": "flat",
+    "hilly": "hilly",
+    "mountains": "mountains"
+  },
+  "winds": {
+    "n": "N",
+    "ne": "NE",
+    "e": "E",
+    "se": "SE",
+    "s": "S",
+    "sw": "SW",
+    "w": "W",
+    "nw": "NW"
+  },
+  "places": {
+    "found": "Places found",
+    "city": "City",
+    "town": "Town",
+    "village": "Village",
+    "hamlet": "Hamlet",
+    "peak": "Summit",
+    "where": "{kind} · {km} km {wind}"
+  }
+}

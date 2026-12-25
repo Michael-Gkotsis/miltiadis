@@ -57,7 +57,7 @@ export function usePlaceSearch(
   }, [map, pack, places, text]);
 }
 
-function kindOf(t: TFunction<'terrain-tools'>, kind: PlaceKind): string {
+function kindOf(t: TFunction<'ground'>, kind: PlaceKind): string {
   switch (kind) {
     case 'city':
       return t('places.city');
@@ -80,7 +80,7 @@ interface FoundPlacesProps {
 
 /** The arrow keys move between the rows and the field above them; `Enter` in the field takes the first. */
 export function FoundPlaces({ map, found, onChoose }: FoundPlacesProps) {
-  const { t, i18n } = useTranslation('terrain-tools');
+  const { t, i18n } = useTranslation('ground');
   const locale = i18n.language;
   const from = centreOf(map);
   const whereOf = (place: NamedPlace): string => {

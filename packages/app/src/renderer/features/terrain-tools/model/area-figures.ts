@@ -4,18 +4,17 @@
  * @remarks
  * Owns: asking for them and counting them up, and the shares of kinds of ground along a line.
  * Does not own: which cells lie in the area (`../lib/area-cells.ts`), what kind of ground is where
- * (`ground.ts`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
+ * (`entities/ground`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import type { GroundKind, GroundTeller } from '@/entities/ground/index.ts';
+import { placeOf } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { cellsWithin, type AreaCells } from '../lib/area-cells.ts';
 import type { GradeClass } from '../lib/grade.ts';
-import type { GroundKind } from '../lib/ground-kinds.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
-import { placeOf } from '../lib/places.ts';
 import type { Problem } from './answers.ts';
-import type { GroundTeller } from './ground.ts';
 import { TILE_CELLS } from './slope-tiles.ts';
 
 /** A part of the whole, 0 to 1. */

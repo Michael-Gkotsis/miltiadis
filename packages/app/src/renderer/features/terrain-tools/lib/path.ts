@@ -8,7 +8,7 @@
  * Runs in: Electron renderer.
  */
 import { geodesicInverse, type Geodetic, type PackFrame } from '@miltiadis/domain';
-import { gridPointOf, placeOf, type GridPlace } from './places.ts';
+import { gridPointOf, placeOf, type GridPlace } from '@/shared/lib/index.ts';
 import type { Section } from './section.ts';
 
 /** The legs of one line, each a course of places; one begins where the last one ends. */

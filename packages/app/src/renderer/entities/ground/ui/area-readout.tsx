@@ -15,7 +15,7 @@ import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { nameOf } from '../lib/ground-kinds.ts';
 import { kindWord, shapeWord, windWord } from '../lib/ground-words.ts';
 import { groundOf, type GroundArea } from '../model/ground.ts';
-import styles from './terrain-tools.module.css';
+import styles from './area-readout.module.css';
 
 interface AreaReadoutProps {
   readonly map: MapAdapter | null;
@@ -23,7 +23,7 @@ interface AreaReadoutProps {
 }
 
 export function AreaReadout({ map, terrain }: AreaReadoutProps) {
-  const { t, i18n } = useTranslation('terrain-tools');
+  const { t, i18n } = useTranslation('ground');
   const ref = useRef<HTMLSpanElement>(null);
   const locale = i18n.language;
 
@@ -32,8 +32,8 @@ export function AreaReadout({ map, terrain }: AreaReadoutProps) {
     if (map === null || element === null) return;
     const ground = groundOf(map, terrain);
     const wordsOf = ({ kind, shape, nearest }: GroundArea): string => {
-      const parts = [kind === null ? t('ground.unknown') : kindWord(t, kind)];
-      if (kind === 'building') parts.push(t('ground.noHeight'));
+      const parts = [kind === null ? t('unknown') : kindWord(t, kind)];
+      if (kind === 'building') parts.push(t('noHeight'));
       if (shape !== null) parts.push(shapeWord(t, shape));
       if (nearest !== null) {
         const { place, distanceM, eighth } = nearest;
@@ -41,7 +41,7 @@ export function AreaReadout({ map, terrain }: AreaReadoutProps) {
         const isInside = (kind === 'built' || kind === 'building') && distanceM < place.reachM;
         const km = formatMeasure(locale, Math.round(distanceM / 100) / 10, 1);
         const wind = windWord(t, eighth);
-        parts.push(isInside ? name : t('ground.away', { km, wind, name }));
+        parts.push(isInside ? name : t('away', { km, wind, name }));
       }
       return parts.join(' · ');
     };

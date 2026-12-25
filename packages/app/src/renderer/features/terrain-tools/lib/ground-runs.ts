@@ -4,11 +4,11 @@
  * @remarks
  * Owns: at which places of the line the ground is asked for, the pieces that they make, and the colour of
  * each kind, which is that of the map.
- * Does not own: finding a kind out (`../model/ground.ts`) or its words (`ground-words.ts`).
+ * Does not own: finding a kind out or its words (`entities/ground`).
  * Runs in: Electron renderer.
  */
+import type { GroundKind } from '@/entities/ground/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
-import type { GroundKind } from './ground-kinds.ts';
 
 const color = COLORS.dark;
 
