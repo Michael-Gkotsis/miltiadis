@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
 import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
+import { GuideButton } from '@/features/guide/index.ts';
 import {
   ProjectMenu,
   ProjectWindow,
@@ -11,6 +12,7 @@ import {
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
+import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import styles from './top-bar.module.css';
@@ -77,6 +79,27 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
   }, [project, show, saveFile]);
 }
 
+/** Leaves room for the map: of the versions and the guide, the one that was opened last stands beside it. */
+function useOneAtTheSide({ store, showVersions }: ProjectWindows): void {
+  const door = useGuideDoor();
+  useEffect(() => {
+    if (door === null) return;
+    const stops = [
+      store.subscribe((now, before) => {
+        if (!now.isVersionsShown || before.isVersionsShown) return;
+        if (door.store.getState().mode === 'side') door.close();
+      }),
+      door.store.subscribe((now, before) => {
+        if (now.mode !== 'side' || before.mode === 'side') return;
+        if (store.getState().isVersionsShown) showVersions(false);
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [door, store, showVersions]);
+}
+
 /** The first entry takes the focus, so that the arrows go on from there. */
 const BY_KEY = 'keyboard';
 
@@ -110,6 +133,14 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 
 /** The bar across the top, and the windows for projects that it opens. */
 export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
+  const [offers] = useState(() => ({
+    projects: {
+      run: () => {
+        windows.show({ kind: 'projects' });
+      },
+    },
+  }));
+  useGuideOffers(offers);
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');
   const { canUndo, canRedo } = useSyncExternalStore(
@@ -117,6 +148,7 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
     document.store.getState,
   );
   useKeys(windows);
+  useOneAtTheSide(windows);
   const { t: tx } = useTranslation('exchange');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
@@ -152,6 +184,7 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
       />
       <SaveMark project={windows.project} />
       <ExportMenu items={exports} />
+      <GuideButton />
       <ProjectWindow windows={windows} />
       <BringInWindow
         exchange={exchange}

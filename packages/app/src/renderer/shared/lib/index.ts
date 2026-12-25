@@ -25,10 +25,12 @@ export {
   isPlainKey,
   isToolShortcut,
   ownKeyOf,
+  pressesOf,
   textOfOwnKey,
   textOfPress,
   withKey,
   type OwnKeys,
+  type Presses,
   type Shortcut,
 } from './keys/shortcuts.ts';
 export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
