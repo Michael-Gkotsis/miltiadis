@@ -8,8 +8,8 @@
     "id": "M2",
     "testsAtStart": 213,
     "journeysAtStart": 7,
-    "newTests": 120,
-    "newJourneys": 4
+    "newTests": 225,
+    "newJourneys": 6
   },
   "layers": {
     "unit": { "count": 800, "testMs": 50, "seconds": 40, "files": [] },

@@ -1,5 +1,13 @@
 # M6 Platoon planning workflow and products: technical plan
 
+**Part** (shared decisions 2.20, `map-projects.md`): tactical, except the radio link check, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the print service of section 4.10 (`PNode`, `toHtmlString`, token root, hidden window, its channels and decision record, the PDF) and the printed map on A4 and A3, one sheet or several (`map-print.md`; its section 8 says what M6 gives up).
+- T17 keeps the style sheet of the products, the package with its contents page, and PDF-1 and PDF-2 for products.
+- The spike S-M6-1 and the function for the marking are M2's. The export and import log stays here and takes in the outputs of the map part.
+- Question 3 of section 13.3 is answered: the printed overlay can carry the map, through M2's page. The overlay product (row 7) is that page with the plan on it, on A4 or A3.
+- T00 folds this into the sections, the work breakdown and the exit checklist.
+
 Written 9 December 2026. This plan is bound by `tech-plans/00-shared-decisions.md` (cited as "shared decisions") and follows its 14 headings. It implements milestone M6 of `build-plan/01-milestones.md`. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `GPU-…`, `IMP-…`, `DB-…`) refer to the research files R1 to R5. Figures are labelled **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[F]** taken from a cited file.
 
 The tool is a planning and analysis aid. This plan covers software only. Fire control elements are planning records and drawings placed by the planner; the plan covers their data model, drawing and printing, and nothing else. Model content for engagement outcomes belongs to the owner and appears nowhere below.
