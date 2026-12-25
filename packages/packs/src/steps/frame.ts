@@ -134,3 +134,7 @@ export function frame(
   }
   return ok({ frame: made, grid: figures.value, extentE7: extentE7.value });
 }
+
+/** The EPSG code of the frame's zone on WGS 84. */
+export const utmEpsg = (frame: Pick<Frame, 'utmZone' | 'hemisphere'>): string =>
+  `EPSG:${String((frame.hemisphere === 'N' ? 32600 : 32700) + frame.utmZone)}`;

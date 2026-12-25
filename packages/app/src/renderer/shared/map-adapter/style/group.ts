@@ -12,7 +12,10 @@ import type { LayerSpecification } from 'maplibre-gl';
 const GROUP = 'miltiadis:group';
 
 /** `layers` as members of `group`. */
-export function inGroup(group: LayerGroupId, layers: LayerSpecification[]): LayerSpecification[] {
+export function inGroup<Layer extends LayerSpecification>(
+  group: LayerGroupId,
+  layers: Layer[],
+): Layer[] {
   return layers.map((layer) => ({ ...layer, metadata: { [GROUP]: group } }));
 }
 

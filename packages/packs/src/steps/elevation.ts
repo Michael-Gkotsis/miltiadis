@@ -23,7 +23,13 @@ import { zlibDeflate } from '../pmtiles/zlib-deflate.ts';
 import type { PackBuildConfig } from '../config.ts';
 import { probeGdal, type GdalRunner } from '../gdal/runner.ts';
 import { tileElevation } from '../raster/dem-tiler.ts';
-import { maxZoomFor, mercatorBounds, RASTER_MIN_ZOOM, tileRange } from '../raster/mercator.ts';
+import {
+  maxZoomFor,
+  mercatorBounds,
+  pixelMetres,
+  RASTER_MIN_ZOOM,
+  tileRange,
+} from '../raster/mercator.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
 import type { PackFraming } from './frame.ts';
@@ -34,6 +40,9 @@ const MIN_GDAL_FILL = [3, 11] as const;
 
 /** How far, in cells, a hole is filled from its edge. */
 const FILL_CELLS = 100;
+
+/** A pixel up to this many cells wide shows the heights as they are. */
+const NEAR_ENOUGH = 1.1;
 
 /** What the step reads of `gdalinfo -json -stats`. */
 const Stats = z.object({
@@ -96,7 +105,13 @@ export async function elevation(
   if (!source.ok) return source;
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
-  const zMax = maxZoomFor(validated.finestCellMm / 1000, centreLat, ELEVATION_TILE_PX);
+  const isExact = config.quality === 'exact';
+  // The working raster has cells of a metre or more: finer tiles than those would only add size.
+  const cellM = Math.max(validated.finestCellMm / 1000, isExact ? dem.cellM : 0);
+  const coarse = maxZoomFor(cellM, centreLat, ELEVATION_TILE_PX);
+  // An exact pack draws no pixel that is clearly coarser than its heights.
+  const isTooCoarse = pixelMetres(coarse, centreLat, ELEVATION_TILE_PX) > NEAR_ENOUGH * cellM;
+  const zMax = coarse + Number(isExact && isTooCoarse);
   const levels = join(workDir, 'elevation');
   mkdirSync(levels, { recursive: true });
 
