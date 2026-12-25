@@ -121,7 +121,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
       'Measure from here',
       'Range rings here',
       'Centre here',
-      'Signs of the map',
+      'Signs of the map Shift + E',
     ]);
     for (const item of await items.all()) {
       const box = await item.boundingBox();

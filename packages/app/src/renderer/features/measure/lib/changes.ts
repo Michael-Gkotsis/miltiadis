@@ -61,6 +61,29 @@ export function middleOf(measurements: readonly Measurement[]): Geodetic | undef
   return { latDeg: middle('latDeg'), lonDeg: middle('lonDeg') };
 }
 
+export interface Box {
+  readonly west: number;
+  readonly south: number;
+  readonly east: number;
+  readonly north: number;
+}
+
+/** UNITS: degrees. The box round all that `measurements` reach on the map; null for none. */
+export function boxOf(measurements: readonly Measurement[]): Box | null {
+  const places = measurements.flatMap((each) => {
+    const radiusM = Math.max(0, ...each.rings.map((ring) => ring.radiusM));
+    const round = each.points.flatMap((at) =>
+      radiusM === 0 ? [] : [0, 90, 180, 270].map((deg) => off(at, deg, radiusM)),
+    );
+    return [...edgesOf(each).flat(), ...coursePaths(each).flat(), ...each.points, ...round];
+  });
+  if (places.length === 0) return null;
+  const [lats, lons] = [places.map(({ latDeg }) => latDeg), places.map(({ lonDeg }) => lonDeg)];
+  const least = (all: readonly number[]): number => all.reduce((a, b) => Math.min(a, b));
+  const most = (all: readonly number[]): number => all.reduce((a, b) => Math.max(a, b));
+  return { west: least(lons), south: least(lats), east: most(lons), north: most(lats) };
+}
+
 const whole = (deg: number): number => Math.round((((deg % 360) + 360) % 360) * 1_000) / 1_000;
 
 /** `measurement` turned clockwise by `deg` about `centre`. */

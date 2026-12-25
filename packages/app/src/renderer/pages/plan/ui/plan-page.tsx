@@ -25,6 +25,8 @@ export interface PlanSlots {
   readonly controls: ReactNode;
   /** Along the foot of the map, over the scale. */
   readonly results: ReactNode;
+  /** Over the whole map: what comes for a moment. */
+  readonly over: ReactNode;
   /** Over the bottom right corner of the map. */
   readonly scale: ReactNode;
   /** The row across the foot. */
@@ -61,6 +63,7 @@ export function PlanPage(props: PlanPageProps) {
             <div className={styles['controls']}>{slots.controls}</div>
             <div className={styles['results']}>{slots.results}</div>
             <div className={styles['scale']}>{slots.scale}</div>
+            <div className={styles['over']}>{slots.over}</div>
             <div className={styles['notice']}>
               {notice}
               {slots.messages}

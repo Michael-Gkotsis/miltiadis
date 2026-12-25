@@ -43,7 +43,7 @@ export function keysInHand(
   if (state.isChoosingSeveral) return [...drawings, ...list.getState().ticked.filter(isKept)];
   if (drawings.length > 0) return drawings;
   const shown = idOfChosen(state);
-  if (shown !== null) return [keyOf('drawing', shown)];
+  if (shown !== null && session.isShownOnMap(shown)) return [keyOf('drawing', shown)];
   const open = openLine ?? openView;
   return open === null ? [] : [keyOf('kept', open)].filter(isKept);
 }

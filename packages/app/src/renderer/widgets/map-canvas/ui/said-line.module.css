@@ -1,0 +1,21 @@
+/* The short line, at the foot of the map. */
+@layer components {
+  .said {
+    position: absolute;
+    bottom: var(--space-20);
+    left: 50%;
+    max-width: 70%;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+
+  .said[data-said] {
+    padding: var(--space-8) var(--space-14);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    color: var(--ink);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+  }
+}

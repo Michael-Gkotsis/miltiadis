@@ -1,5 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { TITLE } from '@/entities/map-project/index.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import { Button, ContextMenu, type ContextMenuItem } from '@/shared/ui/index.ts';
 import type { ProjectWindows } from '../model/project-windows.ts';
 import styles from './manage-projects.module.css';
@@ -18,6 +19,7 @@ const BY_KEY = 'keyboard';
 export function ProjectMenu({ windows, more = [] }: ProjectMenuProps) {
   const { project, show, showVersions, startNew, saveFile } = windows;
   const { t, nameOf } = useWords();
+  const keyOf = useKeyOf();
   const { isVersionsShown } = useSyncExternalStore(windows.store.subscribe, windows.store.getState);
   const { file } = useSyncExternalStore(project.store.subscribe, project.store.getState);
   const { document } = project;
@@ -30,12 +32,17 @@ export function ProjectMenu({ windows, more = [] }: ProjectMenuProps) {
     {
       id: 'projects',
       label: t('menu.projects'),
-      shortcut: t('menu.ctrlO'),
+      shortcut: keyOf('projects'),
       onAction: () => {
         show({ kind: 'projects' });
       },
     },
-    { id: 'new', label: t('menu.new'), onAction: () => void startNew() },
+    {
+      id: 'new',
+      label: t('menu.new'),
+      shortcut: keyOf('newProject'),
+      onAction: () => void startNew(),
+    },
     {
       id: 'details',
       label: t('menu.details'),
@@ -54,7 +61,7 @@ export function ProjectMenu({ windows, more = [] }: ProjectMenuProps) {
     {
       id: 'save',
       label: file === null ? t('menu.save') : t('menu.saveTo', { file: file.name }),
-      shortcut: t('menu.ctrlS'),
+      shortcut: keyOf('saveFile'),
       onAction: () => void saveFile(),
     },
     ...(file === null

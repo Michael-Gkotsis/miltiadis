@@ -9,7 +9,8 @@ The map region of a workspace and what stands on it (M1 plan 8).
 (`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, 3D with its
 heights 1 to 3 times, `ui/use-relief.ts`, tilt, and the list of every shortcut, where a planner
 changes keys, `ui/own-key.tsx`) and `ScaleBar`, each given
-`MapPartProps` and placed by `pages/plan`. `ToolRail` is the measure tools
+`MapPartProps` and placed by `pages/plan`. `MapOverlays` is the search box (`Ctrl+K`, `ui/find-box.tsx`: a
+command, a place or a position) and the short line that says what a key did (`ui/said-line.tsx`). `ToolRail` is the measure tools
 (`features/measure`) and the menu of a place (right click, long press, context-menu key): first the
 heights of the drawn line there, then what
 can be done to the drawing (`useMeasureMenu`: add or start a leg, move the chosen point, edit,

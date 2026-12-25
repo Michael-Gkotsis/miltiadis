@@ -18,7 +18,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
-import { FoundPlaces, usePlaceSearch } from '@/entities/ground/index.ts';
+import { FoundPlaces, PLACE_ZOOM, usePlaceSearch } from '@/entities/ground/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import { positionText } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -28,9 +28,6 @@ import styles from './status-bar.module.css';
 
 /** Why nothing was found for a text. */
 type Problem = GoToProblem | 'name';
-
-/** About 1:35,000: a town fills the view, a village stands with the ground round it. */
-const PLACE_ZOOM = 12.5;
 
 /** Whether a text can only be a name: a position has digits. */
 const isName = (text: string): boolean => /\p{L}/u.test(text) && !/\d/.test(text);

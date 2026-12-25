@@ -6,7 +6,7 @@
  * Does not own: the list of types (`drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  */
-import { hasFill, isPath, type MeasureKind } from './kinds.ts';
+import { hasFill, isPath, isWords, type MeasureKind } from './kinds.ts';
 import type { Look } from './look.ts';
 import type { LabelStyle, MarkerIcon, Measurement, Paint } from './measurement.ts';
 
@@ -37,6 +37,10 @@ export const ofType = (measurement: Measurement, type: OwnType): Measurement => 
       ? measurement.marker
       : { ...measurement.marker, ...type.marker },
 });
+
+/** Whether a drawing of `kind` can be of a type at all. */
+export const canHaveType = (kind: MeasureKind): boolean =>
+  kind !== 'rings' && kind !== 'bearing' && !isWords(kind);
 
 /** A line can be of any type of line, and an area of any type of area. */
 export function canBeOf(kind: MeasureKind, type: Pick<OwnType, 'kind'>): boolean {

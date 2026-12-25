@@ -27,6 +27,7 @@ import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useNames } from './use-names.ts';
+import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
 
@@ -79,7 +80,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const unready = useUnready(terrain);
   const isReady = unready === null;
   const words = useNames();
-  useToolsInput(map, tools);
+  useToolsInput(map, tools, unready);
+  useSlopeCommand(map, terrain);
   const offers = useMemo(
     () =>
       Object.fromEntries(
