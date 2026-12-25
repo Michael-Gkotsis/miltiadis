@@ -35,6 +35,7 @@ import {
   type ElectronApplication,
   type Locator,
   type Page,
+  type Request,
 } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { launchLoaded } from './attach.ts';
@@ -173,14 +174,32 @@ const reported = (page: Page): Promise<string[]> =>
     return reports.map((report) => JSON.stringify(report.body));
   });
 
+/** Follows the reads of the pack's files from now on, and says whether any is under way. */
+function followPackReads(page: Page): () => boolean {
+  const underWay = new Set<Request>();
+  const end = (request: Request): void => void underWay.delete(request);
+  page.on('request', (request) => {
+    if (request.url().includes('/~pack/')) underWay.add(request);
+  });
+  page.on('requestfinished', end);
+  page.on('requestfailed', end);
+  return () => underWay.size > 0;
+}
+
 /**
- * Waits until the pack that this start opened again is drawn whole: a reload would abort a read of
- * its tiles, which the application then rightly reports as an error.
+ * Waits until the pack that this start opened again is drawn whole and no read of it is under way: a
+ * reload would abort the read, which the application then rightly reports as an error. The first whole
+ * picture is not the end of the reads: the map reads ahead from then on, and a panel that opens beside
+ * it changes what it shows.
  */
-async function packDrawn(page: Page): Promise<void> {
+async function packDrawn(page: Page, isReading: () => boolean): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => performance.getEntriesByName('pack-open', 'measure').length))
     .toBeGreaterThan(0);
+  let quietPolls = 0;
+  await expect
+    .poll(() => (quietPolls = isReading() ? 0 : quietPolls + 1), { intervals: [50] })
+    .toBeGreaterThan(4);
 }
 
 async function start(
@@ -228,6 +247,7 @@ async function start(
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
 
   const page = await app.firstWindow();
+  const isReadingPack = followPackReads(page);
   const used = await app.evaluate(({ app: main }) => main.getPath('userData'));
   expect(realpathSync.native(used), 'the throw-away user-data folder is the one in use').toBe(
     realpathSync.native(userData),
@@ -246,7 +266,7 @@ async function start(
   // Before the overlay is looked for: a modal dialog hides what is behind it.
   if (!options.reopensPack) await closePackDialog(page);
   await overlayDone(page);
-  if (options.reopensPack) await packDrawn(page);
+  if (options.reopensPack) await packDrawn(page, isReadingPack);
   await page.reload();
   await settled(page);
   if (!options.reopensPack) await closePackDialog(page);
