@@ -15,6 +15,8 @@ These tools calculate with the heights in the open pack. They are off while no p
 
 If B is hidden, the line is dashed from the first thing in the way, and the card says how high B would have to be to be seen.
 
+To see where the line meets the hill, [look at it in 3D](#relief/sight).
+
 > **Uncertain** means that the gap is smaller than half the error of the heights. Treat it as not known.
 
 ## Read the heights along a line {#profile}

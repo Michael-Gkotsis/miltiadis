@@ -18,7 +18,7 @@ export interface Heights {
 }
 
 export function useHeights(settings: Settings): Heights {
-  const { t, i18n } = useTranslation('terrain-tools');
+  const { t, i18n } = useTranslation('height-origin');
   const origin = heightOriginOf(settings);
   const state = useSyncExternalStore(origin.store.subscribe, origin.store.getState);
   const locale = i18n.language;
@@ -28,7 +28,7 @@ export function useHeights(settings: Settings): Heights {
       t('metres', { value: formatMeasure(locale, mm / 1000, digits) });
     if (zeroMm === null) return { zeroMm, from: '', short: elevation, full: elevation };
     const name = state.choice === 'spot' ? (state.spot?.name.trim() ?? '') : '';
-    const usual = state.choice === 'spot' ? t('origin.unnamed') : elevation(zeroMm);
+    const usual = state.choice === 'spot' ? t('unnamed') : elevation(zeroMm);
     const short = (mm: number, digits = 0): string =>
       t('metres', { value: relativeMetres(locale, mm - zeroMm, digits) });
     return {
@@ -36,7 +36,7 @@ export function useHeights(settings: Settings): Heights {
       from: name === '' ? usual : name,
       short,
       full: (mm, digits = 0) =>
-        t('origin.both', { height: short(mm, digits), elevation: elevation(mm, digits) }),
+        t('both', { height: short(mm, digits), elevation: elevation(mm, digits) }),
     };
   }, [state, t, locale]);
 }

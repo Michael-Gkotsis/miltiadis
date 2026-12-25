@@ -125,13 +125,16 @@ test('projects: work is there after a crash, and a version brings back what was 
     const whole = await scale.textContent();
     await press(page.getByRole('button', { name: 'Zoom in' }));
     await expect(scale).not.toHaveText(whole ?? '');
+    const relief = page.getByRole('button', { name: /^3D map/ });
+    await press(relief);
+    await expect(relief).toHaveAttribute('aria-pressed', 'true');
     near = (await scale.textContent()) ?? '';
     await press(viewsButton);
     await press(views.getByRole('button', { name: 'Keep this view…' }));
     const naming = page.getByRole('dialog', { name: 'Keep this view' });
     await naming.getByRole('textbox', { name: 'Name' }).fill('Crossing');
     await press(naming.getByRole('button', { name: 'Keep' }));
-    await expect(views.getByRole('listitem')).toContainText(`Crossing2D, ${near.slice(6)}`);
+    await expect(views.getByRole('listitem')).toContainText(`Crossing3D, ${near.slice(6)}`);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath('views.png') });
     await expect(bar).toContainText('Saved');
@@ -163,12 +166,18 @@ test('projects: work is there after a crash, and a version brings back what was 
     await page.keyboard.press('Escape');
     await press(other.getByRole('button', { name: 'Dismiss' }));
     await expect(scale).toHaveText(near);
+    const relief = page.getByRole('button', { name: /^3D map/ });
+    await expect(relief).toHaveAttribute('aria-pressed', 'true');
     await page.screenshot({ path: info.outputPath('reopened.png') });
+    await press(relief);
+    await expect(relief).toHaveAttribute('aria-pressed', 'false');
     await press(page.getByRole('button', { name: /^Whole map/ }));
     await expect(scale).not.toHaveText(near);
     await press(viewsButton);
     await press(views.getByRole('button', { name: /^Crossing/ }));
     await expect(scale).toHaveText(near);
+    await expect(relief).toHaveAttribute('aria-pressed', 'true');
+    await press(relief);
     await page.keyboard.press('Escape');
   });
 

@@ -43,7 +43,10 @@ export type MapColor =
   | 'map-relief-light'
   | 'map-relief-shade'
   | 'map-relief-accent'
-  | 'map-outside';
+  | 'map-outside'
+  | 'success'
+  | 'accent'
+  | 'danger';
 
 export type MapPalette = Readonly<Record<MapColor, string>>;
 

@@ -10,6 +10,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { groundOf } from '@/entities/ground/index.ts';
 import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
 import { gradesOf } from '../lib/grade.ts';
 import { groundPartsOf, groundRunsOf, type GroundRun } from '../lib/ground-runs.ts';
@@ -17,7 +18,6 @@ import type { PathMarks } from '../lib/paint-section.ts';
 import { layoutOf } from '../lib/section-layout.ts';
 import type { Section } from '../lib/section.ts';
 import { sectionLayersOf, sectionMarksOf } from '../lib/section-overlay.ts';
-import { groundOf } from '../model/ground.ts';
 import { CHART_HEIGHT } from './section-chart.tsx';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 

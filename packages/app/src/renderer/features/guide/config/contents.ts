@@ -8,7 +8,7 @@ export const CONTENTS: readonly {
   readonly chapters: readonly GuideChapter[];
 }[] = [
   { group: 'start', chapters: ['first-steps', 'screen'] },
-  { group: 'map', chapters: ['move', 'draw', 'drawings', 'terrain', 'projects'] },
+  { group: 'map', chapters: ['move', 'draw', 'drawings', 'terrain', 'relief', 'projects'] },
   { group: 'packs', chapters: ['pack', 'pack-files', 'heights', 'drone', 'refused'] },
   { group: 'lookUp', chapters: ['keys', 'buttons', 'words'] },
 ];

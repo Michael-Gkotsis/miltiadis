@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FC,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
 import { ViewsButton, type NamedViews } from '@/features/named-views/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { formatMeasure, shortcutOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
-import { nextTiltDeg } from '../lib/map-readings.ts';
+import { nextTiltDeg, RAISED_TILT_DEG } from '../lib/map-readings.ts';
 import styles from './map-controls.module.css';
 import type { MapPartProps } from './part-props.ts';
+import { useRelief } from './use-relief.ts';
 import { ShortcutsHelp } from './shortcuts-help.tsx';
 
 /** Degrees of turn for each pixel that the compass is dragged, as for a right drag on the map. */
@@ -28,9 +39,12 @@ interface MapControlsProps extends MapPartProps {
   readonly views: NamedViews;
 }
 
-/** Zoom, the whole map, north and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
+/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
 export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
   const { t, i18n } = useTranslation('map-canvas');
+  const [settings] = useState(() => mapSettingsOf(api.settings));
+  const { reliefTimes } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
+  const { isRaised, times, canRaise } = useRelief(map);
   const [pitchDeg, setPitchDeg] = useState(0);
   const needle = useRef<SVGPathElement>(null);
   const compass = useRef<HTMLDivElement>(null);
@@ -63,6 +77,42 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
       window.removeEventListener('keydown', onKey);
     };
   }, [map]);
+
+  // Raised hills are seen from the side only, and the flat map is read from above.
+  const toggleRelief = useCallback((): void => {
+    if (map?.relief.canRaise() !== true) return;
+    const isUp = map.relief.get() !== null;
+    map.relief.set(isUp ? null : settings.store.getState().reliefTimes);
+    map.camera.setPitch(isUp ? 0 : Math.max(RAISED_TILT_DEG, map.camera.view().pitchDeg));
+  }, [map, settings]);
+  // The guide raises the hills and never lays them flat, since its button says that it starts something.
+  const offers = useMemo(
+    () => ({
+      relief: {
+        run: canRaise
+          ? () => {
+              if (map?.relief.get() === null) toggleRelief();
+            }
+          : null,
+      },
+    }),
+    [canRaise, map, toggleRelief],
+  );
+  useGuideOffers(offers);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (shortcutOf(event) !== 'relief') return;
+      event.preventDefault();
+      toggleRelief();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [toggleRelief]);
+  useEffect(() => {
+    if (map !== null && map.relief.get() !== null) map.relief.set(reliefTimes);
+  }, [map, reliefTimes]);
 
   // A drag along the compass turns the map: a way to rotate with one finger or a mouse button.
   useEffect(() => {
@@ -137,11 +187,34 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
             />
           </div>
           <IconButton
+            label={t('controls.relief')}
+            shortcut={t('press.letterZ')}
+            hint={canRaise || isDisabled ? t('controls.reliefHint') : t('controls.noHeights')}
+            icon={<span className={styles['word']} data-word={t('controls.reliefWord')} />}
+            isSelected={isRaised}
+            isDisabled={!canRaise}
+            onPress={toggleRelief}
+          />
+          {times !== null && (
+            <IconButton
+              label={t('controls.times', { times })}
+              hint={t('controls.timesHint')}
+              icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
+              isSelected={times !== 1}
+              onPress={() => {
+                const next = times === 1 ? 2 : times === 2 ? 3 : 1;
+                // The map may stand at a view that was kept with other heights than those of the setting.
+                map?.relief.set(next);
+                settings.setReliefTimes(next);
+              }}
+            />
+          )}
+          <IconButton
             label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
             icon={TILT}
             isSelected={pitchDeg > 0}
             isDisabled={isDisabled}
-            onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg))}
+            onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, isRaised))}
           />
         </Toolbar>
         <ShortcutsHelp />

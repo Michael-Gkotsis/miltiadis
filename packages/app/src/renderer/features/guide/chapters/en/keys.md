@@ -51,6 +51,7 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{press:en
 | Key | What it does |
 |---|---|
 | {{key:wholeMap}} | Shows the whole map |
+| {{key:relief}} | [Raises the hills](#relief), or lays the map flat |
 | {{press:arrows}} | Moves |
 | {{press:plusMinus}} | Zooms |
 | {{press:shiftSideways}} | Turns |

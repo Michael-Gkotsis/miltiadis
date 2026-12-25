@@ -1,11 +1,10 @@
 import { packFrameOf, type Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import { TILE_UNITS, tileUnitsOf, type TilePoint } from '@/shared/lib/index.ts';
+import { TILE_UNITS, tileUnitsOf, type TilePoint, placeOf } from '@/shared/lib/index.ts';
 import { tileLayer } from '@/shared/lib/vector-tile.testing.ts';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
 import { nameOf } from '../lib/ground-kinds.ts';
-import { placeOf } from '../lib/places.ts';
 import { groundOf } from './ground.ts';
 
 const frame = packFrameOf({

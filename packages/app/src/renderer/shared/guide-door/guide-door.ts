@@ -9,6 +9,7 @@ export const GUIDE_CHAPTERS = [
   'draw',
   'drawings',
   'terrain',
+  'relief',
   'projects',
   'pack',
   'pack-files',
@@ -56,6 +57,7 @@ export type GuideAction =
   | 'sight'
   | 'profile'
   | 'view'
+  | 'relief'
   | 'open-pack'
   | 'new-pack'
   | 'better-heights'

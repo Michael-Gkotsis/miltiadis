@@ -19,6 +19,7 @@ Out of scope: a calculation across packs that are not joined (way (c) of the des
 The design page holds the drawing of many packs, overlaps, zones, joining and the overview. In addition:
 
 - **Memory.** The limits of M02-T30 hold for all packs together. Task T01 measures them with 1, 3 and 8 packs before anything else is built. If memory grows with the number of packs, the design goes back to the owner.
+- **3D** (ADR-0073). The ground is raised over every pack that is drawn, by the one source of heights of T03, with no wall or gap where packs meet; the overview raises it between them. The tests of T03, T04 and T08 look at both modes, and T01 measures both.
 - **A join says what it did.** The manifest of a joined pack names its parts. Heights of parts in one zone with the same cells on the same lines are copied bit for bit; others are resampled, and the stated error of the pack grows with it. Two parts that measure from different references of the sea are put together as "New pack from files" does, and the description says so.
 - **Exact packs (M2, section 1.9).** Parts that keep their original files are joined from those files, so nothing is turned twice, and the joined pack states its own measured difference. Parts without them are joined from their grids. A split area is exact or smaller as a whole, and finer cells make its packs smaller. A file that several packs need is kept once for the area, beside them.
 - **Splitting** is the section "How a large area is split" of the design page. A cut may cost no height and no detail: along a cut inside one zone, heights are those of one pack built over both sides.
@@ -60,7 +61,7 @@ One branch `milestone/m16`, one pull request, then the owner's review. T13 to T1
 1. Around a former border, sight lines, viewsheds, slopes and profiles in a pack joined from parts of one grid equal, byte for byte, those of a pack built over the same ground at once.
 2. A join of parts with other cells or of two zones states a larger error, and its heights lie within that error of the parts.
 3. With 8 packs open, memory stays within the limits of M02-T30 and `map.pan-zoom.base-layers` stays within its budget.
-4. No feature is drawn twice and no gap shows where two packs overlap or touch.
+4. No feature is drawn twice and no gap shows where two packs overlap or touch, flat and in 3D.
 5. A calculation that the edge of the working pack cuts off says so.
 6. The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.
 7. An area of over 100 km is built as several packs that cover all of it. Inside one zone, neighbours share an edge without a gap or an overlap, and their heights beside it equal, byte for byte, those of a pack built across it.

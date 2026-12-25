@@ -2,11 +2,14 @@ import { expect, test } from 'vitest';
 import { nextTiltDeg, scaleLengthOf } from './map-readings.ts';
 
 test(
-  'the tilt button goes 0, 45, 60 and the scale bar shows a round length that fits',
+  'the tilt button goes 0, 45, 60, on the raised map 75 too, and the scale bar shows a round length that fits',
   { tags: ['hot:view'] },
   () => {
     // From a tilt that a gesture left, the next step is the one above it.
-    expect([0, 45, 60, 20, 45.4, 52].map(nextTiltDeg)).toEqual([45, 60, 0, 45, 60, 60]);
+    expect([0, 45, 60, 20, 45.4, 52].map((pitchDeg) => nextTiltDeg(pitchDeg))).toEqual([
+      45, 60, 0, 45, 60, 60,
+    ]);
+    expect([60, 75].map((pitchDeg) => nextTiltDeg(pitchDeg, true))).toEqual([75, 0]);
     for (const [metresPerPixel, metres] of [
       [0.94, 50],
       [1, 100],

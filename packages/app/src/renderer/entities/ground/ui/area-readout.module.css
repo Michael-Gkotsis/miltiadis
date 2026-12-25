@@ -1,0 +1,9 @@
+@layer components {
+  /* In the status bar: it takes the room that is left, so that what follows stands still as it changes. */
+  .area {
+    flex: 1 1 42ch;
+    min-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -38,9 +38,13 @@ export function keptUnder(
   let nearestPx = reachPx;
   for (const each of kept) {
     if (isOffMap(each)) continue;
-    const a = pixelOf(each.a);
-    const px = distanceToPiece(p, a, each.b === null ? a : pixelOf(each.b));
-    if (px <= nearestPx) [nearest, nearestPx] = [each, px];
+    const path = each.b === null ? [pixelOf(each.a)] : camera.projectPath([each.a, each.b]);
+    for (const [i, to] of path.entries()) {
+      const from = path[i - 1] ?? to;
+      if (from === null || to === null) continue;
+      const px = distanceToPiece(p, from, to);
+      if (px <= nearestPx) [nearest, nearestPx] = [each, px];
+    }
   }
   return nearest;
 }
