@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ToggleButton } from 'react-aria-components/ToggleButton';
 import { Toolbar } from 'react-aria-components/Toolbar';
+import { Tooltip } from '../tooltip/tooltip.tsx';
 import styles from './icon-strip.module.css';
 
 export interface IconStripItem<Id extends string> {
@@ -8,6 +9,8 @@ export interface IconStripItem<Id extends string> {
   readonly label: string;
   /** A 24-unit stroke glyph with `aria-hidden`. */
   readonly icon: ReactNode;
+  /** The key that does the same, for the tooltip. */
+  readonly shortcut?: string | undefined;
 }
 
 export interface IconStripProps<Id extends string> {
@@ -30,18 +33,25 @@ export function IconStrip<Id extends string>(props: IconStripProps<Id>) {
   return (
     <Toolbar aria-label={label} orientation="vertical" className={styles['strip'] ?? ''}>
       {items.map((item) => (
-        <ToggleButton
+        <Tooltip
           key={item.id}
-          id={elementId(item.id)}
-          className={styles['item'] ?? ''}
-          isSelected={item.id === selected}
-          onChange={() => {
-            onPress(item.id);
-          }}
+          text={item.label}
+          {...(item.shortcut === undefined ? {} : { shortcut: item.shortcut })}
         >
-          {item.icon}
-          <span>{item.label}</span>
-        </ToggleButton>
+          {() => (
+            <ToggleButton
+              id={elementId(item.id)}
+              className={styles['item'] ?? ''}
+              isSelected={item.id === selected}
+              onChange={() => {
+                onPress(item.id);
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </ToggleButton>
+          )}
+        </Tooltip>
       ))}
     </Toolbar>
   );

@@ -27,7 +27,8 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   /** An item of the menu of a row or a group. */
   const more = async (name: string, item: string): Promise<void> => {
     await press(list.getByRole('button', { name: `More for ${name}`, exact: true }));
-    await press(page.getByRole('menuitem', { name: item, exact: true }));
+    // A key that does the same is part of the name.
+    await press(page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Delete).*)?$`) }));
   };
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const alpha = await pointOf(map, LANDMARKS.alpha);
@@ -63,6 +64,11 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     const radius = page.getByRole('textbox', { name: 'Radius in metres' });
     await radius.fill('300');
     await radius.press('Enter');
+    // A number that is taken back does not count, though the field is left.
+    await radius.fill('77');
+    await radius.press('Escape');
+    await expect(radius).not.toBeFocused();
+    await expect(radius).not.toHaveValue('77');
     // Pi times 300 squared is 282,743; its edge has 96 corners, so it covers a little less.
     await expect(row('Circle 1')).toContainText(/Radius 300 m.*Area 0\.28\d km²/);
     // What the pack says of the ground in it, and of nothing outside it.
@@ -221,7 +227,32 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await more('Crossing', 'Take apart, keep the drawings');
     await expect(inGroup('Crossing')).toBeHidden();
 
-    await page.getByRole('textbox', { name: 'Find a drawing' }).fill('sector');
+    // The same by key, from the closed panel; the ground stays where it was.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+b');
+    await expect(list).toBeHidden();
+    await pressAt(at(0.75, 0.7));
+    await page.keyboard.press('Control+g');
+    await expect(list.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Way in');
+    await page.keyboard.press('Enter');
+    await expect(inGroup('Way in')).toContainText('Arrow 7');
+    await page.keyboard.press('Control+Shift+x');
+    await expect(row('Circle 1')).toContainText('not shown');
+    await page.keyboard.press('Control+Shift+h');
+    await expect(row('Circle 1')).not.toContainText('not shown');
+    await page.keyboard.press('Control+h');
+    await expect(row('Arrow 7')).toContainText('not shown');
+    await page.keyboard.press('Control+Shift+h');
+    await expect(row('Arrow 7')).not.toContainText('not shown');
+    await look('keys');
+
+    await page.keyboard.press('Control+2');
+    await expect(list).toBeHidden();
+    await page.keyboard.press('Control+Shift+f');
+    await expect(page.getByRole('textbox', { name: 'Find a drawing' })).toBeFocused();
+    await page.keyboard.type('sector');
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expectAccessible(page);
   });

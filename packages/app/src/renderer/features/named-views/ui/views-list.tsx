@@ -40,7 +40,10 @@ function ViewMenu({ views, view, onRename }: ViewMenuProps) {
   const { id, name } = view;
   const list = views.list();
   const act = (item: string, label: string, onAction: () => void, isDisabled = false) => ({
-    ...{ id: item, label, onAction, isDisabled },
+    id: item,
+    label,
+    onAction,
+    isDisabled,
   });
   const items: ContextMenuItem[] = [
     act('rename', t('rename'), onRename),

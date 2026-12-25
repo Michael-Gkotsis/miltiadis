@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, FOLDER_GLYPH, IconButton, TextField, TICK_GLYPH } from '@/shared/ui/index.ts';
 import styles from './drawings-part.module.css';
@@ -16,6 +17,9 @@ const UNFOLD = (
 interface ListToolsProps {
   readonly find: string;
   readonly onFind: (typed: string) => void;
+  /** The search is to take the keyboard, and `onFindTaken` says that it has. */
+  readonly isFindAsked: boolean;
+  readonly onFindTaken: () => void;
   readonly isAllFolded: boolean;
   readonly onFoldAll: () => void;
   readonly onNewGroup: () => void;
@@ -30,11 +34,18 @@ interface ListToolsProps {
 export function ListTools(props: ListToolsProps) {
   const { find, onFind, isAllFolded, onFoldAll, onNewGroup, isChoosing, onChoose, onShowRest } =
     props;
+  const { isFindAsked, onFindTaken } = props;
   const { t } = useTranslation('side-panel');
+  const field = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isFindAsked) return;
+    field.current?.querySelector('input')?.select();
+    onFindTaken();
+  }, [isFindAsked, onFindTaken]);
   return (
     <div className={styles['tools']}>
       <div className={styles['line']}>
-        <div className={styles['find']}>
+        <div ref={field} className={styles['find']}>
           <TextField
             isLabelHidden
             label={t('list.find')}

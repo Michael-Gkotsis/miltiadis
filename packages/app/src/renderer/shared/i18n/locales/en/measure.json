@@ -34,25 +34,8 @@
     "namedGrid": "{system} grid"
   },
   "keys": {
-    "enter": "Enter",
-    "escape": "Esc",
-    "backspace": "Backspace",
-    "delete": "Delete",
-    "addLeg": "E",
-    "addPoint": "I",
-    "select": "V",
-    "distance": "D",
-    "bearing": "N",
-    "area": "A",
-    "rings": "C",
-    "text": "T",
-    "curved": "U",
-    "roads": "H",
     "angles": "Ctrl",
-    "noJoining": "Alt",
-    "undo": "Ctrl + Z",
-    "redo": "Ctrl + Y",
-    "duplicate": "Ctrl + D"
+    "noJoining": "Alt"
   },
   "menu": {
     "finish": "Finish",

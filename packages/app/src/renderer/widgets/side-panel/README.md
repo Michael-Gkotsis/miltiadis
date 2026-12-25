@@ -13,6 +13,8 @@ the edge to the strip closes it; a drag the other way widens it, up to half of t
 - **Views**: the views of the map with a name (`features/named-views`).
 
 ## Public interface
+The keys of the panels, of find, group and hide work while the panel is closed too (`ui/use-panel-keys.ts`).
+
 `SidePanel({ map, packs, terrain, views, api })`. `model/panel-store.ts` keeps the open panel, its width and the
 folded groups in the setting `ui.sidePanel`. Its texts are the namespace `side-panel`.
 

@@ -9,6 +9,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'react-aria-components/Button';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button as PlainButton, IconButton, Toolbar, Tooltip } from '@/shared/ui/index.ts';
 import { hasFill, MEASURE_KINDS } from '../model/kinds.ts';
@@ -28,6 +29,7 @@ interface DrawPaletteProps {
 /** The button: lit, with the glyph of the tool, while one of the drawing tools is in hand. */
 export function DrawButton({ session }: Pick<DrawPaletteProps, 'session'>) {
   const { t } = useTranslation('drawing');
+  const keyOf = useKeyOf();
   const { subscribe, getState } = session.store;
   const isOpen = useSyncExternalStore(subscribe, () => getState().isPaletteOpen);
   const tool = useSyncExternalStore(subscribe, () => {
@@ -40,7 +42,7 @@ export function DrawButton({ session }: Pick<DrawPaletteProps, 'session'>) {
     <Toolbar label={t('palette.label')} orientation="vertical">
       <IconButton
         label={t('palette.button')}
-        shortcut={t('keys.draw')}
+        shortcut={keyOf('draw')}
         hint={t('palette.hint')}
         icon={
           <svg viewBox="0 0 24 24" aria-hidden="true">

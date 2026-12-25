@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { CLOSE_GLYPH, IconButton, IconStrip, SplitEdge } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
@@ -17,6 +18,7 @@ import { createPanelStore, LEAST_WIDTH_PX, type PanelId } from '../model/panel-s
 import { DrawingsPart } from './drawings-part.tsx';
 import { LayersPart } from './layers-part.tsx';
 import { PackPart, type PackPartProps } from './pack-part.tsx';
+import { PANEL_KEYS, usePanelKeys } from './use-panel-keys.ts';
 import styles from './side-panel.module.css';
 
 export interface SidePanelProps {
@@ -64,6 +66,7 @@ function useWidth() {
 /** The icon strip at the left edge of the workspace and the panel that its icons open and close. */
 export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
   const { t } = useTranslation('side-panel');
+  const keyOf = useKeyOf();
   const base = useId();
   const [panels] = useState(() => createPanelStore(api.settings));
   const { state } = useSyncExternalStore(panels.store.subscribe, panels.store.getState);
@@ -79,6 +82,12 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
   };
   const open = state?.isOpen === true ? state.panel : null;
   const elementId = (id: PanelId): string => `${base}-${id}`;
+  // Whoever is inside goes back to the icon, or the focus would be nowhere.
+  const leave = (): void => {
+    if (open !== null && element.current?.contains(document.activeElement) === true)
+      document.getElementById(elementId(open))?.focus();
+  };
+  usePanelKeys(panels, leave);
   const width = state?.widthPx ?? null;
   const style = (
     width === null ? {} : { '--side-panel-width': `${String(width)}px` }
@@ -90,10 +99,9 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
     switch (id) {
       case 'drawings':
         return (
-          map !== null &&
-          isOpen && (
+          map !== null && (
             <DrawingsPart
-              {...{ map, packs, terrain, api, panels }}
+              {...{ map, packs, terrain, api, panels, isOpen }}
               document={views.document}
               folded={state?.folded ?? []}
             />
@@ -117,7 +125,12 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
     <div className={styles['side']}>
       <IconStrip
         label={t('strip')}
-        items={SHOWN.map((id) => ({ id, label: names[id], icon: GLYPHS[id] }))}
+        items={SHOWN.map((id) => ({
+          id,
+          label: names[id],
+          icon: GLYPHS[id],
+          shortcut: keyOf(PANEL_KEYS[id]),
+        }))}
         selected={open}
         onPress={panels.press}
         elementId={elementId}
@@ -138,6 +151,7 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
                 <IconButton
                   label={t('close')}
                   words=""
+                  shortcut={keyOf('sidePanel')}
                   icon={CLOSE_GLYPH}
                   onPress={() => {
                     panels.close();

@@ -142,7 +142,7 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
     ...joining,
     ...selecting,
     ...createDrafting(desk, picking, joining, roads.hasNoRoads),
-    ...createHolding(desk, joining, selecting, arrange),
+    ...createHolding(desk, joining, picking, selecting, arrange),
     ...createEditing(desk, picking, arrange),
     ...createTypeKeeping(desk),
     store,

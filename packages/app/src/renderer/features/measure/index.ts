@@ -16,6 +16,7 @@ export { followDrawings } from './model/follow-drawings.ts';
 export { ChosenDrawing } from './ui/chosen-drawing.tsx';
 export { SeveralLook } from './ui/several-look.tsx';
 export { bringDrawing, useDrawingRows, type DrawingRows } from './ui/use-drawing-rows.tsx';
+export { canFinish } from './model/tool-machine.ts';
 export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
 export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';

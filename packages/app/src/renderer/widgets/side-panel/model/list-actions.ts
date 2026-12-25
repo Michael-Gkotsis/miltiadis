@@ -10,7 +10,11 @@
  */
 import { createGroups, type Groups, type ProjectDocument } from '@/entities/map-project/index.ts';
 import type { MeasureSession } from '@/features/measure/index.ts';
-import type { KeptArranging, TerrainTools } from '@/features/terrain-tools/index.ts';
+import {
+  KEPT_PART,
+  type KeptArranging,
+  type TerrainTools,
+} from '@/features/terrain-tools/index.ts';
 
 type Of = 'drawing' | 'kept';
 
@@ -40,14 +44,16 @@ export interface ListActions {
   readonly group: (keys: Keys, groupId: number | null) => void;
   /** Puts them in a group before the row `beforeKey` of the same kind, or last. */
   readonly place: (keys: Keys, groupId: number | null, beforeKey: string | null) => void;
-  /** Makes a group of them, or an empty one; gives its id. */
-  readonly makeGroup: (keys: Keys, name: string) => number;
+  /** Makes a group of them, or an empty one, with a name from its number; gives its id. */
+  readonly makeGroup: (keys: Keys, nameOf: (number: string) => string) => number;
   /** Takes the group away with what is in it. What is locked stays, and the group with it. */
   readonly removeGroup: (id: number, members: Keys) => void;
   /** What is drawn or kept next goes into it, or into none. */
   readonly setNextGroup: (id: number | null) => void;
   /** Shows these alone; with `null` again all that is not hidden. */
   readonly showOnly: (keys: Keys | null) => void;
+  /** Shows everything, also what is hidden by itself or with its group. */
+  readonly showAll: () => void;
 }
 
 export function createListActions(
@@ -84,21 +90,26 @@ export function createListActions(
   const remove: ListActions['remove'] = (keys) => {
     both(keys, arrange.remove, kept.remove);
   };
+  const hide: ListActions['hide'] = (keys, isHidden) => {
+    both(
+      keys,
+      (ids) => {
+        session.hide(ids, isHidden);
+      },
+      (ids) => {
+        kept.hide(ids, isHidden);
+      },
+    );
+  };
+  const showOnly: ListActions['showOnly'] = (keys) => {
+    session.showOnly(keys === null ? null : idsOf(keys, 'drawing'));
+    tools.showOnly(keys === null ? null : idsOf(keys, 'kept'));
+  };
   return {
     groups,
     group,
     remove,
-    hide(keys, isHidden) {
-      both(
-        keys,
-        (ids) => {
-          session.hide(ids, isHidden);
-        },
-        (ids) => {
-          kept.hide(ids, isHidden);
-        },
-      );
-    },
+    hide,
     lock(keys, isLocked) {
       arrange.lock(idsOf(keys, 'drawing'), isLocked);
     },
@@ -120,10 +131,10 @@ export function createListActions(
         },
       );
     },
-    makeGroup(keys, name) {
+    makeGroup(keys, nameOf) {
       let made = 0;
       document.inOneStep(() => {
-        made = groups.add(name);
+        made = groups.add(nameOf(String((groups.list().at(-1)?.id ?? 0) + 1)));
         group(keys, made);
       });
       return made;
@@ -140,9 +151,23 @@ export function createListActions(
       session.store.setState({ nextGroupId: id });
       tools.setNextGroup(id);
     },
-    showOnly(keys) {
-      session.showOnly(keys === null ? null : idsOf(keys, 'drawing'));
-      tools.showOnly(keys === null ? null : idsOf(keys, 'kept'));
+    showOnly,
+    showAll() {
+      showOnly(null);
+      const keys = [
+        ...session.store
+          .getState()
+          .committed.filter((each) => each.isHidden)
+          .map(({ id }) => keyOf('drawing', id)),
+        ...document
+          .get(KEPT_PART)
+          .kept.filter((each) => each.isHidden)
+          .map(({ id }) => keyOf('kept', id)),
+      ];
+      document.inOneStep(() => {
+        hide(keys, false);
+        for (const each of groups.list()) if (each.isHidden) session.setGroupHidden(each.id, false);
+      });
     },
   };
 }

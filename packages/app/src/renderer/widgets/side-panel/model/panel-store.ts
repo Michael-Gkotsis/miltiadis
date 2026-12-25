@@ -32,6 +32,8 @@ export interface PanelStore {
   /** Opens `panel` and never closes it, for what needs to be seen. */
   readonly show: (panel: PanelId) => void;
   readonly close: () => void;
+  /** Closes the panel, or opens the last one again. */
+  readonly toggle: () => void;
   /**
    * The edge was moved to `widthPx`, of at most `mostPx`. Less than half of the least width closes the
    * panel, and more opens it again, so that a drag to the strip can be taken back while it lasts.
@@ -71,6 +73,9 @@ export function createPanelStore(settings: Settings): PanelStore {
     },
     close() {
       change(() => ({ isOpen: false }));
+    },
+    toggle() {
+      change(({ isOpen }) => ({ isOpen: !isOpen }));
     },
     drag(widthPx, mostPx) {
       if (widthPx < LEAST_WIDTH_PX / 2) {

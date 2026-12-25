@@ -15,6 +15,7 @@ import type { Arranging } from './arranging.ts';
 import type { Desk } from './desk.ts';
 import type { Joining } from './joining.ts';
 import { shownOf } from './measure-state.ts';
+import type { Pick } from './pick.ts';
 import type { Selecting } from './selecting.ts';
 
 export interface Holding {
@@ -35,6 +36,7 @@ export interface Holding {
 export function createHolding(
   { map, store, find, isLocked, change }: Desk,
   { movedTo }: Joining,
+  { isShownOnMap }: Pick,
   { chosenIds }: Selecting,
   { alter }: Arranging,
 ): Holding {
@@ -78,7 +80,8 @@ export function createHolding(
       const { carrying } = store.getState();
       store.setState({ carrying: null });
       if (!isKept || carrying === null) return;
-      alter(chosenIds(), (each) => carried(each, carrying.from, carrying.to));
+      // What cannot be seen is not moved unseen.
+      alter(chosenIds().filter(isShownOnMap), (each) => carried(each, carrying.from, carrying.to));
     },
   };
 }

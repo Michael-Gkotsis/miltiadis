@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Group } from '@/entities/map-project/index.ts';
+import { useKeyOf, type Shortcut } from '@/shared/lib/index.ts';
 import type { ContextMenuItem, MenuPlace } from '@/shared/ui/index.ts';
 import type { ListActions } from '../model/list-actions.ts';
 
@@ -27,6 +28,8 @@ export interface MenuRow {
   readonly isHeld: boolean;
   /** Can be copied and locked by itself: a kept line cannot. */
   readonly isDrawing: boolean;
+  /** Chosen, so that the keys act on it and stand in the menu. */
+  readonly isChosen: boolean;
   readonly onBring: () => void;
   readonly onDuplicate: () => void;
   /** Shows what several views see together; only for a view. */
@@ -57,7 +60,11 @@ const item = (
   label: string,
   onAction: () => void,
   isDisabled = false,
-): ContextMenuItem => ({ id, label, onAction, isDisabled });
+  shortcut?: string,
+): ContextMenuItem => ({
+  ...{ id, label, onAction, isDisabled },
+  ...(shortcut === undefined ? {} : { shortcut }),
+});
 
 export interface RowMenu {
   readonly open: OpenMenu | null;
@@ -70,6 +77,7 @@ export interface RowMenu {
 
 export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuProps): RowMenu {
   const { t } = useTranslation('side-panel');
+  const keyOf = useKeyOf();
   const [open, setOpen] = useState<OpenMenu | null>(null);
   const ofMove: RowMenu['ofMove'] = (keys, label, at) => {
     const items = groups.map(({ id, name, isLocked }) =>
@@ -101,7 +109,8 @@ export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuPr
     },
     ofMove,
     ofRow(row, at) {
-      const { key, name, isLocked, isHeld, isDrawing, onSeveral } = row;
+      const { key, name, isLocked, isHeld, isDrawing, isChosen, onSeveral } = row;
+      const keyFor = (shortcut: Shortcut) => (isChosen ? keyOf(shortcut) : undefined);
       const items = [
         item('bring', t('menu.bring'), row.onBring),
         item(
@@ -112,9 +121,15 @@ export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuPr
           },
           isHeld,
         ),
-        item('only', t('menu.only'), () => {
-          actions.showOnly([key]);
-        }),
+        item(
+          'only',
+          t('menu.only'),
+          () => {
+            actions.showOnly([key]);
+          },
+          false,
+          keyFor('showOnly'),
+        ),
         item(
           'move',
           t('menu.move'),
@@ -126,7 +141,7 @@ export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuPr
         ...(onSeveral === null ? [] : [item('several', t('menu.several'), onSeveral)]),
         ...(isDrawing
           ? [
-              item('duplicate', t('menu.duplicate'), row.onDuplicate),
+              item('duplicate', t('menu.duplicate'), row.onDuplicate, false, keyFor('duplicate')),
               item(
                 'lock',
                 isLocked ? t('menu.unlock') : t('menu.lock'),
@@ -145,6 +160,7 @@ export function useRowMenu({ actions, groups, onRename, onMakeGroup }: RowMenuPr
             actions.remove([key]);
           },
           isHeld,
+          isDrawing ? keyFor('remove') : undefined,
         ),
       ];
       setOpen({ at, label: t('list.menu', { name }), items });

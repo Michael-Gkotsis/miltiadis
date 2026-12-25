@@ -31,8 +31,8 @@ export interface AreaFigures {
   /** The largest first. */
   readonly slopes: readonly Share<GradeClass>[];
   readonly ground: readonly Share<GroundKind | null>[];
-  /** Side of the cells that it was read in. */
-  readonly cellMm: number;
+  /** From one place that was read to the next. */
+  readonly everyMm: number;
   /** Some of it lies off the pack or where no height is known. */
   readonly hasGaps: boolean;
 }
@@ -102,7 +102,7 @@ export async function areaFiguresOf(
     nativeLevel: grid?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0,
   });
   if (area === null) return 'outside';
-  const { cells, cellMm, isCut } = area;
+  const { cells, cellMm, everyMm, isCut } = area;
   const middles = cells.map(([col, row]) => ({
     xMm: Math.round((col + 0.5) * cellMm),
     yMm: Math.round((row + 0.5) * cellMm),
@@ -122,7 +122,7 @@ export async function areaFiguresOf(
   }
   if (known === 0) return 'outside';
   const slopes = await slopesIn(terrain, area);
-  if (slopes === null) return 'failed';
+  if (slopes === null || !isWanted()) return 'failed';
 
   const step = Math.max(1, cells.length / GROUND_PLACES);
   const asked = Array.from({ length: Math.ceil(cells.length / step) }, (_, i) => {
@@ -135,7 +135,7 @@ export async function areaFiguresOf(
     meanMm: sumMm / known,
     slopes: sharesOf(slopes),
     ground: sharesOf(await teller.kindsAt(asked)),
-    cellMm,
+    everyMm,
     hasGaps: isCut || known < cells.length,
   };
 }

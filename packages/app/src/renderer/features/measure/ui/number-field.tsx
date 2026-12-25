@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '@/shared/ui/index.ts';
 
@@ -18,13 +18,15 @@ const read = (text: string): number =>
     ? Number(text.replace(',', '.').replace('−', '-'))
     : Number.NaN;
 
-/** A number that is typed; it counts from `Enter`, or when the field is left. */
+/** A number that is typed; it counts from `Enter`, or when the field is left; `Esc` takes it back. */
 export function NumberField(all: NumberFieldProps) {
   const { label, value, least, most, onChange, isAsked = false } = all;
   const { t } = useTranslation('drawing');
   // `null` while the field follows the drawing.
   const [typed, setTyped] = useState<string | null>(null);
   const [isWrong, setIsWrong] = useState(false);
+  /** `Esc` was pressed: the field is left at once, and that does not count. */
+  const isTakenBack = useRef(false);
   const set = (): void => {
     if (typed === null && !isAsked) return;
     const next = typed === null ? value : read(typed);
@@ -34,13 +36,24 @@ export function NumberField(all: NumberFieldProps) {
     onChange(next);
     setTyped(null);
   };
+  const leave = (): void => {
+    if (isTakenBack.current) isTakenBack.current = false;
+    else set();
+  };
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         set();
       }}
-      onBlur={isAsked ? undefined : set}
+      onBlur={isAsked ? undefined : leave}
+      // Before the field itself hears of it, which then lets go of the focus.
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'Escape') return;
+        isTakenBack.current = !isAsked;
+        setTyped(null);
+        setIsWrong(false);
+      }}
     >
       <TextField
         label={label}

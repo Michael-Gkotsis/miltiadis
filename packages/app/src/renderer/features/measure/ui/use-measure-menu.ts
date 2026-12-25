@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { LineShape } from '../model/measurement.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { partedAt } from '../lib/changes.ts';
 import { nameOf } from '../lib/readout.ts';
@@ -28,6 +29,7 @@ export function useMeasureMenu(
 ): MeasureMenu {
   const { t } = useTranslation('measure');
   const { t: drawingT } = useTranslation('drawing');
+  const keyOf = useKeyOf();
   // Closed, it takes no part in what changes with every movement of the pointer.
   const state = useSyncExternalStore(session.store.subscribe, () =>
     at === null ? null : session.store.getState(),
@@ -41,7 +43,7 @@ export function useMeasureMenu(
   const roadsItem = (shape: LineShape): ContextMenuItem => ({
     id: 'roads',
     label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
-    shortcut: t('keys.roads'),
+    shortcut: keyOf('roads'),
     onAction: () => {
       session.toggleShape('roads');
     },
@@ -51,7 +53,7 @@ export function useMeasureMenu(
     {
       id: 'curved',
       label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
-      shortcut: t('keys.curved'),
+      shortcut: keyOf('curved'),
       onAction: () => {
         session.toggleShape('curved');
       },
@@ -64,20 +66,20 @@ export function useMeasureMenu(
     };
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
     return ofDrawing([
-      ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
+      ...(canFinish(draft) ? [{ ...finish, shortcut: keyOf('finish') }] : []),
       ...(isPath(draft.tool) || isEdge(draft.tool)
         ? shapeItems(state.nextShape, isEdge(draft.tool))
         : []),
       {
         id: 'back',
         label: t('menu.back'),
-        shortcut: t('keys.backspace'),
+        shortcut: keyOf('undoPoint'),
         onAction: send('back'),
       },
       {
         id: 'cancel',
         label: t('menu.cancel'),
-        shortcut: t('keys.escape'),
+        shortcut: keyOf('cancel'),
         onAction: send('cancel'),
       },
     ]);
@@ -91,6 +93,7 @@ export function useMeasureMenu(
           {
             id: 'rest',
             label: t('menu.rest'),
+            shortcut: keyOf('showAll'),
             onAction: () => {
               showOnly(null);
             },
@@ -101,7 +104,7 @@ export function useMeasureMenu(
           {
             id: 'undo',
             label: drawingT('history.undo'),
-            shortcut: t('keys.undo'),
+            shortcut: keyOf('undo'),
             onAction: session.undo,
           },
         ]
@@ -111,7 +114,7 @@ export function useMeasureMenu(
           {
             id: 'redo',
             label: drawingT('history.redo'),
-            shortcut: t('keys.redo'),
+            shortcut: keyOf('redo'),
             onAction: session.redo,
           },
         ]
@@ -133,9 +136,12 @@ export function useMeasureMenu(
       session.arrange.moveTo(chosenIds, at);
     },
   };
+  // A key acts on what is chosen, so only its items name one.
+  const isChosen = (ids: readonly number[]): boolean => ids.every((id) => chosenIds.includes(id));
   const hideItem = (ids: readonly number[]): ContextMenuItem => ({
     id: 'hide',
     label: t('menu.hide'),
+    ...(isChosen(ids) ? { shortcut: keyOf('hide') } : {}),
     onAction: () => {
       session.hide(ids, true);
     },
@@ -143,6 +149,7 @@ export function useMeasureMenu(
   const onlyItem = (ids: readonly number[]): ContextMenuItem => ({
     id: 'only',
     label: t('menu.only'),
+    ...(isChosen(ids) ? { shortcut: keyOf('showOnly') } : {}),
     onAction: () => {
       showOnly(ids);
     },
@@ -155,7 +162,7 @@ export function useMeasureMenu(
       {
         id: 'duplicate',
         label: drawingT('change.duplicate'),
-        shortcut: t('keys.duplicate'),
+        shortcut: keyOf('duplicate'),
         onAction: () => {
           session.arrange.duplicate(chosenIds);
         },
@@ -163,7 +170,7 @@ export function useMeasureMenu(
       {
         id: 'remove',
         label: drawingT('change.remove'),
-        shortcut: t('keys.delete'),
+        shortcut: keyOf('remove'),
         onAction: () => {
           session.arrange.remove(chosenIds);
         },
@@ -189,7 +196,7 @@ export function useMeasureMenu(
     items.push({
       id: 'add-point',
       label: t('menu.addPoint'),
-      shortcut: t('keys.addPoint'),
+      shortcut: keyOf('addPoint'),
       onAction: () => {
         session.addPoint(at);
       },
@@ -266,7 +273,7 @@ export function useMeasureMenu(
     {
       id: 'duplicate',
       label: drawingT('change.duplicate'),
-      ...(id === shownId ? { shortcut: t('keys.duplicate') } : {}),
+      ...(isChosen([id]) ? { shortcut: keyOf('duplicate') } : {}),
       onAction: () => {
         session.arrange.duplicate([id]);
       },
@@ -281,7 +288,7 @@ export function useMeasureMenu(
     {
       id: 'remove',
       label: t('menu.remove', { name: nameOf({ t }, found) }),
-      ...(id === shownId ? { shortcut: t('keys.delete') } : {}),
+      ...(id === shownId ? { shortcut: keyOf('remove') } : {}),
       onAction: () => {
         session.remove(id);
       },

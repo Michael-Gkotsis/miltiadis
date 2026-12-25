@@ -10,7 +10,7 @@ export interface ContextMenuItem {
   /** A line under the label, such as why the item is disabled. */
   readonly description?: string;
   /** The key that does the same without the menu, such as `Esc`. */
-  readonly shortcut?: string;
+  readonly shortcut?: string | undefined;
   readonly isDisabled?: boolean;
   readonly onAction: () => void;
 }

@@ -132,3 +132,9 @@ export function pointOf(map: Locator, { latDeg, lonDeg }: Place): Promise<Point>
     [lonDeg, latDeg] as const,
   );
 }
+
+/** Closes the notice of a machine without graphics, which would lie over the cards of the tools. */
+export async function closeGraphicsNotice({ page, press }: Shell): Promise<void> {
+  const notice = page.getByRole('status').filter({ hasText: 'without graphics acceleration' });
+  if ((await notice.count()) > 0) await press(notice.getByRole('button', { name: 'Dismiss' }));
+}

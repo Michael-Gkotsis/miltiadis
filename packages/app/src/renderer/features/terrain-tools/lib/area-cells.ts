@@ -20,6 +20,8 @@ export interface AreaCells {
   readonly level: number;
   /** Side of a cell of that level. */
   readonly cellMm: number;
+  /** From one cell that is read to the next: more than a cell where the coarsest level has too many. */
+  readonly everyMm: number;
   /** Column and row of each cell, from the south-western corner of the grid. */
   readonly cells: readonly (readonly [col: number, row: number])[];
   /** Part of the area lies off the grid. */
@@ -89,15 +91,19 @@ function middlesIn(edges: readonly Point[][], { cols, rows }: Level, most: numbe
   const inside = new Set<number>();
   let isCut = false;
   for (const points of edges) {
-    const [south, north] = points.reduce(
-      ([least, greatest], [, y]) => [Math.min(least, y), Math.max(greatest, y)],
-      [Infinity, -Infinity],
+    const [west, south, east, north] = points.reduce(
+      ([x0, y0, x1, y1], [x, y]) => [
+        Math.min(x0, x),
+        Math.min(y0, y),
+        Math.max(x1, x),
+        Math.max(y1, y),
+      ],
+      [Infinity, Infinity, -Infinity, -Infinity],
     );
-    isCut ||= south < 0 || north > rows;
+    isCut ||= west < 0 || south < 0 || east > cols || north > rows;
     for (let row = Math.max(0, Math.floor(south)); row < Math.min(rows, north); row += 1) {
       for (const [from, to] of stretchesOf(points, row)) {
         const [start, end] = [Math.ceil(from - 0.5), Math.ceil(to - 0.5)];
-        isCut ||= start < 0 || end > cols;
         for (let col = Math.max(0, start); col < Math.min(cols, end); col += 1) {
           inside.add(row * cols + col);
           if (inside.size > most) return null;
@@ -167,10 +173,11 @@ export function cellsWithin(
     const isNarrow = 2 * inside.size < along.size;
     const all = isNarrow ? new Set([...inside, ...along]) : inside;
     if (all.size === 0) return null;
+    const step = Math.ceil(Math.sqrt(all.size / MOST_CELLS));
     const cells = Array.from(
       all,
       (cell) => [cell % size.cols, Math.floor(cell / size.cols)] as const,
-    );
-    return { level, cellMm, cells, isCut };
+    ).filter(([col, row]) => col % step === 0 && row % step === 0);
+    return { level, cellMm, everyMm: step * cellMm, cells, isCut };
   }
 }

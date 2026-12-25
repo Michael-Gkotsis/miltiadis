@@ -4,6 +4,7 @@ What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or bet
 open one (4.16, T22).
 
 ## Public interface
+
 `createNewPack({ api, now })`: the model. The files as main read them, the area and details with what is
 filled in beforehand (name, the finest heights as the area, where the heights are measured from, their
 error), the build and how it ended. A build belongs to the model: the dialog may be closed over it.
@@ -22,6 +23,7 @@ It asks `newPack`, `packs` and `library` of `shared/api` and names files by main
 estimate and the picture of the heights come from main; `model/area.ts` only places the frame on it.
 
 ## Must not import
+
 `widgets`, `pages`, `app`, another feature; MapLibre; outlines go through
 `shared/map-adapter`. The finished pack is opened by whoever passes
 `onOpenPack`; what is dropped on the window comes through `takeDropped`.

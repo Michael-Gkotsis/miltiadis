@@ -61,7 +61,7 @@ test(
   () => {
     const { document, actions, drawings, kept } = setUp();
     const inGroup = () => [...drawings(), ...kept()].map(({ groupId }) => groupId);
-    const id = actions.makeGroup([ONE, THREE, LINE], 'Crossing');
+    const id = actions.makeGroup([ONE, THREE, LINE], () => 'Crossing');
     expect.soft(inGroup()).toEqual([id, null, id, id]);
     document.undo();
     expect.soft(inGroup()).toEqual([null, null, null, null]);
@@ -90,8 +90,8 @@ test(
   'a hidden group leaves each member its own choice, and what is locked is not taken with its group',
   { tags: ['hot:view'] },
   () => {
-    const { session, actions, drawings, kept } = setUp();
-    const id = actions.makeGroup([ONE, TWO, LINE], 'Crossing');
+    const { document, session, actions, drawings, kept } = setUp();
+    const id = actions.makeGroup([ONE, TWO, LINE], () => 'Crossing');
     const shown = () => [1, 2, 3].filter(session.isShownOnMap);
     actions.hide([ONE], true);
     session.setGroupHidden(id, true);
@@ -104,6 +104,13 @@ test(
     expect.soft(shown()).toEqual([1]);
     actions.showOnly(null);
     expect.soft(shown()).toEqual([2, 3]);
+    session.setGroupHidden(id, true);
+    actions.hide([LINE], true);
+    actions.showAll();
+    expect.soft([shown(), kept()[0]?.isHidden]).toEqual([[1, 2, 3], false]);
+    document.undo();
+    expect.soft([shown(), kept()[0]?.isHidden]).toEqual([[3], true]);
+    document.redo();
 
     actions.lock([TWO, LINE], true);
     actions.removeGroup(id, [ONE, TWO, LINE]);

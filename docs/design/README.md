@@ -6,7 +6,7 @@ The Miltiadis look lives in two linked places. The design system is the source o
 |---|---|---|
 | Design system: tokens, 29 components with guidelines, icons | [Miltiadis design system](https://claude.ai/artifact/5MR1r6mEp5kzRrKxxSM8FX) | `design-system/` |
 | Logo and application icons (folded map, chosen by the owner on 24 Dec 2026) | `logo/*.svg`; `packages/app/build/` for the packages | `logo/build.py` |
-| Every key of the product, with those that later milestones take | [keys.md](keys.md) | `packages/app/src/renderer/shared/lib/shortcuts.ts` |
+| Every key of the product, with those that later milestones take | [keys.md](keys.md) | `packages/app/src/renderer/shared/lib/keys/shortcuts.ts` |
 | 20 approved screens on 6 pages, plus 2 M0 screens approved 10 Dec 2026 on page 7 | [Miltiadis: UI mockups](https://claude.ai/artifact/4PqenDbutb5ZbXDPwpqFfJ) | `mockups/` |
 
 ## Rules

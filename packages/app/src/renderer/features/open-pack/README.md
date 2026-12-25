@@ -4,6 +4,7 @@ Opening a terrain pack: the dialog with the library, the section that says which
 reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 
 ## Public interface
+
 `OpenPack`: the section of the open pack, whose credits and datum stand behind "Sources", with its dialog ("Open terrain pack": the number of packs and a
 search in their names, without regard to accents or capitals; recent packs, all packs,
 those that could not be read; add a library folder, open one pack folder or one zipped pack; a pack may also be dropped on the window,
@@ -26,4 +27,5 @@ of catalogue items, never a path: main's own dialogs choose, and of a dropped fi
 whose place only the preload and main learn.
 
 ## Must not import
+
 `widgets`, `pages`, `app`; MapLibre or `pmtiles`. Where the section stands is `widgets/side-panel`.

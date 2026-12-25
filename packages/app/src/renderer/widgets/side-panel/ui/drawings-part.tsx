@@ -3,10 +3,9 @@
  * (`docs/plans/left-panel.md` sections 3 and 4).
  *
  * @remarks
- * Owns: which rows and groups are listed, what is searched, folded, renamed and ticked, and the card of
- * what is chosen.
+ * Owns: which rows and groups are listed, what is searched and folded, and the card of what is chosen.
  * Does not own: what a row says (`features/measure`, `features/terrain-tools`), what is done to it
- * (`../model/list-actions.ts`), what stands over the list (`list-tools.tsx`), the menu (`use-row-menu.ts`) or the list itself (`shared/ui`).
+ * (`../model/list-actions.ts`), what is renamed and ticked (`../model/list-state.ts`), the keys (`use-panel-keys.ts`), what stands over the list (`list-tools.tsx`), the menu (`use-row-menu.ts`) or the list itself (`shared/ui`).
  * Runs in: Electron renderer.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -16,12 +15,14 @@ import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   bringDrawing,
   ChosenDrawing,
+  measureSessionOf,
   SeveralLook,
   useDrawingRows,
 } from '@/features/measure/index.ts';
 import {
   createKeptArranging,
   DrawnFigures,
+  terrainToolsOf,
   useKeptRows,
   type TerrainToolsProps,
 } from '@/features/terrain-tools/index.ts';
@@ -33,26 +34,47 @@ import {
   GroupRow,
   type ListGroup,
 } from '@/shared/ui/index.ts';
-import { createListActions, keyOf, rowOfKey } from '../model/list-actions.ts';
+import { createListActions, keyOf, rowOfKey, type ListActions } from '../model/list-actions.ts';
+import { createListState, type ListStore } from '../model/list-state.ts';
 import type { PanelStore } from '../model/panel-store.ts';
 import { OneCard, SeveralCard } from './chosen-cards.tsx';
 import { ListTools } from './list-tools.tsx';
 import styles from './drawings-part.module.css';
+import { useListKeys } from './use-panel-keys.ts';
 import { useRowMenu, type MenuGroup } from './use-row-menu.ts';
 
 interface DrawingsPartProps extends TerrainToolsProps {
+  readonly isOpen: boolean;
   readonly packs: PackStore;
   readonly document: ProjectDocument;
   readonly panels: PanelStore;
   readonly folded: readonly string[];
 }
 
+interface DrawingsListProps extends Omit<DrawingsPartProps, 'isOpen' | 'document'> {
+  readonly list: ListStore;
+  readonly actions: ListActions;
+}
+
 /** The id of what is in no group, in the list and in the setting. */
 const NONE = 'none';
 const foldOf = (groupId: number | null): string => `drawings.${String(groupId ?? NONE)}`;
 
-export function DrawingsPart(props: DrawingsPartProps) {
-  const { map, terrain, api, packs, document, panels, folded } = props;
+/** Its keys work while the panel is closed too; only the list needs it open. */
+export function DrawingsPart({ isOpen, document, ...props }: DrawingsPartProps) {
+  const { map, terrain, api, panels } = props;
+  const [session] = useState(() => measureSessionOf(map, api.settings));
+  const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const [actions] = useState(() =>
+    createListActions(document, session, tools, createKeptArranging(document)),
+  );
+  const [list] = useState(createListState);
+  useListKeys({ panels, list, actions, session, tools });
+  return isOpen && <DrawingsList {...props} list={list} actions={actions} />;
+}
+
+function DrawingsList(props: DrawingsListProps) {
+  const { map, terrain, api, packs, panels, folded, list, actions } = props;
   const { t } = useTranslation('side-panel');
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const drawings = useDrawingRows({
@@ -61,9 +83,6 @@ export function DrawingsPart(props: DrawingsPartProps) {
   });
   const kept = useKeptRows({ map, terrain, api });
   const { session, chosenId, several } = drawings;
-  const [actions] = useState(() =>
-    createListActions(document, session, kept.tools, createKeptArranging(document)),
-  );
   const { subscribe, getState } = session.store;
   const groups = useSyncExternalStore(subscribe, () => getState().groups);
   const isOnly = useSyncExternalStore(subscribe, () => getState().onlyIds !== null);
@@ -71,10 +90,13 @@ export function DrawingsPart(props: DrawingsPartProps) {
   const isChoosing = useSyncExternalStore(subscribe, () => getState().isChoosingSeveral);
 
   const [find, setFind] = useState('');
-  /** The key of the row, or the id of the group, whose name is being typed. */
-  const [renaming, setRenaming] = useState<string | null>(null);
-  /** Kept lines and views that are ticked; the drawings that are, the session knows. */
-  const [ticked, setTicked] = useState<readonly string[]>([]);
+  const { renaming, ticked, isFindAsked } = useSyncExternalStore(list.subscribe, list.getState);
+  const setRenaming = (key: string | null): void => {
+    list.setState({ renaming: key });
+  };
+  const setTicked = (keys: readonly string[]): void => {
+    list.setState({ ticked: keys });
+  };
 
   const isThere = (id: number | null): boolean => groups.some((group) => group.id === id);
   const items = [
@@ -111,8 +133,7 @@ export function DrawingsPart(props: DrawingsPartProps) {
   }, [shownKey, shownFold, panels]);
 
   const makeGroup = (keys: readonly string[]): void => {
-    const number = String((groups.at(-1)?.id ?? 0) + 1);
-    const id = actions.makeGroup(keys, t('list.groupName', { number }));
+    const id = actions.makeGroup(keys, (number) => t('list.groupName', { number }));
     if (keys.length === 0) actions.setNextGroup(id);
     setFind('');
     setRenaming(String(id));
@@ -196,6 +217,7 @@ export function DrawingsPart(props: DrawingsPartProps) {
           menu.ofRow(
             {
               ...{ key, name, groupId, isLocked, isHeld, isDrawing },
+              isChosen: isTicked,
               onBring: () => {
                 if (isOff) actions.hide([key], false);
                 if (isDrawing) {
@@ -296,6 +318,10 @@ export function DrawingsPart(props: DrawingsPartProps) {
       <ListTools
         find={find}
         onFind={setFind}
+        isFindAsked={isFindAsked}
+        onFindTaken={() => {
+          list.setState({ isFindAsked: false });
+        }}
         isAllFolded={isAllFolded}
         onFoldAll={() => {
           panels.foldAll(folds, !isAllFolded);
