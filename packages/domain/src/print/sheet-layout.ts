@@ -17,12 +17,17 @@
  * UNITS: `Um` is a length on paper in micrometres; `Mm` on the ground is a grid coordinate in millimetres.
  */
 import { ceil, floor, max } from '../det-math/exact.ts';
-import { MOST_SHEETS, PRINT_SCALES } from '../schemas/print.ts';
+import {
+  MOST_SHEETS,
+  PRINT_SCALES,
+  type PRINT_PAPERS,
+  type PRINT_TURNS,
+} from '../schemas/print.ts';
 
 /** The papers that a map is printed on. */
-export type PaperId = 'a4' | 'a3';
+export type PaperId = (typeof PRINT_PAPERS)[number];
 /** Whether the long side of the paper lies or stands. */
-export type PaperTurn = 'wide' | 'tall';
+export type PaperTurn = (typeof PRINT_TURNS)[number];
 
 /** The denominator of the scale of a printed map. */
 export type PrintScale = (typeof PRINT_SCALES)[number];
@@ -218,23 +223,27 @@ export function sheetGridLines(
   };
 }
 
-/** What stands beside a line in the margin: small digits before the ones that a reference uses. */
+/** What stands beside a line in the margin: the whole kilometres, with small digits before and after. */
 export interface LineFigure {
   readonly small: string;
   readonly main: string;
+  /** The hundreds of metres of a line between two kilometres, small. */
+  readonly tenth: string;
 }
 
 /**
- * The figure of a line of whole kilometres; null for the lines between them.
+ * The figure of a grid line. Every line has one, since a sheet at 1:5 000 can lie between two kilometres.
  *
  * @param valueM - The easting or northing of the line, in metres.
- * @param isMgrs - MGRS names a line by its last two digits of kilometres, and every tenth line bears the
- *   digits before them, small. The Greek Grid writes all kilometres.
+ * @param isMgrs - MGRS names a line by its last two digits of kilometres, and a line of whole tens
+ *   of kilometres bears the digits before them, small. The Greek Grid writes all kilometres.
  */
-export function figureOf(valueM: number, isMgrs: boolean): LineFigure | null {
-  if (valueM % 1000 !== 0) return null;
-  const km = valueM / 1000;
-  if (!isMgrs) return { small: '', main: String(km) };
+export function figureOf(valueM: number, isMgrs: boolean): LineFigure {
+  const km = floor(valueM / 1000);
+  const hundreds = (valueM % 1000) / 100;
+  const tenth = hundreds === 0 ? '' : String(hundreds);
+  if (!isMgrs) return { small: '', main: String(km), tenth };
   const main = String(km % 100).padStart(2, '0');
-  return { small: km % 10 === 0 && km >= 100 ? String(floor(km / 100)) : '', main };
+  const isTens = tenth === '' && km % 10 === 0 && km >= 100;
+  return { small: isTens ? String(floor(km / 100)) : '', main, tenth };
 }

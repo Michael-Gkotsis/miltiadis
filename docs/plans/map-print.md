@@ -14,7 +14,7 @@ Written 25 December 2026. Part of M2, tasks T140 to T145; `map-finish.md` sectio
 
 `packages/domain/src/print/sheet-layout.ts` holds the sizes. The map takes 270 by 146 mm of a wide A4 and 393 by 233 mm of a wide A3.
 
-- **Always there:** the marking of the project, if it has one; title, date, scale and sheet number; grid lines with their figures in the margin; name of the coordinate system and zone, a reference of the centre; scale bar; a line of 100 mm to check with a ruler; the sources of the map data, which their licences ask for. A map sheet of M15 brings its own sources and marking.
+- **Always there:** the marking of the project, if it has one; title, date, scale and sheet number; grid lines with their figures in the margin (between two kilometres, at 1:5 000, with the hundreds of metres small behind); name of the coordinate system and zone, a reference of the centre; scale bar; a line of 100 mm to check with a ruler; the sources of the map data, which their licences ask for. A map sheet of M15 brings its own sources and marking.
 - **North:** grid north is up. The angle to magnetic north is worked out for the middle of the sheet at the date of printing (WMM 2025), in degrees and mils, with its yearly change, and the angle to true north. After 2029 it carries the warning of the model.
 - **Can be left out:** drawings and sight lines, the explanation of the signs. "Lighter hills" is off at first.
 - **Several sheets:** neighbours share 20 mm. An overview page comes first, and each sheet names its neighbours in the margin.

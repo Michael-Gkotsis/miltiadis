@@ -67,10 +67,14 @@ test(
 );
 
 test('a line bears the digits that a reference uses', { tags: ['hot:geo'] }, () => {
-  expect(figureOf(437_000, true)).toEqual({ small: '', main: '37' });
-  expect(figureOf(440_000, true)).toEqual({ small: '4', main: '40' });
-  expect(figureOf(4_560_000, true)).toEqual({ small: '45', main: '60' });
-  expect(figureOf(4_600_000, true)).toEqual({ small: '46', main: '00' });
-  expect(figureOf(475_000, false), 'Greek Grid').toEqual({ small: '', main: '475' });
-  expect(figureOf(437_100, true), 'between two kilometres').toBeNull();
+  expect(figureOf(437_000, true)).toEqual({ small: '', main: '37', tenth: '' });
+  expect(figureOf(440_000, true)).toEqual({ small: '4', main: '40', tenth: '' });
+  expect(figureOf(4_560_000, true)).toEqual({ small: '45', main: '60', tenth: '' });
+  expect(figureOf(4_600_000, true)).toEqual({ small: '46', main: '00', tenth: '' });
+  expect(figureOf(475_000, false), 'Greek Grid').toEqual({ small: '', main: '475', tenth: '' });
+  expect(figureOf(437_100, true), 'between two kilometres').toEqual({
+    small: '',
+    main: '37',
+    tenth: '1',
+  });
 });

@@ -657,6 +657,7 @@ export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 export interface LineFigure {
     readonly small: string;
     readonly main: string;
+    readonly tenth: string;
 }
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
 export declare const MOST_SHEETS = 5;
@@ -703,6 +704,10 @@ export interface MgrsSquareLabel {
     readonly lonDeg: number;
 }
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export declare const PRINT_PAPERS: readonly [
+    'a4',
+    'a3'
+];
 export declare const PRINT_SCALES: readonly [
     5000,
     10000,
@@ -710,6 +715,10 @@ export declare const PRINT_SCALES: readonly [
     50000,
     100000,
     250000
+];
+export declare const PRINT_TURNS: readonly [
+    'wide',
+    'tall'
 ];
 export interface PackCatalogue {
     list(query: {
@@ -1085,14 +1094,14 @@ export interface PackSummary {
     readonly status: PackStatus;
     readonly modifiedAtMs: number;
 }
-export type PaperId = 'a4' | 'a3';
+export type PaperId = (typeof PRINT_PAPERS)[number];
 export interface PaperRect {
     readonly xUm: number;
     readonly yUm: number;
     readonly widthUm: number;
     readonly heightUm: number;
 }
-export type PaperTurn = 'wide' | 'tall';
+export type PaperTurn = (typeof PRINT_TURNS)[number];
 export declare const PerfBudget: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     fixture: z.ZodMiniString<string>;
@@ -1501,7 +1510,7 @@ export declare function datumFromWgs84(id: DatumId, latDeg: number, lonDeg: numb
 export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
-export declare function figureOf(valueM: number, isMgrs: boolean): LineFigure | null;
+export declare function figureOf(valueM: number, isMgrs: boolean): LineFigure;
 export declare const floor: (x: number) => number;
 export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
 export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;

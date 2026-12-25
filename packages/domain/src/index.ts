@@ -54,7 +54,13 @@ export type {
   PackSummary,
 } from './ports/pack-catalogue.ts';
 export { catalogueSources } from './ports/pack-catalogue.ts';
-export { MOST_SHEETS, PRINT_SCALES, PrintSettings } from './schemas/print.ts';
+export {
+  MOST_SHEETS,
+  PRINT_PAPERS,
+  PRINT_SCALES,
+  PRINT_TURNS,
+  PrintSettings,
+} from './schemas/print.ts';
 export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';

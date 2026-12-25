@@ -156,6 +156,13 @@ interface Storage {
   readonly catalogue: CatalogueCall;
 }
 
+/** Whether `contents` are those of the application's window, which has none once it is closed. */
+function isMainWindow(contents: unknown): boolean {
+  return (
+    mainWindow !== undefined && !mainWindow.isDestroyed() && contents === mainWindow.webContents
+  );
+}
+
 /** Sends an event to the window, when there is one. */
 function sendToWindow(name: string, payload: unknown): void {
   if (mainWindow === undefined || mainWindow.isDestroyed()) return;
@@ -374,7 +381,7 @@ function startProbe(manifest: Promise<BuildManifest | null>, roots: RootRegistry
   });
   app.on('render-process-gone', (_event, contents, { reason }) => {
     // A window that is closed on purpose ends its process too; the hidden one for printing is not meant.
-    if (reason !== 'clean-exit' && contents === mainWindow?.webContents) probe.windowGone();
+    if (reason !== 'clean-exit' && isMainWindow(contents)) probe.windowGone();
   });
   app.on('will-quit', () => {
     probe.quit();
@@ -416,9 +423,7 @@ function registerIpc(
 ): void {
   const register = createRegisterChannel({
     ipcMain,
-    isAllowedSender: createSenderCheck(
-      (contents) => mainWindow !== undefined && contents === mainWindow.webContents,
-    ),
+    isAllowedSender: createSenderCheck(isMainWindow),
     // Channel and code only, never the payload (M0 plan 7.4).
     report: ({ channel, code }) => {
       log('warn', 'main', 'ipc.rejected', { channel, code });
@@ -575,6 +580,9 @@ async function main(): Promise<void> {
   registerIpc(storage, roots, packMounts, print);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
   mainWindow.once('closed', print.close);
+  // A page that is gone or loaded again no longer knows its job, whose pictures would stay in memory.
+  mainWindow.webContents.on('render-process-gone', print.close);
+  mainWindow.webContents.on('did-finish-load', print.close);
   // The page's script has run by then, so a fault that came before is not sent into nothing.
   mainWindow.webContents.once('did-finish-load', faultNotice.windowReady);
   log('info', 'main', 'window.created', {});

@@ -11,7 +11,7 @@
  * window ends some time after its last use: it costs about 100 MB.
  */
 import { randomBytes } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { rename, rm, writeFile } from 'node:fs/promises';
 import { err, ok, type Result } from '@miltiadis/domain';
 import type { PrintErrorCode } from '../../ipc-contract/errors.ts';
 import { pictureName } from '../../ipc-contract/print.ts';
@@ -171,8 +171,16 @@ export function createPrintService(deps: PrintServiceDeps): PrintService {
         if (target === null || current !== job) return ok(false);
         const pdf = await (await layOut(job)).toPdf();
         if (current !== job) return ok(false);
-        await writeFile(target, pdf);
-        return ok(true);
+        // Written beside the target, so that an older file stays whole until the new one is.
+        const part = `${target}.${job.id}.tmp`;
+        try {
+          await writeFile(part, pdf);
+          if (current !== job) return ok(false);
+          await rename(part, target);
+          return ok(true);
+        } finally {
+          await rm(part, { force: true });
+        }
       }),
     send: (id) =>
       run(id, async (job) => {

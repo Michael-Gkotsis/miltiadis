@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Session } from 'electron';
@@ -97,6 +97,7 @@ test(
     const answer = files.answer({ method: 'GET', url: second });
     expect(answer.status).toBe(200);
     const policy = answer.headers.get('Content-Security-Policy');
+    expect(answer.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
     expect(policy).toMatch(
       /^default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'/,
     );
@@ -126,6 +127,7 @@ test(
     expect(await service.savePdf(job, 'a/b')).toEqual({ ok: true, value: true });
     expect(chooseTarget).toHaveBeenLastCalledWith('a b.pdf');
     expect(readFileSync(target, 'utf8')).toBe('%PDF');
+    expect(readdirSync(folder), 'nothing is left beside it').toEqual(['map.pdf']);
     const picture = get(shown[0]?.replace('pages.html', '1-1.jpg') ?? '');
     expect(new Uint8Array(await picture.arrayBuffer())).toEqual(JPEG);
 

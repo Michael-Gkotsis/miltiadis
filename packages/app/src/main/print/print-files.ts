@@ -10,6 +10,7 @@
  * application nor a pack. An address holds a random token of 128 bits, and a new document ends the last one.
  */
 import { randomBytes } from 'node:crypto';
+import { responseHeaders } from '../protocol/headers.ts';
 import { APP_ORIGIN } from '../protocol/scheme.ts';
 import { PRINT_POLICY } from './print-document.ts';
 
@@ -42,17 +43,17 @@ export function createPrintFiles(refused: () => void): PrintFiles {
     },
     answer({ method, url }) {
       const file = method === 'GET' ? byUrl.get(url) : undefined;
-      const headers = {
-        'Content-Security-Policy': PRINT_POLICY,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'no-store',
-      };
+      const headers = responseHeaders({
+        noStore: true,
+        ...(file === undefined ? { contentLength: 0 } : { contentType: file.type }),
+      });
+      headers.set('Content-Security-Policy', PRINT_POLICY);
       if (file === undefined) {
         refused();
         return new Response(null, { status: 404, headers });
       }
       byUrl.delete(url);
-      return new Response(file.body, { headers: { ...headers, 'Content-Type': file.type } });
+      return new Response(file.body, { headers });
     },
   };
 }

@@ -12,12 +12,13 @@
  * SECURITY: a page is text that the renderer made, and it is shown only in a window that runs no script and
  * reads nothing but its own job. No path crosses IPC: main asks the person where to save.
  */
+import { MOST_SHEETS, PRINT_PAPERS, PRINT_TURNS } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 
-/** The most pages of a job: 5 by 5 sheets and their overview. */
-export const MAX_PRINT_PAGES = 26;
+/** The most pages of a job: all sheets of a map and their overview. */
+export const MAX_PRINT_PAGES = MOST_SHEETS * MOST_SHEETS + 1;
 /** The most pictures of a page: the strips that a small scale is drawn in. */
 export const MAX_PAGE_PICTURES = 16;
 /** UNITS: UTF-16 code units. */
@@ -35,8 +36,8 @@ const Job = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 export const printBegin = defineChannel({
   name: CHANNEL_NAMES.printBegin,
   request: z.strictObject({
-    paper: z.enum(['a4', 'a3']),
-    turn: z.enum(['wide', 'tall']),
+    paper: z.enum(PRINT_PAPERS),
+    turn: z.enum(PRINT_TURNS),
     title: z.string().check(z.maxLength(200)),
     language: z.enum(['en', 'el']),
   }),

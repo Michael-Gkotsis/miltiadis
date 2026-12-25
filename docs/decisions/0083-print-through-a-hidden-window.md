@@ -36,4 +36,4 @@ Tried on 25 December 2026 with Electron 45.8.2 on Linux, in the built applicatio
 
 Not tried: Windows, and a printer that puts ink on paper.
 
-A unit test of the window's options; the zero-request test covers a print; the print journey.
+A unit test of the window's options; a unit test of the job. With M02-T145 the zero-request test covers a print, and a journey saves a PDF.
