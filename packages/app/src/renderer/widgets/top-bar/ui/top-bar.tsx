@@ -73,7 +73,7 @@ export function TopBar({ windows }: TopBarProps) {
   );
   useKeys(windows);
   return (
-    <header className={styles['bar']} aria-label={t('label')}>
+    <section className={styles['bar']} aria-label={t('label')}>
       <span className={styles['product']}>
         {MARK}
         {t('product')}
@@ -99,6 +99,6 @@ export function TopBar({ windows }: TopBarProps) {
       />
       <SaveMark project={windows.project} />
       <ProjectWindow windows={windows} />
-    </header>
+    </section>
   );
 }
