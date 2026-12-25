@@ -12,9 +12,10 @@
  * it unchanged at its last zoom instead: the nearest pixel, at a zoom that skips none, without loss. Ground that the input does
  * not cover is transparent in PNG and WebP and black in JPEG.
  *
- * DETERMINISM: one job and one thread.
+ * DETERMINISM: the number of threads changes no tile, and our writer takes the tiles in a fixed order.
  */
 import { rmSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { DataError, err, ok, type Result } from '@miltiadis/domain';
 import { PmtilesWriter } from '../pmtiles/writer.ts';
@@ -22,7 +23,6 @@ import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { packTiles, tileFiles } from '../raster/imagery-pack.ts';
 import { everyPixelZoom } from '../quality.ts';
-import { EXACT_PLACES } from '../grid/raw-raster.ts';
 import {
   maxZoomFor,
   mercatorBounds,
@@ -35,6 +35,15 @@ import type { PackError, Validated } from './validate.ts';
 
 /** The edge of an imagery tile, in pixels (M1 plan 3.4). */
 export const IMAGERY_TILE_PX = 256;
+
+/**
+ * How far the place of a pixel may be off, in pixels of the pack. `everyPixelZoom` leaves twice this much
+ * room, so every pixel of the input is still taken; without the option GDAL allows an eighth.
+ */
+const NEAR_PLACES = ['-et', '0.01'];
+
+/** How several pictures are kept until they are cut into tiles: without loss, and quickly. */
+const ONE_FILE = ['TILED=YES', 'COMPRESS=ZSTD', 'ZLEVEL=1', 'SPARSE_OK=TRUE', 'BIGTIFF=IF_SAFER'];
 
 /** The GDAL name and the file extension of each format. */
 const FORMATS = {
@@ -71,22 +80,32 @@ export async function imagery(
       })
     : maxZoomFor(cellM, centreLat, IMAGERY_TILE_PX);
   const range = tileRange(extentE7, zMax);
-  const warped = join(workDir, 'imagery.vrt');
+  const under = input.under ?? [];
+  // A virtual raster holds one input only, so several are laid over each other in a file.
+  const isOne = under.length === 0;
+  const warped = join(workDir, isOne ? 'imagery.vrt' : 'imagery.tif');
   const folder = join(workDir, 'imagery-tiles');
   rmSync(folder, { recursive: true, force: true });
   const { driver, extension } = FORMATS[input.format];
   const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
 
+  // Named one by one: with `-dstalpha` GDAL takes a transparency band of the input for one more colour.
+  const colours = Array.from({ length: validated.imageryColours }, (_, i) => ['-b', String(i + 1)]);
   const calls: Parameters<GdalRunner['run']>[] = [
     [
       'gdalwarp',
-      ['-q', '-overwrite', '-of', 'VRT', '-t_srs', 'EPSG:3857', '-te'].concat(
+      [
+        '-q',
+        '-overwrite',
+        ...(isOne ? ['-of', 'VRT'] : ONE_FILE.flatMap((option) => ['-co', option])),
+      ].concat(
+        ['-t_srs', 'EPSG:3857', '-te'],
         mercatorBounds(range).map(String),
         ['-ts', ...size.map((tiles) => String(tiles * IMAGERY_TILE_PX))],
-        isExact ? ['-r', 'near', ...EXACT_PLACES] : ['-r', 'bilinear'],
+        isExact ? ['-r', 'near', ...NEAR_PLACES] : ['-r', 'bilinear'],
         // JPEG has no transparency.
-        input.format === 'jpeg' ? [] : ['-dstalpha'],
-        [...(input.under ?? []), input.path, warped],
+        input.format === 'jpeg' ? [] : [...colours.flat(), '-dstalpha'],
+        [...under, input.path, warped],
       ),
     ],
     [
@@ -96,7 +115,15 @@ export async function imagery(
         .concat('--tile-size', String(IMAGERY_TILE_PX), '--output-format', driver)
         .concat('--resampling', isExact ? 'near' : 'bilinear', '--overview-resampling', 'average')
         .concat(isExact && input.format === 'webp' ? ['--co', 'LOSSLESS=YES'] : [])
-        .concat('--skip-blank', '--webviewer', 'none', '--num-threads', '1', warped, folder),
+        .concat(
+          '--skip-blank',
+          '--webviewer',
+          'none',
+          '--num-threads',
+          String(availableParallelism()),
+          warped,
+          folder,
+        ),
     ],
   ];
   for (const call of calls) {

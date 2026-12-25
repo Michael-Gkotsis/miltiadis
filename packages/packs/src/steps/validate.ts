@@ -54,6 +54,8 @@ export interface Validated {
   readonly heights: readonly HeightCells[];
   /** The cell of the imagery, in millimetres; null without imagery. */
   readonly imageryCellMm: number | null;
+  /** The bands of the imagery without transparency. */
+  readonly imageryColours: number;
   /** Whether every layer of the vector input is WGS 84 longitude and latitude. */
   readonly isVectorLonLat: boolean;
   /** The cell of each input in the order of `fileSha256`, in millimetres; null for the vector input. */
@@ -240,6 +242,7 @@ export async function validate(
   files.push(vectorFiles(config.vector.path));
 
   let imageryCellMm: number | null = null;
+  let imageryColours = 0;
   /** The hash of each picture that lies under the first. */
   const underHashes = new Map<string, string>();
   if (config.imagery !== null) {
@@ -255,6 +258,7 @@ export async function validate(
     }
     files.push(raster.value.files);
     imageryCellMm = Math.max(1, Math.round(raster.value.cellM * 1000));
+    imageryColours = raster.value.colours;
   }
 
   const extra = gridRasters(config).map(({ input }) => input);
@@ -302,6 +306,7 @@ export async function validate(
       ...extraCells.map(inMm),
     ],
     imageryCellMm,
+    imageryColours,
     isVectorLonLat: systems.every(
       (wkt) => wkt?.startsWith('GEOGCRS[') === true && /ID\["EPSG",4326\]\]\s*$/.test(wkt),
     ),

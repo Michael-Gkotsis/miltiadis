@@ -460,10 +460,18 @@ test(
       writeUtm(folder, 'raw', place, [heights]),
       ground,
     );
-    const paths = [
-      ground,
-      writeUtm(folder, 'photo', { west: 760_400, north: 4_210_600, cell: 1.7 }, colours),
-    ];
+    // With a transparency band, as a drone's picture has: it must not count as one more colour.
+    const photo = join(folder, 'photo.tif');
+    await gdal(
+      'gdalwarp',
+      ...['-s_srs', zone, '-t_srs', zone, '-dstalpha'],
+      writeUtm(folder, 'pixels', { west: 760_400, north: 4_210_600, cell: 1.7 }, colours),
+      photo,
+    );
+    // A coarser picture over the same ground: the finer one lies on top.
+    const white = colours.map((band) => new Uint8Array(band.length).fill(255));
+    const coarse = writeUtm(folder, 'coarse', { ...place, cell: 6 }, white);
+    const paths = [ground, photo, coarse];
     const files = Object.values(await inspect(...paths));
     const build = async (quality: PackQuality) => {
       const outDir = join(folder, quality);

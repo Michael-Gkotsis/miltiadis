@@ -28,6 +28,7 @@ Add a row to [`areas.json`](areas.json), or to a file of your own given with `--
 - The key is the pack's identifier and the name of its folder: lower case, digits and hyphens.
 - `box` is west, south, east, north in degrees (WGS 84). `zone` is the UTM zone; leave it out for that of the centre.
 - `quality` is `exact` or `smaller`; without it a pack is smaller. An exact pack of these 30 m heights has cells of 4 m in place of 16 m and is about four times larger.
+- `photo` lays an aerial or satellite picture under the map: `files` (absolute paths, a later one on top), `title`, `licence`, `attribution` and `about`. `heights` takes files of heights in place of the Copernicus tiles, with the same fields and `verticalDatum` (such as `EPSG:3855`) and `verticalErrorMm`. Use only files whose licence allows it.
 - `about` opens the description that the application shows. The sources and limits are added to it.
 
 After a change of a row whose zip exists, build it with `--again`.
