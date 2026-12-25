@@ -81,7 +81,12 @@ test(
       pack: null,
     }));
     const project = { document, store } as unknown as MapProject;
-    const { packChanged } = keepPresentView(map, project, () => onMap);
+    const { packChanged } = keepPresentView(
+      map,
+      project,
+      () => onMap,
+      () => false,
+    );
 
     stand(pose(24.3));
     expect.soft(document.get(MAP_PART).view?.lonE8).toBe(2_430_000_000);

@@ -28,10 +28,14 @@ export interface SceneThing {
   readonly sort: 'line' | 'area' | 'rings' | 'place';
   /** Of range rings, how many there are. */
   readonly rings: number;
+  readonly hasFill: boolean;
+  readonly hasLabel: boolean;
+  /** The line that it stands on, and how far along, 0 to 1: it appears as the line comes to it. */
+  readonly on: { readonly id: number; readonly share: number } | null;
 }
 
 type NewVideo = Pick<SavedVideo, 'name' | 'view'>;
-type NewStep = Omit<SavedStep, 'id'>;
+export type NewStep = Omit<SavedStep, 'id'>;
 
 export interface Videos {
   /** Adds an empty video and gives its id; `null` where the project holds as many as it can. */
@@ -47,6 +51,16 @@ export interface Videos {
   readonly remove: (id: number) => void;
   /** Adds a step at the end of the list and gives its id; a video grows with a step that ends after it. */
   readonly addStep: (id: number, step: NewStep) => number;
+  /** Adds the steps in which `thing` appears, from `atMs` on, and gives the id of the first. */
+  readonly addThing: (id: number, thing: SceneThing, atMs: number) => number;
+  /** Changes several steps, their order or which there are, as one step of the undo. */
+  readonly editSteps: (
+    id: number,
+    recipe: (steps: readonly SavedStep[]) => readonly SavedStep[],
+    gesture?: string,
+  ) => void;
+  /** Adds words of the video's own, which fade in at `atMs`; gives the id of that step. */
+  readonly addWords: (id: number, text: string, atMs: number) => number;
   readonly changeStep: (
     id: number,
     stepId: number,
@@ -80,7 +94,8 @@ const STEP: Omit<NewStep, 'thing' | 'startMs'> = {
 };
 
 /** The steps in which one thing appears, from `startMs` on. */
-function stepsOf({ of, id, sort, rings }: SceneThing, startMs: number): readonly NewStep[] {
+function stepsOf(thing: SceneThing, startMs: number): readonly NewStep[] {
+  const { of, id, sort, rings, hasFill, hasLabel } = thing;
   if (of === 'kept') {
     const isAlong = sort === 'line';
     return [
@@ -99,20 +114,21 @@ function stepsOf({ of, id, sort, rings }: SceneThing, startMs: number): readonly
     part: name,
     ring: null,
   });
-  const along = { way: 'along', lengthMs: LINE_MS } as const;
+  // At one speed, so that what stands on a line can appear as the line comes to it.
+  const along = { way: 'along', lengthMs: LINE_MS, pace: 'even' } as const;
   switch (sort) {
     case 'place':
       return [{ ...STEP, thing: part('all'), startMs }];
     case 'line':
       return [
         { ...STEP, ...along, thing: part('line'), startMs },
-        { ...STEP, thing: part('label'), startMs: startMs + LINE_MS },
+        ...(hasLabel ? [{ ...STEP, thing: part('label'), startMs: startMs + LINE_MS }] : []),
       ];
     case 'area':
       return [
         { ...STEP, ...along, thing: part('line'), startMs },
-        { ...STEP, thing: part('fill'), startMs: startMs + LINE_MS },
-        { ...STEP, thing: part('label'), startMs: startMs + LINE_MS },
+        ...(hasFill ? [{ ...STEP, thing: part('fill'), startMs: startMs + LINE_MS }] : []),
+        ...(hasLabel ? [{ ...STEP, thing: part('label'), startMs: startMs + LINE_MS }] : []),
       ];
     case 'rings':
       return Array.from({ length: rings }, (_, ring) => ({
@@ -224,12 +240,25 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
   return {
     add: (video) => put(video, EMPTY_MS, []),
     makeFrom(video, things) {
+      const lines = new Set(things.filter(({ sort }) => sort === 'line').map(({ id }) => id));
+      const isOnLine = ({ on }: SceneThing): boolean => on !== null && lines.has(on.id);
+      /** When each line begins. */
+      const begins = new Map<number, number>();
       let at = PAUSE_MS;
-      const steps = things.flatMap((thing) => {
-        const made = stepsOf(thing, at);
-        at = Math.max(at, ...made.map(endOf));
-        return made;
+      const inTurn = things
+        .filter((thing) => !isOnLine(thing))
+        .flatMap((thing) => {
+          const made = stepsOf(thing, at);
+          if (thing.of === 'drawing') begins.set(thing.id, at);
+          at = Math.max(at, ...made.map(endOf));
+          return made;
+        });
+      const onLines = things.filter(isOnLine).flatMap((thing) => {
+        const { id = 0, share = 0 } = thing.on ?? {};
+        return stepsOf(thing, (begins.get(id) ?? 0) + share * LINE_MS);
       });
+      const steps = [...inTurn, ...onLines];
+      at = Math.max(at, ...onLines.map(endOf));
       return put(video, Math.min(at + END_MS, VIDEO_MAX_MS), steps);
     },
     change(id, change, gesture) {
@@ -252,6 +281,39 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
         ),
       }));
       return stepId;
+    },
+    addThing(id, thing, atMs) {
+      const firstId = document.get(STUDIO_PART).lastId + 1;
+      const steps = stepsOf(thing, atMs).map((step, i) => ({ ...step, id: firstId + i }));
+      document.change(STUDIO_PART, ({ videos }) => ({
+        lastId: firstId + steps.length - 1,
+        videos: videos.map((video) =>
+          video.id === id ? held({ ...video, steps: [...video.steps, ...steps] }) : video,
+        ),
+      }));
+      return firstId;
+    },
+    addWords(id, text, atMs) {
+      const wordsId = document.get(STUDIO_PART).lastId + 1;
+      const stepId = wordsId + 1;
+      const words = { id: wordsId, text, xMilli: 500, yMilli: 850, sizeMilli: 45 };
+      const step = { ...STEP, id: stepId, thing: { of: 'words' as const, id: wordsId } };
+      document.change(STUDIO_PART, ({ videos }) => ({
+        lastId: stepId,
+        videos: videos.map((video) =>
+          video.id === id
+            ? held({
+                ...video,
+                words: [...video.words, words],
+                steps: [...video.steps, { ...step, startMs: atMs }],
+              })
+            : video,
+        ),
+      }));
+      return stepId;
+    },
+    editSteps(id, recipe, gesture) {
+      changeOne(id, (video) => held({ ...video, steps: [...recipe(video.steps)] }), gesture);
     },
     changeStep(id, stepId, change, gesture) {
       changeOne(

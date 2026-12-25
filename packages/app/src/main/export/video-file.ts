@@ -43,10 +43,17 @@ interface OpenVideo {
   size: number;
 }
 
-/** Whether `bytes` start as a file of `kind` does: the EBML header, or the type box of an MP4. */
+/** How a file of each kind starts: the EBML header, the type box of an MP4, the first file of a ZIP. */
+const STARTS: Readonly<
+  Record<VideoKind, { readonly at: number; readonly magic: readonly number[] }>
+> = {
+  webm: { at: 0, magic: [0x1a, 0x45, 0xdf, 0xa3] },
+  mp4: { at: 4, magic: [0x66, 0x74, 0x79, 0x70] },
+  zip: { at: 0, magic: [0x50, 0x4b, 0x03, 0x04] },
+};
+
 function startsAs(kind: VideoKind, bytes: Uint8Array): boolean {
-  const [at, magic] =
-    kind === 'webm' ? [0, [0x1a, 0x45, 0xdf, 0xa3]] : [4, [0x66, 0x74, 0x79, 0x70]];
+  const { at, magic } = STARTS[kind];
   return magic.every((byte, i) => bytes[at + i] === byte);
 }
 

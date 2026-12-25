@@ -94,6 +94,7 @@ export type {
   OverlayLayerSpec,
   OverlayPicture,
 } from './style/overlay.ts';
+export { flatCamera } from './flat-camera.ts';
 export { metresPerPixelAt } from './view.ts';
 export type { ViewState } from './view.ts';
 

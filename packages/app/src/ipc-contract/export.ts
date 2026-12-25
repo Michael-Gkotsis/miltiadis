@@ -35,8 +35,8 @@ export const exportSaveFile = defineChannel({
   response: z.strictObject({ saved: z.boolean() }),
 });
 
-/** The files a video is saved as. */
-export const VIDEO_KINDS = ['webm', 'mp4'] as const;
+/** What is saved in pieces: a video, or a ZIP file with a picture for each of its steps. */
+export const VIDEO_KINDS = ['webm', 'mp4', 'zip'] as const;
 export type VideoKind = (typeof VIDEO_KINDS)[number];
 
 /** UNITS: bytes. One piece of a video; a second of the largest video has less. */

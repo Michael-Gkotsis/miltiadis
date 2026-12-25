@@ -1,4 +1,13 @@
-import { lazy, Suspense, use, type ReactNode } from 'react';
+import type { Settings } from '@miltiadis/domain';
+import {
+  lazy,
+  Suspense,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
@@ -41,15 +50,23 @@ export const loadProject = (deps: ProjectDeps): Promise<WindowProject> =>
   chrome().then((loaded) => loaded.startProject(deps));
 
 const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
+const StudioPage = lazy(() => chrome().then((loaded) => ({ default: loaded.StudioPage })));
 const VersionsPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.VersionsPanel })));
 const MessagesOfProject = lazy(() =>
   chrome().then((loaded) => ({ default: loaded.MessagesOfProject })),
 );
 
 function Bar({ project, packs, api }: ProjectProps) {
-  const { windows, exchange, pictures } = use(project);
+  const { windows, exchange, pictures, studio } = use(project);
   return (
-    <TopBar windows={windows} exchange={exchange} pictures={pictures} packs={packs} api={api} />
+    <TopBar
+      windows={windows}
+      exchange={exchange}
+      pictures={pictures}
+      studio={studio}
+      packs={packs}
+      api={api}
+    />
   );
 }
 
@@ -74,6 +91,42 @@ function slot(part: ReactNode): ReactNode {
       </Suspense>
     </ErrorBoundary>
   );
+}
+
+interface PagesProps {
+  readonly map: MapAdapter | null;
+  readonly settings: Settings;
+  readonly project: Promise<WindowProject>;
+  /** The Plan page. */
+  readonly children: ReactNode;
+}
+
+const never = () => () => undefined;
+
+/** The studio while it is open, else the Plan page. The one map moves to the page that is shown. */
+export function Pages({ map, settings, project, children }: PagesProps) {
+  // Not `use`: the Plan page is there before the project is.
+  const [loaded, setLoaded] = useState<WindowProject | null>(null);
+  useEffect(() => {
+    let isGone = false;
+    // A failure is shown by the parts of the page that need the project.
+    void project.then(
+      (ready) => {
+        if (!isGone) setLoaded(ready);
+      },
+      () => undefined,
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [project]);
+  const isOpen = useSyncExternalStore(
+    loaded?.studio.store.subscribe ?? never,
+    () => loaded?.studio.store.getState().isOpen === true,
+  );
+  if (!isOpen || loaded === null || map === null) return children;
+  const { studio, saving } = loaded;
+  return slot(<StudioPage map={map} settings={settings} studio={studio} saving={saving} />);
 }
 
 /** The parts of the Plan page's workspace, loaded once the shell is up. */

@@ -9,7 +9,12 @@ import {
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
-import { SavePicture, usePictureItem, type Pictures } from '@/features/studio/index.ts';
+import {
+  SavePicture,
+  usePictureItem,
+  type Pictures,
+  type Studio,
+} from '@/features/studio/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
@@ -20,6 +25,7 @@ export interface TopBarProps {
   readonly windows: ProjectWindows;
   readonly exchange: DrawingExchange;
   readonly pictures: Pictures;
+  readonly studio: Studio;
   readonly packs: PackStore;
   readonly api: Pick<Api, 'settings'>;
 }
@@ -39,6 +45,12 @@ const REDO = (
 const EXPORT = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 15V4M7 8l5-5 5 5M4 14v6h16v-6" />
+  </svg>
+);
+
+const FILM = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4" />
   </svg>
 );
 
@@ -111,7 +123,7 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 }
 
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, pictures, packs, api }: TopBarProps) {
+export function TopBar({ windows, exchange, pictures, studio, packs, api }: TopBarProps) {
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');
   const { canUndo, canRedo } = useSyncExternalStore(
@@ -120,6 +132,7 @@ export function TopBar({ windows, exchange, pictures, packs, api }: TopBarProps)
   );
   useKeys(windows);
   const { t: tx } = useTranslation('exchange');
+  const { t: ts } = useTranslation('studio');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
   const about = {
@@ -155,6 +168,9 @@ export function TopBar({ windows, exchange, pictures, packs, api }: TopBarProps)
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
+      <Button icon={FILM} onPress={studio.open}>
+        {ts('open')}
+      </Button>
       <ExportMenu items={exports} />
       <ProjectWindow windows={windows} />
       <SavePicture pictures={pictures} about={{ title: title.name, marking: title.marking }} />

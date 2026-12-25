@@ -18,6 +18,7 @@ export type {
   ProjectPart,
 } from './model/document.ts';
 export { createProjectDocument } from './model/document.ts';
+export { isSameView, poseOf, savedView } from './lib/saved-view.ts';
 export { createMapProject, TITLE } from './model/map-project.ts';
 export type {
   MapProject,

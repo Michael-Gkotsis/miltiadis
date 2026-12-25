@@ -27,7 +27,7 @@ export interface VideoSize {
 
 /** Where the file goes. A call that rejects ends the video. */
 export interface VideoOutput {
-  append(bytes: Uint8Array): Promise<void>;
+  append(bytes: Uint8Array<ArrayBuffer>): Promise<void>;
   patch(patch: Patch): Promise<void>;
 }
 

@@ -7,7 +7,13 @@
  * for that part (the caller gives it) or the save dialog (`export:saveFile`).
  * Runs in: Electron renderer.
  */
-import { ratioFor, type MapAdapter, type OverlayData } from '@/shared/map-adapter/index.ts';
+import {
+  metresPerPixelAt,
+  ratioFor,
+  type CameraPose,
+  type MapAdapter,
+  type OverlayData,
+} from '@/shared/map-adapter/index.ts';
 import { dataAddressOf, svg } from '@/shared/lib/index.ts';
 import { marksAsSvg, measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type Mark } from '../lib/frame-marks.ts';
@@ -15,9 +21,9 @@ import { dotsToUnit, frameMarks, type Frame, type Mark } from '../lib/frame-mark
 /** `clear` has the drawings alone, on nothing. */
 export type PictureFile = 'png' | 'clear' | 'svg';
 
-/** The overlays of the grid for a part of the map of this size round the middle of the window, by their ids. */
+/** The overlays of the grid for the view at a pose in a frame of this size, by their ids. */
 export type GridFor = (
-  map: MapAdapter,
+  pose: CameraPose,
   size: { readonly width: number; readonly height: number },
 ) => ReadonlyMap<string, OverlayData>;
 
@@ -26,8 +32,23 @@ export interface PictureWish {
   readonly widthPx: number;
   readonly heightPx: number;
   /** What stands on it; the scale is worked out here. */
-  readonly marks: Pick<Frame, 'title' | 'marking' | 'credits'> & {
+  readonly marks: Pick<Frame, 'title' | 'marking' | 'credits' | 'words'> & {
     readonly scale: Omit<NonNullable<Frame['scale']>, 'metresPerDot' | 'bearingDeg'> | null;
+  };
+}
+
+/** What of the map is in a picture. UNITS: `size` in CSS pixels. */
+export interface Seen {
+  readonly pose: CameraPose;
+  readonly size: { readonly width: number; readonly height: number };
+}
+
+/** All that the window shows, and what is beside it where the picture has another shape. */
+function seenNow(map: MapAdapter, { widthPx, heightPx }: PictureWish): Seen {
+  const pixelRatio = ratioFor(map.getBox(), { widthPx, heightPx });
+  return {
+    pose: map.camera.pose(),
+    size: { width: widthPx / pixelRatio, height: heightPx / pixelRatio },
   };
 }
 
@@ -40,23 +61,28 @@ function contextOf(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
   return context;
 }
 
-/** @throws When the picture cannot be complete, or `signal` stops it. */
+/**
+ * Takes a picture of what is `seen`; without it, of the map as it stands.
+ *
+ * @throws When the picture cannot be complete, or `signal` stops it.
+ */
 export async function takePicture(
   map: MapAdapter,
   gridFor: GridFor,
-  { file, widthPx, heightPx, marks: wanted }: PictureWish,
+  wish: PictureWish,
   signal: AbortSignal,
+  seen: Seen = seenNow(map, wish),
 ): Promise<Uint8Array> {
-  const pixelRatio = ratioFor(map.getBox(), { widthPx, heightPx });
-  const pose = map.camera.pose();
-  const size = { width: widthPx / pixelRatio, height: heightPx / pixelRatio };
+  const { file, widthPx, heightPx, marks: wanted } = wish;
+  const { pose, size } = seen;
+  const pixelRatio = widthPx / size.width;
   const frame: Frame = {
     widthPx,
     heightPx,
     ...wanted,
     scale: wanted.scale && {
       ...wanted.scale,
-      metresPerDot: map.camera.view().metresPerPixel / pixelRatio,
+      metresPerDot: metresPerPixelAt(pose.center.latDeg, pose.zoom) / pixelRatio,
       bearingDeg: pose.bearingDeg,
     },
   };
@@ -71,7 +97,7 @@ export async function takePicture(
     hasGround: file !== 'clear',
   });
   try {
-    for (const [id, data] of gridFor(map, size)) picture.setData(id, data);
+    for (const [id, data] of gridFor(pose, size)) picture.setData(id, data);
     if (file !== 'svg') {
       const canvas = await picture.draw(pose, signal);
       const context = contextOf(canvas);

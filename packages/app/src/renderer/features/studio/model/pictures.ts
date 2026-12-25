@@ -27,9 +27,9 @@ export interface PicturesDeps {
   readonly saves: Pick<FileExport, 'saveFile'>;
 }
 
-/** The credits are not asked for: they are always there. */
+/** The credits are not asked for: they are always there. Words belong to a video. */
 export interface PictureAsked extends Omit<PictureWish, 'marks'> {
-  readonly marks: Omit<PictureWish['marks'], 'credits'>;
+  readonly marks: Omit<PictureWish['marks'], 'credits' | 'words'>;
 }
 
 export interface Pictures {

@@ -74,6 +74,7 @@ kilometres from ten on.
 `MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n, moment)`,
 `drawingsAt(session, settings, i18n, moment, metresPerPx)` for one frame of a video (`lib/at-moment.ts`),
+`drawnThings(session, i18n)` and `placeOnLine(session, id, share)` for the studio (`model/scene.ts`),
 `useMeasureMenu(session, at)`, `useDistances(session, give)`.
 
 ## Must not import

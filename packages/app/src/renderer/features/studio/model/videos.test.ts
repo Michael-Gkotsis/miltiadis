@@ -17,6 +17,8 @@ const VIEW: SavedMapView = {
   centreHeightMm: null,
 };
 
+const WHOLE = { rings: 0, hasFill: true, hasLabel: true, on: null };
+
 test(
   'a video made from all drawings shows one after the other, is saved whole, and is undone in one step',
   { tags: ['format'] },
@@ -24,9 +26,10 @@ test(
     const document = createProjectDocument();
     const videos = createVideos(document);
     const id = videos.makeFrom({ name: 'Way', view: VIEW }, [
-      { of: 'drawing', id: 4, sort: 'line', rings: 0 },
-      { of: 'drawing', id: 5, sort: 'rings', rings: 2 },
-      { of: 'kept', id: 1, sort: 'line', rings: 0 },
+      { of: 'drawing', id: 4, sort: 'line', ...WHOLE },
+      { of: 'drawing', id: 5, sort: 'rings', ...WHOLE, rings: 2 },
+      { of: 'drawing', id: 6, sort: 'place', ...WHOLE, on: { id: 4, share: 0.5 } },
+      { of: 'kept', id: 1, sort: 'line', ...WHOLE },
     ]);
     if (id === null) throw new Error('not added');
     const [video] = document.get(STUDIO_PART).videos;
@@ -39,6 +42,10 @@ test(
     expect(at(0, 'drawing/4/line')?.opacity).toBe(0);
     expect(at(2000, 'drawing/4/line')).toMatchObject({ opacity: 1, from: 0, to: 0.5 });
     expect(at(2000, 'drawing/4/label')?.opacity).toBe(0);
+    // What stands halfway along a line appears as the line comes to it.
+    expect([at(1999, 'drawing/6/all')?.opacity, at(2500, 'drawing/6/all')?.opacity]).toEqual([
+      0, 1,
+    ]);
     expect(at(2000, 'drawing/5/ring/0')?.opacity).toBe(0);
     for (const [key, shown] of momentOf(video, video.lengthMs).shown) {
       expect(shown, key).toMatchObject({ opacity: 1, from: 0, to: 1, grown: 1 });

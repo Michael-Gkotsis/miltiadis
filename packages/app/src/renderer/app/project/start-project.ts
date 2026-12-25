@@ -9,6 +9,7 @@
  * the pack of a project (`pack-of-project.ts`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
  */
+import type { i18n as I18n } from 'i18next';
 import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
@@ -19,8 +20,12 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
+  drawingsAt,
+  drawnThings,
   DRAWINGS_PART,
   measureSessionOf,
+  PALETTE,
+  placeOnLine,
   type DrawingExchange,
   type MeasureSession,
 } from '@/features/measure/index.ts';
@@ -30,7 +35,18 @@ import {
   MAP_PART,
   type NamedViews,
 } from '@/features/named-views/index.ts';
-import { createPictures, STUDIO_PART, type Pictures } from '@/features/studio/index.ts';
+import {
+  createPictures,
+  createSaving,
+  createStudio,
+  marksOfVideos,
+  STUDIO_PART,
+  type Pictures,
+  type Saving,
+  type Studio,
+  type StudioThing,
+} from '@/features/studio/index.ts';
+import { momentOnMapOf } from '@/entities/moment/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
 import {
   areasOf,
@@ -58,6 +74,7 @@ export interface ProjectDeps {
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
   readonly host: Pick<MapHost, 'store'>;
+  readonly i18n: I18n;
 }
 
 /** The project and what is done with it as a whole. */
@@ -72,10 +89,13 @@ export interface WindowProject {
   readonly pack: PackOfProject;
   /** Pictures of the map as files. */
   readonly pictures: Pictures;
+  /** Videos of the map. */
+  readonly studio: Studio;
+  readonly saving: Saving;
 }
 
 /** Makes the project for as long as the application runs, and opens the last one. */
-export function startProject({ api, packs, terrain, host }: ProjectDeps): WindowProject {
+export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): WindowProject {
   const projects = createIpcProjects();
   const project = createMapProject(projects, PARTS);
   const windows = createProjectWindows(projects, project);
@@ -116,7 +136,12 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     keepInProject(tools, terrain, project, packOnMap, answers);
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
-    const { packChanged } = keepPresentView(map, project, () => packOnMap()?.id ?? null);
+    const { packChanged } = keepPresentView(
+      map,
+      project,
+      () => packOnMap()?.id ?? null,
+      () => momentOnMapOf(map).getState().moment !== null,
+    );
     // The map put the new pack in view before, because it was made before the project joined it.
     packs.store.subscribe(packChanged);
   };
@@ -138,18 +163,44 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
   windows.guardClosing();
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
-  const pictures = createPictures({
-    mapNow: () => host.store.getState().map,
-    gridFor: (map, size) =>
-      gridForPicture(map, size, mapSettingsOf(api.settings).store.getState().system),
-    creditsNow() {
-      const { pack: open, patches } = packs.store.getState();
-      return [
-        open?.manifest.attribution,
-        ...patches.map(({ source }) => source.attribution),
-      ].filter((each): each is string => each !== undefined && each !== '');
-    },
-    saves: api.export,
+  const mapNow = () => host.store.getState().map;
+  const gridFor: Parameters<typeof createPictures>[0]['gridFor'] = (pose, size) =>
+    gridForPicture(pose, size, mapSettingsOf(api.settings).store.getState().system);
+  const creditsNow = (): readonly string[] => {
+    const { pack: open, patches } = packs.store.getState();
+    return [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)].filter(
+      (each): each is string => each !== undefined && each !== '',
+    );
+  };
+  const pictures = createPictures({ mapNow, gridFor, creditsNow, saves: api.export });
+
+  /** The things that were listed last: the same until a drawing or the language changes. */
+  let listed: { of: unknown; language: string; things: readonly StudioThing[] } | null = null;
+  const things = (): readonly StudioThing[] => {
+    const committed = session?.store.getState().committed;
+    const { language } = i18n;
+    if (listed === null || listed.of !== committed || listed.language !== language) {
+      const drawn = session === null ? [] : drawnThings(session, i18n);
+      listed = { of: committed, language, things: drawn };
+    }
+    return listed.things;
+  };
+  const scene: Parameters<typeof createStudio>[0]['scene'] = {
+    overlaysAt: (moment, metresPerPx) =>
+      session === null
+        ? new Map()
+        : drawingsAt(session, mapSettingsOf(api.settings), i18n, moment, metresPerPx),
+    placeOn: (id, share) => session && placeOnLine(session, id, share),
+    gridFor,
+  };
+  const studio = createStudio({
+    document: project.document,
+    mapNow,
+    scene,
+    things,
+    paints: PALETTE.paints,
+    marksOf: marksOfVideos(project.document, i18n, creditsNow),
   });
-  return { windows, exchange, views, answers, pack, pictures };
+  const saving = createSaving({ studio, mapNow, scene, saves: api.export });
+  return { windows, exchange, views, answers, pack, pictures, studio, saving };
 }

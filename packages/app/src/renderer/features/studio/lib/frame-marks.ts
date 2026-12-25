@@ -1,5 +1,5 @@
 /**
- * What stands on a picture or a video beside the map: the title, the marking, the scale, north and whose
+ * What stands on a picture or a video beside the map: the words of a video, the title, the marking, the scale, north and whose
  * data it is (M2 plan 1.11, T104).
  *
  * @remarks
@@ -25,6 +25,7 @@ const CREDIT_PX = 14;
 const CREDIT_LINE = 20;
 /** A box is as high as this many times its letters. */
 const BOX_LINE = 1.8;
+const WORDS_LINE = 1.4;
 const LONGEST_BAR = 220;
 const TICK = 10;
 const NORTH_WIDTH = 44;
@@ -61,6 +62,7 @@ export type Mark =
       /** As measured, so that another font keeps to its box. */
       readonly width: number;
       readonly color: string;
+      readonly strength: number;
     };
 
 export type TextMark = Extract<Mark, { kind: 'text' }>;
@@ -79,6 +81,19 @@ export interface Frame {
     readonly north: string;
   } | null;
   readonly credits: readonly string[];
+  /** Words of a video, each round its middle. */
+  readonly words?: readonly FrameWords[];
+}
+
+export interface FrameWords {
+  readonly text: string;
+  /** Where their middle is, as parts of the width and the height. */
+  readonly x: number;
+  readonly y: number;
+  /** The height of the letters, as a part of the shorter side. */
+  readonly size: number;
+  /** How much of them is there, 0 to 1. */
+  readonly opacity: number;
 }
 
 /** The width of a text in the units of the frame. */
@@ -113,7 +128,7 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
   const unit = dotsToUnit(frame);
   const [width, height] = [frame.widthPx / unit, frame.heightPx / unit];
   const marks: Mark[] = [];
-  const box = (x: number, y: number, w: number, h: number, isDark = true): void => {
+  const box = (x: number, y: number, w: number, h: number, isDark = true, opacity = 1): void => {
     marks.push({
       kind: 'box',
       x,
@@ -121,11 +136,17 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
       width: w,
       height: h,
       color: isDark ? DARK : LIGHT,
-      strength: isDark ? DARK_STRENGTH : LIGHT_STRENGTH,
+      strength: (isDark ? DARK_STRENGTH : LIGHT_STRENGTH) * opacity,
     });
   };
   const text = (x: number, y: number, words: string, look: Partial<TextMark> = {}): void => {
-    const { size = TEXT_PX, isStrong = false, isMiddle = false, color = LIGHT } = look;
+    const {
+      size = TEXT_PX,
+      isStrong = false,
+      isMiddle = false,
+      color = LIGHT,
+      strength = 1,
+    } = look;
     marks.push({
       kind: 'text',
       x,
@@ -135,9 +156,27 @@ export function frameMarks(frame: Frame, measure: Measure): readonly Mark[] {
       isStrong,
       isMiddle,
       color,
+      strength,
       width: measure(words, size, isStrong),
     });
   };
+
+  for (const { text: said, x, y, size: part, opacity } of frame.words ?? []) {
+    const size = part * SHORT_SIDE;
+    const lines = said
+      .split('\n')
+      .flatMap((line) => wrapped(line, width - 2 * EDGE, (each) => measure(each, size, true)));
+    const widest = lines.reduce((most, line) => Math.max(most, measure(line, size, true)), 0);
+    if (opacity <= 0 || widest === 0) continue;
+    const [w, line] = [widest + 2 * PADDING, size * WORDS_LINE];
+    const h = lines.length * line + PADDING;
+    const top = y * height - h / 2;
+    box(x * width - w / 2, top, w, h, true, opacity);
+    for (const [i, each] of lines.entries()) {
+      const foot = top + PADDING / 2 + (i + 0.5) * line + FOOT * size;
+      text(x * width, foot, each, { size, isStrong: true, isMiddle: true, strength: opacity });
+    }
+  }
 
   const widthOfCredit = (words: string): number => measure(words, CREDIT_PX, false);
   const credits = frame.credits.flatMap((each) => wrapped(each, width - 2 * EDGE, widthOfCredit));

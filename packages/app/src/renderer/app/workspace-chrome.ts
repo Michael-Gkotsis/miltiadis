@@ -13,5 +13,6 @@ export { MapControls, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-c
 export { StatusBar } from '@/widgets/status-bar/index.ts';
 export { TopBar } from '@/widgets/top-bar/index.ts';
 export { MessagesOfProject } from './project/messages-of-project.tsx';
+export { StudioPage } from '@/pages/studio/index.ts';
 export { startProject } from './project/start-project.ts';
 export { WorkspaceMessages } from './workspace-messages.tsx';

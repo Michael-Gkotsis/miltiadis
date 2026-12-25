@@ -1,21 +1,32 @@
 # features/studio
 
-Pictures and videos of the map (M2 plan 1.11; ADR-0080). Today: a picture of what the map shows, as PNG or
-SVG, from the "Export" menu.
+Pictures and videos of the map (M2 plan 1.11; ADR-0080): a picture of what the map shows, from the "Export"
+menu, and the studio, in which everything that is drawn appears, changes and leaves over time.
 
-- `model/pictures.ts`: the state of the window for a picture; one at a time, and closing it stops the work.
-- `model/take-picture.ts`: map, drawings and marks put together as one file. The picture holds all that the
-  window shows, and more at two of its sides where the shapes differ.
-- `lib/frame-marks.ts`: the title, the marking, the scale, north and the credits as plain data, in units of
-  the frame; `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be left out.
+## The studio
 - `model/studio-part.ts`: the videos as the part `studio.json` of the project; `model/videos.ts`: the one way to
-  change them, and "Make from all drawings". Not on the page yet.
-- `ui/save-picture.tsx`: the window; `ui/use-picture-item.ts`: its entry in the menu.
+  change them, and "Make from all drawings". `lib/step-edits.ts` has the changes in time as pure recipes.
+- `model/studio.ts`: which video, step and moment are shown, and playing. It says the moment on `momentOnMapOf`
+  (`entities/moment`); what paints the map follows that.
+- `ui/`: the parts of the page `pages/studio`. The stage always has the size `STAGE` and is scaled as a
+  whole, so that it shows just what is saved. What needs the time reads it alone (`use-studio.ts`), so
+  playing draws no list again.
 
-The grid for the picture is given by `widgets/map-canvas` (`gridForPicture`), through `app`.
+## What is saved
+- `model/saving.ts`: the state of the window "Save"; one file at a time, and closing it stops the work.
+- `model/frames.ts`: one frame of a video at its full size; `model/film.ts` writes them as a video,
+  `model/step-pictures.ts` as numbered pictures in a ZIP file (`lib/stored-zip.ts`).
+- `model/take-picture.ts`: one picture as PNG or SVG; `model/pictures.ts`: the state of the window for it.
+- `lib/frame-marks.ts`: the words, the title, the marking, the scale, north and the credits as plain data, in
+  units of the frame; `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be
+  left out.
+
+What is drawn, the grid and whose data it is are given by `app` (`Scene`, `things`, `marksOf`).
 
 ## Public interface
-`createPictures(deps)`, `STUDIO_PART`, `SavePicture`, `usePictureItem`.
+`createPictures(deps)`, `SavePicture`, `usePictureItem`; `createStudio(deps)`, `createSaving(deps)`,
+`marksOfVideos`, `STUDIO_PART`, and the parts of the page: `StudioBar`, `ThingsList`, `Stage`, `StepCard`,
+`PlayBar`, `TimeLine`, `StartVideo`, `SaveWindow`, `useVideo`.
 
 ## Must not import
 `pages`, `widgets`, `app`, another feature; MapLibre.
