@@ -14,7 +14,7 @@ or changes places here first, never by itself.
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
 | 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
 | 3 | 3D map. *In, 25 December.* How smoothly it zooms in is measured next (the owner, 16:30 UTC) | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
-| 4 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
+| 4 | The standard set of lines, shapes and drawings. *In, 25 December* | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
 | 7 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
@@ -45,7 +45,8 @@ A test version for the owner follows every part that comes in, with a name and a
 
 **By touch** (the owner, 25 December 2026, 14:42 UTC): the touch run holds up neither a pull request nor a
 test version. All journeys run by mouse; a part that changes something for touch runs its own journey by
-touch too. All of them run by touch once, in the close of M2. No test is taken away.
+touch too. All of them run by touch once, in the close of M2. No test is taken away. `ci/installers.sh --name` follows this;
+a build without a name has both runs.
 
 **Speed:** a part may not make the application slower without a reason that is written down.
 
