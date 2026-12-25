@@ -1084,8 +1084,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits c60d439 to cc80603. Five tests (`guide.test.ts`: every mark, link, button and section, every shortcut named, the marks, the search; `guide-door.test.ts`) and steps in `startup.journey.ts`. On cc80603, 25 Dec 2026: `node ci/check.mjs` static (22 of 31 steps), unit (374 tests) and gates (entry chunk 449,886 of 450,000 bytes): ok. All 13 journeys pass by mouse (terrain on cc80603; startup and projects on its parent; the other ten on 07133ee), startup by touch on cc80603.",
+        "Three independent reviews (milestone-reviewer, 25 Dec 2026: d95f895, 84b1ce5, 07133ee). All findings are mended, among them: focus lost between steps, a tool started behind an open window, marks shown raw, and sentences on saving and exports that were not true.",
+        "The owner approved the look on pictures (card of 25 Dec 2026, 14:07 UTC)."
+      ]
     },
     {
       "id": "M02-T161",
@@ -1096,8 +1100,11 @@
         "M02-T22"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The format tables hold what the shipped GDAL and the pack builder really read: 45 made-up files in 35 formats went through `listPlannerFiles` and `inspectFile` on 25 Dec 2026. Refused for want of a coordinate system also with a `.prj`: `.xyz`, SAGA, Surfer, and pictures with a world file. ERS, DXF, DGN, MapInfo `.mif` and tables are refused too. Not tried: Arc/Info binary grid, USGS DEM.",
+        "A made-up drone survey (heights of 10 cm and a picture with a transparent edge) was built into a pack. The steps in OpenDroneMap follow its documentation; a real survey is tried in T43 and T188, and the chapter is held to the result there."
+      ]
     },
     {
       "id": "M02-T162",
