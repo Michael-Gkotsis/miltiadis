@@ -1,6 +1,6 @@
 # What a pack keeps of a planner's files, and which files it takes
 
-The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible. This page compares "New pack from files" at 8dc82d4 with that, for his choice. Nothing of it is built.
+The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible. This page compares "New pack from files" at 8dc82d4 with that, for his choice. Nothing of it was built when it was written.
 
 "Measured" means: with the GDAL of test version 5 or with the builder, on public data (Copernicus heights, a Sentinel-2 picture) or on small files made for the purpose. "Read" means: from the code only.
 
@@ -60,8 +60,10 @@ The owner, 25 December 2026, 14:24 UTC: "I want the same exact quality that I pr
 - **Better without assumptions:** where files overlap, the finest one counts at each place, and every file keeps its own detail. Sharpening, smoothing, or detail worked out between the measured points would be invented, so none is done.
 - To be measured before it is fixed: speed and memory of the calculations with 4 m cells on the reference machine.
 
-## Proposal
+## Decided
 
-1. **In M2** (M02-T180 on): the section above, Q4 to Q6, Q8 and Q9, F1 and F2. About 8 tasks, no dependency. The owner's yes is needed for the change of the pack format (finer cells, kept originals), a golden update, and a picture of the window.
-2. **Right after M2, beside M16 and M17**: F3, F4 and F5, each dependency with its check and the owner's yes. M17 gains most from F4, since point clouds hold the buildings.
+The owner, 25 December 2026, 14:28 and 14:30 UTC: both an exact and a smaller pack can be built; exact packs and normal drone output in M2; JPEG 2000 and point clouds right after it.
+
+1. **In M2**: section 1.9 of the M2 plan, tasks T180 to T188.
+2. **Right after M2**: F3, F4 and F5, as [M18](../plans/M18-more-source-files.md).
 3. **Later**: F6 with a mockup, F7 in M15.

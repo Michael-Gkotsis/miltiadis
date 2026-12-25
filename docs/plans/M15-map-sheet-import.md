@@ -14,6 +14,8 @@ M1 delivers the groundwork: the ellipsoid parameter, the datums, the sheet grids
 
 The design is the set of subsections titled "Addition A1" in `M01-offline-map.md`: 2.6 (architecture), 3.12 (data), 4.13 (algorithms), 5.6 (budgets), 6 (patterns), 7.6 (interfaces), 8.1 (screens), 9.5 (standards and records), 10.7 (tests) and 11.1 (security). Where they say M1, read this milestone. The first task compares them with the code of M1 and M2 as it is by then.
 
+**From M2 (section 1.9 there):** a sheet, like a picture in a pack, can be stored without loss, and its original file can be kept beside it. T03 takes the rule and the code of M02-T183 for sheets that are north up, and T06 states the loss of a warped one. T09 leaves large rasters and JPEG 2000 to the builder of M2 and [M18](M18-more-source-files.md).
+
 ## 12. Work breakdown
 
 One branch `milestone/m15`, one pull request, then the owner's review. The task numbers in brackets in older documents are M1's: T27 is T01, T29 is T02, T31 is T03, T32 is T04, T33 is T05, T34 is T06, T35 is T07, T36 is T08, T37 is T09, T38 is T10.

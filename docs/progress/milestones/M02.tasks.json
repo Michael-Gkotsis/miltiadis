@@ -980,6 +980,101 @@
       ]
     },
     {
+      "id": "M02-T180",
+      "title": "Speed and memory of sight lines and viewsheds on 4 m and 8 m cells, and on cells of a drone survey; from them the rule for the cell of an exact pack, the finest cell of the format and the length over which a slope is measured (section 1.9; ADR-0088)",
+      "needs": [
+        "M02-T26"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T181",
+      "title": "Manifest version 3: exact or smaller, the measured difference, kept originals, finer cells; format page, digests, `pack verify`; packs of version 2 still open",
+      "needs": [
+        "M02-T180"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T182",
+      "title": "Heights without loss: exact positions, cubic where they have to be turned, equal where they lie on the grid; the finest file counts at each place; the difference to the source measured in every build",
+      "needs": [
+        "M02-T180",
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T183",
+      "title": "Pictures without loss: every pixel of the source, one warp for several files with the finest on top; bands by their names; 16 bits stretched without a cloud spoiling the ground",
+      "needs": [
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T184",
+      "title": "Contours as close as the heights allow, and up to 10,000 files in one pack, handed to the programs as a list",
+      "needs": [
+        "M02-T182"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T185",
+      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard",
+      "needs": [
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T186",
+      "title": "Ground and surface models together, land cover as a raster, and shapes that the planner names, from the file to the pack (ADR-0089)",
+      "needs": [
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T187",
+      "title": "A smaller pack out of an exact one, from its kept originals",
+      "needs": [
+        "M02-T182",
+        "M02-T183",
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T188",
+      "title": "A real drone survey (ground, surface, aerial picture) from the files to every tool of M2, in 2D and 3D; an exact and a smaller pack of one area for the owner to compare; new sample pack, journey, READMEs, guide texts",
+      "needs": [
+        "M02-T184",
+        "M02-T186",
+        "M02-T187"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1094,6 +1189,15 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T180",
+        "M02-T181",
+        "M02-T182",
+        "M02-T183",
+        "M02-T184",
+        "M02-T185",
+        "M02-T186",
+        "M02-T187",
+        "M02-T188",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -1195,6 +1299,12 @@
     {
       "id": "M02-X15",
       "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X16",
+      "text": "An exact pack holds every pixel of its pictures, every height that lies on its grid and, unless switched off, its original files byte for byte; the difference of all other heights is measured and stated. A smaller pack of the same files can be built. A pack from a drone survey with ground, surface and aerial picture works in every tool of M2, in 2D and 3D (T180 to T188).",
       "passes": false,
       "evidence": []
     }
