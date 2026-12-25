@@ -18,6 +18,10 @@
       "types": "./src/exchange/index.ts",
       "default": "./src/exchange/index.ts"
     },
+    "./georef": {
+      "types": "./src/georef/index.ts",
+      "default": "./src/georef/index.ts"
+    },
     "./layout": {
       "types": "./src/layout/index.ts",
       "default": "./src/layout/index.ts"
