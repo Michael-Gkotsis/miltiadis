@@ -32,11 +32,20 @@ const SHORTCUTS = {
   area: [{ code: 'KeyA' }],
   rings: [{ code: 'KeyC' }],
   text: [{ code: 'KeyT' }],
+  draw: [{ code: 'KeyX' }],
+  freehand: [{ code: 'KeyQ' }],
+  marker: [{ code: 'KeyM' }],
   sight: [{ code: 'KeyW' }],
   profile: [{ code: 'KeyP' }],
   view: [{ code: 'KeyS' }],
   finish: [{ key: 'Enter', anyShift: true }],
-  undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
+  undoPoint: [{ key: 'Backspace' }],
+  undo: [{ code: 'KeyZ', ctrl: true }],
+  redo: [
+    { code: 'KeyY', ctrl: true },
+    { code: 'KeyZ', ctrl: true, shift: true },
+  ],
+  duplicate: [{ code: 'KeyD', ctrl: true }],
   cancel: [{ key: 'Escape' }],
   addLeg: [{ code: 'KeyE' }],
   addPoint: [{ code: 'KeyI' }],
@@ -62,6 +71,8 @@ const TOOLS: readonly Shortcut[] = [
   'area',
   'rings',
   'text',
+  'freehand',
+  'marker',
   'sight',
   'profile',
   'view',
@@ -106,8 +117,12 @@ const defaultOf = (shortcut: Shortcut): string | undefined => {
   return ownTextOf(first);
 };
 
-/** Whether a planner may give `shortcut` another key: only what is on a letter. */
-export const isChangeable = (shortcut: Shortcut): boolean => defaultOf(shortcut) !== undefined;
+/** The same in every application, so that a slip can always be taken back. */
+const SAME_EVERYWHERE: readonly Shortcut[] = ['undo', 'redo'];
+
+/** Whether a planner may give `shortcut` another key: only what is on a letter, and neither undo nor redo. */
+export const isChangeable = (shortcut: Shortcut): boolean =>
+  defaultOf(shortcut) !== undefined && !SAME_EVERYWHERE.includes(shortcut);
 
 /** Close and reload in other applications: kept free, so that a slip or a habit does no harm. */
 const KEPT_FREE: readonly string[] = ['Ctrl+KeyQ', 'Ctrl+KeyR', 'Ctrl+KeyW'];

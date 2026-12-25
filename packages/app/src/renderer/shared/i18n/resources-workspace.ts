@@ -1,3 +1,4 @@
+import drawing from './locales/en/drawing.json';
 import ground from './locales/en/ground.json';
 import heightOrigin from './locales/en/height-origin.json';
 import mapCanvas from './locales/en/map-canvas.json';
@@ -10,6 +11,7 @@ import type { i18n as I18n } from 'i18next';
 
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
+  drawing,
   ground,
   'height-origin': heightOrigin,
   'map-canvas': mapCanvas,

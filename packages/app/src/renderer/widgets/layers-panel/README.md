@@ -5,8 +5,10 @@ the pack has it, "Overlays" (the switches of the measurements and range rings, a
 each with "Remove"), and "Terrain pack" at the foot.
 
 ## Public interface
+
 `LayersPanel({ map, packs, api })`. Its texts are the namespace `layers-panel`; the switches and their
 texts are `features/toggle-layers`, the list is `features/measure`, the pack section is `features/open-pack`.
 
 ## Must not import
+
 `pages`, `app`, another widget; MapLibre.

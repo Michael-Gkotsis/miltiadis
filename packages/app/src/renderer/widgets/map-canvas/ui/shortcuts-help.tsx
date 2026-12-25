@@ -57,11 +57,17 @@ function useGroups(): {
     area: ['tools', t('shortcuts.area')],
     rings: ['tools', t('shortcuts.rings')],
     text: ['tools', t('shortcuts.text')],
+    draw: ['tools', t('shortcuts.draw')],
+    freehand: ['tools', t('shortcuts.freehand')],
+    marker: ['tools', t('shortcuts.marker')],
     sight: ['tools', t('shortcuts.sight')],
     profile: ['tools', t('shortcuts.profile')],
     view: ['tools', t('shortcuts.view')],
     finish: ['drawing', t('shortcuts.finish')],
     undoPoint: ['drawing', t('shortcuts.undoPoint')],
+    undo: ['editing', t('shortcuts.undo')],
+    redo: ['editing', t('shortcuts.redo')],
+    duplicate: ['editing', t('shortcuts.duplicate')],
     cancel: ['drawing', t('shortcuts.cancel')],
     addLeg: ['drawing', t('shortcuts.addLeg')],
     curved: ['drawing', t('shortcuts.curved')],
@@ -85,7 +91,9 @@ function useGroups(): {
     row('drawing', t('shortcuts.noJoin'), t('press.altHeld')),
     row('drawing', t('shortcuts.place'), t('press.rightClick'), t('press.hold')),
     row('editing', t('shortcuts.choose'), t('press.click')),
+    row('editing', t('shortcuts.chooseSeveral'), t('press.ctrlClick')),
     row('editing', t('shortcuts.movePoint'), t('press.drag')),
+    row('editing', t('shortcuts.moveWhole'), t('press.drag')),
     row('editing', t('shortcuts.ring'), t('press.wheelOver')),
     row('editing', t('shortcuts.movePlace'), t('press.arrows'), t('press.shiftArrows')),
     row('map', t('shortcuts.pan'), t('press.spaceHeld'), t('press.wheelHeld'), t('press.arrows')),
@@ -100,7 +108,12 @@ function useGroups(): {
     map: t('shortcuts.map'),
     application: t('shortcuts.application'),
   };
-  const doubled: Partial<Record<Shortcut, string>> = { finish: t('press.doubleClick') };
+  const [undo] = presses.undo;
+  // While something is being drawn, the key that takes a change back takes its last point back.
+  const doubled: Partial<Record<Shortcut, string>> = {
+    finish: t('press.doubleClick'),
+    ...(undo === undefined ? {} : { undoPoint: textOfPress(undo) }),
+  };
   // SAFETY: the entries of a record of these names.
   const entries = Object.entries(keyed) as [
     Shortcut | WindowShortcut,
@@ -208,7 +221,13 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
             onChange={settings.setOnButtons}
           />
         </div>
-        <div className={styles['groups']}>
+        {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
+        <div
+          className={styles['groups']}
+          role="group"
+          aria-label={t('shortcuts.title')}
+          tabIndex={0}
+        >
           {groups.map(({ title, rows }) => (
             <section key={title} className={styles['group']}>
               <h3 className={styles['title']}>{title}</h3>

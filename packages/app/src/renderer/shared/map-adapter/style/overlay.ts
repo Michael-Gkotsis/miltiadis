@@ -52,6 +52,21 @@ export interface OverlayData {
   readonly features: readonly OverlayFeature[];
 }
 
+/** A picture that the layers of an overlay name, as the pattern of a fill or as an icon. */
+export interface OverlayPicture {
+  readonly width: number;
+  readonly height: number;
+  /** Red, green, blue and alpha of each pixel, row by row. */
+  readonly data: Uint8Array;
+  /** Its pixels to one CSS pixel. */
+  readonly pixelRatio: number;
+  /** The part from one pixel to another that grows where a text is fitted into the picture. */
+  readonly stretch?: {
+    readonly x: readonly [number, number];
+    readonly y: readonly [number, number];
+  };
+}
+
 /** An overlay on the map. */
 export interface GeoJsonOverlay {
   setData(data: OverlayData): void;
@@ -64,6 +79,8 @@ export interface StyleOverlay {
   readonly group: LayerGroupId;
   /** Members of `group` that draw the source `id`. */
   readonly layers: readonly LayerSpecification[];
+  /** Makes the picture of a name that its layers use; `null` for a name of another overlay. */
+  readonly pictures?: ((name: string) => OverlayPicture | null) | undefined;
   data: OverlayData;
   /** Whether it had something to draw since the style was last set. */
   isUsed: boolean;
@@ -115,10 +132,19 @@ export function createOverlays(
     restore(): void {
       all.forEach(draw);
     },
+    /** The picture that an overlay has for `name`. */
+    picture(name: string): OverlayPicture | null {
+      for (const { pictures } of all) {
+        const found = pictures?.(name);
+        if (found != null) return found;
+      }
+      return null;
+    },
     createGeoJsonOverlay: (
       id: string,
       group: LayerGroupId,
       layers: readonly OverlayLayerSpec[],
+      pictures?: StyleOverlay['pictures'],
     ): GeoJsonOverlay => {
       const overlay: StyleOverlay = {
         id,
@@ -127,6 +153,7 @@ export function createOverlays(
           group,
           layers.map((layer) => sourced(layer, id)),
         ),
+        pictures,
         data: { type: 'FeatureCollection', features: [] },
         isUsed: false,
       };

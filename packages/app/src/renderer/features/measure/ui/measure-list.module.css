@@ -1,21 +1,4 @@
 @layer components {
-  .removed {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-8);
-    margin: var(--space-8) var(--space-14);
-    padding-left: var(--space-10);
-    border: var(--size-border) solid var(--accent);
-    border-radius: var(--radius-md);
-    font-size: var(--type-tab-font-size);
-  }
-
-  .what {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
   .empty {
     margin: 0;
     padding: var(--space-4) var(--space-14) var(--space-8);

@@ -1,10 +1,18 @@
 /* The design system's `MapControls`: two panels of icon buttons. */
 @layer components {
+  .row {
+    display: flex;
+    gap: var(--space-8);
+    align-items: flex-start;
+    pointer-events: none;
+  }
+
   .controls {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: var(--space-6);
+    pointer-events: auto;
   }
 
   /* A drag on the compass turns the map; the page neither pans nor pinches from it. */

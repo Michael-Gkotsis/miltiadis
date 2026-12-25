@@ -87,7 +87,8 @@ test('with single letters off no sign answers without Ctrl or Alt', { tags: ['ho
   expect(presses.northUp).toEqual([]);
   expect(presses.help).toEqual([{ key: 'F1' }]);
   expect(presses.cancel).toEqual([{ key: 'Escape' }]);
-  expect(presses.undoPoint).toHaveLength(2);
+  expect(presses.undoPoint).toEqual([{ key: 'Backspace' }]);
+  expect(presses.undo).toEqual([{ code: 'KeyZ', ctrl: true }]);
 });
 
 test(
@@ -107,7 +108,8 @@ test(
     ];
     expect(refused.map(ownKeyOf)).toEqual([null, null, null, null]);
     // Undo keeps its key: who asks for it is told whose it is.
-    expect(holderOf({}, 'distance', 'Ctrl+KeyZ')).toBe('undoPoint');
-    expect(isChangeable('undoPoint')).toBe(false);
+    expect(holderOf({}, 'distance', 'Ctrl+KeyZ')).toBe('undo');
+    expect(isChangeable('undo')).toBe(false);
+    expect(isChangeable('redo')).toBe(false);
   },
 );

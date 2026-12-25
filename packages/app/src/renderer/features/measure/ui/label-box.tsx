@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { TextField } from '@/shared/ui/index.ts';
 import { pixelOf } from '../lib/draw-live.ts';
+import { isWords } from '../model/kinds.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import styles from './measure-tools.module.css';
 
@@ -82,7 +83,7 @@ export function LabelBox({ map, session }: LabelBoxProps) {
       }}
     >
       <TextField
-        label={typed.kind === 'text' ? t('editor.text') : t('editor.label')}
+        label={isWords(typed.kind) ? t('editor.text') : t('editor.label')}
         value={typed.label}
         onChange={(label) => {
           session.update(typed.id, { label });
