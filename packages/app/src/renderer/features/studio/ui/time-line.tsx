@@ -208,7 +208,7 @@ export function TimeLine({ studio, video, zoom }: TimeLineProps) {
       .sort((a, b) => a.startMs - b.startMs)
       .at(-1)?.view?.zoomMilli ?? video.view.zoomMilli;
   return (
-    <section className={styles['timeLine']} aria-label={t('time.label')}>
+    <section className={styles['timeLine']} aria-label={t('time.label')} data-time-line>
       <div className={styles['names']}>
         <span className={styles['corner']} />
         {rows.map((row) => {

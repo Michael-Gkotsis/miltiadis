@@ -129,8 +129,16 @@ export function Pages({ map, settings, project, children }: PagesProps) {
     () => loaded?.studio.store.getState().isOpen === true,
   );
   if (!isOpen || loaded === null || map === null) return children;
-  const { studio, saving } = loaded;
-  return slot(<StudioPage map={map} settings={settings} studio={studio} saving={saving} />);
+  const { studio, saving, windows } = loaded;
+  return slot(
+    <StudioPage
+      map={map}
+      settings={settings}
+      studio={studio}
+      saving={saving}
+      onSaveProject={() => void windows.saveFile()}
+    />,
+  );
 }
 
 /** The parts of the Plan page's workspace, loaded once the shell is up. */

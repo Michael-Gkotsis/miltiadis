@@ -95,6 +95,7 @@ export async function takePicture(
     heightPx,
     pixelRatio,
     hasGround: file !== 'clear',
+    isRaised: pose.relief !== null,
   });
   try {
     for (const [id, data] of gridFor(pose, size)) picture.setData(id, data);

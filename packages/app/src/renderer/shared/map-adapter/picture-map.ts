@@ -43,6 +43,11 @@ export interface PictureOptions extends PictureSize {
   readonly hasGround?: boolean;
   /** Ids of style layers that are left out, such as the names of the grid. */
   readonly without?: readonly string[];
+  /**
+   * Whether any view that will be drawn is of raised ground: its heights are then read with the rest.
+   * Left out, it is as in the window.
+   */
+  readonly isRaised?: boolean;
   /** Lines and letters are drawn so many times as large, for a view closer than its scale. */
   readonly grow?: number;
 }
@@ -81,6 +86,8 @@ export interface PictureMap {
 /** What `index.ts` puts on every new map. */
 export interface PictureParts {
   readonly style: StyleSpecification;
+  /** UNITS: degrees from straight down. */
+  readonly maxPitch: number;
   /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
   readonly addRasters: (map: MapLibreMap) => () => boolean;
   /** The overlays by their ids, which are those of their sources. */
@@ -180,7 +187,7 @@ type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, overlays, pictureOf, addRasters }: PictureParts,
+  { style, maxPitch, overlays, pictureOf, addRasters }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -203,6 +210,7 @@ export function createPictureMap(
   const shown = new Map(overlays);
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
+  let raisedBy = style.terrain?.exaggeration ?? null;
   let areRastersSent = (): boolean => false;
   let wake: (() => void) | null = null;
   const fail = (error: Error): void => {
@@ -213,6 +221,7 @@ export function createPictureMap(
     container: host,
     style: withNumbers(style, overlays),
     pixelRatio,
+    maxPitch,
     // MapLibre's own limit of 4,096 is below a sheet of A3 and a picture of 3,840 with an edge.
     maxCanvasSize: [dots[0] + 1, dots[1] + 1],
     interactive: false,
@@ -229,6 +238,15 @@ export function createPictureMap(
   });
   map.on('webglcontextlost', () => {
     fail(new Error('picture: the graphics card gave up'));
+  });
+  /** Also after a failure, which the next drawing then tells. */
+  const isStyleReady = new Promise<void>((resolve) => {
+    map.once('style.load', () => {
+      resolve();
+    });
+    map.once('error', () => {
+      resolve();
+    });
   });
   map.on('style.load', () => {
     areRastersSent = addRasters(map);
@@ -256,6 +274,14 @@ export function createPictureMap(
       };
     });
 
+  /** Raises the ground, or lays it flat; a style without heights is always flat. */
+  const raise = (times: number | null): void => {
+    const { terrain } = style;
+    if (terrain === undefined || times === raisedBy) return;
+    raisedBy = times;
+    map.setTerrain(times === null ? null : { ...terrain, exaggeration: times });
+  };
+
   /** Draws now, and so also in a window that is minimised. */
   const redrawn = (): typeof seen => {
     seen.isIdle = false;
@@ -263,7 +289,11 @@ export function createPictureMap(
     return seen;
   };
 
-  const draw: PictureMap['draw'] = async ({ center, zoom, bearingDeg, pitchDeg }, signal) => {
+  const draw: PictureMap['draw'] = async (pose, signal) => {
+    const { center, zoom, bearingDeg, pitchDeg, relief } = pose;
+    if (style.terrain !== undefined) await isStyleReady;
+    signal?.throwIfAborted();
+    raise(relief);
     map.jumpTo({
       center: [center.lonDeg, center.latDeg],
       zoom,
@@ -272,9 +302,12 @@ export function createPictureMap(
     });
     for (;;) {
       signal?.throwIfAborted();
+      const heightBefore = map.getCenterElevation();
       const { failure, isIdle } = redrawn();
       if (failure !== null) throw failure;
-      if (isIdle && areRastersSent()) break;
+      // On raised ground the camera stands on the height of the middle, which came with the last tile.
+      const isAtRest = map.getCenterElevation() === heightBefore;
+      if (isIdle && isAtRest && areRastersSent()) break;
       // Rasters are sent a piece with each drawing, and nothing tells of them.
       if (!isIdle) await news();
     }

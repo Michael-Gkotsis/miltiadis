@@ -1,6 +1,7 @@
 import type { SavedVideo } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
 import { Button, IconButton, Select } from '@/shared/ui/index.ts';
+import { studioKeyText } from '../lib/studio-keys.ts';
 import { SPEEDS, type Studio } from '../model/studio.ts';
 import { NARROWER, PLAY, REPEAT, STOP, thingGlyph, TO_END, TO_START, WIDER } from './glyphs.tsx';
 import styles from './play-bar.module.css';
@@ -37,6 +38,7 @@ export function PlayBar({ studio, video, zoom, onZoom }: PlayBarProps) {
     <section className={styles['bar']} aria-label={t('time.play')}>
       <IconButton
         label={t('time.start')}
+        shortcut={studioKeyText('start')}
         icon={TO_START}
         onPress={() => {
           studio.seek(0);
@@ -54,6 +56,7 @@ export function PlayBar({ studio, video, zoom, onZoom }: PlayBarProps) {
       </Button>
       <IconButton
         label={t('time.end')}
+        shortcut={studioKeyText('end')}
         icon={TO_END}
         onPress={() => {
           studio.seek(video.lengthMs);
@@ -81,6 +84,7 @@ export function PlayBar({ studio, video, zoom, onZoom }: PlayBarProps) {
       </span>
       <IconButton
         label={t('time.repeat')}
+        shortcut={studioKeyText('repeat')}
         icon={REPEAT}
         isSelected={isRepeating}
         onPress={() => {

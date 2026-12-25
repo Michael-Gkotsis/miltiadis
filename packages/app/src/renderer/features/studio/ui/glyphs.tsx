@@ -17,6 +17,9 @@ export const REPEAT = glyph(
 );
 export const FILM = glyph('M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4');
 export const PICTURE = glyph('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01');
+export const HELP = glyph(
+  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5',
+);
 export const ADD = glyph('M12 5v14M5 12h14');
 export const UNDO = glyph('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3');
 export const REDO = glyph('M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3');

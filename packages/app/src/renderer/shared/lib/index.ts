@@ -24,13 +24,16 @@ export {
   defaultKeyOf,
   holderOf,
   isChangeable,
+  isPlain,
   isPlainKey,
   isToolShortcut,
   ownKeyOf,
+  shortcutIn,
   textOfOwnKey,
   textOfPress,
   withKey,
   type OwnKeys,
+  type Press,
   type Shortcut,
 } from './keys/shortcuts.ts';
 export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';

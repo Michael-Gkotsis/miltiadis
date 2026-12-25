@@ -253,11 +253,12 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = (pack = shown) =>
+  const style = (pack = shown, times = relief.get()) =>
     buildStyle(pack, {
       ...{ look, hidden, imageryOpacity },
       ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
       ...relief.style(),
+      relief: times,
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
@@ -497,13 +498,16 @@ export function createMapAdapter({
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
-    createPictureMap({ hasGround = true, without = [], grow = 1, ...size }) {
-      const { layers, ...rest } = style(hasGround ? shown : null);
+    createPictureMap({ hasGround = true, isRaised, without = [], grow = 1, ...size }) {
+      const now = relief.get();
+      const times = (isRaised ?? now !== null) ? (now ?? 1) : null;
+      const { layers, ...rest } = style(hasGround ? shown : null, times);
       const left = layers.filter(
         ({ id }) => !without.includes(id) && (hasGround || id !== 'background'),
       );
       return createPictureMap(size, {
         style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
+        maxPitch: rest.terrain === undefined ? FLAT_MAX_PITCH : RAISED_MAX_PITCH,
         overlays: new Map([...overlays.all].map(({ id, data }) => [id, data])),
         pictureOf: overlays.picture,
         addRasters(on) {

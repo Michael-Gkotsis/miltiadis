@@ -102,7 +102,8 @@ export function createFrames(
   marks: VideoMarks,
 ): Frames {
   const size = dotsOf(video.shape, heightPx);
-  const picture = map.createPictureMap(size);
+  const views = [video.view, ...video.steps.flatMap(({ view }) => view ?? [])];
+  const picture = map.createPictureMap({ ...size, isRaised: views.some(({ is3d }) => is3d) });
   const canvas = new OffscreenCanvas(size.widthPx, size.heightPx);
   const context = canvas.getContext('2d');
   if (context === null) throw new Error('frames: no canvas');
