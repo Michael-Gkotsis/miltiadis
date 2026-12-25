@@ -34,8 +34,9 @@ export function DrawButton({ session }: Pick<DrawPaletteProps, 'session'>) {
   const isOpen = useSyncExternalStore(subscribe, () => getState().isPaletteOpen);
   const tool = useSyncExternalStore(subscribe, () => {
     const { draft, isSuspended } = getState();
-    const isMeasuring = MEASURE_KINDS.some((each) => each === draft.tool);
-    return isSuspended || isMeasuring || draft.tool === 'select' ? null : draft.tool;
+    // A text is chosen in the card too.
+    const isOnRail = MEASURE_KINDS.some((each) => each !== 'text' && each === draft.tool);
+    return isSuspended || isOnRail || draft.tool === 'select' ? null : draft.tool;
   });
   return (
     <Toolbar label={t('palette.label')} orientation="vertical">

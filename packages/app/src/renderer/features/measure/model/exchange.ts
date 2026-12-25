@@ -143,8 +143,8 @@ export function createDrawingExchange({
         .ownTypes.find(({ id }) => id === typeId),
     send: (format, { title, marking, ...look }) =>
       act(async () => {
-        const committed = drawingsOf()?.store.getState().committed ?? [];
-        const features = featuresOf(committed, { palette: FILES, ...look });
+        const { committed = [], groups = [] } = drawingsOf()?.store.getState() ?? {};
+        const features = featuresOf(committed, groups, { palette: FILES, ...look });
         const failed = { kind: 'refused', file: title, why: 'not-written' } as const;
         try {
           const bytes = await worker.write(format, { title, marking, features });

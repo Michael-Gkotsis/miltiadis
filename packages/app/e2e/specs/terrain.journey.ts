@@ -20,8 +20,8 @@ import {
   drawn,
   LANDMARKS,
   openPack,
-  panEast,
   pointOf,
+  showPanel,
 } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
@@ -41,6 +41,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   const shell = await launch();
   const { page, press, pressAt } = shell;
   const map = await openPack(shell);
+  // On a machine without graphics the notice of it would lie over the cards.
+  const notice = page.getByRole('button', { name: 'Dismiss' });
+  if ((await notice.count()) > 0) await press(notice);
   const tool = (name: string) => page.getByRole('button', { name: new RegExp(`^${name} \\(`) });
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const place = (name: string) => page.getByRole('button', { name, exact: true });
@@ -55,6 +58,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   await expect(tool('Viewshed')).toBeEnabled();
 
   await test.step('slopes are drawn, with their legend', async () => {
+    await showPanel(shell, 'Layers');
     const plain = await drawn(() => map.screenshot());
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
     await expect(page.getByRole('list', { name: 'Classes of slope' })).toContainText('13–24°');
@@ -62,10 +66,12 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       .poll(async () => (await drawn(() => map.screenshot())).equals(plain), { timeout: 10_000 })
       .toBe(false);
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
+    // Without a panel the map has room for the cards.
+    await press(page.getByRole('button', { name: 'Close the panel' }));
+    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await drawn(() => map.screenshot());
   });
 
-  // In this low window the cards stand beside the controls: the places move out from under them.
-  await panEast(map, 130);
   const [alpha, gamma] = await Promise.all([
     pointOf(map, LANDMARKS.alpha),
     pointOf(map, LANDMARKS.gamma),
@@ -101,10 +107,13 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await press(sight.getByRole('button', { name: 'Keep on map' }));
     await expect(sight.getByRole('textbox', { name: 'Label of the line' })).toBeFocused();
     await page.keyboard.type('Flank');
+    await showPanel(shell, 'Drawings');
     await sight.getByRole('textbox', { name: 'Name of A' }).fill('Post');
     await sight.getByRole('textbox', { name: 'Name of B' }).fill('Bridge');
     await expect(sight).toContainText('Bridge is seen from Post');
-    const kept = page.getByRole('list', { name: 'Kept lines and views' });
+    const kept = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(kept).toContainText('Post to Bridge · seen');
     await expectAccessible(page);
     await press(sight.getByRole('button', { name: 'Close the card; it stays on the map' }));
@@ -115,8 +124,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     const before = await kept.innerText();
     await shell.drag(aside, alpha);
     await expect.poll(() => kept.innerText()).not.toBe(before);
-    await press(page.getByRole('button', { name: 'More for Flank' }).first());
-    await press(page.getByRole('menuitem', { name: 'Delete' }));
+    await press(kept.getByRole('button', { name: 'More for Flank' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(kept).toHaveCount(0);
     await expect(sight).toHaveCount(0);
     await page.keyboard.press('w');
@@ -161,7 +170,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(gamma);
     await pressAt(aside);
     await page.keyboard.press('Enter');
-    const drawings = page.getByRole('list', { name: 'Measurements' });
+    const drawings = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(drawings).toContainText(/≈ \d+ m up, ≈ \d+ m down/);
     const middle = { x: (gamma.x + aside.x) / 2, y: (gamma.y + aside.y) / 2 };
     await menuAt(middle, 'Elevation profile of this line');
@@ -234,7 +245,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(along).toContainText(/From half of the line or more\s*[\d.]+ %/);
     await expectAccessible(page);
     await press(along.getByRole('button', { name: 'Close what is seen along the line' }));
-    await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
+    await press(drawings.getByRole('button', { name: 'More for Distance 1' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
     await expect(drawings).toHaveCount(0);
   });
 
@@ -313,6 +325,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
     await page.reload();
     await expect(tool('Viewshed')).toBeEnabled({ timeout: 20_000 });
+    await press(page.getByRole('button', { name: /^Whole map/ }));
     await drawn(() => map.screenshot());
     await page.keyboard.press('s');
     await page.keyboard.press('Enter');

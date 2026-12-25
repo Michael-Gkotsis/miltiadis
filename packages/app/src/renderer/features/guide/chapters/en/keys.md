@@ -46,6 +46,10 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{key:bend}} | Bends legs: pull one |
 | {{key:duplicate}} | Makes copies of what is chosen |
 | {{press:ctrlClick}} | Chooses several |
+| {{key:group}} | Makes [a group](#drawings/groups) of what is chosen |
+| {{key:hide}} | Hides what is chosen |
+| {{key:showOnly}} | Hides everything else, until {{key:showAll}} |
+| {{key:showAll}} | Shows everything again |
 | {{key:remove}} | Removes the chosen leg or drawing |
 | {{press:wheelOver}} | Resizes a ring |
 | {{press:arrows}} | Moves a place that Tab went to by one cell, with Shift by ten |
@@ -63,6 +67,17 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{key:fini
 | {{press:shiftUpDown}} | Tilts |
 | {{key:northUp}} | Puts north up |
 | {{key:tilt}} | Goes to the next tilt |
+
+## Panels at the left {#panels}
+
+| Key | What it does |
+|---|---|
+| {{key:drawingsPanel}} | Opens {{side-panel:drawings}} |
+| {{key:layersPanel}} | Opens {{side-panel:layers}} |
+| {{key:packPanel}} | Opens {{side-panel:pack}} |
+| {{key:viewsPanel}} | Opens {{side-panel:views}} |
+| {{key:sidePanel}} | Closes the panel, and brings it back |
+| {{key:findDrawing}} | Finds a drawing by its name |
 
 ## The application {#application}
 

@@ -8,7 +8,14 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { closeGraphicsNotice, drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import {
+  closeGraphicsNotice,
+  drawn,
+  LANDMARKS,
+  openPack,
+  pointOf,
+  showPanel,
+} from '../fixtures/pack.ts';
 
 test('the tools of the flat map work on raised hills, with the same figures @journey', async ({
   launch,
@@ -18,13 +25,15 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   // Without graphics acceleration a picture of raised ground takes long, so no movement is played.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const map = await openPack(shell);
+  // On a machine without graphics the notice of it would lie over the cards.
+  const notice = page.getByRole('button', { name: 'Dismiss' });
+  if ((await notice.count()) > 0) await press(notice);
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const button = (name: string | RegExp) => page.getByRole('button', { name });
   const picture = () => drawn(() => map.screenshot());
   const sight = card('Line of sight');
   const relief = button(/^3D map/);
-  const named = button('Views with a name');
-  const views = page.getByRole('dialog', { name: 'Views' });
+  const views = card('Views');
   const { alpha, gamma } = LANDMARKS;
 
   await closeGraphicsNotice(shell);
@@ -51,13 +60,13 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     await expect(button('Heights ×2')).toBeVisible();
     await expect(page.getByText('Heights ×2', { exact: true })).not.toHaveCount(0);
     expect(await sight.innerText()).toBe(figures);
-    await press(named);
+    await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: 'Keep this view…' }));
     await press(
       page.getByRole('dialog', { name: 'Keep this view' }).getByRole('button', { name: 'Keep' }),
     );
     await expect(views.getByRole('listitem')).toContainText('3D, 1:');
-    await page.keyboard.press('Escape');
+    await showPanel(shell, 'Drawings');
   });
 
   await test.step('another look changes the colours and leaves the hills raised', async () => {
@@ -94,9 +103,12 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     await pressAt(a);
     await pressAt(b);
     await page.keyboard.press('Enter');
-    const drawings = page.getByRole('list', { name: 'Measurements' });
+    const drawings = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(drawings).toContainText(/≈ \d+ m up, ≈ \d+ m down/);
-    await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
+    await press(drawings.getByRole('button', { name: 'More for Distance 1' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
   });
 
   await test.step('the key lays the map flat, as it was', async () => {
@@ -107,7 +119,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   });
 
   await test.step('a view that was kept brings the hills back as high as they were', async () => {
-    await press(named);
+    await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: /^View 1/ }));
     await expect(relief).toHaveAttribute('aria-pressed', 'true');
     await expect(button('Heights ×2')).toBeVisible();

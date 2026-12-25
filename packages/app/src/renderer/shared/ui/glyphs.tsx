@@ -7,6 +7,20 @@ export const CLOSE_GLYPH = (
   </svg>
 );
 
+/** A folder, for groups. */
+export const FOLDER_GLYPH = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 6h6l2 2h10v11H3z" />
+  </svg>
+);
+
+/** A tick, for what is chosen. */
+export const TICK_GLYPH = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
 interface EyeGlyphProps {
   /** Crossed out: not shown. */
   readonly isCrossed: boolean;

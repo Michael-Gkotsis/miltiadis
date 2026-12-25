@@ -162,7 +162,7 @@ export const savedOf = (drawing: Measurement, waysPack: string | null): SavedDra
     paint,
     label: savedText(label, 400),
   })),
-  group: drawing.group === null ? null : savedText(drawing.group, 400),
+  groupId: drawing.groupId,
   typeId: drawing.typeId,
   isLocked: drawing.isLocked,
   isHidden: drawing.isHidden === true,
@@ -199,7 +199,7 @@ export const drawingOf = (drawing: SavedDrawing): Measurement => ({
     paint,
     label,
   })),
-  group: drawing.group,
+  groupId: drawing.groupId,
   typeId: drawing.typeId,
   isLocked: drawing.isLocked,
   ...(drawing.isHidden ? { isHidden: true } : {}),
@@ -224,7 +224,7 @@ export const DRAWINGS_PART: ProjectPart<DrawnInProject> = {
       ? null
       : projectDrawingsEntry({
           kind: 'project-drawings',
-          schemaVersion: 1,
+          schemaVersion: 2,
           lastId,
           drawings: withoutBlanks(committed).map((each) => savedOf(each, waysPack)),
           lastTypeId,

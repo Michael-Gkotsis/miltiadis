@@ -94,7 +94,7 @@ All of M2, unless the row says otherwise.
 | `Ctrl+A`, `Ctrl+Shift+A` | Chooses all drawings; lets go |
 | `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+D` | Cuts, copies, pastes at the pointer, duplicates (M3: units too) |
 | `Ctrl+Shift+C`, `Ctrl+Shift+V` | Copies the look; uses it |
-| `Ctrl+G`, `Ctrl+L`, `Ctrl+J`, `Ctrl+T` | Groups, locks, joins lines, gives a type |
+| `Ctrl+G`, `Ctrl+L`, `Ctrl+J`, `Ctrl+T` | Groups and asks for the name, locks, joins lines, gives a type |
 | `Ctrl+H`, `Ctrl+Shift+H`, `Ctrl+Shift+X` | Hides what is chosen; shows everything; shows only what is chosen |
 | `Ctrl+[`, `Ctrl+]` | Sends to the back, brings to the front |
 | `Ctrl+B`; `Ctrl+1` to `Ctrl+4` | The side panel on and off; Drawings, Layers, Pack, Views |

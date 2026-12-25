@@ -17,7 +17,7 @@
  * MapLibre's own keys (arrows, `+`, `-`) and `Space` held are not here; the help lists them by hand.
  */
 
-/** A letter by its place (`code`), so that a Greek layout has it too; a named key by its name. */
+/** A letter or a digit by its place (`code`), so that a Greek layout has it too; a named key by its name. */
 export type Press = {
   readonly ctrl?: true;
   readonly alt?: true;
@@ -46,6 +46,10 @@ const SHORTCUTS = {
     { code: 'KeyZ', ctrl: true, shift: true },
   ],
   duplicate: [{ code: 'KeyD', ctrl: true }],
+  group: [{ code: 'KeyG', ctrl: true }],
+  hide: [{ code: 'KeyH', ctrl: true }],
+  showAll: [{ code: 'KeyH', ctrl: true, shift: true }],
+  showOnly: [{ code: 'KeyX', ctrl: true, shift: true }],
   saveFile: [{ code: 'KeyS', ctrl: true }],
   projects: [{ code: 'KeyO', ctrl: true }],
   cancel: [{ key: 'Escape' }],
@@ -59,6 +63,12 @@ const SHORTCUTS = {
   relief: [{ code: 'KeyZ' }],
   northUp: [{ code: 'KeyN', shift: true }],
   tilt: [{ code: 'KeyT', shift: true }],
+  drawingsPanel: [{ code: 'Digit1', ctrl: true }],
+  layersPanel: [{ code: 'Digit2', ctrl: true }],
+  packPanel: [{ code: 'Digit3', ctrl: true }],
+  viewsPanel: [{ code: 'Digit4', ctrl: true }],
+  sidePanel: [{ code: 'KeyB', ctrl: true }],
+  findDrawing: [{ code: 'KeyF', ctrl: true, shift: true }],
   help: [{ key: 'F1' }, { key: '?', anyShift: true }],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
@@ -124,7 +134,7 @@ const SAME_EVERYWHERE: readonly Shortcut[] = ['undo', 'redo'];
 
 /** Whether a planner may give `shortcut` another key: only what is on a letter, and neither undo nor redo. */
 export const isChangeable = (shortcut: Shortcut): boolean =>
-  defaultOf(shortcut) !== undefined && !SAME_EVERYWHERE.includes(shortcut);
+  defaultOf(shortcut)?.includes('Key') === true && !SAME_EVERYWHERE.includes(shortcut);
 
 /** Close and reload in other applications: kept free, so that a slip or a habit does no harm. */
 const KEPT_FREE: readonly string[] = ['Ctrl+KeyQ', 'Ctrl+KeyR', 'Ctrl+KeyW'];
@@ -219,7 +229,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Esc' };
 /** A key as it stands on the keyboard, the same in every language: `D`, `Shift + D`, `Ctrl + Z`. */
 export function textOfPress(press: Press): string {
   const name =
-    'code' in press ? press.code.replace(/^Key/, '') : (KEY_NAMES[press.key] ?? press.key);
+    'code' in press ? press.code.replace(/^(Key|Digit)/, '') : (KEY_NAMES[press.key] ?? press.key);
   const held = [
     ...(press.ctrl === true ? ['Ctrl'] : []),
     ...(press.alt === true ? ['Alt'] : []),

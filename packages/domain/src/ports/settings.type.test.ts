@@ -34,6 +34,8 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'window.bounds'
     | 'library.lastPack'
     | 'map.layers.visible'
+    | 'map.layers.hiddenSections'
+    | 'ui.sidePanel'
     | 'map.reference.system'
     | 'map.mgrs.digits'
     | 'map.bearing.reference'

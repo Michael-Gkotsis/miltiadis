@@ -10,6 +10,9 @@ import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
+/** Longer than the press that opens the menu of a place. */
+const LONG_PRESS_HELD_MS = 600;
+
 test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
   launch,
   input,
@@ -17,7 +20,15 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   const shell = await launch();
   const { page, press, pressAt, drag } = shell;
   const map = await openPack(shell);
-  const list = page.getByRole('list', { name: 'Measurements' });
+  const list = page.getByRole('group', { name: 'Everything drawn and kept on the map' });
+  const chosen = page.getByRole('region', { name: 'The chosen drawing' });
+  const inGroup = (name: string) => list.getByRole('list', { name });
+  /** An item of the menu of a row or a group. */
+  const more = async (name: string, item: string): Promise<void> => {
+    await press(list.getByRole('button', { name: `More for ${name}`, exact: true }));
+    // A key that does the same is part of the name.
+    await press(page.getByRole('menuitem', { name: new RegExp(`^${item}( (Ctrl|Delete).*)?$`) }));
+  };
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
   const alpha = await pointOf(map, LANDMARKS.alpha);
   const bravo = await pointOf(map, LANDMARKS.bravo);
@@ -30,7 +41,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
   const choose = async (name: string): Promise<void> => {
     await press(page.getByRole('button', { name: 'Draw (X)' }));
     await press(page.getByRole('button', { name, exact: true }));
-    await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
   };
   const tells = page.getByRole('region', { name: 'What it tells you' });
   const look = async (name: string): Promise<void> => {
@@ -42,7 +53,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeFocused();
     await expectAccessible(page);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('region', { name: 'Draw' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
   });
 
   await test.step('figures are drawn by one drag and have their size at once', async () => {
@@ -111,12 +122,12 @@ test('drawings: every kind of line, area and marker, with its look and its size 
 
   await test.step('whole drawings are dragged, copied, changed together, undone and redone', async () => {
     const arrow = row('Arrow 7');
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    const undo = page.getByRole('button', { name: /^Undo/ });
     // Tapped on its line it is chosen, and a drag from there takes the whole of it along.
     await page.keyboard.press('v');
     await pressAt(at(0.75, 0.6));
     // Chosen and drawn as such: a finger that rests while the map is busy is a long press.
-    await expect(arrow.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+    await expect(chosen).toContainText('Arrow 7');
     await page.evaluate(
       () =>
         new Promise((resolve) => {
@@ -133,7 +144,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     expect(await lengthOf()).toBe(before);
     if (input === 'mouse') {
       // Let go of by key it goes back, whatever the hand still does.
-      const heights = /Heights\d+ m to \d+ m/.exec((await arrow.textContent()) ?? '')?.[0] ?? '-';
+      const heights = /Heights\d+ m to \d+ m/.exec((await tells.textContent()) ?? '')?.[0] ?? '-';
       await page.mouse.move(at(0.75, 0.7).x, at(0.75, 0.7).y);
       await page.mouse.down();
       await page.mouse.move(at(0.9, 0.9).x, at(0.9, 0.9).y, { steps: 4 });
@@ -141,41 +152,115 @@ test('drawings: every kind of line, area and marker, with its look and its size 
       await page.mouse.move(at(1, 0.9).x, at(1, 0.9).y, { steps: 4 });
       await page.mouse.up();
       await pressAt(at(0.75, 0.7));
-      await expect(arrow).toContainText(heights);
+      await expect(tells).toContainText(heights);
       await expect(tells).toContainText('Read every');
     }
-    // Named by keys, one drawing keeps its field until the name is whole.
-    await press(arrow.getByRole('button', { name: 'More' }));
-    const name = arrow.getByRole('textbox', { name: 'Group name' });
-    await name.pressSequentially('Recce');
-    await name.press('Enter');
-    await expect(list.getByRole('list', { name: 'Recce' })).toContainText('Arrow 7');
-    await press(undo);
-    await expect(list.getByRole('list', { name: 'Recce' })).toBeHidden();
-    await press(arrow.getByRole('button', { name: 'Duplicate' }));
+    await more('Arrow 7', 'Duplicate');
     await expect(row('Arrow 11')).toBeVisible();
     await page.keyboard.press('Control+z');
     await expect(row('Arrow 11')).toBeHidden();
     await page.keyboard.press('Control+y');
     await expect(row('Arrow 11')).toBeVisible();
+  });
 
+  await test.step('drawings are put in groups, which are named, hidden, locked and taken apart', async () => {
+    const undo = page.getByRole('button', { name: /^Undo/ });
+    await press(page.getByRole('button', { name: 'New group' }));
+    // The name is asked for in the header itself, and is chosen whole so that typing takes its place.
+    await expect(list.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Recce');
+    await page.keyboard.press('Enter');
+    await more('Arrow 7', 'Move to a group…');
+    await press(page.getByRole('menuitem', { name: 'Recce' }));
+    await expect(inGroup('Recce')).toContainText('Arrow 7');
+    await press(undo);
+    await expect(inGroup('Recce')).toBeHidden();
+
+    await page.keyboard.press('Escape');
     await press(page.getByRole('button', { name: 'Choose several' }));
     await pressAt(at(0.75, 0.7));
     await pressAt(at(0.6, 0.1));
-    const together = page.getByRole('region', { name: 'Drawings chosen together' });
-    await expect(together).toContainText('2 drawings chosen');
-    await press(together.getByRole('button', { name: 'More' }));
+    const together = page.getByRole('region', { name: 'Chosen together' });
+    await expect(together).toContainText('2 chosen');
+    await press(together.getByRole('button', { name: 'Look…' }));
     await expectAccessible(page);
     await look('several');
-    const group = together.getByRole('textbox', { name: 'Group name' });
-    await group.pressSequentially('Crossing');
-    await group.press('Enter');
-    await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
-    await press(together.getByRole('button', { name: 'Lock' }));
-    await page.keyboard.press('Escape');
+    await press(together.getByRole('button', { name: 'Make a group' }));
+    await expect(list.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Crossing');
+    await page.keyboard.press('Enter');
+    await expect(inGroup('Crossing').getByRole('listitem')).toHaveCount(2);
+
+    if (input === 'mouse') {
+      // Dragged by its row into the group.
+      const [from, to] = await Promise.all([
+        row('Circle 1').boundingBox(),
+        inGroup('Crossing').boundingBox(),
+      ]);
+      if (from === null || to === null) throw new Error('a row or its group is not in sight');
+      await drag({ x: from.x + 80, y: from.y + 20 }, { x: to.x + 80, y: to.y + 60 });
+      await expect(inGroup('Crossing').getByRole('listitem')).toHaveCount(3);
+      await press(undo);
+      await expect(inGroup('Crossing').getByRole('listitem')).toHaveCount(2);
+    }
+    await press(list.getByRole('button', { name: 'Hide Crossing', exact: true }));
+    await expect(list.getByRole('button', { name: 'Show Crossing', exact: true })).toBeVisible();
+    await press(list.getByRole('button', { name: 'Show Crossing', exact: true }));
+    // From the map: one alone, and the rest again.
+    const menuAt = (place: { x: number; y: number }) =>
+      input === 'touch'
+        ? shell.touch().longPress(place, LONG_PRESS_HELD_MS)
+        : page.mouse.click(place.x, place.y, { button: 'right' });
+    await menuAt(at(0.75, 0.7));
+    await look('menu');
+    await press(page.getByRole('menuitem', { name: 'Show only this' }));
+    await expect(row('Circle 1')).toContainText('not shown');
+    await press(page.getByRole('button', { name: 'Show the rest again' }));
+    await expect(row('Circle 1')).not.toContainText('not shown');
+    await more('Crossing', 'Lock');
+    await more('Crossing', 'Choose all in it');
     await page.keyboard.press('Delete');
-    await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
+    await expect(inGroup('Crossing').getByRole('listitem')).toHaveCount(2);
     await look('group');
+    await more('Crossing', 'Unlock');
+    await more('Crossing', 'Take apart, keep the drawings');
+    await expect(inGroup('Crossing')).toBeHidden();
+
+    // The same by key, from the closed panel; the ground stays where it was.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+b');
+    await expect(list).toBeHidden();
+    // The map takes its new size in the frame after the panel is gone.
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(done));
+        }),
+    );
+    await pressAt(at(0.75, 0.7));
+    await page.keyboard.press('Control+g');
+    await expect(list.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Way in');
+    await page.keyboard.press('Enter');
+    await expect(inGroup('Way in')).toContainText('Arrow 7');
+    await page.keyboard.press('Control+Shift+x');
+    await expect(row('Circle 1')).toContainText('not shown');
+    await page.keyboard.press('Control+Shift+h');
+    await expect(row('Circle 1')).not.toContainText('not shown');
+    await page.keyboard.press('Control+h');
+    await expect(row('Arrow 7')).toContainText('not shown');
+    await page.keyboard.press('Control+Shift+h');
+    await expect(row('Arrow 7')).not.toContainText('not shown');
+    await look('keys');
+
+    await page.keyboard.press('Control+2');
+    await expect(list).toBeHidden();
+    await page.keyboard.press('Control+Shift+f');
+    await expect(page.getByRole('textbox', { name: 'Find a drawing' })).toBeFocused();
+    await page.keyboard.type('sector');
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await expectAccessible(page);
   });
 
   await test.step('the map and the drawings on it follow the look, and come back as they were', async () => {

@@ -2,7 +2,7 @@ import type { ReferenceSystemId } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/shared/ui/index.ts';
-import type { LayerStore } from '../model/layer-store.ts';
+import { LAYER_SECTIONS, type LayerStore } from '../model/layer-store.ts';
 
 /** The groups that have a switch. */
 export type SwitchedGroup =
@@ -53,14 +53,21 @@ interface LayerSwitchProps {
 
 /** The switch of one layer group of the map. */
 export function LayerSwitch({ layers, group, system }: LayerSwitchProps) {
-  const { visible } = useSyncExternalStore(layers.store.subscribe, layers.store.getState);
+  const { visible, hiddenSections } = useSyncExternalStore(
+    layers.store.subscribe,
+    layers.store.getState,
+  );
+  // A switch that changes nothing on the map would mislead: the section is shown first.
+  const isInHidden = hiddenSections.some((section) =>
+    LAYER_SECTIONS[section].some((each) => each === group),
+  );
   const { label, description } = useTexts(system)[group];
   return (
     <Switch
       label={label}
       {...(description === undefined ? {} : { description })}
       isSelected={visible?.[group] !== false}
-      isDisabled={visible === null}
+      isDisabled={visible === null || isInHidden}
       onChange={(isSelected) => {
         layers.set(group, isSelected);
       }}

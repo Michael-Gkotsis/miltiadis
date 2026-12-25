@@ -16,6 +16,7 @@ import {
   err,
   ok,
   savedText,
+  withNamedGroups,
   type ProjectEntry,
   type ProjectHead,
   type Result,
@@ -126,6 +127,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   const all = parts as unknown as readonly ProjectPart<unknown>[];
   /** The states that are on the disk, and the count of the work in them. */
   let saved: { readonly states: PartStates; readonly work: number };
+  /** The parts that only this opening made, out of an older project; they are sent with the next save. */
+  let owed: ReadonlySet<string> = new Set();
   const forget = (): void => {
     const { states, work } = document.store.getState();
     saved = { states, work };
@@ -158,7 +161,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     const removed: string[] = [];
     for (const part of all) {
       const state = states.get(part.path);
-      if (state === undefined || (uid !== null && saved.states.get(part.path) === state)) continue;
+      const isSaved = saved.states.get(part.path) === state && !owed.has(part.path);
+      if (state === undefined || (uid !== null && isSaved)) continue;
       const entry = part.write(state);
       if (entry !== null) {
         // What could not be read again must never take the place of what can.
@@ -183,6 +187,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         : await projects.autosave({ uid, head, entries: sent, removed, isWork });
     if (!reply.ok) return reply;
     saved = { states, work };
+    owed = new Set();
     const { file } = store.getState();
     store.setState({
       ...('uid' in reply.value ? { uid: reply.value.uid } : {}),
@@ -242,8 +247,9 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   });
 
   /** The states in `entries`; an entry of a part that is not known here stays with main. */
-  function statesOf({ head, entries }: Pick<OpenedProject, 'head' | 'entries'>): Reply<PartStates> {
-    const { name, marking } = head;
+  function statesOf(opened: Pick<OpenedProject, 'head' | 'entries'>): Reply<PartStates> {
+    const { name, marking } = opened.head;
+    const entries = withNamedGroups(opened.entries);
     const states = new Map<string, unknown>([[TITLE.path, { name, marking }]]);
     for (const part of all) {
       const entry = entries.find(({ path }) => path === part.path);
@@ -255,10 +261,18 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     return ok(states);
   }
 
-  function show(states: PartStates, state: Partial<MapProjectState>): void {
+  /** `entries` are those on the disk. The groups that an older project only names go with its next save. */
+  function show(
+    states: PartStates,
+    state: Partial<MapProjectState>,
+    entries: readonly ProjectEntry[] = [],
+  ): void {
     // First the content: whoever hears of the other project finds what it holds.
     document.load(states);
     forget();
+    const named = withNamedGroups(entries).filter((entry) => !entries.includes(entry));
+    // With the drawings, whose ids are those of these groups: neither goes without the other.
+    owed = new Set(named.length === 0 ? [] : ['drawings.json', ...named.map(({ path }) => path)]);
     store.setState({ ...NONE, ...state, openings: store.getState().openings + 1 });
   }
 
@@ -278,7 +292,7 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
           : again;
       }
       const { uid, head, savedAtMs, file, isOlder, hasReplaced } = reply.value;
-      show(states.value, {
+      const now = {
         uid,
         pack: head.pack,
         openedWith: head.pack,
@@ -286,7 +300,8 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         file,
         isOlder,
         hasReplaced,
-      });
+      } as const;
+      show(states.value, now, reply.value.entries);
       return ok(null);
     });
 
@@ -313,12 +328,13 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
         const states = statesOf(reply.value);
         if (!states.ok) return states;
         const { uid, file } = store.getState();
-        show(states.value, {
+        const now = {
           uid,
           pack: reply.value.head.pack,
           save: { kind: 'saved', atMs: Date.now() },
           file: file && { ...file, isCurrent: false },
-        });
+        } as const;
+        show(states.value, now, reply.value.entries);
         return ok(null);
       }),
     async saveFile(how) {

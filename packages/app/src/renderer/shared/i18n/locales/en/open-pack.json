@@ -46,10 +46,11 @@
     "label": "Terrain pack",
     "none": "None open",
     "opening": "Opening…",
-    "open": "Open…",
     "openLabel": "Open terrain pack…",
     "sources": "Sources",
-    "datum": "Vertical datum: {datum}"
+    "datum": "Vertical datum: {datum}",
+    "size": "{width} by {height} km",
+    "cell": "heights every {metres} m"
   },
   "drop": "Drop a pack here, as a folder or as a zip.",
   "dropFiles": "You can also drop map files, such as heights in GeoTIFF, to make a new pack.",

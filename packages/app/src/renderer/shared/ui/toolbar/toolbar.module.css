@@ -7,6 +7,7 @@
     border: var(--size-border) solid var(--line);
     border-radius: var(--radius-lg);
     background: var(--surface-overlay);
+    pointer-events: auto;
   }
 
   .toolbar[data-orientation='vertical'] {

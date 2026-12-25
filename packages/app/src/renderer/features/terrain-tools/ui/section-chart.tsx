@@ -1,7 +1,7 @@
 import type { Settings } from '@miltiadis/domain';
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { lookSettingOf } from '@/shared/config/index.ts';
-import { colorsOf } from '@/shared/ui/index.ts';
+import { colorsOf, watchSize } from '@/shared/ui/index.ts';
 import { paintSection, type SectionMarks } from '../lib/paint-section.ts';
 import { layoutOf, type SectionLayout } from '../lib/section-layout.ts';
 import type { Section } from '../lib/section.ts';
@@ -75,20 +75,10 @@ export function SectionChart(props: SectionChartProps) {
   }, [layout, section, marks, cursor, width, look]);
   useEffect(() => {
     const canvas = ref.current;
-    if (canvas === null) return;
-    let frame = 0;
-    const watching = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      // In the next frame: a new layout inside this call would make Chromium report a loop.
-      frame = requestAnimationFrame(() => {
-        onWidth(canvas.clientWidth);
-      });
+    if (canvas === null) return undefined;
+    return watchSize(canvas, () => {
+      onWidth(canvas.clientWidth);
     });
-    watching.observe(canvas);
-    return () => {
-      cancelAnimationFrame(frame);
-      watching.disconnect();
-    };
   }, [onWidth]);
 
   const partOf = (event: React.PointerEvent, { partAt }: SectionLayout): number =>

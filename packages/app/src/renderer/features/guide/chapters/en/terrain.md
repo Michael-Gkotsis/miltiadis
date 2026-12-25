@@ -83,7 +83,7 @@ Draw a line first. Then right click it, or hold a finger on it.
 
 ## See how steep the ground is {#slopes}
 
-In {{layers-panel:title}}, switch on {{terrain-tools:slope.label}}. The classes are 6 to 13°, 13 to 24° and over 24°. The status bar reads the slope under the pointer.
+In {{side-panel:layers}}, switch on {{terrain-tools:slope.label}}. The classes are 6 to 13°, 13 to 24° and over 24°. The status bar reads the slope under the pointer.
 
 {{terrain-tools:strength.slopes}} makes the colours fainter. {{terrain-tools:exact.label}} shows the squares that were calculated instead of smooth edges.
 
@@ -92,7 +92,7 @@ Steps and banks narrower than about two cells of the heights look gentler than t
 ## Keep a result {#keep}
 
 1. In the card, press {{terrain-tools:kept.keep}}.
-2. Find it again in {{layers-panel:title}}, under {{terrain-tools:kept.list}}.
+2. Find it again in {{side-panel:drawings}}, among what you drew. It can go into [a group](#drawings/groups) too.
 3. Press it, there or on the map, to open its card again.
 
 A kept result is saved with the project. You can name it, name its ends, hide it and delete it from its menu. Something that you did not keep goes when you close its card.

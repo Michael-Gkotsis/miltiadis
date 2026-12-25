@@ -5,7 +5,7 @@
  * @remarks
  * Owns: the public API of the `open-pack` slice: `OpenPack` and `openPackOf`, its one model.
  * Does not own: which pack is open or the card of a pack (`entities/terrain-pack`), the channels
- * (`shared/api`) or where the section stands (`widgets/layers-panel`).
+ * (`shared/api`) or where the section stands (`widgets/side-panel`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts, which `app/` loads after the
  * shell, so the dialog is not in what the page loads first.
  */

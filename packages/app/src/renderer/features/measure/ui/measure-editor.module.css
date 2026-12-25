@@ -5,7 +5,6 @@
     gap: var(--space-10);
     align-items: stretch;
     padding: var(--space-8) var(--space-14) var(--space-14);
-    background: var(--surface-raised);
   }
 
   .fields {
@@ -45,19 +44,16 @@
     gap: var(--space-6);
   }
 
-  /* Over the list, not in a row of it. */
-  .above {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-10);
-    padding: var(--space-4) var(--space-14) var(--space-10);
-  }
-
-  .count {
+  /* A row of the list cuts them short; here they stand whole. */
+  .figures {
     margin: 0;
-    color: var(--ink-strong);
+    padding: 0 var(--space-14);
     font-size: var(--type-label-font-size);
     line-height: var(--type-label-line-height);
+  }
+
+  .figures:empty {
+    display: none;
   }
 
   .choices {
