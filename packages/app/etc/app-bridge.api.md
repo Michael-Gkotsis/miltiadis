@@ -19,7 +19,7 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.list`: invoke `packs:list` with `{ sort, after, limit }`
 - `bridge.packs.get`: invoke `packs:get` with `{ item }`
 - `bridge.packs.recent`: invoke `packs:recent` with `{ limit }`
-- `bridge.packs.open`: invoke `packs:open` with `{ item }`
+- `bridge.packs.open`: invoke `packs:open` with `{ item, isBeside }`
 - `bridge.packs.openFolder`: invoke `packs:openFolder` with `{}`
 - `bridge.packs.openZip`: invoke `packs:openZip` with `{}`
 - `bridge.packs.openDropped`: invoke `packs:openDropped` with `{ path }`

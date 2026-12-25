@@ -3196,3 +3196,55 @@ export declare function readSha256Vectors(text: string): {
 export declare function seededInts(seed: number): SeededInts;
 export declare function toPackSummary(pack: PackDetail): PackSummary;
 ```
+
+## `@miltiadis/domain/tiles`
+
+```ts
+export type Convex = readonly SquarePoint[];
+export interface SquareBox {
+    readonly west: number;
+    readonly north: number;
+    readonly east: number;
+    readonly south: number;
+}
+export type SquarePoint = readonly [
+    x: number,
+    y: number
+];
+export declare const TILE_MARGIN: number;
+export interface TilePlace {
+    readonly depth: number;
+    readonly place: readonly [
+        column: number,
+        row: number
+    ];
+}
+export interface VectorPart {
+    readonly bytes: Uint8Array;
+    readonly depth: number;
+    readonly place: readonly [
+        column: number,
+        row: number
+    ];
+    readonly areas: readonly Convex[] | null;
+}
+export declare class WireReader {
+    #private;
+    constructor(bytes: Uint8Array);
+    get isMore(): boolean;
+    varint(): number;
+    part(): Uint8Array;
+    skip(wire: number): void;
+    take(length: number): Uint8Array;
+}
+export declare function boxOf(shape: Convex): SquareBox;
+export declare function boxShape({ west, north, east, south }: SquareBox): Convex;
+export declare function cut(ground: readonly Convex[], shapes: readonly Convex[]): Cut;
+export declare function eachField(bytes: Uint8Array, onField: (field: number, message: WireReader) => boolean): void;
+export declare function enlargeHeights(from: Uint32Array, sidePx: number, { depth, place }: TilePlace): Uint32Array<ArrayBuffer>;
+export declare function fillHeights(pixels: Uint32Array, sidePx: number): void;
+export declare function joinVectorTiles(parts: readonly VectorPart[]): Uint8Array<ArrayBuffer>;
+export declare function layPixels(out: Uint32Array, from: Uint32Array, sidePx: number, areas: readonly Convex[] | null): void;
+export declare function meets(a: SquareBox, b: SquareBox): boolean;
+export declare function outsideOf(box: SquareBox, shapes: readonly Convex[]): readonly Convex[];
+```
