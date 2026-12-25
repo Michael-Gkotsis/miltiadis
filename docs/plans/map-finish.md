@@ -47,16 +47,7 @@ The design is M4 plan 3.10, 4.8 and 7.5: `domain/exchange/` with its own XML tok
 
 ## 5. The printed map (T140 to T145)
 
-The owner chose one sheet and several on 25 December 2026 (12:55 UTC). The full design is the page `map-print.md`, which comes with the printing branch and then wins over this section.
-
-- **Paper:** A4 and A3, upright or across. The planner sets the scale and moves the frame on the map; both are shown before anything is printed.
-- **On the page:** the map in light colours for paper, the drawings and what is shown of the terrain answers, the grid with its numbers and its name, a scale bar and the scale in figures, north (grid, true and magnetic, from the pack), a legend of what is shown, the sources, the date and the marking on every page (section 7).
-- **True to scale.** The screen map is in Web Mercator, whose scale changes with latitude. The scale holds at the middle of the page; the page states the largest error at its edge, and a page where that would mislead is refused with the reason. The limit is proposed to the owner with the picture. A check measures the scale bar and two known places in the finished PDF.
-- A map sheet of M15 that is printed brings its own sources and marking onto the page.
-- The settings are kept in `print.json` of the project.
-- **3D is not printed to scale.** A picture of a 3D view is the studio's.
-- **How.** The picture under the drawings comes from the studio's function for a map of fixed size (M02-T103), in pieces if the graphics limit asks for it; drawings, labels and grid come from its SVG writer (M02-T104). T143 builds the print service of M6 plan 4.10: `PNode` and `toHtmlString`, the token root, the hidden window with the controls of M6 section 11, and the PDF. The spike S-M6-1 of the M6 plan (Greek in the header of every page) is T143's first step. M6 adds its products to that service and builds none of its own. A printer is offered through the window of the system if it proves to work offline on both systems.
-- The hidden window is an exception to STD-SEC-01, as in M6, with its decision record here.
+The owner chose one sheet and several, on A4 and A3, as a PDF or to the printer, on 25 December 2026 (12:55 UTC). The design is the page `map-print.md`, with ADR-0082 and ADR-0083; both come in with the printing branch. It holds the sheet, its trueness to scale, the hidden window and its channels, the tests and what M6 gives up. 3D is not printed to scale; a picture of a 3D view is the studio's.
 
 ## 6. Colours and Greek (T150, T155)
 
@@ -67,15 +58,15 @@ The owner chose one sheet and several on 25 December 2026 (12:55 UTC). The full 
 
 ## 7. The marking
 
-M2 builds the one function that says which marking an output carries, in the map part, for printed pages, exchanged files, pictures and videos. The marking is a field of the project (`manifest.json`), set in the project window of T125. When it is empty the output says nothing in its place, until M3 adds the application setting with its default text (`banner.default`). M3 adds that setting and the line for placeholder values through the same function (its `resolveBanner`), and builds no second one. The export and import log stays M6's and then takes in the outputs of the map part.
+T140 builds the one function that says which marking an output carries (`outputMarking` in `domain`), in the map part, for printed pages, exchanged files, pictures and videos. The marking is a field of the project (`manifest.json`), set in the project window of T125. When it is empty the output says nothing in its place, until M3 adds the application setting with its default text (`banner.default`). M3 adds that setting and the line for placeholder values through the same function (its `resolveBanner`), and builds no second one. The export and import log stays M6's and then takes in the outputs of the map part.
 
 ## 8. Order
 
-T62 and T128, T129 and T150 need nothing from each other. T63 comes before T64. T140 and T143 can start at once; T141 waits for the studio's T103 and T142 for its T104. T155 is last. The order of the branches and the task numbers of all M2 work are in `docs/progress/M2-branches.md`.
+T62, T129 and T150 need nothing from each other. T128 uses the marking of T140. T63 comes before T64. T140 and T143 wait for no other part; T141 waits for the studio's T103 and T142 for its T104. T155 is last. The order of the branches and the task numbers of all M2 work are in `docs/progress/M2-branches.md`.
 
 ## 9. Tests
 
 - `hot:los`: a line's seen and hidden parts equal single sight lines along it (moved from M5's exit); counts of observers do not depend on their order, and one more never lowers a count; both kernel sets agree.
 - `hot:formats`: each kind of drawing out and in again in the three formats is the same drawing; foreign files; the hostile set of M4 (X-5 to X-10). The budget `m4.import.parse-ms` comes with the work and keeps its name, which M14 looks for.
-- `exit`: scale, text and marking read back from the PDF, in English and Greek; no request to the network during a print.
+- Printing: `map-print.md` section 6.
 - **Open, for the owner:** `test-strategy.md` section 7 gives these tests to M3 to M6. They move with the work and the total stays. Proposed: 12 tests and 1 journey from M4, 8 tests from M5, 8 from M6, 4 from M3. That table is changed only after the owner's yes.

@@ -835,7 +835,8 @@
       "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
       "needs": [
         "M02-T122",
-        "M02-T123"
+        "M02-T123",
+        "M02-T140"
       ],
       "kind": "task",
       "status": "todo",
@@ -853,7 +854,7 @@
     },
     {
       "id": "M02-T140",
-      "title": "The printed map, worked out as plain data (`map-finish.md` section 5): paper sizes, scales, division into one sheet or several, grid figures, settings; the function for the marking (section 7), if no output of M2 has built it before",
+      "title": "The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries",
       "needs": [
         "M02-T31"
       ],
@@ -863,7 +864,7 @@
     },
     {
       "id": "M02-T141",
-      "title": "The map picture fitted to the grid, true to the stated scale; after T103 of the studio",
+      "title": "The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio",
       "needs": [
         "M02-T140"
       ],
@@ -873,7 +874,7 @@
     },
     {
       "id": "M02-T142",
-      "title": "The sheet as SVG: frame, grid figures, scale bar, north, legend, sources, marking; after T104 of the studio",
+      "title": "The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings; after T104 of the studio",
       "needs": [
         "M02-T141"
       ],
@@ -883,7 +884,7 @@
     },
     {
       "id": "M02-T143",
-      "title": "The hidden window with its decision record, the channels, the PDF and the printer, after the spike S-M6-1",
+      "title": "First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5)",
       "needs": [
         "M02-T140"
       ],
@@ -893,7 +894,7 @@
     },
     {
       "id": "M02-T144",
-      "title": "The print window by mouse, touch and keyboard, as the owner's picture shows it",
+      "title": "The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project",
       "needs": [
         "M02-T125",
         "M02-T142",
@@ -905,7 +906,7 @@
     },
     {
       "id": "M02-T145",
-      "title": "The journey, the measurements in the finished PDF (scale, text, marking) and the guide",
+      "title": "The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler",
       "needs": [
         "M02-T144"
       ],

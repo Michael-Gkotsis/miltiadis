@@ -1401,14 +1401,14 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T62 | "Seen from…" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first | T61 |
 | T63 | Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first | T62 |
 | T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project | T63, T122 |
-| T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123 |
+| T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123, T140 |
 | T129 | Named views in the project (`map-finish.md` section 4) | T125 |
-| T140 | The printed map, worked out as plain data (`map-finish.md` section 5): paper sizes, scales, division into one sheet or several, grid figures, settings; the function for the marking (section 7), if no output of M2 has built it before | T31 |
-| T141 | The map picture fitted to the grid, true to the stated scale; after T103 of the studio | T140 |
-| T142 | The sheet as SVG: frame, grid figures, scale bar, north, legend, sources, marking; after T104 of the studio | T141 |
-| T143 | The hidden window with its decision record, the channels, the PDF and the printer, after the spike S-M6-1 | T140 |
-| T144 | The print window by mouse, touch and keyboard, as the owner's picture shows it | T125, T142, T143 |
-| T145 | The journey, the measurements in the finished PDF (scale, text, marking) and the guide | T144 |
+| T140 | The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
+| T141 | The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio | T140 |
+| T142 | The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings; after T104 of the studio | T141 |
+| T143 | First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5) | T140 |
+| T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
+| T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
 | T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
