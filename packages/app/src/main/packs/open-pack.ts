@@ -9,10 +9,10 @@
  * which only the sandboxed renderer parses.
  * Runs in: Electron main.
  *
- * SECURITY: a pack comes from another person's machine. It is mounted only when every file the
- * manifest lists lies in the pack folder by its real path, has exactly the listed size and begins as
- * its kind does: PMTiles version 3, or the grid file whose content the manifest states. The digests of the manifest are not checked here: hashing gigabytes would hold
- * up the map (M1 plan 3.7 leaves them to the library's indexer).
+ * SECURITY: a pack comes from another person's machine. It is mounted only when every file the manifest lists
+ * lies in the pack folder by its real path, has exactly the listed size and begins as its kind does: PMTiles
+ * version 3, or the grid file whose content the manifest states. The digests of the manifest are not checked
+ * here: hashing gigabytes would hold up the map (M1 plan 3.7 leaves them to the library's indexer).
  */
 import { realpath, stat } from 'node:fs/promises';
 import { err, ok, type PackManifest, type Result, type TerrainPatch } from '@miltiadis/domain';

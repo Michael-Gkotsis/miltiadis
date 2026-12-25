@@ -5,8 +5,12 @@ import { arcsBeyond, cutsOf } from './edge.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 10_000, heightM: 6000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 10_000,
+    heightM: 6000,
   },
 });
 const at = (eastM: number, northM: number): Geodetic => {

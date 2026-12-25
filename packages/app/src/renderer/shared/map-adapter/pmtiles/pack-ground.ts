@@ -19,8 +19,10 @@ import { boxShape, cut, TILE_MARGIN, type Convex, type SquarePoint } from '@milt
 
 /** A tile with what is drawn over its edges. */
 const WIDE_TILE = boxShape({
-  ...{ west: -TILE_MARGIN, north: -TILE_MARGIN },
-  ...{ east: 1 + TILE_MARGIN, south: 1 + TILE_MARGIN },
+  west: -TILE_MARGIN,
+  north: -TILE_MARGIN,
+  east: 1 + TILE_MARGIN,
+  south: 1 + TILE_MARGIN,
 });
 const TILE = boxShape({ west: 0, north: 0, east: 1, south: 1 });
 

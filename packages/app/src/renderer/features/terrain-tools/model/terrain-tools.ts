@@ -150,6 +150,8 @@ export interface TerrainTools {
    * was open is open again.
    */
   readonly replaceKept: (kept: readonly Kept[], lastId: number, isAnew: boolean) => void;
+  /** Asks what is asked now of the pack that `open` opens; another pack that is opened starts anew. */
+  readonly carryOver: (open: () => Promise<void>) => Promise<void>;
   /** The tool that the line on the map was made with. */
   readonly lineTool: () => 'sight' | 'profile';
   /** Ends the work on what can be seen; what is on the map stays. */
@@ -159,9 +161,14 @@ export interface TerrainTools {
 }
 
 const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'groups' | 'naming' | 'isPicking'> = {
-  ...{ places: NO_PLACES, loose: null },
-  ...{ line: null, lineProblem: null, view: null, viewProblem: null },
-  ...{ openLine: null, openView: null },
+  places: NO_PLACES,
+  loose: null,
+  line: null,
+  lineProblem: null,
+  view: null,
+  viewProblem: null,
+  openLine: null,
+  openView: null,
 };
 /** The raster that every part of a single-band view takes, the quick one first. */
 const VIEW = 'view';
@@ -199,7 +206,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     }));
   };
   const keptWork = createKeptWork({
-    ...{ map, terrain, amend },
+    map,
+    terrain,
+    amend,
     settings: settings.store.getState,
     list: () => store.getState().kept,
     isOpen: (id) => {
@@ -312,7 +321,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       }
       shown.set(id, layer.key);
       map.analysis.upsert({
-        ...{ ...rasterOf(state, layer, place, reachMm), id, order },
+        ...rasterOf(state, layer, place, reachMm),
+        id,
+        order,
         release: layer.release,
       });
     };
@@ -340,7 +351,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
         tookMs: null,
         isStopped: false,
         isCached: layer.isCached && before?.isCached !== false,
-        ...{ workers: engine.workers, kernels },
+        workers: engine.workers,
+        kernels,
       };
       latest.answer = answer;
       store.setState({ view: answer, viewProblem: null });
@@ -394,7 +406,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const { places } = store.getState();
     store.setState({
       places: { ...places, line: null, held: null, drag: null },
-      ...{ loose: null, line: null, lineProblem: null },
+      loose: null,
+      line: null,
+      lineProblem: null,
     });
   };
   const clearView = (): void => {
@@ -404,7 +418,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const { places } = store.getState();
     store.setState({
       places: { ...places, observer: null, held: places.held === 'observer' ? null : places.held },
-      ...{ view: null, viewProblem: null },
+      view: null,
+      viewProblem: null,
     });
   };
 
@@ -519,7 +534,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const { places } = store.getState();
     store.setState({
       places: { ...places, line: { a, b }, held: null, drag: null },
-      ...{ openLine: id, line: found.line },
+      openLine: id,
+      line: found.line,
       ...(tool === null || tool === 'view' ? {} : { tool: kind }),
     });
     amend(id, { isHidden: false, isLeftOut: false });
@@ -588,20 +604,22 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     map.pointer.setMode('draw');
   };
 
-  /** What was asked of a pack that is opened once more, because heights were added to it or removed. */
+  /** What was asked of the pack before: one that is opened once more, with other heights, is asked again. */
   let resting:
     | ({ readonly manifest: PackManifest } & Pick<ToolsState, 'places' | 'openLine' | 'openView'>)
     | null = null;
+  let isCarried = false;
   terrain.store.subscribe((state, before) => {
     if (state.status === 'ready') {
       setLook();
-      if (resting?.manifest === state.manifest) {
+      if (resting !== null && (isCarried || resting.manifest === state.manifest)) {
         const { places, openLine, openView } = resting;
         store.setState({ places, openLine, openView });
         if (resting.places.line !== null) askLine(undefined);
         if (resting.places.observer !== null) askViewAnew('full');
       }
       resting = null;
+      isCarried = false;
       refreshAll();
     } else {
       if (before.status === 'ready') {
@@ -634,6 +652,12 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     settings,
     async settled() {
       await Promise.all([askLine.idle(), askView.idle()]);
+    },
+    async carryOver(open) {
+      isCarried = true;
+      await open();
+      // Nothing was opened: the pack is the one before.
+      if (terrain.store.getState().status === 'ready') isCarried = false;
     },
     choose(tool) {
       if (tool === null) {

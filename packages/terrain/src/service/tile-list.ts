@@ -115,8 +115,8 @@ function storedIn(files: readonly OpenGridFile[], map: PageMap, tile: TileAddres
 }
 
 /**
- * A hash of what the tiles hold: page, checksum, rank and the scale of the heights of each. For a tile that no file has it takes those
- * from which it is made.
+ * A hash of what the tiles hold: page, checksum, rank and the scale of the heights of each. For a tile that no
+ * file has it takes those from which it is made.
  */
 export function tilesDigest(
   files: readonly OpenGridFile[],

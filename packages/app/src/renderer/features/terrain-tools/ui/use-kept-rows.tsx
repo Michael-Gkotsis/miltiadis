@@ -16,7 +16,7 @@ import { placeNames, titleOf } from '../lib/names.ts';
 import { isOffMap, type Kept } from '../model/kept.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 import styles from './terrain-tools.module.css';
 import { useNames } from './use-names.ts';
 

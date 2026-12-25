@@ -29,7 +29,7 @@ import { DataLine } from './data-line.tsx';
 import { SectionChart } from './section-chart.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { AnswerCardProps, TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { AnswerCardProps, TerrainToolsProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';

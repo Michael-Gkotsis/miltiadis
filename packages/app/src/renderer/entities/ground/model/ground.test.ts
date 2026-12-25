@@ -9,8 +9,12 @@ import { groundOf } from './ground.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 6000, heightM: 6000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 6000,
+    heightM: 6000,
   },
 });
 const at = (eastM: number, northM: number): Geodetic => {
@@ -35,7 +39,9 @@ const DRAWN: readonly Drawn[] = [
   },
   // A wood on the fields, with a clearing.
   {
-    ...{ layer: 'landcover', type: 3, properties: { class: 'wood' } },
+    layer: 'landcover',
+    type: 3,
+    properties: { class: 'wood' },
     rings: [
       [2000, 2000, 3000, 3000],
       [2400, 2400, 2600, 2600],
@@ -50,11 +56,15 @@ const DRAWN: readonly Drawn[] = [
   { layer: 'water', type: 3, rings: [[2000, 2000, 2200, 2200]], properties: { class: 'lake' } },
   { layer: 'building', type: 3, rings: [[3600, 3600, 3620, 3620]] },
   {
-    ...{ layer: 'place', type: 1, rings: [[3800, 3800, 3800, 3800]] },
+    layer: 'place',
+    type: 1,
+    rings: [[3800, 3800, 3800, 3800]],
     properties: { class: 'village', name: 'Μέση', name_en: 'Mesi' },
   },
   {
-    ...{ layer: 'place', type: 1, rings: [[3000, 3000, 3000, 3000]] },
+    layer: 'place',
+    type: 1,
+    rings: [[3000, 3000, 3000, 3000]],
     properties: { class: 'peak', name: 'Summit' },
   },
 ];
@@ -69,7 +79,8 @@ function tileAt(x: number, y: number, zoom: number): ArrayBuffer {
     tileLayer(
       name,
       DRAWN.filter(({ layer }) => layer === name).map(({ type, rings, properties = {} }) => ({
-        ...{ type, properties },
+        type,
+        properties,
         paths: rings.map(([west, south, east, north]) =>
           type === 1
             ? [here(west, south)]
@@ -85,7 +96,8 @@ function tileAt(x: number, y: number, zoom: number): ArrayBuffer {
 function setUp() {
   const read: string[] = [];
   const ready = {
-    ...{ status: 'ready', frame },
+    status: 'ready',
+    frame,
     manifest: {
       analysisGrid: {
         frame: { cellMm: 1000 },
@@ -106,7 +118,8 @@ function setUp() {
       Promise.resolve({ ok: true, value: { groundMm: points.map(({ xMm }) => xMm / 10) } }),
   };
   const tiles = {
-    ...{ zoom: 15, hasRoads: false },
+    zoom: 15,
+    hasRoads: false,
     read: (x: number, y: number, zoom = 15) => {
       read.push(`${String(zoom)}/${String(x)}/${String(y)}`);
       return Promise.resolve(tileAt(x, y, zoom));

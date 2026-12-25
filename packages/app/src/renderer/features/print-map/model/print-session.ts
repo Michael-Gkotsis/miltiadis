@@ -111,9 +111,16 @@ const PRINT_DPI = [300, 200, 150] as const;
 const ANY_SCALE = 1;
 
 const FIRST: Omit<PrintSettings, 'centre' | 'title'> = {
-  ...{ kind: 'map-print', schemaVersion: 1 },
-  ...{ paper: 'a4', turn: 'wide', scale: 25_000, across: 1, down: 1 },
-  ...{ drawings: true, lighterHills: false, signs: true },
+  kind: 'map-print',
+  schemaVersion: 1,
+  paper: 'a4',
+  turn: 'wide',
+  scale: 25_000,
+  across: 1,
+  down: 1,
+  drawings: true,
+  lighterHills: false,
+  signs: true,
 };
 
 function placesOf(data: Readonly<Record<string, OverlayData>>): Place[] {
@@ -189,7 +196,9 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     if (map === null || pack === null) return null;
     return {
       credits: creditsOf(onMap).join(' · '),
-      ...{ map, pack, system: system() },
+      map,
+      pack,
+      system: system(),
       marking: outputMarking(document.get(TITLE).marking),
       drawings: (metresPerPx) => drawings(i18n, metresPerPx),
       analysis: analysis(map).explained(i18n),
@@ -314,7 +323,8 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       running = own;
       store.setState({
         job: { action, page: 1, pages: pageCountOf(plan) },
-        ...{ failure: null, coarseDpi: null },
+        failure: null,
+        coarseDpi: null,
       });
       let failure: PrintFailure | null;
       try {

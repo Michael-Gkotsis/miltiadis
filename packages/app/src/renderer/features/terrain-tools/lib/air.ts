@@ -51,7 +51,9 @@ export function airLinesOf({ line, answer }: Drawn): AirLine[] {
   return [
     {
       points: [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
-      ...{ color: 'map-drawing', isDashed: false, widthPx: 3 },
+      color: 'map-drawing',
+      isDashed: false,
+      widthPx: 3,
     },
     { points: stretch(0, blockedAt, true), ...seen },
     { points: stretch(blockedAt, 1, false), color: 'map-blocked', isDashed: true, widthPx: 4 },

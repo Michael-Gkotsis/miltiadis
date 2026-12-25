@@ -1,8 +1,8 @@
 /**
- * What M1 measures in the running application (M1 plan 5.1, 5.5): the counters of an opened pack and
- * of the instanced point path, the frame times of the scripted camera path, the time to open a pack
- * and the input latency of a measuring drag. R-1000 is `r1000.bench.ts`. Playwright drives it (`packages/app/e2e/specs/bench/m1.bench.ts`) and hands the raw
- * figures over in a file.
+ * What M1 measures in the running application (M1 plan 5.1, 5.5): the counters of an opened pack and of the
+ * instanced point path, the frame times of the scripted camera path, the time to open a pack and the input
+ * latency of a measuring drag. R-1000 is `r1000.bench.ts`. Playwright drives it
+ * (`packages/app/e2e/specs/bench/m1.bench.ts`) and hands the raw figures over in a file.
  *
  * The counters need no package: they run the build of `pnpm build` on the fixture pack. The timed
  * cases run the packaged end-to-end application with the pack of `--pack`, else the fixture pack, and

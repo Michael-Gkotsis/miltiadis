@@ -88,7 +88,9 @@ export function tilePackOf({ mountId, manifest }: BasePack): TilePack {
   const known = packs.get(manifest);
   if (known?.mountId === mountId) return known;
   const pack = {
-    ...{ mountId, opening: manifest, layers: manifest.layers },
+    mountId,
+    opening: manifest,
+    layers: manifest.layers,
     frame: frameGround(manifest),
   };
   packs.set(manifest, pack);
@@ -111,7 +113,8 @@ export function archivesOf(on: readonly BasePack[]): ReadonlyMap<TileLayer, Arch
     const [first] = layers;
     if (first === undefined || (key === 'raised' && !layers.some(isSurface))) continue;
     found.set(key, {
-      ...{ key, tileSizePx: first.tileSizePx },
+      key,
+      tileSizePx: first.tileSizePx,
       minZoom: Math.min(...layers.map(({ minZoom }) => minZoom)),
       maxZoom: Math.max(...layers.map(({ maxZoom }) => maxZoom)),
     });

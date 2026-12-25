@@ -3,8 +3,9 @@
  * version 1 with the analysis grid and the stated error of every source.
  *
  * @remarks
- * Owns: `PackManifestV2`, the limits of the grid, and the shapes inside it that are new: the grid frame, the grid layers and the
- * surface classes. The fields of the format page are generated from these schemas (STD-CMT-21).
+ * Owns: `PackManifestV2`, the limits of the grid, and the shapes inside it that are new: the grid frame, the
+ * grid layers and the surface classes. The fields of the format page are generated from these schemas
+ * (STD-CMT-21).
  * Does not own: the fields of version 1 (`pack-manifest.ts`), the step from 1 to 2
  * (`../formats/migrations/pack-manifest-v1-to-v2.ts`) or the rules across fields
  * (`../formats/pack-manifest.ts`, which a reader of a pack calls).

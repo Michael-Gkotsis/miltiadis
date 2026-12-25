@@ -46,8 +46,10 @@ const DEFAULT_EXTENT = 4096;
 type Path = readonly SquarePoint[];
 
 const WHOLE_TILE: Convex = boxShape({
-  ...{ west: -TILE_MARGIN, north: -TILE_MARGIN },
-  ...{ east: 1 + TILE_MARGIN, south: 1 + TILE_MARGIN },
+  west: -TILE_MARGIN,
+  north: -TILE_MARGIN,
+  east: 1 + TILE_MARGIN,
+  south: 1 + TILE_MARGIN,
 });
 
 /** The paths of a packed geometry, each point as `at` gives it. */

@@ -2,7 +2,8 @@
  * The rows of the time line: one for each thing, with its steps side by side.
  *
  * @remarks
- * Owns: `rowsOf`, which row and which lane of it a step is in; `stayOf`, how long a thing is there; and `snapped`, the moments that a step is drawn to.
+ * Owns: `rowsOf`, which row and which lane of it a step is in; `stayOf`, how long a thing is there; and
+ * `snapped`, the moments that a step is drawn to.
  * Does not own: how they look (`../ui/time-line.tsx`) or changing them (`step-edits.ts`).
  * Runs in: every runtime. No DOM.
  */

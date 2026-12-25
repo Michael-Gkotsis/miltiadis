@@ -3,7 +3,8 @@
  * things that the planner says, and the build.
  *
  * @remarks
- * Owns: `makePack`, `packDatum`, `sourceTextOf`, the identifier of a pack from its name and the distance of the contours.
+ * Owns: `makePack`, `packDatum`, `sourceTextOf`, the identifier of a pack from its name and the distance of
+ * the contours.
  * Does not own: what a file holds (`inspect.ts`), the steps of the build (`../pipeline.ts`) or how the
  * result reaches the library (the application).
  * Runs in: Node 24 and 26, and an Electron utility process.

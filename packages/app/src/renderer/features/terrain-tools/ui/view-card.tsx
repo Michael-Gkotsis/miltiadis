@@ -27,7 +27,7 @@ import { KeptNames } from './kept-names.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { AnswerCardProps } from './terrain-toolbar.tsx';
+import type { AnswerCardProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useNames } from './use-names.ts';
 
@@ -102,7 +102,9 @@ export function ViewCard({ map, terrain, api, wayOn }: AnswerCardProps) {
   };
   const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
     id,
-    ...{ label: labels[id], meaning: meanings[id], count: counts?.[id] ?? 0 },
+    label: labels[id],
+    meaning: meanings[id],
+    count: counts?.[id] ?? 0,
   }));
   const status =
     viewProblem === 'outside'

@@ -26,7 +26,7 @@ import { HeightFields } from './height-fields.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { TerrainToolsProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';

@@ -38,7 +38,10 @@ function Region({ map, packs, terrain, api }: MapPartProps & { readonly map: Map
   });
   return (
     <RegionOnMap
-      {...{ region, packs, map, isBare }}
+      region={region}
+      packs={packs}
+      map={map}
+      isBare={isBare}
       onWork={(item) => {
         void openPackOf(api, packs).open(item);
       }}
@@ -47,18 +50,21 @@ function Region({ map, packs, terrain, api }: MapPartProps & { readonly map: Map
 }
 
 /** The way on for places that lie off the open pack: the pack beside it that holds them all. */
-function useWayOn({ packs, api }: Pick<MapPartProps, 'packs' | 'api'>): WayOn {
+function useWayOn({ map, packs, terrain, api }: MapPartProps): WayOn {
   const [region] = useState(() => regionOf({ api, packs }));
   return useCallback(
     (places) => (
       <WorkIn
-        {...{ region, packs, places }}
+        region={region}
+        packs={packs}
+        places={places}
         onWork={(item) => {
-          void openPackOf(api, packs).open(item);
+          const open = () => openPackOf(api, packs).open(item);
+          if (map !== null) void terrainToolsOf(map, terrain, api.settings).carryOver(open);
         }}
       />
     ),
-    [region, packs, api],
+    [region, map, packs, terrain, api],
   );
 }
 
@@ -70,17 +76,17 @@ export const TerrainResults: FC<TerrainResultsProps> = ({
   api,
   markingOf,
 }) => {
-  const wayOn = useWayOn({ packs, api });
+  const wayOn = useWayOn({ map, packs, terrain, api });
   if (map === null) return null;
   return (
     <div className={styles['results']}>
       <Region map={map} packs={packs} terrain={terrain} api={api} />
       <PlaceHandles map={map} terrain={terrain} api={api} />
       <OriginMark map={map} terrain={terrain} settings={api.settings} />
-      <PathCard {...{ map, terrain, api, markingOf, wayOn }} />
-      <SectionCard {...{ map, terrain, api, markingOf, wayOn }} />
-      <SeenFromCard {...{ map, terrain, api, wayOn }} />
-      <ViewCard {...{ map, terrain, api, wayOn }} />
+      <PathCard map={map} terrain={terrain} api={api} markingOf={markingOf} />
+      <SectionCard map={map} terrain={terrain} api={api} markingOf={markingOf} wayOn={wayOn} />
+      <SeenFromCard map={map} terrain={terrain} api={api} wayOn={wayOn} />
+      <ViewCard map={map} terrain={terrain} api={api} wayOn={wayOn} />
       <OverviewCard map={map} terrain={terrain} api={api} />
     </div>
   );

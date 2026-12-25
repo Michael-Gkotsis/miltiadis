@@ -86,7 +86,8 @@ export function createRelief(
     tiles = createGroundTiles({ tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read }, better);
     heights = better;
     ground = {
-      ...{ id: `ground-${id}`, tileUrl: `ground://${id}/{z}/{x}/{y}` },
+      id: `ground-${id}`,
+      tileUrl: `ground://${id}/{z}/{x}/{y}`,
       maxZoom: deepestZoom(maxZoom, better),
     };
   };

@@ -102,8 +102,11 @@ function next(state: PackState, event: PackEvent): PackState {
       return { ...state, status: 'opening', failure: null };
     case 'opened':
       return {
-        ...{ status: 'open', pack: frozen(event.pack), patches: frozen(event.patches) },
-        ...{ failure: null, isUnreadable: false },
+        status: 'open',
+        pack: frozen(event.pack),
+        patches: frozen(event.patches),
+        failure: null,
+        isUnreadable: false,
         beside: state.beside.filter(({ mountId }) => mountId !== event.pack.mountId),
       };
     case 'beside':

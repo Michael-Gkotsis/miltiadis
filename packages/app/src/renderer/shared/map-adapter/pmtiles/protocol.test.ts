@@ -77,7 +77,9 @@ function pack(
 ): TilePack {
   const layers = keys.map((key) => ({ key, path: `${key}.pmtiles`, minZoom: 0, maxZoom: 1 }));
   return {
-    ...{ mountId, opening: {}, layers: layers as unknown as PackLayer[] },
+    mountId,
+    opening: {},
+    layers: layers as unknown as PackLayer[],
     frame: [boxShape({ west: west / 2, east: east / 2, north: 0, south: 1 })],
   };
 }

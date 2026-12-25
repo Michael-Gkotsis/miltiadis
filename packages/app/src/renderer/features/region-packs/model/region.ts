@@ -21,8 +21,10 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { isDrawable, nearPacks, type RegionPack } from './near-packs.ts';
 
 const EVERYWHERE = {
-  ...{ minLonE7: -1_800_000_000, maxLonE7: 1_800_000_000 },
-  ...{ minLatE7: -900_000_000, maxLatE7: 900_000_000 },
+  minLonE7: -1_800_000_000,
+  maxLonE7: 1_800_000_000,
+  minLatE7: -900_000_000,
+  maxLatE7: 900_000_000,
 } as const;
 
 /** What is known of the region. */
@@ -71,7 +73,9 @@ function createRegion({ api, packs }: RegionDeps): Region {
     if (pack === null || map === null) return [];
     const { rows, hidden } = store.getState();
     return nearPacks({
-      ...{ rows: rows.filter(({ uid }) => !hidden.has(uid)), view: map.camera.view(), without },
+      rows: rows.filter(({ uid }) => !hidden.has(uid)),
+      view: map.camera.view(),
+      without,
       working: pack.manifest,
       drawn: new Set(beside.map(({ item }) => item)),
     });

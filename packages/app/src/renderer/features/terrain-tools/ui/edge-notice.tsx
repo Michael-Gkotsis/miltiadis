@@ -16,6 +16,12 @@ export interface EdgeNoticeProps {
   readonly radiusM: number;
 }
 
+/** UNITS: metres, to the next ten, or to the next hundred of a kilometre and more. */
+const roundedUp = (metres: number): number => {
+  const step = metres < 1000 ? 10 : 100;
+  return Math.ceil(metres / step) * step;
+};
+
 /** Says that the edge of the open pack cuts a view off, and how much of it is missing; else nothing. */
 export function EdgeNotice({ terrain, places, radiusM }: EdgeNoticeProps) {
   const { t } = useTranslation('terrain-tools');
@@ -31,9 +37,7 @@ export function EdgeNotice({ terrain, places, radiusM }: EdgeNoticeProps) {
     south: (missing) => t('edge.south', { length: missing }),
     west: (missing) => t('edge.west', { length: missing }),
   };
-  const parts = [...cuts].map(([side, metres]) =>
-    wordsOf[side](length(Math.max(1, Math.round(metres)) * 1000)),
-  );
+  const parts = [...cuts].map(([side, metres]) => wordsOf[side](length(roundedUp(metres) * 1000)));
   return (
     <Callout tone="warning">
       {t('edge.cut', { name: state.manifest.name, parts: parts.join(', ') })}

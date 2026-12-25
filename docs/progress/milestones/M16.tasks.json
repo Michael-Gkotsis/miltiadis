@@ -93,8 +93,13 @@
         "M16-T05"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "A view that reaches over the edge says which sides are cut off and how much is missing, for one place, several places and a drawn line; the rest of the circle of the open view is dashed. A place off the open pack offers \"Work in <pack>\", which opens the pack that holds it and asks the same question there.",
+        "`vitest run packages/app/src/renderer/features/terrain-tools`: passed, with the new test of lib/edge.ts and the carried question in model/terrain-tools.test.ts. `node ci/check.mjs --group unit`: ok (5 of 31 steps).",
+        "Trial in the packaged application with three packs: cut view, place outside, \"Work in Neighbour 2\" and the answer there; no violation, blocked request or error. Pictures: neighbouring-packs/built/edge-*.png in the project files.",
+        "\"Join with <pack>\" at a cut view comes with M16-T11."
+      ]
     },
     {
       "id": "M16-T07",

@@ -7,8 +7,12 @@ import { drawnLinesOf, risesOf, type DrawnLine } from './drawn-lines.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 4000, heightM: 4000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 4000,
+    heightM: 4000,
   },
 });
 const at = (eastM: number, northM: number): Geodetic => {
@@ -26,7 +30,8 @@ const groundMm = (xMm: number): number =>
 function setUp() {
   const asked: number[] = [];
   const ready = {
-    ...{ status: 'ready', frame },
+    status: 'ready',
+    frame,
     manifest: {
       analysisGrid: { frame: { cellMm: 1000 }, layers: [{ key: 'elevation', nativeLevel: 1 }] },
     },
@@ -43,7 +48,10 @@ function setUp() {
   return { drawn: drawnLinesOf(service as unknown as TerrainClient), asked };
 }
 const line = (id: number, ...paths: DrawnLine['paths']): DrawnLine => ({
-  ...{ id, name: `Distance ${String(id)}`, paths, key: paths },
+  id,
+  name: `Distance ${String(id)}`,
+  paths,
+  key: paths,
 });
 
 test(

@@ -73,7 +73,8 @@ export function sectionMarksOf(
       ).flatMap((place) => (place === null ? [] : [[place.lonDeg, place.latDeg] as const]));
       if (coordinates.length < 2) return;
       features.push({
-        ...{ type: 'Feature', properties: { role } },
+        type: 'Feature',
+        properties: { role },
         geometry: { type: 'LineString', coordinates },
       });
     };
@@ -84,7 +85,8 @@ export function sectionMarksOf(
     const at = read === null ? null : placeAt(Math.round(read * last) / last);
     if (at !== null) {
       features.push({
-        ...{ type: 'Feature', properties: { role: 'read' } },
+        type: 'Feature',
+        properties: { role: 'read' },
         geometry: { type: 'Point', coordinates: [at.lonDeg, at.latDeg] },
       });
     }

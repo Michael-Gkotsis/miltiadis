@@ -106,11 +106,13 @@ export function outlinesOf(region: RegionState, packs: Packs): OverlayData {
       const properties = { isWorking: item === packs.pack?.item };
       return [
         {
-          ...{ type: 'Feature' as const, properties },
+          type: 'Feature' as const,
+          properties,
           geometry: { type: 'LineString' as const, coordinates },
         },
         {
-          ...{ type: 'Feature' as const, properties: { ...properties, name } },
+          type: 'Feature' as const,
+          properties: { ...properties, name },
           geometry: { type: 'Point' as const, coordinates: centre },
         },
       ];

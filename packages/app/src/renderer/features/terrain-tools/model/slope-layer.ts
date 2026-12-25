@@ -104,9 +104,17 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       if (neighbours === held.neighbours) continue;
       held.neighbours = neighbours;
       map.analysis.upsert({
-        ...{ id: idOf(tile), order: 0, kind: 'classes', frame, cellMm, data, margin: 1 },
-        ...{ originCol: col * TILE_CELLS - 1, originRow: row * TILE_CELLS - 1 },
-        ...{ cols: WIDE_CELLS, rows: WIDE_CELLS },
+        id: idOf(tile),
+        order: 0,
+        kind: 'classes',
+        frame,
+        cellMm,
+        data,
+        margin: 1,
+        originCol: col * TILE_CELLS - 1,
+        originRow: row * TILE_CELLS - 1,
+        cols: WIDE_CELLS,
+        rows: WIDE_CELLS,
       });
     }
     clear(new Set(tiles.map(idOf)));

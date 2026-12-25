@@ -4,8 +4,8 @@
  * stands while the dialog is closed.
  *
  * @remarks
- * Owns: the public API of the `new-pack` slice: `NewPack` with its
- * model `createNewPack`, `SmallerCopyButton` for the open pack, and `AddedHeights`, the list of what was added to the open pack, with `createAddHeights`.
+ * Owns: the public API of the `new-pack` slice: `NewPack` with its model `createNewPack`, `SmallerCopyButton`
+ * for the open pack, and `AddedHeights`, the list of what was added to the open pack, with `createAddHeights`.
  * Does not own: reading files and building (main), opening the finished pack (`features/open-pack`) or
  * where it is started and what is dropped on the window (`widgets/side-panel`).
  * Runs in: Electron renderer.

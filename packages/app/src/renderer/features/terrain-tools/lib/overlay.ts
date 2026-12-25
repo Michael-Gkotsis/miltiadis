@@ -216,7 +216,8 @@ export function featuresOf(drawn: readonly Drawn[]): OverlayData {
     for (const arc of each.beyond ?? []) {
       const coordinates = arc.map(({ lonDeg, latDeg }) => [lonDeg, latDeg] as const);
       lines.push({
-        ...{ type: 'Feature', properties: { role: 'beyond' } },
+        type: 'Feature',
+        properties: { role: 'beyond' },
         geometry: { type: 'LineString', coordinates },
       });
     }

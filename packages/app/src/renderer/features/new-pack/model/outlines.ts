@@ -40,8 +40,10 @@ const ringOf = (
   { footprint: { col0, row0, cols, rows } }: TerrainPatch,
 ) =>
   gridRing(frame, {
-    ...{ westMm: col0 * cellMm, eastMm: (col0 + cols) * cellMm },
-    ...{ southMm: row0 * cellMm, northMm: (row0 + rows) * cellMm },
+    westMm: col0 * cellMm,
+    eastMm: (col0 + cols) * cellMm,
+    southMm: row0 * cellMm,
+    northMm: (row0 + rows) * cellMm,
   });
 
 type Terrain = ReturnType<TerrainClient['store']['getState']>;

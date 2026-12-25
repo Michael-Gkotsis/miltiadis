@@ -111,8 +111,10 @@ export function RegionOnMap({ region, packs, map, isBare, onWork }: RegionOnMapP
         <Button
           onPress={() => {
             map.camera.fitBox({
-              ...{ west: extent.minLonE7 / 1e7, east: extent.maxLonE7 / 1e7 },
-              ...{ south: extent.minLatE7 / 1e7, north: extent.maxLatE7 / 1e7 },
+              west: extent.minLonE7 / 1e7,
+              east: extent.maxLonE7 / 1e7,
+              south: extent.minLatE7 / 1e7,
+              north: extent.maxLatE7 / 1e7,
             });
           }}
         >

@@ -9,15 +9,25 @@ import { regionOf, type Region } from './region.ts';
 
 /** One degree square whose south-west corner is at `lon` and 40 degrees north. */
 const square = (lon: number, size = 1): ExtentE7 => ({
-  ...{ minLonE7: lon * 1e7, maxLonE7: (lon + size) * 1e7 },
-  ...{ minLatE7: 40e7, maxLatE7: (40 + size) * 1e7 },
+  minLonE7: lon * 1e7,
+  maxLonE7: (lon + size) * 1e7,
+  minLatE7: 40e7,
+  maxLatE7: (40 + size) * 1e7,
 });
 
 const aRow = (item: ItemId, extent: ExtentE7, change: Partial<PackSummary> = {}): PackSummary => ({
-  ...{ item, uid: `pack-${String(item)}`, name: `Pack ${String(item)}`, extent },
+  item,
+  uid: `pack-${String(item)}`,
+  name: `Pack ${String(item)}`,
+  extent,
   contentHash: item.toString(16).padStart(2, '0').repeat(32),
-  ...{ utmZone: 34, finestCellMm: 30_000, verticalDatum: 'EGM2008', licence: 'CC0-1.0' },
-  ...{ bytes: 5_000_000, status: 'ok', modifiedAtMs: item },
+  utmZone: 34,
+  finestCellMm: 30_000,
+  verticalDatum: 'EGM2008',
+  licence: 'CC0-1.0',
+  bytes: 5_000_000,
+  status: 'ok',
+  modifiedAtMs: item,
   ...change,
 });
 
@@ -76,7 +86,11 @@ function aRegion(rows: readonly PackSummary[]) {
   const region = regionOf({ api, packs });
   region.follow(map);
   return {
-    ...{ region, refused, mounted, packs, stored: () => stored },
+    region,
+    refused,
+    mounted,
+    packs,
+    stored: () => stored,
     /** Opens a pack to work in, as the dialog does. */
     work(item: ItemId) {
       const { patches, ...pack } = opened(item);
