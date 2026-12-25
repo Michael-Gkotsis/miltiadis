@@ -76,6 +76,18 @@ test(
     expect.soft([...new Set(hidden.map(groupOf))]).toEqual(['contours']);
     expect.soft(hidden).toHaveLength(style.layers.filter((l) => groupOf(l) === 'contours').length);
 
+    // The flat map loads no heights to raise the ground to; the raised one has a source of its own for them.
+    expect.soft(style).not.toHaveProperty('terrain');
+    expect.soft(style.sources).not.toHaveProperty('terrain');
+    const pack = { mountId: '0a', manifest, labelLocale: 'en' } as const;
+    const raised = buildStyle(pack, { ...OPTIONS, relief: 2 });
+    expect.soft(raised.terrain).toEqual({ source: 'terrain', exaggeration: 2 });
+    expect.soft(raised.sources['terrain']).toEqual(raised.sources['elevation']);
+    // What lies on the ground comes before all that stands on it, or every tile would be painted many times.
+    const kinds = raised.layers.map(({ type }) => type === 'symbol' || type === 'circle');
+    expect.soft(kinds.indexOf(true)).toBe(kinds.lastIndexOf(false) + 1);
+    expect.soft(new Set(raised.layers)).toEqual(new Set(style.layers));
+
     // With no pack there is only the ground, and what an overlay puts on it.
     expect.soft(buildStyle(null, OPTIONS)).toMatchObject({
       sources: {},

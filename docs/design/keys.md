@@ -37,7 +37,8 @@ The first that applies takes it, and nothing below sees it:
 | `H` | A line along roads | M1 |
 | `K` | Bend a line | M1 |
 | `U` | A curved line | M1 |
-| `J`, `M`, `Q`, `X`, `Z` | Free | |
+| `Z` | Flat map and 3D (the height axis); `Ctrl+Z` stays undo | M2 |
+| `J`, `M`, `Q`, `X` | Free | |
 
 ## Other keys
 

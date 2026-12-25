@@ -14,6 +14,12 @@
     touch-action: none;
   }
 
+  /* A button that says what it does in one word. */
+  .word {
+    font-size: var(--type-label-font-size);
+    font-weight: 700;
+  }
+
   .needle {
     fill: currentcolor;
   }

@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the three buttons, the input of the map, and the overlay with the line, the places and what is
- * kept.
+ * kept, on the raised ground also in the air.
  * Does not own: what the tools find (`section-card.tsx`, `view-card.tsx`) or where the buttons stand
  * (`widgets/map-canvas`).
  * Runs in: Electron renderer.
@@ -11,14 +11,16 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
+import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { airLinesOf } from '../lib/air.ts';
+import { airLinesOf, hitOf } from '../lib/air.ts';
 import { placeNames } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
+import { useHeights } from './use-heights.ts';
 import { useNames } from './use-names.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
@@ -50,7 +52,8 @@ const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {
 const TOOLS: readonly TerrainTool[] = ['sight', 'profile', 'view'];
 
 export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
-  const { t } = useTranslation('terrain-tools');
+  const { t, i18n } = useTranslation('terrain-tools');
+  const heights = useHeights(api.settings);
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
   const unready = useUnready(terrain);
@@ -60,6 +63,22 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
 
   useEffect(() => {
     const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
+    const metres = (mm: number): string =>
+      t('metres', { value: formatMeasure(i18n.language, mm / 1000) });
+    /** On the raised ground the height at which a line meets it is written beside the place. */
+    const withHit = (each: Drawn, isCurved: boolean): Drawn => {
+      const hit = hitOf(each, isCurved);
+      if (hit === null) return each;
+      const { heightMm, distanceMm, requiredMm } = hit;
+      const far = { distance: metres(distanceMm), place: each.names.a };
+      return {
+        ...each,
+        ...(heightMm === null
+          ? {}
+          : { hitLabel: t('air.hit', { height: heights.short(heightMm), ...far }) }),
+        mastLabel: t('air.mast', { height: metres(requiredMm) }),
+      };
+    };
     const draw = (): void => {
       const { places, loose, line, kept, openLine, openView } = tools.store.getState();
       const drawn = kept
@@ -86,23 +105,11 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
         },
         ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
       };
-      const is3d = map.getRelief() !== null;
-      const labelled = [...drawn, now].map((each): Drawn => {
-        const { answer } = each;
-        const block = answer?.sight?.firstBlockDistMm ?? null;
-        if (!is3d || answer === null || block === null) return each;
-        const { groundMm, lengthMm } = answer.section;
-        const at = Math.round((block / lengthMm) * (groundMm.length - 1));
-        const [ground, far] = [groundMm[at] ?? 0, block];
-        const m = (mm: number) => `${String(Math.round(mm / 1000))} m`;
-        return {
-          ...each,
-          hitLabel: `Hits the ground at ${m(ground)}\n${m(far)} from ${each.names.a}`,
-          mastLabel: `Seen only from ${m(answer.sight?.requiredMm ?? 0)} above the ground`,
-        };
-      });
-      overlay.setData(featuresOf(labelled));
-      map.air.setLines([...drawn, now].flatMap(airLinesOf));
+      const all = [...drawn, now];
+      const { isCurved } = tools.settings.store.getState();
+      const isRaised = map.getRelief() !== null;
+      overlay.setData(featuresOf(isRaised ? all.map((each) => withHit(each, isCurved)) : all));
+      map.air.setLines(isRaised ? all.flatMap((each) => airLinesOf(each, isCurved)) : []);
     };
     draw();
     const stop = tools.store.subscribe(draw);
@@ -113,7 +120,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       overlay.remove();
       map.air.setLines([]);
     };
-  }, [map, tools, words]);
+  }, [map, tools, words, heights, t, i18n.language]);
 
   // A key is written out where it is used.
   const names: Readonly<Record<TerrainTool, string>> = {

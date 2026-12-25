@@ -79,6 +79,9 @@ export const SettingSchemas = {
   'map.rings.radiiM': z
     .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
     .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
+  'map.relief.times': z
+    .union([z.literal(1), z.literal(2), z.literal(3)])
+    .check(z.describe('How many times their height the hills of the 3D map are shown.')),
   'terrain.kernelSet': z
     .enum(['auto', 'wasm', 'ts'])
     .check(
@@ -133,6 +136,7 @@ export const SettingDefaults = {
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
+  'map.relief.times': 1,
   'terrain.kernelSet': 'auto',
   'terrain.memoryClass': 'auto',
   // Placeholders of the mock-up, not values of a unit: a person sets their own.

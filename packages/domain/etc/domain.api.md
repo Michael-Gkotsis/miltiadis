@@ -1141,6 +1141,7 @@ export declare const SettingDefaults: {
         300,
         600
     ];
+    readonly 'map.relief.times': 1;
     readonly 'terrain.kernelSet': 'auto';
     readonly 'terrain.memoryClass': 'auto';
     readonly 'analysis.heights': {
@@ -1204,6 +1205,11 @@ export declare const SettingSchemas: {
         true: "true";
     }>;
     readonly 'map.rings.radiiM': z.ZodMiniArray<z.ZodMiniNumber<number>>;
+    readonly 'map.relief.times': z.ZodMiniUnion<readonly [
+        z.ZodMiniLiteral<1>,
+        z.ZodMiniLiteral<2>,
+        z.ZodMiniLiteral<3>
+    ]>;
     readonly 'terrain.kernelSet': z.ZodMiniEnum<{
         auto: "auto";
         ts: "ts";

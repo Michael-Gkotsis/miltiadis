@@ -54,6 +54,13 @@ export interface StyleOptions {
   readonly relief?: number | null;
 }
 
+/** `layers` with those that are painted onto raised ground first, then what stands upright on it. */
+function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[] {
+  const isUpright = ({ type }: LayerSpecification): boolean =>
+    type === 'symbol' || type === 'circle';
+  return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
+}
+
 /** The box of the pack in degrees: west, south, east, north. */
 export function boundsOf({ extentE7 }: PackManifest): [number, number, number, number] {
   return [
@@ -154,13 +161,17 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...buildingLayers(palette),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),
-    // The groups of overlays lie over those of the pack.
-    ...overlays.flatMap((overlay) => overlay.layers),
   ];
+  // The groups of overlays lie over those of the pack.
+  const drawn = overlays.flatMap((overlay) => overlay.layers);
+  // PERF: MapLibre paints each run of layers between two upright ones into textures of its own, one for each
+  // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
+  // the pack, and what is drawn on it, whose every change then leaves the textures of the pack alone.
+  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of);
   return {
     version: 8,
     sources,
-    layers: hide(layers, options.hidden),
+    layers: hide([...order(layers), ...order(drawn)], options.hidden),
     ...(isRaised
       ? {
           terrain: { source: 'terrain', exaggeration: relief },

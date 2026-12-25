@@ -27,7 +27,7 @@ export interface MapCamera {
   rotateBy(deg: number, durationMs?: number): void;
   /** Grid north and true north differ by the convergence: this is true north. */
   resetNorth(): void;
-  /** 0 looks straight down; the map takes up to 60. */
+  /** 0 looks straight down; the flat map takes up to 60, the raised one up to 80. */
   setPitch(deg: number): void;
   /** Centres `p`; without `zoom` the scale stays. */
   flyTo(p: Geodetic, zoom?: number): void;
@@ -39,17 +39,53 @@ export interface MapCamera {
    */
   jumpTo(pose: CameraPose, isUnderWay?: boolean): void;
   view(): ViewState;
-  /** UNITS: `out` is [x, y] in CSS pixels from the north-western corner of the canvas. */
+  /**
+   * UNITS: `out` is [x, y] in CSS pixels from the north-western corner of the canvas; far off it for a
+   * place behind the camera of a tilted map, which is on no part of the picture.
+   */
   project(lonDeg: number, latDeg: number, out: Float64Array): void;
+  /**
+   * The pixels of the line through `places`, which follows the ground when it is raised; null for a place
+   * behind the camera. On the flat map these are the pixels of the places alone.
+   */
+  projectPath(places: readonly Geodetic[]): readonly (readonly [number, number] | null)[];
   /** UNITS: `out` is [longitude, latitude] in degrees, the longitude within -180 to 180. */
   unproject(xPx: number, yPx: number, out: Float64Array): void;
 }
+
+/** What `project` answers for a place behind the camera. */
+const BEHIND_PX = -100_000;
+/** MapLibre's camera stands 1.5 heights of the canvas from the middle of the view. */
+const CAMERA_HEIGHTS = 1.5;
+/** Nearer to the camera than this part of its distance, a place counts as behind it. */
+const NEAR = 0.05;
+/** The pixels between two places at which a line on the raised ground is looked up. */
+const STEP_PX = 12;
+const MOST_STEPS = 64;
 
 /** The camera of `map`; `frame` gives the box of the terrain pack on it, or null. */
 export function createCamera(
   map: MapLibreMap,
   frame: () => [number, number, number, number] | null,
 ): MapCamera {
+  /** Whether a place lies before the camera, reckoned on level ground. */
+  const isAhead = (lonDeg: number, latDeg: number): boolean => {
+    const pitch = map.getPitch();
+    if (pitch === 0) return true;
+    const center = map.getCenter();
+    const pxPerDeg = (512 * 2 ** map.getZoom()) / 360;
+    const east = (lonDeg - center.lng) * pxPerDeg;
+    const north = ((latDeg - center.lat) * pxPerDeg) / Math.cos((center.lat * Math.PI) / 180);
+    const turn = (map.getBearing() * Math.PI) / 180;
+    const away =
+      (east * Math.sin(turn) + north * Math.cos(turn)) * Math.sin((pitch * Math.PI) / 180);
+    return away > (NEAR - 1) * CAMERA_HEIGHTS * map.getCanvas().clientHeight;
+  };
+  const pixelOf = (lonDeg: number, latDeg: number): readonly [number, number] | null => {
+    if (!isAhead(lonDeg, latDeg)) return null;
+    const { x, y } = map.project([lonDeg, latDeg]);
+    return [x, y];
+  };
   return {
     zoomBy(delta) {
       map.zoomTo(map.getZoom() + delta);
@@ -70,8 +106,9 @@ export function createCamera(
     fitFrame() {
       const box = frame();
       // Straight there: from far out, MapLibre's flight would take seconds.
+      if (box === null) return;
       const pitch = map.getTerrain() === null ? 0 : map.getPitch();
-      if (box !== null) map.fitBounds(box, { bearing: 0, pitch, linear: true });
+      map.fitBounds(box, { bearing: 0, pitch, linear: true });
     },
     jumpTo({ center, zoom, bearingDeg, pitchDeg }, isUnderWay = false) {
       const to = {
@@ -85,9 +122,28 @@ export function createCamera(
     },
     view: () => viewOf(map),
     project(lonDeg, latDeg, out) {
-      const { x, y } = map.project([lonDeg, latDeg]);
+      const [x, y] = pixelOf(lonDeg, latDeg) ?? [BEHIND_PX, BEHIND_PX];
       out[0] = x;
       out[1] = y;
+    },
+    projectPath(places) {
+      const corners = places.map(({ lonDeg, latDeg }) => pixelOf(lonDeg, latDeg));
+      if (map.getTerrain() === null) return corners;
+      return corners.flatMap((to, i) => {
+        const [a, b, from] = [places[i - 1], places[i], corners[i - 1]];
+        if (a === undefined || b === undefined) return [to];
+        // A piece that runs behind the camera has no length on the screen, so it gets every step.
+        const px =
+          from == null || to === null ? Infinity : Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const steps = Math.min(MOST_STEPS, Math.max(1, Math.ceil(px / STEP_PX)));
+        return Array.from({ length: steps }, (_, k) => {
+          const part = (k + 1) / steps;
+          return pixelOf(
+            a.lonDeg + (b.lonDeg - a.lonDeg) * part,
+            a.latDeg + (b.latDeg - a.latDeg) * part,
+          );
+        });
+      });
     },
     unproject(xPx, yPx, out) {
       const { lng, lat } = map.unproject([xPx, yPx]).wrap();

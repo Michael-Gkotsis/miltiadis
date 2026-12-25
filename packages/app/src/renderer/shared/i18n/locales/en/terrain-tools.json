@@ -221,5 +221,9 @@
       "w": "W",
       "nw": "NW"
     }
+  },
+  "air": {
+    "hit": "Hits the ground at {height}\n{distance} from {place}",
+    "mast": "Seen from {height} above the ground"
   }
 }

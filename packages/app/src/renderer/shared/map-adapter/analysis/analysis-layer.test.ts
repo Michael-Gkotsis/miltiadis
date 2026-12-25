@@ -66,19 +66,31 @@ test(
       () => undefined,
       () => true,
     );
-    const render = (gl: WebGL2RenderingContext) => layer?.render(gl, args);
+    /** One frame of the map. */
+    const render = (gl: WebGL2RenderingContext): void => {
+      layer?.prerender?.(gl, args);
+      layer?.render(gl, args);
+    };
     analysis.setStyle('view', { looks: [{ color: [1, 0, 0, 1], pattern: 'solid' }] });
     analysis.upsert(raster('small', 256));
     render(first.gl);
     expect.soft([first.sent, first.draws(), released]).toEqual([[256], 1, []]);
 
+    // On raised ground it is drawn into a tile, which is drawn anew once something of it changed.
+    const revision = layer?.terrainTileRevision ?? 0;
+    const tile = { tileID: { canonical: { x: 1, y: 2, z: 3 }, wrap: 0 }, width: 512 };
+    layer?.renderToTerrainTile?.(first.gl, tile as never);
+    expect.soft(first.draws()).toBe(2);
+    analysis.setSmooth(false);
+    expect.soft(layer?.terrainTileRevision).toBeGreaterThan(revision);
+
     // 25 MB take two frames of 16 MB, and the small one is drawn for as long.
     analysis.upsert(raster('large', 2500));
     render(first.gl);
-    expect.soft([first.textures.size, first.draws(), released]).toEqual([2, 2, []]);
+    expect.soft([first.textures.size, first.draws(), released]).toEqual([2, 3, []]);
     render(first.gl);
     render(first.gl);
-    expect.soft([first.textures.size, first.draws(), released]).toEqual([1, 4, ['small']]);
+    expect.soft([first.textures.size, first.draws(), released]).toEqual([1, 5, ['small']]);
     expect.soft(first.sent.reduce((sum, rows) => sum + rows, 0)).toBe(256 + 2500);
 
     // A new context is filled from the bytes that are still held.

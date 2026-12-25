@@ -7,7 +7,7 @@
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
  * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag while no tool
  * draws, two
- * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
+ * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees, to 80 in 3D); the style of
  * the mounted terrain pack, the overlays on it, the point paths over it (`points/`), which layer
  * groups are shown and telling when the files of the pack stop answering.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
@@ -128,10 +128,16 @@ export interface MapAdapter {
   readonly analysis: AnalysisLayer;
   /** Lines that stand in the air; drawn in 3D only. */
   readonly air: AirLayer;
-  /** Raises the ground by its heights, times `exaggeration`; `null` lays it flat. */
-  setRelief(exaggeration: number | null): void;
+  /**
+   * Raises the ground to its heights, times `times`; `null` lays it flat. It holds for every later pack;
+   * one without heights stays flat.
+   */
+  setRelief(times: number | null): void;
+  /** How many times its height the ground is raised; null while it is flat. */
   getRelief(): number | null;
-  /** Calls `listener` when the ground is raised, laid flat or raised otherwise; returns the stop. */
+  /** Whether the pack on the map has heights to raise the ground to. */
+  canRaise(): boolean;
+  /** Calls `listener` when an answer of `getRelief` or `canRaise` may have changed; returns the stop. */
   onRelief(listener: () => void): () => void;
   /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
   frameBox(): readonly [number, number, number, number] | null;
@@ -190,6 +196,10 @@ const OVER_ANALYSIS: ReadonlySet<LayerGroupId | undefined> = new Set(
   LAYER_GROUP_IDS.slice(LAYER_GROUP_IDS.indexOf('contours')),
 );
 
+/** The most that the map tilts, in degrees. Low over raised ground, ridges stand against the sky. */
+const FLAT_MAX_PITCH = 60;
+const RAISED_MAX_PITCH = 80;
+
 /** The start view. An empty map has no place of its own; at this zoom it pans freely both ways. */
 const START_ZOOM = 10;
 
@@ -219,10 +229,19 @@ export function createMapAdapter({
   );
   const hidden = new Set<LayerGroupId>();
   let shown: BasePack | null = null;
-  let relief: number | null = null;
+  let wanted: number | null = null;
+  const canRaise = (): boolean =>
+    shown?.manifest.layers.some(({ key }) => key === 'elevation') ?? false;
+  const reliefNow = (): number | null => (canRaise() ? wanted : null);
   const reliefListeners = new Set<() => void>();
   const style = () =>
-    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all, relief });
+    buildStyle(shown, {
+      look,
+      hidden,
+      tileUrl: protocol.tileUrl,
+      overlays: overlays.all,
+      relief: reliefNow(),
+    });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
   const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
@@ -260,15 +279,13 @@ export function createMapAdapter({
   };
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
-  const overlays = createOverlays(
-    (id) => map.getSource(id),
-    () => {
-      map.setStyle(style(), { diff: isStyleLoaded });
-      points.restore();
-      analysis.restore();
-      air.restore();
-    },
-  );
+  const restyle = (diff = isStyleLoaded): void => {
+    map.setStyle(style(), { diff });
+    points.restore();
+    analysis.restore();
+    air.restore();
+  };
+  const overlays = createOverlays((id) => map.getSource(id), restyle);
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
@@ -277,6 +294,7 @@ export function createMapAdapter({
     center: [0, 0],
     zoom: START_ZOOM,
     attributionControl: false, // no control on the canvas
+    maxPitch: FLAT_MAX_PITCH,
     maxTileCacheSize: MOST_KEPT_TILES,
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
@@ -295,9 +313,13 @@ export function createMapAdapter({
 
   const air = createAirLayer(
     map,
-    () => relief,
-    // Under the places of the tools and their names.
-    () => map.getLayersOrder().find((id) => groupOf(map.getLayer(id) ?? {}) === 'analysis'),
+    () => (hidden.has('analysis') ? null : reliefNow()),
+    // Under the places of the tools and their names, over all that lies on the ground.
+    () =>
+      map.getLayersOrder().find((id) => {
+        const layer = map.getLayer(id) ?? {};
+        return groupOf(layer) === 'analysis' && 'type' in layer && layer.type !== 'line';
+      }),
     () => isStyleLoaded,
   );
 
@@ -356,19 +378,17 @@ export function createMapAdapter({
     live,
     analysis,
     air,
-    getRelief: () => relief,
+    getRelief: reliefNow,
+    canRaise,
     onRelief(listener) {
       reliefListeners.add(listener);
       return () => reliefListeners.delete(listener);
     },
     frameBox: () => (shown === null ? null : boundsOf(shown.manifest)),
-    setRelief(exaggeration) {
-      relief = exaggeration;
-      map.setMaxPitch(exaggeration === null ? 60 : 80);
-      map.setStyle(style(), { diff: isStyleLoaded });
-      points.restore();
-      analysis.restore();
-      air.restore();
+    setRelief(times) {
+      wanted = times;
+      map.setMaxPitch(times === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
+      restyle();
       for (const listener of reliefListeners) listener();
     },
     getBox: () => map.getContainer().getBoundingClientRect(),
@@ -426,10 +446,8 @@ export function createMapAdapter({
       }
       // A new opening loads every source again; another language only changes the names.
       if (isOpening) isStyleLoaded = false;
-      map.setStyle(style(), { diff: !isOpening });
-      points.restore();
-      analysis.restore();
-      air.restore();
+      restyle(!isOpening);
+      if (isOpening) for (const listener of reliefListeners) listener();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
@@ -450,6 +468,7 @@ export function createMapAdapter({
       for (const id of map.getLayersOrder()) {
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
       }
+      if (group === 'analysis') air.restore();
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
     addPointPath: points.add,

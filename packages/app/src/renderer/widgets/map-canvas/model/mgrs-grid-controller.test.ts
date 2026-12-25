@@ -9,6 +9,11 @@ const SIZE = { clientWidth: 1000, clientHeight: 800 };
 function fakeMap(first: ViewState) {
   let view = first;
   const listeners = new Set<(view: ViewState) => void>();
+  const reliefListeners = new Set<() => void>();
+  const raised: { times: number | null; box: [number, number, number, number] | null } = {
+    times: null,
+    box: null,
+  };
   const data = new Map<string, OverlayData[]>();
   const map = {
     camera: {
@@ -33,12 +38,22 @@ function fakeMap(first: ViewState) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    getRelief: () => raised.times,
+    frameBox: () => raised.box,
+    onRelief(listener: () => void) {
+      reliefListeners.add(listener);
+      return () => reliefListeners.delete(listener);
+    },
   };
   const drawn = (id: string): readonly OverlayFeature[] => data.get(id)?.at(-1)?.features ?? [];
   return {
     map,
     data,
     listeners,
+    raise(box: [number, number, number, number]) {
+      Object.assign(raised, { times: 1, box });
+      for (const listener of reliefListeners) listener();
+    },
     move(next: ViewState) {
       view = next;
       for (const listener of listeners) listener(view);
@@ -134,6 +149,13 @@ test(
     expect.soft(fake.built()).toBe(3);
     grid.setSystem('ed50-mgrs');
     expect.soft(fake.built()).toBe(4);
+
+    // In 3D no value stands beside the pack, where there is no ground.
+    fake.move(around(24, 0.01, 14, 3));
+    expect.soft(Math.min(...fake.labels().map(({ lon }) => lon))).toBeLessThan(24);
+    fake.raise([24, 37, 25, 39]);
+    expect.soft(fake.labels().length).toBeGreaterThan(0);
+    expect.soft(Math.min(...fake.labels().map(({ lon }) => lon))).toBeGreaterThan(24);
 
     grid.stop();
     expect.soft(fake.data.size).toBe(0);

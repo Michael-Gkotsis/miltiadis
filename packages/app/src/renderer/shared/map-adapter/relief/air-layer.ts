@@ -1,10 +1,10 @@
 /**
- * Lines that stand in the air over the ground in 3D, such as a line of sight (M2 plan, T39).
+ * Lines that stand in the air over the ground in 3D, such as a line of sight (M2 plan, T40; ADR-0073).
  *
  * @remarks
- * Owns: the WebGL2 program, one buffer for all lines, and the layer on the map. A line is drawn twice: what
- * the camera sees at full strength, and what the ground hides as a faint trace, so that its course under a
- * hill can be followed.
+ * Owns: the WebGL2 program, one buffer for all lines, and the layer on the map, which is there only while the
+ * ground is raised and there are lines. A line is drawn twice: what the camera sees at full strength, and what
+ * the ground hides fainter, so that its course under a hill can be followed.
  * Does not own: the heights of a line (its creator) or the ground (MapLibre).
  * Runs in: Electron renderer.
  *
@@ -25,14 +25,15 @@ const EARTH_M = 40_075_016.686;
 /** A colour, each part 0 to 1, not multiplied by the last. */
 export type AirColor = readonly [r: number, g: number, b: number, a: number];
 
-/** One stretch of a line; heights are metres above the sea, without exaggeration. */
+/** A place of a line. UNITS: heights are metres as the ground of the pack counts them, not raised. */
 export interface AirPoint {
   readonly lonDeg: number;
   readonly latDeg: number;
   readonly heightM: number;
-  /** What the wall under the line stands on; null for no wall. */
+  /** The foot of the wall under the line; null for no wall. */
   readonly footM: number | null;
 }
+/** A line from place to place, all in one look. */
 export interface AirLine {
   readonly points: readonly AirPoint[];
   readonly color: AirColor;
@@ -69,15 +70,30 @@ precision highp float;
 in vec4 v_color;
 in float v_along;
 uniform float u_strength;
+uniform float u_dash_m;
 out vec4 fragColor;
 void main() {
-  if (v_along >= 0.0 && fract(v_along) > 0.6) discard;
+  if (v_along >= 0.0 && fract(v_along / u_dash_m) > 0.6) discard;
   float a = v_color.a * u_strength;
   fragColor = vec4(v_color.rgb * a, a);
 }`;
+/** Of a vertex: both ends of its piece; end, side, width and metres along the line; colour. */
 const FLOATS = 14;
-/** Of a dash and its gap, metres on the ground, before the zoom is taken in. */
+/** The strength of what the ground hides, and of the wall. */
 const FAINT = 0.6;
+const WALL = 0.22;
+/** A dash with its gap, about, in CSS pixels. */
+const DASH_PX = 14;
+/** Two triangles: which end of a piece and which side of it each vertex is. */
+const CORNERS = [
+  [0, -1],
+  [1, -1],
+  [0, 1],
+  [1, -1],
+  [1, 1],
+  [0, 1],
+] as const;
+type Uniform = 'u_matrix' | 'u_viewport' | 'u_up' | 'u_strength' | 'u_dash_m';
 
 function programOf(gl: WebGL2RenderingContext): WebGLProgram {
   const program = gl.createProgram();
@@ -93,8 +109,14 @@ function programOf(gl: WebGL2RenderingContext): WebGLProgram {
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS) === false && !gl.isContextLost()) {
+    throw new InvariantError('air-layer.program');
+  }
   return program;
 }
+
+/** How much smaller than at the equator a metre of the world is at `y` of the world square. */
+const latitudeScale = (y: number): number => 1 / Math.cosh(Math.PI * (1 - 2 * y));
 
 /** Vertices of `lines`, walls first, as offsets from `origin`. */
 function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
@@ -108,26 +130,21 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
     const first = places[0];
     const last = places.at(-1);
     if (first === undefined || last === undefined) continue;
-    const dashes = 40;
+    const metres = EARTH_M * latitudeScale(origin.y);
+    let alongM = 0;
     for (let i = 1; i < places.length; i += 1) {
       const [p, q] = [places[i - 1], places[i]];
       if (p === undefined || q === undefined) continue;
-      const along = (k: number) => (isDashed ? (dashes * k) / (places.length - 1) : -1);
-      for (const [end, side] of [
-        [0, -1],
-        [1, -1],
-        [0, 1],
-        [1, -1],
-        [1, 1],
-        [0, 1],
-      ] as const) {
+      const lengthM = Math.hypot(q.x - p.x, q.y - p.y) * metres;
+      for (const [end, side] of CORNERS) {
         strokes.push(p.x, p.y, p.heightM, q.x, q.y, q.heightM);
-        strokes.push(end, side, widthPx, along(i - 1 + end), ...color);
+        strokes.push(end, side, widthPx, isDashed ? alongM + end * lengthM : -1, ...color);
       }
+      alongM += lengthM;
       if (p.footM === null || q.footM === null) continue;
       const wall = (at: typeof p, z: number): void => {
         walls.push(at.x, at.y, z, at.x, at.y, z, 0, 0, 0, -1);
-        walls.push(color[0], color[1], color[2], color[3] * 0.22);
+        walls.push(color[0], color[1], color[2], color[3] * WALL);
       };
       wall(p, p.footM);
       wall(q, q.footM);
@@ -140,14 +157,18 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint) {
   return { data: new Float32Array([...walls, ...strokes]), walls: walls.length / FLOATS };
 }
 
+/** The lines in the air. */
 export interface AirLayer {
   /** Replaces all lines. */
   setLines(lines: readonly AirLine[]): void;
 }
 
+/** Makes the layer; `restore` puts it on every new style, `lost` forgets the objects of a lost context. */
 export function createAirLayer(
   map: MapLibreMap,
+  /** How many times its height the ground is raised; null for no lines at all. */
   exaggeration: () => number | null,
+  /** The layer under which the lines lie. */
   before: () => string | undefined,
   isStyleLoaded: () => boolean,
 ): AirLayer & { restore(): void; lost(): void } {
@@ -160,6 +181,7 @@ export function createAirLayer(
     readonly program: WebGLProgram;
     readonly vao: WebGLVertexArrayObject;
     readonly buffer: WebGLBuffer;
+    readonly at: Readonly<Record<Uniform, WebGLUniformLocation | null>>;
   } | null = null;
   const matrix = new Float32Array(16);
 
@@ -178,7 +200,18 @@ export function createAirLayer(
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, FLOATS * 4, from * 4);
     }
     gl.bindVertexArray(null);
-    return { program: programOf(gl), vao, buffer };
+    const program = programOf(gl);
+    const at = (name: Uniform) => gl.getUniformLocation(program, name);
+    return {
+      ...{ program, vao, buffer },
+      at: {
+        u_matrix: at('u_matrix'),
+        u_viewport: at('u_viewport'),
+        u_up: at('u_up'),
+        u_strength: at('u_strength'),
+        u_dash_m: at('u_dash_m'),
+      },
+    };
   };
 
   const render = (
@@ -204,22 +237,25 @@ export function createAirLayer(
       matrix[12 + row] =
         (m[row] ?? 0) * origin.x + (m[4 + row] ?? 0) * origin.y + (m[12 + row] ?? 0);
     }
-    const of = (name: string) => (held === null ? null : gl.getUniformLocation(held.program, name));
-    const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * origin.y)));
+    const { at } = held;
+    const metres = EARTH_M * latitudeScale(origin.y);
     gl.useProgram(held.program);
-    gl.uniformMatrix4fv(of('u_matrix'), false, matrix);
-    gl.uniform1f(of('u_up'), up / (EARTH_M * Math.cos(lat)));
+    gl.uniformMatrix4fv(at.u_matrix, false, matrix);
+    gl.uniform1f(at.u_up, up / metres);
     const canvas = map.getCanvas();
-    gl.uniform2f(of('u_viewport'), canvas.clientWidth, canvas.clientHeight);
+    gl.uniform2f(at.u_viewport, canvas.clientWidth, canvas.clientHeight);
+    // In steps of twice the length, so that the dashes stand still while the map is zoomed a little.
+    const dashM = (DASH_PX * metres) / (512 * 2 ** map.getZoom());
+    gl.uniform1f(at.u_dash_m, 2 ** Math.round(Math.log2(dashM)));
     gl.bindVertexArray(held.vao);
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.depthFunc(gl.GREATER);
-    gl.uniform1f(of('u_strength'), FAINT);
+    gl.uniform1f(at.u_strength, FAINT);
     gl.drawArrays(gl.TRIANGLES, walls, count - walls);
     gl.depthFunc(gl.LEQUAL);
-    gl.uniform1f(of('u_strength'), 1);
+    gl.uniform1f(at.u_strength, 1);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     gl.bindVertexArray(null);
   };
@@ -230,8 +266,11 @@ export function createAirLayer(
     render,
   };
   const restore = (): void => {
-    if (!isStyleLoaded() || map.getLayer(LAYER_ID) !== undefined) return;
-    if (lines.length > 0) map.addLayer(layer, before());
+    if (!isStyleLoaded()) return;
+    const isThere = map.getLayer(LAYER_ID) !== undefined;
+    const isDue = lines.length > 0 && exaggeration() !== null;
+    if (isDue && !isThere) map.addLayer(layer, before());
+    if (!isDue && isThere) map.removeLayer(LAYER_ID);
   };
   return {
     restore,

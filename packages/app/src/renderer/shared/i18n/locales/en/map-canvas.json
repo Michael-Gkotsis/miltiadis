@@ -21,7 +21,13 @@
     "zoomOut": "Zoom out",
     "wholeMap": "Whole map",
     "resetNorth": "Reset north",
-    "tilt": "Tilt {degrees}°"
+    "tilt": "Tilt {degrees}°",
+    "relief": "3D map",
+    "reliefWord": "3D",
+    "reliefHint": "Raises the hills. The tools work as on the flat map.",
+    "noHeights": "This terrain pack has no heights.",
+    "times": "Heights ×{times}",
+    "timesHint": "Shows the hills higher than they are. No calculation changes."
   },
   "shortcuts": {
     "button": "Shortcuts",
@@ -50,6 +56,7 @@
     "remove": "Remove the chosen leg or drawing",
     "place": "Menu of a place: start a leg, edit, label, copy",
     "wholeMap": "Whole map",
+    "relief": "Flat map and 3D",
     "pan": "Move, also while drawing",
     "zoom": "Zoom",
     "rotate": "Turn",
@@ -95,6 +102,7 @@
     "letterD": "D",
     "letterA": "A",
     "letterF": "F",
+    "letterZ": "Z",
     "letterT": "T",
     "letterN": "N",
     "letterC": "C",
@@ -113,6 +121,7 @@
   },
   "scale": {
     "name": "Scale bar:",
+    "raised": "Heights ×{times}",
     "metres": "{value} m",
     "kilometres": "{value} km"
   }
