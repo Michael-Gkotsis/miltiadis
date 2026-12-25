@@ -83,6 +83,25 @@ export interface LosResult {
   readonly profile: SightProfile | null;
 }
 
+/** From one place to many, such as the stations of a line that somebody drew. */
+export interface SightsRequest extends Pick<
+  LosRequest,
+  'observerHeightMm' | 'targetHeightMm' | 'blockMode' | 'isCurved'
+> {
+  readonly observer: GridPoint;
+  /** At most 16,384. */
+  readonly targets: readonly GridPoint[];
+}
+
+/** The answer to a `SightsRequest`: a class for each target. */
+export interface SightsResult {
+  /** Level of the grid, and the side of its cells: one for all targets. */
+  readonly level: number;
+  readonly cellMm: number;
+  /** A target in the cell of the observer or in one beside it is seen: nothing lies between. */
+  readonly classes: readonly SightClass[];
+}
+
 /** Heights along a line. */
 export interface ProfileRequest {
   readonly a: GridPoint;

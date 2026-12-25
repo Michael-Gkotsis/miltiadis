@@ -208,6 +208,36 @@ test(
 );
 
 test(
+  'many places looked at from one in one question have the classes of a sight line to each',
+  { tags: ['hot:los', 'slow'] },
+  async () => {
+    const { service } = await serviceOf('ridge', 3600);
+    const heights = { observerHeightMm: 2000, targetHeightMm: 1500 };
+    const rules = { ...heights, blockMode: 'bare', isCurved: false } as const;
+    // Beside the observer, before the crest and behind it; more of them than one chunk takes.
+    const targets = Array.from({ length: 300 }, (_, i) => at(420 + i, 300 + (i >> 3)));
+    const found = await service.sightsFrom({ ...rules, observer: at(420, 300), targets });
+    if (!found.ok) throw new Error(found.error.code);
+    expect(found.value).toMatchObject({ level: 0, cellMm: 1000 });
+    const { classes } = found.value;
+    expect(classes.slice(0, 2)).toEqual(['visible', 'visible']);
+    const some = [2, 40, 75, 127, 128, 129, 200, 299];
+    const single = await Promise.all(
+      some.map((i) =>
+        service.lineOfSight({ ...rules, a: at(420, 300), b: targets[i] ?? at(0, 0) }),
+      ),
+    );
+    expect(some.map((i) => classes[i])).toEqual(
+      single.map((one) => one.ok && one.value.fromA.class),
+    );
+    expect(new Set(classes).size).toBeGreaterThan(2);
+    const outside = { ...rules, observer: at(420, 300), targets: [at(5000, 0)] };
+    expect(await service.sightsFrom(outside)).toMatchObject({ error: { code: 'terrain.outside' } });
+    await service.dispose();
+  },
+);
+
+test(
   'a viewshed comes as a preview, then exactly; the same request again runs no ray, and its bytes stay while they are held',
   { tags: ['hot:view', 'slow'] },
   async () => {

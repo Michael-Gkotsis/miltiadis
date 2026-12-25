@@ -20,6 +20,8 @@ import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
   EXPOSURE_PARAMS,
+  LOS_OUT,
+  LOS_PAIR,
   LOS_PARAMS,
   VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
@@ -55,6 +57,8 @@ export const TERRAIN_JOB = {
   tiles: 8,
   /** By how many places each cell of an area is seen, and the cells of each class of that. */
   exposure: 9,
+  /** Sight lines from one place, a part of them in each chunk. */
+  sights: 10,
 } as const;
 
 /** Byte offsets in the parameters of a job. */
@@ -177,6 +181,19 @@ export function terrainHandlers(
     ]);
   };
 
+  const sights = ({ job, chunk }: Chunk): number => {
+    const step = wordOf(job, JOB_AT.step);
+    const first = chunk * step;
+    const count = min(step, wordOf(job, JOB_AT.count) - first);
+    const stride = 2 * LOS_OUT.BYTES;
+    return call('losBatch', job, [
+      [LOS_PARAMS.pairs, wordOf(job, LOS_PARAMS.pairs) + LOS_PAIR.BYTES * first],
+      [LOS_PARAMS.count, count],
+      [LOS_PARAMS.out, wordOf(job, LOS_PARAMS.out) + stride * first],
+      [LOS_PARAMS.outBytes, stride * count],
+    ]);
+  };
+
   const classes = ({ job, chunk }: Chunk): number => {
     const step = wordOf(job, JOB_AT.step);
     const first = chunk * step;
@@ -243,6 +260,10 @@ export function terrainHandlers(
     [TERRAIN_JOB.rows, view('viewshedR3')],
     [TERRAIN_JOB.classes, { run: classes }],
     [TERRAIN_JOB.exposure, { run: exposure }],
+    [
+      TERRAIN_JOB.sights,
+      { run: (chunk) => (chunk.phase === 0 ? pin(chunk) : sights(chunk)), release },
+    ],
     [TERRAIN_JOB.copies, { run: copies }],
     [TERRAIN_JOB.tiles, { run: pin, release }],
   ]);

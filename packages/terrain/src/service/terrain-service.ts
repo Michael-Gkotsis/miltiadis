@@ -67,6 +67,7 @@ import { isRay, LOS_FLAG, MAX_STEPS, stepsOf, type LosPair } from '../kernels/ts
 import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
 import { SAMPLE_FLAG } from '../kernels/ts/sample.ts';
 import { MAX_POINTS, MAX_STATIONS } from '../kernels/ts/surface-calls.ts';
+import { MAX_LOS_PAIRS } from '../kernels/ts/los-calls.ts';
 import { MAX_VIEWS } from '../kernels/ts/exposure.ts';
 import { VIEW_CALL } from '../kernels/ts/viewshed-calls.ts';
 import type { WasmMemory } from '../kernels/wasm-types.ts';
@@ -100,6 +101,8 @@ import type {
   RequestOptions,
   SightAnswer,
   SightClass,
+  SightsRequest,
+  SightsResult,
   SlopeTileRef,
   ViewshedLayer,
   ViewshedRequest,
@@ -119,6 +122,11 @@ export interface TerrainService {
     request: LosRequest,
     options?: RequestOptions,
   ): Promise<Result<LosResult, TerrainError>>;
+  /** Which of many places are seen from one, by a sight line to each. */
+  sightsFrom(
+    request: SightsRequest,
+    options?: RequestOptions,
+  ): Promise<Result<SightsResult, TerrainError>>;
   profile(
     request: ProfileRequest,
     options?: RequestOptions,
@@ -197,6 +205,8 @@ const COUNTER_SLOTS = (WORKER_CONTEXT.reserved - WORKER_CONTEXT.counters) / 4;
 /** The share of the pool that the tiles of the previews may take when a pack is opened. */
 const COARSE_SHARE = 8;
 const TEXELS_PER_CHUNK = 1 << 18;
+/** Sight lines that one chunk works out. */
+const SIGHTS_PER_CHUNK = 128;
 /** Points that fit behind the other parameters of a job. */
 const POINTS_PER_JOB = 990;
 const CANCELLED: Result<never, TerrainError> = err({ code: 'terrain.cancelled' });
@@ -345,25 +355,40 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     }
   };
 
-  /** The finest level on which the line takes no more than its share of the pool. */
+  /** The finest level on which the lines from `a` to all of `ends` take no more than their share of the pool. */
+  const fanLevel = (
+    pack: Pack,
+    a: GridPoint,
+    ends: readonly GridPoint[],
+    mode: BlockMode,
+    fits: (steps: number) => boolean,
+  ) => {
+    const last = pack.map.frame.levelCount - 1;
+    for (let level = finestAt(pack, [a, ...ends]); ; level += 1) {
+      const grid = levelOf(pack, level);
+      const from = grid.cellAt(a);
+      const to = ends.map(grid.cellAt);
+      const layer = planesOf(pack, mode, level, PLANE.value);
+      const places = to.flatMap((cell) => tilesOfLine(from, cell, [grid.cols, grid.rows]));
+      const tiles = tilesOf(pack.map, level, layer.planes, places);
+      const steps = to.reduce(
+        (most, [col, row]) => max(most, col - from[0], from[0] - col, row - from[1], from[1] - row),
+        0,
+      );
+      if (level >= last || (fits(steps) && 4 * tileBytes(tiles) <= poolBytes)) {
+        return { level, ...grid, from, to, tiles, pages: layer.pages };
+      }
+    }
+  };
+  /** `fanLevel` for a single line. */
   const lineLevel = (
     pack: Pack,
     { a, b }: ProfileRequest,
     mode: BlockMode,
     fits: (steps: number) => boolean,
   ) => {
-    const last = pack.map.frame.levelCount - 1;
-    for (let level = finestAt(pack, [a, b]); ; level += 1) {
-      const grid = levelOf(pack, level);
-      const [from, to] = [grid.cellAt(a), grid.cellAt(b)];
-      const layer = planesOf(pack, mode, level, PLANE.value);
-      const places = tilesOfLine(from, to, [grid.cols, grid.rows]);
-      const tiles = tilesOf(pack.map, level, layer.planes, places);
-      const steps = max(to[0] - from[0], from[0] - to[0], to[1] - from[1], from[1] - to[1]);
-      if (level >= last || (fits(steps) && 4 * tileBytes(tiles) <= poolBytes)) {
-        return { level, ...grid, from, to, tiles, pages: layer.pages };
-      }
-    }
+    const line = fanLevel(pack, a, [b], mode, fits);
+    return { ...line, to: line.cellAt(b) };
   };
 
   const lineOfSight: TerrainService['lineOfSight'] = async (request, options = {}) => {
@@ -442,6 +467,70 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
                 lineMm: words.filter((_, i) => i % 2 === 1).slice(),
               },
       });
+    });
+  };
+
+  const sightsFrom: TerrainService['sightsFrom'] = async (request, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    const { observer, targets, observerHeightMm, targetHeightMm, blockMode } = request;
+    if (![observer, ...targets].every((point) => isInside(pack, point))) {
+      return err({ code: 'terrain.outside' });
+    }
+    if (targets.length < 1 || targets.length > MAX_LOS_PAIRS) {
+      return err({ code: 'terrain.request' });
+    }
+    const fan = fanLevel(pack, observer, targets, blockMode, (steps) => steps <= MAX_STEPS);
+    const { level, cellMm, from, to, tiles } = fan;
+    const rules = { cellMm, isCurved: true, stopsEarly: false, margins: [] };
+    // A cell beside that of the observer has nothing between, and is no ray for the kernel.
+    const isNear = to.map(
+      ([col, row]) =>
+        max(col - from[0], from[0] - col) < 2 && max(row - from[1], from[1] - row) < 2,
+    );
+    const pairs = to
+      .filter((_, i) => isNear[i] !== true)
+      .map(([bx, by]): LosPair => ({
+        ...{ ax: from[0], ay: from[1], bx, by, eyeAMm: observerHeightMm, tgtBMm: targetHeightMm },
+        ...{ eyeBMm: -1, tgtAMm: targetHeightMm },
+      }));
+    if (!pairs.every((pair) => isRay(pair, rules))) return err({ code: 'terrain.request' });
+    const stride = 2 * LOS_OUT.BYTES;
+    const [list, outBytes] = [listBytes(tiles), stride * pairs.length];
+    return withLease(list + outBytes + LOS_PAIR.BYTES * pairs.length, async ({ offset }) => {
+      const out = offset + list;
+      const first = out + outBytes;
+      writeList(offset, tiles);
+      pairs.forEach((pair, i) => {
+        writeRecord(memory, first + LOS_PAIR.BYTES * i, LOS_PAIR, { ...pair });
+      });
+      if (pairs.length > 0) {
+        const job = submit(options, {
+          kind: TERRAIN_JOB.sights,
+          chunks: [pinChunks(tiles), ceil(pairs.length / SIGHTS_PER_CHUNK)],
+          writeParams(at) {
+            const margins = at + JOB_AT.margins;
+            u32At(memory, margins, 16).set(pack.margins);
+            writeRecord(memory, at, LOS_PARAMS, {
+              ...{ pairs: first, count: pairs.length, out, outBytes, margins, cellMm },
+              ...{ cols: fan.cols, rows: fan.rows, ...fan.pages },
+              flags: request.isCurved ? 1 : 0,
+            });
+            setWords(at, { list: offset, tiles: tiles.length });
+            setWords(at, { step: SIGHTS_PER_CHUNK, count: pairs.length });
+          },
+        });
+        const result = await ended(job);
+        if (!result.ok) return result;
+      }
+      let next = 0;
+      const classes = isNear.map((near): SightClass => {
+        if (near) return 'visible';
+        const facts = i32At(memory, out + stride * next, 4)[3] ?? 0;
+        next += 1;
+        return CLASS_NAMES[classOfSight(facts & 0xff)] ?? 'unknown';
+      });
+      return ok({ level, cellMm, classes });
     });
   };
 
@@ -1028,7 +1117,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       await loadCoarse(open);
       return ok(undefined);
     },
-    ...{ lineOfSight, profile, heightsAt, viewshed, exposure, slopeTiles, coverTiles },
+    ...{ lineOfSight, sightsFrom, profile, heightsAt, viewshed, exposure, slopeTiles, coverTiles },
     cancelStream(stream) {
       newest.delete(stream);
       scheduler.cancelStream(stream);

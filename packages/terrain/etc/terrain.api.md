@@ -328,6 +328,15 @@ export interface SightProfile {
     readonly blockMm: Int32Array;
     readonly lineMm: Int32Array;
 }
+export interface SightsRequest extends Pick<LosRequest, 'observerHeightMm' | 'targetHeightMm' | 'blockMode' | 'isCurved'> {
+    readonly observer: GridPoint;
+    readonly targets: readonly GridPoint[];
+}
+export interface SightsResult {
+    readonly level: number;
+    readonly cellMm: number;
+    readonly classes: readonly SightClass[];
+}
 export interface SlopeTileRef {
     readonly level: number;
     readonly col: number;
@@ -358,6 +367,7 @@ export interface TerrainService {
     openPack(pack: PackDescriptor): Promise<Result<void, TerrainError>>;
     readonly map: PageMap | undefined;
     lineOfSight(request: LosRequest, options?: RequestOptions): Promise<Result<LosResult, TerrainError>>;
+    sightsFrom(request: SightsRequest, options?: RequestOptions): Promise<Result<SightsResult, TerrainError>>;
     profile(request: ProfileRequest, options?: RequestOptions): Promise<Result<ProfileResult, TerrainError>>;
     heightsAt(points: readonly GridPoint[], options?: RequestOptions): Promise<Result<HeightSamples, TerrainError>>;
     viewshed(request: ViewshedRequest, onLayer: (layer: ViewshedLayer) => void, options?: RequestOptions): ViewshedRun;
