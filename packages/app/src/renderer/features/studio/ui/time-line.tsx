@@ -198,7 +198,7 @@ export function TimeLine({ studio, video, zoom }: TimeLineProps) {
   const { width } = useSize(room);
   const things = useThings(studio);
   const { step: chosen } = useVideo(studio);
-  const { thingName, partName, stepWord } = useNames(things);
+  const { thingName, partName, stepWord } = useNames(studio);
   const scale = (width * zoom) / video.lengthMs;
   const rows = rowsOf(video.steps);
   /** The zoom of the view before each of its steps. */

@@ -11,7 +11,7 @@
  * that does not bulge, as that of the map.
  */
 import type { AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
-import type { Drawn } from './overlay.ts';
+import { ALL_SHOWN, blockShareOf, type Drawn } from './overlay.ts';
 import { topMmAt } from './section.ts';
 
 /** More steps than this are not seen on a line. */
@@ -20,8 +20,9 @@ const STEPS = 400;
 const FOOT_DEPTH_M = 20;
 
 /** The lines in the air for one line of sight; none for a profile or without an answer. */
-export function airLinesOf({ line, answer }: Drawn): AirLine[] {
-  if (line?.b == null || answer === null) return [];
+export function airLinesOf({ line, answer, shown = ALL_SHOWN }: Drawn): AirLine[] {
+  const { from: first, to: end, opacity } = shown;
+  if (line?.b == null || answer === null || opacity <= 0) return [];
   const { b } = line;
   const { lineMm, groundMm, lengthMm } = answer.section;
   if (lineMm === null || lineMm.length < 2) return [];
@@ -37,27 +38,36 @@ export function airLinesOf({ line, answer }: Drawn): AirLine[] {
     const footM = hasWall && ground !== null ? ground / 1000 - FOOT_DEPTH_M : null;
     return [{ ...place, heightM: lineAt / 1000, footM }];
   };
-  const stretch = (from: number, to: number, hasWall: boolean): AirPoint[] => {
+  /** What is there of a stretch of the line. */
+  const stretch = (start: number, stop: number, hasWall: boolean): AirPoint[] => {
+    const [from, to] = [Math.max(start, first), Math.min(stop, end)];
+    if (to <= from) return [];
     const steps = Math.max(1, Math.min(STEPS, Math.ceil((to - from) * last)));
     return Array.from({ length: steps + 1 }, (_, i) =>
       pointsAt(from + ((to - from) * i) / steps, hasWall),
     ).flat();
   };
-  const block = answer.sight?.firstBlockDistMm ?? null;
-  const seen = { color: 'map-seen', isDashed: false, widthPx: 5 } as const;
-  if (block === null || lengthMm === 0) return [{ points: stretch(0, 1, true), ...seen }];
-  const blockedAt = Math.min(1, block / lengthMm);
+  const blockedAt = lengthMm === 0 ? null : blockShareOf(answer);
+  const seen = { color: 'map-seen', isDashed: false, widthPx: 5, opacity } as const;
+  if (blockedAt === null) return [{ points: stretch(0, 1, true), ...seen }];
   const footM = (groundMm[last] ?? 0) / 1000;
   const topM = footM + (answer.sight?.requiredMm ?? 0) / 1000;
   return [
     {
-      points: [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
+      points: end < 1 ? [] : [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
       color: 'map-drawing',
       isDashed: false,
       widthPx: 3,
+      opacity,
     },
     { points: stretch(0, blockedAt, true), ...seen },
-    { points: stretch(blockedAt, 1, false), color: 'map-blocked', isDashed: true, widthPx: 4 },
+    {
+      points: stretch(blockedAt, 1, false),
+      color: 'map-blocked',
+      isDashed: true,
+      widthPx: 4,
+      opacity,
+    },
   ];
 }
 

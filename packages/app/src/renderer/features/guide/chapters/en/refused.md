@@ -10,30 +10,33 @@ The format is one that the application does not know, or the file is damaged.
 2. Open it in a map program, such as QGIS, and save it as GeoTIFF for grids or GeoPackage for shapes.
 3. If no program opens it, get the file again: the copy may be cut short.
 
-## It does not say where on the earth it lies {#no-position}
+## It does not say its coordinate system {#no-position}
 
-The coordinates are there, but not the system that they belong to.
+The coordinates are there, but not the system that they belong to. Such a file stands under {{new-pack:files.asking}}.
 
-- **Shapefile:** add the `.prj` file with the same name. If you have all parts, drop them together or as one zip.
-- **ASCII or ESRI grid** (`.asc`, `.bil`): add a `.prj` file with the same name.
-- **Any other file**, such as a picture with a world file, points of heights as text, or a CAD drawing: a `.prj` beside it does not help. In a map program, assign the coordinate system to the file, and save it as GeoTIFF or GeoPackage.
-- **You do not know the system:** ask whoever made the file.
+1. Press {{new-pack:systems.choose}} beside the file.
+2. Choose the system. If it is not in the list, choose {{new-pack:systems.other}}, type its EPSG number, and press {{new-pack:systems.use}}.
 
-Do not guess. A wrong system puts everything somewhere else, sometimes only 200 m away, where nobody notices.
+Or add the `.prj` file with the same name, and drop both together.
+
+If the window goes on asking, the system does not fit the numbers: large numbers are metres, numbers up to 180 are degrees.
+
+**You do not know the system:** ask whoever made the file. Do not guess. A wrong system puts everything somewhere else, sometimes only 200 m away, where nobody notices.
+
+## It has no place on the earth {#no-place}
+
+A plain photograph or a scan has no coordinates at all. Look for its world file, such as `.jgw` or `.tfw`, and drop both together. If there is none, place the picture in a map program, such as QGIS, and save it as GeoTIFF.
 
 ## Nothing says which are roads, water or buildings {#unknown-features}
 
-The file holds shapes that the application cannot name.
+1. Press {{new-pack:shapes.choose}} beside the file.
+2. Choose what its shapes are.
 
-1. Split it into one file for each kind, if it holds several.
-2. Name each file after what it holds, such as `roads.gpkg` or `buildings.gpkg`.
-3. Drop them again.
-
-More about this: [your own shapes](#pack-files/own).
+The answer counts for the whole file. If a file holds several kinds, split it into one file for each kind, or name its layers after what they hold. More about this: [your own shapes](#pack-files/own).
 
 ## There is nothing in it {#empty}
 
-The file has no shapes that can be read. A table with columns for the coordinates says this too: make points from it in a map program. If the file should have shapes, look at it there: often the export was made for another area.
+The file has no shapes that can be read. A table says this too when the application does not know the names of its columns for the coordinates: call them `longitude` and `latitude`, or `x` and `y`. If the file should have shapes, look at it there: often the export was made for another area.
 
 ## Heights are taken for a picture {#as-picture}
 

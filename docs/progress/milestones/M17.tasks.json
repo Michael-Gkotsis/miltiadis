@@ -44,8 +44,10 @@
         "M17-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit bc39f325: packages/packs/src/steps/objects.ts and grid.ts. Known answers on a synthetic town in packages/packs/src/gdal-build.test.ts: heights, floors, the typical height, overlaps, woods, and the border of a measured surface."
+      ]
     },
     {
       "id": "M17-T04",
@@ -54,8 +56,10 @@
         "M17-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 5a8fa97e: packs/fetch_areas.py takes outlines and the canopy map, \"New pack from files\" takes outlines and tree heights; the Sources window says how many heights are known, from floors or typical. The journey new-pack builds a pack with a house of unknown height: 1 passed (mouse)."
+      ]
     },
     {
       "id": "M17-T05",
@@ -65,8 +69,10 @@
         "M17-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 518d7c0d: sight line, viewshed, exposure and profile with the class \"probably hidden\"; tests in terrain-service.test.ts and features/terrain-tools/model/answers.test.ts. Speed measured with and without estimates: docs/progress/M17-measurement.md."
+      ]
     },
     {
       "id": "M17-T06",
@@ -75,8 +81,10 @@
         "M17-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits dba1065b and d2676a0f: objects.pmtiles, blocks in 3D, the switch \"Buildings and trees in 3D\", a tap on a block; tests in gdal-build.test.ts and build-style.test.ts. Looked at in the running application in a mountain town, a dense city and on a wooded slope. The drawing speed on a graphics card is not measured (no such card here)."
+      ]
     },
     {
       "id": "M17-T07",

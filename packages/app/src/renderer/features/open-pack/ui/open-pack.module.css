@@ -77,7 +77,7 @@
     margin: 0;
     padding: var(--space-14) var(--space-16);
     border: 1px dashed var(--line-control);
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-lg);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-title-line-height);
   }

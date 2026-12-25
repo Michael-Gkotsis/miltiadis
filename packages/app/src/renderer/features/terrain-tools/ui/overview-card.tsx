@@ -193,7 +193,12 @@ function Card({
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} hasEye={open.kind === 'along'} />
           </div>
-          <BlockSwitch terrain={terrain} settings={tools.settings} doesWarn={answer !== null} />
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfArea
+            doesWarn={answer !== null}
+          />
           <StrengthSlider settings={api.settings} of="viewshed" />
           <Switch
             label={t('view.showHidden')}

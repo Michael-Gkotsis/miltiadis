@@ -1,8 +1,7 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { textOfPress } from '@/shared/lib/index.ts';
+import { STUDIO_KEYS, textOfPress, type StudioKey } from '@/shared/lib/index.ts';
 import { Dialog } from '@/shared/ui/index.ts';
-import { STUDIO_KEYS, type StudioKey } from '../lib/studio-keys.ts';
 import styles from './keys-help.module.css';
 
 type GroupId = 'playing' | 'step' | 'making' | 'seeing';

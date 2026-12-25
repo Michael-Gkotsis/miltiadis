@@ -216,6 +216,7 @@ export function rasterOf(
     ...(overGroundOffset !== null && {
       overGround: new Uint8Array(engine.memory.buffer, overGroundOffset, cols * rows * 4),
     }),
+    eye: place,
     ...(reachMm > 0 ? { hole: { ...place, radiusMm: reachMm } } : {}),
   };
 }

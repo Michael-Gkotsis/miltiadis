@@ -3,8 +3,9 @@ import { useCommands } from '@/shared/lib/index.ts';
 import type { FindBox } from './find-box.tsx';
 import type { MapPartProps } from './part-props.ts';
 import { SaidLine } from './said-line.tsx';
+import { useTappedBlock } from './use-tapped-block.ts';
 
-/** What comes over the middle of the map for a moment: the search box, and what a key did. */
+/** What comes over the middle of the map for a moment: the search box, and what a key did or a tap found. */
 export const MapOverlays: FC<MapPartProps> = (props) => {
   const [isFinding, setIsFinding] = useState(false);
   // Loaded before it is asked for, and not by `lazy`, which shows it a moment later: the box must stand
@@ -15,6 +16,7 @@ export const MapOverlays: FC<MapPartProps> = (props) => {
       setBox({ Box: loaded.FindBox });
     });
   }, []);
+  useTappedBlock(props.map, props.api);
   useCommands({
     find() {
       setIsFinding(true);

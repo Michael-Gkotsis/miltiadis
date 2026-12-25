@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
 import { isOnPack, type PackStore } from '@/entities/terrain-pack/index.ts';
@@ -122,13 +122,23 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 
 /** The bar across the top, and the windows for projects that it opens. */
 export function TopBar({ windows, exchange, print, pictures, studio, packs, api }: TopBarProps) {
-  const [offers] = useState(() => ({
-    projects: {
-      run: () => {
-        windows.show({ kind: 'projects' });
+  const hasPack = useSyncExternalStore(
+    packs.store.subscribe,
+    () => packs.store.getState().pack !== null,
+  );
+  const offers = useMemo(
+    () => ({
+      projects: {
+        run: () => {
+          windows.show({ kind: 'projects' });
+        },
       },
-    },
-  }));
+      studio: { run: studio.open, icon: FILM },
+      picture: { run: pictures.open },
+      print: { run: hasPack ? print.open : null },
+    }),
+    [windows, studio, pictures, print, hasPack],
+  );
   useGuideOffers(offers);
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');

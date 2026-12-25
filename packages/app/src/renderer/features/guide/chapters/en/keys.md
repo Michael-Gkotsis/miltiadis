@@ -1,6 +1,6 @@
 # Every key
 
-The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}} shows the list of all keys at any time, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them.
+The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}} shows the list of all keys at any time, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them. The studio has [keys of its own](#studio/keys).
 
 ## Choose a tool {#tools}
 
@@ -150,7 +150,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 | {{key:meaning}} | Shows what the signs mean |
 | {{key:display}} | Day, Dark or Night: the next one |
 | {{press:fullScreen}} | Full screen, on and off |
-| {{key:guide}} | Opens this guide, and closes it |
+| {{key:guide}} | Opens this guide, and closes it. In the studio it shows [the keys of the studio](#studio/keys) |
 | {{key:help}} | Shows the list of keys |
 | {{key:diagnostics}} | About and diagnostics |
 | {{key:overlay}} | Shows how fast the application runs |
@@ -166,7 +166,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 
 | Switch in the list | What it does |
 |---|---|
-| {{map-canvas:ownKeys.letters}} | Off, a letter does nothing alone or with Shift, so that a slip of the hand starts nothing. Then only keys with Ctrl or Alt can be chosen |
+| {{map-canvas:ownKeys.letters}} | Off, a letter does nothing alone or with Shift, so that a slip of the hand starts nothing, in the studio too. Then only keys with Ctrl or Alt can be chosen |
 | {{map-canvas:ownKeys.onButtons}} | Shows or hides the keys on the buttons |
 
 > Undo, redo, {{key:diagnostics}}, {{key:overlay}} and keys with a name, such as {{key:finish}}, cannot be changed. Ctrl with Q, R or W is kept free, because it closes or reloads things in other programs.

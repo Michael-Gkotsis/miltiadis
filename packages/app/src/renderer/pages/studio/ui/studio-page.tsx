@@ -1,5 +1,5 @@
 import type { Settings } from '@miltiadis/domain';
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
 import {
@@ -28,10 +28,12 @@ export interface StudioPageProps {
   readonly saving: Saving;
   /** Writes the project to its file. */
   readonly onSaveProject: () => void;
+  /** The column at the right, under the bar; it takes no room while it is empty. */
+  readonly side: ReactNode;
 }
 
 export function StudioPage(props: StudioPageProps) {
-  const { map, settings, studio, saving, onSaveProject } = props;
+  const { map, settings, studio, saving, onSaveProject, side } = props;
   const { t } = useTranslation('studio');
   const { document } = studio;
   const { video } = useVideo(studio);
@@ -69,6 +71,7 @@ export function StudioPage(props: StudioPageProps) {
           </>
         )}
       </div>
+      <div className={styles['side']}>{side}</div>
       <KeysHelp isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
       {video !== null && <SaveWindow saving={saving} video={video} title={name} />}
     </main>

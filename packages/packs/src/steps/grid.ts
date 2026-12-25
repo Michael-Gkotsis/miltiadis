@@ -12,7 +12,7 @@
  * DETERMINISM: GDAL's floats become whole centimetres here by one rule; everything after is integers.
  * Test: `../gdal-build.test.ts`.
  */
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DataError,
@@ -51,6 +51,7 @@ import {
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
+import { writeWoodSteps, type BlockInputs } from './blocks.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
 import { exactCellMm } from '../quality.ts';
 import { utmEpsg, type Frame } from './frame.ts';
@@ -96,6 +97,8 @@ export interface BuiltGrid {
   readonly layers: readonly BuiltGridLayer[];
   /** Where estimated heights of buildings came from; null for a pack without estimates. */
   readonly objects: NonNullable<PackManifest['analysisGrid']>['objects'];
+  /** What the blocks of the map in 3D are made of; null without estimates, or where a surface is measured. */
+  readonly blocks: BlockInputs | null;
   /** How far the heights are from those of each elevation input, in order. */
   readonly differences: readonly HeightDifference[];
 }
@@ -345,12 +348,22 @@ export async function grid(
         });
       });
     }
+    const treesAlone: Tile | null =
+      woods && ((...at) => woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null));
     if (canopies !== null) {
       await writeAbove('canopy', ['canopy'], (...at) =>
-        objects === null || woods === null
-          ? canopies.tile(...at)
-          : woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null),
+        objects === null || treesAlone === null ? canopies.tile(...at) : treesAlone(...at),
       );
+    }
+    let blocks: BlockInputs | null = null;
+    // A measured surface raises the map itself, and blocks on it would show each house twice.
+    if (objects !== null && dsm === null) {
+      const steps = join(workDir, 'woods.bin');
+      const hasWoods = treesAlone !== null && writeWoodSteps(steps, frame, place.cellM, treesAlone);
+      const hasBuildings = Object.values(drawn?.counts ?? {}).some((count) => count > 0);
+      const outlines = drawn && hasBuildings ? join(workDir, 'buildings.gpkg') : null;
+      if (drawn && outlines !== null) renameSync(drawn.outlines, outlines);
+      blocks = { outlines, woods: hasWoods ? steps : null };
     }
     if (landcover !== null) {
       const raster = await warped('landcover', files(landcover), 'mode');
@@ -383,6 +396,7 @@ export async function grid(
       frame: cells,
       layers,
       differences,
+      blocks,
       objects: objects && {
         ...(drawn?.counts ?? none),
         floorMm: objects.floorMm,

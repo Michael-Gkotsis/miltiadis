@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isPlain, shortcutIn, shortcutOf, useKeymap, type Press } from '@/shared/lib/index.ts';
-import { STUDIO_KEYS, type StudioKey } from '../lib/studio-keys.ts';
+import {
+  isPlain,
+  shortcutIn,
+  shortcutOf,
+  STUDIO_KEYS,
+  useKeymap,
+  type Press,
+  type StudioKey,
+} from '@/shared/lib/index.ts';
 import { stepActions } from '../model/step-actions.ts';
 import type { Saving } from '../model/saving.ts';
 import type { Studio } from '../model/studio.ts';
@@ -22,6 +29,8 @@ interface KeysProps {
 const TIME_LINE = 'data-time-line';
 /** An open list of choices, and the button that opens it, use letters, arrows and `Space` themselves. */
 const CHOICES = '[role="listbox"], [aria-haspopup="listbox"]';
+/** The guide beside the studio or over it scrolls by keys and closes with `Esc`. */
+const GUIDE = '[data-guide]';
 /** `Space` presses what has the focus. */
 const PRESSED = 'button, a, summary, [role="button"], [role="switch"], input';
 /** UNITS: CSS pixels. */
@@ -178,7 +187,7 @@ export function useStudioKeys(props: KeysProps): void {
       if (event.key === 'Alt') event.preventDefault();
       // Behind the window "Save" nothing changes.
       if (saving().store.getState().isOpen) return;
-      if (!(target instanceof Element) || target.closest(CHOICES) !== null) return;
+      if (!(target instanceof Element) || target.closest(`${CHOICES}, ${GUIDE}`) !== null) return;
       if (event.key === ' ' && target.closest(PRESSED) !== null) return;
       const name = shortcutIn(STUDIO_KEYS, event);
       const isAnswered = name !== null && (hasLetters || !STUDIO_KEYS[name].every(isLetter));

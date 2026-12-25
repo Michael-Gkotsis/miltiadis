@@ -1,6 +1,6 @@
 # M17-T01: do buildings and woods make "what can be seen" better?
 
-Measured on 25 December 2026, for the owner's decision. Nothing is built. The owner asked for woods as well (25 December 2026, 19:46 to 19:47 UTC): "see what we can actual use and make sense and isnt out of place".
+Measured on 25 December 2026, for the owner's decision, before anything was built. [The last section](#again-with-the-finished-application) has the same measurement with the finished application. The owner asked for woods as well (25 December 2026, 19:46 to 19:47 UTC): "see what we can actual use and make sense and isnt out of place".
 
 ## Answer
 
@@ -112,3 +112,17 @@ One city area of 63 km², on the build container (4 cores), with the application
 What this does not show: no open laser heights of a Greek town were found, so Greek figures are carried over from other countries. The laser surveys, the photo and the canopy map are of different years. Leafless trees count as solid.
 
 The scripts and full result tables are kept with the project's files (`m17-buildings/`), not here.
+
+## Again with the finished application
+
+On the evening of the same day (T07) the application itself answered: two packs built by `packs/make.sh`'s builder from the free sources (Copernicus ground, Overture outlines, canopy map version 2, 8 m where no height is known), and 240,000 sight lines in each, for an eye of 1.7 m and a target of 2 m. The truth is the same laser heights at 1 m. In brackets: within 500 m.
+
+| Place | "Visible" right, over the ground alone | "Visible" right, with buildings and trees | Truly visible places shown as visible | "Probably hidden" right | "Hidden" right |
+|---|---|---|---|---|---|
+| Dense city | 4 % (13) | **57 % (60)** | 89 % (86) | 99.9 % (99.5) | 100 % (99.9) |
+| Mountain town | 11 % (22) | **43 % (54)** | 81 % (90) | 98.5 % (98.4) | 100 % (99.9) |
+
+- That is what T01 promised: 51 and 44 %, with 3 to 8 points either way. The dense city is better by the heights that Overture knows for a quarter of its buildings.
+- More of the truly visible places are found than in T01 (73 and 58 %), since the application calls a place uncertain only within the error of its own heights, and T01 took a wider margin.
+- The same sight lines were worked out by another program, which shares no code with the application and made its own raster of blocks. Both say the same for 99.9 % of the lines in the dense city and 99.3 % in the mountain town; where the line clears or misses by more than 1 m, for 99.96 and 99.66 %.
+- A viewshed takes about twice as long with estimates, since it is worked out over the ground alone as well: 66 to 73 ms in place of 30 to 44 ms for a range of 2.5 km, and some 400 in place of 190 ms for 8 km, on this machine with three threads and cells of 4 m. A pack with a measured surface takes no longer.

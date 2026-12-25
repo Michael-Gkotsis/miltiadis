@@ -96,7 +96,7 @@ function groundFile(
  * A row of houses 10 m high, two of three with trees on them, as the builder writes it: every cell on the
  * native level, the highest above it, and the trees on the native level alone.
  */
-function objectsFile(layer: 'surface' | 'canopy' | 'landcover'): Uint8Array {
+function objectsFile(layer: 'surface' | 'canopy' | 'landcover', quarterM = 40): Uint8Array {
   const levels = layer === 'surface' ? [0, 1] : [0];
   const tiles = levels.flatMap((level) => {
     const side = tilesAtLevel(FRAME.cols, level);
@@ -110,7 +110,7 @@ function objectsFile(layer: 'surface' | 'canopy' | 'landcover'): Uint8Array {
       const col = ((i % COLS) + COLS * (tile % side)) << level;
       const row = ((i >> 9) + COLS * ((tile / side) | 0)) << level;
       const isObject = col >= 460 && col < 464 && (layer === 'surface' || row >= 500);
-      return isObject ? 40 : 0;
+      return isObject ? quarterM : 0;
     });
     const facts = { key: tileKey(level === 0 ? 0 : 1, level, tile), base: 0, shift: 0 };
     return writer.add({ ...facts, sourceIx: 0, flags: 0, cells }, null);
@@ -122,6 +122,7 @@ const FILES: Readonly<Record<string, Uint8Array>> = {
   ridge: groundFile(analyticGround.ridge),
   flat: groundFile(analyticGround.plane),
   surface: objectsFile('surface'),
+  open: objectsFile('surface', 0),
   canopy: objectsFile('canopy'),
   cover: objectsFile('landcover'),
   hole: groundFile(analyticGround.hole),
@@ -655,6 +656,31 @@ test(
     for (const layer of found) layer.release();
     await service.openPack(packOf('flat'));
     expect(service.ledger().find(({ id }) => id === 'terrain.heap')?.usedBytes).toBe(0);
+    await service.dispose();
+  },
+);
+
+test(
+  'in open country estimates change no byte of what is seen',
+  { tags: ['hot:view'] },
+  async () => {
+    const { service } = await serviceOf();
+    const texelsOf = async (pack: PackDescriptor) => {
+      expect(await service.openPack(pack)).toEqual(ok(undefined));
+      let texels: number[] = [];
+      let counts: ViewshedLayer['counts'] | null = null;
+      const run = service.viewshed(VIEW, (layer) => {
+        texels = Array.from(u32At(service.memory, layer.offset, layer.cols * layer.rows));
+        counts = layer.counts;
+        layer.release();
+      });
+      expect(await run.done).toEqual(ok(undefined));
+      return { texels, counts };
+    };
+    const bare = await texelsOf(packOf('ridge'));
+    const files = ['ridge', 'open'].flatMap((name) => packOf(name).files);
+    const estimated = await texelsOf({ ...packOf('ridge'), files, hasEstimates: true });
+    expect(estimated).toEqual(bare);
     await service.dispose();
   },
 );

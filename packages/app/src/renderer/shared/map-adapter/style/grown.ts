@@ -21,7 +21,7 @@ const SIZES: ReadonlySet<string> = new Set([
 ]);
 
 /** `value` times `by`. An expression on the zoom may stand only outermost, so its results are multiplied. */
-function times(value: unknown, by: number): unknown {
+export function times(value: unknown, by: number): unknown {
   if (typeof value === 'number') return value * by;
   if (!Array.isArray(value)) return value;
   const [name] = value as readonly unknown[];

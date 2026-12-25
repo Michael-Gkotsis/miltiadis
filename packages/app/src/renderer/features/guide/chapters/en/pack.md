@@ -13,7 +13,7 @@ Only heights are needed. Everything else is better with more.
 | Rivers, lakes, buildings, woods | A file with those **shapes** |
 | Names, and finding a place by its name | A file with **names** as points |
 | {{toggle-layers:imagery.label}} | A **picture** that knows its place, such as an aerial photograph |
-| Sight lines that count roofs and trees | Heights measured **over** them. See [which heights to take](#heights/which) |
+| Sight lines that count roofs and trees, and houses that stand up in 3D | Heights measured **over** them, beside those of the ground. See [which heights to take](#heights/which) |
 
 [Files and formats](#pack-files) lists every kind of file that can be read.
 
@@ -21,14 +21,28 @@ Only heights are needed. Everything else is better with more.
 
 1. Put your files in one folder, or in one zip.
 2. Drop them on the map, all together. Or press {{open-pack:switcher.openLabel}}, then {{open-pack:newPack}}.
-3. In the list, check that each file says {{new-pack:files.used}}. If one does not, see [if a file is refused](#refused).
+3. Look through the list. Under {{new-pack:files.asking}}, [answer what the window asks](#pack/answers). Check that each file with heights is rightly called ground or surface. If a file stands under {{new-pack:files.unusable}}, see [if a file is refused](#refused).
 4. Press {{new-pack:files.next}}.
-5. Set the [area and the details](#pack/area), then press {{new-pack:area.build}}.
-6. When it is ready, press {{new-pack:built.open}}.
+5. Set the [area and the details](#pack/area), and [exact or smaller](#pack/quality). Then press {{new-pack:area.build}}.
+6. When it is ready, read [how close it came](#pack/result), and press {{new-pack:built.open}}.
 
 {{start:new-pack}}
 
 You can close the window while it builds and go on working. A line in {{side-panel:pack}} says that it is building, and its button opens the window again.
+
+## Answer what the window asks {#answers}
+
+The application finds out most things by itself. It asks when a file does not say something, and you can correct what it found.
+
+| The window asks | Answer |
+|---|---|
+| {{new-pack:systems.choose}} | The system that the numbers in the file belong to. Common ones are in the list. For any other, choose {{new-pack:systems.other}} and type its EPSG number |
+| {{new-pack:shapes.choose}} | What the shapes are: roads, tracks, rivers, buildings, woods, places or summits |
+| {{new-pack:role.ground}} or {{new-pack:role.surface}} | For each file with heights: the bare ground, or what stands on it |
+
+The system comes with the file, on the page or from the person who gave it to you. If you choose one that cannot be right for the numbers, the window goes on asking. But a wrong one that could be right is taken, and puts the file somewhere else, sometimes only 200 m away. Compare a road or a summit when the pack is open.
+
+A file whose name holds `dsm` or `surface` is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
 
 ## Set the area and the details {#area}
 
@@ -42,6 +56,27 @@ You can close the window while it builds and go on working. A line in {{side-pan
 
 {{new-pack:area.folder}} The pack goes into the library of the application. Choose another place if that disk is small.
 
+## Exact or smaller {#quality}
+
+| | {{new-pack:quality.exact}} | {{new-pack:quality.smaller}} |
+|---|---|---|
+| Pictures | Every pixel as in your file | Compressed |
+| Heights | On finer cells than your file has, so that hardly anything is lost | On cells about as large as in your file, less exact |
+| Good for | Drone surveys, close looks, the pack that you keep | Large areas, a small disk, passing it on |
+
+The window says the size of both before you build. Take {{new-pack:quality.exact}} if you have the room.
+
+{{new-pack:quality.keep}} puts a copy of your files into the pack. Then you can make a smaller pack from it later without looking for the files. It makes the pack larger by the size of the files.
+
+To make the smaller one, open the exact pack and press {{new-pack:built.smaller}} in {{side-panel:pack}}. The button is there only if the exact pack kept your files. The other way round there is no button: make the exact pack again from your files.
+
+::: How much is lost
+- In mountains, 30 m heights came within 3 cm of the file in an exact pack, and within 1 m in a smaller one, as a typical difference.
+- An exact pack turns heights onto cells of about a fifth of their own size, but not under 1 m: 30 m onto 4 m, 10 m onto 2 m, 5 m onto 1 m. Heights of 1 m or finer keep about their size. Heights that already lie on the grid of the pack are not turned at all. If the pack is [too large for that](#pack/size), it takes the finest cells that it has room for.
+- A picture with more than 8 bits for each colour is cut to 8, which is what a screen shows.
+- An exact picture with pixels of 10 cm can take more than 400 MB for each square kilometre.
+:::
+
 ## How large it can be {#size}
 
 A pack can be up to 100 km long. Ask for about 94 km, because the edge is turned to the grid and rounded outward.
@@ -50,18 +85,34 @@ The window says the size of the pack, the free space and the time before you bui
 
 | Longest side of the pack | Finest cells for calculations |
 |---|---|
-| Up to 14 km | 25 cm |
-| Up to 28 km | 50 cm |
-| Up to 56 km | 1 m |
+| Up to 6 km | 12.5 cm |
+| Up to 13 km | 25 cm |
+| Up to 27 km | 50 cm |
+| Up to 55 km | 1 m |
 | Up to 100 km | 2 m |
 
-Finer files are accepted and are brought to these cells. Heights that you [add later](#heights/better) keep cells of 1 m, or of 2 m in a pack over 56 km. So for 25 or 50 cm, make a small pack that has the fine heights from the start.
+Finer files are accepted and are brought to these cells. Heights that you [add later](#heights/better) keep cells of 1 m, or of 2 m in a pack over 56 km. So for finer cells, make a small pack that has the fine heights from the start.
+
+## Read how close it came {#result}
+
+When the pack is ready, the window compares it with your files.
+
+| Line | What it says |
+|---|---|
+| {{new-pack:built.pictures}} | {{new-pack:built.everyPixel}}, or {{new-pack:built.compressed}} |
+| {{new-pack:built.heights}} | {{new-pack:built.same}}, or how far off they usually are and at most |
+| {{new-pack:built.surface}} | The same for roofs and trees. They are kept in steps of 25 cm, up to 63.5 m above the ground |
+| {{new-pack:built.originals}} | Whether your files are in the pack |
+
+The largest difference is nearly always at a sheer edge, such as a wall or a quarry: there two cells side by side are metres apart.
 
 ## Give a pack to someone else {#share}
 
 1. Find the folder of the pack. Its name ends in `.tpack`.
 2. Make a zip of the whole folder.
 3. The other person drops the zip on the window, or uses {{open-pack:actions.openZip}}.
+
+If you [kept your files in the pack](#pack/quality), they travel with it. To send less, make a smaller copy first.
 
 Better heights that you added to the pack do not travel with the zip. Send their file too, and [add them](#heights/better) on the other computer, or sight lines will differ.
 
@@ -76,8 +127,11 @@ Check first that the licences of your files allow it. They stand in the pack, in
 | `basemap.pmtiles` | Roads, water, buildings, land cover, names |
 | `contours.pmtiles` | Contours: every 5 m for cells up to 6 m, every 10 m up to 15 m, else every 20 m |
 | `elevation.pmtiles` | Heights for the look of the hills |
+| `surface.pmtiles` | Heights with roofs and trees, for the 3D map, if you gave them |
+| `objects.pmtiles` | Buildings and woods of estimated height as blocks, for the 3D map |
 | `imagery.pmtiles` | The picture of the ground, if there is one |
 | `grid/elevation.tgs` | Heights for calculations |
+| `originals` | Your own files, if you kept them |
 | `datacard.md` | A summary to read |
 | `licences` | The licences of the sources |
 

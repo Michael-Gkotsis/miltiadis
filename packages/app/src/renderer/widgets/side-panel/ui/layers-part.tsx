@@ -8,7 +8,9 @@ import {
   ImageryStrength,
   LAYER_SECTIONS,
   LayerSwitch,
+  ObjectsSwitch,
   useLayerCommands,
+  useObjectsIn3d,
 } from '@/features/toggle-layers/index.ts';
 import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
@@ -58,6 +60,8 @@ export function LayersPart(props: LayersPartProps) {
     [map, api.settings],
   );
 
+  useObjectsIn3d(map, api.settings);
+
   if (!isOpen) return null;
   const names = {
     ground: t('section.ground'),
@@ -97,6 +101,9 @@ export function LayersPart(props: LayersPartProps) {
         {shown.map((group) => (
           <div key={group} className={styles['row']}>
             <LayerSwitch layers={layers} group={group} system={system} />
+            {group === 'buildings' && map !== null && (
+              <ObjectsSwitch map={map} packs={packs} settings={api.settings} />
+            )}
             {group === 'imagery' && <ImageryStrength settings={api.settings} />}
           </div>
         ))}

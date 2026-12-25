@@ -217,7 +217,7 @@ function Card({
                 })}
               </p>
               <DataLine terrain={terrain} blockMode={blockMode} />
-              <BlockSwitch terrain={terrain} settings={tools.settings} doesWarn />
+              <BlockSwitch terrain={terrain} settings={tools.settings} isOfArea doesWarn />
             </>
           )}
         </>
