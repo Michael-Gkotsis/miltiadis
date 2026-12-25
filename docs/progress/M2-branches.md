@@ -59,7 +59,7 @@ The session that owns `milestone/m2` merges the pull request and says so to the 
 | Tests and journeys | M2 has 245 new tests and 9 journeys (`docs/plans/test-strategy.md`; the owner's cards, 25 December 2026). At most: studio 26, drawings 20, saving 25 and 14, printing 12, night colours and Greek 6, T62 to T64 5, exact packs 12, left panel 8. These are ceilings, not targets. Three journeys are used; the 3D map, the drawings, their meanings, saving, the studio and printing have one each. A part that needs another one says so before it writes it |
 | Time of a journey | 30 s, or what `tests/budget.json` allows by name. `measure.journey` and `terrain.journey` are near their 60 s: new steps go elsewhere |
 | Marking of an output | One function, `outputMarking` of T140. Part 5 needs it for T128, so T140, which waits for nothing, comes in before part 5 as a pull request of its own |
-| Keys | `docs/design/keys.md` and `shared/lib/shortcuts.ts` belong to part 13. A new key is agreed with it first, then a row of that table |
+| Keys | `docs/design/keys.md` and `shared/lib/keys/shortcuts.ts` belong to part 13. A new key is agreed with it first, then a row of that table |
 | Project file | One schema, owned by part 5 (saving). Another part that has something to save gives it the fields |
 | Settings | New keys only; an existing key keeps its shape |
 | Channels to the main process | Only those that the owner approved on a card, named in the pull request |

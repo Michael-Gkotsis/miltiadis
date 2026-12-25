@@ -9,8 +9,11 @@ export interface IconButtonProps {
   readonly label: string;
   /** The start of `label`, shown beside the glyph instead of all of it where there is little room. */
   readonly words?: string;
-  /** The key that does the same: in the tooltip and, in brackets, in the accessible name. */
-  readonly shortcut?: string;
+  /**
+   * The key that does the same: in the tooltip, in brackets in the accessible name and, if it is a
+   * single one, in the corner of the button.
+   */
+  readonly shortcut?: string | undefined;
   /** What it is for, in the tooltip, where the name alone does not say. */
   readonly hint?: string;
   /** A 24-unit stroke glyph with `aria-hidden`. */
@@ -42,6 +45,7 @@ export function IconButton(all: IconButtonProps) {
           {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
           aria-label={shortcut === undefined ? label : `${label} (${shortcut})`}
           className={styles['button'] ?? ''}
+          {...(shortcut?.length === 1 ? { 'data-key': shortcut } : {})}
         >
           <span className={styles['icon']}>{icon}</span>
           <span className={styles['label']}>{words}</span>

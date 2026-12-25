@@ -403,7 +403,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   const send = (event: ToolEvent, isByKeys = store.getState().isByKeys): void => {
     const { draft, onto } = store.getState();
     const next = transition(draft, event);
-    if (next.state.tool !== draft.tool) {
+    // Chosen, the same tool sets the pointer too: a terrain tool may have had it.
+    if (next.state.tool !== draft.tool || event.type === 'choose') {
       map.pointer.setMode(next.state.tool === 'select' ? 'navigate' : 'draw');
     }
     // With the last tool put away, what it made stays shown, so that its points can be moved.

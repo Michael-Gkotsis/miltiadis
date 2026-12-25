@@ -50,7 +50,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
 `terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
 tool calls it off (`model/picking.ts`).
 
-Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
+Keys: `W` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves

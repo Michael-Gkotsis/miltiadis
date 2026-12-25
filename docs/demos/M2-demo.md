@@ -33,11 +33,11 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 1. Press **Open…** at the foot of the **Layers** panel, then choose `sample-public-01.tpack.zip` as it is,
    without unzipping it. Or drop it on the window.
 2. It is unpacked once and opens. The three buttons under the drawing tools become active: **Line of
-   sight** (`L`), **Elevation profile** (`P`) and **Viewshed** (`S`).
+   sight** (`W`), **Elevation profile** (`P`) and **Viewshed** (`S`).
 
 ## Step 2: is B seen from A?
 
-1. Press `L`, press on A, then on B. The card says **B is seen from A**, with a smallest gap of
+1. Press `W`, press on A, then on B. The card says **B is seen from A**, with a smallest gap of
    about 1.8 m. A gap **under 0.6 m counts as uncertain**, half of what the heights can be off by.
 2. Set **Target height** to 0. The gap shrinks to about 0.9 m. Set it back to 1.
 3. Press on B: it grows, and the card asks for its new place. Press somewhere behind a ridge. The line on
@@ -97,7 +97,7 @@ Then six small things:
 `made-up-hill.tif` is invented. It holds the heights near A once more, with a hill added that does not
 exist, in the Greek Grid and with cells of 5 m.
 
-1. Draw the sight line from A to B again (`L`), with **Target height** back at 1.
+1. Draw the sight line from A to B again (`W`), with **Target height** back at 1.
 2. Press **Add better heights…** in the **Layers** panel and drop the file there. The window names its
    coordinate system and its heights. Press **Next**.
 3. It asks what the heights are measured from, because the file does not say: choose **EGM2008 geoid**.

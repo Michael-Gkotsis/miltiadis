@@ -9,6 +9,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapContextMenu } from './map-context-menu.tsx';
 import type { MapPartProps } from './part-props.ts';
 import styles from './tool-rail.module.css';
+import { useBorrowing } from './use-borrowing.ts';
 import { useDrawnHeights } from './use-drawn-heights.ts';
 
 type Props = MapPartProps & { readonly map: MapAdapter };
@@ -42,6 +43,7 @@ function useTools({ map, terrain, api }: Props): void {
     };
   }, [measure, tools]);
   useDrawnHeights(measure, tools, terrain);
+  useBorrowing(measure, tools);
 }
 
 function Tools(props: Props) {
